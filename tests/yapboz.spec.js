@@ -1,0 +1,512 @@
+/* ============================================
+   Yapboz testi (js/games/yapboz.js) — gerçek resim, tarayıcıda kesilen parçalar.
+   --------------------------------------------
+   Tarayıcısız: data/yapboz.json kaydı ↔ üretilen js/games/yapboz-resimler.js (aynı sıra, aynı alanlar),
+   her resmin dosyası, alt metni ve izinli lisansı var. (Dosya özeti/boyutu: npm run yapboz:check.)
+   Tarayıcıda (/?oyun=yapboz, misafir tohumu):
+   - resim seçme: her grubun kartları, küçük resimler yüklenir;
+   - grup çipleri ("Hepsi" + her grup, hazır ikonlu): seçilen grubun resimleri kalır, yapbozdan dönünce aynı grup
+     açık, "Hepsi" hepsini geri getirir; yapboz ekranı resmin grubunun rengini alır;
+   - fareyle sürükle-bırak: parça yerine oturur, sayaç artar; yanlış hücre = hata, parça tepsiye döner;
+     tahtanın dışına bırakmak hata değildir; dokun-seç + dokun-yerleştir yolu;
+   - bitiş: resim bütünleşir, adı görünür, kutlama penceresi 3 yıldızla açılır;
+   - kesim: 30 parçanın hepsi yerindeyken tahtada DELİK yok ve parçaların alanı toplamı tahtanın alanı
+     (kulaklar komşu girintiye tam oturuyor: ne boşluk ne üst üste binme);
+   - dik resimde ızgara yer değiştirir; pencere küçülünce yerleşmiş parça yerinde kalır;
+   - küçük ekranda 30 parça: tepsiye sığmayanlar sırada bekler ("+N"), parçalar dokunulabilir boyda kalır,
+     bir parça oturunca boşalan yuvaya sıradaki gelir;
+   - telefonda PARMAKLA sürükleme (CDP dokunma olayları): sayfa kaymaz, parça oturur;
+   - telefonda çip satırı yatay kayar (sayfa yana taşmaz), çipler ve kartlar parmakla basılacak boyda.
+   Çalıştırma: npm run test:yapboz (PORT=8775 ile başka port).
+   ============================================ */
+'use strict';
+/* global Yapboz, GameEngine -- sayfanın kendi betikleri (page.evaluate içinde) */
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { test: base, expect, devices } = require('@playwright/test');
+const { seedGuest } = require('./helpers/guest-seed');
+
+const ROOT = path.resolve(__dirname, '..');
+const KAYIT = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'yapboz.json'), 'utf8'));
+const IZINLI_LISANS = /^(?:CC0 1\.0|Kamu malı)/;
+
+function uretilenListe() {
+    const window = {};
+    const rel = 'js/games/yapboz-resimler.js';
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), { window }, { filename: rel });
+    return window.YAPBOZ_VERI;
+}
+
+const test = base.extend({
+    context: async ({ context }, use) => {
+        await seedGuest(context, ['yapboz']);
+        await use(context);
+    },
+    hatalar: async ({ page }, use) => {
+        const liste = [];
+        page.on('pageerror', (e) => liste.push(String(e)));
+        page.on('console', (m) => { if (m.type() === 'error') liste.push(m.text()); });
+        await use(liste);
+        expect(liste, 'sayfa hatası / console.error').toEqual([]);
+    },
+});
+
+const durum = (page) => page.evaluate(() => Yapboz.__durum());
+
+async function oyunuAc(page, seviye = 1) {
+    await page.goto('/?oyun=yapboz');
+    await expect(page.locator('body')).toHaveAttribute('data-active-game', 'yapboz');
+    await expect(page.locator('.yb-galeri')).toBeVisible();
+    if (seviye !== 1) {
+        await page.evaluate((s) => GameEngine.startGame(Yapboz, s), seviye);
+        await expect(page.locator('.yb-galeri-alt')).toContainText(String(durumParca(seviye)));
+    }
+}
+const durumParca = (seviye) => [4, 6, 12, 20, 30][seviye - 1];
+
+async function resimSec(page, id) {
+    await page.locator(`.yb-kart[data-id="${id}"]`).click();
+    await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
+    return durum(page);
+}
+
+async function surukle(page, x0, y0, x1, y1) {
+    await page.mouse.move(x0, y0);
+    await page.mouse.down();
+    await page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, { steps: 4 });
+    await page.mouse.move(x1, y1, { steps: 4 });
+    await page.mouse.up();
+}
+
+/* Tepsideki parçaların kulakları kesikli çerçevenin dışına taşmaz (yuvalar çerçeveden kulak payı kadar içeride). */
+function kulaklarTepside(d) {
+    const pay = 0.5 + 3 * 0.1 + 0.035;                       // yarım hücre + kulak (3 × KULAK) + kesim oynaması
+    const yx = d.hucre[0] * d.olcek * pay; const yy = d.hucre[1] * d.olcek * pay;
+    const k = d.tepsiKutu;
+    for (const p of d.parcalar.filter((q) => !q.yerinde && !q.sirada)) {
+        expect(p.x - yx, 'kulak tepsinin solundan taşmaz').toBeGreaterThanOrEqual(k.x - 1);
+        expect(p.x + yx, 'kulak tepsinin sağından taşmaz').toBeLessThanOrEqual(k.x + k.w + 1);
+        expect(p.y - yy, 'kulak tepsinin üstünden taşmaz').toBeGreaterThanOrEqual(k.y - 1);
+        expect(p.y + yy, 'kulak tepsinin altından taşmaz').toBeLessThanOrEqual(k.y + k.h + 1);
+    }
+    // yuvaların alanı görünen çerçevenin içinde
+    expect(d.tepsi.x >= k.x && d.tepsi.y >= k.y && d.tepsi.x + d.tepsi.w <= k.x + k.w && d.tepsi.y + d.tepsi.h <= k.y + k.h).toBe(true);
+}
+
+test.describe('resim kaydı (tarayıcısız)', () => {
+    test('üretilen liste kayıtla aynı; her resmin dosyası, alt metni ve izinli lisansı var', () => {
+        const V = uretilenListe();
+        expect(V.gruplar).toEqual(KAYIT.gruplar.map((g) => ({ id: g.id, ad: g.ad })));
+        expect(V.resimler.map((r) => r.id)).toEqual(KAYIT.resimler.map((r) => r.id));
+        expect(new Set(V.resimler.map((r) => r.id)).size, 'tekrar eden resim kimliği').toBe(V.resimler.length);
+        expect(V.resimler.length, 'en az 12 resim').toBeGreaterThanOrEqual(12);
+        for (const g of V.gruplar) expect(V.resimler.some((r) => r.grup === g.id), `grup boş: ${g.id}`).toBe(true);
+        // arayüz ikonları hazır setten (data/icons.json "dosyalar"): her grubun çipi/başlığı + oyunun kullandıkları
+        const kayitliIkon = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'icons.json'), 'utf8')).dosyalar;
+        for (const ad of [...V.gruplar.map((g) => `grup-${g.id}`), 'hepsi', 'geri', 'goz', 'kutlama']) {
+            const yol = `assets/images/oyun/yapboz/${ad}.svg`;
+            expect(fs.existsSync(path.join(ROOT, yol)), `ikon yok: ${yol}`).toBe(true);
+            expect(kayitliIkon[yol], `ikon kayıtsız (elle çizim olmasın): ${yol}`).toBeTruthy();
+        }
+        for (const k of KAYIT.resimler) {
+            const r = V.resimler.find((x) => x.id === k.id);
+            expect(r, k.id).toMatchObject({ grup: k.grup, ad: k.ad, alt: k.alt, altyazi: k.altyazi, dosya: k.dosya, kucuk: k.kucuk, en: k.en, boy: k.boy });
+            expect(k.alt.trim().length, `${k.id}: alt metin`).toBeGreaterThan(10);
+            expect(k.altyazi.trim().length, `${k.id}: altyazı (yapan)`).toBeGreaterThan(3);
+            expect(Math.max(k.en, k.boy) / Math.min(k.en, k.boy), `${k.id}: en-boy oranı`).toBeLessThanOrEqual(KAYIT.olcu.enCokOran + 0.01);
+            expect(k.kunye.lisans, `${k.id}: lisans`).toMatch(IZINLI_LISANS);
+            expect(k.kunye.adres, `${k.id}: kaynak adresi`).toMatch(/^https:\/\/(?:commons\.wikimedia\.org|www\.metmuseum\.org)\//);
+            for (const f of [k.dosya, k.kucuk]) {
+                expect(f, k.id).toMatch(/^assets\/images\/yapboz\/(?:kucuk\/)?[a-z0-9-]+\.jpg$/);
+                expect(fs.existsSync(path.join(ROOT, f)), `dosya yok: ${f}`).toBe(true);
+            }
+        }
+    });
+});
+
+test.describe('oyun (/?oyun=yapboz)', () => {
+    test('resim seçme: her grup ve kart çizilir, küçük resimler yüklenir', async ({ page, hatalar }) => {
+        await oyunuAc(page);
+        await expect(page.locator('#game-title')).toHaveText('Yapboz');
+        await expect(page.locator('.yb-grup-ad')).toHaveText(KAYIT.gruplar.map((g) => g.ad));
+        await expect(page.locator('.yb-kart')).toHaveCount(KAYIT.resimler.length);
+        await expect(page.locator('.yb-galeri-alt')).toHaveText('Bu seviyede 4 parça');
+        // lazy yükleme: her kartı görünür yapıp resmin gerçekten çözüldüğünü doğrula
+        for (const r of KAYIT.resimler) {
+            const img = page.locator(`.yb-kart[data-id="${r.id}"] img`);
+            await img.scrollIntoViewIfNeeded();
+            await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth), `${r.id}: küçük resim`).toBeGreaterThan(100);
+        }
+        expect(hatalar).toEqual([]);
+    });
+
+    test('grup çipleri: seçilen grubun resimleri kalır, yapbozdan dönünce aynı grup açık; "Hepsi" hepsini getirir', async ({ page, hatalar }) => {
+        await oyunuAc(page);
+        const gorunenKart = page.locator('.yb-kart:visible');
+        const basili = page.locator('.yb-cip[aria-pressed="true"]');
+        await expect(page.locator('.yb-cip')).toHaveText(['Hepsi', ...KAYIT.gruplar.map((g) => g.ad)]);
+        await expect(basili).toHaveText('Hepsi');
+        await expect(gorunenKart).toHaveCount(KAYIT.resimler.length);
+        // çiplerin, grup başlıklarının ve başlığın hazır ikonları gerçekten yüklenir
+        for (const ikon of await page.locator('.yb-cip-ikon, .yb-grup-ikon, .yb-baslik-ikon').all()) {
+            await ikon.scrollIntoViewIfNeeded();
+            await expect.poll(() => ikon.evaluate((el) => el.complete && el.naturalWidth), await ikon.getAttribute('src')).toBeGreaterThan(0);
+        }
+
+        const uzay = KAYIT.resimler.filter((r) => r.grup === 'uzay');
+        await page.locator('.yb-cip[data-grup="uzay"]').click();
+        await expect(basili).toHaveText('Uzay');
+        await expect(basili).toHaveCount(1);
+        await expect(gorunenKart).toHaveCount(uzay.length);
+        await expect(page.locator('.yb-grup:visible .yb-grup-ad')).toHaveText(['Uzay']);
+        expect(await gorunenKart.evaluateAll((l) => l.map((k) => k.dataset.id))).toEqual(uzay.map((r) => r.id));
+
+        // yapboz ekranı grubun rengini alır; "Resimler" ile dönünce aynı grup açık kalır
+        await resimSec(page, uzay[0].id);
+        await expect(page.locator('.yb-oyun')).toHaveAttribute('data-grup', 'uzay');
+        const cerceve = await page.locator('.yb-tahta').evaluate((el) => getComputedStyle(el).boxShadow);
+        expect(cerceve, 'tahtanın renkli çerçevesi').toContain('rgb(139, 92, 246)');
+        await page.locator('.yb-geri').click();
+        await expect(page.locator('.yb-galeri')).toBeVisible();
+        await expect(basili).toHaveText('Uzay');
+        await expect(gorunenKart).toHaveCount(uzay.length);
+
+        await page.locator('.yb-cip[data-grup="hepsi"]').click();
+        await expect(basili).toHaveText('Hepsi');
+        await expect(gorunenKart).toHaveCount(KAYIT.resimler.length);
+        await expect(page.locator('.yb-grup:visible .yb-grup-ad')).toHaveText(KAYIT.gruplar.map((g) => g.ad));
+        expect(hatalar).toEqual([]);
+    });
+
+    test('sürükle-bırak: doğru yer oturur, yanlış hücre hata sayılır, tahta dışı sayılmaz; bitişte 3 yıldız', async ({ page, hatalar }) => {
+        await oyunuAc(page);
+        let d = await resimSec(page, 'kizil-panda');
+        expect(d).toMatchObject({ resim: 'kizil-panda', sut: 2, sat: 2, n: 4, yerlesen: 0, iska: 0, bitti: false });
+        await expect(page.locator('.yb-parca')).toHaveCount(4);
+        await expect(page.locator('.yb-sayac')).toHaveText('0 / 4');
+        await expect(page.locator('.yb-sahne'), 'ilk seviyede resmin soluk hali açık').toHaveClass(/yb-hayal-acik/);
+        await expect(page.locator('.yb-ornek')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('.yb-tahta-resim')).toHaveAttribute('alt', KAYIT.resimler.find((r) => r.id === 'kizil-panda').alt);
+        // yapbozda sayfa kaymaz (parçanın saydam kenar payı kaydırma çubuğu çıkarmasın)
+        expect(await page.locator('#game-area').evaluate((el) => getComputedStyle(el).overflowY)).toBe('hidden');
+        kulaklarTepside(d);
+        // parçalar tepside, tahtanın dışında başlar
+        for (const p of d.parcalar) {
+            expect(p.yerinde).toBe(false);
+            expect(p.x >= d.tepsi.x && p.x <= d.tepsi.x + d.tepsi.w && p.y >= d.tepsi.y && p.y <= d.tepsi.y + d.tepsi.h, 'parça tepside').toBe(true);
+        }
+
+        // 1) yanlış hücre: (0,0) parçasını (1,1) hücresine bırak → hata, tepsiye döner
+        const p00 = d.parcalar.find((p) => p.sat === 0 && p.sut === 0);
+        const p11 = d.parcalar.find((p) => p.sat === 1 && p.sut === 1);
+        await surukle(page, p00.x, p00.y, p11.evX, p11.evY);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 0, iska: 1 });
+        let q = d.parcalar.find((p) => p.sat === 0 && p.sut === 0);
+        expect(q.yerinde).toBe(false);
+        expect([Math.round(q.x), Math.round(q.y)], 'tepsideki yuvasına döner').toEqual([Math.round(p00.x), Math.round(p00.y)]);
+
+        // 2) tahtanın dışına (tepsinin köşesine) bırakmak hata değil: çocuk vazgeçti
+        await surukle(page, p00.x, p00.y, d.tepsi.x + 6, d.tepsi.y + 6);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 0, iska: 1 });
+
+        // 3) doğru yer (merkezden biraz kaçık bırakınca da oturur)
+        await surukle(page, p00.x, p00.y, p00.evX + 14, p00.evY - 11);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 1, iska: 1 });
+        q = d.parcalar.find((p) => p.sat === 0 && p.sut === 0);
+        expect(q.yerinde).toBe(true);
+        expect([Math.round(q.x), Math.round(q.y)], 'tam yerine çekilir').toEqual([Math.round(q.evX), Math.round(q.evY)]);
+        await expect(page.locator('.yb-sayac')).toHaveText('1 / 4');
+        // yerleşmiş parça artık tutulamaz
+        await surukle(page, q.x, q.y, d.tepsi.x + d.tepsi.w / 2, d.tepsi.y + 10);
+        expect((await durum(page)).yerlesen).toBe(1);
+
+        // 4) dokun-seç + dokun-yerleştir
+        const p01 = d.parcalar.find((p) => p.sat === 0 && p.sut === 1);
+        await page.mouse.click(p01.x, p01.y);
+        await expect(page.locator('.yb-parca.yb-secili')).toHaveCount(1);
+        await page.mouse.click(p01.evX, p01.evY);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 2, iska: 1 });
+        await expect(page.locator('.yb-parca.yb-secili')).toHaveCount(0);
+
+        // 5) kalanlar → bitiş
+        for (const p of d.parcalar.filter((x) => !x.yerinde)) await surukle(page, p.x, p.y, p.evX, p.evY);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 4, iska: 1, bitti: true });
+        await expect(page.locator('.yb-sahne')).toHaveClass(/yb-bitti/);
+        await expect(page.locator('.yb-altyazi-ad')).toHaveText('Kızıl Panda');
+        await expect(page.locator('.yb-altyazi')).toBeVisible();
+        // 4 parçada 1 hata 3 yıldızı bozmaz
+        await expect(page.locator('#level-complete')).toBeVisible();
+        await expect(page.locator('#complete-stars')).toHaveAttribute('aria-label', '3 üzerinden 3 yıldız');
+        await expect(page.locator('#btn-next')).toBeVisible();
+
+        // "Sonraki Seviye" → 6 parçalık resim seçme
+        await page.locator('#btn-next').click();
+        await expect(page.locator('.yb-galeri-alt')).toHaveText('Bu seviyede 6 parça');
+        expect(await page.locator('#game-area').evaluate((el) => getComputedStyle(el).overflowY), 'resim listesi kayar').not.toBe('hidden');
+        expect(hatalar).toEqual([]);
+    });
+
+    test('30 parça: hepsi yerindeyken tahtada delik yok, parçaların alanı tahtanın alanı; son seviyede "Sonraki Seviye" yok', async ({ page, hatalar }) => {
+        test.slow();
+        await oyunuAc(page, 5);
+        let d = await resimSec(page, 'kapadokya');
+        expect(d).toMatchObject({ sut: 6, sat: 5, n: 30 });
+        await expect(page.locator('.yb-sahne'), 'üst seviyede soluk resim kapalı başlar').not.toHaveClass(/yb-hayal-acik/);
+        // örnek resim düğmesi soluk resmi açar/kapatır
+        await page.locator('.yb-ornek').click();
+        await expect(page.locator('.yb-sahne')).toHaveClass(/yb-hayal-acik/);
+        await page.locator('.yb-ornek').click();
+        await expect(page.locator('.yb-sahne')).not.toHaveClass(/yb-hayal-acik/);
+        // tepside her parçanın ayrı yuvası var
+        const yuvalar = new Set(d.parcalar.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`));
+        expect(yuvalar.size).toBe(30);
+
+        // sonuncusu hariç hepsini yerleştir, sonra kesimi ölç (bitiş katmanı açılmadan)
+        const sirali = d.parcalar.slice();
+        for (const p of sirali.slice(0, 29)) await surukle(page, p.x, p.y, p.evX, p.evY);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 29, iska: 0, bitti: false });
+        const son = sirali[29];
+        // son parçayı da yerine koymadan ÖNCE: 29 parçayla tek bir parça biçiminde delik olmalı
+        const olcum = () => page.evaluate(() => {
+            const d = Yapboz.__durum();
+            const olcek = 2;
+            const c = document.createElement('canvas');
+            c.width = Math.round(d.tahta.w * olcek); c.height = Math.round(d.tahta.h * olcek);
+            const x = c.getContext('2d');
+            let parcaAlani = 0;
+            for (const el of document.querySelectorAll('.yb-parca.yb-yerinde canvas')) {
+                const k = el.getBoundingClientRect();
+                x.drawImage(el, (k.left - d.tahta.x) * olcek, (k.top - d.tahta.y) * olcek, k.width * olcek, k.height * olcek);
+                // parçanın kendi alanı: tam opak pikseller (gölge en çok ~%45 opak → sayılmaz)
+                const px = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+                let n = 0;
+                for (let i = 3; i < px.length; i += 4) if (px[i] >= 200) n++;
+                parcaAlani += n / ((el.width / k.width) * (el.height / k.height));
+            }
+            const px = x.getImageData(0, 0, c.width, c.height).data;
+            let delik = 0;
+            for (let yy = 4; yy < c.height - 4; yy++) {
+                for (let xx = 4; xx < c.width - 4; xx++) if (px[(yy * c.width + xx) * 4 + 3] < 128) delik++;
+            }
+            return { delik: delik / (olcek * olcek), parcaAlani, tahtaAlani: d.tahta.w * d.tahta.h, hucreAlani: d.hucre[0] * d.hucre[1] };
+        });
+        const eksik = await olcum();
+        expect(eksik.delik, 'bir parça eksikken o parça kadar delik').toBeGreaterThan(eksik.hucreAlani * 0.6);
+        expect(eksik.delik).toBeLessThan(eksik.hucreAlani * 1.4);
+
+        await surukle(page, son.x, son.y, son.evX, son.evY);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 30, iska: 0, bitti: true });
+        const tam = await olcum();
+        expect(tam.delik, 'tahtada delik (komşu parçalar arasında boşluk)').toBeLessThan(tam.hucreAlani * 0.01);
+        expect(tam.parcaAlani / tam.tahtaAlani, 'parça alanları toplamı / tahta alanı (üst üste binme ya da boşluk)').toBeGreaterThan(0.97);
+        expect(tam.parcaAlani / tam.tahtaAlani).toBeLessThan(1.03);
+
+        await expect(page.locator('#level-complete')).toBeVisible();
+        await expect(page.locator('#complete-stars')).toHaveAttribute('aria-label', '3 üzerinden 3 yıldız');
+        await expect(page.locator('#btn-next'), 'son seviye').toBeHidden();
+        expect(hatalar).toEqual([]);
+    });
+
+    test('dik resimde ızgara yer değiştirir; pencere küçülünce yerleşmiş parça yerinde, kalanlar tepside kalır; "Resimler" geri döner', async ({ page, hatalar }) => {
+        await oyunuAc(page, 3);
+        let d = await resimSec(page, 'kaplumbaga-terbiyecisi');
+        expect(d, 'dik resim: 3 sütun × 4 satır').toMatchObject({ sut: 3, sat: 4, n: 12 });
+        expect(d.tahta.h).toBeGreaterThan(d.tahta.w);
+        const ilk = d.parcalar[5];
+        await surukle(page, ilk.x, ilk.y, ilk.evX, ilk.evY);
+        expect((await durum(page)).yerlesen).toBe(1);
+
+        await page.setViewportSize({ width: 700, height: 520 });
+        await expect.poll(async () => Math.round((await durum(page)).tahta.h), 'yeniden yerleşim').toBeLessThan(Math.round(d.tahta.h));
+        d = await durum(page);
+        expect(d.yerlesen).toBe(1);
+        for (const p of d.parcalar) {
+            if (p.yerinde) expect([Math.round(p.x), Math.round(p.y)]).toEqual([Math.round(p.evX), Math.round(p.evY)]);
+            else expect(p.x >= d.tepsi.x && p.x <= d.tepsi.x + d.tepsi.w && p.y >= d.tepsi.y && p.y <= d.tepsi.y + d.tepsi.h, 'parça tepside').toBe(true);
+        }
+        kulaklarTepside(d);
+        // tahta ve tepsi ekrana sığıyor, üst üste binmiyor
+        const g = page.viewportSize();
+        expect(d.tahta.x >= 0 && d.tahta.x + d.tahta.w <= g.width && d.tahta.y + d.tahta.h <= g.height).toBe(true);
+        expect(d.tepsi.x + d.tepsi.w <= g.width + 1 && d.tepsi.y + d.tepsi.h <= g.height + 1).toBe(true);
+        expect(d.yan ? d.tepsi.x >= d.tahta.x + d.tahta.w : d.tepsi.y >= d.tahta.y + d.tahta.h).toBe(true);
+        // küçülmüş pencerede de sürükleme çalışır
+        const sonraki = d.parcalar.find((p) => !p.yerinde);
+        await surukle(page, sonraki.x, sonraki.y, sonraki.evX, sonraki.evY);
+        expect((await durum(page)).yerlesen).toBe(2);
+
+        await page.locator('.yb-geri').click();
+        await expect(page.locator('.yb-galeri')).toBeVisible();
+        await expect(page.locator('.yb-galeri-alt')).toHaveText('Bu seviyede 12 parça');
+        expect(await durum(page), 'resim listesinde açık yapboz yok').toBeNull();
+        // hub'a dönüş: oyun temizlenir, hata yok
+        await page.locator('#game-home').click();
+        await expect(page.locator('#hub')).toBeVisible();
+        expect(hatalar).toEqual([]);
+    });
+});
+
+test.describe('küçük ekran: sırada bekleyen parçalar', () => {
+    test.use({ viewport: { width: 360, height: 640 } });
+
+    test('30 parça tepsiye sığmaz: fazlası sırada bekler, parçalar küçülmez; oturan parçanın yuvasına sıradaki gelir; hepsi bitirilebilir', async ({ page, hatalar }) => {
+        test.slow();
+        await oyunuAc(page, 5);
+        let d = await resimSec(page, 'ayasofya');
+        expect(d.n).toBe(30);
+        expect(d.kapasite, 'tepsi 30 parçayı birden almaz').toBeLessThan(30);
+        // üst şerit (geri · sayaç · örnek resim) dar ekrana sığar, sayaç tek satırda; 320 px'te de (geri düğmesi yalnız ok)
+        const ustSerit = () => page.evaluate(() => {
+            const k = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x0: r.left, x1: r.right, h: r.height }; };
+            return { geri: k('.yb-geri'), sayac: k('.yb-sayac'), ornek: k('.yb-ornek'), en: innerWidth, yazi: getComputedStyle(document.querySelector('.yb-geri span')).display };
+        });
+        const sigar = (u, ad) => {
+            expect(u.sayac.h, `${ad}: sayaç tek satır`).toBeLessThanOrEqual(48);
+            expect(u.geri.x0 >= 0 && u.geri.x1 <= u.sayac.x0 && u.sayac.x1 <= u.ornek.x0 && u.ornek.x1 <= u.en + 10, `${ad}: üst şerit üst üste binmez, taşmaz`).toBe(true);
+            expect(u.geri.x1 - u.geri.x0, `${ad}: geri düğmesi parmakla basılacak boyda`).toBeGreaterThanOrEqual(44);
+        };
+        let u = await ustSerit();
+        sigar(u, '360 px');
+        expect(u.yazi).not.toBe('none');
+        await page.setViewportSize({ width: 320, height: 640 });
+        await expect.poll(async () => (await ustSerit()).en).toBe(320);
+        u = await ustSerit();
+        sigar(u, '320 px');
+        expect(u.yazi, '320 px: "Resimler" yazısı gizli, ok ikonu kalır').toBe('none');
+        await expect(page.locator('.yb-geri')).toHaveAttribute('aria-label', 'Resimlere dön');
+        await page.setViewportSize({ width: 360, height: 640 });
+        await expect.poll(async () => Math.round((await durum(page)).tahta.w)).toBe(Math.round(d.tahta.w));
+        d = await durum(page);
+        expect(d.kapasite).toBeGreaterThanOrEqual(6);
+        expect(d.sirada).toBe(30 - d.kapasite);
+        expect(d.parcalar.filter((p) => p.sirada).length).toBe(d.sirada);
+        // tepsideki parça parmakla tutulabilir boyda: kısa kenar ≥ 44 px ya da tahtadaki boyunun kendisi
+        const kisa = Math.min(d.hucre[0], d.hucre[1]);
+        expect(kisa * d.olcek).toBeGreaterThanOrEqual(Math.min(44, kisa) - 0.5);
+        await expect(page.locator('.yb-sirada-sayi')).toHaveText(`+${d.sirada}`);
+        await expect(page.locator('.yb-parca.yb-sirada')).toHaveCount(d.sirada);
+        expect(await page.locator('.yb-parca.yb-sirada').first().evaluate((el) => getComputedStyle(el).visibility), 'sıradaki parça görünmez').toBe('hidden');
+        // görünen parçaların yuvaları ayrı ve tepsinin içinde
+        const gorunen = d.parcalar.filter((p) => !p.sirada);
+        expect(new Set(gorunen.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`)).size).toBe(d.kapasite);
+        for (const p of gorunen) expect(p.x > d.tepsi.x && p.x < d.tepsi.x + d.tepsi.w && p.y > d.tepsi.y && p.y < d.tepsi.y + d.tepsi.h).toBe(true);
+        kulaklarTepside(d);
+
+        // bir parça oturunca: sıra bir azalır, boşalan yuvaya başka bir parça gelir
+        const ilk = gorunen[0];
+        const onceki = d.sirada;
+        await surukle(page, ilk.x, ilk.y, ilk.evX, ilk.evY);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 1, iska: 0, sirada: onceki - 1 });
+        await expect(page.locator('.yb-sirada-sayi')).toHaveText(`+${onceki - 1}`);
+        const gelen = d.parcalar.filter((p) => !p.yerinde && !p.sirada && Math.round(p.x) === Math.round(ilk.x) && Math.round(p.y) === Math.round(ilk.y));
+        expect(gelen.length, 'boşalan yuvaya sıradaki parça geldi').toBe(1);
+        expect([gelen[0].sat, gelen[0].sut]).not.toEqual([ilk.sat, ilk.sut]);
+
+        // hep görünen parçalardan yerleştirerek bitir (sıra hiçbir zaman oyunu kilitlemez)
+        for (let i = 0; i < 40 && !d.bitti; i++) {
+            const p = d.parcalar.find((x) => !x.yerinde && !x.sirada);
+            expect(p, `görünen parça kalmadı (yerleşen ${d.yerlesen}, sırada ${d.sirada})`).toBeTruthy();
+            await surukle(page, p.x, p.y, p.evX, p.evY);
+            d = await durum(page);
+        }
+        expect(d).toMatchObject({ yerlesen: 30, iska: 0, sirada: 0, bitti: true });
+        await expect(page.locator('.yb-sirada-sayi')).toBeHidden();
+        await expect(page.locator('#level-complete')).toBeVisible();
+        expect(hatalar).toEqual([]);
+    });
+});
+
+test.describe('telefon (dokunmatik)', () => {
+    // defaultBrowserType describe içinde verilemez (yeni worker ister); geri kalanı: 412×839, dokunmatik, mobil
+    const { defaultBrowserType: _atla, ...telefon } = devices['Pixel 7'];
+    test.use(telefon);
+
+    test('resim seçme telefonda: çip satırı yatay kayar, sayfa yana taşmaz; çipler ve kartlar parmakla basılacak boyda', async ({ page, hatalar }) => {
+        await oyunuAc(page);
+        const g = page.viewportSize();
+        const olcu = await page.evaluate(() => {
+            const kutu = (el) => { const k = el.getBoundingClientRect(); return { x: k.left, y: k.top, w: k.width, h: k.height }; };
+            const satir = document.querySelector('.yb-cipler');
+            return {
+                sayfaEn: document.documentElement.scrollWidth,
+                alanEn: document.getElementById('game-area').scrollWidth,
+                satir: { kayar: satir.scrollWidth > satir.clientWidth + 1, tasma: getComputedStyle(satir).overflowX },
+                cipler: [...document.querySelectorAll('.yb-cip')].map(kutu),
+                kartlar: [...document.querySelectorAll('.yb-kart')].slice(0, 6).map(kutu),
+            };
+        });
+        expect(olcu.sayfaEn, 'sayfa yana taşmaz').toBeLessThanOrEqual(g.width);
+        expect(olcu.alanEn, 'oyun alanı yana taşmaz').toBeLessThanOrEqual(g.width);
+        expect(olcu.satir.kayar, 'çipler tek satırda, satır yatay kayar').toBe(true);
+        expect(['auto', 'scroll']).toContain(olcu.satir.tasma);
+        for (const c of olcu.cipler) expect(c.h, 'çip yüksekliği').toBeGreaterThanOrEqual(44);
+        for (const k of olcu.kartlar) {
+            expect(k.w, 'kart genişliği').toBeGreaterThanOrEqual(120);
+            expect(k.x >= 0 && k.x + k.w <= g.width + 0.5, 'kart ekranın içinde').toBe(true);
+        }
+        expect(Math.abs(olcu.kartlar[0].h - olcu.kartlar[1].h), 'yan yana kartlar aynı boyda').toBeLessThan(1.5);
+
+        // son çip satırı kaydırarak görünür olur ve parmakla seçilir
+        const son = KAYIT.gruplar[KAYIT.gruplar.length - 1];
+        const sonCip = page.locator(`.yb-cip[data-grup="${son.id}"]`);
+        await sonCip.scrollIntoViewIfNeeded();
+        await sonCip.tap();
+        await expect(page.locator('.yb-cip[aria-pressed="true"]')).toHaveText(son.ad);
+        await expect(page.locator('.yb-kart:visible')).toHaveCount(KAYIT.resimler.filter((r) => r.grup === son.id).length);
+        expect(await page.evaluate(() => window.scrollX), 'çip satırını kaydırmak sayfayı kaydırmaz').toBe(0);
+        expect(hatalar).toEqual([]);
+    });
+
+    test('parmakla sürükleme: sayfa kaymaz, parça parmağın üstünde taşınır ve yerine oturur; dokun-dokun da çalışır', async ({ page, hatalar }) => {
+        await oyunuAc(page, 2);
+        let d = await resimSec(page, 'zebra');
+        expect(d).toMatchObject({ sut: 3, sat: 2, n: 6, yan: false });
+        expect(d.tepsi.y, 'dik ekranda tepsi tahtanın altında').toBeGreaterThanOrEqual(d.tahta.y + d.tahta.h);
+        const g = page.viewportSize();
+        expect(d.tahta.x >= 0 && d.tahta.x + d.tahta.w <= g.width, 'tahta ekrana sığar').toBe(true);
+        expect(d.tepsi.y + d.tepsi.h <= g.height + 1, 'tepsi ekrana sığar').toBe(true);
+        kulaklarTepside(d);
+        expect(await page.locator('.yb-sahne').evaluate((el) => getComputedStyle(el).touchAction)).toBe('none');
+
+        const cdp = await page.context().newCDPSession(page);
+        const dokun = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x), y: Math.round(y) }] });
+        const parmakla = async (x0, y0, x1, y1) => {
+            await dokun('touchStart', x0, y0);
+            for (let i = 1; i <= 8; i++) await dokun('touchMove', x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8);
+            await dokun('touchEnd');
+        };
+        const kayma = () => page.evaluate(() => [window.scrollY, document.getElementById('game-area').scrollTop]);
+
+        // parça parmağın 0,55 hücre ÜSTÜNDE taşınır → parmağı hedefin o kadar altına götür
+        const p = d.parcalar[0];
+        await parmakla(p.x, p.y, p.evX, p.evY + d.hucre[1] * 0.55);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 1, iska: 0 });
+        expect(await kayma(), 'sürüklerken sayfa kaymadı').toEqual([0, 0]);
+
+        // dokun-seç + dokun-yerleştir (sürüklemeyi beceremeyen küçükler için)
+        const q = d.parcalar.find((x) => !x.yerinde);
+        await page.touchscreen.tap(q.x, q.y);
+        await expect(page.locator('.yb-parca.yb-secili')).toHaveCount(1);
+        await page.touchscreen.tap(q.evX, q.evY);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 2, iska: 0 });
+
+        // kalanları parmakla bitir
+        for (const r of d.parcalar.filter((x) => !x.yerinde)) await parmakla(r.x, r.y, r.evX, r.evY + d.hucre[1] * 0.55);
+        d = await durum(page);
+        expect(d).toMatchObject({ yerlesen: 6, bitti: true });
+        await expect(page.locator('#level-complete')).toBeVisible();
+        expect(hatalar).toEqual([]);
+    });
+});

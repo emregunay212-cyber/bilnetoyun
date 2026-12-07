@@ -7,7 +7,7 @@
                    yas = görünen etiket. Oyun age aralığı ages ile kesişiyorsa o rafa girer (js/hub-ia.js).
    GAME_SECTIONS : hub bölümleri, görünüm sırasıyla; icon = js/app.js categoryIcons anahtarı,
                    color = css/tokens.css --kat-<id> gelene kadar yedek renk.
-   GAME_CATALOG  : 64 kayıt (55 solo + 11 online), hub sırası; about gibi yalnız
+   GAME_CATALOG  : 65 kayıt (56 solo + 11 online), hub sırası; about gibi yalnız
                    SEO üreticide (seo/build_seo.py) kullanılan alanlar burada yok.
    GAME_MODULES  : modül adı → tembel referans. Üst düzey const modüller window'a bağlanmaz
                    (window[ad] çalışmaz), eval CSP'yi kırar — tek güvenli yol bu thunk tablosudur.
@@ -53,6 +53,7 @@ const GAME_CATALOG = [
     {"slug":"hafiza-kartlari","name":"Hafıza Kartları","module":"HafizaKartlari","section":"bulmaca","cat":"Hafıza","subject":"genel","age":[4,9],"minutes":3,"levels":10,"teaches":"Görsel hafıza ve dikkat","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","files":{"js":["js/games/hafiza-kartlari.js"],"css":[]}},
     {"slug":"sekil-bulmaca","name":"Şekil Bulmaca","module":"SekilBulmaca","section":"bulmaca","cat":"Bulmaca","subject":"matematik","age":[4,8],"minutes":3,"levels":3,"teaches":"Şekil-uzay ilişkisi ve dikkat","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","files":{"js":["js/games/sekil-bulmaca.js"],"css":[]}},
     {"slug":"siralama","name":"Sıralama","module":"Siralama","section":"bulmaca","cat":"Mantık","subject":"matematik","age":[4,8],"minutes":3,"levels":3,"teaches":"Sıralama ve karşılaştırma mantığı","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","files":{"js":["js/games/siralama.js"],"css":[]}},
+    {"slug":"yapboz","name":"Yapboz","module":"Yapboz","section":"bulmaca","cat":"Bulmaca","subject":"genel","age":[4,12],"minutes":5,"levels":5,"teaches":"Görsel algı, parça-bütün ilişkisi, dikkat ve sabır","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-12-07","files":{"js":["js/games/yapboz-resimler.js","js/games/yapboz.js"],"css":["css/yapboz.css"]}},
     {"slug":"jigsaw","name":"Jigsaw Bulmaca","module":"Jigsaw","section":"bulmaca","cat":"Bulmaca","subject":"genel","age":[5,10],"minutes":5,"levels":3,"teaches":"Görsel algı ve sabır","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-04-01","files":{"js":["js/games/jigsaw.js"],"css":[]}},
     {"slug":"tetris","name":"Tetris","module":"Tetris","section":"bulmaca","cat":"Bulmaca","subject":"strateji","age":[6,10],"minutes":5,"levels":1,"teaches":"Mekânsal düşünme ve hızlı planlama","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":10,"added":"2026-05-22","files":{"js":["js/games/tetris.js"],"css":["css/tetris.css"]}},
     {"slug":"bilim-dedektifi","name":"Bilim Dedektifi","module":"BilimDedektifi","section":"bulmaca","cat":"Fen Bilimleri","subject":"fen","age":[8,12],"minutes":3,"levels":1,"teaches":"Fen kavramları, gözlem ve dikkat","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-06-13","files":{"js":["js/games/bilim-dedektifi.js"],"css":["css/bilim-dedektifi.css"]}},
@@ -119,6 +120,7 @@ const GAME_MODULES = {
     HafizaKartlari: () => HafizaKartlari,
     SekilBulmaca: () => SekilBulmaca,
     Siralama: () => Siralama,
+    Yapboz: () => Yapboz,
     Jigsaw: () => Jigsaw,
     Tetris: () => Tetris,
     BilimDedektifi: () => BilimDedektifi,
@@ -163,4 +165,4 @@ const GAME_MODULES = {
     Kelimelik: () => Kelimelik,
     SonKart: () => SonKart,
 };
-const GAME_NEW = ["kardan-adam-bahcesi","obur-delik","ritim-kosusu","lingo","yercekimi-yolculugu"];
+const GAME_NEW = ["yapboz","kardan-adam-bahcesi","obur-delik","ritim-kosusu","lingo"];

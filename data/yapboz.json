@@ -1,0 +1,1825 @@
+{
+  "_aciklama": "Yapboz oyununun gerçek resimleri (fotoğraf + tablo). TEK kaynak: resim eklemek için buraya kayıt yazılır (id, grup, ad, alt, altyazi, kaynak), sonra `npm run yapboz` kaynağından indirir, lisansı kaynağın API'sinden okur (yalnız CC0 / kamu malı), kırpıp küçültür ve kunye/özet alanlarını doldurur. Dosyalar elle düzenlenmez; CI `npm run yapboz:check` ile denetler. Kaynak ve lisans özeti: GORSEL-KAYNAKLARI.md.",
+  "olcu": {
+    "uzunKenar": 1200,
+    "kucukUzunKenar": 400,
+    "kalite": 0.84,
+    "enCokOran": 1.6
+  },
+  "gruplar": [
+    {
+      "id": "hayvan",
+      "ad": "Hayvanlar"
+    },
+    {
+      "id": "yer",
+      "ad": "Türkiye"
+    },
+    {
+      "id": "doga",
+      "ad": "Doğa"
+    },
+    {
+      "id": "uzay",
+      "ad": "Uzay"
+    },
+    {
+      "id": "tasit",
+      "ad": "Taşıtlar"
+    },
+    {
+      "id": "tablo",
+      "ad": "Ünlü Tablolar"
+    }
+  ],
+  "resimler": [
+    {
+      "id": "kizil-panda",
+      "grup": "hayvan",
+      "ad": "Kızıl Panda",
+      "alt": "Ağaç dalında yürüyen kızıl panda",
+      "altyazi": "Fotoğraf: Mathias Appel",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Red Panda (25193861686).jpg"
+      },
+      "dosya": "assets/images/yapboz/kizil-panda.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kizil-panda.jpg",
+      "en": 1200,
+      "boy": 795,
+      "sha256": "rwnNLOn8UUSBAZiyiglaFRe+wvDFdfzPVQFNzC/Pi3U=",
+      "kucukSha256": "h6FRyfFey6dUK0jA9GuwBi96gaTyxo9z/GuAVAw3pxo=",
+      "kunye": {
+        "yapan": "Mathias Appel",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Red_Panda_(25193861686).jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "uUlDSnsWtx4bnPQNumNsPV1f2r0Cging8UN1GHvq/0M="
+      }
+    },
+    {
+      "id": "deniz-kaplumbagasi",
+      "grup": "hayvan",
+      "ad": "Deniz Kaplumbağası",
+      "alt": "Mavi suda yüzen yavru yeşil deniz kaplumbağası",
+      "altyazi": "Fotoğraf: Bernard Spragg",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Baby Green Sea Turtle. (11180225963).jpg"
+      },
+      "dosya": "assets/images/yapboz/deniz-kaplumbagasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/deniz-kaplumbagasi.jpg",
+      "en": 1200,
+      "boy": 823,
+      "sha256": "a57aIb8tacA9fKS2YbnMVMvKfZnBL44wsd6nUhiabXg=",
+      "kucukSha256": "bdCEVdbane8nz+CKaZC/AbXsQ+KhyXxbVQ6XyhP0EG4=",
+      "kunye": {
+        "yapan": "Bernard Spragg. NZ from Christchurch, New Zealand",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Baby_Green_Sea_Turtle._(11180225963).jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "o3GmIR83S+3zedpZWwrcS430IfbQeI6VjdCLdc0WXV8="
+      }
+    },
+    {
+      "id": "kelebek",
+      "grup": "hayvan",
+      "ad": "Kelebek",
+      "alt": "Sarı çiçeğe konmuş renkli kelebek",
+      "altyazi": "Fotoğraf: Jeevan Jose",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Common Jezebel Delias eucharis by kadavoor 3.jpg"
+      },
+      "dosya": "assets/images/yapboz/kelebek.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kelebek.jpg",
+      "en": 1200,
+      "boy": 853,
+      "sha256": "0pK9YdZAz1gP3EtN/qdvsJ6MjFW1sRWNXg3/GWKpF0o=",
+      "kucukSha256": "zLwrsF2EEH3H7alXu67GckdsXeMqTHfVHpgq0+abGsw=",
+      "kunye": {
+        "yapan": "Jeevan Jose, Kerala, India",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Common_Jezebel_Delias_eucharis_by_kadavoor_3.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "gOw96JLR840Y1eWkLJmbMSTZLx8ioX+W3pAsbZL4fa8="
+      }
+    },
+    {
+      "id": "zebra",
+      "grup": "hayvan",
+      "ad": "Zebralar",
+      "alt": "Sarı otların arasında yan yana duran iki zebra",
+      "altyazi": "Fotoğraf: George Brits",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Zebra squared (Unsplash).jpg"
+      },
+      "dosya": "assets/images/yapboz/zebra.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/zebra.jpg",
+      "en": 1200,
+      "boy": 799,
+      "sha256": "MG1wIB6dtyvLZRRiMDp+Y1xdmjO/29jl71p7HgMIAuo=",
+      "kucukSha256": "xwodwDuBANWWTbVzt69CligS0WzoRYALx2unkeGjCs8=",
+      "kunye": {
+        "yapan": "George Brits georgebrits_cableandgrain",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Zebra_squared_(Unsplash).jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "dNQFGBkOgEICQHrm+s2z6yku1fBMQOH7C/fbbl/Eovg="
+      }
+    },
+    {
+      "id": "papagan",
+      "grup": "hayvan",
+      "ad": "Papağan",
+      "alt": "Dalda duran mavi sarı tüylü papağan",
+      "altyazi": "Fotoğraf: Christopher Kuszajewski",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Macaw parrot sitting on a tree branch.jpg .jpg"
+      },
+      "dosya": "assets/images/yapboz/papagan.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/papagan.jpg",
+      "en": 1200,
+      "boy": 1015,
+      "sha256": "lCfUX82RVT3BlEmZCPYF78C5hDsXm80UA0hBNxQt2OA=",
+      "kucukSha256": "noDMYcMqI+vyiwj0ORi2new0EuAFxUkwTbNvi1EtnTI=",
+      "kunye": {
+        "yapan": "Christopher Kuszajewski",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Macaw_parrot_sitting_on_a_tree_branch.jpg_.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "JRALJEeHJoiW4P+LQs4S2FcW/obik2I0OqR+ZqeeoaA="
+      }
+    },
+    {
+      "id": "flamingo",
+      "grup": "hayvan",
+      "ad": "Flamingo",
+      "alt": "Boynunu kıvırmış pembe flamingo",
+      "altyazi": "Fotoğraf: Wilfredo Rodríguez",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Phoenicopterus ruber in São Paulo Zoo.jpg"
+      },
+      "dosya": "assets/images/yapboz/flamingo.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/flamingo.jpg",
+      "en": 1200,
+      "boy": 797,
+      "sha256": "cZH+l/cr56ulQPqUaRTqIjf1xAdoSlVEFqPg50xtIac=",
+      "kucukSha256": "IWixsSGKZnsFy2MeAOa4B13+ttrj3G0mecrxMRb1/Zc=",
+      "kunye": {
+        "yapan": "Wilfredo Rodríguez (Wilfredor)",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Phoenicopterus_ruber_in_S%C3%A3o_Paulo_Zoo.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "X2VWo5T2he1orGyZPXp7kLjg00cAcLIi/NadR2HbMpU="
+      }
+    },
+    {
+      "id": "koala",
+      "grup": "hayvan",
+      "ad": "Koala",
+      "alt": "Ağaca yaslanıp uyuyan koala",
+      "altyazi": "Fotoğraf: MapStaringEnthusiast",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Koala 2026.jpg"
+      },
+      "kirp": [
+        0,
+        0,
+        0.935,
+        1
+      ],
+      "dosya": "assets/images/yapboz/koala.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/koala.jpg",
+      "en": 1076,
+      "boy": 1200,
+      "sha256": "0zmvmNNU9Tftz4+E6jl/a88BZOmJkQ3V3JcgDKc2Qds=",
+      "kucukSha256": "FDLGv5Mk+IiHoz+3es3j0bRlJhZtaMbTHRrJBB/9AT0=",
+      "kunye": {
+        "yapan": "MapStaringEnthusiast",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Koala_2026.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "P99wQihIETG6sazZ19oSn0/0JCdqbsTS0kx1gldoOBI="
+      }
+    },
+    {
+      "id": "penguen",
+      "grup": "hayvan",
+      "ad": "Penguen",
+      "alt": "Toprak yolda yürüyen penguen",
+      "altyazi": "Fotoğraf: Stanislav Stelmakhovich",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Portrait of an African penguin walking fast.jpg"
+      },
+      "dosya": "assets/images/yapboz/penguen.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/penguen.jpg",
+      "en": 857,
+      "boy": 1200,
+      "sha256": "SVBa5UvDACG/T9F+/ZuuQT8h6CIiZ9TdRuTJf4kVVZQ=",
+      "kucukSha256": "/wxBcB/VWD9neEZuMhIyZLTCbeuW5JyhW+qZHtRK5b4=",
+      "kunye": {
+        "yapan": "Stanislav Stelmakhovich",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Portrait_of_an_African_penguin_walking_fast.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "xHKfhQP9Mj9jOQNhvJI8xhSoLGvEiT3foZft4o4uXZw="
+      }
+    },
+    {
+      "id": "yunus",
+      "grup": "hayvan",
+      "ad": "Yunuslar",
+      "alt": "Mavi denizde sudan sıçrayan üç yunus",
+      "altyazi": "Fotoğraf: Hobbyfotowiki",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Atlantic spotted dolphin (Stenella frontalis), La Palma, Canary Islands.jpg"
+      },
+      "dosya": "assets/images/yapboz/yunus.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/yunus.jpg",
+      "en": 1200,
+      "boy": 798,
+      "sha256": "04yF3gK/PS0D8GZb5pabck73ygaHQaG6u4Mqn1PCSaE=",
+      "kucukSha256": "PyVDtDKvt3swbauFExyDMXpUPGXkxp9ro0GjMxxfR18=",
+      "kunye": {
+        "yapan": "Hobbyfotowiki",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Atlantic_spotted_dolphin_(Stenella_frontalis),_La_Palma,_Canary_Islands.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "6Sr3+NVTjFTNTL8qK2zHT9aIB2nEdaZnkU8jEpqNimM="
+      }
+    },
+    {
+      "id": "sincap",
+      "grup": "hayvan",
+      "ad": "Sincap",
+      "alt": "Çiçeklerin önünde tahta çitin üstünde duran sincap",
+      "altyazi": "Fotoğraf: Wilfredo Rodríguez",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Squirrel in Jardin botanique Roger-Van den Hende, Quebec city, Canada.jpg"
+      },
+      "dosya": "assets/images/yapboz/sincap.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/sincap.jpg",
+      "en": 1200,
+      "boy": 791,
+      "sha256": "AFiZgx015a2PmB/ZodhfiVtPMiwt/w+OgyTsyjJkjmw=",
+      "kucukSha256": "PLqa/K5CpTdWu2Pvthd0aVQ+aiPxk2PtEQCnympx5sQ=",
+      "kunye": {
+        "yapan": "Wilfredo Rodríguez (Wilfredor)",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Squirrel_in_Jardin_botanique_Roger-Van_den_Hende,_Quebec_city,_Canada.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "iWQ77ofVTxozoeYplv1+0Js3ssXN04UT/0VC+VfBGaE="
+      }
+    },
+    {
+      "id": "kirpi",
+      "grup": "hayvan",
+      "ad": "Kirpi",
+      "alt": "Çimenlerin üstünde yürüyen kirpi",
+      "altyazi": "Fotoğraf: byapryl",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Hedgehog on grass in the morning.jpg"
+      },
+      "dosya": "assets/images/yapboz/kirpi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kirpi.jpg",
+      "en": 1200,
+      "boy": 800,
+      "sha256": "KfM8WntYj7w/xy9wmaJffSjnOdyHWI+/LY1Ug42CfIs=",
+      "kucukSha256": "CzWH6UOsS5QBP1hv0vWL7YSZVtv5HJFfkUNcT1hWwxA=",
+      "kunye": {
+        "yapan": "byapryl",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Hedgehog_on_grass_in_the_morning.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "N+04ojnz/NElT0b+uvBXHJ57i8Rrn06DfOrh1W4uTks="
+      }
+    },
+    {
+      "id": "fil",
+      "grup": "hayvan",
+      "ad": "Fil",
+      "alt": "Suyun içinde hortumuyla su sıçratan fil",
+      "altyazi": "Fotoğraf: Smitha Surya",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:A mother and calf elephant.jpg"
+      },
+      "dosya": "assets/images/yapboz/fil.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/fil.jpg",
+      "en": 1200,
+      "boy": 750,
+      "sha256": "2OKXMjHR1pRlbtN5SEds5avfmsKAwFJ8KnEydwJ1uLc=",
+      "kucukSha256": "Tmsz1R9FdI30GFsfeVCPEAieVO6PfDIO2p6FGEBCK6M=",
+      "kunye": {
+        "yapan": "Smitha Surya",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:A_mother_and_calf_elephant.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "xXVMfz0bVLRA+4tETxkC/af/WHrhqrqx9FGF6otQkQg="
+      }
+    },
+    {
+      "id": "palyaco-baligi",
+      "grup": "hayvan",
+      "ad": "Palyaço Balığı",
+      "alt": "Deniz şakayığının arasında yüzen turuncu beyaz palyaço balığı",
+      "altyazi": "Fotoğraf: Janderk",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Common clownfish.jpg"
+      },
+      "dosya": "assets/images/yapboz/palyaco-baligi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/palyaco-baligi.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "urKTMCK2KB3TC4xDPoGwHZ6gKAsn+bDfIqDxRD8/0PA=",
+      "kucukSha256": "W3XEn/jDpdpZMOJq+XeUC1DK0KV0Cn1cvgh+p9d52zw=",
+      "kunye": {
+        "yapan": "Janderk",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Common_clownfish.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "+w9wAM0qJjn48+m2p0Ekrfs8e/yexxjac/9LEIW4ak8="
+      }
+    },
+    {
+      "id": "kedi-yavrusu",
+      "grup": "hayvan",
+      "ad": "Kedi Yavrusu",
+      "alt": "Avuç içinde duran minik kedi yavrusu",
+      "altyazi": "Fotoğraf: Leo Rodman",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:A kitten in the hand (Flickr).jpg"
+      },
+      "dosya": "assets/images/yapboz/kedi-yavrusu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kedi-yavrusu.jpg",
+      "en": 1200,
+      "boy": 800,
+      "sha256": "hYZDmbAHFSKAEqjV0ZD7V7ttTOASpDBp/yZXhTbBW7w=",
+      "kucukSha256": "rdbINUNEukqMEMPU7QwV+cpQJlN59c70KgrZIryBC34=",
+      "kunye": {
+        "yapan": "Leo Rodman",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:A_kitten_in_the_hand_(Flickr).jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "NTtszo0rHM2FiNOoGpX4bLjWXGIGo1JVimiNQ3J8Bps="
+      }
+    },
+    {
+      "id": "kopek-yavrusu",
+      "grup": "hayvan",
+      "ad": "Köpek Yavrusu",
+      "alt": "Tahta zeminde yatan beyaz köpek yavrusu",
+      "altyazi": "Fotoğraf: Wikimedia Commons",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Puppy filtered.jpg"
+      },
+      "dosya": "assets/images/yapboz/kopek-yavrusu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kopek-yavrusu.jpg",
+      "en": 1200,
+      "boy": 800,
+      "sha256": "9DQnSNKgACDunpsKyBL+6rFCz1s20eTCjC8Pdg2grDA=",
+      "kucukSha256": "lRYOzRR6ZMbbSQsD4nhNvnvhj4c9HPlFi26+9Y+VDTA=",
+      "kunye": {
+        "yapan": "no name provided",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Puppy_filtered.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "1d2rmof583cvfk/vnAAwxQq6MR5o6LdkJnCvyf7Pcjc="
+      }
+    },
+    {
+      "id": "tukan",
+      "grup": "hayvan",
+      "ad": "Tukan",
+      "alt": "Dalda duran renkli gagalı tukan",
+      "altyazi": "Fotoğraf: Bernard Gagnon",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Keel-billed toucan in Costa Rica 03.jpg"
+      },
+      "dosya": "assets/images/yapboz/tukan.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/tukan.jpg",
+      "en": 1200,
+      "boy": 858,
+      "sha256": "cA7+U741zifKRiLy3nWsVHPwiI1XO23plFsNuQoOe0s=",
+      "kucukSha256": "qmWjfsgz5s5/lYBjc+gl2XQbEvT1ZpswJjeSEngmUyg=",
+      "kunye": {
+        "yapan": "Bernard Gagnon",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Keel-billed_toucan_in_Costa_Rica_03.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "aCegrQnBVYqIdj+0WPjBKrB7YTQG7cG49JVbstC4+Gk="
+      }
+    },
+    {
+      "id": "ugur-bocegi",
+      "grup": "hayvan",
+      "ad": "Uğur Böceği",
+      "alt": "Yeşil yaprağın üstünde benekli uğur böceği",
+      "altyazi": "Fotoğraf: Pudding4brains",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Anatis ocellata (Oogvlek-LHB) on leaf 02.jpg"
+      },
+      "dosya": "assets/images/yapboz/ugur-bocegi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/ugur-bocegi.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "G2xfTL717hpri8rZwW4JVWb4LN6Bgtc263typLYg39Q=",
+      "kucukSha256": "XvBcr8dt0tJA8uX9tqSYKRxxlcB5zofoM37/+xPUw5Q=",
+      "kunye": {
+        "yapan": "Pudding4brains",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Anatis_ocellata_(Oogvlek-LHB)_on_leaf_02.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "6yIry5yy/CWH1D2eh7bJNJhlX7vh58l56dnRIezoORo="
+      }
+    },
+    {
+      "id": "alpaka",
+      "grup": "hayvan",
+      "ad": "Alpakalar",
+      "alt": "Dağ yamacında otlayan alpaka sürüsü",
+      "altyazi": "Fotoğraf: Philippe Lavoie",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Alpacas.JPG"
+      },
+      "dosya": "assets/images/yapboz/alpaka.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/alpaka.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "Er9gtiUaT+/3YHuUjMYDCHGo025cYlL7h+0FwLAHOEE=",
+      "kucukSha256": "bPgfJngbjuZ333HRm2DYI3gtaAQS0l7XjiPnDD58/8k=",
+      "kunye": {
+        "yapan": "Philippe Lavoie",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Alpacas.JPG",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "3gyvHsGpZwWrXcf2NGf109yWwiaK1ywvgi3VyTbSnxs="
+      }
+    },
+    {
+      "id": "kapadokya",
+      "grup": "yer",
+      "ad": "Kapadokya",
+      "alt": "Kapadokya'da peri bacaları ve gökyüzünde sıcak hava balonları",
+      "altyazi": "Fotoğraf: Netha Hussain",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Aerial view of Cappadocia from hot air balloon 64.jpg"
+      },
+      "dosya": "assets/images/yapboz/kapadokya.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kapadokya.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "kkxPv83EozHOaH+SYmBEUykmopvsBrADwgyMrKnYSxU=",
+      "kucukSha256": "D2kB4eGscTwF+Dvp0pCqIeP5TSsoCz8bhtKryoMsQHg=",
+      "kunye": {
+        "yapan": "Netha Hussain",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Cappadocia_from_hot_air_balloon_64.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "DoVOYgeXUDYSM1DiXdEQb6MYsti9GuT3+jfQox6y7As="
+      }
+    },
+    {
+      "id": "pamukkale",
+      "grup": "yer",
+      "ad": "Pamukkale",
+      "alt": "Pamukkale'nin beyaz travertenleri ve mavi su havuzları",
+      "altyazi": "Fotoğraf: LoggaWiggler",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Pamukkale Travertenlerinden bir fotoğraf.jpg"
+      },
+      "dosya": "assets/images/yapboz/pamukkale.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/pamukkale.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "fZWo/oKN4Rc6485CgCJ1phcdqHvBKRKRBnX9e0dlAt4=",
+      "kucukSha256": "n5gzOSDFvLxL2/zg47LHLPpvM3IqtWxeNy6dZ1DdtBE=",
+      "kunye": {
+        "yapan": "LoggaWiggler",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Pamukkale_Travertenlerinden_bir_foto%C4%9Fraf.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "5ArhLMPJ2Cdqs4xx+SaxU8scnMoQjJNMgl10n8dxYSE="
+      }
+    },
+    {
+      "id": "ayasofya",
+      "grup": "yer",
+      "ad": "Ayasofya",
+      "alt": "İstanbul'da Ayasofya ve önündeki fıskiyeli havuz",
+      "altyazi": "Fotoğraf: Mustang Joe",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:The Hagia Sophia Grand Mosque, Istanbul, Türkiye (53807697806).jpg"
+      },
+      "dosya": "assets/images/yapboz/ayasofya.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/ayasofya.jpg",
+      "en": 1200,
+      "boy": 801,
+      "sha256": "h0NziEnpmbJr7o+pXEhM4fUbj+HbpWMDLSqDbFl8yzM=",
+      "kucukSha256": "1WQCBVLR6VMe7Oh968iJaY6B9R0Ce+7R5w21BsFeYCc=",
+      "kunye": {
+        "yapan": "Mustang Joe",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:The_Hagia_Sophia_Grand_Mosque,_Istanbul,_T%C3%BCrkiye_(53807697806).jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "2XU47YDwaDg5wt/nHUx+uzHat9FiQr4dJjclQpCQNj0="
+      }
+    },
+    {
+      "id": "kiz-kulesi",
+      "grup": "yer",
+      "ad": "Kız Kulesi",
+      "alt": "Gün batımında İstanbul Boğazı'ndaki Kız Kulesi",
+      "altyazi": "Fotoğraf: Hamdigumus",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Günbatımı ve Kız Kulesi.jpg"
+      },
+      "dosya": "assets/images/yapboz/kiz-kulesi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kiz-kulesi.jpg",
+      "en": 1200,
+      "boy": 800,
+      "sha256": "YNC51vRNKmlfY5fwV3DslnuCnbhd8phOvoZ8ax4PXao=",
+      "kucukSha256": "rAR9h8YRrFCoARg66Ic4DMkWUCMWssJAIKAlaLC8+08=",
+      "kunye": {
+        "yapan": "Hamdigumus",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:G%C3%BCnbat%C4%B1m%C4%B1_ve_K%C4%B1z_Kulesi.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "SB5QOFBCmsv7OKNn2MHMbW4bTWSbicIlkpNtXPsOR3E="
+      }
+    },
+    {
+      "id": "bogaz-koprusu",
+      "grup": "yer",
+      "ad": "Boğaz Köprüsü",
+      "alt": "Akşam vakti ışıkları yanan Boğaz Köprüsü",
+      "altyazi": "Fotoğraf: Jorge1767",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Bosphorus Bridge.jpg"
+      },
+      "dosya": "assets/images/yapboz/bogaz-koprusu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/bogaz-koprusu.jpg",
+      "en": 1200,
+      "boy": 750,
+      "sha256": "DSwPN55U5+MhlJSxz4EAs6B/BDwNx3/QndiLTzsxJt8=",
+      "kucukSha256": "g9iXU5x8Yw7c8bz0wwnsU3qemrs2Mu6S+xHau5eELCI=",
+      "kunye": {
+        "yapan": "Jorge1767",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Bosphorus_Bridge.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "MeKYBZnAIOwcmF5ifezyLIsXQJh4uCJzvuVs4ILUYTI="
+      }
+    },
+    {
+      "id": "celsus-kutuphanesi",
+      "grup": "yer",
+      "ad": "Efes Celsus Kütüphanesi",
+      "alt": "Efes antik kentinde sütunlu Celsus Kütüphanesi",
+      "altyazi": "Fotoğraf: Kitkatcrazy",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Celsus library 3.JPG"
+      },
+      "dosya": "assets/images/yapboz/celsus-kutuphanesi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/celsus-kutuphanesi.jpg",
+      "en": 1200,
+      "boy": 916,
+      "sha256": "elLKhEK6oFPNZopHl5Y+4+v4utmb9bos5lSwpVA2Xaw=",
+      "kucukSha256": "w+4lXCJaBEzCoPwkwVR1CljXKEmz+ijjZPvqLVNZGt4=",
+      "kunye": {
+        "yapan": "Kitkatcrazy",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Celsus_library_3.JPG",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "uVxKhDzTrv7rVPAlv2aJoB6lHEDCzKdZvbqmWs4RqGI="
+      }
+    },
+    {
+      "id": "uzungol",
+      "grup": "yer",
+      "ad": "Uzungöl",
+      "alt": "Yeşil dağların arasındaki Uzungöl ve kıyısındaki kasaba",
+      "altyazi": "Fotoğraf: Aleksasfi",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Uzungöl lake.jpg"
+      },
+      "dosya": "assets/images/yapboz/uzungol.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/uzungol.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "j83qq5mbgXS/TlW1/ihfPKsrN6rKmTVtFJIj22O1fKA=",
+      "kucukSha256": "Ugw77dE6CsfbaVi+/2t9kNaLnRPAyLnHQnF1HQ3XsZI=",
+      "kunye": {
+        "yapan": "Aleksasfi",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Uzung%C3%B6l_lake.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "1FUbUKygXONudsgirpPPayEhCPtI7FxBqgAbBhgTDQ0="
+      }
+    },
+    {
+      "id": "anitkabir",
+      "grup": "yer",
+      "ad": "Anıtkabir",
+      "alt": "Ankara'da Anıtkabir ve tören alanındaki ziyaretçiler",
+      "altyazi": "Fotoğraf: Nicoleon",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Anıtkabir 2025.jpg"
+      },
+      "kirp": [
+        0.17,
+        0,
+        1,
+        1
+      ],
+      "dosya": "assets/images/yapboz/anitkabir.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/anitkabir.jpg",
+      "en": 1200,
+      "boy": 1084,
+      "sha256": "G9PTgjHjT/VQI/EnmvCIGY5e/pLF+Zg4KL3Z2dSYj4o=",
+      "kucukSha256": "vLkWPmV1hAHBUw2QtbaPetKrALBLQ1L/vVQhfnp7I7Y=",
+      "kunye": {
+        "yapan": "Nicoleon",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:An%C4%B1tkabir_2025.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "PUH3H1chQ4G9Miwg4X5OpL9YcIAA28AnavQQF9eA3X4="
+      }
+    },
+    {
+      "id": "amasra",
+      "grup": "yer",
+      "ad": "Amasra",
+      "alt": "Karadeniz kıyısında Amasra: mavi deniz ve yeşil yarımada",
+      "altyazi": "Fotoğraf: Rleneromero",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Visit Amasra Bartın Turkey.jpg"
+      },
+      "dosya": "assets/images/yapboz/amasra.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/amasra.jpg",
+      "en": 1200,
+      "boy": 750,
+      "sha256": "qRMDzJ/BTpyGt4ggFIuDD1eoLsBVRk7WuZtLnx4ORIw=",
+      "kucukSha256": "1VjMTXbJOLDW0VYjy+mjPrkzTVpmnJHdUnejOiZQNWs=",
+      "kunye": {
+        "yapan": "Rleneromero",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Visit_Amasra_Bart%C4%B1n_Turkey.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "nk+8cWj7HAkrHCUISX1NICJMXGc9jJoJW6sn6Bg9zkQ="
+      }
+    },
+    {
+      "id": "bodrum-kalesi",
+      "grup": "yer",
+      "ad": "Bodrum Kalesi",
+      "alt": "Bodrum limanında yelkenliler ve arkada Bodrum Kalesi",
+      "altyazi": "Fotoğraf: Hamdigumus",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Bodrum Kalesi ve Yelkenliler 2015.jpg"
+      },
+      "dosya": "assets/images/yapboz/bodrum-kalesi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/bodrum-kalesi.jpg",
+      "en": 1200,
+      "boy": 800,
+      "sha256": "vA2jzsZd/JuHTxOkkuBDnrjwkf+o8PHaqCwiMAzQ3Tw=",
+      "kucukSha256": "2ZeJEy6gJwpx5PRXK6IsaPBwxODCbmtMa0yQDcvbulQ=",
+      "kunye": {
+        "yapan": "Hamdigumus",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Bodrum_Kalesi_ve_Yelkenliler_2015.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "sUfNcj6edVArG/enKZlhdg3BRger0Kh/Rk9X6ktrHv0="
+      }
+    },
+    {
+      "id": "lale-tarlasi",
+      "grup": "doga",
+      "ad": "Lale Tarlası",
+      "alt": "Sıra sıra kırmızı lalelerle dolu tarla",
+      "altyazi": "Fotoğraf: Filio",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Tulip Field Tulips Red Holland Nature Flowers.jpg"
+      },
+      "dosya": "assets/images/yapboz/lale-tarlasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/lale-tarlasi.jpg",
+      "en": 1200,
+      "boy": 800,
+      "sha256": "xZsIklbsqu4gKXvo8iJua+rSp9I2PR+AVIvkMcQ4JQY=",
+      "kucukSha256": "NsJVV0AFAern43n++BOnF7XDoia5ymAlS/nfcgsAM64=",
+      "kunye": {
+        "yapan": "Filio",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Tulip_Field_Tulips_Red_Holland_Nature_Flowers.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "GuqZHYc2Zwznq1jzGF80oY262HTndfr0oOd5D2yhwXg="
+      }
+    },
+    {
+      "id": "aycicegi-tarlasi",
+      "grup": "doga",
+      "ad": "Ayçiçeği Tarlası",
+      "alt": "Ayçiçeği tarlasında öne çıkan büyük sarı ayçiçeği",
+      "altyazi": "Fotoğraf: Wenchieh Yang",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Sunflower Fields.jpg"
+      },
+      "dosya": "assets/images/yapboz/aycicegi-tarlasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/aycicegi-tarlasi.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "cpHDMwwoavnxxInLMLWZXBwKXuCpbWM9muLkl8WopGk=",
+      "kucukSha256": "gAgZsxg+p0917by0JMoTiCYU6+e5ZcJ+8sOdJ+LTZjE=",
+      "kunye": {
+        "yapan": "Wenchieh Yang",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Sunflower_Fields.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "ICyyQGyVdDlRbae7nn7A8I+eBnbeF/XoEWS49Qz6kqQ="
+      }
+    },
+    {
+      "id": "dag-golu",
+      "grup": "doga",
+      "ad": "Dağ Gölü",
+      "alt": "Karlı dağların yansıdığı turkuaz renkli göl",
+      "altyazi": "Fotoğraf: Gorgo",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Moraine Lake 17092005.jpg"
+      },
+      "dosya": "assets/images/yapboz/dag-golu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/dag-golu.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "oE08wqFd0scAai3bL37ebrptoyb8CZi4feT1S73dodQ=",
+      "kucukSha256": "Hb3KbtiBR5NOdPAylUElpmmOYw1kRsUvEMBSENezb0A=",
+      "kunye": {
+        "yapan": "Gorgo",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Moraine_Lake_17092005.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "jREZeI1Td6NYjRoUCXcKPmiPyO+Rp4myx6Ko75YGeV0="
+      }
+    },
+    {
+      "id": "lavanta-tarlasi",
+      "grup": "doga",
+      "ad": "Lavanta Tarlası",
+      "alt": "Sıra sıra mor lavantalarla dolu tarla",
+      "altyazi": "Fotoğraf: Robert Brink",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Lavender field in bloom.jpg"
+      },
+      "dosya": "assets/images/yapboz/lavanta-tarlasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/lavanta-tarlasi.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "I8E92LhfsdBYbPgbQjwjxZrRK616PrPtgXIbyfVyXdQ=",
+      "kucukSha256": "KQiWwtbNAZbqHZef12w6QUaiRTpnax7yYSXrA+nctKw=",
+      "kunye": {
+        "yapan": "Robert Brink",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Lavender_field_in_bloom.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "3DuRTtFDWrtD+Tzmw01YqUn6NDkpk8Kf9QVj4Id63TE="
+      }
+    },
+    {
+      "id": "kuzey-isiklari",
+      "grup": "doga",
+      "ad": "Kuzey Işıkları",
+      "alt": "Karlı ovanın üstünde, gece gökyüzünde yeşil kuzey ışıkları",
+      "altyazi": "Fotoğraf: Joshua Strang, ABD Hava Kuvvetleri",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Aurora borealis over Eielson Air Force Base, Alaska.jpg"
+      },
+      "dosya": "assets/images/yapboz/kuzey-isiklari.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kuzey-isiklari.jpg",
+      "en": 1200,
+      "boy": 782,
+      "sha256": "jRVkZvDbCOFvBrBFIT4M7VrktiD95+AGxYPzQ1h/SkE=",
+      "kucukSha256": "swIpPCpZYxUH9EjyrT4DjLSvGty584ToWeHSUNdRvZI=",
+      "kunye": {
+        "yapan": "United States Air Force photo by Senior Airman Joshua Strang",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "kvvt1ZSX3Ym6WEwBo00QHyfXCRNjOe9XlwucMn8PxfE="
+      }
+    },
+    {
+      "id": "deniz-feneri",
+      "grup": "doga",
+      "ad": "Deniz Feneri",
+      "alt": "Deniz kıyısında taş deniz feneri ve arkasında bulutlar",
+      "altyazi": "Fotoğraf: Jebulon",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Lighthouse Chania evening sun.jpg"
+      },
+      "dosya": "assets/images/yapboz/deniz-feneri.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/deniz-feneri.jpg",
+      "en": 1200,
+      "boy": 788,
+      "sha256": "MyKqpJwNgvw2weNtCTZce7TlmrYE3EEs0azQmSVac+c=",
+      "kucukSha256": "ccL2DVmdsZHUmmuZQ9lxom/SsSU5TYE33UsDy7qW3pQ=",
+      "kunye": {
+        "yapan": "Jebulon",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Lighthouse_Chania_evening_sun.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "B6KWYSTpRpMxOsuMp3Ofi5vavVeVsKzgvP1vrRmlzwo="
+      }
+    },
+    {
+      "id": "mercan-resifi",
+      "grup": "doga",
+      "ad": "Mercan Resifi",
+      "alt": "Deniz altında renkli mercanlar ve balıklar",
+      "altyazi": "Fotoğraf: Jim E. Maragos, ABD Balık ve Yaban Hayatı Servisi",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Colorful underwater landscape of a coral reef.jpg"
+      },
+      "dosya": "assets/images/yapboz/mercan-resifi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/mercan-resifi.jpg",
+      "en": 1200,
+      "boy": 799,
+      "sha256": "/fcrhon4BxSGTCxkYarLshmlrSdEHjbUcktPmMPXRUo=",
+      "kucukSha256": "QtUvga1idXiZXXXLe9mvIbddA71WoM/pnlW/VJsSPJo=",
+      "kunye": {
+        "yapan": "Jim E Maragos, U.S. Fish and Wildlife Service",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Colorful_underwater_landscape_of_a_coral_reef.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "YU63wE7PUaKabzsIijvsxnQtxWDqJFN1E5MzmaPWwfk="
+      }
+    },
+    {
+      "id": "yel-degirmeni",
+      "grup": "doga",
+      "ad": "Yel Değirmeni",
+      "alt": "Mavi gökyüzünün önünde beyaz yel değirmeni",
+      "altyazi": "Fotoğraf: Mangopie23",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Upminster Windmill in 2021.jpg"
+      },
+      "dosya": "assets/images/yapboz/yel-degirmeni.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/yel-degirmeni.jpg",
+      "en": 900,
+      "boy": 1200,
+      "sha256": "kQh9PiKFemMGiDKLYzxjyNwA3pwr1nqhkUXqAqtQKwQ=",
+      "kucukSha256": "336p65asqB3CCL0OQhfu7F5ScH6eaOgdMI1hBFR5riY=",
+      "kunye": {
+        "yapan": "Mangopie23",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Upminster_Windmill_in_2021.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "Qd/0nK2mvnHx6hc5mRZu8yp++BNkTcRgaDpt87y2aTs="
+      }
+    },
+    {
+      "id": "cilek-sepeti",
+      "grup": "doga",
+      "ad": "Çilek Sepeti",
+      "alt": "Çimenlerin üstünde çilek dolu hasır sepet",
+      "altyazi": "Fotoğraf: George Chernilevsky",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Strawberries in basket 2018 G1.jpg"
+      },
+      "dosya": "assets/images/yapboz/cilek-sepeti.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/cilek-sepeti.jpg",
+      "en": 1200,
+      "boy": 1114,
+      "sha256": "OoXDeVHlaN/CO6PCxDMFL79t3uNj3xWFo+vkY03JCSQ=",
+      "kucukSha256": "Lfe3+W023Fs1xykpZEEP1ticjbFXtqEJMtxXZUJigoI=",
+      "kunye": {
+        "yapan": "George Chernilevsky",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Strawberries_in_basket_2018_G1.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "tMRmYDMX10YORXyW1dRgxxrVCYLfrDIfDs5qhpBgW70="
+      }
+    },
+    {
+      "id": "dunya",
+      "grup": "uzay",
+      "ad": "Dünya",
+      "alt": "Uzaydan görünen Dünya: mavi okyanuslar, beyaz bulutlar ve Afrika kıtası",
+      "altyazi": "Fotoğraf: NASA, Apollo 17 (1972)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:The Blue Marble, AS17-148-22727.jpg"
+      },
+      "dosya": "assets/images/yapboz/dunya.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/dunya.jpg",
+      "en": 1200,
+      "boy": 1200,
+      "sha256": "apxVQsanWi28yY2DYNtr0L/R8ZiAD9gsuSbrX/WOAgI=",
+      "kucukSha256": "N0ZcWr1LMsWvnnC5kVyyqcOxn3MMIVuuYs/IaZFhYOA=",
+      "kunye": {
+        "yapan": "Harrison Schmitt / Apollo 17",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:The_Blue_Marble,_AS17-148-22727.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "a8I5bks7b5jXFCZqQUP7UFImmSEJ7cnNhZo16qHjECQ="
+      }
+    },
+    {
+      "id": "astronot",
+      "grup": "uzay",
+      "ad": "Ay'da Astronot",
+      "alt": "Ay yüzeyinde yürüyen astronot",
+      "altyazi": "Fotoğraf: NASA, Apollo 11 (1969)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Aldrin Apollo 11.jpg"
+      },
+      "dosya": "assets/images/yapboz/astronot.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/astronot.jpg",
+      "en": 1200,
+      "boy": 1200,
+      "sha256": "EdGeLQvqvs48ucpn5e4h64rU4TaWLrT2AyykfGrs9mM=",
+      "kucukSha256": "uf9c1Ezi0HfmT4mX0cLPBTHaShp0SDQjpzfpjoxqeds=",
+      "kunye": {
+        "yapan": "Neil A. Armstrong",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Aldrin_Apollo_11.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "/YrXECbRdVDQgq8jnnEfeo8KkuStAvALYpwDTOWf2go="
+      }
+    },
+    {
+      "id": "uzay-mekigi",
+      "grup": "uzay",
+      "ad": "Uzay Mekiği",
+      "alt": "Fırlatma rampasından havalanan uzay mekiği",
+      "altyazi": "Fotoğraf: NASA",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Space Shuttle Columbia launching.jpg"
+      },
+      "dosya": "assets/images/yapboz/uzay-mekigi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/uzay-mekigi.jpg",
+      "en": 1200,
+      "boy": 1200,
+      "sha256": "E7YYTabfHpJuAn/66cz2gQGNskjdlgYOMZ7vnRl7Jyw=",
+      "kucukSha256": "hq/F4SeKwhk2xSv7bmX6n1ItQpkqnUON7B/9zmSi+aw=",
+      "kunye": {
+        "yapan": "NASA",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Space_Shuttle_Columbia_launching.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "dwe3pFIndkomhGJPFxgCgxISk4hS/oDUEtkIhTnjlss="
+      }
+    },
+    {
+      "id": "saturn",
+      "grup": "uzay",
+      "ad": "Satürn",
+      "alt": "Yukarıdan görünen Satürn ve çevresindeki halkalar",
+      "altyazi": "Fotoğraf: NASA, Cassini (2013)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Top view of the rings of Saturn by Cassini - October 10, 2013.jpg"
+      },
+      "dosya": "assets/images/yapboz/saturn.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/saturn.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "0sC5HI2/6ToMiFLMkFBfwbYT/GbPfSizaz2mS1WBHUM=",
+      "kucukSha256": "of9TtwvRa37ELA7IHgw62D/QuybnO/EnZPVk5Dx7rmo=",
+      "kunye": {
+        "yapan": "NASA / JPL-Caltech / SSI / Cornell",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Top_view_of_the_rings_of_Saturn_by_Cassini_-_October_10,_2013.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "QVKJ/yzTAwlftPB4Swb0cwBOlzetSJByfEbtZkVMbVY="
+      }
+    },
+    {
+      "id": "mars-gezgini",
+      "grup": "uzay",
+      "ad": "Mars Gezgini",
+      "alt": "Mars'ın kızıl yüzeyinde duran gezgin araç Curiosity",
+      "altyazi": "Fotoğraf: NASA, Curiosity (2021)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Curiosity rover selfie at Mont Mercou Sol 3070 (53677088587).jpg"
+      },
+      "dosya": "assets/images/yapboz/mars-gezgini.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/mars-gezgini.jpg",
+      "en": 1200,
+      "boy": 959,
+      "sha256": "e7Fneb3qjCdRCh3kPuuyAsxCK0V0XP4mFqHHLpeaxvo=",
+      "kucukSha256": "5RDfyCgGi9TTMvrhwkf3uUQ/ChOl6Sbl32PKlJxY3lM=",
+      "kunye": {
+        "yapan": "semeion.photo",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Curiosity_rover_selfie_at_Mont_Mercou_Sol_3070_(53677088587).jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "9XL0oWwX2XqXj7xGlwNEV+xcFKyvMntWXEHIDtHVrnw="
+      }
+    },
+    {
+      "id": "uzay-istasyonu",
+      "grup": "uzay",
+      "ad": "Uzay İstasyonu",
+      "alt": "Dünya'nın üstünde süzülen Uluslararası Uzay İstasyonu",
+      "altyazi": "Fotoğraf: NASA (2011)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:STS-134 International Space Station after undocking.jpg"
+      },
+      "dosya": "assets/images/yapboz/uzay-istasyonu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/uzay-istasyonu.jpg",
+      "en": 1200,
+      "boy": 797,
+      "sha256": "c0CnwtpPFR2bweCqG1DcqXbBEObXobcF8d5nDDs8eNs=",
+      "kucukSha256": "ZW71pM4TPCGTTy7rW7ZzZTMfLs7AynzoaAKpx1+nAHU=",
+      "kunye": {
+        "yapan": "NASA",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:STS-134_International_Space_Station_after_undocking.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "/H9IEa73P7yrV9mrqnepDdbecDtxYej2xQGC9LDY3q0="
+      }
+    },
+    {
+      "id": "kartal-bulutsusu",
+      "grup": "uzay",
+      "ad": "Kartal Bulutsusu",
+      "alt": "Uzayda sütun gibi yükselen renkli gaz ve toz bulutları",
+      "altyazi": "Fotoğraf: NASA, ESA, Hubble (2014)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Pillars of creation 2014 HST WFC3-UVIS full-res denoised.jpg"
+      },
+      "dosya": "assets/images/yapboz/kartal-bulutsusu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kartal-bulutsusu.jpg",
+      "en": 1151,
+      "boy": 1200,
+      "sha256": "JHCZrHVLqFRHHq3Gs4eibLuzp9jSwSWq8QEj98Lbbs8=",
+      "kucukSha256": "AtDRfxhf9p7IXmCSxXNzBLTzRDlNs5J8cdyJdJw1DhY=",
+      "kunye": {
+        "yapan": "NASA, ESA, and the Hubble Heritage Team (STScI/AURA)",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "hAHRlelkLPYSVgpWYtbi3qJDmQOpWFct8rmjBg/lYFE="
+      }
+    },
+    {
+      "id": "uzay-yuruyusu",
+      "grup": "uzay",
+      "ad": "Uzay Yürüyüşü",
+      "alt": "Dünya'nın üstünde tek başına süzülen astronot",
+      "altyazi": "Fotoğraf: NASA (1984)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Bruce McCandless II during EVA in 1984.jpg"
+      },
+      "dosya": "assets/images/yapboz/uzay-yuruyusu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/uzay-yuruyusu.jpg",
+      "en": 1200,
+      "boy": 1200,
+      "sha256": "92KOMxKPtO/I90Rp87iuAmrJD82Aw1ZE2W+sVBjAImk=",
+      "kucukSha256": "m/vJIduejgEXXck/7H5xAtyWgqQ7E7KsuwX/rkOBbpw=",
+      "kunye": {
+        "yapan": "NASA",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Bruce_McCandless_II_during_EVA_in_1984.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "8DkX2rWZxhGJkReoaxrvjTscGNAS3p6iQ4dnXU6yacE="
+      }
+    },
+    {
+      "id": "gunes",
+      "grup": "uzay",
+      "ad": "Güneş",
+      "alt": "Güneş'in alev alev yüzeyi",
+      "altyazi": "Fotoğraf: NASA, SDO (2010)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:The Sun by the Atmospheric Imaging Assembly of NASA's Solar Dynamics Observatory - 20100819.jpg"
+      },
+      "dosya": "assets/images/yapboz/gunes.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/gunes.jpg",
+      "en": 1200,
+      "boy": 1146,
+      "sha256": "99YfvRDdtHfDIrNFQM1XiFtwPfMmoa0NARX0UMr5pHs=",
+      "kucukSha256": "gWi7FRcgUaLkUJhJ81P4PmZnohCV1oq2CFqf0Y5sf04=",
+      "kunye": {
+        "yapan": "NASA/SDO (AIA)",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "va2Zb4DCwApJwxLLLNI2l9+P5ENK5XevKl45TdLpGxc="
+      }
+    },
+    {
+      "id": "ay-arabasi",
+      "grup": "uzay",
+      "ad": "Ay Arabası",
+      "alt": "Ay yüzeyinde ay arabasını süren astronot",
+      "altyazi": "Fotoğraf: NASA, Apollo 17 (1972)",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:NASA Apollo 17 Lunar Roving Vehicle.jpg"
+      },
+      "dosya": "assets/images/yapboz/ay-arabasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/ay-arabasi.jpg",
+      "en": 1200,
+      "boy": 1200,
+      "sha256": "3t/6MmU+1n77quPfF6kc8SvpwNmgv1asOvA/fjHZTAw=",
+      "kucukSha256": "IAZ8evxSDeAKF3GFsVLtakrV++aw5tDAlq6OWqDp58c=",
+      "kunye": {
+        "yapan": "NASA / Harrison H. Schmitt",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:NASA_Apollo_17_Lunar_Roving_Vehicle.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "k4vLZilEjJnNKccZbAYs/ixtMo9bzMh+fYvUoREGD1I="
+      }
+    },
+    {
+      "id": "yengec-bulutsusu",
+      "grup": "uzay",
+      "ad": "Yengeç Bulutsusu",
+      "alt": "Patlamış bir yıldızdan kalan renkli gaz bulutu",
+      "altyazi": "Fotoğraf: NASA, ESA, Hubble",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Crab Nebula.jpg"
+      },
+      "dosya": "assets/images/yapboz/yengec-bulutsusu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/yengec-bulutsusu.jpg",
+      "en": 1200,
+      "boy": 1200,
+      "sha256": "PhEAuF+i/CM6QT9PqyWtLbafhxKh+jTIT8f3968B2Ac=",
+      "kucukSha256": "jpi1V3wiGDAmgUy3y8Is5pl3fXnwZ0NyQwDeCENh14A=",
+      "kunye": {
+        "yapan": "NASA , ESA , J. Hester and A. Loll (Arizona State University)",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "A2Y9HIEWaaW895As8t/F8D/MV5xS90IZJ5ZscTca05U="
+      }
+    },
+    {
+      "id": "buharli-tren",
+      "grup": "tasit",
+      "ad": "Buharlı Tren",
+      "alt": "Köprüden geçen, duman çıkaran buharlı tren",
+      "altyazi": "Fotoğraf: Karora",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:JA1271 crossing the Otaki River.jpg"
+      },
+      "dosya": "assets/images/yapboz/buharli-tren.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/buharli-tren.jpg",
+      "en": 1200,
+      "boy": 797,
+      "sha256": "a9H+ZgB/nB/6EpSk/iyeRdN2cYkRdhlmiLNFHvNESwA=",
+      "kucukSha256": "bWeQZRhdgLlcQ/PIk406hTWE/+klsQN39Mfm9MPLOas=",
+      "kunye": {
+        "yapan": "Karora",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:JA1271_crossing_the_Otaki_River.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "7qtQY4rY+xEgJ39zVK0lqFx9VKqe8mSzu8eJrlr+Ars="
+      }
+    },
+    {
+      "id": "yelkenli",
+      "grup": "tasit",
+      "ad": "Yelkenli Gemi",
+      "alt": "Limanda duran iki direkli yelkenli gemi",
+      "altyazi": "Fotoğraf: Tvabutzku1234",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Sailing ship Zuiderzee in Bremerhaven.jpg"
+      },
+      "dosya": "assets/images/yapboz/yelkenli.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/yelkenli.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "EnoDVAvBjl8FN1Fxal6j8fbNzrhMfudFydUvZTsjSQQ=",
+      "kucukSha256": "zygKfPCCl09W03ZbGLOvJ5VhVDAoWg21TBTe2K/rOE8=",
+      "kunye": {
+        "yapan": "Tvabutzku1234",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Sailing_ship_Zuiderzee_in_Bremerhaven.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "NmlnuL49lJqa7lQhSP2ZGpCPK/9Gie+5yBxqfdPJ9ME="
+      }
+    },
+    {
+      "id": "itfaiye",
+      "grup": "tasit",
+      "ad": "İtfaiye Aracı",
+      "alt": "Sokakta duran kırmızı itfaiye aracı",
+      "altyazi": "Fotoğraf: The joy of all things",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Fire engine at Aiskew.jpg"
+      },
+      "dosya": "assets/images/yapboz/itfaiye.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/itfaiye.jpg",
+      "en": 1200,
+      "boy": 800,
+      "sha256": "4Vc8OYhlgs/AhJuhxd/qe152oo4zS4tNwtEWHa7C/Vo=",
+      "kucukSha256": "Irby+vV/dBECTb3sjGHJfIIFunpyDTb9q3wZzsKNn/s=",
+      "kunye": {
+        "yapan": "The joy of all things",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Fire_engine_at_Aiskew.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "Tht3uNU00yUv2vj+3c4oqjQ+XLOD/ZhlSiQnLVWuhIU="
+      }
+    },
+    {
+      "id": "traktor",
+      "grup": "tasit",
+      "ad": "Traktör",
+      "alt": "Tarlayı süren mavi traktör ve arkasındaki martılar",
+      "altyazi": "Fotoğraf: PtiBzh",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Tractor fertilizing a field in Brittany.jpg"
+      },
+      "dosya": "assets/images/yapboz/traktor.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/traktor.jpg",
+      "en": 1200,
+      "boy": 901,
+      "sha256": "w8gZDawRrAOYaMKKWU7omr2zbmqV/Qr+7xTnwxnWgjw=",
+      "kucukSha256": "tehE/G0+KxbJ9srdOG55eTjuILJjlEUFh0qABlorJxY=",
+      "kunye": {
+        "yapan": "PtiBzh",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Tractor_fertilizing_a_field_in_Brittany.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "1k2xQifIBmMXC+IIWFt/zU4vgrgzSBH21CSt8HlwKuQ="
+      }
+    },
+    {
+      "id": "helikopter",
+      "grup": "tasit",
+      "ad": "Helikopter",
+      "alt": "Mavi gökyüzünde uçan kırmızı helikopter",
+      "altyazi": "Fotoğraf: Eileen dover019",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Police Helicopter Above Toronto.jpg"
+      },
+      "dosya": "assets/images/yapboz/helikopter.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/helikopter.jpg",
+      "en": 1200,
+      "boy": 750,
+      "sha256": "UnpoKAatVA1iWAAXhvNE05FyjXs70Y86+7o3MsbttJ0=",
+      "kucukSha256": "fBtOYJLil8BIMCFr53GV8vVQsgSEA/UH+BtAF185ivs=",
+      "kunye": {
+        "yapan": "Eileen dover019",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Police_Helicopter_Above_Toronto.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "kiQQk+7N8tfwjT9qjtzSPqXMtWUZrZn8Y3jltWs7VvU="
+      }
+    },
+    {
+      "id": "okul-otobusu",
+      "grup": "tasit",
+      "ad": "Okul Otobüsü",
+      "alt": "Ağaçlı yolda duran sarı okul otobüsü",
+      "altyazi": "Fotoğraf: ABD Ulusal Park Servisi",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Crusaders School Bus, Chalmette, Louisiana.jpg"
+      },
+      "kirp": [
+        0.02,
+        0.2,
+        0.8,
+        0.97
+      ],
+      "dosya": "assets/images/yapboz/okul-otobusu.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/okul-otobusu.jpg",
+      "en": 1200,
+      "boy": 802,
+      "sha256": "CV7/WUoT+PJ1rKlp/Pam7zqgfqDL4zL4i6q4825cufU=",
+      "kucukSha256": "LwZ7YkWjJhDsHBUikOPJr0L/nfH1Pp6uKx8+QvML4qY=",
+      "kunye": {
+        "yapan": "Uncredited for National Park Service",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Crusaders_School_Bus,_Chalmette,_Louisiana.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "U227i/sOY6QBGE+HMfUBQeE2c+fYGbCHHEtIc57WIGE="
+      }
+    },
+    {
+      "id": "tramvay",
+      "grup": "tasit",
+      "ad": "Tramvay",
+      "alt": "İstanbul'da Sirkeci'den geçen tramvay",
+      "altyazi": "Fotoğraf: Maurits90",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Istanbul modern tram Sirkeci 2010.jpg"
+      },
+      "dosya": "assets/images/yapboz/tramvay.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/tramvay.jpg",
+      "en": 1200,
+      "boy": 800,
+      "sha256": "wsHLyrwP2WXEkyPRX1Y03WC7RrotMK/ifcCk287IT9E=",
+      "kucukSha256": "eoVVmWcWXOE2Ay6jEs84sXvYsNa1C05DwoAo9lrxLAc=",
+      "kunye": {
+        "yapan": "Maurits90",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Istanbul_modern_tram_Sirkeci_2010.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "n4ReSnJTKL25BPFBWgXqHVJJR3EagMqakY0sTrg+JxQ="
+      }
+    },
+    {
+      "id": "vapur",
+      "grup": "tasit",
+      "ad": "Vapur",
+      "alt": "İstanbul Boğazı'nda iskeleden ayrılan arabalı vapur",
+      "altyazi": "Fotoğraf: Antoloji",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Istanbul car ferrie ŞH-Erguvan.jpg"
+      },
+      "dosya": "assets/images/yapboz/vapur.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/vapur.jpg",
+      "en": 1200,
+      "boy": 799,
+      "sha256": "8sTeqgRpal+RF+lJEL0oCkdRC4zgmbSvGjJQ6imk6P8=",
+      "kucukSha256": "B3iWPUxZyucp2fI/8nBWeENmZj5FNNmTolASboop3V8=",
+      "kunye": {
+        "yapan": "Antoloji",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Istanbul_car_ferrie_%C5%9EH-Erguvan.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "EUvS8KDHM+8jCXQBzk4Rs3nmMizDXvLtNGKwhqMm1mM="
+      }
+    },
+    {
+      "id": "eski-otomobil",
+      "grup": "tasit",
+      "ad": "Eski Otomobil",
+      "alt": "Taş döşeli meydanda duran beyaz eski otomobil",
+      "altyazi": "Fotoğraf: Lkabs",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Vintage Sedan.jpg"
+      },
+      "dosya": "assets/images/yapboz/eski-otomobil.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/eski-otomobil.jpg",
+      "en": 1200,
+      "boy": 900,
+      "sha256": "I9qUSviuoFhuey0DAp+eu5jJ7DuUaAxsam8Sq6HwRhg=",
+      "kucukSha256": "tux6X5UhfyQRvJMIZ2KhX4m9itZxdGea7y3gqs13JeQ=",
+      "kunye": {
+        "yapan": "Lkabs",
+        "lisans": "CC0 1.0",
+        "adres": "https://commons.wikimedia.org/wiki/File:Vintage_Sedan.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "rUCZqdBo18mI2SsdZxcgA2NIsCVUCYWWOIsV9SN4ZxY="
+      }
+    },
+    {
+      "id": "bugday-tarlasi",
+      "grup": "tablo",
+      "ad": "Selvili Buğday Tarlası",
+      "alt": "Van Gogh'un tablosu: sarı buğday tarlası, selvi ağaçları ve kıvrımlı bulutlar",
+      "altyazi": "Vincent van Gogh, 1889",
+      "kaynak": {
+        "tur": "met",
+        "no": 436535
+      },
+      "kirp": [
+        0.04,
+        0.05,
+        0.965,
+        0.955
+      ],
+      "dosya": "assets/images/yapboz/bugday-tarlasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/bugday-tarlasi.jpg",
+      "en": 1200,
+      "boy": 935,
+      "sha256": "guKWAGwG3480EpCX1j/14X8j/3VjxZv8I84fBYypT5w=",
+      "kucukSha256": "D1xFB81ec6tk6m9MqHykCU7A0KENbZJXpn1CIIYXgxo=",
+      "kunye": {
+        "yapan": "Vincent van Gogh — Wheat Field with Cypresses (1889)",
+        "lisans": "CC0 1.0 (The Met Open Access)",
+        "adres": "https://www.metmuseum.org/art/collection/search/436535",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "tG0CpC/TuxOwIs78W+qpl7HXoozXtT5EE9lAqg3EAU0="
+      }
+    },
+    {
+      "id": "buyuk-dalga",
+      "grup": "tablo",
+      "ad": "Büyük Dalga",
+      "alt": "Hokusai'nin baskısı: teknelerin üstüne kıvrılan dev dalga ve uzakta Fuji Dağı",
+      "altyazi": "Katsushika Hokusai, yaklaşık 1831",
+      "kaynak": {
+        "tur": "met",
+        "no": 45434
+      },
+      "dosya": "assets/images/yapboz/buyuk-dalga.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/buyuk-dalga.jpg",
+      "en": 1200,
+      "boy": 807,
+      "sha256": "OzEH41wdaYA0ijJORsRbkZV7BlsEEMQHdnIqk7fTW+0=",
+      "kucukSha256": "hzEHYGF0UkzKu2gCJOJ+BHNJ2zkVlXVdf2+JoRg1RyY=",
+      "kunye": {
+        "yapan": "Katsushika Hokusai — Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from th (ca. 1830–32)",
+        "lisans": "CC0 1.0 (The Met Open Access)",
+        "adres": "https://www.metmuseum.org/art/collection/search/45434",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "y7mYjy8YuRgKHMDPXbsOO7+PLoXReTDPbKmrNvrDYwM="
+      }
+    },
+    {
+      "id": "oyun-oynayan-cocuklar",
+      "grup": "tablo",
+      "ad": "Oyun Oynayan Çocuklar",
+      "alt": "Winslow Homer'in tablosu: okulun önündeki çayırda el ele tutuşup oynayan çocuklar",
+      "altyazi": "Winslow Homer, 1872",
+      "kaynak": {
+        "tur": "met",
+        "no": 11140
+      },
+      "kirp": [
+        0.025,
+        0.045,
+        0.975,
+        0.955
+      ],
+      "dosya": "assets/images/yapboz/oyun-oynayan-cocuklar.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/oyun-oynayan-cocuklar.jpg",
+      "en": 1200,
+      "boy": 750,
+      "sha256": "xhihJg9HXKraFcqK/K61dyNFHcFVA3hTZWye2pfCZ6k=",
+      "kucukSha256": "0lisWoS/ZZVRn/Z27kHQpRL8SZ13fpxxSRSc8jGUHUg=",
+      "kunye": {
+        "yapan": "Winslow Homer — Snap the Whip (1872)",
+        "lisans": "CC0 1.0 (The Met Open Access)",
+        "adres": "https://www.metmuseum.org/art/collection/search/11140",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "wAD3sQF066J11kJGa2AEaHLe0dhUERnp9a5qrIjKX7w="
+      }
+    },
+    {
+      "id": "kaplumbaga-terbiyecisi",
+      "grup": "tablo",
+      "ad": "Kaplumbağa Terbiyecisi",
+      "alt": "Osman Hamdi Bey'in tablosu: kırmızı giysili adam ve yerde yaprak yiyen kaplumbağalar",
+      "altyazi": "Osman Hamdi Bey, 1906",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Osman Hamdi Bey - The Tortoise Trainer - Google Art Project.jpg"
+      },
+      "dosya": "assets/images/yapboz/kaplumbaga-terbiyecisi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kaplumbaga-terbiyecisi.jpg",
+      "en": 750,
+      "boy": 1200,
+      "sha256": "kEX9tlwTBq3c9tcayZZ+t2Ob1Lc1a0GiK7NqqE0YpQE=",
+      "kucukSha256": "1aBdhE+R1ahgQ3N1NCCFUhJ/WKvMwoPQ/2VtJapTKcE=",
+      "kunye": {
+        "yapan": "Osman Hamdi Bey",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Osman_Hamdi_Bey_-_The_Tortoise_Trainer_-_Google_Art_Project.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "QYuLTMKvJ8SE/z0R9OfhpqrFhRDTmqHlpFnQOcykHWk="
+      }
+    },
+    {
+      "id": "yildizli-gece",
+      "grup": "tablo",
+      "ad": "Yıldızlı Gece",
+      "alt": "Van Gogh'un tablosu: kıvrım kıvrım gece göğü, parlak yıldızlar, ay ve küçük bir kasaba",
+      "altyazi": "Vincent van Gogh, 1889",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:VanGogh-starry night ballance1.jpg"
+      },
+      "kirp": [
+        0.02,
+        0.03,
+        0.98,
+        0.965
+      ],
+      "dosya": "assets/images/yapboz/yildizli-gece.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/yildizli-gece.jpg",
+      "en": 1200,
+      "boy": 933,
+      "sha256": "nUznu287ANsTHE1RnlENzrliRm1h7+Bo5sV7oHCxZKM=",
+      "kucukSha256": "esfKkpSTo8AGc0ggS+ZrOsi0g4dUTwg/GQdRfMw04iQ=",
+      "kunye": {
+        "yapan": "Vincent van Gogh",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:VanGogh-starry_night_ballance1.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "Z0QM3Se90UdBTJeQFPOOjgQpwuR0jWluDowEFgsplFo="
+      }
+    },
+    {
+      "id": "badem-cicekleri",
+      "grup": "tablo",
+      "ad": "Badem Çiçekleri",
+      "alt": "Van Gogh'un tablosu: mavi gökyüzünün önünde beyaz çiçekli badem dalları",
+      "altyazi": "Vincent van Gogh, 1890",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Amandelbloesem - s0176V1962 - Van Gogh Museum.jpg"
+      },
+      "dosya": "assets/images/yapboz/badem-cicekleri.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/badem-cicekleri.jpg",
+      "en": 1200,
+      "boy": 948,
+      "sha256": "n2fIX9zBuPy05j5bzzu1K+jmxeX2sJTnQeys2pdBKWE=",
+      "kucukSha256": "sSqPmm9Ltx7Qz3oZnC+QJZ3aUmOgfJcNTzjzYLbpsq4=",
+      "kunye": {
+        "yapan": "Vincent van Gogh",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Amandelbloesem_-_s0176V1962_-_Van_Gogh_Museum.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "QLvM7TzHypZmL570/v4rmxAUuCarR/uz0fAWg6hhyko="
+      }
+    },
+    {
+      "id": "van-goghun-odasi",
+      "grup": "tablo",
+      "ad": "Van Gogh'un Odası",
+      "alt": "Van Gogh'un tablosu: mavi duvarlı odada ahşap yatak, iki sandalye ve küçük bir masa",
+      "altyazi": "Vincent van Gogh, 1889",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Vincent van Gogh - Van Gogh's Bedroom in Arles - Google Art Project.jpg"
+      },
+      "dosya": "assets/images/yapboz/van-goghun-odasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/van-goghun-odasi.jpg",
+      "en": 1200,
+      "boy": 930,
+      "sha256": "4XYzGi5TnK+QFmGXplxtFeU0IYYgU3BQCv7yAJ/7VAI=",
+      "kucukSha256": "t+AW1P1zv32bHQ+pLhsJOYznyQbyD00kGSK1MahfvoY=",
+      "kunye": {
+        "yapan": "Vincent van Gogh",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Van_Gogh%27s_Bedroom_in_Arles_-_Google_Art_Project.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "KJKn0lM+ibiHVCU7k1eNMgKzoYrVHR2N+OXn0YQ4UiQ="
+      }
+    },
+    {
+      "id": "kucuk-mavi-at",
+      "grup": "tablo",
+      "ad": "Küçük Mavi At",
+      "alt": "Franz Marc'ın tablosu: rengârenk tepelerin önünde küçük mavi at",
+      "altyazi": "Franz Marc, 1912",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Franz Marc - Il cavallino blu (1912).jpg"
+      },
+      "dosya": "assets/images/yapboz/kucuk-mavi-at.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kucuk-mavi-at.jpg",
+      "en": 1200,
+      "boy": 908,
+      "sha256": "n10QTLNfCGHx+3WdU5hMKGTHgZpjOyN2NHulyjR7c/c=",
+      "kucukSha256": "pt74dp/nc1OXWXYGsRNFdfbdj31rSrf1845jNPm7E8A=",
+      "kunye": {
+        "yapan": "Franz Marc",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Franz_Marc_-_Il_cavallino_blu_(1912).jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "dywSBQlUmdaPZkIFcmPupe8UtjR0aAcnDprECjgvv8I="
+      }
+    },
+    {
+      "id": "sari-inek",
+      "grup": "tablo",
+      "ad": "Sarı İnek",
+      "alt": "Franz Marc'ın tablosu: renkli tepelerde zıplayan sarı inek",
+      "altyazi": "Franz Marc, 1911",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Marc die-gelbe-kuh.jpg"
+      },
+      "kirp": [
+        0.009,
+        0.011,
+        0.995,
+        0.985
+      ],
+      "dosya": "assets/images/yapboz/sari-inek.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/sari-inek.jpg",
+      "en": 1200,
+      "boy": 877,
+      "sha256": "/Pu0hYsMeaSTu9jhu1CsGZwPbGtt2fMWrTp5R+nE/8Y=",
+      "kucukSha256": "WzBU7e1zMqkqjKzRC4HkhvHYywB0hKLtGNBhqnRoD2M=",
+      "kunye": {
+        "yapan": "Franz Marc",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Marc_die-gelbe-kuh.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "RWeXw8ZQnJUipEPykG7N/WP7Lx1XMbLb3z5XkkgLrMA="
+      }
+    },
+    {
+      "id": "sato-ve-gunes",
+      "grup": "tablo",
+      "ad": "Şato ve Güneş",
+      "alt": "Paul Klee'nin tablosu: renkli üçgen ve karelerden yapılmış şato ve turuncu güneş",
+      "altyazi": "Paul Klee, 1928",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Burg und Sonne - Klee.jpg"
+      },
+      "kirp": [
+        0.018,
+        0.02,
+        0.982,
+        0.984
+      ],
+      "dosya": "assets/images/yapboz/sato-ve-gunes.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/sato-ve-gunes.jpg",
+      "en": 1200,
+      "boy": 984,
+      "sha256": "6Dpk0PBORBfO1U9ZPlcFcOkCZzjyx6eXyV+79xZ27Bk=",
+      "kucukSha256": "ATl7/6OYv/qPPlIJylwGHNWJHWwY4vGBRJUeQiUjiOE=",
+      "kunye": {
+        "yapan": "Paul Klee",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Burg_und_Sonne_-_Klee.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "1FYhXgwrPzDP0eB7jW5+cQWdFfnFsDFFQiBOXa5C+2Y="
+      }
+    },
+    {
+      "id": "kedi-ve-kus",
+      "grup": "tablo",
+      "ad": "Kedi ve Kuş",
+      "alt": "Paul Klee'nin tablosu: iri yeşil gözlü kedi ve alnındaki küçük kuş",
+      "altyazi": "Paul Klee, 1928",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:NY Moma klee cat and bird.JPG"
+      },
+      "kirp": [
+        0.01,
+        0.04,
+        0.985,
+        0.975
+      ],
+      "dosya": "assets/images/yapboz/kedi-ve-kus.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/kedi-ve-kus.jpg",
+      "en": 1200,
+      "boy": 781,
+      "sha256": "JI4V151LIbs4ruV2ooNlJvQ0uekBIqkYtXw67pCJcEs=",
+      "kucukSha256": "5DfifB3ummRkSP68ha5Nkf9UoNCr1lz0i8ZXtqvnSU0=",
+      "kunye": {
+        "yapan": "Paul Klee",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:NY_Moma_klee_cat_and_bird.JPG",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "84UqWD07W8sQaQI6I94c+Vkxgrql7UoUVD3g3fbjPn8="
+      }
+    },
+    {
+      "id": "gelincik-tarlasi",
+      "grup": "tablo",
+      "ad": "Gelincik Tarlası",
+      "alt": "Monet'nin tablosu: kırmızı gelinciklerle dolu tarlada yürüyen anne ve çocuk",
+      "altyazi": "Claude Monet, 1873",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Claude Monet - Poppy Field - adjusted.jpg"
+      },
+      "dosya": "assets/images/yapboz/gelincik-tarlasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/gelincik-tarlasi.jpg",
+      "en": 1200,
+      "boy": 915,
+      "sha256": "Wt7j95WzpJcC+9eGBznKa9P1+viPxZhPJi64R1OIPmc=",
+      "kucukSha256": "EzhbDmi2HGrzwa3dmDPaAXcz7/hsEQXgNV/OIyGdhHc=",
+      "kunye": {
+        "yapan": "Claude Monet",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Poppy_Field_-_adjusted.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "Kz6HFsVEcTmi8ZhYMZPEI2ZWaWvHdQASTcphvuWiKIc="
+      }
+    },
+    {
+      "id": "iki-kiz-kardes",
+      "grup": "tablo",
+      "ad": "İki Kız Kardeş",
+      "alt": "Renoir'ın tablosu: terasta kırmızı şapkalı abla, çiçekli şapkalı küçük kız kardeşi ve yün yumakları",
+      "altyazi": "Pierre-Auguste Renoir, 1881",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Pierre-Auguste Renoir - Two Sisters (On the Terrace) - 1933.455 - Art Institute of Chicago.jpg"
+      },
+      "dosya": "assets/images/yapboz/iki-kiz-kardes.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/iki-kiz-kardes.jpg",
+      "en": 967,
+      "boy": 1200,
+      "sha256": "24RKXfnHdhUF1KuGAJ/fOsLKBs83kNbXtru9I/aT70Q=",
+      "kucukSha256": "UeHjx/icii1rFB5io7n8I6e7Co7NykpElXdzFCL2QZs=",
+      "kunye": {
+        "yapan": "Pierre-Auguste Renoir",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir_-_Two_Sisters_(On_the_Terrace)_-_1933.455_-_Art_Institute_of_Chicago.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "antdtRsyVTr4U08xeUsl7FmkU6hyf98GG2Dyunij3g0="
+      }
+    },
+    {
+      "id": "pazar-ogleden-sonrasi",
+      "grup": "tablo",
+      "ad": "Pazar Öğleden Sonrası",
+      "alt": "Seurat'nın tablosu: nehir kıyısındaki parkta dinlenen, şemsiyeli insanlar",
+      "altyazi": "Georges Seurat, 1884–1886",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Georges Seurat - Un dimanche après-midi à l'île de la Grande Jatte.jpg"
+      },
+      "dosya": "assets/images/yapboz/pazar-ogleden-sonrasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/pazar-ogleden-sonrasi.jpg",
+      "en": 1200,
+      "boy": 806,
+      "sha256": "55Ea1gcIgZL6X+DXZrjG1idrCTfgWyJklDpOL7Rldp4=",
+      "kucukSha256": "4XWtVE3roP1AW/dJZHy2Ag4u6s42m5aO88i2PmYXVAs=",
+      "kunye": {
+        "yapan": "Georges Seurat",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Georges_Seurat_-_Un_dimanche_apr%C3%A8s-midi_%C3%A0_l%27%C3%AEle_de_la_Grande_Jatte.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "kslJdCA3W0j4Dl3FoOQyf6jLfV4KHN3lU6+mEEjFDTA="
+      }
+    },
+    {
+      "id": "istanbul-manzarasi",
+      "grup": "tablo",
+      "ad": "İstanbul Manzarası",
+      "alt": "Hoca Ali Rıza'nın tablosu: deniz kıyısında ağaçların altındaki kırmızı ev ve denizde kayıklar",
+      "altyazi": "Hoca Ali Rıza",
+      "kaynak": {
+        "tur": "commons",
+        "baslik": "File:Hoca Ali Rıza - Istanbul, Istanbul - Google Art Project.jpg"
+      },
+      "kirp": [
+        0.018,
+        0.025,
+        0.972,
+        0.978
+      ],
+      "dosya": "assets/images/yapboz/istanbul-manzarasi.jpg",
+      "kucuk": "assets/images/yapboz/kucuk/istanbul-manzarasi.jpg",
+      "en": 1200,
+      "boy": 847,
+      "sha256": "4czYb6YoXljQn8qQSkceF/mkCeUjDIBiDrtcSYVXMZM=",
+      "kucukSha256": "PrqEnsVQ9gW/E/CJ5Kr7DEw66gFlSxqCplkZBwKtf28=",
+      "kunye": {
+        "yapan": "Hoca Ali Rıza",
+        "lisans": "Kamu malı (Wikimedia Commons: Public domain)",
+        "adres": "https://commons.wikimedia.org/wiki/File:Hoca_Ali_R%C4%B1za_-_Istanbul,_Istanbul_-_Google_Art_Project.jpg",
+        "indirme": "2026-12-07",
+        "kaynakSha256": "FBRsEJCb3H1Djohb+gO96+x5kEuWFenjVGzW5q6mEjM="
+      }
+    }
+  ]
+}
