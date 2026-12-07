@@ -21,6 +21,7 @@ firebase.json
 games/*/tools/
 tools/build-catalog.js
 tools/sri-check.js
+tools/yapboz-resimleri.js
 tools/balon-labirenti-coz.js
 games/*/kaynak/
 **/test_*.js

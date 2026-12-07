@@ -48,6 +48,7 @@ const ADIMLAR = {
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },
     'ritim-kosusu': { tikla: ['.bolum-kart'], sonra: 700 },     // koşu kendiliğinden başlar; ilk engelden önce
+    'yapboz': { tikla: ['.yb-kart'], sonra: 900 },             // ilk resim seçilsin, parçalar tepsiye dizilsin
     'zindan-okcusu': { tikla: ['#goEndlessBtn'], sonra: 3500 },
     // Unity derlemeleri: açılış logosu geçsin
     'kardan-adam-bahcesi': { once: 16000 },

@@ -104,6 +104,10 @@
       "ad": "sort",
       "sha256": "hNTtPFnbzLjeqwZaOl2EAVT3eVvd0Ckb+e3RMMXR/O4="
     },
+    "yapboz": {
+      "ad": "image",
+      "sha256": "mZV2WxmhNau09jhfuBD4CgrgsR5tHLoBNAcmT/JqOOs="
+    },
     "jigsaw": {
       "ad": "puzzle-piece",
       "sha256": "bvbV9GCNO15VmO6VmL0X48w36InI1oiUvM4r39rzIvo="
@@ -325,6 +329,46 @@
     "assets/images/categories/new.svg": {
       "ad": "sparkles",
       "sha256": "lhDbjgTY809wt0sQfQgmpR9El3+dkCRDUvGjebpoSW8="
+    },
+    "assets/images/oyun/yapboz/grup-hayvan.svg": {
+      "ad": "paw-print",
+      "sha256": "Vjftz8+zgtQcl7ORW7VNGbMwuEAd8PFpiQq5kD+0gLY="
+    },
+    "assets/images/oyun/yapboz/grup-yer.svg": {
+      "ad": "landmark",
+      "sha256": "7nYwCJpDrRoAzFCtJCeksC85VD449yn2FZWW24+4lUA="
+    },
+    "assets/images/oyun/yapboz/grup-doga.svg": {
+      "ad": "tree-deciduous",
+      "sha256": "BQSBss4gEpaJHflfB55ObucKzaHKN1aBrPipwwX2kbg="
+    },
+    "assets/images/oyun/yapboz/grup-uzay.svg": {
+      "ad": "rocket",
+      "sha256": "vcPpA/0Q024Abp3qRjx6/BHlADu1Uckck2YrnfecM+Y="
+    },
+    "assets/images/oyun/yapboz/grup-tasit.svg": {
+      "ad": "train",
+      "sha256": "nPGQB5rSrQc2/5Y+O64XEf65EFijvWBc0XK9GxdVOJQ="
+    },
+    "assets/images/oyun/yapboz/grup-tablo.svg": {
+      "ad": "palette",
+      "sha256": "j1s3ZUNGQEm4wbi1x4vJoZcck9RVzbwnzq4VMvw1I/k="
+    },
+    "assets/images/oyun/yapboz/hepsi.svg": {
+      "ad": "images",
+      "sha256": "r4ZLFIU3aWwLLIUJ7bR4IC9ZX3fetG/Vtyrkahwciw0="
+    },
+    "assets/images/oyun/yapboz/geri.svg": {
+      "ad": "arrow-left",
+      "sha256": "jjyGYK3TvvODJlFAUlKQWXj1/tXWxyxifLxyquAZCug="
+    },
+    "assets/images/oyun/yapboz/goz.svg": {
+      "ad": "eye",
+      "sha256": "On0K7aiDGLulh47QBRkf03TijozMB+Klwe6CwhGv83A="
+    },
+    "assets/images/oyun/yapboz/kutlama.svg": {
+      "ad": "party-popper",
+      "sha256": "QF/AKCXWZyzftWJeaXYkFW/Snj+Avtp6x2CJuJGGdTA="
     }
   }
 }

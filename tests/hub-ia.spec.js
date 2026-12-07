@@ -147,8 +147,8 @@ test.describe('1) Yaş rafı', () => {
             await expect(raf.locator('.raf-ray .game-card')).toHaveCount(expected.length);
             await expect(raf.locator('.raf-baslik')).toContainText(s.label);
         }
-        // Çıkış kriteri: en küçük yaş rafı kısa (≤ ~15 kart; 17 = veri)
-        expect(cardsOf('anaokulu').length).toBeLessThanOrEqual(18);
+        // Çıkış kriteri: en küçük yaş rafı kısa (≤ ~15 kart; 19 = veri — 7 Ara 2026'da 4 parçadan başlayan Yapboz eklendi)
+        expect(cardsOf('anaokulu').length).toBeLessThanOrEqual(19);
         // Online kart: 1-2. Sınıf rafında, "2 Oyuncu" rozetiyle, kilitsiz
         const onlineCard = page.locator(`#hub-grid .raf[data-shelf="sinif-1-2"] .game-card[data-game="${ONLINE_SLUG}"][data-online]`);
         await expect(onlineCard).toHaveCount(1);
@@ -196,8 +196,8 @@ test.describe('1b) Yeni Oyunlar (GAME_NEW: added tarihine göre en yeni 5)', () 
         await openHub(page);
         const expected = newestOf();
         expect(expected.length).toBe(NEW_LIMIT);
-        expect(expected[0]).toBe('kardan-adam-bahcesi');                     // 30 Kas 2026'da eklendi (en yeni)
-        expect(expected[1]).toBe('obur-delik');                              // 26 Kas 2026
+        expect(expected[0]).toBe('yapboz');                                  // 7 Ara 2026'da eklendi (en yeni)
+        expect(expected[1]).toBe('kardan-adam-bahcesi');                     // 30 Kas 2026
         expect(expected).toContain('lingo');                                 // 5 Kas 2026: hâlâ en yeni 5'te
         const yeni = page.locator('#hub-grid .raf[data-yeni]');
         await expect(yeni).toHaveCount(1);

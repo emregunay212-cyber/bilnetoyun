@@ -1,12 +1,12 @@
 # Bilnet Oyun
 
-> Bilnet Okulları'nın 4-12 yaş çocuklar için ücretsiz, üyeliksiz eğitici oyun platformu. 65 oyun doğrudan tarayıcıda çalışır; kurulum, indirme ve hesap gerekmez. Türkçe arayüz; telefon, tablet ve bilgisayarda oynanır. Dersler: matematik, Türkçe, İngilizce, fen, kodlama, strateji, hafıza ve sanat; tek kişilik ve online çok oyunculu modlar.
+> Bilnet Okulları'nın 4-12 yaş çocuklar için ücretsiz, üyeliksiz eğitici oyun platformu. 66 oyun doğrudan tarayıcıda çalışır; kurulum, indirme ve hesap gerekmez. Türkçe arayüz; telefon, tablet ve bilgisayarda oynanır. Dersler: matematik, Türkçe, İngilizce, fen, kodlama, strateji, hafıza ve sanat; tek kişilik ve online çok oyunculu modlar.
 
 - Ana sayfa: https://bilnetoyun.com/
 - Tüm oyunlar: https://bilnetoyun.com/oyunlar/
 - Site haritası: https://bilnetoyun.com/sitemap.xml
 
-## Oyunlar (63 sayfa; Kod Macerası ve Satranç için 2 kişilik online sürüm de var, ayrı sayfası yok)
+## Oyunlar (64 sayfa; Kod Macerası ve Satranç için 2 kişilik online sürüm de var, ayrı sayfası yok)
 
 - [Harf Tanıma](https://bilnetoyun.com/oyunlar/harf-tanima/): Harfleri tanı, okumaya ilk adımı at.
 - [Klavye Kâşifi](https://bilnetoyun.com/oyunlar/klavye-kasifi/): Harften cümleye, rakamdan noktalamaya: 39 bölümde klavyede ustalaş.
@@ -30,6 +30,7 @@
 - [Hafıza Kartları](https://bilnetoyun.com/oyunlar/hafiza-kartlari/): Eşleşen kartları bul, 10 seviyede hafızanı güçlendir.
 - [Şekil Bulmaca](https://bilnetoyun.com/oyunlar/sekil-bulmaca/): Şekilleri doğru yere yerleştir, bulmacayı çöz.
 - [Sıralama](https://bilnetoyun.com/oyunlar/siralama/): Nesneleri doğru sıraya diz, mantığını geliştir.
+- [Yapboz](https://bilnetoyun.com/oyunlar/yapboz/): 70'ten fazla gerçek fotoğraf ve ünlü tabloyu yapboz parçalarından birleştir: 4 parçadan 30 parçaya.
 - [Jigsaw Bulmaca](https://bilnetoyun.com/oyunlar/jigsaw/): Parçaları birleştirip resmi tamamla.
 - [Tetris](https://bilnetoyun.com/oyunlar/tetris/): Blokları döndür, satırları doldur ve temizle.
 - [Bilim Dedektifi](https://bilnetoyun.com/oyunlar/bilim-dedektifi/): Sahnedeki bilimsel nesneleri bul, vaka quizini çöz, 3 yıldızı topla!

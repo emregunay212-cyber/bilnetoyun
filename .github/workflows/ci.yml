@@ -55,6 +55,11 @@ jobs:
       - name: Hub ikonları (data/icons.json → assets/images/hub)
         run: npm run icons:check
 
+      # Yapboz resimleri (data/yapboz.json): her dosya kayıtlı, gerçek JPEG, ölçü ve sha256 kayıtla aynı, lisansı CC0 / kamu malı,
+      # kaydı olmayan dosya yok, üretilen liste (js/games/yapboz-resimler.js) ve belge tablosu güncel. Ağ gerektirmez.
+      - name: Yapboz resimleri (data/yapboz.json → assets/images/yapboz)
+        run: npm run yapboz:check
+
       - name: SRI denetimi (index.html/admin.html dış script integrity)
         run: npm run sri:check
 
@@ -146,6 +151,14 @@ jobs:
       # Lingo: kelime havuzu (2–10 harf kovaları, tarayıcısız) + 9 bölümlük seri akışı, özet, tekrar etmeyen kelimeler.
       - name: Lingo testi — hash'li çıktı üzerinde
         run: npm run test:lingo
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
+      # Yapboz: resim kaydı ↔ üretilen liste (tarayıcısız); sürükle-bırak, dokun-dokun, yanlış hücre, bitiş; 30 parça yerindeyken
+      # tahtada delik yok (kulaklar tam oturuyor); küçük ekranda sırada bekleyen parçalar; telefonda parmakla sürükleme.
+      - name: Yapboz testi — hash'li çıktı üzerinde
+        run: npm run test:yapboz
         env:
           CI: true
           SITE_ROOT: .build-check

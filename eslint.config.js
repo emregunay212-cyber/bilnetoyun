@@ -58,7 +58,7 @@ const gameModuleGlobals = Object.fromEntries([
     'KelimeKurtarma', 'GunlukKelime', 'Lingo',
     'SayiSayma', 'Matematik', 'Desen', 'BilgiMadencisi', 'MatematikPatlatma', 'MatematikKafe',
     'BilgiYilani', 'RitimSorulari', 'Kesir2048', 'SayiNinja',
-    'HafizaKartlari', 'SekilBulmaca', 'Siralama', 'Jigsaw', 'Tetris', 'BilimDedektifi',
+    'HafizaKartlari', 'SekilBulmaca', 'Siralama', 'Yapboz', 'Jigsaw', 'Tetris', 'BilimDedektifi',
     'EslestirmeUstasi', 'LabirentAvcisi',
     'RenkEslestirme', 'Boyama', 'Tuval', 'SayilarlaBoyama', 'EmojiYapici',
     'KodMacerasi', 'LegoMacerasi', 'LegoWorld', 'Satranc', 'ZiplaTopla', 'SpaceWaves', 'Egim',
