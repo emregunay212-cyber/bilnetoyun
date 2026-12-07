@@ -12,6 +12,7 @@
     "icons": "node tools/build-icons.js --fetch",
     "icons:check": "node tools/build-icons.js --check",
     "sri:check": "node tools/sri-check.js --strict",
+    "goruntuler": "node tools/oyun-goruntuleri.js",
     "test": "playwright test",
     "test:smoke": "playwright test tests/smoke.spec.js",
     "test:janitor": "playwright test tests/janitor.spec.js",

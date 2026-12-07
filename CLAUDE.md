@@ -320,9 +320,14 @@ README "Yeni oyun ekleme" (B2a sonrası) güncel; kısa sıra:
 4. Hub ikonu **hazır ikon setinden** (elle çizim YOK, emoji seti YOK): `data/icons.json` "ikonlar"a `{ "<slug>": { "ad": "<ikon adı>" } }` → `npm run icons`
    (with icons Plush, MIT, `@withicons/static` sabit sürüm; dosya kaynaktan değiştirilmeden `assets/images/hub/<slug>.svg` olur, sha256 kayda yazılır).
    Zemin karosu CSS'ten: `.card-icon` / `.g-ikon` kategori tonu (`--kat`). İkon adları: kaynak paketin `dist/svg/plush/` klasörü. Kaynak/lisans kaydı: `GORSEL-KAYNAKLARI.md`.
-5. `python seo/build_seo.py` (üretilenler elle düzenlenmez).
-6. `npm run lint && npm run catalog:check && npm run icons:check && npm run test:smoke && python seo/test_build_seo.py`.
-7. Kayıt anahtarı (localStorage) kullanıyorsa `js/auth.js GAME_SAVE_KEYS`.
+5. `npm run goruntuler` → `assets/images/ekran/<slug>.jpg` (1200×630; oyunun KENDİ ekranı, elle çizim değil). Solo sürümü olan her aktif oyunun
+   görüntüsü olmalı (`seo/test_build_seo.py` denetler); yalnız-online oyunlarda üretilmez. Görüntü menüde kalıyorsa `tools/oyun-goruntuleri.js ADIMLAR`'a
+   tıklanacak seçici yazılır. Oyunun görselleri değişince: `npm run goruntuler -- --only <slug>` (hepsi: `-- --all`).
+6. `python seo/build_seo.py` (üretilenler elle düzenlenmez). Oyun sayfası (`/oyunlar/<slug>/`) içeriği veriden gelir: ekran görüntüsü (dosya varsa; aynı dosya
+   `og:image` ve `VideoGame.screenshot`), "ne öğretir" (`teaches`), künye (`age`, raflar, `subject`, `cat`, `minutes`, `levels` > 1, `players`), "benzer oyunlar"
+   (`similar_games`: önce yaş uyumu, sonra ders/bölüm/tür; 6 iç bağlantı). Verisi olmayan satır basılmaz; sayfaya şablon dolgusu / uydurma metin eklenmez.
+7. `npm run lint && npm run catalog:check && npm run icons:check && npm run test:smoke && python seo/test_build_seo.py`.
+8. Kayıt anahtarı (localStorage) kullanıyorsa `js/auth.js GAME_SAVE_KEYS`.
 
 ## Çalışma kuralları
 - Tüm `*.md` `.vercelignore` ile yayın dışı; `oyunlar/**`, `sitemap.xml`, `llms.txt`, `js/catalog.js` ve `index.html` altbilgi grupları üretilir, elle dokunulmaz (CI `catalog:check` + SEO tazelik kontrolüyle kırmızıya döner).
