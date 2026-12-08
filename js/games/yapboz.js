@@ -4,23 +4,28 @@
    sürüklenip tahtadaki yerine bırakılır. Resim listesi js/games/yapboz-resimler.js'ten gelir
    (ÜRETİLEN dosya; kaynak data/yapboz.json, lisanslar GORSEL-KAYNAKLARI.md).
    Görsel kuralı: resim hazır kaynaktan gelir, burada çizilmez — kod yalnız KESİM çizgilerini hesaplar.
+   Seviye = YAŞ: resim seçme ekranındaki yaş çipi (sitenin yaş raflarıyla aynı dört grup) parça sayısını belirler; parça sayısı
+   o yaşın aralığında kalır, resimden resme sınırsız ARTMAZ.
    Akış KESİNTİSİZ: resim bitince kutlama penceresi AÇILMAZ; yıldız kaydedilir, kısa bir kutlamadan sonra sıradaki resim
-   bir üst seviyeyle (daha çok parça) kendiliğinden gelir. Son seviyede parça sayısı aynı kalır, resimler sürer.
-   Çocuk istediği an "Resimler" ile resim seçmeye, araç çubuğundaki ev ile oyunlara döner.
+   aynı yaş seviyesinde kendiliğinden gelir. Çocuk istediği an "Resimler" ile resim seçmeye, araç çubuğundaki ev ile oyunlara döner.
    ============================================ */
+/* global HubIA */   /* js/hub-ia.js — hub'da seçili yaş rafı (eslint.config.js hubCoreGlobals listesinde yok: config-protection hook) */
 
 const Yapboz = (() => {
     const id = 'yapboz';
 
-    // Seviye = parça sayısı. uzun/kisa: resmin uzun ve kısa kenarındaki parça adedi (dik resimde yer değiştirir).
+    // Seviye = YAŞ GRUBU (8 Ara 2026, kullanıcı isteği: parça sayısı her resimde artıp 30'a çıkıyor, küçükler yapamıyordu).
+    // raf / ad / yas: sitenin yaş rafı (data/games.json "shelves" — test eşitliği denetler). basamak: o yaşın iki parça sayısı,
+    // [uzun, kisa] = resmin uzun ve kısa kenarındaki parça adedi (dik resimde yer değiştirir). Çocuk İLK basamakta başlar;
+    // resmi 3 yıldızla bitirince üst basamağa çıkar, 1 yıldızda ilk basamağa iner — yaşın üst basamağı AŞILMAZ.
     // hayal: tahtada resmin soluk görüntüsü baştan açık mı (küçükler için yol gösterir; üst köşedeki örnek resim her seviyede açıp kapatır).
     const levels = [
-        { uzun: 2, kisa: 2, hayal: true },     //  4 parça
-        { uzun: 3, kisa: 2, hayal: true },     //  6 parça
-        { uzun: 4, kisa: 3, hayal: false },    // 12 parça
-        { uzun: 5, kisa: 4, hayal: false },    // 20 parça
-        { uzun: 6, kisa: 5, hayal: false },    // 30 parça
+        { raf: 'anaokulu', ad: 'Anaokulu', yas: '4-6', basamak: [[2, 2], [3, 2]], hayal: true },         //  4 →  6 parça
+        { raf: 'sinif-1-2', ad: '1-2. Sınıf', yas: '6-8', basamak: [[3, 3], [4, 3]], hayal: false },     //  9 → 12 parça
+        { raf: 'sinif-3-4', ad: '3-4. Sınıf', yas: '8-10', basamak: [[4, 4], [5, 4]], hayal: false },    // 16 → 20 parça
+        { raf: 'sinif-5-6', ad: '5-6. Sınıf', yas: '10-12', basamak: [[6, 4], [6, 5]], hayal: false },   // 24 → 30 parça
     ];
+    const AYAR = 'yapbozYas';   // Progress ayarı: çocuğun en son seçtiği yaş seviyesi (1..levels.length)
 
     const KULAK = 0.1;          // kulak boyu katsayısı: çıkıntı ≈ 3 × KULAK × hücre
     const OYNAMA = 0.035;       // kesim çizgisindeki rastgele oynama (her kenar biraz farklı)
@@ -43,8 +48,9 @@ const Yapboz = (() => {
     const PARCA_IKON = 'assets/images/categories/puzzles.svg';
     const YILDIZ_IKON = 'assets/images/ui/yildiz.svg';
 
-    let container, callbacks, seviye;
-    let seviyeNo = 1;           // 1..levels.length: motorun seviyesiyle birlikte ilerler (resim bitince onLevelUp)
+    let container, callbacks, seviye;   // seviye: açılacak yapbozun { uzun, kisa, hayal } değerleri (seviyeAyarla)
+    let seviyeNo = 1;           // 1..levels.length: seçili YAŞ seviyesi; motorun seviyesiyle aynı tutulur (onLevelPick)
+    let basamak = 0;            // 0 | 1: seçili yaşın hangi parça sayısı (oturum boyunca; oyun açılınca ve yaş değişince 0)
     let bekleMs = BEKLE_MS;     // test kancası __bekle ile değişir (ölçüm için uzatılır, hız için kısaltılır)
     let timers = [];
     let durum = null;           // açık yapbozun durumu (galeride null)
@@ -97,13 +103,38 @@ const Yapboz = (() => {
         return { sut: yatay ? seviye.uzun : seviye.kisa, sat: yatay ? seviye.kisa : seviye.uzun };
     }
 
+    const parcaSayisi = () => seviye.uzun * seviye.kisa;
+
+    /* Seçili yaş + basamaktan açılacak yapbozun ölçülerini kur. */
+    function seviyeAyarla() {
+        const s = levels[seviyeNo - 1];
+        const [uzun, kisa] = s.basamak[basamak];
+        seviye = { uzun, kisa, hayal: s.hayal };
+        GameEngine.setTotal(uzun * kisa);
+    }
+
+    /* Açılış seviyesi: çocuğun Yapboz'da en son seçtiği yaş → yoksa hub'da seçili yaş rafı → yoksa motorun verdiği
+       (hub oyunu hep 1'den açar: en küçükler; okuma bilmeyen çocuk zor seviyeye düşmesin). */
+    function ilkSeviye(level) {
+        try {
+            const kayitli = Number(Progress.getSettings()[AYAR]);
+            if (Number.isInteger(kayitli) && kayitli >= 1 && kayitli <= levels.length) return kayitli;
+        } catch (_) { /* kayıt okunamadı: sıradaki kaynağa bak */ }
+        try {
+            const raf = levels.findIndex((s) => s.raf === HubIA.readShelf());
+            if (raf >= 0) return raf + 1;
+        } catch (_) { /* hub yardımcıları yok: motorun seviyesi */ }
+        return Math.max(1, Math.min(levels.length, Math.floor(level) || 1));
+    }
+
     function init(gameArea, level, cbs) {
         temizle();
         container = gameArea;
         callbacks = cbs;
-        seviyeNo = Math.max(1, Math.min(levels.length, level));
-        seviye = levels[seviyeNo - 1];
-        GameEngine.setTotal(seviye.uzun * seviye.kisa);
+        seviyeNo = ilkSeviye(level);
+        basamak = 0;
+        if (seviyeNo !== level) callbacks.onLevelPick(seviyeNo);   // araç çubuğu ve yıldız kaydı seçili yaşı izlesin
+        seviyeAyarla();                                            // motor seviye değişince puanı sıfırlar: toplam ondan SONRA yazılır
         container.classList.add('yb-acik');        // renkli zemin (css); destroy'da kalkar
         galeriCiz();
     }
@@ -119,7 +150,31 @@ const Yapboz = (() => {
         baslik.appendChild(ikon(PARCA_IKON, 'yb-baslik-ikon'));
         baslik.appendChild(el('span', '', 'Hangi resmi yapalım?'));
         kok.appendChild(baslik);
-        kok.appendChild(el('p', 'yb-galeri-alt', `Bu seviyede ${seviye.uzun * seviye.kisa} parça`));
+
+        // Yaş çipleri: parça sayısını yaş belirler (sitenin dört yaş rafı). Altındaki etiket seçili yaşın adını ve o an kaç parça
+        // açılacağını söyler (aynı yaşta iki basamak var: bkz. levels).
+        const yaslar = el('div', 'yb-yaslar');
+        yaslar.setAttribute('role', 'group');
+        yaslar.setAttribute('aria-label', 'Yaş seviyesi');
+        const alt = el('p', 'yb-galeri-alt');
+        alt.setAttribute('aria-live', 'polite');
+        const yasYaz = () => {
+            for (const c of yaslar.children) c.setAttribute('aria-pressed', Number(c.dataset.seviye) === seviyeNo ? 'true' : 'false');
+            alt.textContent = `${levels[seviyeNo - 1].ad} · ${parcaSayisi()} parça`;
+        };
+        levels.forEach((s, i) => {
+            const cip = el('button', 'yb-yas');
+            cip.type = 'button';
+            cip.dataset.seviye = String(i + 1);
+            cip.setAttribute('aria-label', `${s.yas} yaş, ${s.ad}`);
+            cip.appendChild(el('span', 'yb-yas-sayi', s.yas));
+            cip.appendChild(el('span', 'yb-yas-ek', 'yaş'));
+            cip.addEventListener('click', () => { AudioManager.play('tap'); seviyeSec(i + 1); yasYaz(); });
+            yaslar.appendChild(cip);
+        });
+        yasYaz();
+        kok.appendChild(yaslar);
+        kok.appendChild(alt);
         const v = veri();
         const dolu = v.gruplar.filter((g) => v.resimler.some((r) => r.grup === g.id));
         if (!dolu.some((g) => g.id === seciliGrup)) seciliGrup = 'hepsi';
@@ -186,6 +241,17 @@ const Yapboz = (() => {
         grupSec(seciliGrup);
         container.appendChild(kok);
         container.scrollTop = 0;
+    }
+
+    /* Çocuk yaş çipine bastı: parça sayısı o yaşın ilk basamağına döner, motor o seviyeye geçer (yıldız oraya yazılır),
+       seçim kaydedilir — bir dahaki açılışta aynı yaş gelir. */
+    function seviyeSec(no) {
+        if (no === seviyeNo) return;
+        seviyeNo = no;
+        basamak = 0;
+        callbacks.onLevelPick(no);
+        seviyeAyarla();
+        try { Progress.saveSetting(AYAR, no); } catch (_) { /* kayıt isteğe bağlı: seçim bu oturumda yaşar */ }
     }
 
     /* Resim seçme ekranındaki sıra: gruplar sırayla, her grubun resimleri kayıttaki sırayla. */
@@ -714,21 +780,17 @@ const Yapboz = (() => {
 
     /* Resim bitti. Kutlama PENCERESİ açılmaz (çocuk "Sonraki Seviye"ye basıp resim seçmeye dönmek zorunda kalmasın):
        yıldız hemen kaydedilir, resim bütünleşir, adı + yıldızları + sıradaki resim görünür; BEKLE_MS sonra sıradaki resim
-       kendiliğinden gelir. Seviye (parça sayısı) son seviyeye kadar her resimde bir artar, sonra aynı kalır. */
+       kendiliğinden gelir. Yaş seviyesi DEĞİŞMEZ; yalnız o yaşın basamağı oynar (3 yıldız → üst basamak, 1 yıldız → ilk basamak). */
     function bitir(d) {
         d.bitti = true;
         hayalAyarla(false);
         // Yanlış yere bırakma sayısına göre yıldız: parça sayısının dörtte birine kadar hata 3 yıldızı bozmaz
         const yildiz = d.iska <= Math.ceil(d.n * 0.25) ? 3 : (d.iska <= d.n ? 2 : 1);
-        // Yıldız HEMEN motora gider: çocuk kutlamayı beklemeden çıksa da kaybolmaz
-        if (seviyeNo < levels.length) {
-            callbacks.onLevelUp(yildiz);
-            seviyeNo++;
-            seviye = levels[seviyeNo - 1];
-        } else {
-            callbacks.onLevelRepeat(yildiz);
-        }
-        GameEngine.setTotal(seviye.uzun * seviye.kisa);
+        // Yıldız HEMEN motora gider (seçili yaş seviyesine yazılır): çocuk kutlamayı beklemeden çıksa da kaybolmaz
+        callbacks.onLevelRepeat(yildiz);
+        if (yildiz === 3) basamak = 1;
+        else if (yildiz === 1) basamak = 0;
+        seviyeAyarla();
         d.sonraki = sonrakiResim(d.resim);
         d.onYukleme = new Image();                     // sıradaki resim beklerken insin: geçişte "yükleniyor" görünmesin
         d.onYukleme.src = d.sonraki.dosya;
@@ -815,7 +877,8 @@ const Yapboz = (() => {
         const k = d.sahne.getBoundingClientRect();
         return {
             resim: d.resim.id, sut: d.sut, sat: d.sat, n: d.n, yerlesen: d.yerlesen, iska: d.iska, bitti: d.bitti,
-            seviye: seviyeNo, sonraki: d.sonraki ? d.sonraki.id : null, bekle: bekleMs,  // seviye: SIRADAKİ yapbozun seviyesi (bitişte ilerler)
+            // seviye: seçili yaş (1..4) · basamak / sonrakiParca: SIRADAKİ yapbozun basamağı ve parça sayısı (bitişte değişebilir)
+            seviye: seviyeNo, basamak, sonrakiParca: parcaSayisi(), sonraki: d.sonraki ? d.sonraki.id : null, bekle: bekleMs,
             yan: d.geo.yan, olcek: d.geo.iz.s, hucre: [d.geo.hw, d.geo.hh], kapasite: d.geo.kapasite, sirada: siradakiler(d).length,
             tahta: { x: k.left + d.geo.bx, y: k.top + d.geo.by, w: d.geo.bw, h: d.geo.bh },
             tepsi: { x: k.left + d.geo.te.x, y: k.top + d.geo.te.y, w: d.geo.te.w, h: d.geo.te.h },               // yuvaların alanı
@@ -830,5 +893,13 @@ const Yapboz = (() => {
     /* Test kancası: biten resmin ekranda kalma süresi (ms). Değer verilmezse varsayılana (BEKLE_MS) döner. */
     function __bekle(ms) { bekleMs = ms > 0 ? ms : BEKLE_MS; }
 
-    return { id, levels, init, destroy, __durum, __bekle };
+    /* Test kancası: seçili yaşın basamağını (0 | 1) doğrudan kurar — üst basamak (ör. 30 parça) önce bir resim çözmeden denenebilsin.
+       Resim seçme ekranı açıksa etiketi tazelemek için yeniden çizilir; açık yapboz etkilenmez (sıradaki resim yeni basamakla gelir). */
+    function __basamak(b) {
+        basamak = b ? 1 : 0;
+        seviyeAyarla();
+        if (container && !durum && container.querySelector('.yb-galeri')) galeriCiz();
+    }
+
+    return { id, levels, init, destroy, __durum, __bekle, __basamak };
 })();

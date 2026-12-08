@@ -795,38 +795,74 @@
 /* ============================================
    Jigsaw Bulmaca Oyunu
    ============================================ */
+/* Boylar js/games/jigsaw.js olc()'tan gelir (oyun alanına sığan en büyük tahta): --jig-hucre tahta hücresi, --jig-ornek örnek
+   resmin hücresi, --jig-parca seçilecek parça, --jig-yan-en yan sütun. Buradaki değerler yalnız ölçümden önceki varsayılan.
+   Dik ekran: örnek + yazılar yan yana → tahta → parçalar. Geniş ekran (.jig-yan): tahta solda, gerisi sağdaki sütunda
+   (alçaksa .jig-basik). Kullanıcı isteği (8 Ara 2026): büyük ekranda oyun ortada küçücük kalıyordu. */
 .jig-game {
-    max-width: 500px; margin: 0 auto; padding: 1rem; text-align: center;
+    --jig-n: 3; --jig-hucre: 70px; --jig-ornek: 26px; --jig-parca: 56px; --jig-yan-en: 320px;
+    display: flex; flex-direction: column; align-items: center; gap: var(--ara-3);
+    width: 100%; margin: auto; text-align: center;      /* margin auto: boşluk varsa oyun alanında ortalanır, taşarsa üstten başlar */
 }
-.jig-progress { font-size: 0.85rem; font-weight: 700; color: var(--murekkep-orta); margin-bottom: 1rem; }
+.jig-ust { display: flex; align-items: center; justify-content: center; gap: var(--ara-3); max-width: 100%; }
+.jig-ornek { flex: 0 0 auto; }
+.jig-yazi { display: flex; flex-direction: column; gap: var(--ara-1); min-width: 0; text-align: left; }
+.jig-progress {
+    font-family: var(--font-display); font-weight: 700; line-height: 1.2; color: var(--murekkep);
+    font-size: clamp(1rem, calc(var(--jig-hucre) * 0.15), 1.5rem);
+}
+.jig-hint { max-width: 26ch; line-height: 1.35; color: var(--murekkep-orta); font-size: clamp(0.875rem, calc(var(--jig-hucre) * 0.1), 1.125rem); }
+.jig-ref-label { font-size: 0.8125rem; font-weight: 700; line-height: 1.2; color: var(--murekkep-orta); margin-bottom: var(--ara-1); }
+.jig-ref {
+    display: grid; grid-template-columns: repeat(var(--jig-n), var(--jig-ornek)); grid-auto-rows: var(--jig-ornek); gap: 2px;
+    padding: 4px; margin: 0 auto; width: max-content;
+    background: var(--yuzey-cam); border: 2px dashed var(--cizgi); border-radius: var(--r-giris);
+}
+.jig-ref-cell { display: flex; align-items: center; justify-content: center; line-height: 1; font-size: calc(var(--jig-ornek) * 0.62); }
 .jig-board {
-    display: inline-grid; gap: 4px; margin: 0 auto 1rem;
-    background: var(--basili-zemin); border-radius: var(--r-giris); padding: 8px;
+    display: grid; grid-template-columns: repeat(var(--jig-n), var(--jig-hucre)); grid-auto-rows: var(--jig-hucre); gap: 4px;
+    flex: 0 0 auto; padding: 8px;
+    background: var(--basili-zemin); border-radius: var(--r-giris);
 }
 .jig-cell {
     background: var(--yuzey-cam-hafif); border: 2px dashed var(--cizgi); border-radius: var(--r-giris);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; transition: background-color var(--sure-gecis) var(--egri-out), border-color var(--sure-gecis) var(--egri-out);
+    display: flex; align-items: center; justify-content: center; line-height: 1; font-size: calc(var(--jig-hucre) * 0.55);
+    cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    transition: background-color var(--sure-gecis) var(--egri-out), border-color var(--sure-gecis) var(--egri-out);
 }
-.jig-cell:hover:not(.jig-placed) { background: var(--yuzey); border-color: var(--mavi-800); }
 .jig-cell.jig-placed {
     background: var(--yuzey); border: 2px solid var(--dogru); cursor: default;
 }
 .jig-cell.jig-pop { animation: bounceIn 0.4s; }
 .jig-cell.jig-wrong { animation: shake 0.4s; border-color: var(--yanlis) !important; }
-.jig-hint { font-size: 0.85rem; color: var(--murekkep-orta); margin-bottom: 0.8rem; }
-.jig-ref-label { font-size: 0.8rem; font-weight: 700; color: var(--murekkep-orta); margin-bottom: 4px; }
-.jig-ref { display: grid; gap: 2px; padding: 4px; margin: 0 auto 0.8rem; background: var(--yuzey-cam); border: 2px dashed var(--cizgi); border-radius: var(--r-giris); width: max-content; }
-.jig-ref-cell { display: flex; align-items: center; justify-content: center; line-height: 1; }
 .jig-pieces {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: min(8px, 1.8vw); max-width: 100%;
 }
 .jig-piece {
-    width: 56px; height: 56px; border-radius: var(--r-giris); border: 3px solid var(--kat-bulmaca);
+    width: var(--jig-parca); height: var(--jig-parca); padding: 0; line-height: 1; font-size: calc(var(--jig-parca) * 0.56);
+    border-radius: var(--r-giris); border: 3px solid var(--kat-bulmaca);
     background: var(--yuzey); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
     transition: transform var(--sure-gecis) var(--egri-out), box-shadow var(--sure-gecis) var(--egri-out), background-color var(--sure-gecis) var(--egri-out), border-color var(--sure-gecis) var(--egri-out); box-shadow: var(--golge-1);
 }
-.jig-piece:hover { transform: scale(1.1); box-shadow: var(--golge-2); }
+.jig-piece:active { transform: scale(0.95); }
+/* İmleçte: üzerine gelince vurgula (dokunmatikte yapışkan hover olmasın) */
+@media (hover: hover) and (pointer: fine) {
+    .jig-cell:hover:not(.jig-placed) { background: var(--yuzey); border-color: var(--mavi-800); }
+    .jig-piece:hover { transform: scale(1.08); box-shadow: var(--golge-2); }
+}
+.jig-game.jig-yan {
+    display: grid; grid-template-columns: auto var(--jig-yan-en); grid-template-rows: auto 1fr;
+    grid-template-areas: "tahta ust" "tahta parcalar";
+    column-gap: var(--ara-5); row-gap: var(--ara-4); justify-content: center; align-items: start;
+}
+.jig-yan .jig-board { grid-area: tahta; align-self: center; }
+.jig-yan .jig-ust { grid-area: ust; flex-direction: column; }
+.jig-yan .jig-yazi { align-items: center; text-align: center; }
+.jig-yan .jig-pieces { grid-area: parcalar; }
+/* Alçak geniş ekran (yatay tutulan telefon): yan sütunda örnek ile yazılar yan yana kalır, parçalara yer açılır */
+.jig-yan.jig-basik .jig-ust { flex-direction: row; }
+.jig-yan.jig-basik .jig-yazi { align-items: flex-start; text-align: left; }
 .jig-piece.jig-selected {
     background: var(--mavi-050); border-color: var(--mavi-800);
     box-shadow: 0 0 0 3px var(--odak-isik), var(--golge-2);
@@ -889,5 +925,4 @@
     .hece-slot { min-width: 55px; height: 42px; font-size: 1.1rem; }
     .desen-item { font-size: 1.6rem; min-width: 36px; height: 36px; }
     .desen-choice { font-size: 1.8rem; width: 58px; height: 58px; }
-    .jig-piece { width: 46px; height: 46px; }
 }

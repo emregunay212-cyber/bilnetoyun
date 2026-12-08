@@ -123,6 +123,47 @@ test.describe('Online sürümü yalnız hub kartından açılan oyunlar', () => 
     }
 });
 
+// Jigsaw Bulmaca'nın boyları oyun alanına göre ölçülür (js/games/jigsaw.js olc): eskiden hücre 70 px'te sabitti →
+// büyük ekranda oyun ortada küçücük kalıyor, 320 px telefonda 3×3 ve 4×4 sığmayıp kayıyordu (kullanıcı isteği, 8 Ara 2026).
+test('jigsaw: tahta ekrana göre büyür, en küçük telefonda kaymadan sığar', async ({ page, errors }) => {
+    const olc = (seviye) => page.evaluate(async (sv) => {
+        /* global GameEngine, Jigsaw */
+        GameEngine.startGame(Jigsaw, sv);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const alan = document.getElementById('game-area');
+        const kutu = (s) => document.querySelector(s).getBoundingClientRect();
+        return {
+            tahta: Math.round(kutu('.jig-board').width), parca: Math.round(kutu('.jig-piece').width),
+            ornek: Math.round(kutu('.jig-ref-cell').width), yan: document.querySelector('.jig-game').classList.contains('jig-yan'),
+            oyunAlt: Math.round(kutu('.jig-game').bottom), alanAlt: Math.round(alan.getBoundingClientRect().bottom),
+            kayar: alan.scrollHeight > alan.clientHeight + 1, yanaTasar: document.documentElement.scrollWidth > innerWidth,
+        };
+    }, seviye);
+
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/?oyun=jigsaw');
+    await expectGameViewOpen(page, 'jigsaw', 'solo');
+    for (const seviye of [1, 2, 3]) {
+        const o = await olc(seviye);
+        expect(o.yan, `bilgisayar, seviye ${seviye}: tahta solda, örnek + parçalar yan sütunda`).toBe(true);
+        expect(o.tahta, `bilgisayar, seviye ${seviye}: tahta ekranı doldurmalı (eskiden 156-296 px)`).toBeGreaterThanOrEqual(560);
+        expect(o.parca, `bilgisayar, seviye ${seviye}: parça boyu`).toBeGreaterThanOrEqual(60);
+        expect(o.kayar || o.yanaTasar, `bilgisayar, seviye ${seviye}: kaymadan sığmalı`).toBe(false);
+    }
+
+    for (const [en, boy] of [[320, 568], [780, 390]]) {      // en küçük telefon: dik ve yatay
+        await page.setViewportSize({ width: en, height: boy });
+        for (const seviye of [1, 2, 3]) {
+            const o = await olc(seviye);
+            expect(o.kayar || o.yanaTasar, `${en}×${boy}, seviye ${seviye}: kaymadan sığmalı`).toBe(false);
+            expect(o.oyunAlt, `${en}×${boy}, seviye ${seviye}: oyun alanın içinde bitmeli`).toBeLessThanOrEqual(o.alanAlt);
+            expect(o.parca, `${en}×${boy}, seviye ${seviye}: parça parmakla basılacak boyda`).toBeGreaterThanOrEqual(44);
+            expect(o.ornek, `${en}×${boy}, seviye ${seviye}: örnek resim okunur boyda`).toBeGreaterThanOrEqual(18);
+        }
+    }
+    errors.assertClean();
+});
+
 test('admin.html: giriş formu görünür, JS hatası yok', async ({ page, errors }) => {
     await page.goto('/admin.html');
     await expect(page.locator('#login-form')).toBeVisible();

@@ -58,10 +58,12 @@ const ModulAdi = (() => {
   ses çalar (modül aynı sesi tekrar ÇALMAZ); `onComplete(customStars?)` yıldızı hesaplar
   (deneme doğruluğu = doğru/(doğru+yanlış): ≥%95 → 3, ≥%70 → 2, altı → 1; deneme 0 ise 3),
   `Progress`'e yazar, kutlama overlay'ini açar. Modül `GameEngine.getCurrentLevel()` ile aktif seviyeyi okuyabilir.
-  `cbs.onLevelUp(stars)` (kesintisiz akış: Klavye Kâşifi, On Parmak, Yapboz): seviyeyi overlay AÇMADAN bitirir — yıldız `Progress`'e,
+  `cbs.onLevelUp(stars)` (kesintisiz akış: Klavye Kâşifi, On Parmak): seviyeyi overlay AÇMADAN bitirir — yıldız `Progress`'e,
   araç çubuğu sonraki seviyeye geçer, modül yeniden init EDİLMEZ (akışı kendi sürdürür); son seviyede hiçbir şey yapmaz —
   orada modül ya `onComplete` (overlay) ya da `cbs.onLevelRepeat(stars)` çağırır (overlay yok, seviye AYNI kalır: yıldız yazılır,
-  puan sıfırlanır; Yapboz'un son seviyesi böyle sürer).
+  puan sıfırlanır; Yapboz her resmin sonunda bunu çağırır). `cbs.onLevelPick(level)` (Yapboz'un yaş seçimi): oyun sürerken motorun aktif
+  seviyesini değiştirir — araç çubuğu noktaları güncellenir, puan sıfırlanır, yıldız YAZILMAZ, modül yeniden init EDİLMEZ. Puanı sıfırladığı için
+  modül `GameEngine.setTotal`'ı bundan SONRA çağırır.
 - Paylaşılan yardımcılar (hepsi global, `index.html` yükler):
   `AudioManager.play('tap'|'success'|'error'|'star'|'complete'|'pop'|'whoosh'|'flip')` (Web Audio, dosya yok);
   `Particles.sparkle(x,y,n)` / `.confetti(x,y,n)` / `.stars(x,y,n)` / `.celebrate()`;
@@ -308,12 +310,19 @@ const ModulAdi = (() => {
 - Yeni kısım/bölüm eklerken: içerik kuralları testi koşar (`npm run test:on-parmak`); `levels` = `ON_PARMAK_ICERIK.length` (JSON'u + `npm run catalog` güncelle); bu bölümü o PR'ın eklediği sözleşmeyle güncelle.
 
 ### Yapboz (gerçek resimli yapboz — `js/games/yapboz.js` + `yapboz-resimler.js` + `css/yapboz.css`, 7 Ara 2026)
-- Tür mekaniği (parçaları tepsiden tahtaya sürükle) serbest; ad, görünüm ve resimler bize ait. Eski "Jigsaw Bulmaca" (`jigsaw`, emoji ızgarası) ayrı oyun, dokunulmadı.
-- Akış: `init` → resim seçme (`.yb-galeri`, gruplar `data/yapboz.json` "gruplar") → `yapbozBaslat(resim)`. 5 seviye = 4 / 6 / 12 / 20 / 30 parça
-  (`levels[].uzun × kisa`; dik resimde ızgara yer değiştirir). `hayal: true` seviyelerde resmin soluk hali tahtada açık başlar; sağ üstteki örnek resim her seviyede açıp kapatır.
+- Tür mekaniği (parçaları tepsiden tahtaya sürükle) serbest; ad, görünüm ve resimler bize ait. Eski "Jigsaw Bulmaca" (`jigsaw`, emoji ızgarası) ayrı oyun:
+  onun boyları `js/games/jigsaw.js` `olc()` ile oyun alanına göre ölçülür (CSS değişkenleri `--jig-hucre/-ornek/-parca/-yan-en`; geniş ekranda tahta solda,
+  örnek + parçalar yan sütunda: `.jig-yan`, alçak ekranda `.jig-basik`; `ResizeObserver` yön / pencere değişiminde yeniden ölçer). Ölçü testi `tests/smoke.spec.js`.
+- Akış: `init` → resim seçme (`.yb-galeri`, gruplar `data/yapboz.json` "gruplar") → `yapbozBaslat(resim)`.
+- **Seviye = YAŞ grubu (8 Ara 2026, kullanıcı isteği: parça sayısı her resimde artıyor, küçüklere sonraki resimler çok zor geliyordu):** 4 seviye = sitenin dört
+  yaş rafı (`levels[].raf` = `GAME_SHELVES` kimliği), her birinde iki basamak (`basamak: [[uzun, kisa], …]`; dik resimde ızgara yer değiştirir):
+  Anaokulu 4 → 6, 1-2. Sınıf 9 → 12, 3-4. Sınıf 16 → 20, 5-6. Sınıf 24 → 30 parça. Parça sayısı yaşın sınırını AŞMAZ: 3 yıldız → ikinci basamak,
+  1 yıldız → ilk basamak, 2 yıldız → aynı. Yaş, resim seçme ekranındaki çiplerden seçilir (`.yb-yas`; `seviyeSec` → `cbs.onLevelPick` +
+  `Progress.saveSetting('yapbozYas')`). İlk açılışta `ilkSeviye`: kayıtlı yaş → hub'da seçili raf (`HubIA.readShelf()`) → 1. Motor seviye noktaları = yaş;
+  yıldız o yaşın seviyesine yazılır. `hayal: true` seviyelerde (yalnız Anaokulu) resmin soluk hali tahtada açık başlar; sağ üstteki örnek resim her seviyede açıp kapatır.
 - **Bitiş KESİNTİSİZ (8 Ara 2026, kullanıcı isteği: "Sonraki Seviye" resim seçmeye atıyordu):** kutlama overlay'i AÇILMAZ, `onComplete` çağrılmaz. `bitir(d)`:
-  yıldız HEMEN motora gider (`cbs.onLevelUp`; son seviyede `cbs.onLevelRepeat`) — çocuk beklemeden çıksa da kaybolmaz; `seviyeNo` motorla birlikte ilerler
-  (4 → 6 → 12 → 20 → 30 parça, sonra 30'da kalır). `BITIS_MS` (350) sonra resim bütünleşir ve tepsinin yerinde **bitiş panosu** çıkar (`.yb-altyazi`: ad + yapan +
+  yıldız HEMEN motora gider (`cbs.onLevelRepeat`: yaş seviyesi aynı kalır) — çocuk beklemeden çıksa da kaybolmaz; sıradaki resmin
+  parça sayısı yaş bandının içinde ayarlanır (yukarıdaki basamak kuralı). `BITIS_MS` (350) sonra resim bütünleşir ve tepsinin yerinde **bitiş panosu** çıkar (`.yb-altyazi`: ad + yapan +
   `.yb-yildizlar` + `.yb-sonraki` düğmesi); konfeti + `complete` sesini modül çalar. `BEKLE_MS` (4 sn) sonra `sonrakineGec` → sahne `SOLMA_MS` solar →
   `yapbozBaslat(d.sonraki)`. **Sıradaki resim** (`sonrakiResim`) = resim seçme ekranındaki sıranın bir sonraki kartı; grup çipi seçiliyse o grubun içinde kalır,
   sonuncudan başa döner. Düğme hem haber verir (sıradaki resmin küçüğü + `--bekle` süresince dolan şerit) hem kestirme (basan beklemez). Çocuk "Resimler"e /
@@ -347,9 +356,11 @@ const ModulAdi = (() => {
   (içerik sınırı) → `npm run yapboz:check`. Geniş tek renk alanı olan resim (gece göğü, düz duvar) üst seviyelerde ayırt edilemeyen parça üretir; seçerken dikkat.
   Kaynakta çerçeve/boş köşe varsa `kirp`. **Yeni grup** = "gruplar"a kayıt + `data/icons.json` "dosyalar"a `assets/images/oyun/yapboz/grup-<id>.svg` (Plush adıyla) + `npm run icons`
   + `css/yapboz.css`'te grubun dört rengi (yoksa varsayılan mavi kalır); ikon eksikse `yapboz:check` durur. Commons art arda çok istekte 429 döner: araç bekleyip sürdürür.
-- Test: `npm run test:yapboz` (11 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = SIRADAKİ yapbozun
-  seviyesi, `sonraki` = bitince gelecek resmin kimliği, `bekle`). `Yapboz.__bekle(ms)` biten resmin ekranda kalma süresini değiştirir: pano / kesim ölçen test
-  süreyi UZATIR (denetimler yavaş makinede geçişle yarışmasın), yalnız geçişi deneyen kısaltır. Kayıt anahtarı yok (ilerleme motorun yıldızlarında).
+- Test: `npm run test:yapboz` (12 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = yaş seviyesi,
+  `basamak`, `sonrakiParca` = SIRADAKİ yapbozun parça sayısı, `sonraki` = bitince gelecek resmin kimliği, `bekle`). `Yapboz.__basamak(b)` yaş bandının basamağını
+  doğrudan kurar (30 parçayı iki resim çözmeden denemek için). `Yapboz.__bekle(ms)` biten resmin ekranda kalma süresini değiştirir: pano / kesim ölçen test
+  süreyi UZATIR (denetimler yavaş makinede geçişle yarışmasın), yalnız geçişi deneyen kısaltır. Kayıt: yalnız `Progress` ayarı `yapbozYas` (ilerleme motorun yıldızlarında).
+  Test fikstürü (`tests/helpers/guest-seed.js`) her sayfa yüklemesinde ilerlemeyi yeniden yazar → kalıcılık sayfa yenileyerek DEĞİL, `GameEngine.startGame(Yapboz, 1)` ile denenir.
 
 ### Altın Avı (online, kendi lobisi — `js/games/altin-avi.js`, `rooms/altin-avi/<KOD>`)
 
