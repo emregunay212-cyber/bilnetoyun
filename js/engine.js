@@ -40,7 +40,10 @@ const GameEngine = (() => {
         const gen = ++generation;
         const bound = (fn) => (...args) => { if (gen === generation) return fn(...args); };
         if (game.init) {
-            game.init(gameArea, level, { onCorrect: bound(onCorrect), onWrong: bound(onWrong), onComplete: bound(onComplete), onLevelUp: bound(onLevelUp) });
+            game.init(gameArea, level, {
+                onCorrect: bound(onCorrect), onWrong: bound(onWrong), onComplete: bound(onComplete),
+                onLevelUp: bound(onLevelUp), onLevelRepeat: bound(onLevelRepeat),
+            });
         }
     }
 
@@ -108,14 +111,26 @@ const GameEngine = (() => {
         }, 400);
     }
 
-    // Kesintisiz akış (Klavye Kâşifi): seviye kutlama katmanı AÇILMADAN biter — yıldız kaydedilir, araç
-    // çubuğu sonraki seviyeye geçer; modül yeniden init EDİLMEZ, akışı kendisi sürdürür. Son seviye onComplete'in işi.
+    // Kesintisiz akış (Klavye Kâşifi, On Parmak, Yapboz): seviye kutlama katmanı AÇILMADAN biter — yıldız kaydedilir, araç
+    // çubuğu sonraki seviyeye geçer; modül yeniden init EDİLMEZ, akışı kendisi sürdürür. Son seviye onComplete'in
+    // (katman) ya da onLevelRepeat'in (katmansız, aynı seviyede yeni tur) işi.
     function onLevelUp(stars) {
         if (state !== 'PLAYING') return;
         const totalLevels = currentGame.levels ? currentGame.levels.length : 3;
         if (currentLevel >= totalLevels) return;
         Progress.setLevelStars(currentGame.id, currentLevel, stars);
         currentLevel++;
+        score = { correct: 0, wrong: 0, total: 0 };
+        updateToolbarLevel(currentGame, currentLevel);
+        updateToolbarStars(0);
+        App.updateStarCounter();
+    }
+
+    // Kesintisiz akışta seviye DEĞİŞMEDEN yeni tur (Yapboz'un son seviyesi: aynı parça sayısıyla sıradaki resim):
+    // katman açılmaz, yıldız kaydedilir, puan sıfırlanır; modül akışı kendisi sürdürür.
+    function onLevelRepeat(stars) {
+        if (state !== 'PLAYING') return;
+        Progress.setLevelStars(currentGame.id, currentLevel, stars);
         score = { correct: 0, wrong: 0, total: 0 };
         updateToolbarLevel(currentGame, currentLevel);
         updateToolbarStars(0);

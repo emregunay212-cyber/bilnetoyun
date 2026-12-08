@@ -49,7 +49,7 @@
 }
 .yb-dugme::before, .yb-cip::before { top: 6px; background-color: rgba(250, 250, 250, 0.68); }
 .yb-dugme::after, .yb-cip::after { bottom: 6px; background-color: rgba(250, 250, 250, 0.14); }
-.yb-cip[aria-pressed="true"], .yb-sirada-sayi {
+.yb-cip[aria-pressed="true"], .yb-sirada-sayi, .yb-sonraki {
     --jole-golge: 0 10px 10px #C7A9FF inset, 0 5px 10px rgba(5, 5, 5, 0.21), 0 -10px 10px #6A2BEA inset;
     background-color: #7E48F0;
     color: var(--beyaz);
@@ -515,6 +515,65 @@
     to { opacity: 1; transform: none; }
 }
 
+/* Bitiş panosu (kutlama penceresi yerine): yıldızlar + "sıradaki resim" düğmesi. Düğmedeki şerit BEKLE_MS boyunca dolar,
+   dolunca sıradaki resim kendiliğinden gelir (süreyi js verir: --bekle); basan beklemez. Yıldız = hazır Plush ikonu
+   (assets/images/ui/yildiz.svg); kazanılmayan yıldız aynı ikonun soluk gri hali. */
+.yb-altyazi { z-index: 21; }
+.yb-yildizlar { display: flex; gap: var(--ara-1); margin-top: var(--ara-1); }
+.yb-yildiz { width: 34px; height: 34px; pointer-events: none; -webkit-user-drag: none; }
+.yb-yildiz-bos { filter: grayscale(1); opacity: 0.35; }
+.yb-bitti .yb-yildiz {
+    animation: yb-yildiz-gel 320ms var(--egri-out) both;
+    animation-delay: calc(220ms + var(--i, 0) * 110ms);
+}
+@keyframes yb-yildiz-gel {
+    from { opacity: 0; transform: scale(0.6) rotate(-24deg); }
+}
+.yb-sonraki {
+    overflow: hidden;                       /* dolan şerit hapın içinde kalsın */
+    flex: 0 0 auto;
+    min-height: 52px;
+    margin-top: var(--ara-2);
+    padding: 0 var(--ara-3) 0 var(--ara-2);
+    pointer-events: auto;                   /* pano dokunuşu geçirir, düğme tutar */
+}
+.yb-sonraki > * { position: relative; }
+.yb-sonraki > .yb-sonraki-dolgu {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.26);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    pointer-events: none;
+}
+.yb-bitti .yb-sonraki-dolgu { animation: yb-dol var(--bekle, 4000ms) linear forwards; }
+@keyframes yb-dol {
+    to { transform: scaleX(1); }
+}
+.yb-sonraki-resim {
+    flex: 0 0 auto;
+    height: 38px;
+    width: auto;
+    max-width: 62px;
+    object-fit: cover;
+    border: 2px solid var(--beyaz);
+    border-radius: 9px;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+/* Pano tepsinin yerine sığsın (eşikler js ALTYAZI_*): alçaldıkça süs ikonu çıkar → ölçüler küçülür → yapan satırı çıkar */
+.yb-kisa .yb-altyazi-ikon { display: none; }
+.yb-siki .yb-altyazi-ad { font-size: 20px; }
+.yb-siki .yb-altyazi-kim { font-size: 13px; }
+.yb-siki .yb-yildizlar { margin-top: 0; }
+.yb-siki .yb-yildiz { width: 26px; height: 26px; }
+.yb-siki .yb-sonraki { min-height: 44px; margin-top: var(--ara-1); }
+.yb-siki .yb-sonraki-resim { height: 32px; }
+.yb-minik .yb-altyazi-kim { display: none; }
+.yb-dar .yb-sonraki-yazi { display: none; }              /* dar pano: düğmede resim + ok kalır (adı aria-label'da) */
+/* Resimden resme geçiş: sahne kısa bir an solar (js SOLMA_MS), yeni yapboz kendi açılışıyla belirir */
+.yb-gidiyor .yb-sahne { opacity: 0; transition: opacity 170ms var(--egri-out); }
+
 .yb-yukleniyor {
     position: absolute;
     inset: 0;
@@ -559,7 +618,9 @@
 
 @media (prefers-reduced-motion: reduce) {
     .yb-kart, .yb-baslik-ikon, .yb-cip:hover, .yb-dugme:hover, .yb-bitti .yb-tahta,
-    .yb-parca.yb-sallan canvas, .yb-parca.yb-gelen canvas, .yb-parca.yb-oturdu canvas, .yb-bitti .yb-altyazi { animation: none; }
+    .yb-parca.yb-sallan canvas, .yb-parca.yb-gelen canvas, .yb-parca.yb-oturdu canvas, .yb-bitti .yb-altyazi,
+    .yb-bitti .yb-yildiz { animation: none; }
     .yb-kart-yuz, .yb-kart-cerceve, .yb-cip, .yb-dugme, .yb-ornek, .yb-sayac::before, .yb-tahta, .yb-tepsi, .yb-tahta-resim,
-    .yb-parca canvas, .yb-parca.yb-uc { transition: none; }
+    .yb-parca canvas, .yb-parca.yb-uc, .yb-gidiyor .yb-sahne { transition: none; }
+    /* Düğmedeki dolan şerit kalır: süs değil, "sıradaki resme ne kadar kaldı" bilgisini taşıyor. */
 }

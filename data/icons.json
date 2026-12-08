@@ -362,6 +362,10 @@
       "ad": "arrow-left",
       "sha256": "jjyGYK3TvvODJlFAUlKQWXj1/tXWxyxifLxyquAZCug="
     },
+    "assets/images/oyun/yapboz/ileri.svg": {
+      "ad": "arrow-right",
+      "sha256": "44nBJQKHB9GHgQih9RNMAf2MrF1fKYIWE7FWGUGYk+4="
+    },
     "assets/images/oyun/yapboz/goz.svg": {
       "ad": "eye",
       "sha256": "On0K7aiDGLulh47QBRkf03TijozMB+Klwe6CwhGv83A="

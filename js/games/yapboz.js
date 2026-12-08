@@ -4,6 +4,9 @@
    sürüklenip tahtadaki yerine bırakılır. Resim listesi js/games/yapboz-resimler.js'ten gelir
    (ÜRETİLEN dosya; kaynak data/yapboz.json, lisanslar GORSEL-KAYNAKLARI.md).
    Görsel kuralı: resim hazır kaynaktan gelir, burada çizilmez — kod yalnız KESİM çizgilerini hesaplar.
+   Akış KESİNTİSİZ: resim bitince kutlama penceresi AÇILMAZ; yıldız kaydedilir, kısa bir kutlamadan sonra sıradaki resim
+   bir üst seviyeyle (daha çok parça) kendiliğinden gelir. Son seviyede parça sayısı aynı kalır, resimler sürer.
+   Çocuk istediği an "Resimler" ile resim seçmeye, araç çubuğundaki ev ile oyunlara döner.
    ============================================ */
 
 const Yapboz = (() => {
@@ -27,11 +30,22 @@ const Yapboz = (() => {
     const YUVA = 1.3;           // tepsi yuvası / hücre: parçalar arasında kulak payı kadar boşluk
     const TEPSI_HEDEF = 48;     // px: tepsideki parçanın kısa kenarı bundan küçük kalacaksa hepsi birden dizilmez, fazlası sırada bekler
     const CERCEVE = 8;          // px: tahtanın renkli çerçevesi (css .yb-tahta gölgesi) için sahne kenarında bırakılan pay
-    // Arayüz ikonları hazır setten (Plush, MIT — data/icons.json "dosyalar", npm run icons): grup-<id>, hepsi, geri, goz, kutlama
+    const BITIS_MS = 350;       // son parça oturduktan bu kadar sonra resim bütünleşir, adı / yıldızı / sıradaki resim görünür
+    const BEKLE_MS = 4000;      // biten resim bu kadar ekranda kalır, sonra sıradaki resim kendiliğinden gelir (düğmeye basan beklemez)
+    const SOLMA_MS = 170;       // resimden resme geçişte sahnenin solma süresi (css .yb-gidiyor)
+    // Bitiş panosu tepsinin yerine sığmalı (css sınıfları): alçaldıkça süs ikonu çıkar → ölçüler küçülür → yapan satırı çıkar
+    const ALTYAZI_KISA = 236;   // px: bundan alçaksa süs ikonu gizlenir
+    const ALTYAZI_SIKI = 176;   // px: bundan alçaksa ad, yıldız ve düğme küçülür (düğme 44 px'in altına inmez)
+    const ALTYAZI_MINIK = 132;  // px: bundan alçaksa "yapan" satırı da gizlenir
+    const ALTYAZI_DAR = 250;    // px: pano bundan darsa "Sıradaki resim" düğmesinde yazı gizlenir (resim + ok kalır)
+    // Arayüz ikonları hazır setten (Plush, MIT — data/icons.json "dosyalar", npm run icons): grup-<id>, hepsi, geri, ileri, goz, kutlama
     const IKON_KOK = 'assets/images/oyun/yapboz/';
     const PARCA_IKON = 'assets/images/categories/puzzles.svg';
+    const YILDIZ_IKON = 'assets/images/ui/yildiz.svg';
 
     let container, callbacks, seviye;
+    let seviyeNo = 1;           // 1..levels.length: motorun seviyesiyle birlikte ilerler (resim bitince onLevelUp)
+    let bekleMs = BEKLE_MS;     // test kancası __bekle ile değişir (ölçüm için uzatılır, hız için kısaltılır)
     let timers = [];
     let durum = null;           // açık yapbozun durumu (galeride null)
     let seciliGrup = 'hepsi';   // resim seçme ekranındaki grup çipi (yapbozdan dönünce aynı grup açık kalır)
@@ -87,7 +101,8 @@ const Yapboz = (() => {
         temizle();
         container = gameArea;
         callbacks = cbs;
-        seviye = levels[Math.max(0, Math.min(levels.length - 1, level - 1))];
+        seviyeNo = Math.max(1, Math.min(levels.length, level));
+        seviye = levels[seviyeNo - 1];
         GameEngine.setTotal(seviye.uzun * seviye.kisa);
         container.classList.add('yb-acik');        // renkli zemin (css); destroy'da kalkar
         galeriCiz();
@@ -173,6 +188,21 @@ const Yapboz = (() => {
         container.scrollTop = 0;
     }
 
+    /* Resim seçme ekranındaki sıra: gruplar sırayla, her grubun resimleri kayıttaki sırayla. */
+    function resimSirasi() {
+        const v = veri();
+        return v.gruplar.flatMap((g) => v.resimler.filter((r) => r.grup === g.id));
+    }
+    /* Biten resimden sonra gelecek resim: ekrandaki sıranın bir sonraki kartı. Bir grup çipi seçiliyse o grubun içinde
+       kalır; sonuncudan sonra başa döner. */
+    function sonrakiResim(resim) {
+        const hepsi = resimSirasi();
+        const grup = seciliGrup === 'hepsi' ? hepsi : hepsi.filter((r) => r.grup === seciliGrup);
+        const liste = grup.some((r) => r.id === resim.id) ? grup : hepsi;
+        const i = liste.findIndex((r) => r.id === resim.id);
+        return liste[(i + 1) % liste.length] || resim;
+    }
+
     /* ───────────────────────────── yapboz ───────────────────────────── */
 
     function yapbozBaslat(resim) {
@@ -232,9 +262,10 @@ const Yapboz = (() => {
         container.scrollTop = 0;
 
         const d = {
-            resim, sut, sat, n, sahne, tahta, cizgi, tahtaResim, tepsi, siradaSayi, sayac, sayacMetin, ornek, altyazi,
+            resim, sut, sat, n, kok, sahne, tahta, cizgi, tahtaResim, tepsi, siradaSayi, sayac, sayacMetin, ornek, altyazi,
             img: null, kenar: kenarlariUret(resim, sut, sat), parcalar: [], geo: null,
             yerlesen: 0, iska: 0, secili: null, surukle: null, bitti: false, hazir: false,
+            sonraki: null, onYukleme: null, geciyor: false,
         };
         durum = d;
         hayalAyarla(seviye.hayal);
@@ -483,6 +514,11 @@ const Yapboz = (() => {
         Object.assign(d.tahta.style, { left: `${g.bx}px`, top: `${g.by}px`, width: `${g.bw}px`, height: `${g.bh}px` });
         Object.assign(d.tepsi.style, { left: `${g.tg.x}px`, top: `${g.tg.y}px`, width: `${g.tg.w}px`, height: `${g.tg.h}px` });
         Object.assign(d.altyazi.style, { left: `${g.tg.x}px`, top: `${g.tg.y}px`, width: `${g.tg.w}px`, height: `${g.tg.h}px` });
+        // Bitiş panosu tepsinin yerine oturur: tepsi alçaldıkça sıkışır, darsa düğmede yalnız resim + ok kalır (css)
+        d.altyazi.classList.toggle('yb-kisa', g.tg.h < ALTYAZI_KISA);
+        d.altyazi.classList.toggle('yb-siki', g.tg.h < ALTYAZI_SIKI);
+        d.altyazi.classList.toggle('yb-minik', g.tg.h < ALTYAZI_MINIK);
+        d.altyazi.classList.toggle('yb-dar', g.tg.w < ALTYAZI_DAR);
         cizgileriCiz(d);
         tepsiyiDagit(d);
         for (const p of d.parcalar) {
@@ -676,13 +712,82 @@ const Yapboz = (() => {
         if (d.yerlesen >= d.n) bitir(d);
     }
 
+    /* Resim bitti. Kutlama PENCERESİ açılmaz (çocuk "Sonraki Seviye"ye basıp resim seçmeye dönmek zorunda kalmasın):
+       yıldız hemen kaydedilir, resim bütünleşir, adı + yıldızları + sıradaki resim görünür; BEKLE_MS sonra sıradaki resim
+       kendiliğinden gelir. Seviye (parça sayısı) son seviyeye kadar her resimde bir artar, sonra aynı kalır. */
     function bitir(d) {
         d.bitti = true;
         hayalAyarla(false);
         // Yanlış yere bırakma sayısına göre yıldız: parça sayısının dörtte birine kadar hata 3 yıldızı bozmaz
         const yildiz = d.iska <= Math.ceil(d.n * 0.25) ? 3 : (d.iska <= d.n ? 2 : 1);
-        later(() => { if (durum === d) d.sahne.classList.add('yb-bitti'); }, 350);   // kesim çizgileri kaybolur, resim bütünleşir
-        later(() => { if (durum === d) callbacks.onComplete(yildiz); }, 1900);       // çocuk resmi ve adını görsün, sonra kutlama
+        // Yıldız HEMEN motora gider: çocuk kutlamayı beklemeden çıksa da kaybolmaz
+        if (seviyeNo < levels.length) {
+            callbacks.onLevelUp(yildiz);
+            seviyeNo++;
+            seviye = levels[seviyeNo - 1];
+        } else {
+            callbacks.onLevelRepeat(yildiz);
+        }
+        GameEngine.setTotal(seviye.uzun * seviye.kisa);
+        d.sonraki = sonrakiResim(d.resim);
+        d.onYukleme = new Image();                     // sıradaki resim beklerken insin: geçişte "yükleniyor" görünmesin
+        d.onYukleme.src = d.sonraki.dosya;
+        bitisPanosu(d, yildiz);
+        later(() => { if (durum === d) d.sahne.classList.add('yb-bitti'); }, BITIS_MS);   // kesim çizgileri kaybolur, resim bütünleşir
+        later(() => { if (durum === d) { AudioManager.play('complete'); Particles.celebrate(); } }, BITIS_MS + 350);
+        later(() => sonrakineGec(d), BITIS_MS + bekleMs);
+    }
+
+    /* Tepsinin yerinde çıkan bitiş panosuna yıldızları ve "sıradaki resim" düğmesini ekler (ad + yapan zaten orada). */
+    function bitisPanosu(d, yildiz) {
+        const yildizlar = el('div', 'yb-yildizlar');
+        yildizlar.setAttribute('role', 'img');
+        yildizlar.setAttribute('aria-label', `3 üzerinden ${yildiz} yıldız`);
+        for (let i = 0; i < 3; i++) {
+            const y = ikon(YILDIZ_IKON, i < yildiz ? 'yb-yildiz' : 'yb-yildiz yb-yildiz-bos');
+            y.style.setProperty('--i', String(i));
+            yildizlar.appendChild(y);
+        }
+        // Düğme hem haber verir (sırada ne var, ne kadar kaldı: dolan şerit) hem beklemek istemeyene kestirme olur
+        const dugme = el('button', 'yb-dugme yb-sonraki');
+        dugme.type = 'button';
+        dugme.dataset.id = d.sonraki.id;
+        dugme.setAttribute('aria-label', `Sıradaki resim: ${d.sonraki.ad}`);
+        dugme.style.setProperty('--bekle', `${bekleMs}ms`);
+        dugme.appendChild(el('span', 'yb-sonraki-dolgu'));
+        const kucuk = el('img', 'yb-sonraki-resim');
+        kucuk.src = d.sonraki.kucuk;
+        kucuk.alt = '';
+        kucuk.draggable = false;
+        dugme.appendChild(kucuk);
+        dugme.appendChild(el('span', 'yb-sonraki-yazi', 'Sıradaki resim'));
+        dugme.appendChild(ikon(`${IKON_KOK}ileri.svg`));
+        // Düğme `click`e ek olarak pointerup'la da çalışır. Ölçüldü (dokunmatik Chromium benzetimi): parça SAVRULARAK bırakılırsa
+        // (parmak hareket ederken kalkarsa) ardından gelen ilk dokunuş `click` üretmiyor, yalnız pointerdown/pointerup geliyor —
+        // çocuk son parçayı öyle bırakıp düğmeye basınca düğme tepkisiz kalmasın. İkisi de gelirse ikincisi yok sayılır.
+        const git = () => { if (d.geciyor) return; AudioManager.play('tap'); sonrakineGec(d); };
+        let basili = false;
+        dugme.addEventListener('pointerdown', (e) => { basili = e.isPrimary && (e.pointerType !== 'mouse' || e.button === 0); });
+        dugme.addEventListener('pointerleave', () => { basili = false; });
+        dugme.addEventListener('pointercancel', () => { basili = false; });
+        dugme.addEventListener('pointerup', (e) => {
+            if (!basili) return;
+            basili = false;
+            const k = dugme.getBoundingClientRect();     // parmak düğmenin dışına kayıp kalktıysa: vazgeçti
+            if (e.clientX >= k.left && e.clientX <= k.right && e.clientY >= k.top && e.clientY <= k.bottom) git();
+        });
+        dugme.addEventListener('click', git);            // klavye (Enter / boşluk) ve yardımcı teknolojiler
+        d.altyazi.appendChild(yildizlar);
+        d.altyazi.appendChild(dugme);
+    }
+
+    /* Sıradaki resme geç: sahne kısa bir an solar, yeni yapboz kurulur. Süre dolunca ya da düğmeye basılınca çağrılır;
+       çocuk bu arada resim seçmeye / oyunlara döndüyse (durum değişti) hiçbir şey yapmaz. */
+    function sonrakineGec(d) {
+        if (durum !== d || !d.bitti || d.geciyor) return;
+        d.geciyor = true;
+        d.kok.classList.add('yb-gidiyor');
+        later(() => { if (durum === d) yapbozBaslat(d.sonraki); }, SOLMA_MS);
     }
 
     /* ───────────────────────────── temizlik ───────────────────────────── */
@@ -710,6 +815,7 @@ const Yapboz = (() => {
         const k = d.sahne.getBoundingClientRect();
         return {
             resim: d.resim.id, sut: d.sut, sat: d.sat, n: d.n, yerlesen: d.yerlesen, iska: d.iska, bitti: d.bitti,
+            seviye: seviyeNo, sonraki: d.sonraki ? d.sonraki.id : null, bekle: bekleMs,  // seviye: SIRADAKİ yapbozun seviyesi (bitişte ilerler)
             yan: d.geo.yan, olcek: d.geo.iz.s, hucre: [d.geo.hw, d.geo.hh], kapasite: d.geo.kapasite, sirada: siradakiler(d).length,
             tahta: { x: k.left + d.geo.bx, y: k.top + d.geo.by, w: d.geo.bw, h: d.geo.bh },
             tepsi: { x: k.left + d.geo.te.x, y: k.top + d.geo.te.y, w: d.geo.te.w, h: d.geo.te.h },               // yuvaların alanı
@@ -721,5 +827,8 @@ const Yapboz = (() => {
         };
     }
 
-    return { id, levels, init, destroy, __durum };
+    /* Test kancası: biten resmin ekranda kalma süresi (ms). Değer verilmezse varsayılana (BEKLE_MS) döner. */
+    function __bekle(ms) { bekleMs = ms > 0 ? ms : BEKLE_MS; }
+
+    return { id, levels, init, destroy, __durum, __bekle };
 })();

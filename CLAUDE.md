@@ -58,8 +58,10 @@ const ModulAdi = (() => {
   ses çalar (modül aynı sesi tekrar ÇALMAZ); `onComplete(customStars?)` yıldızı hesaplar
   (deneme doğruluğu = doğru/(doğru+yanlış): ≥%95 → 3, ≥%70 → 2, altı → 1; deneme 0 ise 3),
   `Progress`'e yazar, kutlama overlay'ini açar. Modül `GameEngine.getCurrentLevel()` ile aktif seviyeyi okuyabilir.
-  `cbs.onLevelUp(stars)` (kesintisiz akış, Klavye Kâşifi): seviyeyi overlay AÇMADAN bitirir — yıldız `Progress`'e,
-  araç çubuğu sonraki seviyeye geçer, modül yeniden init EDİLMEZ (akışı kendi sürdürür); son seviyede `onComplete`.
+  `cbs.onLevelUp(stars)` (kesintisiz akış: Klavye Kâşifi, On Parmak, Yapboz): seviyeyi overlay AÇMADAN bitirir — yıldız `Progress`'e,
+  araç çubuğu sonraki seviyeye geçer, modül yeniden init EDİLMEZ (akışı kendi sürdürür); son seviyede hiçbir şey yapmaz —
+  orada modül ya `onComplete` (overlay) ya da `cbs.onLevelRepeat(stars)` çağırır (overlay yok, seviye AYNI kalır: yıldız yazılır,
+  puan sıfırlanır; Yapboz'un son seviyesi böyle sürer).
 - Paylaşılan yardımcılar (hepsi global, `index.html` yükler):
   `AudioManager.play('tap'|'success'|'error'|'star'|'complete'|'pop'|'whoosh'|'flip')` (Web Audio, dosya yok);
   `Particles.sparkle(x,y,n)` / `.confetti(x,y,n)` / `.stars(x,y,n)` / `.celebrate()`;
@@ -309,6 +311,17 @@ const ModulAdi = (() => {
 - Tür mekaniği (parçaları tepsiden tahtaya sürükle) serbest; ad, görünüm ve resimler bize ait. Eski "Jigsaw Bulmaca" (`jigsaw`, emoji ızgarası) ayrı oyun, dokunulmadı.
 - Akış: `init` → resim seçme (`.yb-galeri`, gruplar `data/yapboz.json` "gruplar") → `yapbozBaslat(resim)`. 5 seviye = 4 / 6 / 12 / 20 / 30 parça
   (`levels[].uzun × kisa`; dik resimde ızgara yer değiştirir). `hayal: true` seviyelerde resmin soluk hali tahtada açık başlar; sağ üstteki örnek resim her seviyede açıp kapatır.
+- **Bitiş KESİNTİSİZ (8 Ara 2026, kullanıcı isteği: "Sonraki Seviye" resim seçmeye atıyordu):** kutlama overlay'i AÇILMAZ, `onComplete` çağrılmaz. `bitir(d)`:
+  yıldız HEMEN motora gider (`cbs.onLevelUp`; son seviyede `cbs.onLevelRepeat`) — çocuk beklemeden çıksa da kaybolmaz; `seviyeNo` motorla birlikte ilerler
+  (4 → 6 → 12 → 20 → 30 parça, sonra 30'da kalır). `BITIS_MS` (350) sonra resim bütünleşir ve tepsinin yerinde **bitiş panosu** çıkar (`.yb-altyazi`: ad + yapan +
+  `.yb-yildizlar` + `.yb-sonraki` düğmesi); konfeti + `complete` sesini modül çalar. `BEKLE_MS` (4 sn) sonra `sonrakineGec` → sahne `SOLMA_MS` solar →
+  `yapbozBaslat(d.sonraki)`. **Sıradaki resim** (`sonrakiResim`) = resim seçme ekranındaki sıranın bir sonraki kartı; grup çipi seçiliyse o grubun içinde kalır,
+  sonuncudan başa döner. Düğme hem haber verir (sıradaki resmin küçüğü + `--bekle` süresince dolan şerit) hem kestirme (basan beklemez). Çocuk "Resimler"e /
+  hub'a dönerse `durum` değişir, bekleyen zamanlayıcılar hiçbir şey yapmaz. Pano tepsiye SIĞMALI: `yerlestir` tepsinin boyuna göre sınıf verir
+  (`yb-kisa` < 236 px: süs ikonu yok · `yb-siki` < 176: küçük ölçüler · `yb-minik` < 132: yapan satırı yok · `yb-dar` < 250 px en: düğmede yazı yok) — testte ölçülür.
+  `.yb-sonraki` `click`e ek olarak `pointerup`la da çalışır: dokunmatik Chromium'da parça SAVRULARAK bırakılınca (parmak hareket ederken kalkınca) ardından gelen
+  ilk dokunuş `click` üretmiyor (benzetimde ölçüldü; parmak durup kalkınca üretiyor). `.yb-geri` / `.yb-ornek` yalnız `click` dinler (pointerup'ta DOM'u hemen
+  değiştirmek hayalet tıklama doğurur) — aynı durumda ilk dokunuş boşa gidebilir; gerçek telefonda doğrulanmadı.
 - Kesim: parçalar DOSYA DEĞİL. Tek JPG'den çalışma anında `Path2D` + `clip()` ile kesilir; her iç kenar üç kübik Bézier (boyun + yuvarlak kulak), tohumlu rastgele
   (`<resim id>:<sut>x<sat>` → aynı resim + seviye hep aynı kesilir). Komşular aynı kenarı ileri/geri dolaşır → boşluksuz oturur (test alanla ölçer). `KULAK`/`OYNAMA` değişirse `PAY` ≥ 3·KULAK + OYNAMA kalmalı.
 - Girdi: Pointer Events sahnede (`.yb-sahne`, `touch-action: none`), parçalar `pointer-events: none` (saydam kenar payı komşuyu kapatmasın) — tepside isabet YUVAYA göre hesaplanır.
@@ -327,13 +340,16 @@ const ModulAdi = (() => {
   `.yb-grup[data-grup]` ve `.yb-oyun[data-grup]`): yapboz ekranında tahta çerçevesi, tepsi ve altyazı resmin grubunun rengini alır. Tahtanın çerçevesi
   `box-shadow` ile çizilir; sahnede ona `CERCEVE` (8 px) pay bırakılır (`olc`) — çerçeve kalınlaşırsa sabit de büyür. Sayaç hapı `--oran` ile dolar.
 - Arayüzde ELLE ÇİZİM YOK: düğme/çip = Uiverse Jelly Button (hub'daki jöle çiple aynı kaynak), renkler Tailwind v3 paleti (değerler değiştirilmeden),
-  ikonlar Plush (`assets/images/oyun/yapboz/*.svg`: `grup-<id>`, `hepsi`, `geri`, `goz`, `kutlama`; `data/icons.json` "dosyalar", `npm run icons`). Hareket yalnız
+  ikonlar Plush (`assets/images/oyun/yapboz/*.svg`: `grup-<id>`, `hepsi`, `geri`, `ileri`, `goz`, `kutlama` + paylaşılan `assets/images/ui/yildiz.svg`;
+  `data/icons.json` "dosyalar", `npm run icons`). Kazanılmayan yıldız aynı ikonun soluk gri hali (css `filter`), ayrı çizim yok. Hareket yalnız
   `transform`/`opacity`, hover `(hover: hover) and (pointer: fine)` içinde, `prefers-reduced-motion`'da kapalı.
 - Yeni resim: `data/yapboz.json` "resimler"e `id, grup, ad, alt, altyazi, kaynak` yaz → `npm run yapboz` (indirir, lisansı doğrular, 1200/400 px üretir, künyeyi yazar) → resme TAM BOY bak
   (içerik sınırı) → `npm run yapboz:check`. Geniş tek renk alanı olan resim (gece göğü, düz duvar) üst seviyelerde ayırt edilemeyen parça üretir; seçerken dikkat.
   Kaynakta çerçeve/boş köşe varsa `kirp`. **Yeni grup** = "gruplar"a kayıt + `data/icons.json` "dosyalar"a `assets/images/oyun/yapboz/grup-<id>.svg` (Plush adıyla) + `npm run icons`
   + `css/yapboz.css`'te grubun dört rengi (yoksa varsayılan mavi kalır); ikon eksikse `yapboz:check` durur. Commons art arda çok istekte 429 döner: araç bekleyip sürdürür.
-- Test: `npm run test:yapboz` (9 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir). Kayıt anahtarı yok (ilerleme motorun yıldızlarında).
+- Test: `npm run test:yapboz` (11 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = SIRADAKİ yapbozun
+  seviyesi, `sonraki` = bitince gelecek resmin kimliği, `bekle`). `Yapboz.__bekle(ms)` biten resmin ekranda kalma süresini değiştirir: pano / kesim ölçen test
+  süreyi UZATIR (denetimler yavaş makinede geçişle yarışmasın), yalnız geçişi deneyen kısaltır. Kayıt anahtarı yok (ilerleme motorun yıldızlarında).
 
 ### Altın Avı (online, kendi lobisi — `js/games/altin-avi.js`, `rooms/altin-avi/<KOD>`)
 
