@@ -1,6 +1,7 @@
 /* ============================================
    Hub bilgi mimarisi testleri (Faz 2 / B2b) — yaş rafı, kategori/ders çipleri, "Devam et", öğretmen
-   anahtarı, arama, klavye, kart durumları, statik /oyunlar/ süzgeci.
+   anahtarı, arama, klavye, kart durumları, statik /oyunlar/ süzgeci; yaş sayfaları (/anaokulu/ …: hub o rafa
+   kilitli), öğretmen şifre kapısı + öğretmen ayarları (bağlantı kopyalama), yönetim panelinde şifre kartı.
    --------------------------------------------
    Kurulum tests/dialog.spec.js ile aynı (depolama tohumu, tests/helpers/guest-seed.js): misafir, tüm kilitler
    öğretmen-izniyle açık, `tetris` (stars:10) bilerek dışarıda → yıldız eşiğiyle kilitli.
@@ -14,6 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { test: base, expect } = require('@playwright/test');
 const { getActiveSlugs } = require('./helpers/slugs');
 const { seedGuest } = require('./helpers/guest-seed');
@@ -93,8 +95,10 @@ const test = base.extend({
     },
     // Varsayılan kip: sahte Firebase (online açık, jigsaw admin-kilitli). Çevrimdışı testleri kendi kipini kurar.
     firebaseMode: ['stub', { option: true }],
-    page: async ({ context, firebaseMode }, use) => {
-        if (firebaseMode === 'stub') await context.addInitScript(firebaseStub({ locks: { [ADMIN_LOCKED_SLUG]: 'lock' } }));
+    // adminConfig'e eklenecek alanlar (ör. { teacher: … } — öğretmen şifre kapısı testleri)
+    adminExtra: [{}, { option: true }],
+    page: async ({ context, firebaseMode, adminExtra }, use) => {
+        if (firebaseMode === 'stub') await context.addInitScript(firebaseStub({ locks: { [ADMIN_LOCKED_SLUG]: 'lock' }, ...adminExtra }));
         const page = await context.newPage();
         await use(page);
     },
@@ -615,5 +619,426 @@ test.describe('5) Statik hub /oyunlar/ (sözleşme §3.11) + kopya', () => {
         expect(hubText).not.toContain('—');
         await page.goto('/oyunlar/');
         expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
+    });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Yaş sayfaları: /<yol>/ (data/games.json shelves[].yol) — tools/build-catalog.js index.html'den üretir,
+// <html data-raf="<raf id>">; hub o rafa kilitlenir (js/hub-ia.js lockedShelf, js/app.js inScope).
+const inShelfOf = (g, s) => g.age[0] <= s.ages[1] && g.age[1] >= s.ages[0];
+
+test.describe('7) Yaş sayfaları: hub o yaşa kilitli', () => {
+    for (const s of DATA.shelves) {
+        test(`/${s.yol}/: yalnız "${s.label}" kartları; raf çipleri yok; başlık + canonical; hiçbir yerel kaynak 404 değil`, async ({ page, errors, baseURL }) => {
+            const eksik = [];
+            page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(baseURL)) eksik.push(`${r.status()} ${r.url()}`); });
+            await page.goto(`/${s.yol}/`);
+            await expect(page.locator('#hub')).toBeVisible();
+            await expect(page.locator('#hub-grid .raf').first()).toBeVisible();
+            expect(await page.evaluate(() => document.documentElement.dataset.raf)).toBe(s.id);
+            await expect(page).toHaveTitle(`${s.label} Oyunları (${s.yas} Yaş) | Bilnet Oyun`);
+            await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://bilnetoyun.com/${s.yol}/`);
+            await expect(page.locator('.top-sub')).toHaveText(`${s.label} · ${s.yas} yaş`);
+            // <base href="/">: JS'in göreli yolları (ikon, oyun dosyası, ses) kökten çözülür
+            expect(await page.evaluate(() => document.baseURI)).toBe(baseURL + '/');
+
+            // Raf seçimi yok: çip satırı gizli ve boş; tek raf ızgarası
+            await expect(page.locator('#hub-shelf-nav')).toBeHidden();
+            await expect(page.locator('#hub-shelf-nav [role="radio"]')).toHaveCount(0);
+            await expect(page.locator('#hub-grid')).toHaveClass(/hub-grid--izgara/);
+            await expect(page.locator('#hub-grid .raf')).toHaveCount(1);
+            await expect(page.locator(`#hub-grid .raf[data-shelf="${s.id}"]`)).toHaveCount(1);
+
+            // Kartlar: tam olarak o rafın kartları (yakında + online dahil), başka yaşın oyunu yok
+            const expected = cardsOf(s.id);
+            const shown = await page.locator('#hub-grid .game-card').evaluateAll((els) => els.map((e) => (e.hasAttribute('data-online') ? 'mp:' : '') + e.getAttribute('data-game')));
+            expect(shown.sort()).toEqual([...expected].sort());
+
+            // Kategori çipleri: o rafta oyunu olmayan bölümün çipi çizilmez
+            const withCards = new Set();
+            for (const g of DATA.games) {
+                if (!inShelfOf(g, s)) continue;
+                if (g.module) withCards.add(g.section);
+                if (g.online && g.active) withCards.add('online');
+            }
+            const chips = await page.locator('#hub-nav-scroll [role="radio"]').evaluateAll((els) => els.map((e) => e.dataset.value));
+            const sectionChips = chips.filter((c) => c !== 'all' && c !== 'yeni');
+            expect(sectionChips.sort()).toEqual([...withCards].sort());
+
+            // Kilit ana sayfadaki raf tercihine yazmaz
+            expect(await page.evaluate(() => localStorage.getItem('bo_shelf'))).toBeNull();
+            expect(eksik, 'yaş sayfasında 4xx/5xx yerel kaynak').toEqual([]);
+            errors.assertClean();
+        });
+    }
+
+    test('/anaokulu/?oyun=: rafın oyunu açılır (adres yaş sayfasında kalır); başka yaşın oyunu açılmaz, hub gelir', async ({ page, errors }) => {
+        const shelf = DATA.shelves.find((x) => x.id === 'anaokulu');
+        const inside = DATA.games.find((g) => g.active && g.module && inShelfOf(g, shelf));
+        const outside = DATA.games.find((g) => g.active && g.module && !inShelfOf(g, shelf));
+        await page.goto(`/anaokulu/?oyun=${inside.slug}`);
+        await expect(page.locator('#game-container')).toBeVisible();
+        expect(new URL(page.url()).pathname).toBe('/anaokulu/');
+        await backToHub(page);
+        await expect(page.locator('#hub-grid .raf')).toHaveCount(1);
+
+        await page.goto(`/anaokulu/?oyun=${outside.slug}`);
+        await expect(page.locator('#hub')).toBeVisible();
+        await expect(page.locator('#hub-grid .raf').first()).toBeVisible();
+        await expect(page.locator('#game-container')).toBeHidden();
+        await expect(page.locator(`#hub-grid .game-card[data-game="${outside.slug}"]`)).toHaveCount(0);
+        errors.assertClean();
+    });
+
+    test('/anaokulu/: "Devam et" ve arama başka yaşın oyununu göstermez', async ({ page, context, errors }) => {
+        const shelf = DATA.shelves.find((x) => x.id === 'anaokulu');
+        const inside = DATA.games.find((g) => g.active && g.module && inShelfOf(g, shelf));
+        const outside = DATA.games.find((g) => g.active && g.module && !inShelfOf(g, shelf));
+        // Tohumdan SONRA çalışır: son oynananlar = raf dışı (en yeni) + raf içi
+        await context.addInitScript(({ a, b }) => {
+            try {
+                const p = JSON.parse(localStorage.getItem('oyun_bahcesi_progress'));
+                p.lastPlayed = { [a]: Date.now(), [b]: Date.now() - 1000 };
+                localStorage.setItem('oyun_bahcesi_progress', JSON.stringify(p));
+                localStorage.setItem('bo_teacher', '1');
+            } catch (e) { /* depolama yoksa test aşağıda düşer */ }
+        }, { a: outside.slug, b: inside.slug });
+        await page.goto('/anaokulu/');
+        await expect(page.locator('#hub-continue .game-card')).toHaveCount(1);
+        await expect(page.locator('#hub-continue .game-card')).toHaveAttribute('data-game', inside.slug);
+
+        // Arama (öğretmen görünümü): raf dışı oyunun adı sonuç vermez, raf içi oyunun adı verir
+        const input = page.locator('#hub-search-input');
+        await expect(input).toBeVisible();
+        await input.fill(outside.name);
+        await expect(page.locator('#hub-search-count')).toHaveText('Oyun bulunamadı');
+        await expect(page.locator(`#hub-grid .game-card[data-game="${outside.slug}"]`)).toHaveCount(0);
+        await input.fill(inside.name);
+        await expect(page.locator(`#hub-grid .game-card[data-game="${inside.slug}"]`).first()).toBeVisible();
+        errors.assertClean();
+    });
+
+    test('Yapboz yaş sayfasında o yaşa kilitli: yaş çipleri yok, parça sayısı o yaşın ilk basamağı', async ({ page, errors }) => {
+        await page.goto('/anaokulu/?oyun=yapboz');
+        await expect(page.locator('.yb-kart').first()).toBeVisible();
+        await expect(page.locator('.yb-yas')).toHaveCount(0);
+        await expect(page.locator('#game-area')).toContainText('4 parça');
+        await page.goto('/5-6-sinif/?oyun=yapboz');
+        await expect(page.locator('.yb-kart').first()).toBeVisible();
+        await expect(page.locator('.yb-yas')).toHaveCount(0);
+        await expect(page.locator('#game-area')).toContainText('24 parça');
+        // Ana sayfada çipler yerinde (kilit yalnız yaş sayfasında)
+        await page.goto('/?oyun=yapboz');
+        await expect(page.locator('.yb-yas')).toHaveCount(DATA.shelves.length);
+        errors.assertClean();
+    });
+
+    test('altbilgi: ana sayfa dört yaş sayfasına bağlanır; yaş sayfası yalnız kendi oyunlarını listeler, "Tüm Oyunlar" yok', async ({ page }) => {
+        await openHub(page);
+        const yas = await page.locator('.hub-footer-yas a').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+        expect(yas).toEqual(DATA.shelves.map((s) => `/${s.yol}/`));
+
+        const shelf = DATA.shelves.find((x) => x.id === 'anaokulu');
+        await page.goto('/anaokulu/');
+        await expect(page.locator('#hub')).toBeVisible();
+        const hrefs = await page.locator('.hub-footer-nav a').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+        const expected = DATA.games.filter((g) => g.active && inShelfOf(g, shelf)).map((g) => `/anaokulu/?oyun=${g.slug}`);
+        expect([...new Set(hrefs)].sort()).toEqual([...new Set(expected)].sort());
+        await expect(page.locator('.hub-footer-yas')).toHaveCount(0);
+        await expect(page.locator('.hub-footer-links a', { hasText: 'Tüm Oyunlar' })).toHaveCount(0);
+        // Görünen hiçbir bağlantı ana sayfaya (bütün yaşlar) götürmez
+        const kok = await page.locator('#app a[href="/"], #app a[href="/oyunlar/"]').count();
+        expect(kok).toBe(0);
+    });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Öğretmen şifre kapısı (js/ogretmen.js): /adminConfig/teacher = { v, alg, iter, salt, hash } — şifrenin
+// PBKDF2-SHA256 türevi. Test kaydı Node crypto ile üretilir (tarayıcıdaki WebCrypto türevinden BAĞIMSIZ uygulama:
+// ikisi tutmazsa doğru şifre de açmaz). TEST_SIFRE yalnız bu testin şifresidir.
+const TEST_SIFRE = 'Deneme-Şifre-42';
+function teacherRecord(sifre) {
+    const salt = crypto.randomBytes(16);
+    const iter = 150000;
+    const hash = crypto.pbkdf2Sync(Buffer.from(sifre.normalize('NFC'), 'utf8'), salt, iter, 32, 'sha256');
+    return { v: 1, alg: 'PBKDF2-SHA256', iter, salt: salt.toString('base64'), hash: hash.toString('base64'), at: 1765180800000 };
+}
+const TEACHER = teacherRecord(TEST_SIFRE);
+const teacherSwitch = (page) => page.getByRole('switch', { name: 'Öğretmen görünümü' });
+const sifreDialog = (page) => page.locator('dialog.ogr-pencere[open]');
+
+test.describe('8) Öğretmen şifresi', () => {
+    test.describe('şifre konmuş', () => {
+        test.use({ adminExtra: { teacher: TEACHER } });
+
+        test('anahtar şifre sorar: yanlış şifre açmaz, vazgeç kapatır, doğru şifre açar; yenilemede açık kalır; kapatınca yine sorar', async ({ page, errors }) => {
+            await openHub(page);
+            const sw = teacherSwitch(page);
+            await sw.click();
+            const dlg = sifreDialog(page);
+            await expect(dlg).toBeVisible();
+            await expect(dlg.getByRole('heading', { name: 'Öğretmen girişi' })).toBeVisible();
+            const input = dlg.getByLabel('Şifre');
+            await expect(input).toBeFocused();
+            await expect(input).toHaveAttribute('type', 'password');
+            await expect(sw).toHaveAttribute('aria-checked', 'false');
+
+            // Boş → uyarı; yanlış → "Şifre yanlış", görünüm kapalı kalır
+            await dlg.getByRole('button', { name: 'Giriş' }).click();
+            await expect(dlg.getByRole('alert')).toHaveText('Şifreyi yaz.');
+            await input.fill('yanlis-sifre');
+            await input.press('Enter');
+            await expect(dlg.getByRole('alert')).toHaveText('Şifre yanlış. Tekrar dene.');
+            await expect(input).toHaveAttribute('aria-invalid', 'true');
+            await expect(page.locator('#hub')).not.toHaveClass(/\bogretmen\b/);
+            await expect(sw).toHaveAttribute('aria-checked', 'false');
+
+            // Vazgeç: pencere kapanır, görünüm kapalı, odak anahtara döner
+            await dlg.getByRole('button', { name: 'Vazgeç' }).click();
+            await expect(sifreDialog(page)).toHaveCount(0);
+            await expect(sw).toHaveAttribute('aria-checked', 'false');
+            await expect(sw).toBeFocused();
+
+            // Doğru şifre (Türkçe harfli): açılır
+            await sw.click();
+            await expect(sifreDialog(page).getByLabel('Şifre')).toHaveValue('');   // önceki deneme alanda kalmaz
+            await sifreDialog(page).getByLabel('Şifre').fill(TEST_SIFRE);
+            await sifreDialog(page).getByLabel('Şifre').press('Enter');
+            await expect(sifreDialog(page)).toHaveCount(0);
+            await expect(sw).toHaveAttribute('aria-checked', 'true');
+            await expect(page.locator('#hub')).toHaveClass(/\bogretmen\b/);
+            await expect(page.locator('#hub-search-input')).toBeVisible();
+            // Cihazda şifre DEĞİL türev saklanır
+            const store = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+            expect(store).not.toContain(TEST_SIFRE);
+            expect(await page.evaluate(() => localStorage.getItem('bo_teacher_k'))).toBe(TEACHER.hash);
+
+            // Yenileme: açık kalır, şifre sorulmaz
+            await page.reload();
+            await expect(page.locator('#hub')).toBeVisible();
+            await expect(teacherSwitch(page)).toHaveAttribute('aria-checked', 'true');
+            await expect(sifreDialog(page)).toHaveCount(0);
+
+            // Kapat: şifresiz; izin silinir → yeniden açmak yine şifre ister
+            await teacherSwitch(page).click();
+            await expect(teacherSwitch(page)).toHaveAttribute('aria-checked', 'false');
+            expect(await page.evaluate(() => localStorage.getItem('bo_teacher_k'))).toBeNull();
+            await teacherSwitch(page).click();
+            await expect(sifreDialog(page)).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(sifreDialog(page)).toHaveCount(0);
+            await expect(teacherSwitch(page)).toHaveAttribute('aria-checked', 'false');
+            errors.assertClean();
+        });
+
+        test('şifre değişmiş / izin yok: cihazda açık kalmış görünüm kapanır', async ({ page, context, errors }) => {
+            // Eski cihaz: bo_teacher=1 ama bu şifrenin izni yok (şifre sonradan kondu ya da değişti)
+            await context.addInitScript(() => {
+                try { localStorage.setItem('bo_teacher', '1'); localStorage.setItem('bo_teacher_k', 'ZXNraS1zaWZyZS10dXJldmktZXNraS1zaWZyZQ=='); } catch (e) { /* depolama yok */ }
+            });
+            await openHub(page);
+            await expect(teacherSwitch(page)).toHaveAttribute('aria-checked', 'false');
+            await expect(page.locator('#hub')).not.toHaveClass(/\bogretmen\b/);
+            await expect(page.locator('#hub-search')).toBeHidden();
+            await expect(page.locator('#hub-ogretmen')).toBeHidden();
+            errors.assertClean();
+        });
+
+        test.describe('320 px telefon', () => {
+            test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+            test('şifre penceresi ekrana sığar: yatay taşma yok, alan ≥ 16 px yazı, düğmeler ≥ 44 px', async ({ page, errors }) => {
+                await openHub(page);
+                await teacherSwitch(page).click();
+                const dlg = sifreDialog(page);
+                await expect(dlg).toBeVisible();
+                const m = await page.evaluate(() => {
+                    const kart = document.querySelector('dialog.ogr-pencere[open] .ogr-kart').getBoundingClientRect();
+                    const giris = document.getElementById('ogr-sifre');
+                    return {
+                        sol: kart.left, sag: kart.right, vw: window.innerWidth,
+                        yazi: parseFloat(getComputedStyle(giris).fontSize),
+                        dugme: Array.from(document.querySelectorAll('dialog.ogr-pencere[open] .ogr-btn')).map((b) => b.getBoundingClientRect().height),
+                    };
+                });
+                expect(m.sol).toBeGreaterThanOrEqual(0);
+                expect(m.sag).toBeLessThanOrEqual(m.vw);
+                expect(m.yazi).toBeGreaterThanOrEqual(16);
+                for (const h of m.dugme) expect(h).toBeGreaterThanOrEqual(44);
+                errors.assertClean();
+            });
+        });
+    });
+
+    test.describe('çevrimdışı (Firebase yok)', () => {
+        test.use({ firebaseMode: 'none' });
+        test('cihazdaki kayıt kapıyı yerinde tutar: anahtar yine şifre sorar, doğru şifre açar', async ({ page, context, errors }) => {
+            await context.addInitScript((kayit) => {
+                try { localStorage.setItem('bo_teacher_gate', kayit); } catch (e) { /* depolama yok */ }
+            }, JSON.stringify({ v: TEACHER.v, alg: TEACHER.alg, iter: TEACHER.iter, salt: TEACHER.salt, hash: TEACHER.hash }));
+            await openHub(page);
+            await teacherSwitch(page).click();
+            await expect(sifreDialog(page)).toBeVisible();
+            await sifreDialog(page).getByLabel('Şifre').fill(TEST_SIFRE);
+            await sifreDialog(page).getByRole('button', { name: 'Giriş' }).click();
+            await expect(teacherSwitch(page)).toHaveAttribute('aria-checked', 'true');
+            errors.assertClean();
+        });
+
+        test('bozuk / tanınmayan kayıt kapı sayılmaz (anahtar şifresiz açılır, sayfa kilitlenmez)', async ({ page, context, errors }) => {
+            await context.addInitScript(() => {
+                try { localStorage.setItem('bo_teacher_gate', JSON.stringify({ v: 1, alg: 'PBKDF2-SHA256', iter: 9e12, salt: 'x', hash: 'y' })); } catch (e) { /* depolama yok */ }
+            });
+            await openHub(page);
+            await teacherSwitch(page).click();
+            await expect(teacherSwitch(page)).toHaveAttribute('aria-checked', 'true');
+            await expect(sifreDialog(page)).toHaveCount(0);
+            errors.assertClean();
+        });
+    });
+});
+
+test.describe('9) Öğretmen ayarları: yaş bağlantıları', () => {
+    test('düğme yalnız öğretmen görünümünde; pencere dört yaş bağlantısını listeler; "Kopyala" panoya tam adresi yazar', async ({ page, context, errors, baseURL }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await openHub(page);
+        const ayar = page.getByRole('button', { name: 'Öğretmen ayarları' });
+        await expect(ayar).toBeHidden();
+        await teacherSwitch(page).click();            // şifre konmamış: hemen açılır
+        await expect(teacherSwitch(page)).toHaveAttribute('aria-checked', 'true');
+        await expect(ayar).toBeVisible();
+
+        await ayar.click();
+        const dlg = page.locator('dialog.ogr-pencere[open]');
+        await expect(dlg.getByRole('heading', { name: 'Öğretmen ayarları' })).toBeVisible();
+        await expect(dlg.getByRole('heading', { name: 'Öğrenci bağlantıları' })).toBeVisible();
+        const rows = dlg.locator('.ogr-satir');
+        await expect(rows).toHaveCount(DATA.shelves.length);
+        for (const s of DATA.shelves) {
+            const row = dlg.locator(`.ogr-satir[data-raf="${s.id}"]`);
+            await expect(row.locator('.ogr-satir-ad')).toContainText(s.label);
+            await expect(row.locator('.ogr-satir-ad')).toContainText(`${s.yas} yaş`);
+            await expect(row.locator('a.ogr-satir-url')).toHaveAttribute('href', `${baseURL}/${s.yol}/`);
+            const btn = row.getByRole('button', { name: `${s.label} bağlantısını kopyala` });
+            await btn.click();
+            await expect(btn).toHaveText('Kopyalandı');
+            expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/${s.yol}/`);
+            await expect(dlg.getByRole('status')).toHaveText(`${s.label} bağlantısı kopyalandı.`);
+        }
+        // Geri bildirim geçicidir: düğme "Kopyala"ya döner
+        await expect(rows.first().locator('.ogr-kopyala')).toHaveText('Kopyala', { timeout: 4000 });
+
+        await dlg.getByRole('button', { name: 'Kapat' }).click();
+        await expect(page.locator('dialog.ogr-pencere[open]')).toHaveCount(0);
+        await expect(ayar).toBeFocused();
+        // Öğretmen görünümü kapanınca düğme de gider
+        await teacherSwitch(page).click();
+        await expect(ayar).toBeHidden();
+        errors.assertClean();
+    });
+
+    test('yaş sayfasında da çalışır: bağlantılar kökten kurulur (/anaokulu/anaokulu/ değil)', async ({ page, baseURL, errors }) => {
+        await page.goto('/3-4-sinif/');
+        await expect(page.locator('#hub')).toBeVisible();
+        await teacherSwitch(page).click();
+        await page.getByRole('button', { name: 'Öğretmen ayarları' }).click();
+        const hrefs = await page.locator('dialog.ogr-pencere[open] a.ogr-satir-url').evaluateAll((els) => els.map((a) => a.href));
+        expect(hrefs).toEqual(DATA.shelves.map((s) => `${baseURL}/${s.yol}/`));
+        errors.assertClean();
+    });
+
+    test.describe('320 px telefon', () => {
+        test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+        test('pencere sığar: yatay taşma yok, kopyala düğmeleri ≥ 44 px, adres taşmadan kırılır', async ({ page, errors }) => {
+            await openHub(page);
+            await teacherSwitch(page).click();
+            await page.locator('#btn-ogretmen-ayar').click();
+            await expect(page.locator('dialog.ogr-pencere[open] .ogr-satir').first()).toBeVisible();
+            const m = await page.evaluate(() => {
+                const d = document.querySelector('dialog.ogr-pencere[open]');
+                const kart = d.querySelector('.ogr-kart').getBoundingClientRect();
+                return {
+                    sol: kart.left, sag: kart.right, vw: window.innerWidth, yatay: d.scrollWidth - d.clientWidth,
+                    dugme: Array.from(d.querySelectorAll('.ogr-kopyala')).map((b) => b.getBoundingClientRect().height),
+                    adres: Array.from(d.querySelectorAll('.ogr-satir-url')).map((a) => a.getBoundingClientRect().right),
+                };
+            });
+            expect(m.sol).toBeGreaterThanOrEqual(0);
+            expect(m.sag).toBeLessThanOrEqual(m.vw);
+            expect(m.yatay).toBeLessThanOrEqual(0);
+            for (const h of m.dugme) expect(h).toBeGreaterThanOrEqual(44);
+            for (const r of m.adres) expect(r).toBeLessThanOrEqual(m.sag);
+            errors.assertClean();
+        });
+    });
+});
+
+// Yönetim paneli: şifre kartı. Sahte Firebase'de yönetici oturumu açık; yazılanlar window.__yazilan'da toplanır
+// (canlı RTDB'ye dokunulmaz). Kayıt şifrenin kendisini DEĞİL türevini taşımalı; türev Node crypto ile doğrulanır.
+function adminStub(adminConfig) {
+    return `(() => {
+        const ADMIN = ${JSON.stringify(adminConfig)};
+        const yazilan = (window.__yazilan = []);
+        const ref = (p) => ({
+            on(ev, cb) { if (p === 'adminConfig') setTimeout(() => cb({ val: () => ADMIN }), 0); },
+            off() {}, once() { return Promise.resolve({ val: () => null }); },
+            set(v) { yazilan.push([p, v]); return Promise.resolve(); },
+            remove() { yazilan.push([p, null]); return Promise.resolve(); },
+            child(k) { return ref(p + '/' + k); },
+        });
+        const auth = () => ({
+            onAuthStateChanged(cb) { setTimeout(() => cb({ email: 'admin@bilnetoyun.com' }), 0); },
+            signOut() { return Promise.resolve(); }, signInWithEmailAndPassword() { return Promise.resolve(); },
+        });
+        const database = () => ({ ref });
+        database.ServerValue = { TIMESTAMP: { '.sv': 'timestamp' } };
+        window.firebase = { initializeApp() {}, database, auth };
+    })();`;
+}
+
+test.describe('10) Yönetim paneli: öğretmen görünümü şifresi', () => {
+    test.use({ firebaseMode: 'none' });
+
+    test('kısa ya da boşluklu şifre reddedilir; geçerli şifre /adminConfig/teacher\'a türev olarak yazılır (şifrenin kendisi yazılmaz)', async ({ page, context, errors }) => {
+        await context.addInitScript(adminStub({}));
+        await page.goto('/admin.html');
+        await expect(page.locator('#panel-view')).toBeVisible();
+        await expect(page.locator('#teacher-state')).toHaveText('Şifre yok. Öğretmen görünümünü herkes açabilir.');
+        await expect(page.locator('#teacher-clear')).toBeDisabled();
+
+        await page.locator('#teacher-pw').fill('abc');
+        await page.locator('#teacher-save').click();
+        await expect(page.locator('#teacher-err')).toHaveText('Şifre en az 6 karakter olmalı.');
+        await page.locator('#teacher-pw').fill('  bosluklu ');
+        await page.locator('#teacher-save').click();
+        await expect(page.locator('#teacher-err')).toHaveText('Şifrenin başında ya da sonunda boşluk olmasın.');
+        expect(await page.evaluate(() => window.__yazilan.length)).toBe(0);
+
+        const YENI = 'Yeni-Şifre-77';
+        await page.locator('#teacher-pw').fill(YENI);
+        await page.locator('#teacher-save').click();
+        await expect(page.locator('#toast')).toHaveText('Öğretmen şifresi kaydedildi.');
+        await expect(page.locator('#teacher-pw')).toHaveValue('');
+        const [yol, kayit] = await page.evaluate(() => window.__yazilan[0]);
+        expect(yol).toBe('adminConfig/teacher');
+        expect(Object.keys(kayit).sort()).toEqual(['alg', 'at', 'hash', 'iter', 'salt', 'v']);
+        expect(kayit.alg).toBe('PBKDF2-SHA256');
+        expect(kayit.iter).toBeGreaterThanOrEqual(100000);
+        expect(JSON.stringify(kayit)).not.toContain(YENI);
+        const beklenen = crypto.pbkdf2Sync(Buffer.from(YENI.normalize('NFC'), 'utf8'), Buffer.from(kayit.salt, 'base64'), kayit.iter, 32, 'sha256').toString('base64');
+        expect(kayit.hash).toBe(beklenen);
+        errors.assertClean();
+    });
+
+    test('şifre ayarlıyken durum yazısı ve "Şifreyi Kaldır": /adminConfig/teacher silinir', async ({ page, context, errors }) => {
+        await context.addInitScript(adminStub({ teacher: TEACHER }));
+        page.on('dialog', (d) => d.accept());
+        await page.goto('/admin.html');
+        await expect(page.locator('#panel-view')).toBeVisible();
+        await expect(page.locator('#teacher-state')).toContainText('Şifre ayarlı');
+        await expect(page.locator('#teacher-state')).toContainText('Öğretmen görünümü şifreyle açılıyor.');
+        await page.locator('#teacher-clear').click();
+        await expect(page.locator('#toast')).toHaveText('Öğretmen şifresi kaldırıldı.');
+        expect(await page.evaluate(() => window.__yazilan)).toEqual([['adminConfig/teacher', null]]);
+        errors.assertClean();
     });
 });

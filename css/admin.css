@@ -118,6 +118,12 @@ h1, h2 { font-family: var(--font-display); }
 
 .sound-seg { display: inline-flex; gap: 8px; }
 
+/* Öğretmen görünümü şifresi */
+.teacher-state { font-size: 0.85rem; font-weight: 700; color: var(--metin); margin-bottom: 14px; }
+.teacher-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn:disabled { opacity: 0.55; cursor: default; filter: none; transform: none; }
+#teacher-form .field input { max-width: 360px; font-size: 1rem; }
+
 .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
     background: var(--murekkep); border: 2px solid var(--murekkep); color: var(--beyaz);

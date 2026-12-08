@@ -187,6 +187,31 @@
 }
 .hub-search-count:empty { display: none; }
 
+/* Öğretmen ayarları satırı (yalnız öğretmen görünümünde; js/app.js applyTeacherMode): düğme + kısa açıklama.
+   Düğme pencereyi açar (js/ogretmen.js): yaş sayfası bağlantıları. */
+.hub-ogretmen { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ara-2) var(--ara-3); padding: var(--ara-1) 0; }
+.hub-ogretmen[hidden] { display: none; }
+.hub-ayar-btn {
+    min-height: var(--hedef-min);
+    padding: 0 var(--ara-5);
+    border: 3px solid var(--beyaz);
+    border-radius: var(--r-hap);
+    background: var(--dugme-dolgu);
+    color: var(--dugme-metin);
+    font-family: var(--yazi-dugme-aile);
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: var(--golge-1);
+    transition: transform var(--sure-bas) var(--egri-out), box-shadow var(--sure-gecis) var(--egri-out), filter var(--sure-gecis) var(--egri-out);
+}
+@media (hover: hover) and (pointer: fine) {
+    .hub-ayar-btn:hover { filter: brightness(1.07); box-shadow: var(--golge-2); }
+}
+.hub-ayar-btn:active { transform: scale(0.97); }
+.hub-ayar-ipucu { font-family: var(--font-body); font-size: 0.95rem; font-weight: 700; line-height: 1.3; color: var(--murekkep); }
+
 /* ── Raf: başlık çipi + "n oyun" rozeti; gövde yatay ray (Hepsi) ya da ızgara (tek raf / arama) ── */
 .hub-grid {
     position: relative;
@@ -740,6 +765,80 @@
     .lm-btn:hover { filter: brightness(1.07); }
 }
 .lm-btn:active { transform: scale(0.97); box-shadow: var(--golge-1); }
+
+/* ── Öğretmen pencereleri (js/ogretmen.js): şifre girişi + öğretmen ayarları (yaş sayfası bağlantıları).
+      Kart; kap .dialog. Düğme dili kilit penceresiyle aynı (.lm-btn): dolgulu hap, çıkartma konturu. ── */
+.ogr-kart {
+    display: flex; flex-direction: column;
+    width: 100%; max-width: 380px; padding: var(--ara-5);
+    background: var(--yuzey); border: var(--kontur); border-radius: var(--r-kart);
+    box-shadow: var(--golge-3); color: var(--metin);
+}
+.ogr-kart--genis { max-width: 560px; }
+.ogr-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--ara-3); margin: 0 0 var(--ara-4); }
+.ogr-baslik {
+    font-family: var(--yazi-baslik-aile); font-size: var(--yazi-baslik-boy);
+    font-weight: var(--yazi-baslik-kalinlik); line-height: var(--yazi-baslik-satir);
+    color: var(--murekkep); margin: 0 0 var(--ara-2); text-wrap: balance;
+}
+.ogr-ust .ogr-baslik { margin: 0; }
+.ogr-alt-baslik {
+    font-family: var(--yazi-kart-aile); font-size: var(--yazi-kart-boy);
+    font-weight: var(--yazi-kart-kalinlik); line-height: var(--yazi-kart-satir);
+    color: var(--murekkep); margin: 0 0 var(--ara-1);
+}
+.ogr-yazi { font-size: 1rem; line-height: 1.5; color: var(--murekkep-orta); margin: 0 0 var(--ara-4); }
+.ogr-etiket { font-family: var(--yazi-rozet-aile); font-size: 0.9rem; font-weight: 700; color: var(--murekkep); margin: 0 0 var(--ara-1); }
+.ogr-giris {
+    width: 100%; min-height: var(--hedef-min); padding: 0 var(--ara-4);
+    border: 2px solid var(--murekkep-orta); border-radius: var(--r-giris);
+    background: var(--yuzey); color: var(--murekkep); caret-color: var(--mavi-800);
+    font-family: var(--font-body); font-size: var(--yazi-govde-boy); font-weight: 700;   /* ≥ 16 px: iOS odakta yakınlaştırmaz */
+    transition: border-color var(--sure-gecis) var(--egri-out), box-shadow var(--sure-gecis) var(--egri-out);
+}
+.ogr-giris:focus { outline: 0; border-color: var(--mavi-800); box-shadow: 0 0 0 4px var(--odak-isik); }   /* halka kenarda + parıltıda */
+.ogr-giris[aria-invalid="true"] { border-color: var(--yanlis); }
+.ogr-hata { min-height: 1.5em; margin: var(--ara-2) 0 0; font-size: 0.9rem; font-weight: 700; line-height: 1.5; color: var(--yanlis); }
+.ogr-dugmeler { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ara-2); margin-top: var(--ara-3); }
+.ogr-btn {
+    min-height: var(--hedef-min); padding: 0 var(--ara-5);
+    background: var(--dugme-dolgu); color: var(--dugme-metin);
+    border: var(--kontur); border-radius: var(--r-hap);
+    font-family: var(--yazi-dugme-aile); font-weight: var(--yazi-dugme-kalinlik); font-size: var(--yazi-dugme-boy);
+    white-space: nowrap; cursor: pointer; box-shadow: var(--golge-2);
+    transition: transform var(--sure-bas) var(--egri-out), box-shadow var(--sure-bas) var(--egri-out), filter var(--sure-gecis) var(--egri-out), background-color var(--sure-gecis) var(--egri-out);
+}
+@media (hover: hover) and (pointer: fine) {
+    .ogr-btn:hover { filter: brightness(1.07); }
+}
+.ogr-btn:active { transform: scale(0.97); box-shadow: var(--golge-1); }
+.ogr-btn:disabled { opacity: 0.6; cursor: default; filter: none; transform: none; }
+.ogr-btn--ikincil { background: var(--mavi-050); border-color: var(--mavi-050); color: var(--murekkep); box-shadow: none; }
+.ogr-btn--kucuk { min-height: 44px; padding: 0 var(--ara-4); font-size: 0.95rem; }
+
+/* Bağlantı satırı: ad + yaş, altında adres; sağda "Kopyala". Dar ekranda düğme alta iner (tam genişlik). */
+.ogr-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ara-2); }
+.ogr-satir {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ad btn" "url btn";
+    align-items: center; column-gap: var(--ara-3); row-gap: 2px;
+    padding: var(--ara-3) var(--ara-3) var(--ara-3) var(--ara-4);
+    background: var(--mavi-050); border-radius: var(--r-giris);
+}
+.ogr-satir-ad { grid-area: ad; font-family: var(--yazi-kart-aile); font-size: 1.05rem; font-weight: 600; line-height: 1.3; color: var(--murekkep); }
+.ogr-satir-yas { margin-left: var(--ara-2); font-family: var(--yazi-rozet-aile); font-size: var(--yazi-rozet-boy); font-weight: var(--yazi-rozet-kalinlik); color: var(--murekkep-orta); }
+.ogr-satir-url {
+    grid-area: url; min-width: 0; overflow-wrap: anywhere;
+    font-size: 0.9rem; font-weight: 700; line-height: 1.4; color: var(--mavi-800);
+    text-decoration: underline; text-underline-offset: 3px;
+}
+.ogr-kopyala { grid-area: btn; min-width: 128px; border-color: var(--beyaz); }
+/* Kopyalandı: yazı değişir (yalnız renk değil); zemin doğru-zemin + doğru halkası, metin mürekkep (AA) */
+.ogr-kopyala--tamam { background: var(--dogru-zemin); border-color: var(--dogru); color: var(--murekkep); box-shadow: none; }
+@media (max-width: 480px) {
+    .ogr-kart { padding: var(--ara-4); }
+    .ogr-satir { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ad" "url" "btn"; padding: var(--ara-3); }
+    .ogr-kopyala { justify-self: stretch; margin-top: var(--ara-2); }
+}
 
 /* ── Meta katman v1: jeton çipi + ilerleme paneli (EGITSEL-OYUN-PLANI §3) ── */
 .coin-counter { cursor: pointer; transition: transform var(--sure-gecis) var(--egri-out); }

@@ -372,6 +372,38 @@ class HubSitemapLlmsTests(unittest.TestCase):
         self.assertIn("https://bilnetoyun.com/sitemap.xml", txt)
         self.assertIn("https://bilnetoyun.com/oyunlar/", txt)
 
+    def test_llms_lists_age_pages(self):
+        txt = b.build_llms([game()])
+        self.assertIn("## Yaşa göre oyunlar", txt)
+        for s in b.SHELVES:
+            self.assertIn(f"- [{s['label']} oyunları ({s['yas']} yaş)](https://bilnetoyun.com/{s['yol']}/)", txt)
+
+    def test_age_pages_have_paths_and_generated_files(self):
+        # Sayfalari tools/build-catalog.js uretir; sitemap'e giren her adresin dosyasi yerinde olmali
+        pages = b.age_pages()
+        self.assertEqual([s["yol"] for s in pages], ["anaokulu", "1-2-sinif", "3-4-sinif", "5-6-sinif"])
+        for s in pages:
+            self.assertRegex(s["yol"], r"^[a-z0-9]+(-[a-z0-9]+)*$")
+            self.assertEqual(b.age_url(s), f"https://bilnetoyun.com/{s['yol']}/")
+            path = os.path.join(b.ROOT, s["yol"], "index.html")
+            self.assertTrue(os.path.isfile(path), path)
+            with open(path, encoding="utf-8") as f:
+                html = f.read()
+            self.assertIn(f'<html lang="tr" data-raf="{s["id"]}">', html)
+            self.assertIn(f'<link rel="canonical" href="{b.age_url(s)}">', html)
+            self.assertRegex(b.age_page_date(s), r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_static_slug_cannot_shadow_age_page(self):
+        good = b.STATIC_PAGES
+        try:
+            b.STATIC_PAGES = [static(slug="anaokulu")]
+            with self.assertRaises(ValueError):
+                b.validate_static_pages()
+            b.STATIC_PAGES = [static(slug="anaokulu-rehberi")]
+            b.validate_static_pages()
+        finally:
+            b.STATIC_PAGES = good
+
     def test_llms_total_counts_also_online(self):
         txt = b.build_llms([game(also_online=True), game(slug="b", name="B")])
         self.assertIn("3 oyun", txt)

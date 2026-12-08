@@ -1,8 +1,9 @@
 /* ============================================
    BilnetOyun - Admin Paneli (Faz 1: merkezi kontrol)
    - Firebase Auth ile giriş; /adminConfig'i okur/yazar
-   - Kilitler + global sıfırlama + ses merkezi; istatistik = bu cihaz
+   - Kilitler + global sıfırlama + ses + öğretmen görünümü şifresi merkezi; istatistik = bu cihaz
    ============================================ */
+/* global Ogretmen */   /* js/ogretmen.js — eslint.config.js listesine eklenene kadar (config-protection hook) */
 (function () {
     // Panel Firebase'siz çalışamaz: SDK yüklenemediyse ölü sayfa yerine açık mesaj
     if (!window.FIREBASE_OK) {
@@ -153,6 +154,42 @@
         p.then(() => toast('Ses ayarı kaydedildi.', 'ok')).catch(e => toast('Hata: ' + fbErr(e), 'bad'));
     }
 
+    // ── Öğretmen görünümü şifresi ──
+    // /adminConfig/teacher = { v, alg, iter, salt, hash, at }: şifrenin PBKDF2 türevi (js/ogretmen.js kayitUret);
+    // şifrenin kendisi yazılmaz. Hub anahtarı açılırken bu kayda karşı denetler. Kayıt silinince kapı kalkar.
+    function renderTeacher() {
+        const t = cfg.teacher;
+        const ayarli = Ogretmen.gecerli(t);
+        const tarih = ayarli && typeof t.at === 'number' ? ' (' + new Date(t.at).toLocaleDateString('tr-TR') + ')' : '';
+        $('teacher-state').textContent = ayarli
+            ? 'Şifre ayarlı' + tarih + '. Öğretmen görünümü şifreyle açılıyor.'
+            : 'Şifre yok. Öğretmen görünümünü herkes açabilir.';
+        $('teacher-clear').disabled = !ayarli;
+    }
+    function saveTeacher(e) {
+        e.preventDefault();
+        const err = $('teacher-err');
+        const input = $('teacher-pw');
+        const pw = input.value;
+        err.textContent = '';
+        if (pw.length < Ogretmen.EN_AZ) { err.textContent = 'Şifre en az ' + Ogretmen.EN_AZ + ' karakter olmalı.'; input.focus(); return; }
+        if (pw !== pw.trim()) { err.textContent = 'Şifrenin başında ya da sonunda boşluk olmasın.'; input.focus(); return; }
+        if (!Ogretmen.kriptoVar()) { err.textContent = 'Bu tarayıcı şifreyi işleyemiyor. Güncel bir tarayıcı kullanın.'; return; }
+        const btn = $('teacher-save');
+        btn.disabled = true;
+        Ogretmen.kayitUret(pw)
+            .then(rec => cfgRef.child('teacher').set(Object.assign(rec, { at: firebase.database.ServerValue.TIMESTAMP })))
+            .then(() => { input.value = ''; toast('Öğretmen şifresi kaydedildi.', 'ok'); })
+            .catch(e2 => { err.textContent = 'Kaydedilemedi: ' + fbErr(e2); })
+            .then(() => { btn.disabled = false; });
+    }
+    function clearTeacher() {
+        if (!confirm('Öğretmen görünümü şifresi kaldırılacak; anahtarı herkes açabilecek. Devam?')) return;
+        cfgRef.child('teacher').remove()
+            .then(() => toast('Öğretmen şifresi kaldırıldı.', 'ok'))
+            .catch(e => toast('Hata: ' + fbErr(e), 'bad'));
+    }
+
     // ── Auth ──
     function mapAuthErr(e) {
         const c = e && e.code;
@@ -170,6 +207,7 @@
             cfg = snap.val() || {};
             renderLocks();
             renderSound();
+            renderTeacher();
         }, (e) => {
             console.error('adminConfig okunamadı:', e);
             toast('Ayarlar okunamadı: ' + fbErr(e), 'bad');
@@ -194,6 +232,8 @@
         $('snd-auto').addEventListener('click', () => setSound('auto'));
         $('snd-on').addEventListener('click', () => setSound('on'));
         $('snd-off').addEventListener('click', () => setSound('off'));
+        $('teacher-form').addEventListener('submit', saveTeacher);
+        $('teacher-clear').addEventListener('click', clearTeacher);
 
         auth.onAuthStateChanged((user) => {
             if (user && user.email === ADMIN_EMAIL) {

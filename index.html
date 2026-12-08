@@ -241,7 +241,8 @@
                 <span>Çevrimdışısın, tek kişilik oyunlar açık</span>
             </div>
             <!-- Süzgeçler (B2b): yaş rafı (birinci eksen, radiogroup), kategori çipleri (ikinci eksen),
-                 arama (yalnız öğretmen görünümünde). Hepsi js/app.js renderHubControls ile çizilir. -->
+                 arama (yalnız öğretmen görünümünde). Hepsi js/app.js renderHubControls ile çizilir.
+                 Yaş sayfalarında (/anaokulu/ …) yaş rafı satırı gizlidir: sayfa o rafa kilitli. -->
             <nav id="hub-nav" class="hub-nav" aria-label="Oyun süzgeçleri">
                 <div class="hub-nav-row hub-shelf-nav" id="hub-shelf-nav" role="radiogroup" aria-label="Yaş rafı"></div>
                 <div class="hub-nav-row hub-nav-scroll" id="hub-nav-scroll" role="radiogroup" aria-label="Kategori"></div>
@@ -252,6 +253,11 @@
                     <input id="hub-search-input" type="search" autocomplete="off" spellcheck="false" maxlength="60" placeholder="Ad, kazanım ya da ders ara" enterkeyhint="search">
                     <output class="hub-search-count" id="hub-search-count" for="hub-search-input" aria-live="polite"></output>
                 </form>
+                <!-- Öğretmen ayarları (yalnız öğretmen görünümünde): yaş sayfası bağlantılarını kopyalama penceresi (js/ogretmen.js) -->
+                <div class="hub-ogretmen" id="hub-ogretmen" hidden>
+                    <button type="button" class="hub-ayar-btn" id="btn-ogretmen-ayar" aria-haspopup="dialog">Öğretmen ayarları</button>
+                    <span class="hub-ayar-ipucu">Öğrencilere yaşa göre bağlantı gönder</span>
+                </div>
             </nav>
             <!-- Devam et: son oynanan 3 oyun (Progress v2 lastPlayed); hiç oynanmamışsa maskotlu boş durum -->
             <section class="hub-continue" id="hub-continue" aria-labelledby="hub-continue-title"></section>
@@ -366,6 +372,15 @@
                                                 </div>
                         <!-- catalog:end -->
                     </nav>
+                    <!-- Yaş sayfalarına bağlantılar ÜRETİLİR (data/games.json shelves[].yol → tools/build-catalog.js); yaş sayfasının kendisinde boş kalır -->
+                    <!-- catalog:yas:start -->
+                    <nav class="hub-footer-links hub-footer-yas" aria-label="Yaşa göre oyunlar">
+                        <a href="/anaokulu/">Anaokulu oyunları (4-6 yaş)</a>
+                        <a href="/1-2-sinif/">1-2. Sınıf oyunları (6-8 yaş)</a>
+                        <a href="/3-4-sinif/">3-4. Sınıf oyunları (8-10 yaş)</a>
+                        <a href="/5-6-sinif/">5-6. Sınıf oyunları (10-12 yaş)</a>
+                    </nav>
+                    <!-- catalog:yas:end -->
                     <nav class="hub-footer-links" aria-label="Site bağlantıları">
                         <a href="/oyunlar/">Tüm Oyunlar</a>
                         <a href="/hakkinda/">Hakkında</a>
@@ -456,7 +471,7 @@
             <p><strong>Bilnet Oyun</strong>, Bilnet Okulları'nın anaokulu ve ilkokul çağındaki çocuklar için tasarladığı <strong>66 ücretsiz eğitici oyun</strong> sunan bir web platformudur. İndirme veya kayıt gerektirmeden, doğrudan tarayıcıda oynayabileceğiniz interaktif oyunlarla çocuklarınızın öğrenme sürecini destekleyin.</p>
 
             <h3>Hangi Oyunlar Var?</h3>
-            <p><strong>Yaş raflarına göre:</strong> Anaokulu (4-6 yaş) 19 oyun, 1-2. Sınıf (6-8 yaş) 52 oyun, 3-4. Sınıf (8-10 yaş) 62 oyun, 5-6. Sınıf (10-12 yaş) 54 oyun. Her oyun, yaş aralığının kestiği her rafta görünür.</p>
+            <p><strong>Yaş raflarına göre:</strong> <a href="/anaokulu/">Anaokulu</a> (4-6 yaş) 19 oyun, <a href="/1-2-sinif/">1-2. Sınıf</a> (6-8 yaş) 52 oyun, <a href="/3-4-sinif/">3-4. Sınıf</a> (8-10 yaş) 62 oyun, <a href="/5-6-sinif/">5-6. Sınıf</a> (10-12 yaş) 54 oyun. Her oyun, yaş aralığının kestiği her rafta görünür.</p>
             <p><strong>Harfler ve Kelimeler (9 oyun):</strong> <em>Harf Tanıma</em>, <em>Klavye Kâşifi</em>, <em>On Parmak</em>, <em>Hece Birleştirme</em>, <em>Kelime Balonu</em>, <em>Kelime Canavarları</em>, <em>Kelime Kurtarma</em>, <em>Günlük Kelime</em>, <em>Lingo</em>.</p>
             <p><strong>Sayılar ve Matematik (10 oyun):</strong> <em>Sayı Sayma</em>, <em>Matematik</em>, <em>Desen Tamamlama</em>, <em>Bilgi Madencisi</em>, <em>Matematik Patlatma</em>, <em>Matematik Kafe</em>, <em>Bilgi Yılanı</em>, <em>Ritim Soruları</em>, <em>Kesir 2048</em>, <em>Sayı Ninja</em>.</p>
             <p><strong>Bulmaca ve Mantık (9 oyun):</strong> <em>Hafıza Kartları</em>, <em>Şekil Bulmaca</em>, <em>Sıralama</em>, <em>Yapboz</em>, <em>Jigsaw Bulmaca</em>, <em>Tetris</em>, <em>Bilim Dedektifi</em>, <em>Eşleştirme Ustası</em>, <em>Labirent Avcısı</em>.</p>
@@ -506,6 +521,7 @@
     <script defer src="js/auth.js?v=7"></script>
     <script defer src="js/bilnet-meta.js?v=2"></script>
     <script defer src="js/hub-ia.js"></script><!-- yaş rafı / arama / klavye yardımcıları (B2b); app.js bundan önce yüklenmez -->
+    <script defer src="js/ogretmen.js"></script><!-- öğretmen şifre kapısı + öğretmen ayarları (yaş sayfası bağlantıları); app.js bundan önce yüklenmez -->
     <script defer src="js/app.js?v=24"></script>
     <script defer src="js/hub-hareket.js"></script><!-- canlı hub: raf girişi, süzülen ikon, sayaç tepkisi (css/hub.css) -->
 </body>
