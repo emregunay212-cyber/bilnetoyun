@@ -9,7 +9,10 @@
      açık, "Hepsi" hepsini geri getirir; yapboz ekranı resmin grubunun rengini alır;
    - fareyle sürükle-bırak: parça yerine oturur, sayaç artar; yanlış hücre = hata, parça tepsiye döner;
      tahtanın dışına bırakmak hata değildir; dokun-seç + dokun-yerleştir yolu;
-   - bitiş: resim bütünleşir, adı görünür, kutlama penceresi 3 yıldızla açılır;
+   - bitiş (kesintisiz akış): resim bütünleşir; kutlama PENCERESİ açılmaz — tepsinin yerinde ad + yıldızlar + "sıradaki resim"
+     düğmesi çıkar, yıldız hemen kaydedilir, süre dolunca sıradaki resim bir üst seviyeyle KENDİLİĞİNDEN gelir (resim seçmeye
+     dönülmez); son seviyede parça sayısı aynı kalır; düğmeye basan beklemez; "Resimler"e dönen için geçiş olmaz;
+   - sıradaki resim: ekrandaki sıranın bir sonraki kartı; grup çipi seçiliyse grubun içinde kalır, sonuncudan başa döner;
    - kesim: 30 parçanın hepsi yerindeyken tahtada DELİK yok ve parçaların alanı toplamı tahtanın alanı
      (kulaklar komşu girintiye tam oturuyor: ne boşluk ne üst üste binme);
    - dik resimde ızgara yer değiştirir; pencere küçülünce yerleşmiş parça yerinde kalır;
@@ -20,7 +23,7 @@
    Çalıştırma: npm run test:yapboz (PORT=8775 ile başka port).
    ============================================ */
 'use strict';
-/* global Yapboz, GameEngine -- sayfanın kendi betikleri (page.evaluate içinde) */
+/* global Yapboz, GameEngine, Progress -- sayfanın kendi betikleri (page.evaluate içinde) */
 
 const fs = require('fs');
 const path = require('path');
@@ -80,6 +83,58 @@ async function surukle(page, x0, y0, x1, y1) {
     await page.mouse.up();
 }
 
+/* Resim seçme ekranındaki sıra (gruplar sırayla) ve bir resimden sonra gelecek olan: grup verilirse o grubun içinde, sonuncudan başa. */
+const SIRALI = KAYIT.gruplar.flatMap((g) => KAYIT.resimler.filter((r) => r.grup === g.id));
+function siradaki(id, grup) {
+    const liste = grup ? SIRALI.filter((r) => r.grup === grup) : SIRALI;
+    return liste[(liste.findIndex((r) => r.id === id) + 1) % liste.length];
+}
+
+/* Tepsideki (sırada beklemeyen) parçaları tek tek yerine sürükler; yapboz bitince durur. */
+async function hepsiniYerlestir(page) {
+    let d = await durum(page);
+    for (let i = 0; i < 80 && !d.bitti; i++) {
+        const p = d.parcalar.find((x) => !x.yerinde && !x.sirada);
+        expect(p, `görünen parça kalmadı (yerleşen ${d.yerlesen}, sırada ${d.sirada})`).toBeTruthy();
+        await surukle(page, p.x, p.y, p.evX, p.evY);
+        d = await durum(page);
+    }
+    return d;
+}
+
+/* Bitiş panosu: kutlama penceresi AÇILMAZ; tepsinin yerinde yıldızlar + "sıradaki resim" düğmesi görünür ve oraya sığar. */
+async function bitisPanosu(page, yildiz, sonraki) {
+    await expect(page.locator('.yb-sahne')).toHaveClass(/yb-bitti/);
+    await expect(page.locator('.yb-altyazi')).toBeVisible();
+    await expect(page.locator('.yb-yildizlar')).toHaveAttribute('aria-label', `3 üzerinden ${yildiz} yıldız`);
+    await expect(page.locator('.yb-yildiz:not(.yb-yildiz-bos)')).toHaveCount(yildiz);
+    await expect(page.locator('.yb-yildiz')).toHaveCount(3);
+    const dugme = page.locator('.yb-sonraki');
+    await expect(dugme).toBeVisible();
+    await expect(dugme).toHaveAttribute('aria-label', `Sıradaki resim: ${sonraki.ad}`);
+    await expect(dugme).toHaveAttribute('data-id', sonraki.id);
+    await expect(page.locator('#level-complete'), 'kutlama penceresi açılmaz').toBeHidden();
+    // hazır ikonlar (yıldız, ok) ve sıradaki resmin küçüğü gerçekten yüklenir
+    for (const img of await page.locator('.yb-yildiz, .yb-sonraki img').all()) {
+        await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth), await img.getAttribute('src')).toBeGreaterThan(0);
+    }
+    // giriş animasyonu bitince: panonun görünen her öğesi tepsinin yerinde kalır (tahtaya / ekran dışına taşmaz), düğme parmakla basılacak boyda
+    await expect.poll(() => page.evaluate(() => document.querySelector('.yb-altyazi').getAnimations().every((a) => a.playState === 'finished'))).toBe(true);
+    const olcu = await page.evaluate(() => {
+        const k = Yapboz.__durum().tepsiKutu;
+        const kutular = [...document.querySelector('.yb-altyazi').children].filter((c) => getComputedStyle(c).display !== 'none').map((c) => c.getBoundingClientRect());
+        const d = document.querySelector('.yb-sonraki').getBoundingClientRect();
+        return {
+            ust: Math.min(...kutular.map((b) => b.top)) - k.y, alt: k.y + k.h - Math.max(...kutular.map((b) => b.bottom)),
+            sol: Math.min(...kutular.map((b) => b.left)) - k.x, sag: k.x + k.w - Math.max(...kutular.map((b) => b.right)),
+            dugmeEn: d.width, dugmeBoy: d.height,
+        };
+    });
+    for (const kenar of ['ust', 'alt', 'sol', 'sag']) expect(olcu[kenar], `bitiş panosu tepsinin yerine sığar (${kenar})`).toBeGreaterThanOrEqual(-1);
+    expect(olcu.dugmeBoy, '"sıradaki resim" düğmesi parmakla basılacak boyda').toBeGreaterThanOrEqual(44);
+    expect(olcu.dugmeEn).toBeGreaterThanOrEqual(44);
+}
+
 /* Tepsideki parçaların kulakları kesikli çerçevenin dışına taşmaz (yuvalar çerçeveden kulak payı kadar içeride). */
 function kulaklarTepside(d) {
     const pay = 0.5 + 3 * 0.1 + 0.035;                       // yarım hücre + kulak (3 × KULAK) + kesim oynaması
@@ -105,7 +160,7 @@ test.describe('resim kaydı (tarayıcısız)', () => {
         for (const g of V.gruplar) expect(V.resimler.some((r) => r.grup === g.id), `grup boş: ${g.id}`).toBe(true);
         // arayüz ikonları hazır setten (data/icons.json "dosyalar"): her grubun çipi/başlığı + oyunun kullandıkları
         const kayitliIkon = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'icons.json'), 'utf8')).dosyalar;
-        for (const ad of [...V.gruplar.map((g) => `grup-${g.id}`), 'hepsi', 'geri', 'goz', 'kutlama']) {
+        for (const ad of [...V.gruplar.map((g) => `grup-${g.id}`), 'hepsi', 'geri', 'ileri', 'goz', 'kutlama']) {
             const yol = `assets/images/oyun/yapboz/${ad}.svg`;
             expect(fs.existsSync(path.join(ROOT, yol)), `ikon yok: ${yol}`).toBe(true);
             expect(kayitliIkon[yol], `ikon kayıtsız (elle çizim olmasın): ${yol}`).toBeTruthy();
@@ -180,10 +235,12 @@ test.describe('oyun (/?oyun=yapboz)', () => {
         expect(hatalar).toEqual([]);
     });
 
-    test('sürükle-bırak: doğru yer oturur, yanlış hücre hata sayılır, tahta dışı sayılmaz; bitişte 3 yıldız', async ({ page, hatalar }) => {
+    test('sürükle-bırak: doğru yer oturur, yanlış hücre hata sayılır, tahta dışı sayılmaz; bitişte pencere açılmaz, 3 yıldız kaydedilir, sıradaki resim 6 parçayla kendiliğinden gelir', async ({ page, hatalar }) => {
         await oyunuAc(page);
         let d = await resimSec(page, 'kizil-panda');
-        expect(d).toMatchObject({ resim: 'kizil-panda', sut: 2, sat: 2, n: 4, yerlesen: 0, iska: 0, bitti: false });
+        expect(d).toMatchObject({ resim: 'kizil-panda', sut: 2, sat: 2, n: 4, yerlesen: 0, iska: 0, bitti: false, seviye: 1, sonraki: null });
+        expect(d.bekle, 'biten resim varsayılan 4 sn ekranda kalır').toBe(4000);
+        await page.evaluate(() => Yapboz.__bekle(6000));        // pano denetimleri yavaş makinede süreyle yarışmasın
         await expect(page.locator('.yb-parca')).toHaveCount(4);
         await expect(page.locator('.yb-sayac')).toHaveText('0 / 4');
         await expect(page.locator('.yb-sahne'), 'ilk seviyede resmin soluk hali açık').toHaveClass(/yb-hayal-acik/);
@@ -234,28 +291,83 @@ test.describe('oyun (/?oyun=yapboz)', () => {
         expect(d).toMatchObject({ yerlesen: 2, iska: 1 });
         await expect(page.locator('.yb-parca.yb-secili')).toHaveCount(0);
 
-        // 5) kalanlar → bitiş
+        // 5) kalanlar → bitiş: pencere açılmaz; yıldız HEMEN kaydedilir, motor 2. seviyeye geçer (oyun sürüyor)
+        const sonraki = siradaki('kizil-panda');
         for (const p of d.parcalar.filter((x) => !x.yerinde)) await surukle(page, p.x, p.y, p.evX, p.evY);
         d = await durum(page);
-        expect(d).toMatchObject({ yerlesen: 4, iska: 1, bitti: true });
-        await expect(page.locator('.yb-sahne')).toHaveClass(/yb-bitti/);
+        expect(d).toMatchObject({ yerlesen: 4, iska: 1, bitti: true, seviye: 2, sonraki: sonraki.id });
+        expect(await page.evaluate(() => [Progress.getLevelStars('yapboz', 1), GameEngine.getCurrentLevel(), GameEngine.getState()]),
+            '4 parçada 1 hata 3 yıldızı bozmaz').toEqual([3, 2, 'PLAYING']);
         await expect(page.locator('.yb-altyazi-ad')).toHaveText('Kızıl Panda');
-        await expect(page.locator('.yb-altyazi')).toBeVisible();
-        // 4 parçada 1 hata 3 yıldızı bozmaz
-        await expect(page.locator('#level-complete')).toBeVisible();
-        await expect(page.locator('#complete-stars')).toHaveAttribute('aria-label', '3 üzerinden 3 yıldız');
-        await expect(page.locator('#btn-next')).toBeVisible();
+        await bitisPanosu(page, 3, sonraki);
+        await expect(page.locator('#toolbar-level .level-dot').nth(1), 'araç çubuğu 2. seviyede').toHaveClass(/active/);
 
-        // "Sonraki Seviye" → 6 parçalık resim seçme
-        await page.locator('#btn-next').click();
+        // süre dolunca sıradaki resim KENDİLİĞİNDEN gelir: bir üst seviye (6 parça); resim seçmeye dönülmez
+        await expect.poll(async () => (await durum(page))?.resim, { timeout: 12000 }).toBe(sonraki.id);
+        d = await durum(page);
+        expect(d).toMatchObject({ n: 6, yerlesen: 0, iska: 0, bitti: false, seviye: 2, sonraki: null });
+        await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
+        await expect(page.locator('.yb-galeri')).toHaveCount(0);
+        await expect(page.locator('.yb-sayac')).toHaveText('0 / 6');
+        await expect(page.locator('.yb-parca')).toHaveCount(6);
+        await expect(page.locator('#level-complete')).toBeHidden();
+        for (const p of d.parcalar) expect(p.x >= d.tepsi.x && p.x <= d.tepsi.x + d.tepsi.w && p.y >= d.tepsi.y && p.y <= d.tepsi.y + d.tepsi.h, 'yeni resmin parçası tepside').toBe(true);
+
+        // çocuk isterse "Resimler" ile resim seçmeye döner: yeni seviyenin parça sayısı
+        await page.locator('.yb-geri').click();
         await expect(page.locator('.yb-galeri-alt')).toHaveText('Bu seviyede 6 parça');
         expect(await page.locator('#game-area').evaluate((el) => getComputedStyle(el).overflowY), 'resim listesi kayar').not.toBe('hidden');
         expect(hatalar).toEqual([]);
     });
 
-    test('30 parça: hepsi yerindeyken tahtada delik yok, parçaların alanı tahtanın alanı; son seviyede "Sonraki Seviye" yok', async ({ page, hatalar }) => {
+    test('sıradaki resim: seçili grubun içinde kalır, sonuncudan başa döner; "Hepsi"de sıra sonraki gruba geçer; bitişte "Resimler"e dönünce geçiş olmaz', async ({ page, hatalar }) => {
+        await oyunuAc(page);
+        await page.evaluate(() => Yapboz.__bekle(1500));        // kısa süre: yalnız durum okunur, pano denetlenmez
+        const tasit = KAYIT.resimler.filter((r) => r.grup === 'tasit');
+        await page.locator('.yb-cip[data-grup="tasit"]').click();
+        await resimSec(page, tasit[tasit.length - 1].id);
+        let d = await hepsiniYerlestir(page);
+        expect(d).toMatchObject({ bitti: true, sonraki: tasit[0].id, bekle: 1500 });
+        expect(siradaki(tasit[tasit.length - 1].id, 'tasit').id).toBe(tasit[0].id);
+        await expect.poll(async () => (await durum(page))?.resim, { timeout: 6000 }).toBe(tasit[0].id);
+        expect(await durum(page)).toMatchObject({ n: 6, seviye: 2, bitti: false });
+        await expect(page.locator('.yb-oyun')).toHaveAttribute('data-grup', 'tasit');
+
+        // bu resmi de bitir; pano görünürken "Resimler"e dön: geçiş OLMAZ, yıldız yine de kaydedilmiştir
+        await page.evaluate(() => Yapboz.__bekle(3000));
+        d = await hepsiniYerlestir(page);
+        expect(d).toMatchObject({ bitti: true, seviye: 3, sonraki: tasit[1].id });
+        await expect(page.locator('.yb-sonraki')).toBeVisible();
+        await page.locator('.yb-geri').click();
+        await expect(page.locator('.yb-galeri')).toBeVisible();
+        await page.waitForTimeout(3900);                         // bekleme + solma süresi geçti
+        await expect(page.locator('.yb-galeri')).toBeVisible();
+        expect(await durum(page), 'resim seçmedeyken yapboz kendiliğinden açılmaz').toBeNull();
+        await expect(page.locator('.yb-galeri-alt')).toHaveText('Bu seviyede 12 parça');
+        await expect(page.locator('.yb-cip[aria-pressed="true"]')).toHaveText('Taşıtlar');
+        expect(await page.evaluate(() => [Progress.getLevelStars('yapboz', 1), Progress.getLevelStars('yapboz', 2), GameEngine.getCurrentLevel()])).toEqual([3, 3, 3]);
+
+        // "Hepsi" seçiliyken sıra gruplar arası sürer: ilk grubun son resminden sonra ikinci grubun ilk resmi
+        await page.evaluate(() => { GameEngine.startGame(Yapboz, 1); Yapboz.__bekle(60000); });
+        await page.locator('.yb-cip[data-grup="hepsi"]').click();
+        const ilkGrup = KAYIT.resimler.filter((r) => r.grup === KAYIT.gruplar[0].id);
+        const ikinciGrup = KAYIT.resimler.filter((r) => r.grup === KAYIT.gruplar[1].id);
+        await resimSec(page, ilkGrup[ilkGrup.length - 1].id);
+        d = await hepsiniYerlestir(page);
+        expect(d).toMatchObject({ bitti: true, sonraki: ikinciGrup[0].id });
+        await bitisPanosu(page, 3, ikinciGrup[0]);
+        // beklemek istemeyen düğmeye basar: hemen geçer
+        await page.locator('.yb-sonraki').click();
+        await expect.poll(async () => (await durum(page))?.resim, { timeout: 3000 }).toBe(ikinciGrup[0].id);
+        expect(await durum(page)).toMatchObject({ n: 6, seviye: 2, bitti: false });
+        await expect(page.locator('.yb-oyun')).toHaveAttribute('data-grup', KAYIT.gruplar[1].id);
+        expect(hatalar).toEqual([]);
+    });
+
+    test('30 parça: hepsi yerindeyken tahtada delik yok, parçaların alanı tahtanın alanı; son seviyede parça sayısı aynı kalır, resimler sürer', async ({ page, hatalar }) => {
         test.slow();
         await oyunuAc(page, 5);
+        await page.evaluate(() => Yapboz.__bekle(60000));       // ölçüm bitmeden sıradaki resme geçmesin
         let d = await resimSec(page, 'kapadokya');
         expect(d).toMatchObject({ sut: 6, sat: 5, n: 30 });
         await expect(page.locator('.yb-sahne'), 'üst seviyede soluk resim kapalı başlar').not.toHaveClass(/yb-hayal-acik/);
@@ -268,7 +380,7 @@ test.describe('oyun (/?oyun=yapboz)', () => {
         const yuvalar = new Set(d.parcalar.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`));
         expect(yuvalar.size).toBe(30);
 
-        // sonuncusu hariç hepsini yerleştir, sonra kesimi ölç (bitiş katmanı açılmadan)
+        // sonuncusu hariç hepsini yerleştir, sonra kesimi ölç
         const sirali = d.parcalar.slice();
         for (const p of sirali.slice(0, 29)) await surukle(page, p.x, p.y, p.evX, p.evY);
         d = await durum(page);
@@ -310,9 +422,15 @@ test.describe('oyun (/?oyun=yapboz)', () => {
         expect(tam.parcaAlani / tam.tahtaAlani, 'parça alanları toplamı / tahta alanı (üst üste binme ya da boşluk)').toBeGreaterThan(0.97);
         expect(tam.parcaAlani / tam.tahtaAlani).toBeLessThan(1.03);
 
-        await expect(page.locator('#level-complete')).toBeVisible();
-        await expect(page.locator('#complete-stars')).toHaveAttribute('aria-label', '3 üzerinden 3 yıldız');
-        await expect(page.locator('#btn-next'), 'son seviye').toBeHidden();
+        // son seviye: pencere yok; yıldız 5. seviyeye yazılır, seviye 5'te kalır, sıradaki resim yine 30 parça
+        const sonraki = siradaki('kapadokya');
+        expect(d).toMatchObject({ seviye: 5, sonraki: sonraki.id });
+        expect(await page.evaluate(() => [Progress.getLevelStars('yapboz', 5), GameEngine.getCurrentLevel(), GameEngine.getState()])).toEqual([3, 5, 'PLAYING']);
+        await bitisPanosu(page, 3, sonraki);
+        await page.locator('.yb-sonraki').click();
+        await expect.poll(async () => (await durum(page))?.resim, { timeout: 3000 }).toBe(sonraki.id);
+        expect(await durum(page)).toMatchObject({ n: 30, seviye: 5, yerlesen: 0, bitti: false });
+        await expect(page.locator('#level-complete')).toBeHidden();
         expect(hatalar).toEqual([]);
     });
 
@@ -361,6 +479,7 @@ test.describe('küçük ekran: sırada bekleyen parçalar', () => {
     test('30 parça tepsiye sığmaz: fazlası sırada bekler, parçalar küçülmez; oturan parçanın yuvasına sıradaki gelir; hepsi bitirilebilir', async ({ page, hatalar }) => {
         test.slow();
         await oyunuAc(page, 5);
+        await page.evaluate(() => Yapboz.__bekle(60000));
         let d = await resimSec(page, 'ayasofya');
         expect(d.n).toBe(30);
         expect(d.kapasite, 'tepsi 30 parçayı birden almaz').toBeLessThan(30);
@@ -421,7 +540,29 @@ test.describe('küçük ekran: sırada bekleyen parçalar', () => {
         }
         expect(d).toMatchObject({ yerlesen: 30, iska: 0, sirada: 0, bitti: true });
         await expect(page.locator('.yb-sirada-sayi')).toBeHidden();
-        await expect(page.locator('#level-complete')).toBeVisible();
+        await bitisPanosu(page, 3, siradaki('ayasofya'));
+        expect(hatalar).toEqual([]);
+    });
+
+    test('en sıkışık bitiş panosu: 320 px telefonda dik resim — ad, yıldızlar ve "sıradaki resim" tepsinin yerine sığar', async ({ page, hatalar }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await oyunuAc(page);
+        await page.evaluate(() => Yapboz.__bekle(60000));
+        let d = await resimSec(page, 'kaplumbaga-terbiyecisi');
+        expect(d.tahta.h, 'dik resim').toBeGreaterThan(d.tahta.w);
+        expect(d.tepsiKutu.h, 'tepsi alçak: pano sıkışık düzende').toBeLessThan(176);
+        d = await hepsiniYerlestir(page);
+        expect(d).toMatchObject({ yerlesen: 4, bitti: true });
+        await bitisPanosu(page, 3, siradaki('kaplumbaga-terbiyecisi'));
+        await expect(page.locator('.yb-altyazi')).toHaveClass(/yb-siki/);
+        await expect(page.locator('.yb-altyazi-ikon'), 'alçak panoda süs ikonu yok').toBeHidden();
+        await expect(page.locator('.yb-altyazi-ad')).toHaveText('Kaplumbağa Terbiyecisi');
+        // yatay çevrilince (tepsi yanda, dar): düğmede yazı gizlenir, adı aria-label'da kalır; pano yine sığar
+        await page.setViewportSize({ width: 568, height: 320 });
+        await expect.poll(async () => (await durum(page)).yan).toBe(true);
+        await expect(page.locator('.yb-altyazi')).toHaveClass(/yb-dar/);
+        await expect(page.locator('.yb-sonraki-yazi')).toBeHidden();
+        await bitisPanosu(page, 3, siradaki('kaplumbaga-terbiyecisi'));
         expect(hatalar).toEqual([]);
     });
 });
@@ -469,6 +610,7 @@ test.describe('telefon (dokunmatik)', () => {
 
     test('parmakla sürükleme: sayfa kaymaz, parça parmağın üstünde taşınır ve yerine oturur; dokun-dokun da çalışır', async ({ page, hatalar }) => {
         await oyunuAc(page, 2);
+        await page.evaluate(() => Yapboz.__bekle(60000));
         let d = await resimSec(page, 'zebra');
         expect(d).toMatchObject({ sut: 3, sat: 2, n: 6, yan: false });
         expect(d.tepsi.y, 'dik ekranda tepsi tahtanın altında').toBeGreaterThanOrEqual(d.tahta.y + d.tahta.h);
@@ -506,7 +648,18 @@ test.describe('telefon (dokunmatik)', () => {
         for (const r of d.parcalar.filter((x) => !x.yerinde)) await parmakla(r.x, r.y, r.evX, r.evY + d.hucre[1] * 0.55);
         d = await durum(page);
         expect(d).toMatchObject({ yerlesen: 6, bitti: true });
-        await expect(page.locator('#level-complete')).toBeVisible();
+        // bitiş: pencere yok; "sıradaki resim" düğmesine dokununca bir üst seviyeyle (12 parça) hemen gelir.
+        // Yukarıdaki sürüklemeler parmağı hareket ederken kaldırır (savurma); Chromium bunun ardından gelen ilk dokunuşta
+        // `click` ÜRETMEZ (yalnız pointerdown/pointerup) — düğme yine de çalışmalı (pointerup yolu).
+        const sonraki = siradaki('zebra');
+        await bitisPanosu(page, 3, sonraki);
+        await page.locator('.yb-sonraki').tap();
+        await expect.poll(async () => (await durum(page))?.resim, { timeout: 3000 }).toBe(sonraki.id);
+        d = await durum(page);
+        expect(d).toMatchObject({ n: 12, seviye: 3, yerlesen: 0, bitti: false });
+        await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
+        expect(await kayma(), 'geçişte sayfa kaymadı').toEqual([0, 0]);
+        kulaklarTepside(d);
         expect(hatalar).toEqual([]);
     });
 });
