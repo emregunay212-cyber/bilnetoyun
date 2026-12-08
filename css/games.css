@@ -836,7 +836,7 @@
 .jig-cell.jig-pop { animation: bounceIn 0.4s; }
 .jig-cell.jig-wrong { animation: shake 0.4s; border-color: var(--yanlis) !important; }
 .jig-pieces {
-    display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: min(8px, 1.8vw); max-width: 100%;
+    display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: min(8px, 1.2vw); max-width: 100%;   /* 320 px telefonda 44 px'lik altı parça yan yana sığar */
 }
 .jig-piece {
     width: var(--jig-parca); height: var(--jig-parca); padding: 0; line-height: 1; font-size: calc(var(--jig-parca) * 0.56);
