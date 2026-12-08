@@ -8,7 +8,8 @@
      1. Yaş rafı modeli — GAME_SHELVES (data/games.json `shelves`): rafın kapsadığı tam yaşlar `ages [ilk, son]`
         (kapalı aralık). Oyun `age [min, max]` bu aralıkla kesişiyorsa o rafa girer; birden çok rafa girebilir
         (aynı kural tools/build-catalog.js shelvesOf ve seo/games_data.py shelves_of'ta — üçü birlikte değişir).
-        Raf seçimi `localStorage bo_shelf` ('hepsi' | raf id); ilk ziyaret "Hepsi".
+        Raf seçimi `localStorage bo_shelf` ('hepsi' | raf id); ilk ziyaret "Hepsi". Yaş sayfasında
+        (<html data-raf>) raf kilitlidir: lockedShelf().
      2. Arama — ad / kazanım (teaches) / ders (subject) / bölüm adı üzerinde, aksan ve büyük-küçük harf duyarsız:
         Türkçe İ/ı elle eşlenir (JS toLowerCase 'İ' → 'i̇' + nokta üretir), sonra NFD ayrıştırıp aksanlar atılır.
         Sorgu boşlukla parçalanır; her parça dizinde bir SÖZCÜK BAŞLANGICI olmalı (VE). Ad eşleşmesi üstte sıralanır.
@@ -52,11 +53,30 @@ const HubIA = (() => {
         } catch (e) { /* depolama kapalı: tercih yalnız oturumda yaşar */ }
     }
 
+    // Yaş sayfası kilidi: üretilmiş yaş sayfaları (/anaokulu/ …; tools/build-catalog.js buildAgePage)
+    // <html data-raf="<raf id>"> taşır. O sayfada raf seçimi yoktur: readShelf hep o rafı verir, saveShelf yazmaz
+    // (öğrencinin ana sayfadaki tercihi bozulmaz). Bilinmeyen id kilit sayılmaz (ana sayfa gibi davranır).
+    function lockedShelf() {
+        let id = '';
+        try { id = document.documentElement.dataset.raf || ''; } catch (e) { return null; }
+        return (id && shelves().find((s) => s.id === id)) || null;
+    }
+
+    // Rafın paylaşılabilir adresi (öğretmen ayarları → "bağlantıyı kopyala"): https://…/<yol>/
+    function shelfLink(shelf) {
+        return location.origin + '/' + shelf.yol + '/';
+    }
+
     function readShelf() {
+        const kilit = lockedShelf();
+        if (kilit) return kilit.id;
         const v = readStore(SHELF_KEY);
         return v && isShelfId(v) ? v : ALL;
     }
-    function saveShelf(id) { writeStore(SHELF_KEY, isShelfId(id) ? id : ALL); }
+    function saveShelf(id) {
+        if (lockedShelf()) return;
+        writeStore(SHELF_KEY, isShelfId(id) ? id : ALL);
+    }
 
     function readTeacher() { return readStore(TEACHER_KEY) === '1'; }
     function saveTeacher(on) { writeStore(TEACHER_KEY, on ? '1' : null); }
@@ -222,7 +242,7 @@ const HubIA = (() => {
 
     return {
         ALL, SHELF_KEY, TEACHER_KEY, SUBJECT_LABELS,
-        shelves, inShelf, shelvesOf, isShelfId, readShelf, saveShelf, readTeacher, saveTeacher,
+        shelves, inShelf, shelvesOf, isShelfId, lockedShelf, shelfLink, readShelf, saveShelf, readTeacher, saveTeacher,
         fold, words, indexOf, queryTokens, score,
         bindRadioGroup, setChecked, checkedValue, bindRoving,
     };

@@ -16,10 +16,10 @@
    ============================================ */
 /* exported GAME_SHELVES, GAME_NEW */
 const GAME_SHELVES = [
-    {"id":"anaokulu","label":"Anaokulu","yas":"4-6","ages":[4,5]},
-    {"id":"sinif-1-2","label":"1-2. Sınıf","yas":"6-8","ages":[6,7]},
-    {"id":"sinif-3-4","label":"3-4. Sınıf","yas":"8-10","ages":[8,9]},
-    {"id":"sinif-5-6","label":"5-6. Sınıf","yas":"10-12","ages":[10,12]},
+    {"id":"anaokulu","label":"Anaokulu","yas":"4-6","ages":[4,5],"yol":"anaokulu"},
+    {"id":"sinif-1-2","label":"1-2. Sınıf","yas":"6-8","ages":[6,7],"yol":"1-2-sinif"},
+    {"id":"sinif-3-4","label":"3-4. Sınıf","yas":"8-10","ages":[8,9],"yol":"3-4-sinif"},
+    {"id":"sinif-5-6","label":"5-6. Sınıf","yas":"10-12","ages":[10,12],"yol":"5-6-sinif"},
 ];
 const GAME_SECTIONS = [
     {"id":"harf","title":"Harfler & Kelimeler","icon":"letters","color":"#45B7D1"},

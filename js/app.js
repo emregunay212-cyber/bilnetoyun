@@ -1,4 +1,4 @@
-/* global Dialog, HubIA */   /* js/dialog.js (B3), js/hub-ia.js (B2b) — eslint.config.js hubCoreGlobals listesine eklenene kadar (config-protection hook) */
+/* global Dialog, HubIA, Ogretmen */   /* js/dialog.js (B3), js/hub-ia.js (B2b), js/ogretmen.js — eslint.config.js hubCoreGlobals listesine eklenene kadar (config-protection hook) */
 /* ============================================
    OYUN BAHÇESİ - Ana Uygulama
    ============================================ */
@@ -343,11 +343,16 @@ const App = (() => {
     // activeShelf: HubIA.ALL ('hepsi': raflar alt alta, yatay ray) ya da raf id (tek raf ızgarası) — localStorage bo_shelf.
     // activeCategory: 'all' | bölüm id (harf|sayi|bulmaca|yaratici|strateji|online) — ikincil eksen, oturumda yaşar.
     // activeSubject: 'all' | ders id — yalnız öğretmen görünümünde (kapanınca 'all').
-    // teacherMode: localStorage bo_teacher; searchQuery: arama kutusu (yalnız öğretmen görünümünde; boş = raflar).
+    // teacherMode: localStorage bo_teacher — yönetici şifre koyduysa (js/ogretmen.js) yalnız bu cihazda doğru şifre
+    //   girilmişse açık başlar; searchQuery: arama kutusu (yalnız öğretmen görünümünde; boş = raflar).
     let activeShelf = HubIA.readShelf();
+    // Yaş sayfası (/anaokulu/ …, <html data-raf>): hub o rafa KİLİTLİ. Raf çipleri çizilmez; kartlar, arama,
+    // "Devam et" ve ?oyun= derin bağlantısı yalnız o rafın oyunlarını görür (öğrenciye gönderilen bağlantı).
+    const lockedShelf = HubIA.lockedShelf();
+    const inScope = (entry) => !lockedShelf || HubIA.inShelf(entry.age, lockedShelf);
     let activeCategory = 'all';
     let activeSubject = 'all';
-    let teacherMode = HubIA.readTeacher();
+    let teacherMode = HubIA.readTeacher() && Ogretmen.acik();
     let searchQuery = '';
     let searchTimer = null;
     // GameEngine/Multiplayer dışında, kendi Firebase dinleyicisiyle çalışan
@@ -416,9 +421,9 @@ const App = (() => {
         let slug;
         try { slug = new URLSearchParams(location.search).get('oyun'); } catch (e) { return false; }
         if (!slug) return false;
-        const sp = gameRegistry.find(e => e.id === slug);
-        const mp = mpGamesList.find(e => e.id === slug);
-        if (!sp && !mp) return false;            // bilinmeyen slug → normal splash akışı
+        const sp = gameRegistry.find(e => e.id === slug && inScope(e));
+        const mp = mpGamesList.find(e => e.id === slug && inScope(e));
+        if (!sp && !mp) return false;            // bilinmeyen slug (ya da yaş sayfasında o rafta olmayan oyun) → normal splash akışı
         if (!sp && mp && !isFirebaseOk()) {      // çevrimdışı: YALNIZ-online oyun açılamaz → hub + uyarı (solo sürümü olan — satranc, kod-macerasi — açılır)
             appToast('Çevrimdışısın, online oyunlar şu an açılamıyor.');
             return false;
@@ -456,15 +461,23 @@ const App = (() => {
             if (enabled) AudioManager.play('tap');
         });
 
-        // Öğretmen anahtarı (role=switch): kartlarda kazanım + süre, ders çipleri ve arama (B2b, Karar 7)
+        // Öğretmen anahtarı (role=switch): kartlarda kazanım + süre, ders çipleri ve arama (B2b, Karar 7).
+        // AÇMAK şifre ister (yönetici şifre koyduysa; js/ogretmen.js — şifre yoksa hemen açılır). Kapatmak
+        // şifresizdir ve cihazdaki izni siler: yeniden açmak yine şifre ister (ortak cihazda öğrenci açamasın).
         const teacherBtn = document.getElementById('btn-teacher');
         if (teacherBtn) {
-            teacherBtn.addEventListener('click', () => {
-                setTeacherMode(!teacherMode);
-                try { AudioManager.play('tap'); } catch (e) {}
+            teacherBtn.addEventListener('click', (e) => {
+                try { AudioManager.play('tap'); } catch (err) {}
+                if (teacherMode) { Ogretmen.kilitle(); setTeacherMode(false); return; }
+                Ogretmen.sor(e).then((tamam) => { if (tamam) setTeacherMode(true); });
             });
             applyTeacherMode();
         }
+        // Öğretmen ayarları (yalnız öğretmen görünümünde görünür): yaş sayfası bağlantılarını kopyalama penceresi
+        document.getElementById('btn-ogretmen-ayar')?.addEventListener('click', (e) => {
+            try { AudioManager.play('tap'); } catch (err) {}
+            Ogretmen.ayarlar(e);
+        });
 
         // Arama (öğretmen görünümü): her tuş vuruşunda kısa gecikmeyle sonuç ızgarası; boşalınca raflar
         const searchForm = document.getElementById('hub-search');
@@ -570,7 +583,7 @@ const App = (() => {
     // Tüm kartlar tek listede: solo girdiler hub sırasıyla, ardından online girdiler (online.order).
     // Online oyunlar ayrı bölüm DEĞİL: yaş aralığına göre raflara dağılır; "2 Oyuncu" rozeti kartta kalır.
     // ═══════════════════════════════════════════════════════════════════════════
-    const allCards = [...gameRegistry, ...mpGamesList];
+    const allCards = [...gameRegistry, ...mpGamesList].filter(inScope);   // yaş sayfasında yalnız o rafın oyunları
     // Arama dizini kart başına bir kez (HubIA.indexOf: ad + kazanım + ders + bölüm)
     const searchIndex = new Map(allCards.map(e => [e, HubIA.indexOf(e)]));
 
@@ -638,19 +651,25 @@ const App = (() => {
         if (!controlsBuilt) {
             controlsBuilt = true;
             shelfNav.textContent = '';
-            shelfNav.appendChild(makeChip(HubIA.ALL, 'Hepsi'));
-            HubIA.shelves().forEach(s => shelfNav.appendChild(makeChip(s.id, s.label, { sub: s.yas + ' yaş' })));
-            HubIA.bindRadioGroup(shelfNav, (value) => {
-                activeShelf = value;
-                HubIA.saveShelf(value);
-                try { AudioManager.play('tap'); } catch (e) {}
-                renderHubGrid();
-            });
+            if (lockedShelf) {
+                shelfNav.hidden = true;                      // yaş sayfası: raf seçilmez (boş radiogroup da okunmasın)
+            } else {
+                shelfNav.appendChild(makeChip(HubIA.ALL, 'Hepsi'));
+                HubIA.shelves().forEach(s => shelfNav.appendChild(makeChip(s.id, s.label, { sub: s.yas + ' yaş' })));
+                HubIA.bindRadioGroup(shelfNav, (value) => {
+                    activeShelf = value;
+                    HubIA.saveShelf(value);
+                    try { AudioManager.play('tap'); } catch (e) {}
+                    renderHubGrid();
+                });
+            }
 
             catNav.textContent = '';
             catNav.appendChild(makeChip('all', 'Tümü', { dataCat: true }));
             if (newCards.length) catNav.appendChild(makeChip(YENI, 'Yeni Oyunlar', { dataCat: true, icon: categoryIcons.yeni }));
             GAME_SECTIONS.forEach(s => {
+                // Yaş sayfasında o rafta hiç oyunu olmayan bölümün çipi çizilmez (boş rafa çıkan çip olmasın)
+                if (lockedShelf && !allCards.some(e => e.section === s.id)) return;
                 catNav.appendChild(makeChip(s.id, s.title.replace(' & ', ' ve '), { dataCat: true, icon: categoryIcons[s.icon] }));
             });
             HubIA.bindRadioGroup(catNav, (value) => {
@@ -662,7 +681,10 @@ const App = (() => {
             if (subjNav) {
                 subjNav.textContent = '';
                 subjNav.appendChild(makeChip('all', 'Tüm dersler'));
-                SUBJECT_ORDER.forEach(id => subjNav.appendChild(makeChip(id, HubIA.SUBJECT_LABELS[id] || id)));
+                SUBJECT_ORDER.forEach(id => {
+                    if (lockedShelf && !allCards.some(e => e.subject === id)) return;   // yaş sayfası: o rafta olmayan ders çipi yok
+                    subjNav.appendChild(makeChip(id, HubIA.SUBJECT_LABELS[id] || id));
+                });
                 HubIA.bindRadioGroup(subjNav, (value) => {
                     activeSubject = value;
                     try { AudioManager.play('tap'); } catch (e) {}
@@ -696,6 +718,8 @@ const App = (() => {
         if (form) form.hidden = !teacherMode;
         const subjNav = document.getElementById('hub-subject-nav');
         if (subjNav) subjNav.hidden = !teacherMode;
+        const ayar = document.getElementById('hub-ogretmen');
+        if (ayar) ayar.hidden = !teacherMode;
     }
 
     // ── Arama ──
@@ -742,7 +766,7 @@ const App = (() => {
         const entries = [];
         for (const key of Progress.getLastPlayed()) {
             const e = entryForLastPlayedKey(key);
-            if (e && !entries.includes(e)) entries.push(e);
+            if (e && inScope(e) && !entries.includes(e)) entries.push(e);
             if (entries.length >= CONTINUE_MAX) break;
         }
         if (!entries.length) {
@@ -1251,6 +1275,10 @@ const App = (() => {
             db.ref('adminConfig').on('value', (snap) => {
                 adminConfig = snap.val() || {};
                 adminConfigLoaded = true;
+                // Öğretmen şifre kapısı (oturumdan bağımsız): kayıt değişti / kondu ve bu cihazdaki izin tutmuyorsa
+                // açık öğretmen görünümü kapanır (şifre değişince eski cihazlar yeniden sorar).
+                Ogretmen.kapiYaz(adminConfig.teacher);
+                if (teacherMode && !Ogretmen.acik()) setTeacherMode(false);
                 if (authResolved) applyAdminConfig();   // aksi hâlde proceedAfterAuth uygular
             }, (err) => {
                 // okuma reddedildi/çevrimdışı → adminConfig boş kalır, yerel mantık sürer

@@ -108,6 +108,21 @@ const ModulAdi = (() => {
   Öğretmen görünümü `localStorage bo_teacher` = `'1'` (`#btn-teacher role=switch`, `#hub.ogretmen`): kartlarda kazanım + süre, ders çipleri (`#hub-subject-nav`), arama (`#hub-search`, ad/kazanım/ders/bölüm, aksan + İ/ı duyarsız sözcük başlangıcı; sonuç `.raf--arama`). Çip grupları `role=radiogroup` (ok tuşları seçer), kartlarda roving tabindex (`HubIA.bindRoving`).
   Kart tek yol `createGameCard(entry, { wide, shelf })` (DOM API, innerHTML yok): `data-section` → kategori şeridi (`css/hub.css`, yeni oyun için CSS satırı GEREKMEZ), yıldız satırı oyun düzeyi 3 yuva (`cardStarCount`), yaş rozeti; `applyLockedState`/`applyOfflineState`/yakında aynen.
   Statik `oyunlar/index.html` aynı raf ve kategori verisiyle (`seo/build_seo.py build_hub`: JS'siz radio + `:has()` süzgeci, `css/landing.css`).
+- **Yaş sayfaları (8 Ara 2026, sahip isteği: "o sayfayı öğrencilere attığımızda sadece o yaşın içeriğini görsünler"):** her rafın kendi adresi var —
+  `data/games.json shelves[].yol` → `/anaokulu/`, `/1-2-sinif/`, `/3-4-sinif/`, `/5-6-sinif/`. Sayfalar **ÜRETİLİR** (`npm run catalog` → `<yol>/index.html`;
+  `tools/build-catalog.js buildAgePage` `index.html`'den türetir, elle düzenlenmez, `catalog:check` tazeliği denetler): `<html lang="tr" data-raf="<raf id>">`,
+  `<base href="/">` (JS'in göreli yolları kökten çözülsün; HTML'deki `src`/`href` kök-mutlak yazılır), kendi title/description/canonical/JSON-LD (CollectionPage + ItemList),
+  altbilgide yalnız o rafın oyunları (`/<yol>/?oyun=<slug>`), "Tüm Oyunlar" bağlantısı yok. Ana sayfa altbilgisi dört sayfaya bağlanır (`catalog:yas`); `sitemap.xml` ve `llms.txt`'e `seo/build_seo.py age_pages` ekler.
+  **Kilit** (`js/hub-ia.js lockedShelf()` = `data-raf`'tan raf; `js/app.js inScope`): raf çipleri çizilmez (`#hub-shelf-nav hidden`), `allCards` o rafa süzülür (kartlar, arama, "Yeni Oyunlar", o rafta oyunu olmayan bölüm/ders çipi yok),
+  "Devam et" ve `?oyun=` derin bağlantısı raf dışı oyunu göstermez/açmaz, `readShelf()` hep o rafı verir, `saveShelf()` yazmaz. Yapboz o yaşa kilitlenir (`kilitliSeviye`, yaş çipleri yok).
+  **Tuzak:** yaş sayfasında `location.href`'e göre adres kurulmaz (`/anaokulu/js/…` 404 olur) — `document.baseURI` kullanılır (bkz. `js/games/satranc-engine.js` Stockfish); `history.pushState`'e göreli adres verilmez; HTML'e `href="#…"` eklenmez (`<base>` yüzünden köke gider).
+  Yeni raf: `shelves`'e `yol` ile eklenir → `npm run catalog && python seo/build_seo.py`. `yol` bir klasör adıdır: var olan klasörle (`oyunlar`, `js`, statik sayfa slug'ı) çakışamaz (üretici ve `validate_static_pages` reddeder).
+- **Öğretmen şifresi + öğretmen ayarları (`js/ogretmen.js`, 8 Ara 2026):** yönetici, yönetim panelinde (admin.html "Öğretmen Görünümü Şifresi") şifre koyarsa `#btn-teacher` AÇILIRKEN şifre sorar
+  (`Ogretmen.sor` → `<dialog>`, `Dialog.open`); şifre yoksa eskisi gibi hemen açılır. Kayıt RTDB `/adminConfig/teacher = { v, alg: 'PBKDF2-SHA256', iter, salt, hash, at }` — şifrenin kendisi hiçbir yere yazılmaz
+  (türev WebCrypto ile tarayıcıda; `database.rules.json` değişmedi: `adminConfig` yazması zaten yalnız yönetici). Doğru şifre girilen cihazda `localStorage bo_teacher_k` = türev (yenilemede açık kalır);
+  anahtar KAPATILINCA silinir (ortak cihazda öğrenci yeniden açamasın), şifre değişince tutmaz → görünüm kapanır. Kayıt cihazda da durur (`bo_teacher_gate`: açılış anı + çevrimdışı).
+  **Bu bir çocuk kapısıdır, güvenlik sınırı değil:** denetim tarayıcıda, `/adminConfig` herkese okunur. Öğretmen görünümünün arkasına gizli/kişisel veri KONMAZ; gerçek yetki gerektiren iş RTDB kuralı + Auth ister.
+  Öğretmen görünümünde `#hub-ogretmen` satırı → "Öğretmen ayarları" (`Ogretmen.ayarlar`): dört yaş sayfasının bağlantısı + "Kopyala" (`navigator.clipboard`, yedek `execCommand`; adres `HubIA.shelfLink`).
 - Duman testi (`tests/smoke.spec.js`) slug'ları `data/games.json`'dan türetir (`active:false` atlanır) → yeni oyun JSON'a
   girince otomatik kapsanır (`/?oyun=<slug>` 3 sn hatasız).
 
@@ -390,7 +405,7 @@ README "Yeni oyun ekleme" (B2a sonrası) güncel; kısa sıra:
 8. Kayıt anahtarı (localStorage) kullanıyorsa `js/auth.js GAME_SAVE_KEYS`.
 
 ## Çalışma kuralları
-- Tüm `*.md` `.vercelignore` ile yayın dışı; `oyunlar/**`, `sitemap.xml`, `llms.txt`, `js/catalog.js` ve `index.html` altbilgi grupları üretilir, elle dokunulmaz (CI `catalog:check` + SEO tazelik kontrolüyle kırmızıya döner).
+- Tüm `*.md` `.vercelignore` ile yayın dışı; `oyunlar/**`, `sitemap.xml`, `llms.txt`, `js/catalog.js`, yaş sayfaları (`anaokulu/`, `1-2-sinif/`, `3-4-sinif/`, `5-6-sinif/`) ve `index.html` altbilgi grupları üretilir, elle dokunulmaz (CI `catalog:check` + SEO tazelik kontrolüyle kırmızıya döner).
 - Dal → PR → Vercel önizleme → kabul geçidi (Adım 3) → CI yeşil → **Claude merge eder** (sahip kararı,
   16 Eyl 2026: "merge dahil GitHub işlemlerini sen yap"). `master`'a doğrudan push yok; birleştirme yalnız PR üzerinden.
 - Aynı depoda iki oturum paralel çalışmaz (`EGITSEL-FAZ-DURUM.md` dersi); çalışma ağacı kirliyse

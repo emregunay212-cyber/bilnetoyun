@@ -7,9 +7,15 @@
      js/catalog.js   GAME_SHELVES / GAME_SECTIONS / GAME_CATALOG / GAME_MODULES (hub izdüşümü; about yok)
      index.html      <!-- catalog:start --> … <!-- catalog:end -->   altbilgi grupları
                      <!-- catalog:lead:start --> … <!-- catalog:lead:end --> altbilgi giriş cümlesi (oyun sayıları)
+                     <!-- catalog:yas:start --> … <!-- catalog:yas:end -->   altbilgi "yaşa göre oyunlar" bağlantıları
                      <!-- catalog:seo:start --> … <!-- catalog:seo:end -->   SEO içerik bloğu (sayılar + oyun adları)
                      <head> meta/og/twitter/JSON-LD açıklamalarındaki "N ücretsiz eğitici …" ve "M online" sayıları
-   Üretilen dosyalar elle düzenlenmez; değişiklik JSON'a yapılır, sonra `npm run catalog`.
+     <yol>/index.html  YAŞ SAYFALARI (shelves[].yol: /anaokulu/, /1-2-sinif/ …) — index.html'in o rafa kilitli kopyası:
+                     <html data-raf="<raf id>"> (js/hub-ia.js lockedShelf → hub yalnız o rafın oyunlarını çizer),
+                     <base href="/"> (betiklerin göreli yüklemeleri köke çözülsün), yerel src/href kök-mutlak,
+                     kendi başlık / açıklama / canonical / JSON-LD'si, altbilgi ve SEO bloğu yalnız o rafın oyunları.
+                     Öğretmen bağlantıyı öğrenciye gönderir; öğrenci yalnız kendi yaşının oyunlarını görür.
+   Üretilen dosyalar elle düzenlenmez; değişiklik JSON'a (ya da index.html'in üretilmeyen kısmına) yapılır, sonra `npm run catalog`.
 
    Kullanım:
      node tools/build-catalog.js            # doğrula + üret (yalnız değişen dosya yazılır)
@@ -18,7 +24,8 @@
 
    Şema (hepsi zorunlu, ? = isteğe bağlı):
      shelves[]:  { id ([a-z0-9-], benzersiz), label, yas (görünen etiket, "4-6"), ages [ilk, son] (rafın kapsadığı
-                   tam yaşlar, KAPALI aralık; raflar bitişik ve 4..12'yi kesintisiz kaplar) } — B2b yaş rafı.
+                   tam yaşlar, KAPALI aralık; raflar bitişik ve 4..12'yi kesintisiz kaplar), yol (yaş sayfasının
+                   adresi, [a-z0-9-], benzersiz; kökteki başka klasörle çakışamaz) } — B2b yaş rafı.
                    Oyun age [min,max] rafın ages aralığıyla kesişiyorsa o rafa girer (birden çok raf olabilir).
      sections[]: { id (harf|sayi|bulmaca|yaratici|strateji|online), title, icon (js/app.js categoryIcons
                    anahtarı), color (#rrggbb — css/tokens.css --kat-<id> gelene kadar yedek) }
@@ -50,6 +57,11 @@ const LEAD_START = '<!-- catalog:lead:start -->';
 const LEAD_END = '<!-- catalog:lead:end -->';
 const SEO_START = '<!-- catalog:seo:start -->';
 const SEO_END = '<!-- catalog:seo:end -->';
+const YAS_START = '<!-- catalog:yas:start -->';
+const YAS_END = '<!-- catalog:yas:end -->';
+const SITE_URL = 'https://bilnetoyun.com';
+// Üretilmiş yaş sayfasının imzası (agePathTaken: <yol>/ klasörü bizimse üstüne yazılabilir)
+const AGE_PAGE_MARK = '<html lang="tr" data-raf="';
 
 const SUBJECTS = ['turkce', 'ingilizce', 'matematik', 'fen', 'kodlama', 'strateji', 'sanat', 'spor', 'genel'];
 const SECTION_IDS = ['harf', 'sayi', 'bulmaca', 'yaratici', 'strateji', 'online'];
@@ -99,6 +111,18 @@ const LOCAL_PREFIX = /^(js\/|css\/)/;
 // Metin alanları HTML sink'lerine (js/app.js kart şablonu innerHTML) kaçışsız gidebilir → < > yasak
 const hasAngle = (v) => /[<>]/.test(String(v));
 
+// <yol> kökte dolu mu? Boş / yok → serbest; yalnız üretilmiş bir yaş sayfası (index.html, AGE_PAGE_MARK) içeren
+// klasör → bizim (üstüne yazılır); başka her şey (oyunlar/, js/, bir dosya …) → dolu.
+function agePathTaken(yol) {
+    const abs = path.join(ROOT, yol);
+    if (!fs.existsSync(abs)) return false;
+    if (!fs.statSync(abs).isDirectory()) return true;
+    const entries = fs.readdirSync(abs);
+    if (!entries.length) return false;
+    if (entries.length !== 1 || entries[0] !== 'index.html') return true;
+    return !fs.readFileSync(path.join(abs, 'index.html'), 'utf8').includes(AGE_PAGE_MARK);
+}
+
 // eslint.config.js gameModuleGlobals listesi — require() 'globals' paketini ister; bağımlılıksız kalmak
 // için metin taranır: `const gameModuleGlobals = Object.fromEntries([ 'A', 'B', … ].map(`
 function eslintModuleNames() {
@@ -131,6 +155,7 @@ function validate(data) {
 
     // Raflar: bitişik kapalı yaş aralıkları, 4..12'yi kesintisiz kaplar (ilk raf 4'te başlar, son raf 12'de biter)
     const shelfIds = new Set();
+    const shelfPaths = new Set();
     let expectNext = SHELF_MIN;
     shelves.forEach((s, i) => {
         const at = `shelves[${i}]`;
@@ -148,7 +173,12 @@ function validate(data) {
             if (s.ages[0] !== expectNext) err(`${at}.ages: ${expectNext} ile başlamalı (raflar bitişik; ${s.ages[0]} bulundu)`);
             expectNext = s.ages[1] + 1;
         }
-        const extra = Object.keys(s).filter((k) => !['id', 'label', 'yas', 'ages'].includes(k));
+        // yol = yaş sayfasının adresi (/<yol>/index.html ÜRETİLİR); kökteki başka bir klasör / dosyayla çakışamaz
+        if (!isStr(s.yol) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.yol)) err(`${at}.yol: [a-z0-9-] olmalı (yaş sayfasının adresi: /<yol>/)`);
+        else if (shelfPaths.has(s.yol)) err(`${at}.yol: tekrar (${s.yol})`);
+        else if (agePathTaken(s.yol)) err(`${at}.yol: "${s.yol}" kökte başka bir dosya / klasörün adı (üretilmiş yaş sayfası değil)`);
+        shelfPaths.add(s.yol);
+        const extra = Object.keys(s).filter((k) => !['id', 'label', 'yas', 'ages', 'yol'].includes(k));
         if (extra.length) err(`${at}: bilinmeyen anahtar ${extra.join(', ')}`);
     });
     if (expectNext !== SHELF_MAX + 1) err(`shelves: son raf ${SHELF_MAX} yaşında bitmeli (${expectNext - 1} bulundu)`);
@@ -335,20 +365,23 @@ function newestOf(games, limit = NEW_LIMIT) {
         .map(({ g }) => g.slug);
 }
 
-// index.html altbilgi grupları — biçim A5a ile birebir (24/28/32 boşluk girinti)
-function buildFooterGroups(data) {
+// index.html altbilgi grupları — biçim A5a ile birebir (24/28/32 boşluk girinti).
+// Yaş sayfasında (opts.keep + opts.href): yalnız o rafın oyunları, bağlantı sayfanın kendi derin bağlantısı.
+function buildFooterGroups(data, opts = {}) {
+    const keep = opts.keep || (() => true);
+    const href = opts.href || ((g) => `/oyunlar/${g.slug}/`);
     const games = data.games;
     const groups = [];
     for (const s of data.sections) {
-        const items = s.id === 'online'
+        const items = (s.id === 'online'
             ? onlineOrdered(games).filter((g) => g.section === 'online' && g.active)
-            : games.filter((g) => g.section === s.id && g.module && g.active);
+            : games.filter((g) => g.section === s.id && g.module && g.active)).filter(keep);
         if (!items.length) continue;
         groups.push(
             '                        <div class="hub-footer-group">',
             `                            <h3>${escapeHtml(s.title)}</h3>`,
             '                            <ul>',
-            ...items.map((g) => `                                <li><a href="/oyunlar/${g.slug}/">${escapeHtml(g.name)}</a></li>`),
+            ...items.map((g) => `                                <li><a href="${href(g)}">${escapeHtml(g.name)}</a></li>`),
             '                            </ul>',
             '                        </div>',
         );
@@ -421,7 +454,7 @@ function buildSeoBlock(data) {
     const cards = [...solo, ...online];
     const shelfLine = data.shelves.map((s) => {
         const n = cards.filter((g) => shelvesOf(data, g).includes(s.id)).length;
-        return `${escapeHtml(s.label)} (${escapeHtml(s.yas)} yaş) ${n} oyun`;
+        return `<a href="/${s.yol}/">${escapeHtml(s.label)}</a> (${escapeHtml(s.yas)} yaş) ${n} oyun`;
     }).join(', ');
     const lines = [
         '<h2>Bilnet Oyun: Çocuklar İçin Ücretsiz Eğitici Oyunlar</h2>',
@@ -459,6 +492,144 @@ function buildSeoBlock(data) {
     return lines;
 }
 
+// Ana sayfa altbilgisi: yaş sayfalarına bağlantılar (nav'ın tamamı üretilir; yaş sayfasında bu blok BOŞ kalır,
+// öğrenci başka yaşa geçemesin)
+function buildAgeLinks(data) {
+    return [
+        '<nav class="hub-footer-links hub-footer-yas" aria-label="Yaşa göre oyunlar">',
+        ...data.shelves.map((s) => `    <a href="/${s.yol}/">${escapeHtml(s.label)} oyunları (${escapeHtml(s.yas)} yaş)</a>`),
+        '</nav>',
+    ];
+}
+
+// ── Yaş sayfaları (<yol>/index.html) ──
+
+// Rafın kartları: hub'la aynı kural (aktif solo + aktif online; yaş aralığı rafı kesen her oyun)
+function shelfGames(data, shelf) {
+    const { solo, online } = counts(data);
+    const inShelf = (g) => shelvesOf(data, g).includes(shelf.id);
+    return { solo: solo.filter(inShelf), online: online.filter(inShelf) };
+}
+
+// Kalıp TAM bir kez geçmeli: index.html değişip kalıp kaybolursa yaş sayfası sessizce eskimesin
+function replaceOnce(text, re, to, what) {
+    let n = 0;
+    const out = text.replace(re, () => { n += 1; return to; });
+    if (n !== 1) fail(`${INDEX_REL}: yaş sayfası kalıbı "${what}" ${n} kez bulundu (1 bekleniyordu)`);
+    return out;
+}
+
+function ageSeoBlock(data, shelf, solo, online, total) {
+    const link = (g) => `<a href="/oyunlar/${g.slug}/">${escapeHtml(g.name)}</a>`;
+    const label = escapeHtml(shelf.label);
+    const yas = escapeHtml(shelf.yas);
+    const lines = [
+        `<h2>${label} Oyunları (${yas} Yaş)</h2>`,
+        `<p><strong>Bilnet Oyun</strong>'un ${label} sayfasında ${yas} yaş için seçilmiş <strong>${total} ücretsiz eğitici oyun</strong> bulunur. İndirme veya kayıt gerekmez; oyunlar telefon, tablet ve bilgisayarda doğrudan tarayıcıda açılır. Reklam yoktur.</p>`,
+        '',
+        '<h3>Bu Sayfadaki Oyunlar</h3>',
+    ];
+    for (const s of data.sections) {
+        if (s.id === 'online') continue;
+        const items = solo.filter((g) => g.section === s.id);
+        if (!items.length) continue;
+        lines.push(`<p><strong>${escapeHtml(s.title.replace(' & ', ' ve '))} (${items.length} oyun):</strong> ${items.map(link).join(', ')}.</p>`);
+    }
+    if (online.length) lines.push(`<p><strong>Online çok oyunculu (${online.length} oyun):</strong> ${online.map(link).join(', ')}.</p>`);
+    lines.push(
+        '',
+        '<h3>Öğretmenler ve Veliler İçin</h3>',
+        `<p>Bu sayfa yalnızca ${label} düzeyindeki (${yas} yaş) oyunları gösterir. Bağlantısını öğrencilerinizle paylaştığınızda başka yaşların oyunları karşılarına çıkmaz. Tüm yaşlar için: <a href="/">Bilnet Oyun ana sayfası</a>.</p>`,
+    );
+    return lines;
+}
+
+function ageJsonLd(shelf, items, url, desc) {
+    const [minAge, maxAge] = shelf.yas.split('-').map(Number);
+    const ld = {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {
+                '@type': 'CollectionPage',
+                '@id': url,
+                name: `${shelf.label} Oyunları (${shelf.yas} Yaş)`,
+                url,
+                description: desc,
+                inLanguage: 'tr',
+                isPartOf: { '@type': 'WebSite', name: 'Bilnet Oyun', url: `${SITE_URL}/` },
+                audience: { '@type': 'PeopleAudience', suggestedMinAge: minAge, suggestedMaxAge: maxAge },
+                mainEntity: {
+                    '@type': 'ItemList',
+                    numberOfItems: items.length,
+                    itemListElement: items.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.name, url: `${SITE_URL}/oyunlar/${g.slug}/` })),
+                },
+            },
+            {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: 'Bilnet Oyun', item: `${SITE_URL}/` },
+                    { '@type': 'ListItem', position: 2, name: `${shelf.label} Oyunları`, item: url },
+                ],
+            },
+        ],
+    };
+    // </script> kaçışı: JSON içindeki < → \u003c
+    const json = JSON.stringify(ld, null, 2).replace(/</g, '\\u003c').split('\n').map((l) => '    ' + l).join('\n');
+    return `    <script type="application/ld+json">\n${json}\n    </script>\n`;
+}
+
+// index.html (üretilmiş blokları taze) → rafa kilitli yaş sayfası
+function buildAgePage(indexLf, data, shelf) {
+    const { solo, online } = shelfGames(data, shelf);
+    const total = solo.length + online.length;
+    if (!total) fail(`shelves: "${shelf.id}" rafında hiç aktif oyun yok — yaş sayfası boş olurdu`);
+    const bySlug = new Map();
+    for (const g of [...solo, ...online]) if (!bySlug.has(g.slug)) bySlug.set(g.slug, g);
+    const items = [...bySlug.values()];
+    const label = escapeHtml(shelf.label);
+    const yas = escapeHtml(shelf.yas);
+    const url = `${SITE_URL}/${shelf.yol}/`;
+    const title = `${shelf.label} Oyunları (${shelf.yas} Yaş) | Bilnet Oyun`;
+    const desc = `${shelf.label} düzeyi (${shelf.yas} yaş) için seçilmiş ${total} ücretsiz eğitici oyun: ${items.slice(0, 5).map((g) => g.name).join(', ')} ve daha fazlası. Üyeliksiz, reklamsız, tarayıcıda oynanır.`;
+    const inShelf = (g) => shelvesOf(data, g).includes(shelf.id);
+
+    // 1) Üretilen bloklar: yalnız bu rafın oyunları; bağlantılar sayfanın kendi derin bağlantısı (öğrenci sayfada kalır)
+    let html = spliceFooter(indexLf, buildFooterGroups(data, { keep: inShelf, href: (g) => `/${shelf.yol}/?oyun=${g.slug}` }));
+    html = spliceBlock(html, LEAD_START, LEAD_END, [
+        `<p class="hub-footer-lead"><strong>Bilnet Oyun</strong> ${label} sayfası: ${yas} yaş için seçilmiş ${total} ücretsiz eğitici oyun. Üyelik yok, reklam yok; her oyun tarayıcıda açılır.</p>`,
+    ]);
+    html = spliceBlock(html, YAS_START, YAS_END, []);
+    html = spliceBlock(html, SEO_START, SEO_END, ageSeoBlock(data, shelf, solo, online, total));
+
+    // 2) Kimlik: raf kilidi, kök tabanı, başlık / açıklama / canonical / JSON-LD
+    html = replaceOnce(html, /<!DOCTYPE html>\n<html lang="tr">/g,
+        `<!DOCTYPE html>\n<!-- ÜRETİLMİŞ yaş sayfası: index.html + ${DATA_REL} → tools/build-catalog.js (npm run catalog). ELLE DÜZENLENMEZ. -->\n${AGE_PAGE_MARK}${shelf.id}">`, '<html lang="tr">');
+    html = replaceOnce(html, /<meta charset="UTF-8">/g, '<meta charset="UTF-8">\n    <base href="/">', 'meta charset');
+    html = replaceOnce(html, /<meta name="description" content="[^"]*">/g, `<meta name="description" content="${escapeHtml(desc)}">`, 'meta description');
+    html = replaceOnce(html, /<meta property="og:title" content="[^"]*">/g, `<meta property="og:title" content="${escapeHtml(title)}">`, 'og:title');
+    html = replaceOnce(html, /<meta property="og:description" content="[^"]*">/g, `<meta property="og:description" content="${escapeHtml(desc)}">`, 'og:description');
+    html = replaceOnce(html, /<meta property="og:url" content="[^"]*">/g, `<meta property="og:url" content="${url}">`, 'og:url');
+    html = replaceOnce(html, /<meta property="og:image:alt" content="[^"]*">/g, `<meta property="og:image:alt" content="Bilnet Oyun – ${label} oyunları (${yas} yaş)">`, 'og:image:alt');
+    html = replaceOnce(html, /<meta name="twitter:title" content="[^"]*">/g, `<meta name="twitter:title" content="${escapeHtml(title)}">`, 'twitter:title');
+    html = replaceOnce(html, /<meta name="twitter:description" content="[^"]*">/g, `<meta name="twitter:description" content="${escapeHtml(desc)}">`, 'twitter:description');
+    html = replaceOnce(html, /<link rel="canonical" href="[^"]*">/g, `<link rel="canonical" href="${url}">`, 'canonical');
+    html = replaceOnce(html, /<title>[^<]*<\/title>/g, `<title>${escapeHtml(title)}</title>`, 'title');
+    let ldSeen = 0;
+    const ldBlock = ageJsonLd(shelf, items, url, desc);
+    html = html.replace(/[ \t]*<script type="application\/ld\+json">[\s\S]*?<\/script>\n/g, () => { ldSeen += 1; return ldSeen === 1 ? ldBlock : ''; });
+    if (!ldSeen) fail(`${INDEX_REL}: yaş sayfası için JSON-LD bloğu bulunamadı`);
+
+    // 3) Görünen kimlik: üst çubuk + açılış ekranı; "Tüm Oyunlar" bağlantısı yok
+    html = replaceOnce(html, /<span class="top-sub">[^<]*<\/span>/g, `<span class="top-sub">${label} · ${yas} yaş</span>`, 'top-sub');
+    html = replaceOnce(html, /<p class="splash-subtitle-brand">[^<]*<\/p>/g, `<p class="splash-subtitle-brand">${label} Oyunları</p>`, 'splash-subtitle-brand');
+    html = replaceOnce(html, /[ \t]*<a href="\/oyunlar\/">Tüm Oyunlar<\/a>\n/g, '', 'Tüm Oyunlar bağlantısı');
+
+    // 4) Yerel başvurular kök-mutlak: tools/build.js başvuruyu dosyanın klasörüne göre çözer (<base> bilmez);
+    //    tarayıcıda zaten <base href="/"> geçerli. Şemalı (https:, data:), kök-mutlak (/), # ve ? ile başlayanlar kalır.
+    html = html.replace(/(\s(?:src|href)=")(?![a-zA-Z][a-zA-Z0-9+.-]*:|\/|#|\?)([^"]+")/g, '$1/$2');
+    return html;
+}
+
 // ── Ana akış ──
 
 function main() {
@@ -483,11 +654,17 @@ function main() {
     const indexLf = toLf(indexText);
     let nextIndex = spliceFooter(indexLf, buildFooterGroups(data));
     nextIndex = spliceBlock(nextIndex, LEAD_START, LEAD_END, buildFooterLead(data));
+    nextIndex = spliceBlock(nextIndex, YAS_START, YAS_END, buildAgeLinks(data));
     nextIndex = spliceBlock(nextIndex, SEO_START, SEO_END, buildSeoBlock(data));
     nextIndex = spliceHeadCounts(nextIndex, data);
     const outputs = [
         { rel: CATALOG_REL, existing: readText(CATALOG_REL), next: buildCatalogJs(data) },
         { rel: INDEX_REL, existing: indexText, next: nextIndex },
+        // Yaş sayfaları: taze index.html'den türetilir (index.html'in elle yazılan kısmı değişince de yenilenir)
+        ...data.shelves.map((s) => {
+            const rel = `${s.yol}/index.html`;
+            return { rel, existing: readText(rel), next: buildAgePage(nextIndex, data, s) };
+        }),
     ];
 
     const solo = data.games.filter((g) => g.module).length;
@@ -501,12 +678,13 @@ function main() {
             for (const o of stale) console.error(`[catalog] güncel değil: ${o.rel}`);
             fail(`üretilmiş çıktı ${DATA_REL} ile uyuşmuyor — \`npm run catalog\` çalıştırıp commit et`);
         }
-        console.log('[catalog] check OK — js/catalog.js ve index.html (altbilgi, giriş cümlesi, SEO bloğu) data/games.json ile aynı');
+        console.log(`[catalog] check OK — js/catalog.js, index.html (altbilgi, giriş cümlesi, yaş bağlantıları, SEO bloğu) ve ${data.shelves.length} yaş sayfası (${data.shelves.map((s) => `/${s.yol}/`).join(' ')}) data/games.json ile aynı`);
         return;
     }
     const fallbackEol = eolFor(indexText, '\n');
     for (const o of stale) {
         const eol = eolFor(o.existing, fallbackEol);
+        fs.mkdirSync(path.dirname(path.join(ROOT, o.rel)), { recursive: true });
         fs.writeFileSync(path.join(ROOT, o.rel), eol === '\n' ? o.next : o.next.replace(/\n/g, eol), 'utf8');
         console.log(`[catalog] yazıldı: ${o.rel}`);
     }

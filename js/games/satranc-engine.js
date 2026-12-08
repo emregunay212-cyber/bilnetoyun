@@ -43,7 +43,8 @@ const ChessEngine = (() => {
 
             try {
                 // Stockfish.js lokal dosyadan Blob Worker oluştur
-                const sfUrl = new URL('js/lib/stockfish.js', window.location.href).href;
+                // document.baseURI: yaş sayfaları (/3-4-sinif/ …) <base href="/"> taşır; location.href'e göre çözülürse 404
+                const sfUrl = new URL('js/lib/stockfish.js', document.baseURI).href;
                 const blob = new Blob(
                     [`importScripts("${sfUrl}");`],
                     { type: 'application/javascript' }

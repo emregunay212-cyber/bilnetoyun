@@ -113,9 +113,20 @@ const Yapboz = (() => {
         GameEngine.setTotal(uzun * kisa);
     }
 
-    /* Açılış seviyesi: çocuğun Yapboz'da en son seçtiği yaş → yoksa hub'da seçili yaş rafı → yoksa motorun verdiği
+    /* Yaş sayfasında (/anaokulu/ …, js/hub-ia.js lockedShelf) yaş kilitlidir: o rafın seviyesi (1..levels.length),
+       kilit yoksa 0. Kilitliyken yaş çipleri çizilmez, kayıtlı seçim okunmaz ve yazılmaz. */
+    function kilitliSeviye() {
+        try {
+            const raf = HubIA.lockedShelf();
+            return raf ? levels.findIndex((s) => s.raf === raf.id) + 1 : 0;
+        } catch (_) { return 0; }
+    }
+
+    /* Açılış seviyesi: yaş sayfasında o yaş → çocuğun Yapboz'da en son seçtiği yaş → yoksa hub'da seçili yaş rafı → yoksa motorun verdiği
        (hub oyunu hep 1'den açar: en küçükler; okuma bilmeyen çocuk zor seviyeye düşmesin). */
     function ilkSeviye(level) {
+        const kilit = kilitliSeviye();
+        if (kilit) return kilit;
         try {
             const kayitli = Number(Progress.getSettings()[AYAR]);
             if (Number.isInteger(kayitli) && kayitli >= 1 && kayitli <= levels.length) return kayitli;
@@ -162,7 +173,8 @@ const Yapboz = (() => {
             for (const c of yaslar.children) c.setAttribute('aria-pressed', Number(c.dataset.seviye) === seviyeNo ? 'true' : 'false');
             alt.textContent = `${levels[seviyeNo - 1].ad} · ${parcaSayisi()} parça`;
         };
-        levels.forEach((s, i) => {
+        const kilit = kilitliSeviye();             // yaş sayfası: yaş seçilmez, çip satırı yok (alt yazı kalır)
+        if (!kilit) levels.forEach((s, i) => {
             const cip = el('button', 'yb-yas');
             cip.type = 'button';
             cip.dataset.seviye = String(i + 1);
@@ -173,7 +185,7 @@ const Yapboz = (() => {
             yaslar.appendChild(cip);
         });
         yasYaz();
-        kok.appendChild(yaslar);
+        if (!kilit) kok.appendChild(yaslar);
         kok.appendChild(alt);
         const v = veri();
         const dolu = v.gruplar.filter((g) => v.resimler.some((r) => r.grup === g.id));

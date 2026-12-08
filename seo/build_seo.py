@@ -8,7 +8,7 @@ Uretir:
   oyunlar/<slug>/index.html   her kayit (active=False -> noindex + "Cok yakinda", CTA yok)
   oyunlar/index.html          hub (yalniz aktif oyunlar; CollectionPage + ItemList)
   <slug>/index.html           STATIC_PAGES (gizlilik/hakkinda/iletisim; WebPage JSON-LD, CTA yok)
-  sitemap.xml                 ana sayfa + hub + STATIC_PAGES + aktif oyunlar (lastmod git'ten)
+  sitemap.xml                 ana sayfa + yas sayfalari + hub + STATIC_PAGES + aktif oyunlar (lastmod git'ten)
   llms.txt                    aktif oyunlar, Turkce karakterler korunur
 
 Calistir:  python seo/build_seo.py
@@ -219,6 +219,31 @@ def similar_games(g, pool=None, limit=BENZER_ADET):
 
 def static_url(p):
     return f"{SITE}/{p['slug']}/"
+
+
+# Yas sayfalari (/anaokulu/ ...): data/games.json shelves[].yol. Sayfalari tools/build-catalog.js uretir
+# (index.html'den turetir, hub'i o rafa kilitler); burada yalniz sitemap.xml ve llms.txt'e girerler.
+def age_pages():
+    return [s for s in SHELVES if s.get("yol")]
+
+
+def age_url(s):
+    return f"{SITE}/{s['yol']}/"
+
+
+def age_page_date(s):
+    """Uretilmis yas sayfasinin lastmod'u: calisma agacindaki dosya HEAD ile ayniysa son commit tarihi, degilse bugun."""
+    rel = f"{s['yol']}/index.html"
+    git_date = last_commit_date(rel)
+    if git_date:
+        try:
+            with open(os.path.join(ROOT, rel), encoding="utf-8", newline="") as f:
+                current = f.read().replace("\r\n", "\n")
+        except OSError:
+            current = None
+        if current is not None and current == committed_text(rel):
+            return git_date
+    return TODAY
 
 
 def static_nav(p):
@@ -797,6 +822,9 @@ def build_llms(active):
         "",
     ]
     lines += [f"- [{g['name']}]({page_url(g)}): {g['short']}" for g in active]
+    if age_pages():
+        lines += ["", "## Yaşa göre oyunlar", ""]
+        lines += [f"- [{s['label']} oyunları ({s['yas']} yaş)]({age_url(s)})" for s in age_pages()]
     if STATIC_PAGES:
         lines += ["", "## Sayfalar", ""]
         lines += [f"- [{p['title']}]({SITE}/{p['slug']}/)" for p in STATIC_PAGES]
@@ -830,6 +858,8 @@ def validate_static_pages():
             raise ValueError(f"Statik sayfa {p.get('slug')}: eksik alan {missing}")
         if not re.fullmatch(r"[a-z0-9-]+", p["slug"]) or p["slug"] in STATIC_RESERVED:
             raise ValueError(f"Gecersiz statik slug: {p['slug']}")
+        if p["slug"] in {s["yol"] for s in age_pages()}:
+            raise ValueError(f"Statik slug bir yas sayfasiyla cakisiyor: {p['slug']}")
         ids = [sid for _, sid, _ in p["sections"]]
         if len(set(ids)) != len(ids) or not all(re.fullmatch(r"[a-z0-9-]+", i) for i in ids):
             raise ValueError(f"Statik sayfa {p['slug']}: bolum id'leri benzersiz ve [a-z0-9-] olmali: {ids}")
@@ -883,7 +913,9 @@ def main():
         print("\n".join(problems))
         sys.exit(1)
 
-    entries = [(SITE + "/", last_commit_date("index.html") or TODAY), (SITE + "/oyunlar/", hub_date)]
+    entries = [(SITE + "/", last_commit_date("index.html") or TODAY)]
+    entries += [(age_url(s), age_page_date(s)) for s in age_pages()]
+    entries.append((SITE + "/oyunlar/", hub_date))
     entries += [(static_url(p), date) for _, _, date, p in statics]
     entries += [(page_url(g), date) for _, _, date, _, g in pages if is_active(g)]
 

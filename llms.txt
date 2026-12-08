@@ -73,6 +73,13 @@
 - [Kelimelik](https://bilnetoyun.com/oyunlar/kelimelik/): Arkadaşınla 1v1 Türkçe kelime oyunu: harfleri diz, kelime kur, puan topla.
 - [Son Kart](https://bilnetoyun.com/oyunlar/son-kart/): UNO tarzı kart oyunu: rengi ya da sayıyı eşleştir, elini ilk bitiren kazanır. Bota karşı ya da 2-4 kişi online.
 
+## Yaşa göre oyunlar
+
+- [Anaokulu oyunları (4-6 yaş)](https://bilnetoyun.com/anaokulu/)
+- [1-2. Sınıf oyunları (6-8 yaş)](https://bilnetoyun.com/1-2-sinif/)
+- [3-4. Sınıf oyunları (8-10 yaş)](https://bilnetoyun.com/3-4-sinif/)
+- [5-6. Sınıf oyunları (10-12 yaş)](https://bilnetoyun.com/5-6-sinif/)
+
 ## Sayfalar
 
 - [Gizlilik ve Kişisel Verilerin Korunması](https://bilnetoyun.com/gizlilik/)
