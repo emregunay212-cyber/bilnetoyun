@@ -29,7 +29,7 @@
 }
 
 /* ── Jöle yüzey (düğme, çip, etiket) ── */
-.yb-jole, .yb-dugme, .yb-cip, .yb-galeri-alt {
+.yb-jole, .yb-dugme, .yb-cip, .yb-yas, .yb-galeri-alt {
     --jole-golge: 0 8px 8px #FFFFFF inset, 0 4px 8px rgba(5, 5, 5, 0.16), 0 -8px 8px #D8C5FF inset;
     position: relative;
     border: 0;
@@ -37,7 +37,7 @@
     color: #4A2BAE;
     box-shadow: var(--jole-golge);
 }
-.yb-dugme::before, .yb-dugme::after, .yb-cip::before, .yb-cip::after {
+.yb-dugme::before, .yb-dugme::after, .yb-cip::before, .yb-cip::after, .yb-yas::before, .yb-yas::after {
     content: "";
     position: absolute;
     left: 15%;
@@ -47,9 +47,9 @@
     filter: blur(1px);
     pointer-events: none;
 }
-.yb-dugme::before, .yb-cip::before { top: 6px; background-color: rgba(250, 250, 250, 0.68); }
-.yb-dugme::after, .yb-cip::after { bottom: 6px; background-color: rgba(250, 250, 250, 0.14); }
-.yb-cip[aria-pressed="true"], .yb-sirada-sayi, .yb-sonraki {
+.yb-dugme::before, .yb-cip::before, .yb-yas::before { top: 6px; background-color: rgba(250, 250, 250, 0.68); }
+.yb-dugme::after, .yb-cip::after, .yb-yas::after { bottom: 6px; background-color: rgba(250, 250, 250, 0.14); }
+.yb-cip[aria-pressed="true"], .yb-yas[aria-pressed="true"], .yb-sirada-sayi, .yb-sonraki {
     --jole-golge: 0 10px 10px #C7A9FF inset, 0 5px 10px rgba(5, 5, 5, 0.21), 0 -10px 10px #6A2BEA inset;
     background-color: #7E48F0;
     color: var(--beyaz);
@@ -107,6 +107,36 @@
     border-radius: var(--r-hap);
 }
 
+/* Yaş çipleri (seviye = yaş): dört eş boy çip TEK satırda, 320 px telefonda da. Büyük rakam yaşı söyler (rakamı tanıyan çocuk
+   kendi yaşına basar); seçili yaşın adı ve parça sayısı hemen altındaki etikette (.yb-galeri-alt). */
+.yb-yaslar {
+    display: flex;
+    justify-content: center;
+    gap: var(--ara-2);
+    margin: var(--ara-3) 0 0;
+}
+.yb-yas {
+    flex: 0 1 116px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 58px;
+    padding: 8px 4px 7px;
+    font-family: var(--font-display);
+    line-height: 1.1;
+    border-radius: 20px;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform var(--sure-bas) var(--egri-out);
+}
+.yb-yas-sayi { font-weight: 700; font-size: clamp(19px, 5.4vw, 25px); white-space: nowrap; }
+.yb-yas-ek { font-weight: 600; font-size: 13px; }
+
 /* Grup çipleri: tek satır; sığmazsa yana kayar (ilk/son çipin oto kenar boşluğu sığınca ortalar, taşınca baştan başlatır) */
 .yb-cipler {
     display: flex;
@@ -140,10 +170,10 @@
     -webkit-touch-callout: none;
     transition: transform var(--sure-bas) var(--egri-out);
 }
-.yb-cip:active { transform: scale(0.94); }
+.yb-cip:active, .yb-yas:active { transform: scale(0.94); }
 .yb-cip-ikon { width: 36px; height: 36px; pointer-events: none; -webkit-user-drag: none; }
 .yb-cip-ad { white-space: nowrap; }
-.yb-cip:focus-visible, .yb-kart:focus-visible, .yb-dugme:focus-visible, .yb-ornek:focus-visible {
+.yb-cip:focus-visible, .yb-yas:focus-visible, .yb-kart:focus-visible, .yb-dugme:focus-visible, .yb-ornek:focus-visible {
     outline: 3px solid var(--mavi-800);
     outline-offset: 3px;
 }
@@ -594,7 +624,7 @@
     .yb-kart:hover .yb-kart-yuz { transform: translateY(-3px); }
     .yb-kart:hover .yb-kart-cerceve { transform: rotate(0deg) scale(1.03); }
     .yb-kart:active .yb-kart-yuz { transform: translateY(5px); }
-    .yb-cip:hover, .yb-dugme:hover { animation: yb-jole-sallan 0.9s; }
+    .yb-cip:hover, .yb-yas:hover, .yb-dugme:hover { animation: yb-jole-sallan 0.9s; }
     .yb-ornek:hover { transform: rotate(0deg) scale(1.05); }
 }
 
@@ -617,10 +647,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .yb-kart, .yb-baslik-ikon, .yb-cip:hover, .yb-dugme:hover, .yb-bitti .yb-tahta,
+    .yb-kart, .yb-baslik-ikon, .yb-cip:hover, .yb-yas:hover, .yb-dugme:hover, .yb-bitti .yb-tahta,
     .yb-parca.yb-sallan canvas, .yb-parca.yb-gelen canvas, .yb-parca.yb-oturdu canvas, .yb-bitti .yb-altyazi,
     .yb-bitti .yb-yildiz { animation: none; }
-    .yb-kart-yuz, .yb-kart-cerceve, .yb-cip, .yb-dugme, .yb-ornek, .yb-sayac::before, .yb-tahta, .yb-tepsi, .yb-tahta-resim,
+    .yb-kart-yuz, .yb-kart-cerceve, .yb-cip, .yb-yas, .yb-dugme, .yb-ornek, .yb-sayac::before, .yb-tahta, .yb-tepsi, .yb-tahta-resim,
     .yb-parca canvas, .yb-parca.yb-uc, .yb-gidiyor .yb-sahne { transition: none; }
     /* Düğmedeki dolan şerit kalır: süs değil, "sıradaki resme ne kadar kaldı" bilgisini taşıyor. */
 }

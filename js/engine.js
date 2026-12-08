@@ -42,7 +42,7 @@ const GameEngine = (() => {
         if (game.init) {
             game.init(gameArea, level, {
                 onCorrect: bound(onCorrect), onWrong: bound(onWrong), onComplete: bound(onComplete),
-                onLevelUp: bound(onLevelUp), onLevelRepeat: bound(onLevelRepeat),
+                onLevelUp: bound(onLevelUp), onLevelRepeat: bound(onLevelRepeat), onLevelPick: bound(onLevelPick),
             });
         }
     }
@@ -111,7 +111,7 @@ const GameEngine = (() => {
         }, 400);
     }
 
-    // Kesintisiz akış (Klavye Kâşifi, On Parmak, Yapboz): seviye kutlama katmanı AÇILMADAN biter — yıldız kaydedilir, araç
+    // Kesintisiz akış (Klavye Kâşifi, On Parmak): seviye kutlama katmanı AÇILMADAN biter — yıldız kaydedilir, araç
     // çubuğu sonraki seviyeye geçer; modül yeniden init EDİLMEZ, akışı kendisi sürdürür. Son seviye onComplete'in
     // (katman) ya da onLevelRepeat'in (katmansız, aynı seviyede yeni tur) işi.
     function onLevelUp(stars) {
@@ -126,7 +126,20 @@ const GameEngine = (() => {
         App.updateStarCounter();
     }
 
-    // Kesintisiz akışta seviye DEĞİŞMEDEN yeni tur (Yapboz'un son seviyesi: aynı parça sayısıyla sıradaki resim):
+    // Seviyeyi MODÜL seçtirir (Yapboz: resim seçme ekranındaki yaş çipi, açılışta kayıtlı yaş): katman açılmaz, yıldız
+    // KAYDEDİLMEZ — araç çubuğu o seviyeye geçer, puan sıfırlanır; modül yeniden init EDİLMEZ. init içinden de çağrılabilir.
+    function onLevelPick(level) {
+        if (state !== 'PLAYING') return;
+        const totalLevels = currentGame.levels ? currentGame.levels.length : 3;
+        const picked = Math.max(1, Math.min(totalLevels, Math.floor(level) || 1));
+        if (picked === currentLevel) return;
+        currentLevel = picked;
+        score = { correct: 0, wrong: 0, total: 0 };
+        updateToolbarLevel(currentGame, currentLevel);
+        updateToolbarStars(0);
+    }
+
+    // Kesintisiz akışta seviye DEĞİŞMEDEN yeni tur (Yapboz: aynı yaş seviyesinde sıradaki resim):
     // katman açılmaz, yıldız kaydedilir, puan sıfırlanır; modül akışı kendisi sürdürür.
     function onLevelRepeat(stars) {
         if (state !== 'PLAYING') return;

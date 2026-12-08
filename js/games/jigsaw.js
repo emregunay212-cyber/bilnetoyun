@@ -8,7 +8,7 @@ const Jigsaw = (() => {
 
   const PICTURES = [
     { name: 'Çiftlik', grid: ['🐔','🐷','🐮','🐑','🐴','🐶','🐱','🐰','🦆','🌻','🌾','🏠','🚜','🌳','🌈','🦋'] },
-    { name: 'Deniz', grid: ['🐟','🐠','🐙','🦀','🐚','🌊','🐬','🦈','🐢','🦑','🪸','⚓','🚢','🏖️','🐋','🦞'] },
+    { name: 'Deniz', grid: ['🐟','🐠','🐙','🦀','🐚','🌊','🐬','⛵','🐢','🦑','🪸','⚓','🚢','🏖️','🐋','🦞'] },
     { name: 'Uzay', grid: ['🚀','🌍','🌙','⭐','🪐','☀️','🌟','💫','🛸','🌕','✨','🔭','👨‍🚀','🌌','💥','🛰️'] },
     { name: 'Orman', grid: ['🌳','🌲','🍄','🦊','🐻','🦌','🐿️','🦉','🌿','🍃','🌸','🐝','🦋','🐛','🌺','🍀'] },
     { name: 'Meyve', grid: ['🍎','🍊','🍋','🍇','🍓','🍌','🍑','🍒','🥝','🍍','🥭','🫐','🍈','🍉','🥥','🫒'] },
@@ -20,7 +20,20 @@ const Jigsaw = (() => {
     { gridSize: 4, totalPieces: 16 }, // 4x4
   ];
 
+  // Ölçü sınırları (px). Tahta oyun alanına SIĞAN en büyük boyda çizilir (olc); eskiden hücre 70 px'te sabitti:
+  // büyük ekranda oyun ortada küçücük kalıyor, en küçük telefonda ise sığmayıp kayıyordu.
+  const TAHTA_EN_COK = 680;   // tahtanın kenarı bundan büyümez (çok geniş ekranda dağılmasın)
+  const HUCRE_EN_AZ = 40;     // sığdırmak için bundan küçülmez (altında sayfa kayar)
+  const PARCA_EN_AZ = 44;     // seçilecek parça: parmakla basılacak en küçük boy
+  const ORNEK_EN_AZ = 18;     // örnek resmin hücresi
+  const ARALIK = 4;           // tahta hücreleri arası (css .jig-board gap)
+  const TAHTA_PAYI = 16;      // tahtanın iç boşluğu, iki kenar (css .jig-board padding)
+  const YAN_EN_AZ = 230;      // geniş ekranda yan sütun (örnek + yazılar + parçalar) en az / en çok
+  const YAN_EN_COK = 460;
+  const YAN_ARA = 24;         // tahta ile yan sütun arası (css .jig-yan column-gap: --ara-5)
+
   let container, callbacks, currentLevel, placedCount, pictureData, pieces;
+  let gozcu = null;           // ResizeObserver: pencere / yön değişince yeniden ölç
   let timers = [];
   function later(fn, ms) { const t = setTimeout(() => { timers = timers.filter(x => x !== t); fn(); }, ms); timers.push(t); return t; }
 
@@ -44,36 +57,106 @@ const Jigsaw = (() => {
     render();
   }
 
-  function render() {
-    const size = currentLevel.gridSize;
-    const cellSize = Math.min(70, 280 / size);
+  const sinirla = (v, enAz, enCok) => Math.max(enAz, Math.min(enCok, v));
 
+  /* Ölç: oyun alanına sığan en büyük tahta. Geniş ekranda (bilgisayar, yatay tablet / telefon) tahta solda, örnek + yazılar +
+     parçalar sağdaki sütunda (.jig-yan; alçak ekranda örnek ile yazılar yan yana: .jig-basik); dik ekranda alt alta (üstte örnek
+     ile yazılar yan yana). Boylar .jig-game üstünde CSS değişkeni olarak durur (--jig-hucre / --jig-ornek / --jig-parca /
+     --jig-yan-en); içerik yeniden çizilmez. Sığdırma GERÇEK yerleşimle denenir:
+       dik ekran  → taşıyorsa hepsi birlikte, orantılı küçülür (tahta dev, parçalar minik kalmasın);
+       geniş ekran → tahta yüksekliğe göre büyür, artan genişlik yan sütunundur. Taşan yan sütundur: örnek ile parçalar
+                     birlikte küçülür; yetmezse tahta küçülüp sütuna yer açar; en son ikisi de en küçük boya iner. */
+  function olc() {
+    const kok = container && container.querySelector('.jig-game');
+    if (!kok) return;
+    const cs = getComputedStyle(container);
+    const W = container.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = container.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (!(W > 120 && H > 120)) return;
+    const n = currentLevel.gridSize;
+    const sabit = TAHTA_PAYI + (n - 1) * ARALIK;          // tahtanın hücre dışı payı
+    const hucreEnCok = (TAHTA_EN_COK - sabit) / n;
+    const yan = W >= 620 && W >= H * 1.15;
+    const basik = yan && H < 480;
+    let hucre = Math.floor(sinirla(
+      yan ? Math.min((H - sabit) / n, (W - YAN_EN_AZ - YAN_ARA - sabit) / n) : (W - sabit) / n, HUCRE_EN_AZ, hucreEnCok));
+    const yanHesap = () => (yan ? Math.round(sinirla(W - (hucre * n + sabit) - YAN_ARA, YAN_EN_AZ, YAN_EN_COK)) : 0);
+    let yanEn = yanHesap();
+    const ornekSinir = () => Math.max(ORNEK_EN_AZ, Math.floor(((basik ? yanEn * 0.45 : yanEn) - 12 - (n - 1) * 2) / n));
+    let ornek; let parca;
+    const turet = () => {                                 // örnek ve parça boyu hücreyle orantılı
+      ornek = yan ? sinirla(Math.round(hucre * 0.5), ORNEK_EN_AZ, ornekSinir()) : sinirla(Math.round(hucre * 0.36), ORNEK_EN_AZ, 56);
+      parca = sinirla(Math.round(hucre * (yan ? 0.5 : 0.72)), PARCA_EN_AZ, 104);
+    };
+    turet();
+    kok.classList.toggle('jig-yan', yan);
+    kok.classList.toggle('jig-basik', basik);
+    const uygula = () => {
+      kok.style.setProperty('--jig-n', String(n));
+      kok.style.setProperty('--jig-hucre', `${hucre}px`);
+      kok.style.setProperty('--jig-ornek', `${ornek}px`);
+      kok.style.setProperty('--jig-parca', `${parca}px`);
+      kok.style.setProperty('--jig-yan-en', `${Math.round(yanEn)}px`);
+    };
+    const tasiyor = () => kok.getBoundingClientRect().height > H + 0.5;
+    uygula();
+    for (let i = 0; i < 90 && tasiyor(); i++) {
+      if (!yan) {
+        if (hucre <= HUCRE_EN_AZ) break;                  // en küçük boyda da sığmıyor: sayfa kayar
+        hucre = Math.max(HUCRE_EN_AZ, Math.floor(hucre * 0.95));
+        turet();
+      } else if (parca > Math.max(PARCA_EN_AZ, hucre * 0.3) || ornek > Math.max(ORNEK_EN_AZ, hucre * 0.3)) {
+        parca = Math.min(parca, Math.max(PARCA_EN_AZ, Math.floor(hucre * 0.3), parca - 3));
+        ornek = Math.min(ornek, Math.max(ORNEK_EN_AZ, Math.floor(hucre * 0.3), ornek - 3));
+      } else if (hucre > HUCRE_EN_AZ && yanEn < YAN_EN_COK) {
+        hucre = Math.max(HUCRE_EN_AZ, Math.floor(hucre * 0.95));   // tahta küçülür, açılan yer yan sütuna geçer
+        yanEn = yanHesap();
+      } else if (parca > PARCA_EN_AZ || ornek > ORNEK_EN_AZ) {
+        parca = Math.max(PARCA_EN_AZ, parca - 6);
+        ornek = Math.max(ORNEK_EN_AZ, ornek - 3);
+      } else break;
+      uygula();
+    }
+  }
+
+  function render() {
     // Örnek resim: parçaların NEREYE gideceği başka türlü bilinemez (emoji ızgarası rastgele
-    // bir "resim"; ipucu olmadan oyun tamamen tahmindi). Küçük referans ızgarası tahtanın üstünde.
-    const refCell = Math.max(18, Math.round(cellSize * 0.42));
+    // bir "resim"; ipucu olmadan oyun tamamen tahmindi). Boylar olc()'tan gelir (CSS değişkenleri).
     container.innerHTML = `
       <div class="jig-game">
-        <div class="jig-progress">Yerleştirilen: ${placedCount}/${currentLevel.totalPieces}</div>
-        <div class="jig-ref-label">Örnek — aynısını yap:</div>
-        <div class="jig-ref" aria-label="Örnek resim" style="grid-template-columns: repeat(${size}, ${refCell}px); grid-template-rows: repeat(${size}, ${refCell}px);">
-          ${pictureData.map(p => `<div class="jig-ref-cell" style="width:${refCell}px;height:${refCell}px;font-size:${Math.round(refCell * 0.62)}px;">${p.emoji}</div>`).join('')}
+        <div class="jig-ust">
+          <div class="jig-ornek">
+            <div class="jig-ref-label">Örnek</div>
+            <div class="jig-ref" role="img" aria-label="Örnek resim">
+              ${pictureData.map(p => `<div class="jig-ref-cell">${p.emoji}</div>`).join('')}
+            </div>
+          </div>
+          <div class="jig-yazi">
+            <div class="jig-progress">Yerleştirilen: ${placedCount}/${currentLevel.totalPieces}</div>
+            <div class="jig-hint">Örneğin aynısını yap: parçayı seç, sonra yerine tıkla!</div>
+          </div>
         </div>
-        <div class="jig-board" id="jig-board" style="grid-template-columns: repeat(${size}, ${cellSize}px); grid-template-rows: repeat(${size}, ${cellSize}px);">
+        <div class="jig-board" id="jig-board">
           ${pictureData.map((p, i) => `
-            <div class="jig-cell ${p.placed ? 'jig-placed' : ''}" data-idx="${i}" style="width:${cellSize}px;height:${cellSize}px;font-size:${cellSize * 0.55}px;">
+            <div class="jig-cell ${p.placed ? 'jig-placed' : ''}" data-idx="${i}">
               ${p.placed ? p.emoji : ''}
             </div>
           `).join('')}
         </div>
-        <div class="jig-hint">Parçayı seç, sonra yerine tıkla!</div>
         <div class="jig-pieces" id="jig-pieces">
-          ${pieces.filter(p => !p.placed).map((p, i) => `
-            <button class="jig-piece" data-row="${p.row}" data-col="${p.col}" style="font-size:${Math.min(40, cellSize * 0.5)}px;">
+          ${pieces.filter(p => !p.placed).map((p) => `
+            <button type="button" class="jig-piece" data-row="${p.row}" data-col="${p.col}">
               ${p.emoji}
             </button>
           `).join('')}
         </div>
       </div>`;
+    olc();
+    if (gozcu) gozcu.disconnect();
+    if (window.ResizeObserver) {
+      gozcu = new ResizeObserver(() => olc());
+      gozcu.observe(container);
+    }
 
     let selectedPiece = null;
 
@@ -128,6 +211,7 @@ const Jigsaw = (() => {
 
   function destroy() {
     timers.forEach(clearTimeout); timers = [];
+    if (gozcu) { gozcu.disconnect(); gozcu = null; }
     if (container) container.innerHTML = '';
   }
 
