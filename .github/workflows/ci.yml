@@ -163,6 +163,14 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
+      # Donanım Dağı: terimler Türkçe Q'da yazılır, ikon / lisans kaydı, kelime seçimi (tarayıcısız); yazınca zıplama, yanlış tuş,
+      # yıldız eşikleri, hız ödülü (sahte saat), başka dizilimli klavye, telefonda oyun içi klavye, küçük ekran yerleşimi, çıkış temizliği.
+      - name: Donanım Dağı testi — hash'li çıktı üzerinde
+        run: npm run test:donanim-dagi
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
       # Kırmızı koşuda adli kayıt: trace (ilk retry), ekran görüntüsü, video, error-context.md
       - name: Hata artefaktları
         if: failure()

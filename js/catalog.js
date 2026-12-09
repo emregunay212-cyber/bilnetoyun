@@ -7,7 +7,7 @@
                    yas = görünen etiket. Oyun age aralığı ages ile kesişiyorsa o rafa girer (js/hub-ia.js).
    GAME_SECTIONS : hub bölümleri, görünüm sırasıyla; icon = js/app.js categoryIcons anahtarı,
                    color = css/tokens.css --kat-<id> gelene kadar yedek renk.
-   GAME_CATALOG  : 65 kayıt (56 solo + 11 online), hub sırası; about gibi yalnız
+   GAME_CATALOG  : 66 kayıt (57 solo + 11 online), hub sırası; about gibi yalnız
                    SEO üreticide (seo/build_seo.py) kullanılan alanlar burada yok.
    GAME_MODULES  : modül adı → tembel referans. Üst düzey const modüller window'a bağlanmaz
                    (window[ad] çalışmaz), eval CSP'yi kırar — tek güvenli yol bu thunk tablosudur.
@@ -33,6 +33,7 @@ const GAME_CATALOG = [
     {"slug":"harf-tanima","name":"Harf Tanıma","module":"HarfTanima","section":"harf","cat":"Okul Öncesi","subject":"turkce","age":[4,7],"minutes":5,"levels":3,"teaches":"Harf tanıma ve okuma hazırlığı","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","files":{"js":["js/games/harf-tanima.js"],"css":[]}},
     {"slug":"klavye-kasifi","name":"Klavye Kâşifi","module":"KlavyeKasifi","section":"harf","cat":"Klavye","subject":"turkce","age":[4,10],"minutes":30,"levels":6,"teaches":"Klavye kullanımı: harfi tuşta bulma, hece, kelime ve cümle yazma, rakamlar ve noktalama (Shift)","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-09-16","files":{"js":["js/games/klavye-dizilim.js","js/games/klavye-kasifi-icerik.js","js/games/klavye-kasifi.js"],"css":["css/klavye-kasifi.css"]}},
     {"slug":"on-parmak","name":"On Parmak","module":"OnParmak","section":"harf","cat":"Klavye","subject":"kodlama","age":[6,12],"minutes":30,"levels":7,"teaches":"On parmak klavye: parmakları orta sıraya yerleştirme, her tuşa doğru parmakla basma, büyük harf (Shift), rakamlar, noktalama, doğruluk ve hız","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-10-19","files":{"js":["js/games/klavye-dizilim.js","js/games/on-parmak-olcum.js","js/games/on-parmak-icerik.js","js/games/on-parmak-ekran.js","js/games/on-parmak-oyun-ortak.js","js/games/on-parmak-balon.js","js/games/on-parmak-canavar.js","js/games/on-parmak-baloncuk.js","js/games/on-parmak-elma.js","js/games/on-parmak.js"],"css":["css/on-parmak.css"]}},
+    {"slug":"donanim-dagi","name":"Donanım Dağı","module":"DonanimDagi","section":"harf","cat":"Klavye","subject":"kodlama","age":[8,12],"minutes":5,"levels":3,"teaches":"Bilgisayar donanımı terimleri (Türkçe ve İngilizce), klavyede doğru ve hızlı yazma, İngilizce kelime dağarcığı","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-12-08","files":{"js":["js/games/klavye-dizilim.js","js/games/donanim-dagi-icerik.js","js/games/donanim-dagi.js"],"css":["css/donanim-dagi.css"]}},
     {"slug":"hece-birlestirme","name":"Hece Birleştirme","module":"HeceBirlestirme","section":"harf","cat":"Okuma","subject":"turkce","age":[5,8],"minutes":5,"levels":3,"teaches":"Hece bilgisi ve okuma akıcılığı","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-04-01","files":{"js":["js/games/hece-birlestirme.js"],"css":[]}},
     {"slug":"kelime-madeni-3d","name":"Kelime Madeni 3D","module":"KelimeMadeni3D","section":"harf","cat":"3D / İngilizce","subject":"ingilizce","age":[8,12],"minutes":15,"levels":1,"teaches":"İngilizce kelime dağarcığı ve mekânsal düşünme","players":"Tek kişilik","players_range":[1,1],"active":false,"stars":0,"added":"2026-06-03","files":{"js":["js/games/kelime-madeni-3d.js"],"css":["css/kelime-madeni-3d.css"]}},
     {"slug":"kelime-balonu","name":"Kelime Balonu","module":"KelimeBalonu","section":"harf","cat":"İngilizce","subject":"ingilizce","age":[8,12],"minutes":4,"levels":1,"teaches":"İngilizce kelime dağarcığı ve yazım (spelling)","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-06-03","files":{"js":["js/games/kelime-balonu.js"],"css":["css/kelime-balonu.css"]}},
@@ -100,6 +101,7 @@ const GAME_MODULES = {
     HarfTanima: () => HarfTanima,
     KlavyeKasifi: () => KlavyeKasifi,
     OnParmak: () => OnParmak,
+    DonanimDagi: () => DonanimDagi,
     HeceBirlestirme: () => HeceBirlestirme,
     KelimeMadeni3D: () => KelimeMadeni3D,
     KelimeBalonu: () => KelimeBalonu,
@@ -165,4 +167,4 @@ const GAME_MODULES = {
     Kelimelik: () => Kelimelik,
     SonKart: () => SonKart,
 };
-const GAME_NEW = ["yapboz","kardan-adam-bahcesi","obur-delik","ritim-kosusu","lingo"];
+const GAME_NEW = ["donanim-dagi","yapboz","kardan-adam-bahcesi","obur-delik","ritim-kosusu"];

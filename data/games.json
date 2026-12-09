@@ -116,6 +116,29 @@
       }
     },
     {
+      "slug": "donanim-dagi",
+      "name": "Donanım Dağı",
+      "module": "DonanimDagi",
+      "section": "harf",
+      "cat": "Klavye",
+      "subject": "kodlama",
+      "age": [8, 12],
+      "minutes": 5,
+      "levels": 3,
+      "teaches": "Bilgisayar donanımı terimleri (Türkçe ve İngilizce), klavyede doğru ve hızlı yazma, İngilizce kelime dağarcığı",
+      "short": "Bilgisayar parçalarının adını Türkçe ve İngilizce yaz, tavşan zıplayarak dağın zirvesine çıksın.",
+      "about": "Donanım Dağı, bilgisayar parçalarının adlarını yazarak dağa tırmandığın bir klavye oyunudur. Her basamakta bir parça seni bekler: klavye, fare, ekran, işlemci, anakart, sabit disk, yazıcı, hoparlör, kulaklık, mikrofon ve daha fazlası. Parçanın resmi ve adı ekranda görünür; ad bazen Türkçe, bazen İngilizce gelir, altında da öteki dildeki karşılığı yazar. Kelimeyi klavyede yazdığında tavşan bir üst basamağa zıplar ve parçayı toplar. Böylece keyboard ile klavyenin, motherboard ile anakartın, printer ile yazıcının aynı şey olduğunu yazarak öğrenirsin. Üç seviye vardır: Etek'te kısa kelimeler (fare, mouse, pil, kablo), Yamaç'ta orta uzunlukta kelimeler (işlemci, keyboard, hoparlör), Zirve'de uzun ve iki kelimelik terimler (sabit disk, memory card, güç düğmesi) gelir. Yanlış tuşa basınca oyun bitmez, kelime yerinde kalır; acele ettirmez. Hızlı yazarsan altın, biraz geç kalırsan gümüş ya da bronz para kazanırsın. Seviye sonunda topladığın parçaların Türkçe ve İngilizce adları yan yana listelenir. Yıldızlar doğru tuş oranına ve topladığın paralara göre verilir. Bilgisayarda klavyeyle oynanır; telefonda ve tablette ekrandaki Türkçe klavyeyle de oynanabilir. Bilişim dersindeki donanım konusunu, İngilizce bilgisayar terimlerini ve klavye kullanımını birlikte pekiştirir. Ücretsiz, üyeliksiz.",
+      "players": "Tek kişilik",
+      "players_range": [1, 1],
+      "active": true,
+      "stars": 0,
+      "added": "2026-12-08",
+      "files": {
+        "js": ["js/games/klavye-dizilim.js", "js/games/donanim-dagi-icerik.js", "js/games/donanim-dagi.js"],
+        "css": ["css/donanim-dagi.css"]
+      }
+    },
+    {
       "slug": "hece-birlestirme",
       "name": "Hece Birleştirme",
       "module": "HeceBirlestirme",

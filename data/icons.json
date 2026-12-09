@@ -24,6 +24,10 @@
       "ad": "hand",
       "sha256": "A/ylXcuumDJvpmexEpCmJ0zJ2SHS8s22cVnm0X4zDGM="
     },
+    "donanim-dagi": {
+      "ad": "mountain-snow",
+      "sha256": "/ohI9SV2rPVQcqk4pUm/m0hymG+pTnZewnruDQu2hdY="
+    },
     "hece-birlestirme": {
       "ad": "book-open",
       "sha256": "AAATfcFCb15wsTAOVePQwD3K546TraiR1z5lJnN0nto="
@@ -373,6 +377,126 @@
     "assets/images/oyun/yapboz/kutlama.svg": {
       "ad": "party-popper",
       "sha256": "QF/AKCXWZyzftWJeaXYkFW/Snj+Avtp6x2CJuJGGdTA="
+    },
+    "assets/images/oyun/donanim-dagi/keyboard.svg": {
+      "ad": "keyboard",
+      "sha256": "NRqxN9OGRWbu3u/iLjw1wsq0tzbZxExK5CKKpRmRY4s="
+    },
+    "assets/images/oyun/donanim-dagi/mouse.svg": {
+      "ad": "mouse",
+      "sha256": "E9ngqrobYBgxmjSqFHq6YyNob4Hs53zhgSNaKtFX5jI="
+    },
+    "assets/images/oyun/donanim-dagi/monitor.svg": {
+      "ad": "monitor",
+      "sha256": "ArZ3exIwNMaicvRLavQLfdfHS36AL1WioiKpqV9fcwQ="
+    },
+    "assets/images/oyun/donanim-dagi/cpu.svg": {
+      "ad": "cpu",
+      "sha256": "8D75d2OKhMVrm69tb2hPEfSsSaGL5ZHCgSuJhIyVBFE="
+    },
+    "assets/images/oyun/donanim-dagi/circuit-board.svg": {
+      "ad": "circuit-board",
+      "sha256": "fjiHD1b6eEPggh75n3Y5KXLaZsQmk/SQgPV1PZ4jXMY="
+    },
+    "assets/images/oyun/donanim-dagi/hard-drive.svg": {
+      "ad": "hard-drive",
+      "sha256": "sCTvKKa3pb5voAcjTmJTM4zCWn1zWfGSM1P6jHDGyRg="
+    },
+    "assets/images/oyun/donanim-dagi/sd-card.svg": {
+      "ad": "sd-card",
+      "sha256": "RP8onQtc8ympaqxvfGtHktx2JzVois57nZXMi579NL4="
+    },
+    "assets/images/oyun/donanim-dagi/usb.svg": {
+      "ad": "usb",
+      "sha256": "rOZ2dfrddz9NoSqMHu3r0xwrBZPS4v0l6DElKlXkftc="
+    },
+    "assets/images/oyun/donanim-dagi/printer.svg": {
+      "ad": "printer",
+      "sha256": "uFmGvFRFjWjaeaMOn5PELDS6cIMEUfO0JNoGCKd7VEg="
+    },
+    "assets/images/oyun/donanim-dagi/speaker.svg": {
+      "ad": "speaker",
+      "sha256": "wdyY5akzrpH0KeglnwOAgjOL68WqG1epPe68lnupzfQ="
+    },
+    "assets/images/oyun/donanim-dagi/headphones.svg": {
+      "ad": "headphones",
+      "sha256": "BAlWOv0V8F8tXKHxvxMAKhHUbbXVPLom6uGTILTbyLM="
+    },
+    "assets/images/oyun/donanim-dagi/microphone.svg": {
+      "ad": "microphone",
+      "sha256": "oS9k4LcI6Vr37Uv9ujOHCMOZzQ9vsxS42Z1Z52plzbc="
+    },
+    "assets/images/oyun/donanim-dagi/webcam.svg": {
+      "ad": "webcam",
+      "sha256": "MW//ENauqQBYK1jmtWrJlsOPrVcleHnk+WyEXz2TRto="
+    },
+    "assets/images/oyun/donanim-dagi/laptop.svg": {
+      "ad": "laptop",
+      "sha256": "NIUNN8Cx3dayYipA5gsnoX0BxMZzhirm67L9mf7KMYI="
+    },
+    "assets/images/oyun/donanim-dagi/router.svg": {
+      "ad": "router",
+      "sha256": "hH4PKmPJbuvWrg+iVgsOXlIpHvPZNYLAh32XPDXJEno="
+    },
+    "assets/images/oyun/donanim-dagi/cable.svg": {
+      "ad": "cable",
+      "sha256": "dgThAwQsS11VC3/pOeVzKk/v77Qai4ozm9Uw8VkX1XE="
+    },
+    "assets/images/oyun/donanim-dagi/plug.svg": {
+      "ad": "plug",
+      "sha256": "Ay6Nh4IuJfqOKKaiJ2bU7pLh1BpBVCZsEjEfeynAqDE="
+    },
+    "assets/images/oyun/donanim-dagi/battery.svg": {
+      "ad": "battery",
+      "sha256": "xjdCj2fgMunJLn5CY2U5zc99PyAwzxesd67RxqWFEGw="
+    },
+    "assets/images/oyun/donanim-dagi/fan.svg": {
+      "ad": "fan",
+      "sha256": "20JxUFZ4Bv61TLIJ8SxqsrIuMxbzJhkQaEY2BrIMu9I="
+    },
+    "assets/images/oyun/donanim-dagi/server.svg": {
+      "ad": "server",
+      "sha256": "LvNZWvTVU+wfwiRYlaniwc3/6xIG3SlpITb+JPtuF44="
+    },
+    "assets/images/oyun/donanim-dagi/save.svg": {
+      "ad": "save",
+      "sha256": "KjXqDiyjoJZ4Uk3bsQMznBUefmZt2VkOtwIe/xWXDbE="
+    },
+    "assets/images/oyun/donanim-dagi/gamepad.svg": {
+      "ad": "gamepad",
+      "sha256": "vKucUkULSk14eeFPTBX2DXYUZeToIlTUX/8kJQW3Hyc="
+    },
+    "assets/images/oyun/donanim-dagi/projector.svg": {
+      "ad": "projector",
+      "sha256": "IeLG8KXEEpuOaSO/i/LxUOiXFAh/F1xxSBI4/K33Q1k="
+    },
+    "assets/images/oyun/donanim-dagi/power.svg": {
+      "ad": "power",
+      "sha256": "AKa1Xc7vmOQzTQyXHig/sr6AchDVb+yibAiRpFDeWus="
+    },
+    "assets/images/oyun/donanim-dagi/wifi.svg": {
+      "ad": "wifi",
+      "sha256": "V2lc1rAHGMm1XIPpvqXPzMXnWVc1eeypSA2LdGXqpFw="
+    },
+    "assets/images/oyun/donanim-dagi/smartphone.svg": {
+      "ad": "smartphone",
+      "sha256": "jZQgm3WAN515dv66d2Z+NN4ikAZcTArXV6MOdfM8yRc="
+    },
+    "assets/images/oyun/donanim-dagi/ethernet-port.svg": {
+      "ad": "ethernet-port",
+      "sha256": "aaWgqm6yj0yh2W0DtS/Qj8md2O5HE9pL/tDmtB8vB4I="
+    },
+    "assets/images/oyun/donanim-dagi/plug-zap.svg": {
+      "ad": "plug-zap",
+      "sha256": "igswK8fWdvKumfv5eGnbffhyThmvcHDSwwEBs79RHJc="
+    },
+    "assets/images/oyun/donanim-dagi/flag.svg": {
+      "ad": "flag",
+      "sha256": "v42gGTRc4z/8TWPi0X7eq3j2l8/3lZ6+nlLeELYzKfU="
+    },
+    "assets/images/oyun/donanim-dagi/trophy.svg": {
+      "ad": "trophy",
+      "sha256": "DvSaq1OaEgAI0iD0HgMZ+TH9xfN7QLh0Go81Eb0OCxU="
     }
   }
 }

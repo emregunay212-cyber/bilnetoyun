@@ -29,6 +29,7 @@
     "test:on-parmak": "playwright test tests/on-parmak.spec.js",
     "test:lingo": "playwright test tests/lingo.spec.js",
     "test:yapboz": "playwright test tests/yapboz.spec.js",
+    "test:donanim-dagi": "playwright test tests/donanim-dagi.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"
   },

@@ -200,9 +200,10 @@ test.describe('1b) Yeni Oyunlar (GAME_NEW: added tarihine göre en yeni 5)', () 
         await openHub(page);
         const expected = newestOf();
         expect(expected.length).toBe(NEW_LIMIT);
-        expect(expected[0]).toBe('yapboz');                                  // 7 Ara 2026'da eklendi (en yeni)
-        expect(expected[1]).toBe('kardan-adam-bahcesi');                     // 30 Kas 2026
-        expect(expected).toContain('lingo');                                 // 5 Kas 2026: hâlâ en yeni 5'te
+        expect(expected[0]).toBe('donanim-dagi');                            // 8 Ara 2026'da eklendi (en yeni)
+        expect(expected[1]).toBe('yapboz');                                  // 7 Ara 2026
+        expect(expected[2]).toBe('kardan-adam-bahcesi');                     // 30 Kas 2026
+        expect(expected).not.toContain('lingo');                             // 5 Kas 2026: ondan sonra 5 oyun eklendi → yeni rafından düştü
         const yeni = page.locator('#hub-grid .raf[data-yeni]');
         await expect(yeni).toHaveCount(1);
         await expect(page.locator('#hub-grid > section').first()).toHaveAttribute('data-yeni', '');
@@ -212,9 +213,12 @@ test.describe('1b) Yeni Oyunlar (GAME_NEW: added tarihine göre en yeni 5)', () 
         expect(shown).toEqual(expected);
         await expect(yeni.locator('.game-card:not([data-yeni])')).toHaveCount(0);
         await expect(page.locator('#hub-grid .raf[data-shelf]')).toHaveCount(DATA.shelves.length);
-        // Lingo kendi kategorisinde (harf) ve yaş raflarında da durur: 5 yeni oyun gelince yalnız yeni rafından düşer
+        // Yeni raftan düşen oyun kaybolmaz: Lingo kendi yaş raflarında durur; en yeni oyun da hem yeni rafta hem kendi raflarında
         const lingo = DATA.games.find((g) => g.slug === 'lingo');
         for (const s of shelvesOf(lingo.age)) await expect(page.locator(`#hub-grid .raf[data-shelf="${s}"] .game-card[data-game="lingo"]`)).toHaveCount(1);
+        await expect(yeni.locator('.game-card[data-game="lingo"]')).toHaveCount(0);
+        const enYeni = DATA.games.find((g) => g.slug === expected[0]);
+        for (const s of shelvesOf(enYeni.age)) await expect(page.locator(`#hub-grid .raf[data-shelf="${s}"] .game-card[data-game="${enYeni.slug}"]`)).toHaveCount(1);
         errors.assertClean();
     });
 
@@ -244,9 +248,21 @@ test.describe('1b) Yeni Oyunlar (GAME_NEW: added tarihine göre en yeni 5)', () 
         errors.assertClean();
     });
 
-    test('Lingo kartı açılır: iframe games/lingo/ yüklenir, hata yok', async ({ page, errors }) => {
+    test('yeni raftaki en yeni oyun (Donanım Dağı) kartından açılır, hata yok', async ({ page, errors }) => {
         await openHub(page);
-        await page.locator('#hub-grid .raf[data-yeni] .game-card[data-game="lingo"]').click();
+        await page.locator('#hub-grid .raf[data-yeni] .game-card[data-game="donanim-dagi"]').click();
+        await expect(page.locator('#game-container')).toBeVisible();
+        await expect(page.locator('body')).toHaveAttribute('data-active-game', 'donanim-dagi');
+        await expect(page.locator('#game-title')).toHaveText('Donanım Dağı');
+        await expect(page.locator('#game-area .dd-kelime[data-kelime]')).toBeVisible();
+        await backToHub(page);
+        await expect(page.locator('.dd')).toHaveCount(0);
+        errors.assertClean();
+    });
+
+    test('Lingo kartı (yeni raftan düştü, kendi rafından) açılır: iframe games/lingo/ yüklenir, hata yok', async ({ page, errors }) => {
+        await openHub(page);
+        await page.locator('#hub-grid .raf[data-shelf] .game-card[data-game="lingo"]').first().click();
         await expect(page.locator('#game-container')).toBeVisible();
         await expect(page.locator('#game-area iframe.lingo-iframe')).toBeAttached();
         await expect.poll(() => page.frames().some((f) => f.url().includes('/games/lingo/'))).toBe(true);
