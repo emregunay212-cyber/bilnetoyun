@@ -180,3 +180,45 @@ jobs:
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # Labirent Dünyası (3B) ayrı iş: yazılım WebGL'de (SwiftShader) sahne yüklemesi yavaş; ana işin 20 dk sınırına yük olmasın, onunla paralel koşsun.
+  labirent-3b:
+    name: Labirent Dünyası (3B) testi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Bağımlılıklar
+        run: npm ci
+
+      - name: Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Hash'li build (deploy simülasyonu)
+        run: npm run build:check
+
+      # Tarayıcısız: haritalar çözücüyle (çıkış, üç yıldız, kilitlenme yok, bayrak bitiştir), tempo, model kaydı sha256 + CC0 lisansı +
+      # kullanılmayan dosya yok, ikonlar, three.js kaydı. Tarayıcıda: açılış, klavye, 10 labirent baştan sona (buz, ışınlanma, anahtar-kapı,
+      # meyve), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol, 320 px, çıkış temizliği. 1 işçi: iki yazılım
+      # WebGL tarayıcısı işlemciyi paylaşınca sahne yüklemesi zaman aşımına düşüyordu; tek işçi hem kararlı hem daha hızlı (~5,5 dk).
+      - name: Labirent Dünyası testi — hash'li çıktı üzerinde
+        run: npm run test:labirent-dunyasi
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
+      - name: Hata artefaktları
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results-labirent
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore

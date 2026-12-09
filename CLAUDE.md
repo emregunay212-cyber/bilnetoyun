@@ -384,6 +384,63 @@ const ModulAdi = (() => {
   ekran klavyesi, 320 px son seviye, yatay telefon, 1920 px, pencere boyutu, çıkışta dinleyici / zamanlayıcı temizliği. Yapılandırma hareket azaltmayı AÇIK
   koşar; hareketli yol `test.use({ reducedMotion: 'no-preference' })` bloğunda. Zamana bağlı her denetim sahte saatle yapılır (260 ms'lik duruş gerçek saatte kaçar).
 
+### Labirent Dünyası (3B labirent — `js/games/labirent-dunyasi.js` + `-kurallar.js` + `-haritalar.js` + `css/labirent-dunyasi.css`, 9 Ara 2026)
+
+- **Ne:** yukarıdan eğik bakılan 3B labirentte karakteri yürütüp bayrağa ulaşmak; 10 labirent = 10 dünya (Çim, Çiçek Bahçesi, Mısır Tarlası,
+  Kumsal Adası, Kar, Meyve Bahçesi, Buz Gölü, Ay Üssü, Orman, Kale). Her labirentte 3 yıldız; yıldız puanı = toplanan yıldız (en az 1).
+  Kaybetme, süre, düşman yok (içerik sınırı). Karakter 8 hazır hayvan (Kenney Cube Pets), seçim `Progress` ayarı `labirentKarakter`.
+  **Karakter seti kullanıcı seçimi (9 Ara 2026):** Cube Pets, gerçek oyunda Kenney Mini Characters (insan) ve Platformer Kit astronotlarıyla
+  yan yana karşılaştırıldı; yukarıdan bakan kamerada en okunaklı olan hayvanlar kaldı. Set değiştirmeden önce yine oyunda karşılaştırılıp sorulur.
+- **Dosya sırası** (`data/games.json files.js`): `js/lib/three.r128.min.js` → `js/lib/GLTFLoader.r128.js` → `labirent-dunyasi-kurallar.js`
+  (`window.LabirentDunyasiKurallar`, SAF: DOM / zaman / rastgele yok) → `labirent-dunyasi-haritalar.js` (`window.LabirentDunyasiHaritalar`, saf veri)
+  → `labirent-dunyasi.js` (`LabirentDunyasi`); css `.ld-*`, kök `.ld` kendi `position:absolute; inset:0` kutusu. Node'da iki saf dosya `require`
+  edilince `globalThis`'e yazar (`module.exports` yok: eslint `no-undef`).
+- **Harita karakterleri** (kurallar dosyasının başında): `#` duvar `.` yol `S` başlangıç `F` bayrak `*` yıldız `~` su `=` köprü `_` buz `o` kaya
+  `a` anahtar `A` kapı `m` meyve `1 2` ışık halkası çifti. **Kurallar kare düzeyinde tek yerde** (`hamle`): buzda engele dek kayılır (kayarken kapı
+  açılmaz), halkaya giren eşinden çıkar (eşin karesinden çıkana dek yeniden ışınlanmaz), kapı anahtarla açılır ve açık kalır, meyveler bitmeden bayrak
+  açılmaz (uyarı), **meyveler tamken bayrağa basılınca oyun biter ve hamle orada durur** → bayrağın ardındaki yıldız alınamaz sayılır. Oyun sürekli
+  hareketle oynanır (3,1 kare/sn, eksen eksen AABB çarpışma, yarı genişlik 0,26, köşe yardımı; adım ≤ 20 ms'ye bölünür) ama buz / halka / kapı aynı
+  kurallarla işler. `coz` (tüm durumlar: çözülür mü, kilitlenme, en kısa yol, yıldızlar) ve `yolBul` (İpucu okları) aynı `hamle`yi kullanır.
+- **Harita kuralları (test denetler):** kapalı çerçeve, tek S / F, 3 yıldız, halkalar çift, anahtar ile kapı birlikte; çözülür, **hiçbir durumda
+  kilitlenme yok**, üç yıldız alınır (bayrak bitiştir), ilk labirent yalnız yürüyüş; tempo testere dişi (`tur`: ogret / dinlen / sina / zirve,
+  `yogunluk`): en çok iki ağır bölüm üst üste, zirveden önce soluklanma (Orman), mekanikle ilk tanışma ağır olmayan bölümde. Harita değişince
+  `npm run test:labirent-dunyasi`. (9 Ara 2026: 5 haritada bayrak iki yollu köşedeydi, yıldızın biri ancak bayrağın üstünden geçilerek alınıyordu;
+  bayrak çıkmaz sokağa alındı, en kısa yollar aynı kaldı.)
+- **Temalar** (`TEMALAR`): `zemin` / `disZemin` / `duvar` / `dis` (çevre süsü) / `ic` (yol süsü) / `cit` / `duvarUst` / `ada` (tek büyük kum adası,
+  `deniz` ile çevresi su) / `su` / `kopru` / `buz` / `kaya` / `kapi` / `isik`; model yerleşimi `{ m: 'paket/ad', en, der, boy, ust, y, adet, don, ton }`
+  (başlıktaki açıklama). `oyunEgim` / `kusEgim` kamera açıları (yüksek duvarlı dünyada dik). **Duvar ve yol rengi her dünyada belirgin farklı
+  olmalı** (kullanıcı isteği 9 Ara 2026: ör. Çim'de yeşil çit + kum yol, Meyve'de yeşil ağaç + toprak yol); tema değişince 10 labirent kuş bakışı
+  ve oyun kamerasından çizilip bakılır.
+- **Modeller:** Kenney 8 paket (Platformer, Cube Pets, Nature, Holiday, Food, Space, Castle, Pirate; CC0) `assets/models/labirent-dunyasi/<paket>/`
+  — yalnız kullanılan 97 GLB + dokular + önizlemeler + `LICENSE-kenney.txt`, **değiştirilmeden**; kayıt `data/labirent-modelleri.json` (sha256, ham bayt;
+  `.gitattributes` `assets/models/** -text` satır sonunu çevirmez). Nature / Space malzemeleri metal işaretli ve sRGB renkli: yüklemede bir kez
+  (`userData.ldRenk`) `metalness = 0` + dokusuz renk `convertSRGBToLinear()` (paketin örnek görselindeki renkler). Silah / taret / top / diken / bomba /
+  korsan bayrağı modeli alınmaz (test dosya adlarını tarar). Model eklemek = tema tablosuna yaz → modelleri kaynaktan kopyalayıp kaydı yeniden üret →
+  test "kullanılmayan dosya yok" ve sha256'yı denetler.
+- **Çizim:** model parçası başına bir `InstancedMesh` (düğüm dönüşümü geometriye işlenir), eşyalar tek kopya; Hemisphere + Directional (gölge
+  oyuncuyu izler), sis, `pixelRatio ≤ 1,75`. Kamera kipleri: `tanitim` / `oyun` (oyuncuyu izler) / `kus` (bütün labirent).
+  **Duvar arkasındaki karakter mor silüetle görünür** (yüksek çitin arkasında yalnız kulaklar kalıyordu): her karakter parçasına aynı geometriyle
+  `MeshBasicMaterial` (`depthFunc: GreaterDepth`, derinlik yazmaz) kopya; opak çizim sırası `renderOrder` 0 duvar / süs / eşya → 1 silüet →
+  1,5 üstünde yürünen yüzeyler (zemin, dış şerit, ada, su, köprü, buz: `top.kur(dunya, tabanlar)`) → 2 karakter. Zemin silüetten sonra
+  çizildiği için yere / köprüye gömülen ayak silüet vermez; karakter kendi üstüne silüet düşürmez. Saydam malzeme kullanılmaz (saydamlar opaklardan
+  sonra çizilir, sıra bozulur). Model önbellekte kaldığı için silüet bir kez eklenir (`userData.ldSiluetVar`); iskeletli (skinned) modelde
+  silüet aynı iskelete bağlı `SkinnedMesh` olur (r128: `skinning: true` ayrı malzeme).
+  **Karakter ölçeği:** gövde (taban kutusunun KISA kenarı) 0,8 kare, boy en çok 0,95 (`min(0,8 / min(x, z), 0,95 / y)`); uzun kenar kuyruk /
+  yüzgeç / kol içerdiği için ona göre ölçeklemek tilki ve pengueni tavşanın yarısı boyunda bırakıyordu. Başlangıçta kameraya dönük (`yon: 0`),
+  yürüyünce yöne döner. **Oyun kamerası açısı** (`oyunEgim`): yüksek duvarlı temalarda 66-72° (Çim / Kar / Buz / Kale / Orman 70, Ay 68,
+  Kumsal 66, Mısır 72, Meyve 68); 62°'de Çim'in başlangıcında karakterin yarısı çitin arkasında kalıyordu. Alçak çitli Çiçek Bahçesi 60°.
+- **Giriş:** ok tuşları / WASD (tanıtımda ok tuşu oyunu başlatır), H / İ ipucu, M / K kuş bakışı; tuval üstünde sürükleme = sanal kol (`.ld-kol`,
+  `touch-action: none`). `dialog[open]` ya da yazı kutusu varken tuşlar oyuna gitmez; pencere odağı gidince basılı tuşlar bırakılır.
+- **Yaşam döngüsü:** `nesil` sayacı: `seviyeAc` / `destroy` artırır; `sahneKur` ve `karakterKur` her beklemeden sonra denetler (eski yüklemenin
+  eşyası yeni sahneye karışmaz — test bunu 6 yıldız sayarak yakaladı). `destroy`: dinleyiciler, `ResizeObserver`, rAF, `renderer.dispose()` +
+  `forceContextLoss()`. Durum: `.ld[data-durum=yukleniyor|tanitim|oyun|bitti][data-seviye][data-bitti][data-yildiz]`; test kancaları
+  `__durum()`, `__hizlandir(k)`, `__adim(dt, n)` (oyun saatini elle ilerletir, döngü yalnız çizer; `__adim(0)` bırakır).
+- **Test:** `npm run test:labirent-dunyasi` (24 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ana işle paralel ayrı iş `labirent-3b`): tarayıcısız harita / çözücü / tempo /
+  model kaydı (sha256, CC0, kullanılmayan ya da kayıt dışı dosya yok, yasak model adı yok) / ikon / three.js kaydı; tarayıcıda açılış (sahne
+  çizildi), klavye ve duvar, **10 labirent çözücünün rotasıyla baştan sona** (gerçek tuş olayları + `__adim`; buz, ışınlanma, kapı, meyve; seviye sonu
+  penceresi + 3 yıldız kaydı), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol (CDP dokunuş), 320 px,
+  çıkışta dinleyici + WebGL bağlamı. Yazılım WebGL'de sahne yüklemesi 10-40 sn sürebilir (`YUKLEME` 45 sn).
+
 ### Yapboz (gerçek resimli yapboz — `js/games/yapboz.js` + `yapboz-resimler.js` + `css/yapboz.css`, 7 Ara 2026)
 - Tür mekaniği (parçaları tepsiden tahtaya sürükle) serbest; ad, görünüm ve resimler bize ait. Eski "Jigsaw Bulmaca" (`jigsaw`, emoji ızgarası) ayrı oyun:
   onun boyları `js/games/jigsaw.js` `olc()` ile oyun alanına göre ölçülür (CSS değişkenleri `--jig-hucre/-ornek/-parca/-yan-en`; geniş ekranda tahta solda,

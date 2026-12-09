@@ -737,6 +737,29 @@
       }
     },
     {
+      "slug": "labirent-dunyasi",
+      "name": "Labirent Dünyası",
+      "module": "LabirentDunyasi",
+      "section": "bulmaca",
+      "cat": "Labirent / 3D",
+      "subject": "strateji",
+      "age": [5, 12],
+      "minutes": 6,
+      "levels": 10,
+      "teaches": "Yön bulma ve uzamsal düşünme, plan yapma, harita okuma (kuş bakışı), ok tuşlarıyla ya da dokunarak yönlendirme",
+      "short": "Çimenden, mısırdan, kardan ve aydan yapılmış 3B labirentlerde yolunu bul; yıldızları topla, bayrağa ulaş.",
+      "about": "Labirent Dünyası, üç boyutlu labirentlerde yolunu bulup bayrağa ulaştığın bir yön bulma oyunudur. On farklı labirent vardır ve her biri ayrı bir dünyadır: yüksek çalılardan Çim Labirenti, alçak çitli Çiçek Bahçesi, boyunu aşan Mısır Tarlası, köprülerle geçilen Kumsal Adası, kilitli kapılı Kar Labirenti, meyve toplanan Meyve Bahçesi, kayarak geçilen Buz Gölü, ışık halkalarıyla ışınlanılan Ay Üssü, sakin bir Orman ve hepsinin birleştiği Kale. Her labirent yeni bir kural öğretir ve önce kolay bir yerde gösterir: suya giremezsin, köprüden geçersin; kapıyı açmak için önce altın anahtarı bulursun; buzda kayarsın ve bir kayaya çarpınca durursun; bir ışık halkasına girince öbür halkadan çıkarsın. Labirentlere gizlenmiş üç yıldızı toplarsan üç yıldız kazanırsın. Yolunu kaybedersen Kuş Bakışı düğmesiyle bütün labirenti yukarıdan görürsün; İpucu düğmesi bir sonraki adımları oklarla gösterir. Kaybetmek, süre baskısı ya da düşman yoktur; acele etmeden keşfedersin. Oyuna başlamadan karakterini seçersin: tavşan, panda, tilki, penguen, civciv, köpek, kedi ya da koala. Bilgisayarda ok tuşlarıyla ya da W A S D ile, telefonda ve tablette ekranı parmağınla sürükleyerek oynanır. Yön kavramlarını, plan yapmayı ve uzamsal düşünmeyi geliştirir. Ücretsiz, üyeliksiz.",
+      "players": "Tek kişilik",
+      "players_range": [1, 1],
+      "active": true,
+      "stars": 0,
+      "added": "2026-12-09",
+      "files": {
+        "js": ["js/lib/three.r128.min.js", "js/lib/GLTFLoader.r128.js", "js/games/labirent-dunyasi-kurallar.js", "js/games/labirent-dunyasi-haritalar.js", "js/games/labirent-dunyasi.js"],
+        "css": ["css/labirent-dunyasi.css"]
+      }
+    },
+    {
       "slug": "renk-eslestirme",
       "name": "Renk Eşleştirme",
       "module": "RenkEslestirme",

@@ -275,6 +275,10 @@
     "son-kart": {
       "ad": "gallery-horizontal",
       "sha256": "BXLoDzPeCPZCOcWL8HKTNx3MaGbyB2JEAaxkAGGT70g="
+    },
+    "labirent-dunyasi": {
+      "ad": "route",
+      "sha256": "Tk+ds6bCHAHTbJLqQePF8zzh0olByInqzPlDsobPAfA="
     }
   },
   "dosyalar": {
@@ -529,6 +533,34 @@
     "assets/images/oyun/donanim-dagi/trophy.svg": {
       "ad": "trophy",
       "sha256": "DvSaq1OaEgAI0iD0HgMZ+TH9xfN7QLh0Go81Eb0OCxU="
+    },
+    "assets/images/oyun/labirent-dunyasi/kus.svg": {
+      "ad": "bird",
+      "sha256": "8KWCt+309YmLH+DDtXpUIVFwz7ZZqma56IPh4li4508="
+    },
+    "assets/images/oyun/labirent-dunyasi/ipucu.svg": {
+      "ad": "lightbulb",
+      "sha256": "Y1AvSJ242Yr1TNqy8PaxwHYVK1k28GPLL+9MmsbHgGI="
+    },
+    "assets/images/oyun/labirent-dunyasi/bastan.svg": {
+      "ad": "rotate-ccw",
+      "sha256": "6zxuhqkeazE5CR/aqXpqhEiob9DPOSnvGZsmkfQM3HU="
+    },
+    "assets/images/oyun/labirent-dunyasi/menu.svg": {
+      "ad": "map",
+      "sha256": "f2VCKuBaKNUD42S2nUP7H238nyWhVucdKjmPC9ritX8="
+    },
+    "assets/images/oyun/labirent-dunyasi/anahtar.svg": {
+      "ad": "key",
+      "sha256": "pB4vkVlVStxRsONiiPgPGgr1B1KFV+14gyUkw5QhFPY="
+    },
+    "assets/images/oyun/labirent-dunyasi/meyve.svg": {
+      "ad": "apple",
+      "sha256": "GdJNCYJtcTnyWrSEmT1/URY0ZR0YY3X+VP6FA3guRPo="
+    },
+    "assets/images/oyun/labirent-dunyasi/oyna.svg": {
+      "ad": "play",
+      "sha256": "P/aQzPXpJq6fBTkS2L8Kdca5w/Mt7dNv60YLbUOOuv8="
     }
   }
 }

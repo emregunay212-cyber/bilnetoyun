@@ -30,6 +30,7 @@
     "test:lingo": "playwright test tests/lingo.spec.js",
     "test:yapboz": "playwright test tests/yapboz.spec.js",
     "test:donanim-dagi": "playwright test tests/donanim-dagi.spec.js",
+    "test:labirent-dunyasi": "playwright test tests/labirent-dunyasi.spec.js --workers=1",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"
   },

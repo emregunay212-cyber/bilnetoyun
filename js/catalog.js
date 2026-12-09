@@ -7,7 +7,7 @@
                    yas = görünen etiket. Oyun age aralığı ages ile kesişiyorsa o rafa girer (js/hub-ia.js).
    GAME_SECTIONS : hub bölümleri, görünüm sırasıyla; icon = js/app.js categoryIcons anahtarı,
                    color = css/tokens.css --kat-<id> gelene kadar yedek renk.
-   GAME_CATALOG  : 66 kayıt (57 solo + 11 online), hub sırası; about gibi yalnız
+   GAME_CATALOG  : 67 kayıt (58 solo + 11 online), hub sırası; about gibi yalnız
                    SEO üreticide (seo/build_seo.py) kullanılan alanlar burada yok.
    GAME_MODULES  : modül adı → tembel referans. Üst düzey const modüller window'a bağlanmaz
                    (window[ad] çalışmaz), eval CSP'yi kırar — tek güvenli yol bu thunk tablosudur.
@@ -60,6 +60,7 @@ const GAME_CATALOG = [
     {"slug":"bilim-dedektifi","name":"Bilim Dedektifi","module":"BilimDedektifi","section":"bulmaca","cat":"Fen Bilimleri","subject":"fen","age":[8,12],"minutes":3,"levels":1,"teaches":"Fen kavramları, gözlem ve dikkat","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-06-13","files":{"js":["js/games/bilim-dedektifi.js"],"css":["css/bilim-dedektifi.css"]}},
     {"slug":"eslestirme-ustasi","name":"Eşleştirme Ustası","module":"EslestirmeUstasi","section":"bulmaca","cat":"Hafıza","subject":"genel","age":[6,12],"minutes":3,"levels":1,"teaches":"Hafıza + işlem/kelime/fen bilgisi bir arada","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-06-13","files":{"js":["js/games/eslestirme-ustasi.js"],"css":["css/eslestirme-ustasi.css"]}},
     {"slug":"labirent-avcisi","name":"Labirent Avcısı","module":"LabirentAvcisi","section":"bulmaca","cat":"Kelime / Labirent","subject":"turkce","age":[7,12],"minutes":3,"levels":1,"teaches":"Yazım sırası, planlama ve yön bulma","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-06-13","files":{"js":["js/games/labirent-avcisi.js"],"css":["css/labirent-avcisi.css"]}},
+    {"slug":"labirent-dunyasi","name":"Labirent Dünyası","module":"LabirentDunyasi","section":"bulmaca","cat":"Labirent / 3D","subject":"strateji","age":[5,12],"minutes":6,"levels":10,"teaches":"Yön bulma ve uzamsal düşünme, plan yapma, harita okuma (kuş bakışı), ok tuşlarıyla ya da dokunarak yönlendirme","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-12-09","files":{"js":["js/lib/three.r128.min.js","js/lib/GLTFLoader.r128.js","js/games/labirent-dunyasi-kurallar.js","js/games/labirent-dunyasi-haritalar.js","js/games/labirent-dunyasi.js"],"css":["css/labirent-dunyasi.css"]}},
     {"slug":"renk-eslestirme","name":"Renk Eşleştirme","module":"RenkEslestirme","section":"yaratici","cat":"Okul Öncesi","subject":"sanat","age":[4,7],"minutes":3,"levels":3,"teaches":"Renk tanıma ve eşleştirme","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","files":{"js":["js/games/renk-eslestirme.js"],"css":[]}},
     {"slug":"boyama","name":"Boyama","module":"Boyama","section":"yaratici","cat":"Sanat","subject":"sanat","age":[3,8],"minutes":5,"levels":10,"teaches":"Yaratıcılık ve renk bilgisi","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","files":{"js":["js/games/boyama.js"],"css":[]}},
     {"slug":"tuval","name":"Tuval","module":"Tuval","section":"yaratici","cat":"Sanat","subject":"sanat","age":[5,10],"minutes":10,"levels":3,"teaches":"Piksel sanatı ve yaratıcılık","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","files":{"js":["js/games/tuval.js"],"css":["css/tuval.css"]}},
@@ -128,6 +129,7 @@ const GAME_MODULES = {
     BilimDedektifi: () => BilimDedektifi,
     EslestirmeUstasi: () => EslestirmeUstasi,
     LabirentAvcisi: () => LabirentAvcisi,
+    LabirentDunyasi: () => LabirentDunyasi,
     RenkEslestirme: () => RenkEslestirme,
     Boyama: () => Boyama,
     Tuval: () => Tuval,
@@ -167,4 +169,4 @@ const GAME_MODULES = {
     Kelimelik: () => Kelimelik,
     SonKart: () => SonKart,
 };
-const GAME_NEW = ["donanim-dagi","yapboz","kardan-adam-bahcesi","obur-delik","ritim-kosusu"];
+const GAME_NEW = ["labirent-dunyasi","donanim-dagi","yapboz","kardan-adam-bahcesi","obur-delik"];
