@@ -39,8 +39,13 @@ const DonanimDagi = (() => {
     const KENNEY = KOK + 'kenney/';
     const PARA_GORSEL = { 3: 'gold_1', 2: 'silver_1', 1: 'bronze_1' };
     const PARA_ADI = { 3: 'altın', 2: 'gümüş', 1: 'bronz' };
-    // Seviyenin zemin dizisi (alttan üste): etek çimen, yamaç kum ve taş, zirve taş ve kar
-    const ZEMIN = [['ground_grass', 'ground_sand'], ['ground_sand', 'ground_stone'], ['ground_stone', 'ground_snow']];
+    // Dağın zeminleri alttan üste; bölümler bu dört kuşağa eşit paylaştırılır (her bölümün alt ve üst yarısı ayrı sayılır):
+    // 10 bölümde 1-2 çimen, 3 çimenden kuma, 4-5 kum, 6-7 taş, 8 taştan kara, 9-10 kar
+    const ZEMIN = ['ground_grass', 'ground_sand', 'ground_stone', 'ground_snow'];
+    function zeminOf(seviye, ustYari) {
+        const adim = (seviye - 1) * 2 + (ustYari ? 1 : 0);
+        return ZEMIN[Math.min(ZEMIN.length - 1, Math.floor((adim * ZEMIN.length) / (levels.length * 2)))];
+    }
     const TAVSAN = { dur: 'bunny1_stand', hazir: 'bunny1_ready', zipla: 'bunny1_jump', saskin: 'bunny1_hurt' };
 
     // Ölçüler: olcek = 1 iken px (CSS aynı değerleri --dd-o ile çarpar)
@@ -162,18 +167,18 @@ const DonanimDagi = (() => {
         // Dünya: basamaklar + tavşan
         const dunya = el('div', 'dd-dunya');
         const N = kelimeler.length;
-        const zeminler = ZEMIN[seviyeNo - 1] || ZEMIN[0];
         platformlar = [];
         for (let i = 0; i <= N; i += 1) {
             const p = el('div', 'dd-platform');
             p.dataset.no = String(i);
-            p.append(resim(`${KENNEY}${zeminler[i > N * 0.55 ? 1 : 0]}.png`, 'dd-platform__zemin'));
+            p.append(resim(`${KENNEY}${zeminOf(seviyeNo, i > N * 0.55)}.png`, 'dd-platform__zemin'));
             let parca = null;
             if (i > 0) {
                 parca = resim(`${KOK}${kelimeler[i - 1].ikon}.svg`, 'dd-parca');
                 p.append(parca);
             }
-            if (i === N) p.append(resim(`${KOK}flag.svg`, 'dd-bayrak'));
+            // Bayrak hep sahnenin İÇİNE bakar: tek sayılı basamak sağda durur (yerlestir), direk orada sol uca geçer
+            if (i === N) p.append(resim(`${KOK}flag.svg`, 'dd-bayrak' + (N % 2 ? ' dd-bayrak--sol' : '')));
             dunya.append(p);
             platformlar.push({ x: 0, y: 0, el: p, parca });
         }

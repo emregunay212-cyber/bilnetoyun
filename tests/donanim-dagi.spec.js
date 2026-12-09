@@ -2,8 +2,10 @@
    Donanım Dağı testi (js/games/donanim-dagi.js + donanim-dagi-icerik.js) — yazarak tırmanma oyunu.
    --------------------------------------------
    Tarayıcısız (vm): her terim Türkçe Q klavyede yazılabilir ve küçük harfli; ikon dosyaları depoda ve data/icons.json
-   kaydında; Kenney görselleri + lisans metni yerinde (pakette başka dosya yok); seviye sayısı data/games.json ile aynı;
-   `sec` her tohumda istenen sayıda, tekrar etmeyen, uzunluk sınırında, kısadan uzuna ve İKİ DİLLİ kelime verir.
+   kaydında; Kenney görselleri + lisans metni yerinde (pakette başka dosya yok); bölüm sayısı (10) data/games.json ile aynı;
+   bölüm tablosunun temposu testere dişi (tanışma → sınav → soluklanma + boşluk tuşu → tırmanış → soluklanma → zirve);
+   `sec` her tohumda istenen sayıda, tekrar etmeyen, uzunluk sınırında, kısadan uzuna kelime verir ve iki sözünü tutar:
+   en az `ikili` iki kelimelik terim, her dilden en az min(3, adet / 2) kelime (İKİ DİLLİ).
    Tarayıcıda (/?oyun=donanim-dagi, misafir tohumu; yapılandırma gereği hareket azaltma AÇIK):
    - açılış: sahne, ilk kelime (dil etiketi + öteki dildeki karşılığı), üst şerit, tüm görseller yüklü, tavşan basamakta;
    - doğru kelime → tavşan bir üst basamağa iner, parça toplanır, sayaç ve puan artar, sıradaki kelime gelir;
@@ -51,6 +53,10 @@ function kaynak() {
 const { D, I } = kaynak();
 const TERIMLER = JSON.parse(JSON.stringify(I.TERIMLER));
 const SEVIYELER = JSON.parse(JSON.stringify(I.SEVIYELER));
+const SON = SEVIYELER.length;                                                // son bölümün numarası
+// İçerik dosyasındaki iki sözün testteki bağımsız karşılığı
+const dilEnAz = (s) => Math.min(3, Math.floor(s.adet / 2));                  // her dilden en az kaç kelime
+const hepIkili = (a) => a.diller.every((d) => a.terim[d].includes(' '));     // hangi dil seçilirse seçilsin iki kelimelik
 const kod = (ch) => D.tusOf(ch).code;                       // karakter → fiziksel tuş (Türkçe Q konumu)
 const YANLIS = 'Digit7';                                    // hiçbir kelimede rakam yok → her zaman yanlış tuş
 const terimBul = (kelime) => TERIMLER.find((t) => t.tr === kelime || t.en === kelime);
@@ -213,7 +219,7 @@ test.describe('içerik (tarayıcısız)', () => {
                 const k = t[dil];
                 expect(typeof k, `${t.ikon}.${dil}`).toBe('string');
                 expect(k, `"${k}": baştaki / sondaki / çift boşluk yok`).toBe(k.trim().replace(/\s+/g, ' '));
-                expect(k.length, `"${k}" en az 3 karakter`).toBeGreaterThanOrEqual(3);
+                expect(k.length, `"${k}" en az 2 karakter`).toBeGreaterThanOrEqual(2);       // en kısası "ağ"
                 for (const ch of k) {
                     expect(D.yazilabilir(ch), `"${k}" içindeki "${ch}" Türkçe Q klavyede yazılır`).toBe(true);
                     expect(D.tusOf(ch).shift, `"${k}" içindeki "${ch}" Shift istemez (küçük harf)`).toBe(false);
@@ -258,27 +264,70 @@ test.describe('içerik (tarayıcısız)', () => {
         expect(fs.readFileSync(path.join(ROOT, 'GORSEL-KAYNAKLARI.md'), 'utf8'), 'kaynak ve lisans kaydı').toContain('Jumper Pack');
     });
 
-    test('seviyeler: data/games.json ile aynı sayıda, giderek zorlaşır, her seviyede seçenek bolluğu var', () => {
+    test('bölümler: data/games.json ile aynı sayıda (10), her bölümde seçenek bolluğu; sözleri tutacak kadar aday var', () => {
         expect(KAYIT, 'data/games.json kaydı').toBeTruthy();
         expect(KAYIT.module).toBe('DonanimDagi');
         expect(SEVIYELER.length).toBe(KAYIT.levels);
+        expect(SEVIYELER.length, 'bölüm sayısı').toBe(10);
         expect(KAYIT.files.js).toEqual(['js/games/klavye-dizilim.js', 'js/games/donanim-dagi-icerik.js', 'js/games/donanim-dagi.js']);
         expect(KAYIT.files.css).toEqual(['css/donanim-dagi.css']);
+        expect(new Set(SEVIYELER.map((s) => s.ad)).size, 'bölüm adları birbirinden farklı').toBe(SEVIYELER.length);
         SEVIYELER.forEach((s, i) => {
-            expect(s.ad, `seviye ${i + 1} adı`).toBeTruthy();
-            expect(I.adaylar(i + 1).length, `seviye ${i + 1}: her turda farklı kelime gelsin diye en az adet + 3 aday`).toBeGreaterThanOrEqual(s.adet + 3);
-            if (i > 0) {
-                const o = SEVIYELER[i - 1];
-                expect(s.adet, 'basamak sayısı artar').toBeGreaterThan(o.adet);
-                expect(s.enCok, 'kelimeler uzar').toBeGreaterThan(o.enCok);
-                expect(s.harfSn, 'harf başına süre kısalır').toBeLessThan(o.harfSn);
+            const ne = `bölüm ${i + 1} (${s.ad})`;
+            const adaylar = I.adaylar(i + 1);
+            expect(s.ad, `${ne}: ad Fredoka ile yazılır, alt kümede ğ / ş yok`).toMatch(/^[^ğşĞŞ\s]{3,9}$/);
+            expect(s.enAz, `${ne}: uzunluk aralığı`).toBeLessThanOrEqual(s.enCok);
+            expect(s.harfSn, `${ne}: harf başına süre`).toBeGreaterThanOrEqual(0.75);
+            expect(s.harfSn).toBeLessThanOrEqual(2);
+            expect(Number.isInteger(s.ikili) && s.ikili >= 0 && s.ikili <= s.adet / 2, `${ne}: ikili 0 … adet / 2`).toBe(true);
+            expect(adaylar.length, `${ne}: her turda farklı kelime gelsin diye en az adet + 3 aday`).toBeGreaterThanOrEqual(s.adet + 3);
+            if (s.ikili > 0) expect(adaylar.filter(hepIkili).length, `${ne}: iki kelimelik söz için en az ikili + 2 aday`).toBeGreaterThanOrEqual(s.ikili + 2);
+            for (const dil of ['tr', 'en']) {
+                expect(adaylar.filter((a) => a.diller.includes(dil)).length, `${ne}: ${dil} sözü için aday`).toBeGreaterThanOrEqual(dilEnAz(s) + 2);
             }
         });
+        // Havuzda yetim kelime olmasın: her terimin iki yazılışı da en az bir bölümde gelebilir
+        const gelmeyen = [];
+        for (const t of TERIMLER) {
+            for (const dil of ['tr', 'en']) {
+                if (!SEVIYELER.some((_, i) => I.adaylar(i + 1).some((a) => a.terim.ikon === t.ikon && a.diller.includes(dil)))) gelmeyen.push(t[dil]);
+            }
+        }
+        expect(gelmeyen, 'hiçbir bölümün uzunluk aralığına girmeyen kelime').toEqual([]);
         expect(I.adaylar(0)).toHaveLength(0);
         expect(I.adaylar(SEVIYELER.length + 1)).toHaveLength(0);
     });
 
-    test('sec: istenen sayıda, tekrar etmeyen, sınır içinde, kısadan uzuna ve iki dilli kelimeler', () => {
+    test('tempo: ilk bölüm en hafif, zirve en ağır; en çok 3 bölüm üst üste ağırlaşır; boşluk tuşu hafif bir bölümde tanıtılır; zirveden önce soluklanma', () => {
+        // Bölümün yükü: yazılacak harf (basamak × ortalama uzunluk) / harf başına tanınan süre
+        const yuk = SEVIYELER.map((s) => (s.adet * (s.enAz + s.enCok)) / 2 / s.harfSn);
+        const son = SEVIYELER.length - 1;
+        expect(Math.min(...yuk), 'ilk bölüm en hafifi (tanışma)').toBe(yuk[0]);
+        expect(Math.max(...yuk), 'son bölüm en ağırı (zirve)').toBe(yuk[son]);
+        expect(Math.max(...SEVIYELER.map((s) => s.enCok)), 'en uzun kelimeler zirvede').toBe(SEVIYELER[son].enCok);
+        let ustUste = 0;
+        yuk.forEach((y, i) => {
+            if (i === 0) return;
+            ustUste = y > yuk[i - 1] ? ustUste + 1 : 0;
+            expect(ustUste, `bölüm ${i + 1}: üst üste ${ustUste} bölüm ağırlaştı, araya soluklanma girmeli`).toBeLessThanOrEqual(3);
+        });
+        expect(yuk[son - 1], 'zirveden hemen önce soluklanma bölümü').toBeLessThan(yuk[son - 2]);
+        expect(SEVIYELER[son - 1].ikili, 'soluklanma bölümünde iki kelimelik terim yok').toBe(0);
+
+        // Boşluk tuşu (iki kelimelik terim) yeni bir iştir: ilk çıktığı bölüm öncekinden hafif, süresi bol, sözü en küçük
+        const ikili = SEVIYELER.map((s) => s.ikili);
+        const ilk = ikili.findIndex((n) => n > 0);
+        expect(ilk, 'ilk bölümlerde yalnız tek kelimeler').toBeGreaterThanOrEqual(3);
+        expect(yuk[ilk], 'boşluk tuşu hafif bir bölümde tanıtılır').toBeLessThan(yuk[ilk - 1]);
+        expect(SEVIYELER[ilk].harfSn, 'tanıtım bölümünde süre bol').toBeGreaterThan(SEVIYELER[ilk - 1].harfSn);
+        const sozler = ikili.filter((n) => n > 0);
+        expect(sozler.length, 'iki kelimelik terim en az 3 bölümde').toBeGreaterThanOrEqual(3);
+        expect(sozler, 'iki kelimelik söz bölümden bölüme artar').toEqual(sozler.slice().sort((a, b) => a - b));
+        expect(new Set(sozler).size).toBe(sozler.length);
+        expect(sozler[sozler.length - 1], 'zirvede en çok').toBe(SEVIYELER[son].ikili);
+    });
+
+    test('sec: istenen sayıda, tekrar etmeyen, sınır içinde, kısadan uzuna kelimeler; iki kelimelik terim ve iki dil sözü her tohumda tutulur', () => {
         const sorun = [];
         SEVIYELER.forEach((s, i) => {
             const diziler = new Set();
@@ -295,13 +344,15 @@ test.describe('içerik (tarayıcısız)', () => {
                     kural(!!terim && k.kelime === terim[k.dil], `"${k.kelime}" içerik tablosunda değil`);
                     kural(!!terim && k.karsilik === terim[k.dil === 'tr' ? 'en' : 'tr'], `"${k.kelime}" karşılığı öteki dilden değil`);
                     kural(k.kelime.length >= s.enAz && k.kelime.length <= s.enCok, `"${k.kelime}" uzunluk sınırı dışında`);
-                    kural(s.bosluk || !k.kelime.includes(' '), `"${k.kelime}": bu seviyede iki kelimelik terim olmaz`);
+                    kural(s.ikili > 0 || !k.kelime.includes(' '), `"${k.kelime}": bu bölümde iki kelimelik terim olmaz`);
                     kural(k.kelime.length >= onceki, `"${k.kelime}" kısadan uzuna sırayı bozuyor`);
                     onceki = k.kelime.length;
                 }
                 const tr = secilen.filter((k) => k.dil === 'tr').length;
-                kural(tr >= 3, `yalnız ${tr} Türkçe kelime`);
-                kural(secilen.length - tr >= 3, `yalnız ${secilen.length - tr} İngilizce kelime`);
+                kural(tr >= dilEnAz(s), `yalnız ${tr} Türkçe kelime`);
+                kural(secilen.length - tr >= dilEnAz(s), `yalnız ${secilen.length - tr} İngilizce kelime`);
+                const iki = secilen.filter((k) => k.kelime.includes(' ')).length;
+                kural(iki >= s.ikili, `yalnız ${iki} iki kelimelik terim (söz: ${s.ikili})`);
                 diziler.add(secilen.map((k) => k.kelime).join('|'));
             }
             if (diziler.size <= 100) sorun.push(`seviye ${i + 1}: 500 tohumda yalnız ${diziler.size} farklı kelime dizisi`);
@@ -846,6 +897,31 @@ test.describe('dokunmatik telefon (390 × 780)', () => {
         await expect(page.locator('#complete-stars')).toHaveAttribute('aria-label', '3 üzerinden 3 yıldız');
     });
 
+    test('her bölümde sahnede yana taşan parça yok: zirve bayrağı sağdaki basamakta da sahnenin içinde kalır', async ({ page }) => {
+        // Basamaklar sağa sola dizilir; basamak sayısı tek olan bölümde (5, 9) zirve basamağı sağda kalır → bayrak içe dönmeli
+        await oyunuAc(page);
+        const sorun = [];
+        for (let bolum = 1; bolum <= SON; bolum += 1) {
+            await page.evaluate((n) => GameEngine.startGame(DonanimDagi, n), bolum);
+            await expect(dd(page)).toHaveAttribute('data-seviye', String(bolum));
+            await yerlesimDuzgun(page);
+            const o = await page.evaluate(() => {
+                const sahne = document.querySelector('.dd-sahne');
+                const sk = sahne.getBoundingClientRect();
+                const disarida = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < sk.left - 0.5 || r.right > sk.right + 0.5); };
+                return {
+                    bayrak: document.querySelectorAll('.dd-bayrak').length,
+                    tasan: [...sahne.querySelectorAll('.dd-dunya *')].filter(disarida).map((e) => e.className),
+                    kayik: sahne.scrollLeft, sayfa: document.documentElement.scrollWidth - window.innerWidth,
+                };
+            });
+            if (o.bayrak !== 1) sorun.push(`bölüm ${bolum}: ${o.bayrak} bayrak`);
+            if (o.tasan.length) sorun.push(`bölüm ${bolum}: sahneden yana taşan ${o.tasan.join(', ')}`);
+            if (o.kayik !== 0 || o.sayfa > 0) sorun.push(`bölüm ${bolum}: sahne ${o.kayik} px, sayfa ${o.sayfa} px yana kaymış`);
+        }
+        expect(sorun).toEqual([]);
+    });
+
     test('klavye düğmesi klavyeyi kapatıp açar; sahne yeniden yerleşir', async ({ page }) => {
         await oyunuAc(page);
         const dugme = page.locator('.dd-klavye-dugme');
@@ -868,9 +944,9 @@ test.describe('küçük telefon (320 × 568), son seviye', () => {
 
     test('uzun ve iki kelimelik terimler panoya sığar; bitiş panosunda "Devam" ekranda kalır', async ({ page }) => {
         test.slow();
-        await oyunuAc(page, 3);
-        const N = SEVIYELER[2].adet;
-        await expect(page.locator('.dd-seviye')).toHaveText(SEVIYELER[2].ad);
+        await oyunuAc(page, SON);
+        const N = SEVIYELER[SON - 1].adet;
+        await expect(page.locator('.dd-seviye')).toHaveText(SEVIYELER[SON - 1].ad);
         await expect(page.locator('.dd-sayac')).toHaveText(`0 / ${N}`);
         await yerlesimDuzgun(page);
         const yazilanlar = [];
@@ -881,7 +957,7 @@ test.describe('küçük telefon (320 × 568), son seviye', () => {
             expect(o.tasma).toBeLessThanOrEqual(0);
             yazilanlar.push(await kelimeYaz(page));
         }
-        expect(yazilanlar.some((k) => k.includes(' ')), 'son seviyede iki kelimelik terim gelir').toBe(true);
+        expect(yazilanlar.filter((k) => k.includes(' ')).length, 'son bölümde söz verilen kadar iki kelimelik terim gelir').toBeGreaterThanOrEqual(SEVIYELER[SON - 1].ikili);
         await expect(dd(page)).toHaveAttribute('data-konum', String(N));
         await ayakYerde(page, N);
         await ozetiDogrula(page, yazilanlar, { baslik: 'Zirvedesin!', dogruluk: 100, puan: 3 * N });
@@ -905,7 +981,7 @@ test.describe('küçük telefon (320 × 568), son seviye', () => {
         await page.locator('.dd-ozet__devam').tap();
         await expect(page.locator('#level-complete')).toBeVisible();
         await expect(page.locator('#complete-stars')).toHaveAttribute('aria-label', '3 üzerinden 3 yıldız');
-        expect(await kayitliYildiz(page, 3)).toBe(3);
+        expect(await kayitliYildiz(page, SON)).toBe(3);
     });
 });
 

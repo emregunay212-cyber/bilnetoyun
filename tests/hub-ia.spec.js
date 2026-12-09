@@ -1058,3 +1058,68 @@ test.describe('10) Yönetim paneli: öğretmen görünümü şifresi', () => {
         errors.assertClean();
     });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Bildirimin gösterildiği andaki kutusu. 3,2 sn'lik gizleme zamanlayıcısına ve geçiş süresine bağlı kalmamak için tek bir
+// eşzamanlı adımda ölçülür: geçiş kapatılır, .show eklenir, kutu okunur, her şey eski hâline döner.
+function bildirimKutusu(page) {
+    return page.evaluate(() => {
+        const t = document.getElementById('meta-toast');
+        const gosterimde = t.classList.contains('show');
+        t.style.transition = 'none';
+        t.classList.add('show');
+        const r = t.getBoundingClientRect();
+        const kutu = (q) => { const e = document.querySelector(q); if (!e || !e.offsetParent) return null; const k = e.getBoundingClientRect(); return { ust: k.top, alt: k.bottom, sol: k.left, sag: k.right }; };
+        const o = { ust: r.top, alt: r.bottom, sol: r.left, sag: r.right, yuk: r.height, W: innerWidth, H: innerHeight,
+            metin: t.textContent, tiklanir: getComputedStyle(t).pointerEvents !== 'none',
+            cubuk: kutu('#game-toolbar'), panel: kutu('.dd-panel'), klavye: kutu('.dd-klavye') };
+        if (!gosterimde) t.classList.remove('show');
+        t.style.transition = '';
+        return o;
+    });
+}
+const kesisir = (a, b) => !!a && !!b && a.sol < b.sag && b.sol < a.sag && a.ust < b.alt && b.ust < a.alt;
+
+test.describe('11) Jeton bildirimi (#meta-toast): hub\'da altta, oyun açıkken üstte', () => {
+    test('hub\'da ekranın altında; oyun açılınca araç çubuğunun üstüne taşınır, kelime panosunu örtmez; hub\'a dönünce yine altta', async ({ page, errors }) => {
+        await openHub(page);
+        await expect(page.locator('#meta-toast')).toHaveText(/Günlük giriş/);        // günün ilk girişi: bildirim gerçekten tetiklendi
+        const hub = await bildirimKutusu(page);
+        expect(hub.ust, 'hub\'da alt yarıda').toBeGreaterThan(hub.H / 2);
+        expect(Math.abs(hub.H - hub.alt - 26), 'hub\'da alttan 26 px').toBeLessThanOrEqual(1);
+
+        await page.locator('#hub-grid .raf[data-yeni] .game-card[data-game="donanim-dagi"]').click();
+        await expect(page.locator('#game-area .dd-kelime[data-kelime]')).toBeVisible();
+        const oyun = await bildirimKutusu(page);
+        expect(oyun.ust, 'oyunda üstte').toBeGreaterThanOrEqual(0);
+        expect(oyun.ust).toBeLessThanOrEqual(16);
+        expect(oyun.alt, 'tek satır: araç çubuğunun içinde kalır').toBeLessThanOrEqual(oyun.cubuk.alt);
+        expect(oyun.panel, 'kelime panosu ekranda').not.toBeNull();
+        expect(kesisir(oyun, oyun.panel), 'kelime panosunu örtmez').toBe(false);
+        expect(oyun.tiklanir, 'altındaki düğmeler tıklanabilir kalır').toBe(false);
+
+        await backToHub(page);                                                       // #game-home bildirimin altında kalsa da çalışır
+        const yine = await bildirimKutusu(page);
+        expect(Math.abs(yine.H - yine.alt - 26), 'hub\'a dönünce yine altta').toBeLessThanOrEqual(1);
+        errors.assertClean();
+    });
+
+    test.describe('telefon (390 px, dokunmatik), doğrudan bağlantı', () => {
+        test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+        test('?oyun= ile açılan oyunda "Günlük giriş" bildirimi üstte: kelime panosunu ve ekran klavyesini örtmez, ekrana sığar', async ({ page, errors }) => {
+            await page.goto('/?oyun=donanim-dagi');
+            await expect(page.locator('#game-area .dd-kelime[data-kelime]')).toBeVisible();
+            await expect(page.locator('#meta-toast')).toHaveText(/Günlük giriş/);    // bu yüklemede tetiklendi (oyun görünümünde)
+            const o = await bildirimKutusu(page);
+            expect(o.klavye, 'dokunmatikte ekran klavyesi açık').not.toBeNull();
+            expect(o.ust).toBeGreaterThanOrEqual(0);
+            expect(o.ust).toBeLessThanOrEqual(16);
+            expect(o.alt, 'üst yarıda').toBeLessThan(o.H / 2);
+            expect(o.sol, 'ekrana sığar (sol)').toBeGreaterThanOrEqual(0);
+            expect(o.sag, 'ekrana sığar (sağ)').toBeLessThanOrEqual(o.W);
+            expect(kesisir(o, o.panel), 'kelime panosunu örtmez').toBe(false);
+            expect(kesisir(o, o.klavye), 'ekran klavyesini örtmez').toBe(false);
+            errors.assertClean();
+        });
+    });
+});

@@ -490,6 +490,38 @@
       "ad": "plug-zap",
       "sha256": "igswK8fWdvKumfv5eGnbffhyThmvcHDSwwEBs79RHJc="
     },
+    "assets/images/oyun/donanim-dagi/camera.svg": {
+      "ad": "camera",
+      "sha256": "daxYvV041PUdKwnMs2mrOWooZzcW1VoQ2hvTNrgx+zA="
+    },
+    "assets/images/oyun/donanim-dagi/tv.svg": {
+      "ad": "tv",
+      "sha256": "GFr4yH5nXGMDpta1cx/wWwPQ9qfaF4bghPlQ4TSzCr8="
+    },
+    "assets/images/oyun/donanim-dagi/watch.svg": {
+      "ad": "watch",
+      "sha256": "3CIyioVPs0Og3CU6UOssEwlzUp4XRSadiWta7sYgQDE="
+    },
+    "assets/images/oyun/donanim-dagi/calculator.svg": {
+      "ad": "calculator",
+      "sha256": "pwW3k9KQtwN7ZjZXf+8UuhzOioisMgXWMjbPBS1cgLo="
+    },
+    "assets/images/oyun/donanim-dagi/vr-headset.svg": {
+      "ad": "vr-headset",
+      "sha256": "9qHxWGApwzMA71n7ebElSAyjuV/l9Qx4Wr97q/Y06Fk="
+    },
+    "assets/images/oyun/donanim-dagi/remote-control.svg": {
+      "ad": "remote-control",
+      "sha256": "57xLqK0mjMddQSSkw+lgMIyo8i8+lU7oD5SUdHBISjk="
+    },
+    "assets/images/oyun/donanim-dagi/scan-barcode.svg": {
+      "ad": "scan-barcode",
+      "sha256": "M70crUmEHf47oOnWGFUGsmgNUg8ZzzmWHmU9Bz6pp0s="
+    },
+    "assets/images/oyun/donanim-dagi/network.svg": {
+      "ad": "network",
+      "sha256": "70sfAMlYHh09D/COpsKZXH557LUjFnixRC1ATUuPAsA="
+    },
     "assets/images/oyun/donanim-dagi/flag.svg": {
       "ad": "flag",
       "sha256": "v42gGTRc4z/8TWPi0X7eq3j2l8/3lZ6+nlLeELYzKfU="

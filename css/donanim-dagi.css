@@ -39,6 +39,7 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
+    overflow: clip;                            /* kaydırılamaz kırpma: taşan bir parça (odak, kaydırma çağrısı) sahneyi yana itemesin; eski tarayıcıda hidden kalır */
     isolation: isolate;
 }
 
@@ -122,10 +123,16 @@
 
 .dd-bayrak {
     position: absolute;
-    right: -16%;                               /* direk basamağın sağ ucunda, bayrak kenardan dışarı dalgalanır (zirve hep solda) */
+    right: -16%;                               /* direk basamağın sağ ucunda, bayrak kenardan dışarı dalgalanır (zirve basamağı solda) */
     bottom: 78%;
     width: calc(66px * var(--dd-o));
     height: calc(66px * var(--dd-o));
+}
+/* Zirve basamağı sağdaysa (basamak sayısı tek) direk sol uca geçer ve bayrak aynalanır: sahnenin dışına taşmaz */
+.dd-bayrak--sol {
+    right: auto;
+    left: -16%;
+    transform: scaleX(-1);
 }
 
 /* Tavşan: sıfır boyutlu çapa ayak noktasında; dört hal görseli üst üste, yalnız etkin olan görünür */
