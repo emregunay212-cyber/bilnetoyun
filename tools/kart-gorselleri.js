@@ -1,0 +1,98 @@
+/* ============================================
+   Hub kart görselleri — assets/images/ekran/<slug>.jpg → assets/images/kart/<slug>.webp (256×256)
+   ============================================
+   Hub kartında oyunun kendi ekranı sağ üstteki halkanın içinde daire olarak görünür (css/hub.css "Oyun görüntüsü
+   halkada", js/app.js createGameCard). 1200×630 ekran görüntüsü kartta ~100 px'lik daireye iner; tam boy jpg'yi
+   indirmek yerine kare kırpılmış küçük bir webp üretilir (~10 KB). Görüntü oyunun KENDİ ekranıdır
+   (tools/oyun-goruntuleri.js çeker); bu araç yalnız kırpar ve küçültür. Bağımlılık: @playwright/test (Chromium
+   tuvali — webp kodlayıcı tarayıcıda), başka paket yok.
+
+   Kullanım:
+     npm run kart-gorselleri              # eksik kart görsellerini üretir
+     npm run kart-gorselleri -- --all     # hepsini yeniden üretir (ekran görüntüsü ya da ODAK değişince)
+     npm run kart-gorselleri -- --only harf-tanima,penalti
+   Sonra: npm run catalog  (js/catalog.js'te `kart: true` yalnız dosyası olan oyunlara yazılır; dosyası olmayan
+   oyunun kartı yalnız ikonla kalır — yalnız-online oyunlar gibi).
+
+   Kırpma: kare; varsayılan ekran görüntüsünün tam yüksekliği, yatayda ortası. Oyunun asıl görüntüsü ortada değilse
+   ODAK'a yazılır ve `-- --only <slug>` ile yeniden üretilir: x / y = kare pencerenin konumu (0 = sol/üst kenar,
+   0.5 = orta, 1 = sağ/alt kenar), olcek = pencerenin kısa kenara oranı (1 = tam yükseklik, 0.6 = yakınlaştır).
+   ============================================ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('@playwright/test');
+
+const ROOT = path.resolve(__dirname, '..');
+const KAYNAK_REL = 'assets/images/ekran';
+const HEDEF_REL = 'assets/images/kart';
+const BOY = 256;          // 100 CSS px'lik daire × 2,5 yoğunluk payı
+const KALITE = 0.8;
+
+// Kırpma penceresi (varsayılan { x: 0.5, y: 0.5, olcek: 1 }). Oyun alanı ortada değilse ya da küçük kalıyorsa.
+const ODAK = {
+    'space-waves': { x: 0 },                                   // gemi solda
+    'ritim-kosusu': { x: 0.3 },                                // küp + engel
+    'sayi-ninja': { x: 0.7 },                                  // sayı topları + "ÇİFT sayıları kes!"
+    'tetris': { x: 0.25 },                                     // oyun tahtası solda
+    'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte
+    'siralama': { x: 0.5, y: 0.62, olcek: 0.6 },              // sıralanacak hayvanlar
+    // Açık zeminli arayüzlerde içerik küçük kalıyordu: yakınlaştır
+    'harf-tanima': { x: 0.34, y: 0, olcek: 0.7 },             // resim kartları
+    'on-parmak': { x: 0.5, y: 0.37, olcek: 0.6 },             // basılacak tuş
+    'hece-birlestirme': { x: 0.5, y: 0.4, olcek: 0.8 },       // hece kutuları
+    'desen': { x: 0.5, y: 0, olcek: 0.75 },                   // desen sırası + seçenekler
+    'renk-eslestirme': { x: 0.5, y: 0, olcek: 0.75 },         // renk noktası + kartlar
+    'sayi-sayma': { x: 0.5, y: 0, olcek: 0.76 },              // elmalar + sayılar
+    'kelime-kurtarma': { x: 0.5, y: 0.12, olcek: 0.6 },       // balonlar + ayı
+    'matematik': { x: 0.5, y: 0, olcek: 0.8 },                // işlem + cevaplar
+};
+
+const args = process.argv.slice(2);
+const all = args.includes('--all');
+const onlyArg = args.includes('--only') ? (args[args.indexOf('--only') + 1] || '') : '';
+const only = onlyArg ? new Set(onlyArg.split(',').map((s) => s.trim()).filter(Boolean)) : null;
+
+async function main() {
+    const games = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/games.json'), 'utf8')).games;
+    const hedefler = games
+        .filter((g) => g.active && (!only || only.has(g.slug)))
+        .filter((g) => fs.existsSync(path.join(ROOT, KAYNAK_REL, g.slug + '.jpg')));
+    fs.mkdirSync(path.join(ROOT, HEDEF_REL), { recursive: true });
+
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    let done = 0; let skipped = 0;
+    try {
+        for (const g of hedefler) {
+            const out = path.join(ROOT, HEDEF_REL, g.slug + '.webp');
+            if (!all && !only && fs.existsSync(out)) { skipped += 1; continue; }
+            const src = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(ROOT, KAYNAK_REL, g.slug + '.jpg')).toString('base64');
+            const odak = Object.assign({ x: 0.5, y: 0.5, olcek: 1 }, ODAK[g.slug]);
+            const dataUrl = await page.evaluate(async ({ src, odak, boy, kalite }) => {
+                const img = new Image();
+                img.src = src;
+                await img.decode();
+                const kenar = Math.round(Math.min(img.naturalWidth, img.naturalHeight) * odak.olcek);
+                const sx = Math.round((img.naturalWidth - kenar) * odak.x);
+                const sy = Math.round((img.naturalHeight - kenar) * odak.y);
+                const c = document.createElement('canvas');
+                c.width = boy; c.height = boy;
+                const x = c.getContext('2d');
+                x.imageSmoothingQuality = 'high';
+                x.drawImage(img, sx, sy, kenar, kenar, 0, 0, boy, boy);
+                return c.toDataURL('image/webp', kalite);
+            }, { src, odak, boy: BOY, kalite: KALITE });
+            if (!dataUrl.startsWith('data:image/webp;base64,')) throw new Error(g.slug + ': tarayıcı webp üretmedi');
+            fs.writeFileSync(out, Buffer.from(dataUrl.slice('data:image/webp;base64,'.length), 'base64'));
+            done += 1;
+            console.log(`[kart] ${g.slug} (${Math.round(fs.statSync(out).size / 1024)} KB)`);
+        }
+    } finally {
+        await browser.close();
+    }
+    console.log(`[kart] üretilen ${done}, atlanan (zaten var) ${skipped}`);
+}
+
+main().catch((e) => { console.error('[kart] ' + e.message); process.exit(1); });

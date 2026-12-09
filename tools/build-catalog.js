@@ -302,9 +302,14 @@ function validate(data) {
 
 // ── Üretim ──
 
+// kart: true → oyunun küçük ekran görüntüsü var (assets/images/kart/<slug>.webp, tools/kart-gorselleri.js); hub kartı
+// onu halkanın içinde gösterir (js/app.js createGameCard). Dosyadan türetilir, data/games.json'a yazılmaz.
+const KART_REL = 'assets/images/kart';
+
 function hubRecord(g) {
     const out = {};
     for (const k of HUB_FIELDS) if (g[k] !== undefined) out[k] = g[k];
+    if (fs.existsSync(path.join(ROOT, KART_REL, g.slug + '.webp'))) out.kart = true;
     return out;
 }
 
