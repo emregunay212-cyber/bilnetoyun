@@ -35,7 +35,7 @@ const KALITE = 78;
 
 // Açılışta menü/seviye ekranı gösteren oyunlar: oyunun kendisi görünsün diye sırayla tıklanacak seçiciler
 // (oyun iframe içindeyse seçici iframe'de aranır; bulunamayan seçici atlanır) ve beklemeler (ms):
-//   once = ilk tıklamadan önce, sonra = son tıklamadan sonra. Yeni oyun eklenince görüntü menüde kalıyorsa buraya yazılır.
+//   once = ilk tıklamadan önce, sonra = son tıklamadan sonra; bekle = tıklamadan önce görünmesi beklenen seçici (en çok 60 sn). Yeni oyun eklenince görüntü menüde kalıyorsa buraya yazılır.
 // Kaydı olmayan oyunda VARSAYILAN denenir: games/<slug>/ "Bilgi serisi" oyunlarının ortak başlat düğmesi.
 const VARSAYILAN = { tikla: ['#bPlay'] };
 const ADIMLAR = {
@@ -43,6 +43,7 @@ const ADIMLAR = {
     'bilim-dedektifi': { tikla: ['.caseCard'] },
     'boyama': { tikla: ['.boyama-gallery-card >> nth=2'] },
     'klavye-kasifi': { tikla: ['.kk-picker__bolum'] },
+    'labirent-dunyasi': { bekle: '.ld[data-durum="tanitim"]', tikla: ['.ld-basla'], sonra: 2500 },   // 3B sahne yazılım WebGL'de yavaş yüklenir
     'fizik-firlatma': { tikla: ['.lvlBtn:not(.lockedL)'] },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
@@ -116,6 +117,7 @@ async function main() {
                 const plan = ADIMLAR[g.slug] || VARSAYILAN;
                 await page.waitForTimeout(plan.once || 2500);
                 const kok = (await page.locator('#game-area iframe').count()) ? page.frameLocator('#game-area iframe').first() : page;
+                if (plan.bekle) await kok.locator(plan.bekle).first().waitFor({ timeout: 60000 }).catch(() => {});
                 let tiklandi = false;
                 for (const sel of plan.tikla || []) {
                     const el = kok.locator(sel).first();

@@ -16,6 +16,9 @@ dosyaların açık depoda durmasına izin vermelidir (tercih: CC0 / MIT / Apache
 | Yapboz resimleri (72 fotoğraf ve tablo) | [Wikimedia Commons](https://commons.wikimedia.org) (CC0 ya da kamu malı işaretli dosyalar) ve [The Met Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) | CC0 1.0 / kamu malı (resim başına aşağıdaki tabloda) | 7 Ara 2026 | Yok (atıf zorunlu değil; yine de yapan oyunda ve burada yazılır) | `assets/images/yapboz/*.jpg` (uzun kenar 1200), `assets/images/yapboz/kucuk/*.jpg` (400); kayıt `data/yapboz.json` |
 | Donanım Dağı sahnesi (15 PNG): tavşanın 4 duruşu, 4 zemin, 4 para, 3 arka plan katmanı | [Kenney](https://kenney.nl) "Jumper Pack" — [OpenGameArt sayfası](https://opengameart.org/content/jumper-pack) | CC0 1.0 | 8 Ara 2026 | Yok (atıf zorunlu değil; yine de burada ve oyunun JS/CSS başlığında yazılır) | `assets/images/oyun/donanim-dagi/kenney/*.png` (dosya adları ve içerik değiştirilmeden), lisans metni `assets/images/oyun/donanim-dagi/kenney/LICENSE-kenney.txt` |
 | Donanım Dağı ikonları (38 SVG): 36 donanım parçası (28'i 8 Ara, 8'i 9 Ara 2026: kamera, televizyon, saat, hesap makinesi, sanal gözlük, kumanda, barkod okuyucu, ağ), bayrak, kupa; ayrıca hub ikonu | Hub'dakiyle aynı set (with icons Plush) | MIT | 0.6.0 · 8-9 Ara 2026 | Lisans metni depoda durur | `assets/images/oyun/donanim-dagi/*.svg`; eşleme `data/icons.json` "dosyalar" (sha256 kayıtlı); hub `assets/images/hub/donanim-dagi.svg` |
+| Labirent Dünyası 3B modelleri (97 model + 6 doku + 8 karakter önizlemesi): 8 hayvan karakteri; zemin, duvar, çit, su, köprü, ağaç, çiçek, mısır, kar, kaya, kapı, ışık halkası, bayrak, yıldız, anahtar, meyve ve süsler | [Kenney](https://kenney.nl) — [Platformer Kit](https://kenney.nl/assets/platformer-kit) 4.1, [Cube Pets](https://kenney.nl/assets/cube-pets) 2.0, [Nature Kit](https://kenney.nl/assets/nature-kit) 2.1, [Holiday Kit](https://kenney.nl/assets/holiday-kit) 2.0, [Food Kit](https://kenney.nl/assets/food-kit) 2.0, [Space Kit](https://kenney.nl/assets/space-kit) 2.0, [Castle Kit](https://kenney.nl/assets/castle-kit) 2.0, [Pirate Kit](https://kenney.nl/assets/pirate-kit) 2.1 | CC0 1.0 | 9 Ara 2026 | Yok (atıf zorunlu değil; yine de burada ve oyunun JS başlığında yazılır) | `assets/models/labirent-dunyasi/<paket>/` (GLB dosyaları ve dokular değiştirilmeden; her pakette `LICENSE-kenney.txt`); kayıt ve sha256 `data/labirent-modelleri.json`; klasör `.gitattributes` ile satır sonu çevrilmeden saklanır |
+| Labirent Dünyası ikonları (7 SVG): Kuş Bakışı, İpucu, Baştan, Labirentler, anahtar, meyve, Başla; ayrıca hub ikonu (`route`) | Hub'dakiyle aynı set (with icons Plush) | MIT | 0.6.0 · 9 Ara 2026 | Lisans metni depoda durur | `assets/images/oyun/labirent-dunyasi/*.svg`; eşleme `data/icons.json` "dosyalar"; hub `assets/images/hub/labirent-dunyasi.svg` |
+| Labirent Dünyası 3B çizim kitaplığı | [three.js](https://github.com/mrdoob/three.js) r128 (`build/three.min.js` + `examples/js/loaders/GLTFLoader.js`) | MIT | r128 · 9 Ara 2026 | Lisans metni depoda durur | `js/lib/three.r128.min.js`, `js/lib/GLTFLoader.r128.js`, lisans `js/lib/LICENSES/three.js-r128-MIT.txt`; kayıt `js/lib/README.md` |
 
 ## Yapboz resimleri (7 Ara 2026)
 Yapboz oyununun (`js/games/yapboz.js`) resimleri gerçek fotoğraf ve tablolardır. Lisans her resim için kaynağın kendi API'sinden okunur
@@ -130,6 +133,18 @@ tarayıcıda hesapladığı kesim çizgileridir. Kayıt, özetler ve indirme tar
   depoya kopyalanmadı. Oyunda rakip, tuzak ya da kaybetme yoktur; paketten yalnız tavşan, zemin, para ve arka plan alındı.
 - Örnek alınan yazma oyununun (typing.com "Keyboard Jump") adı, karakteri, görseli, sesi ve bölümleri kullanılmadı: yalnız tür ve işleyiş
   ("kelimeyi yaz, karakter bir üst basamağa zıplasın") ortak. Kelime listesi, seviyeler ve arayüz bize ait.
+
+## Labirent Dünyası için değerlendirilip alınmayanlar (9 Ara 2026)
+- Kenney paketlerinin silah, taret, top, bomba, testere, diken ve korsan bayrağı modelleri (Space Kit `turret_*` / `weapon_*`, Pirate Kit
+  top ve bayrakları, Platformer Kit diken / testere / bomba): içerik sınırı, depoya kopyalanmadı. Oyunda düşman, tuzak ya da kaybetme yoktur.
+- Karakter seti: Kenney "Mini Characters" (insan / robot / uzaylı, CC0) ve "Platformer Kit" astronot karakterleri (CC0) gerçek oyunda
+  Cube Pets ile yan yana denendi; kullanıcı Cube Pets'i seçti, ötekiler depoya kopyalanmadı. Mini Characters'ın asker, akıncı, şövalye ve
+  zombi karakterleri içerik sınırı gereği aday bile yapılmadı.
+- Paketlerden yalnız oyunun kullandığı modeller alındı (`data/labirent-modelleri.json`; test, klasörde kullanılmayan ya da kayıt dışı dosya
+  olmadığını denetler). Model dosyaları değiştirilmedi: Nature / Space Kit malzemelerindeki metal işareti ve sRGB renk, yükleme anında
+  oyunun kendi kodunda düzeltilir (paketin örnek görselindeki renkler).
+- Labirent oyunu türü (yukarıdan bakılan 3B labirentte bayrağa yürü) serbest; haritalar, kurallar (buz, ışık halkası, anahtar-kapı, meyve)
+  ve arayüz bize ait. Belirli bir oyunun adı, karakteri, görseli ya da bölümü kullanılmadı.
 
 ## Henüz hazır kaynağa geçmeyenler
 Maskot (`assets/maskot/`), paylaşım görseli (`og-image.png`), ana ekran sahnesi (CSS gökyüzü/güneş/bulut/çim), oyun içi araç çubuğu ikonları

@@ -87,6 +87,7 @@ const TR = {
         'klavye-kasifi': 'Ekrandaki harfi, kelimeyi ya da cümleyi klavyede yaz; takılırsan yanan tuşa bak!',
         'on-parmak': 'Parmaklarını orta sıraya koy, yanan tuşa yanan parmakla bas!',
         'donanim-dagi': 'Parçanın adını klavyede yaz; tavşan bir üst basamağa zıplasın!',
+        'labirent-dunyasi': 'Ok tuşlarıyla ya da parmağınla yürü; yıldızları topla, bayrağa ulaş!',
         'sekil-bulmaca': 'Şekilleri doğru yerlere sürükle!',
         'boyama': 'Bir renk seç ve resmi boya!',
         'siralama': 'Nesneleri küçükten büyüğe sırala!',

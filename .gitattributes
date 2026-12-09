@@ -1,0 +1,3 @@
+# Hazır dış dosyalar kaynaktaki baytlarıyla saklanır (satır sonu çevrilmez): kayıtlı sha256 özetleri
+# (data/labirent-modelleri.json) Windows çalışma ağacında da CI'da da aynı çıkar.
+assets/models/** -text
