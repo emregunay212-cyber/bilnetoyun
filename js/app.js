@@ -82,6 +82,7 @@ const App = (() => {
             age: g.age,
             minutes: g.minutes,
             teaches: g.teaches,
+            kart: g.kart === true,               // küçük ekran görüntüsü var (js/catalog.js, tools/kart-gorselleri.js)
         };
     }
 
@@ -856,6 +857,24 @@ const App = (() => {
         halka.setAttribute('aria-hidden', 'true');
         for (let h = 0; h < 3; h++) halka.appendChild(document.createElement('i'));
         card.appendChild(halka);
+
+        // Oyunun kendi ekranı halkaların içinde daire (öğrenci oyunu ikondan değil görüntüsünden tanır); ikon dairenin
+        // kenarında rozet olur (css/hub.css "Oyun görüntüsü halkada"). Görseli olmayan oyun ve Devam karosu ikonlu kalır.
+        if (entry.kart && !wide) {
+            card.dataset.gorsel = '';
+            const gorsel = document.createElement('span');
+            gorsel.className = 'kart-gorsel';
+            gorsel.setAttribute('aria-hidden', 'true');
+            const gImg = document.createElement('img');
+            gImg.src = 'assets/images/kart/' + id + '.webp';
+            gImg.alt = '';
+            gImg.width = 256; gImg.height = 256;
+            gImg.loading = 'lazy';
+            gImg.decoding = 'async';
+            gImg.draggable = false;
+            gorsel.appendChild(gImg);
+            card.appendChild(gorsel);
+        }
 
         const icon = document.createElement('div');
         icon.className = 'card-icon';

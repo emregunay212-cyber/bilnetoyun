@@ -15,6 +15,7 @@
     "yapboz:check": "node tools/yapboz-resimleri.js --check",
     "sri:check": "node tools/sri-check.js --strict",
     "goruntuler": "node tools/oyun-goruntuleri.js",
+    "kart-gorselleri": "node tools/kart-gorselleri.js",
     "test": "playwright test",
     "test:smoke": "playwright test tests/smoke.spec.js",
     "test:janitor": "playwright test tests/janitor.spec.js",

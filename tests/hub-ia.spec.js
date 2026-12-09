@@ -135,6 +135,25 @@ async function backToHub(page) {
     await page.locator('#game-home').click();
     await expect(page.locator('#hub')).toBeVisible();
 }
+// Oyun görüntüsü halkada (css/hub.css): ad dairenin ve rozetin altından başlar, daire/rozet kart dışına taşmaz,
+// rozet dairenin kenarında durur. Bozulan kartları döndürür (boş = sorun yok).
+const kartGorselSorunlari = (page) => page.evaluate(() => {
+    const out = [];
+    for (const k of document.querySelectorAll('#hub-grid .game-card[data-gorsel]')) {
+        const t = k.querySelector('.card-title').getBoundingClientRect();
+        if (!t.width) continue;
+        const c = k.getBoundingClientRect();
+        const g = k.querySelector('.kart-gorsel').getBoundingClientRect();
+        const i = k.querySelector('.card-icon').getBoundingClientRect();
+        const id = k.dataset.game;
+        if (!g.width) out.push(id + ': daire görünmüyor');
+        if (t.top < g.bottom - 0.5 || t.top < i.bottom - 0.5) out.push(id + ': ad daireye/rozete biniyor');
+        if (g.right > c.right + 0.5 || g.top < c.top - 0.5 || i.left < c.left - 0.5) out.push(id + ': kart dışına taşıyor');
+        const d = Math.hypot(i.left + i.width / 2 - (g.left + g.width / 2), i.top + i.height / 2 - (g.top + g.height / 2));
+        if (Math.abs(d - g.width / 2) > 6) out.push(id + ': rozet dairenin kenarında değil (' + d.toFixed(1) + ')');
+    }
+    return out;
+});
 
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('1) Yaş rafı', () => {
@@ -409,6 +428,7 @@ test.describe('3) Klavye + Devam et', () => {
         await expect(tiles).toHaveCount(3);
         const shown = await tiles.evaluateAll((els) => els.map((e) => e.getAttribute('data-game')));
         expect(shown).toEqual(opened.slice(-3).reverse());
+        await expect(page.locator('#hub-continue .kart-gorsel'), 'Devam et karosu ikonlu kalır (oyun görüntüsü yok)').toHaveCount(0);
         const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('oyun_bahcesi_progress')));
         expect(Object.keys(stored.lastPlayed).length).toBe(KEYBOARD_OPEN_COUNT);
         // Devam et karosundan da açılır
@@ -444,6 +464,47 @@ test.describe('3) Klavye + Devam et', () => {
 
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('4) Kart durumları korunur', () => {
+    test('oyun görüntüsü halkada: görseli olan kartta oyunun kendi ekranı yüklü, ad daireye/rozete binmez; görselsiz kart ikonlu; kilitli kartta soluk', async ({ page, errors }) => {
+        const kartDir = path.join(__dirname, '..', 'assets', 'images', 'kart');
+        const gorselli = new Set(fs.readdirSync(kartDir).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)));
+        // Ekran görüntüsü olan her aktif oyunun kart görseli de var (yeni oyunda `npm run kart-gorselleri` unutulmasın)
+        const ekranli = fs.readdirSync(path.join(__dirname, '..', 'assets', 'images', 'ekran'))
+            .filter((f) => f.endsWith('.jpg')).map((f) => f.slice(0, -4))
+            .filter((slug) => DATA.games.some((g) => g.slug === slug && g.active));
+        expect(ekranli.filter((slug) => !gorselli.has(slug)), 'ekran görüntüsü var, kart görseli yok → npm run kart-gorselleri + npm run catalog').toEqual([]);
+
+        await openHub(page);
+        const kartlar = await page.evaluate(() => [...document.querySelectorAll('#hub-grid .game-card[data-game]')].map((k) => ({
+            id: k.dataset.game, gorsel: k.hasAttribute('data-gorsel'),
+            src: k.querySelector('.kart-gorsel img') ? k.querySelector('.kart-gorsel img').getAttribute('src') : null,
+        })));
+        for (const k of kartlar) {
+            expect(k.gorsel, `${k.id}: kart görseli dosyası varsa kartta da olmalı (js/catalog.js kart)`).toBe(gorselli.has(k.id));
+            if (k.gorsel) expect(k.src).toBe(`assets/images/kart/${k.id}.webp`);
+        }
+        expect(kartlar.some((k) => k.gorsel), 'görselli kart var').toBe(true);
+
+        // Görüntü gerçekten yüklenir (tembel: karta kaydırınca)
+        const kart = page.locator('#hub-grid .game-card[data-game="harf-tanima"]').first();
+        await kart.scrollIntoViewIfNeeded();
+        const img = kart.locator('.kart-gorsel img');
+        await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth), 'kart görseli yüklenmeli').toBe(256);
+        await expect(kart.locator('.kart-gorsel')).toHaveAttribute('aria-hidden', 'true');
+        expect(await kartGorselSorunlari(page)).toEqual([]);
+
+        // Görseli olmayan (yalnız-online) kart eski düzende: daire yok, ikon halkaların ortasında
+        const online = page.locator(`#hub-grid .game-card[data-game="${ONLINE_SLUG}"]`).first();
+        expect(gorselli.has(ONLINE_SLUG), 'yalnız-online oyunun ekran görüntüsü yok').toBe(false);
+        expect(await online.evaluate((el) => el.hasAttribute('data-gorsel') || !!el.querySelector('.kart-gorsel'))).toBe(false);
+        await expect(online.locator('.card-icon img')).toBeVisible();
+
+        // Kilitli kartta görüntü de soluk (ikon gibi)
+        const kilitli = page.locator(`#hub-grid .game-card[data-game="${LOCKED_SLUG}"]`).first();
+        await expect(kilitli).toHaveClass(/\blocked\b/);
+        expect(await kilitli.locator('.kart-gorsel img').evaluate((el) => getComputedStyle(el).filter)).toMatch(/grayscale/);
+        errors.assertClean();
+    });
+
     test('anatomi: tür rengi (tek tür / iki tür), üç yıldız yuvası (role=img), yaş rozeti; yakında / yıldız-kilidi / admin-kilidi', async ({ page, errors }) => {
         await openHub(page);
         const g = DATA.games.find((x) => x.slug === 'harf-tanima');
@@ -535,6 +596,12 @@ test.describe('6) Dar ekran ve dokunmatik (telefon)', () => {
     for (const en of [320, 360, 390]) {
         test.describe(`${en} px`, () => {
             test.use({ viewport: { width: en, height: 700 }, hasTouch: true, isMobile: true });
+            test('kart görseli: ad daireye/rozete binmez, daire kart dışına taşmaz', async ({ page, errors }) => {
+                await openHub(page);
+                expect(await page.locator('#hub-grid .game-card[data-gorsel]').count()).toBeGreaterThan(0);
+                expect(await kartGorselSorunlari(page)).toEqual([]);
+                errors.assertClean();
+            });
             test('üst çubuk sığar (üç haneli sayaçla da), yatay taşma yok; yerel raf çubuğu gizli, gösterge kaydırmayı izler', async ({ page, errors }) => {
                 await openHub(page);
                 const o = await page.evaluate(async () => {

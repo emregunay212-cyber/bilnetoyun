@@ -19,6 +19,11 @@ Yalnız görevin dokunduğu dosyalar açılır. Yapıyı değiştiren iş bitinc
   - *3B cam kart* (Uiverse "smart-liger-5"): gradyan zemin (`--ka` → `--kb`, bölüm başına) · cam panel `::before` · `.kart-halka` (createGameCard ekler) · ikon sağ üst dairede ·
     yuvarlak yıldızlar + yaş. Derinlik/eğilme yalnız `(hover: hover) and (pointer: fine)` içinde; dururken kart düz (kalıcı 3B katman açma). `backdrop-filter` YOK.
     `--kat-strateji` kahverengiden yeşile çekildi (kart tamamen kategori renginde; kahverengi 25 kartta sönüktü).
+  - *Oyun görüntüsü halkada* (9 Ara 2026; "öğrenciler hangi oyunun ne olduğunu anlayamıyor" → sahibi üç aday arasından halkayı seçti):
+    oyunun KENDİ ekranı sağ üstteki halkaların içinde daire (`.kart-gorsel`, `assets/images/kart/<slug>.webp`), hazır ikon dairenin sol alt kenarında
+    beyaz rozet; ad dairenin altından başlar (binmez — `tests/hub-ia.spec.js` masaüstü + 320/360/390 px ölçer). Görsel = ekran görüntüsünden kare kırpma
+    (`npm run kart-gorselleri`, `tools/kart-gorselleri.js`; oyun ortada değilse `ODAK`'a x/y/olcek). `js/catalog.js` `kart: true` dosyadan türer
+    (`npm run catalog`). Görseli olmayan oyun (yalnız-online) ve Devam et karosu ikonlu kalır.
   - *Jöle çip* (Uiverse "horrible-husky-70"): `.hub-nav-chip` seçili = dolu mor jöle, değilse açık jöle; jello yalnız imleçte.
   - *Tür rengi*: kart rengi bölümden değil oyunun türünden gelir (`data/games.json` `cat` → `js/catalog.js` → `createGameCard` `data-k1`/`data-k2` → `css/hub.css` "Tür rengi").
     Tek tür = aynı rengin açığı→koyusu; iki tür ("Fen / Fizik") = birinci türün rengi → ikinci türün rengi. Palet hazır (Tailwind v3, MIT; değerler değiştirilmez).
@@ -519,6 +524,8 @@ README "Yeni oyun ekleme" (B2a sonrası) güncel; kısa sıra:
 5. `npm run goruntuler` → `assets/images/ekran/<slug>.jpg` (1200×630; oyunun KENDİ ekranı, elle çizim değil). Solo sürümü olan her aktif oyunun
    görüntüsü olmalı (`seo/test_build_seo.py` denetler); yalnız-online oyunlarda üretilmez. Görüntü menüde kalıyorsa `tools/oyun-goruntuleri.js ADIMLAR`'a
    tıklanacak seçici yazılır. Oyunun görselleri değişince: `npm run goruntuler -- --only <slug>` (hepsi: `-- --all`).
+   Ardından `npm run kart-gorselleri` → `assets/images/kart/<slug>.webp` (hub kartındaki daire; kırpma kötüyse `tools/kart-gorselleri.js ODAK`,
+   sonra `-- --only <slug>`) ve `npm run catalog` (kart bayrağı). Ekran görüntüsü olup kart görseli olmayan oyunda `test:hub-ia` düşer.
 6. `python seo/build_seo.py` (üretilenler elle düzenlenmez). Oyun sayfası (`/oyunlar/<slug>/`) içeriği veriden gelir: ekran görüntüsü (dosya varsa; aynı dosya
    `og:image` ve `VideoGame.screenshot`), "ne öğretir" (`teaches`), künye (`age`, raflar, `subject`, `cat`, `minutes`, `levels` > 1, `players`), "benzer oyunlar"
    (`similar_games`: önce yaş uyumu, sonra ders/bölüm/tür; 6 iç bağlantı). Verisi olmayan satır basılmaz; sayfaya şablon dolgusu / uydurma metin eklenmez.
