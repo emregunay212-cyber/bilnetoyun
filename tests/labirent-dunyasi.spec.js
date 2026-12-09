@@ -532,6 +532,8 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
 
 test.describe('dokunmatik telefon (390 × 780)', () => {
     test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+    // Sahne yükleme sınırı (YUKLEME, 45 sn) varsayılan 30 sn test süresine sığmaz: oyun testleriyle aynı pay
+    test.describe.configure({ timeout: 90000 });
 
     test('parmakla sürükleyince yürür, sanal kol görünür; bırakınca durur; sayfa yana taşmaz', async ({ page, hatalar }) => {
         await oyunuAc(page);
@@ -560,6 +562,8 @@ test.describe('dokunmatik telefon (390 × 780)', () => {
 
 test.describe('küçük telefon (320 × 568)', () => {
     test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+    // Kale (25×25) sahnesi CI'da yazılım WebGL'de iki kez kurulur (açılış + karakter değişimi): 30 sn yetmiyor
+    test.describe.configure({ timeout: 90000 });
 
     test('tanıtım panosu, 10 çip, karakter seçimi ve oyun düğmeleri ekrana sığar', async ({ page }) => {
         await oyunuAc(page, 10);
