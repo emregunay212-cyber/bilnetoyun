@@ -391,6 +391,10 @@ const ModulAdi = (() => {
   Kaybetme, süre, düşman yok (içerik sınırı). Karakter 8 hazır hayvan (Kenney Cube Pets), seçim `Progress` ayarı `labirentKarakter`.
   **Karakter seti kullanıcı seçimi (9 Ara 2026):** Cube Pets, gerçek oyunda Kenney Mini Characters (insan) ve Platformer Kit astronotlarıyla
   yan yana karşılaştırıldı; yukarıdan bakan kamerada en okunaklı olan hayvanlar kaldı. Set değiştirmeden önce yine oyunda karşılaştırılıp sorulur.
+  **Harita karmaşıklığı (2. tasarım, kullanıcı isteği "biraz daha karmaşık"):** taban "büyüyen ağaç" labirenti (rastgele hücreden
+  dallanır → daha çok kavşak); boyutlar 13×13 (Çim) … 25×25 (Kale). Ölçü = çözücünün kurallarıyla bayrağa giden en kısa yoldaki kavşak
+  (3+ açık komşu: oyuncu yön seçer): eski haritaların çoğunda 3-4 (en çok 12), yenilerde 7-28 (çoğunda 12-18); en kısa yol 28-116 hamle. Test bunu taban olarak tutar
+  (her labirentte ≥ 7 kavşak, ≥ 5 çıkmaz, bayrak çıkmaz sokakta: bayrağın ardındaki yıldıza bayraktan geçilerek gidilemez).
 - **Dosya sırası** (`data/games.json files.js`): `js/lib/three.r128.min.js` → `js/lib/GLTFLoader.r128.js` → `labirent-dunyasi-kurallar.js`
   (`window.LabirentDunyasiKurallar`, SAF: DOM / zaman / rastgele yok) → `labirent-dunyasi-haritalar.js` (`window.LabirentDunyasiHaritalar`, saf veri)
   → `labirent-dunyasi.js` (`LabirentDunyasi`); css `.ld-*`, kök `.ld` kendi `position:absolute; inset:0` kutusu. Node'da iki saf dosya `require`
@@ -435,7 +439,7 @@ const ModulAdi = (() => {
   eşyası yeni sahneye karışmaz — test bunu 6 yıldız sayarak yakaladı). `destroy`: dinleyiciler, `ResizeObserver`, rAF, `renderer.dispose()` +
   `forceContextLoss()`. Durum: `.ld[data-durum=yukleniyor|tanitim|oyun|bitti][data-seviye][data-bitti][data-yildiz]`; test kancaları
   `__durum()`, `__hizlandir(k)`, `__adim(dt, n)` (oyun saatini elle ilerletir, döngü yalnız çizer; `__adim(0)` bırakır).
-- **Test:** `npm run test:labirent-dunyasi` (24 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ana işle paralel ayrı iş `labirent-3b`): tarayıcısız harita / çözücü / tempo /
+- **Test:** `npm run test:labirent-dunyasi` (25 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ana işle paralel ayrı iş `labirent-3b`): tarayıcısız harita / çözücü / karmaşıklık / tempo /
   model kaydı (sha256, CC0, kullanılmayan ya da kayıt dışı dosya yok, yasak model adı yok) / ikon / three.js kaydı; tarayıcıda açılış (sahne
   çizildi), klavye ve duvar, **10 labirent çözücünün rotasıyla baştan sona** (gerçek tuş olayları + `__adim`; buz, ışınlanma, kapı, meyve; seviye sonu
   penceresi + 3 yıldız kaydı), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol (CDP dokunuş), 320 px,
