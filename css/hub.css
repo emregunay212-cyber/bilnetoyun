@@ -873,6 +873,12 @@
     font-size: 14px; box-shadow: var(--golge-3); z-index: 1300; opacity: 0;
     transition: transform var(--sure-gecis) var(--egri-out), opacity var(--sure-gecis) var(--egri-out); pointer-events: none; max-width: 92vw; text-align: center; }
 .meta-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+/* Oyun açıkken bildirim ÜSTTE (oyun araç çubuğunun üstünde) belirir: ekranın altında oyunun kendi parçaları durur
+   (Donanım Dağı / On Parmak kelime panosu ve ekran klavyesi, düğmeler) — günün ilk girişinde derin bağlantıyla açılan
+   oyunda "Günlük giriş" bildirimi 3 sn boyunca bunları örtüyordu. Konum DURUMDAN türetilir (#game-container görünür mü),
+   bildirimin ne zaman tetiklendiğinden bağımsızdır. :has() desteklemeyen tarayıcıda eskisi gibi altta kalır. */
+.meta-toast:has(~ #game-container:not(.hidden)) { top: var(--ara-2); bottom: auto; transform: translateX(-50%) translateY(-80px); }
+.meta-toast.show:has(~ #game-container:not(.hidden)) { transform: translateX(-50%) translateY(0); }
 
 /* ── Meta v2: rozetler ── */
 .meta-sub { font-size: 14px; margin: var(--ara-3) 0 7px; }
