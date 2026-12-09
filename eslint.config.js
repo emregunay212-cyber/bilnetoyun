@@ -54,7 +54,7 @@ const hubCoreGlobals = {
 // KodMacerasiCore) bunlara adıyla başvurur.
 const gameModuleGlobals = Object.fromEntries([
     // Tek oyunculu (hub sırasıyla)
-    'HarfTanima', 'KlavyeKasifi', 'OnParmak', 'HeceBirlestirme', 'KelimeMadeni3D', 'KelimeBalonu', 'KelimeCanavarlari',
+    'HarfTanima', 'KlavyeKasifi', 'OnParmak', 'DonanimDagi', 'HeceBirlestirme', 'KelimeMadeni3D', 'KelimeBalonu', 'KelimeCanavarlari',
     'KelimeKurtarma', 'GunlukKelime', 'Lingo',
     'SayiSayma', 'Matematik', 'Desen', 'BilgiMadencisi', 'MatematikPatlatma', 'MatematikKafe',
     'BilgiYilani', 'RitimSorulari', 'Kesir2048', 'SayiNinja',

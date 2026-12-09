@@ -14,6 +14,8 @@ dosyaların açık depoda durmasına izin vermelidir (tercih: CC0 / MIT / Apache
 | Oyun kartı tür renkleri (17 renk ailesi) | [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) v3 varsayılan paleti — [`src/public/colors.js`](https://github.com/tailwindlabs/tailwindcss/blob/v3.4.17/src/public/colors.js), 300 / 400 / 500 basamakları, değerler değiştirilmeden | MIT (Tailwind Labs, Inc.) | 3.4.17 · 4 Ara 2026 | Telif ve lisans notu korunur (bu tablo + CSS başlığı) | `css/hub.css` "Tür rengi" |
 | Yapboz arayüzü: düğme ve grup çipleri (jöle düğme), grup renkleri (6 renk ailesi), ikonlar (11; bitiş panosundaki yıldız üst çubuk setindeki `ui/yildiz.svg`) | Hub'dakiyle aynı üç kaynak: Uiverse "horrible-husky-70" Jelly Button; Tailwind CSS v3 paleti (100 / 300 / 500 / 700 basamakları, değerler değiştirilmeden); with icons Plush | MIT (üçü de) | 7 Ara 2026 | Telif ve lisans notu korunur (bu tablo + CSS başlığı) | `css/yapboz.css`; `assets/images/oyun/yapboz/*.svg` (eşleme `data/icons.json` "dosyalar") |
 | Yapboz resimleri (72 fotoğraf ve tablo) | [Wikimedia Commons](https://commons.wikimedia.org) (CC0 ya da kamu malı işaretli dosyalar) ve [The Met Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) | CC0 1.0 / kamu malı (resim başına aşağıdaki tabloda) | 7 Ara 2026 | Yok (atıf zorunlu değil; yine de yapan oyunda ve burada yazılır) | `assets/images/yapboz/*.jpg` (uzun kenar 1200), `assets/images/yapboz/kucuk/*.jpg` (400); kayıt `data/yapboz.json` |
+| Donanım Dağı sahnesi (15 PNG): tavşanın 4 duruşu, 4 zemin, 4 para, 3 arka plan katmanı | [Kenney](https://kenney.nl) "Jumper Pack" — [OpenGameArt sayfası](https://opengameart.org/content/jumper-pack) | CC0 1.0 | 8 Ara 2026 | Yok (atıf zorunlu değil; yine de burada ve oyunun JS/CSS başlığında yazılır) | `assets/images/oyun/donanim-dagi/kenney/*.png` (dosya adları ve içerik değiştirilmeden), lisans metni `assets/images/oyun/donanim-dagi/kenney/LICENSE-kenney.txt` |
+| Donanım Dağı ikonları (30 SVG): 28 donanım parçası, bayrak, kupa; ayrıca hub ikonu | Hub'dakiyle aynı set (with icons Plush) | MIT | 0.6.0 · 8 Ara 2026 | Lisans metni depoda durur | `assets/images/oyun/donanim-dagi/*.svg`; eşleme `data/icons.json` "dosyalar" (sha256 kayıtlı); hub `assets/images/hub/donanim-dagi.svg` |
 
 ## Yapboz resimleri (7 Ara 2026)
 Yapboz oyununun (`js/games/yapboz.js`) resimleri gerçek fotoğraf ve tablolardır. Lisans her resim için kaynağın kendi API'sinden okunur
@@ -122,6 +124,12 @@ tarayıcıda hesapladığı kesim çizgileridir. Kayıt, özetler ve indirme tar
 - Degas "Bale Dersi" (Met 438817): açık omuzlu bale giysileri; içerik sınırı geniş yorumlandı, alınmadı.
 - Commons'ta 100 megapikselden büyük dosyalar (ör. Google Art Project taramaları): küçük resim sunucusu 422 döndürüyor; aynı eserin daha küçük kopyası kullanıldı.
 - CC BY / CC BY-SA lisanslı Commons fotoğrafları: atıf ve aynı-lisans koşulu taşıdığı için bu sette yer almıyor.
+
+## Donanım Dağı için değerlendirilip alınmayanlar (8 Ara 2026)
+- Kenney "Jumper Pack" içindeki düşman ve diken görselleri (dikenli yaratıklar, diken tuzakları): içerik sınırı geniş yorumlandı,
+  depoya kopyalanmadı. Oyunda rakip, tuzak ya da kaybetme yoktur; paketten yalnız tavşan, zemin, para ve arka plan alındı.
+- Örnek alınan yazma oyununun (typing.com "Keyboard Jump") adı, karakteri, görseli, sesi ve bölümleri kullanılmadı: yalnız tür ve işleyiş
+  ("kelimeyi yaz, karakter bir üst basamağa zıplasın") ortak. Kelime listesi, seviyeler ve arayüz bize ait.
 
 ## Henüz hazır kaynağa geçmeyenler
 Maskot (`assets/maskot/`), paylaşım görseli (`og-image.png`), ana ekran sahnesi (CSS gökyüzü/güneş/bulut/çim), oyun içi araç çubuğu ikonları
