@@ -220,6 +220,41 @@ test.describe('içerik (tarayıcısız)', () => {
         LAB.forEach((L, j) => expect(tamRota(j + 1).adimlar, `${L.ad}: tam rota`).toBeTruthy());
     });
 
+    test('karmaşıklık: bayrak çıkmaz sokakta; bayrağa giden en kısa yolda en az 7 kavşak (yön seçimi), en az 5 çıkmaz sokak', () => {
+        const acik = (ch) => ch !== undefined && !K.GECILMEZ.has(ch);
+        for (const L of LAB) {
+            const k = K.oku(L.harita);
+            const ch = (i) => L.harita[(i / k.sut) | 0][i % k.sut];
+            const komsu = (i) => [-k.sut, k.sut, -1, 1].filter((d) => !((d === -1 && i % k.sut === 0) || (d === 1 && i % k.sut === k.sut - 1)) && acik(ch(i + d)));
+            expect(komsu(k.F).length, `${L.ad}: bayrak çıkmaz sokakta (yolun ortasında değil)`).toBe(1);
+            // Çözücünün kurallarıyla (buz, kapı, ışınlanma, meyve) bayrağa giden en kısa yolun kareleri
+            const tam = (1 << k.meyveler.length) - 1;
+            const ad = (d) => `${d.i}|${d.an ? 1 : 0}${d.ka ? 1 : 0}|${d.me}`;
+            const bas = { i: k.S, an: false, ka: false, me: 0 };
+            const once = new Map([[ad(bas), null]]);
+            const kuyruk = [bas];
+            let son = null;
+            while (kuyruk.length && !son) {
+                const s = kuyruk.shift();
+                if (s.i === k.F && s.me === tam) { son = s; break; }
+                for (let y = 0; y < 4; y++) {
+                    const iz = [];
+                    const n = K.hamle(k, s, y, iz);
+                    if (!n || once.has(ad(n))) continue;
+                    once.set(ad(n), { onceki: ad(s), iz });
+                    kuyruk.push(n);
+                }
+            }
+            const kareler = new Set([k.S]);
+            for (let a = ad(son); once.get(a); a = once.get(a).onceki) once.get(a).iz.forEach((i) => kareler.add(i));
+            const karar = [...kareler].filter((i) => komsu(i).length >= 3).length;
+            expect(karar, `${L.ad}: yolda yön seçilen kavşak`).toBeGreaterThanOrEqual(7);
+            let cikmaz = 0;
+            for (let i = 0; i < k.sat * k.sut; i++) if (acik(ch(i)) && !'SF'.includes(ch(i)) && komsu(i).length === 1) cikmaz++;
+            expect(cikmaz, `${L.ad}: çıkmaz sokak`).toBeGreaterThanOrEqual(5);
+        }
+    });
+
     test('mekanikler: buz, ışınlanma, anahtar-kapı, su-köprü ve meyve en az bir labirentte; ilk labirent yalnız yürüyüş', () => {
         const var_ = (ch) => LAB.filter((L) => L.harita.join('').includes(ch)).map((L) => L.ad);
         expect(var_('_').length).toBeGreaterThan(0);
