@@ -1,4 +1,4 @@
-/* global Dialog, HubIA, Ogretmen */   /* js/dialog.js (B3), js/hub-ia.js (B2b), js/ogretmen.js — eslint.config.js hubCoreGlobals listesine eklenene kadar (config-protection hook) */
+/* global Dialog, HubIA, Ogretmen, TamEkran */   /* js/dialog.js (B3), js/hub-ia.js (B2b), js/ogretmen.js, js/tam-ekran.js — eslint.config.js hubCoreGlobals listesine eklenene kadar (config-protection hook) */
 /* ============================================
    OYUN BAHÇESİ - Ana Uygulama
    ============================================ */
@@ -525,6 +525,9 @@ const App = (() => {
         // hesaplaması için (layout sonrası) resize olayını tetikle. Aksi halde
         // canvas büyür ama düşük çözünürlükte kalıp bulanıklaşır.
         requestAnimationFrame(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} });
+        // Yaş sayfası tam ekranı (js/tam-ekran.js): sayfa zaten tam ekranda ve çıkış yalnız Esc ile — burada
+        // tarayıcı tam ekranına dokunulmaz (iç içe açıp kapatmak sayfanın tam ekranını düşürebilir), yalnız CSS büyütme.
+        if (tamEkranZorunlu()) return;
         // Tarayıcının gerçek tam ekranını da dene (destekliyorsa); başarısızsa
         // CSS büyütme modu yine de geçerli kalır.
         try {
@@ -536,6 +539,10 @@ const App = (() => {
                 if (exit) exit.call(document);
             }
         } catch (e) {}
+    }
+
+    function tamEkranZorunlu() {
+        try { return typeof TamEkran !== 'undefined' && TamEkran.zorunlu(); } catch (e) { return false; }
     }
 
     function updateFullscreenUI() {
@@ -1264,8 +1271,8 @@ const App = (() => {
         // Oyun-içi kayıtları (Zindan vb.) çıkışta buluta yansıt (Google kullanıcısı)
         try { if (typeof Auth !== 'undefined' && Auth.flushGameSaves) Auth.flushGameSaves(); } catch (e) {}
         AudioManager.play('whoosh');
-        // Tam ekrandan çık (oyundan ayrılırken)
-        if (document.fullscreenElement || document.webkitFullscreenElement) {
+        // Tam ekrandan çık (oyundan ayrılırken) — yaş sayfası tam ekranında çıkılmaz (çıkış yalnız Esc; js/tam-ekran.js)
+        if (!tamEkranZorunlu() && (document.fullscreenElement || document.webkitFullscreenElement)) {
             const exit = document.exitFullscreen || document.webkitExitFullscreen;
             if (exit) { try { exit.call(document); } catch (e) {} }
         }
