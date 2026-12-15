@@ -1192,3 +1192,207 @@ test.describe('11) Jeton bildirimi (#meta-toast): hub\'da altta, oyun açıkken 
         });
     });
 });
+
+// ── 12) Yaş sayfası tam ekranı (js/tam-ekran.js): çıkış yalnız Esc ──
+/* global TamEkran */
+// Başsız Chromium'da tarayıcının kendi Esc / F11 işleyişi yok (CDP tuşu yalnız sayfaya gider): burada sayfa kodunun
+// davranışı denenir. Gerçek tuşlarla (F11, F5, Ctrl+R/W/T/N, Alt+Sol, Alt+Tab, Windows, Alt+F4, Esc basılı tut)
+// Chrome 158 ve Edge 159'da elle denendi; sonuç js/tam-ekran.js başlığında.
+const KILIT_KAYDI = () => {
+    window.__kilit = [];
+    const K = window.Keyboard && Keyboard.prototype;
+    if (K && K.lock) {
+        const asil = K.lock;
+        K.lock = function (...a) { window.__kilit.push(a.length ? a[0] : 'hepsi'); return asil.apply(this, a); };
+    }
+};
+const tamEkran = (page) => page.evaluate(() => ({
+    fs: document.fullscreenElement === document.documentElement ? 'html' : (document.fullscreenElement ? document.fullscreenElement.tagName : null),
+    zorunlu: TamEkran.zorunlu(),
+    sinif: document.documentElement.classList.contains('tam-ekran-kipi'),
+    kilit: (window.__kilit || []).slice(),
+}));
+const fsBekle = (page, deger) => expect.poll(async () => (await tamEkran(page)).fs, { timeout: 5000 }).toBe(deger);
+// Sentetik tuş: tarayıcıya gitseydi sayfa engelledi mi (defaultPrevented)?
+const tusEngellendi = (page, init) => page.evaluate((o) => {
+    const e = new KeyboardEvent('keydown', Object.assign({ bubbles: true, cancelable: true }, o));
+    document.body.dispatchEvent(e);
+    return e.defaultPrevented;
+}, init);
+async function yasSayfasiTamEkran(page, context) {
+    await context.addInitScript(KILIT_KAYDI);
+    await page.goto('/1-2-sinif/');
+    await expect(page.locator('#hub-grid .game-card[data-game="harf-tanima"]')).toBeVisible();
+    const once = await tamEkran(page);
+    expect(once.fs, 'kullanıcı hareketi olmadan tam ekran açılamaz').toBeNull();
+    expect(once.zorunlu).toBe(true);
+    await page.locator('#hub-grid .game-card[data-game="harf-tanima"]').click();
+    await expect(page.locator('#game-container')).toBeVisible();
+    await fsBekle(page, 'html');
+}
+
+test.describe('12) Yaş sayfası tam ekranı (çıkış yalnız Esc)', () => {
+    test('ana sayfa (/): tam ekran kipi yok; kart tıklaması tam ekran açmaz', async ({ page, context, errors }) => {
+        await context.addInitScript(KILIT_KAYDI);
+        await openHub(page);
+        await page.locator('#hub-grid .game-card[data-game="harf-tanima"]').first().click();
+        await expect(page.locator('#game-container')).toBeVisible();
+        await page.waitForTimeout(300);
+        expect(await tamEkran(page)).toEqual({ fs: null, zorunlu: false, sinif: false, kilit: [] });
+        errors.assertClean();
+    });
+
+    test('/1-2-sinif/: ilk tıklamada tam ekran + bütün tuşlar kilitli; oyunun tam ekran düğmesi, hub\'a dönüş ve geri tuşu tam ekranı bırakmaz', async ({ page, context, errors }) => {
+        await yasSayfasiTamEkran(page, context);
+        const d = await tamEkran(page);
+        expect(d.kilit, 'navigator.keyboard.lock() bağımsız değişkensiz: Esc dahil bütün tuşlar').toEqual(['hepsi']);
+        expect(d.sinif).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.style.overscrollBehaviorX)).toBe('none');
+
+        // Oyun çubuğundaki tam ekran düğmesi yalnız CSS büyütmesi yapar
+        await page.locator('#game-fullscreen').click();
+        await expect(page.locator('#game-container')).toHaveClass(/is-fullscreen/);
+        await page.locator('#game-fullscreen').click();
+        await expect(page.locator('#game-container')).not.toHaveClass(/is-fullscreen/);
+        expect((await tamEkran(page)).fs).toBe('html');
+
+        await backToHub(page);
+        await page.waitForTimeout(300);
+        expect((await tamEkran(page)).fs, 'hub\'a dönüş tam ekrandan çıkmaz').toBe('html');
+
+        // Geri: geçmiş tuzağı aynı belgede tutar
+        expect(await page.evaluate(() => !!(history.state && history.state.bilnetTamEkran))).toBe(true);
+        await page.evaluate(() => history.back());
+        await page.waitForTimeout(400);
+        expect(new URL(page.url()).pathname).toBe('/1-2-sinif/');
+        expect((await tamEkran(page)).fs).toBe('html');
+        errors.assertClean();
+    });
+
+    test('kaçış tuşları engellenir (code boşsa key\'e bakılır); yazı tuşları ve Esc oyuna gider; kapatırken "ayrılsın mı" sorulur', async ({ page, context, errors }) => {
+        await yasSayfasiTamEkran(page, context);
+        const kacis = [
+            { key: 'F5', code: 'F5' }, { key: 'F11', code: 'F11' }, { key: 'BrowserBack', code: 'BrowserBack' },
+            { key: 'r', code: 'KeyR', ctrlKey: true }, { key: 'w', code: 'KeyW', ctrlKey: true },
+            { key: 't', code: 'KeyT', ctrlKey: true }, { key: 'n', code: 'KeyN', ctrlKey: true },
+            { key: 'R', code: '', ctrlKey: true, shiftKey: true }, { key: 'ArrowLeft', code: 'ArrowLeft', altKey: true },
+        ];
+        for (const k of kacis) expect(await tusEngellendi(page, k), JSON.stringify(k)).toBe(true);
+        for (const k of [{ key: 'a', code: 'KeyA' }, { key: 'ş', code: 'Semicolon' }, { key: 'r', code: 'KeyR' }, { key: 'ArrowLeft', code: 'ArrowLeft' }, { key: 'Escape', code: 'Escape' }]) {
+            expect(await tusEngellendi(page, k), JSON.stringify(k)).toBe(false);
+        }
+        const kapat = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+        expect(await kapat(), 'tam ekrandayken kapatma sorulur').toBe(true);
+        errors.assertClean();
+    });
+
+    test('sayfanın kendi kodu tam ekranı düşürürse hemen geri açılır; oyunun kendi tam ekranı (iframe) kapanınca sayfa tam ekranına döner', async ({ page, context, errors }) => {
+        await yasSayfasiTamEkran(page, context);
+        await backToHub(page);
+        await page.evaluate(() => {
+            const b = document.createElement('button');
+            b.id = 'cik-dene';
+            b.textContent = 'çık';
+            b.style.cssText = 'position:fixed;left:10px;top:10px;z-index:99999;width:80px;height:40px';
+            b.onclick = () => document.exitFullscreen();
+            document.body.appendChild(b);
+        });
+        await page.locator('#cik-dene').click();
+        await expect.poll(async () => (await tamEkran(page)).fs, { timeout: 5000 }).toBe('html');
+        expect((await tamEkran(page)).zorunlu).toBe(true);
+
+        // Ritim Koşusu iframe'i: oyunun kendi tam ekran düğmesinin mantığı (aç / kapat)
+        await page.locator('#hub-grid .game-card[data-game="ritim-kosusu"]').click();
+        const cerceve = page.frameLocator('#game-area iframe');
+        await cerceve.locator('body').waitFor();
+        const fr = page.frames().find((f) => /ritim-kosusu/.test(f.url()));
+        await fr.evaluate(() => {
+            const b = document.createElement('button');
+            b.id = 'tam-dene';
+            b.textContent = 'tam';
+            b.style.cssText = 'position:fixed;left:10px;top:10px;z-index:99999;width:80px;height:40px';
+            b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); };
+            document.body.appendChild(b);
+        });
+        await cerceve.locator('#tam-dene').click();
+        await fsBekle(page, 'IFRAME');
+        await cerceve.locator('#tam-dene').click();
+        await fsBekle(page, 'html');
+        expect((await tamEkran(page)).zorunlu).toBe(true);
+        errors.assertClean();
+    });
+
+    test('bağlantılar: altbilgideki ?oyun= oyunu sayfada açar; sayfadan ayrılan bağlantı (Hakkında, dış site) engellenir', async ({ page, context, errors }) => {
+        await yasSayfasiTamEkran(page, context);
+        await backToHub(page);
+        await page.locator('a[href="/1-2-sinif/?oyun=klavye-kasifi"]').first().click();
+        await expect(page.locator('#game-container')).toBeVisible();
+        expect(await page.evaluate(() => document.body.dataset.activeGame)).toBe('klavye-kasifi');
+        expect(new URL(page.url()).pathname).toBe('/1-2-sinif/');
+        await backToHub(page);
+
+        await page.locator('#hub-footer a[href="/hakkinda/"]').click();
+        await page.locator('#hub a[href^="https://"]').first().click();
+        await page.waitForTimeout(500);
+        expect(new URL(page.url()).pathname, 'sayfadan ayrılmadı').toBe('/1-2-sinif/');
+        expect(context.pages(), 'yeni sekme açılmadı').toHaveLength(1);
+        expect((await tamEkran(page)).fs).toBe('html');
+        errors.assertClean();
+    });
+
+    test('Esc: tek basış çıkarmaz (oyuna gider); basılı tutunca çıkar ve bu açılışta bir daha zorlanmaz', async ({ page, context, errors }) => {
+        await yasSayfasiTamEkran(page, context);
+        await backToHub(page);
+        await page.keyboard.down('Escape');
+        await page.waitForTimeout(300);
+        await page.keyboard.up('Escape');
+        await page.waitForTimeout(1700);
+        expect((await tamEkran(page)).fs, 'tek basış').toBe('html');
+
+        await page.keyboard.down('Escape');
+        await fsBekle(page, null);
+        await page.keyboard.up('Escape');
+        // fullscreenElement, fullscreenchange olayından önce boşalabilir: bırakmayı ayrıca bekle
+        await expect.poll(async () => (await tamEkran(page)).zorunlu).toBe(false);
+        expect(await tamEkran(page)).toEqual({ fs: null, zorunlu: false, sinif: false, kilit: ['hepsi'] });
+        expect(await page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }), 'çıktıktan sonra kapatma sorulmaz').toBe(false);
+
+        await page.locator('#hub-grid .game-card[data-game="harf-tanima"]').click();
+        await expect(page.locator('#game-container')).toBeVisible();
+        await page.waitForTimeout(400);
+        expect((await tamEkran(page)).fs, 'Esc\'den sonra tıklama tam ekranı yeniden açmaz').toBeNull();
+        errors.assertClean();
+    });
+
+    test('kilitsiz tarayıcı (Firefox / Safari): Esc basışının ardından düşen tam ekran çıkış sayılır', async ({ page, context, errors }) => {
+        await yasSayfasiTamEkran(page, context);
+        await page.waitForTimeout(1100);                                  // tıklamanın "hemen ardından" süresi geçsin
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => document.exitFullscreen());            // tarayıcının Esc ile çıkarması
+        await fsBekle(page, null);
+        await expect.poll(async () => (await tamEkran(page)).zorunlu).toBe(false);
+        errors.assertClean();
+    });
+
+    test.describe('dokunmatik (telefon / tablet, Esc tuşu yok)', () => {
+        test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+        test('geri hareketi vb. ile düşen tam ekran bir sonraki dokunuşta geri gelir', async ({ page, context, errors }) => {
+            await context.addInitScript(KILIT_KAYDI);
+            await page.goto('/1-2-sinif/');
+            const kart = page.locator('#hub-grid .game-card[data-game="harf-tanima"]');
+            await expect(kart).toBeVisible();
+            expect(await page.evaluate(() => matchMedia('(any-pointer: fine)').matches), 'fare yok sayılır').toBe(false);
+            await kart.tap();
+            await fsBekle(page, 'html');
+            await backToHub(page);
+            await page.waitForTimeout(1100);
+            await page.evaluate(() => document.exitFullscreen());
+            await fsBekle(page, null);
+            await page.waitForTimeout(300);                               // fullscreenchange işlensin
+            expect((await tamEkran(page)).zorunlu, 'dokunmatikte çıkış kalıcı değil').toBe(true);
+            await page.locator('#hub-grid .game-card').first().tap();
+            await fsBekle(page, 'html');
+            errors.assertClean();
+        });
+    });
+});
