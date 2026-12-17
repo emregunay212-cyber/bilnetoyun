@@ -125,9 +125,18 @@ fark = 0  → berabere, toprak değişmez
 ### 5.1 NPC Karşı Saldırısı (Sadece Bireysel Mod)
 - Tetik koşulu: `komşu_ülke.saldırı_seviyesi == oyuncu.savunma_seviyesi`
 - Oyuncu o anda savaşta DEĞİLSE, rastgele aralıklarla (örn. 60–180 sn) o ülke saldırır
-- Çözüm: oyuncu savunan olarak 10 soru cevaplar (zorluk = NPC saldırı seviyesi);
-  NPC'nin "doğru sayısı" seviyesine göre simüle edilir (örn. seviye başına beklenen doğru: L1=4, L2=5, L3=6, L4=7, ±1 rastgele)
-- Oransal transfer aynı tabloyla uygulanır — NPC kazanırsa oyuncu toprak kaybeder, oyuncu kazanırsa NPC ülkesinden toprak alır
+- Çözüm: oyuncu savunan olarak 10 soru cevaplar (zorluk = NPC saldırı seviyesi − (oyuncu savunması − 1), en az 1;
+  tetik koşulu gereği bu her zaman Etek'tir)
+- NPC'nin "doğru sayısı" simüle edilir: `NPC_EXPECT[saldırı] − DEF_BLOCK × (oyuncu savunması − 1)`, ±1 rastgele, 0–10 arası
+  (`NPC_EXPECT = {1:4, 2:5, 3:6, 4:7}`, `DEF_BLOCK = 2`). Bu, §4.2'deki "savunma seviyesi saldıranın sorularını
+  zorlaştırır" kuralının simülasyondaki karşılığıdır. Tetik koşulunda (saldırı = savunma) beklenen NPC skoru
+  Etek 4, Yamaç 3, Tırmanış 2, Zirve 1 olur: savunmaya yatırım yapan oyuncu daha az toprak kaybeder.
+  (Eski formül yalnız saldırı seviyesine bakıyordu: %60 doğru yapan bir çocuğun savunmada kaybetme olasılığı
+  Etek'te %8 iken Zirve'de %61'e çıkıyordu, yani savunmaya altın harcamak cezalandırıyordu. Yeni formülde aynı çocuk için
+  Etek %8, Yamaç %2, üstü ~%0. Tehdidi her seviyede sabit tutmak istenirse DEF_BLOCK = 1 yapılır.)
+- Oransal transfer: oyuncu kazanırsa farkın onda biri kadar NPC toprağı alır (%99,5 ve üstü tam fetih sayılır);
+  NPC kazanırsa kayıp saldırı moduyla aynı tablodadır: (5 − doğru)/10, en az %10, en fazla %50
+- Karşı saldırı duyurulduktan sonraki 1,6 sn içinde oyun duraklatılırsa savaş açılmaz; devam edilince saldırı yeniden duyurulur
 
 ---
 

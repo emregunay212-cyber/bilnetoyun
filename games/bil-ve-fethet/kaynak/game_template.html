@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://bilnetoyun.com/oyunlar/bil-ve-fethet/">
 <title>Bil ve Fethet — Dünya Bilgi Fetih Oyunu</title>
 <!-- Portal standardı: harici bağımlılık yok — sistem fontları kullanılır -->
 <style>
@@ -117,11 +119,12 @@ input[type=range]{width:100%;accent-color:var(--gold);margin:8px 0}
 .diffBadge{display:inline-flex;gap:3px;align-items:center;font-weight:700}
 
 /* ===== BİLDİRİM & SONUÇ ===== */
-#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-200%);
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-12px);
   background:var(--panel);border:1px solid var(--gold);color:var(--gold);font-weight:700;
-  padding:10px 22px;border-radius:30px;z-index:60;transition:transform .3s;font-size:14px;
+  padding:10px 22px;border-radius:30px;z-index:60;font-size:14px;
+  opacity:0;visibility:hidden;transition:transform .25s,opacity .25s,visibility .25s;
   box-shadow:0 8px 30px rgba(0,0,0,.5);text-align:center;max-width:90vw}
-#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
 .resultBig{font-size:clamp(30px,6vw,44px);font-weight:900;margin:6px 0}
 .resultBig.win{color:var(--ok)} .resultBig.lose{color:var(--danger)} .resultBig.draw{color:var(--gold)}
 .scoreLine{font-family:'Cascadia Code','Consolas',ui-monospace,monospace;font-size:30px;margin:10px 0}
@@ -135,6 +138,18 @@ input[type=range]{width:100%;accent-color:var(--gold);margin:8px 0}
 @media(max-width:640px){
   .hudBox{padding:5px 8px;font-size:12px}.hudBox b{font-size:14px}
   #legend{display:none!important}
+  /* hedef paneli açıkken yakınlaştırma sütunu panelin altında kalmasın (panelin ✕'u ile kapanır) */
+  body.tpAcik #zoomCtl{display:none!important}
+}
+/* yatay telefon: savaş kartı kaydırmadan sığsın */
+@media(max-height:500px){
+  .veil{padding:8px}
+  .card{padding:14px 18px}
+  #fuseWrap{margin:8px 0 4px}
+  #qText{min-height:0;margin:6px 0 10px;font-size:clamp(18px,5vh,24px)}
+  .optBtn{padding:9px 8px;font-size:16px}
+  .dots{margin-top:10px}
+  .dot{width:11px;height:11px}
 }
 </style>
 </head>
@@ -185,7 +200,7 @@ input[type=range]{width:100%;accent-color:var(--gold);margin:8px 0}
     her yanlış kayıp demek. Tüm dünyayı ele geçirebilecek misin?</p>
     <button class="bigBtn" id="btnContinue" style="display:none">▶️ Kaldığın Yerden Devam Et</button>
     <button class="bigBtn" id="btnSingle">🎮 Bireysel Oyun</button>
-    <button class="bigBtn ghost" disabled>🌐 Online Oyun — Faz 3'te</button>
+    <button class="bigBtn ghost" disabled>🌐 Online Oyun — Yakında</button>
     <button class="bigBtn ghost" id="btnHelp">📜 Nasıl Oynanır?</button>
   </div>
 </div>
@@ -202,7 +217,7 @@ input[type=range]{width:100%;accent-color:var(--gold);margin:8px 0}
     Saldırı seviyeni yükseltirsen daha kolay sorularla fethedersin.
     Zaman geçtikçe sahipsiz ülkeler zorlaşır — acele et!<br><br>
     <b style="color:var(--gold)">Karşı saldırı:</b> Saldırı seviyesi senin savunmana denk gelen komşular
-    ara ara SANA saldırır. Savunma seviyen yüksekse soruları daha kolay görürsün.<br><br>
+    ara ara SANA saldırır. Savunman yükseldikçe saldıranlar daha az doğru yapar — kazanman kolaylaşır.<br><br>
     <b style="color:var(--gold)">Altın:</b> Sahip olduğun şehir sayısına göre her 10 saniyede altın gelir.
     Altınla saldırı/savunma geliştirilir (4 kademe: Etek → Yamaç → Tırmanış → Zirve).<br><br>
     <b style="color:var(--gold)">Hedef:</b> Tüm dünyayı fethet! Tüm toprağını kaybedersen oyun biter.<br><br>
@@ -285,7 +300,7 @@ input[type=range]{width:100%;accent-color:var(--gold);margin:8px 0}
     <div style="font-size:40px">⏸️</div>
     <h2>Oyun Duraklatıldı</h2>
     <p class="sub" id="pauseInfo" style="margin-bottom:6px"></p>
-    <button class="bigBtn" onclick="hide('pauseVeil')">▶️ Devam Et</button>
+    <button class="bigBtn" id="btnResume">▶️ Devam Et</button>
     <button class="bigBtn ghost" id="btnRestart">🔄 Yeniden Başlat <small style="font-weight:400">(yeni ülke seç)</small></button>
     <button class="bigBtn ghost" id="btnMainMenu">🏠 Ana Menü</button>
   </div>
@@ -340,7 +355,8 @@ const CFG = {
   WORLD_HARDEN_MS: 300000, // her 5 dk sahipsiz savunma +1
   ZIRVE_LOCK_MS: 600000,   // 4. kademe ilk 10 dk kilitli
   NPC_ATK_MIN: 60000, NPC_ATK_MAX: 180000, // karşı saldırı aralığı
-  NPC_EXPECT: {1:4, 2:5, 3:6, 4:7},        // NPC seviye→beklenen doğru
+  NPC_EXPECT: {1:4, 2:5, 3:6, 4:7},        // NPC saldırı seviyesi→beklenen doğru
+  DEF_BLOCK: 2,            // oyuncunun her savunma seviyesi saldıranın beklenen doğrusunu bu kadar düşürür
 };
 const TIERS = ['','Etek','Yamaç','Tırmanış','Zirve'];
 const TIER_ICONS = ['','🟢','🟡','🟠','🔴'];
@@ -365,8 +381,27 @@ const fmt = n => n >= 1000 ? (n/1000).toFixed(1).replace('.0','') + 'k' : '' + n
 const rnd = (a,b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = a => { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
-function toast(msg, ms=2600){ const t = $('toast'); t.innerHTML = msg; t.classList.add('show');
+function toast(msg, ms=2600){ const t = $('toast'); t.innerHTML = msg;
+  // üst bilgi şeridi telefonda iki satıra iner: bildirim şeridin altında çıksın, üstünü örtmesin
+  const hud = $('hud'); t.style.top = (hud.style.display === 'flex' ? hud.offsetHeight + 8 : 64) + 'px';
+  t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); }
+// Sayıdan sonra gelen 3. tekil iyelik / belirtme eki: %10'u, %20'si, %40'ı, %60'ı, %100'ü …
+// Ek, sayının okunuşundaki son sözcüğe uyar (on → onu, yirmi → yirmisi, kırk → kırkı).
+function sayiEki(n){
+  n = Math.abs(Math.round(n));
+  const BIR = ['sıfır','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz'];
+  const ON = ['','on','yirmi','otuz','kırk','elli','altmış','yetmiş','seksen','doksan'];
+  const soz = n === 0 ? 'sıfır' : n % 10 ? BIR[n % 10] : n % 100 ? ON[(n % 100) / 10]
+    : n % 1000 ? 'yüz' : n % 1e6 ? 'bin' : 'milyon';
+  const unlu = [...soz].reverse().find(h => 'aeıioöuü'.includes(h));
+  const ek = { a:'ı', ı:'ı', e:'i', i:'i', o:'u', u:'u', ö:'ü', ü:'ü' }[unlu];
+  return ('aeıioöuü'.includes(soz[soz.length - 1]) ? 's' : '') + ek;
+}
+// Ekranda gösterilen sahiplik yüzdesi: tam değilse %100 YAZMAZ (yuvarlama "%100 senin ama saldırılabilir" yapmasın)
+const yuzde = f => f >= 1 ? 100 : Math.min(99, Math.round(f * 100));
+// Kazanımdan sonra %99,5 ve üstü tam fetih sayılır (%100 görünen ülke saldırılabilir kalmasın)
+const tamamla = f => f >= 0.995 ? 1 : f;
 
 /* ================= SES (Web Audio sentezi) ================= */
 const SFX = {
@@ -422,7 +457,7 @@ function persist(){
     const data = { v:1, kademe:S.kademe, qTime:S.qTime, subjects:S.subjects,
       startId:S.startId, own:S.own, npc:S.npc, gold:S.gold,
       atkLvl:S.atkLvl, defLvl:S.defLvl, hardenBonus:S.hardenBonus,
-      elapsed: Date.now() - S.startedAt, asked: [...askedQ].slice(-400), sfx: SFX.on };
+      elapsed: oyunAni() - S.startedAt, asked: [...askedQ].slice(-400), sfx: SFX.on };
     window.storage.set(SAVE_KEY, JSON.stringify(data));
     return data;
   }catch(e){ return null; }
@@ -609,11 +644,31 @@ document.addEventListener('pointerdown', () => { SFX.init(); if (SFX.ctx && SFX.
 $('zMenu').onclick = () => {
   if (S.phase !== 'play') return;
   $('pauseInfo').innerHTML = `${byId[S.startId].n} ile oynuyorsun — fetih: %${(totalProgress()*100).toFixed(1)}`;
+  yenidenDugmesiniSifirla();
+  duraklat('menu');   // saat, gelir, dünya zorlaşması ve karşı saldırı menü açıkken işlemez
   show('pauseVeil');
 };
+$('btnResume').onclick = () => { hide('pauseVeil'); surdur('menu'); };
+// 9) Yeniden Başlat iki dokunuşla onaylanır; eski sefer kaydı yeni sefer başlayana dek SİLİNMEZ
+//    (yeni ülke seçmeden çıkılırsa menüde "Devam Et" kalır; startGame kaydın üzerine yazar)
+let yenidenOnayT = null;
+function yenidenDugmesiniSifirla(){
+  clearTimeout(yenidenOnayT);
+  const b = $('btnRestart'); b.classList.remove('onay');
+  b.innerHTML = '🔄 Yeniden Başlat <small style="font-weight:400">(yeni ülke seç)</small>';
+}
 $('btnRestart').onclick = () => {
+  const b = $('btnRestart');
+  if (!b.classList.contains('onay')){
+    b.classList.add('onay');
+    b.innerHTML = '⚠️ Emin misin? Bu sefer biter. <small style="font-weight:400">Onay için tekrar dokun</small>';
+    clearTimeout(yenidenOnayT);
+    yenidenOnayT = setTimeout(yenidenDugmesiniSifirla, 4000);
+    return;
+  }
+  yenidenDugmesiniSifirla();
   hide('pauseVeil');
-  clearSave();   // eski sefer kaydı geçersiz — yeni ülke seçilecek
+  duraklatmayiSifirla();
   S.phase = 'pick';
   S.own = {}; removeCapitalStar(); paintAll();
   if (S._tickT) clearInterval(S._tickT);
@@ -626,7 +681,8 @@ $('btnRestart').onclick = () => {
 };
 $('btnMainMenu').onclick = () => {
   hide('pauseVeil');
-  SAVED = persist();   // seferi kaydet — menüden "Devam Et" ile dönülebilir
+  SAVED = persist();   // seferi kaydet — menüden "Devam Et" ile dönülebilir (saat duraklama anında donmuş)
+  duraklatmayiSifirla(); yenidenDugmesiniSifirla();
   if (S._tickT) clearInterval(S._tickT);
   if (S._hudT) clearInterval(S._hudT);
   clearTimeout(S.npcTimer);
@@ -657,22 +713,17 @@ function makeOptions(correct, gen){
   const set = new Set([correct]);
   let guard = 0;
   while (set.size < 4 && guard++ < 60){ const v = gen(); if (v !== correct) set.add(v); }
-  while (set.size < 4) set.add(correct + set.size * (rnd(0,1)?1:-1) || correct + set.size);
+  // yedek: doğru cevabın komşu sayıları (cevap eksi değilse çeldirici de eksiye inmez)
+  for (let k = 1; set.size < 4; k++){
+    set.add(correct + k);
+    if (set.size < 4 && (correct < 0 || correct - k >= 0)) set.add(correct - k);
+  }
   return shuffle([...set]);
 }
-const CAPS_EASY = [['Türkiye','Ankara'],['Fransa','Paris'],['Almanya','Berlin'],['İtalya','Roma'],
- ['İspanya','Madrid'],['İngiltere','Londra'],['Rusya','Moskova'],['Japonya','Tokyo'],['Yunanistan','Atina'],['Mısır','Kahire']];
-const CAPS_HARD = [['Kanada','Ottawa'],['Avustralya','Kanberra'],['Brezilya','Brasilia'],['Kazakistan','Astana'],
- ['İsviçre','Bern'],['Hollanda','Amsterdam'],['Norveç','Oslo'],['Güney Kore','Seul'],['Hindistan','Yeni Delhi'],
- ['Azerbaycan','Bakü'],['Özbekistan','Taşkent'],['Fas','Rabat'],['Arjantin','Buenos Aires'],['Polonya','Varşova']];
-function capitalQ(hard){
-  const pool = hard ? CAPS_HARD : CAPS_EASY;
-  const [country, cap] = pick(pool);
-  const opts = makeOptions(cap, () => pick(pool.concat(CAPS_EASY))[1]);
-  return { q: `${country}'nin başkenti neresidir?`, opts, ans: opts.indexOf(cap) };
-}
 function numQ(text, ans, spread){
-  const opts = makeOptions(ans, () => ans + rnd(-spread, spread));
+  // cevap 0 ya da artıysa çeldiriciler de eksi olmaz ("10 − 9 = ?" sorusunda "-2" seçeneği çıkmasın)
+  const alt = ans >= 0 ? 0 : -Infinity;
+  const opts = makeOptions(ans, () => Math.max(alt, ans + rnd(-spread, spread)));
   return { q: text, opts: opts.map(String), ans: opts.indexOf(ans) };
 }
 const MATGEN = {
@@ -706,20 +757,20 @@ const MATGEN = {
   orta: d => {
     if (d === 1){
       const t = rnd(0,1);
-      if (t===0){ const a=rnd(11,40), b=rnd(11,40); return numQ(`${a} × ? işlemine hazırlık: ${a} + ${b} = ?`, a+b, 12); }
+      if (t===0){ const a=rnd(11,40), b=rnd(11,40); return numQ(`${a} + ${b} = ?`, a+b, 12); }
       const a=rnd(6,12), b=rnd(2,9); return numQ(`${a} × ${b} = ?`, a*b, 12);
     }
     if (d === 2){
       const t = rnd(0,2);
       if (t===0){ const den=pick([2,3,4,5]), n=den*rnd(2,9); return numQ(`${n} sayısının 1/${den}'i kaçtır?`, n/den, 6); }
-      if (t===1){ const p=pick([10,25,50]), num=rnd(2,9)*(p===10?10:p===25?4:2); return numQ(`${num*100/p} sayısının %${p}'${p===50?'si':'i'} kaçtır?`, num, 8); }
+      if (t===1){ const p=pick([10,25,50]), num=rnd(2,9)*(p===10?10:p===25?4:2); return numQ(`${num*100/p} sayısının %${p}'${sayiEki(p)} kaçtır?`, num, 8); }
       const a=rnd(12,30), b=rnd(11,20); return numQ(`${a} × ${b} = ?`, a*b, 30);
     }
     if (d === 3){
       const t = rnd(0,2);
       if (t===0){ const x=rnd(2,12), a=rnd(2,6), b=rnd(1,30); return numQ(`${a}x + ${b} = ${a*x+b} ise x = ?`, x, 4); }
       if (t===1){ const b2=rnd(2,6), e=rnd(2,3); return numQ(`${b2}<sup>${e}</sup> = ?`, Math.pow(b2,e), 12); }
-      const p=pick([15,20,40,75]), base=rnd(2,9)*20; return numQ(`${base} sayısının %${p}'i kaçtır?`, base*p/100, 14);
+      const p=pick([15,20,40,75]), base=rnd(2,9)*20; return numQ(`${base} sayısının %${p}'${sayiEki(p)} kaçtır?`, base*p/100, 14);
     }
     // d===4 Zirve: çok adımlı denklem / üs+işlem / negatif
     const t = rnd(0,2);
@@ -731,7 +782,7 @@ const MATGEN = {
     if (d === 1){
       const t=rnd(0,3);
       if (t===0){ const x=rnd(2,25); return numQ(`x² = ${x*x} ise x'in pozitif değeri?`, x, 5); }
-      if (t===1){ const p=pick([10,20,25,50]), base=rnd(2,20)*20; return numQ(`${base} sayısının %${p}'i?`, base*p/100, 12); }
+      if (t===1){ const p=pick([10,20,25,50]), base=rnd(2,20)*20; return numQ(`${base} sayısının %${p}'${sayiEki(p)} kaçtır?`, base*p/100, 12); }
       if (t===2){ const a=rnd(2,12), b=rnd(2,12); return numQ(`${a} × ${b} = ?`, a*b, 14); }
       const a=rnd(10,40), b=rnd(2,9); return numQ(`${a} − ${b}² = ? (${b}²=${b*b})`, a-b*b, 12);
     }
@@ -758,7 +809,7 @@ const MATGEN = {
   },
 };
 // Anaokulu: sayma + şekil (ders seçimi yok, ikisi karışık)
-const SHAPES = [['🔺','üçgen'],['⬛','kare'],['🔵','daire'],['⭐','yıldız'],['❤️','kalp'],['🔶','dörtgen']];
+const SHAPES = [['🔺','üçgen'],['⬛','kare'],['🔵','daire'],['⭐','yıldız'],['❤️','kalp'],['🌙','hilal']];
 const COLORS = [['🔴','kırmızı'],['🔵','mavi'],['🟢','yeşil'],['🟡','sarı'],['🟣','mor'],['🟠','turuncu']];
 function anaQuestion(d){
   const t = rnd(0, 6);
@@ -780,26 +831,23 @@ function anaQuestion(d){
   return { q: `Bu hangi renk? ${e}`, opts, ans: opts.indexOf(name) };
 }
 
-// Sorulmuş soruları metne göre takip et — tüm dünya fethedilse bile tekrar gelmesin
+// Sorulmuş soruları metne göre takip et — aynı soru, dersin o zorluktaki havuzu bitmeden tekrar gelmesin
 let askedQ = new Set();
 function genQuestion(diff){
   const d = Math.max(1, Math.min(4, diff));
-  if (S.kademe === 'ana'){
-    const q = freshGenStrict(() => anaQuestion(d), 40);
-    return q || anaQuestion(d);
-  }
+  if (S.kademe === 'ana') return dersSorusu(() => anaQuestion(d));
   const subs = S.subjects && S.subjects.length ? S.subjects : ['mat'];
   const subj = pick(subs);
-  // matematik: sonsuz prosedürel — her zaman tekrarsız üretir
-  if (subj === 'mat') return freshGenStrict(() => MATGEN[S.kademe](d), 40) || MATGEN[S.kademe](d);
-  // sözel ders: tekrarsız soru bulmaya çalış
-  const gen = SUBJGEN[subj] && SUBJGEN[subj][S.kademe];
-  if (gen){
-    const q = freshGenStrict(() => gen(d), 40);
-    if (q) return q;  // taze sözel soru bulundu
-    // bu ders tükendi → matematiğe düş (karışık modda tekrar olmasın)
-  }
-  return freshGenStrict(() => MATGEN[S.kademe](d), 40) || MATGEN[S.kademe](d);
+  const gen = subj === 'mat' ? (x => MATGEN[S.kademe](x)) : (SUBJGEN[subj] && SUBJGEN[subj][S.kademe]);
+  return dersSorusu(gen ? () => gen(d) : () => MATGEN[S.kademe](d));
+}
+// Çocuğun seçtiği dersten tekrarsız soru. Havuz bittiyse ders DEĞİŞMEZ (eskiden sessizce matematiğe
+// dönüyordu): o dersin bu zorluktaki soruları "sorulmuş" listesinden çıkarılır ve baştan döner.
+function dersSorusu(fn){
+  const q = freshGenStrict(fn, 60);
+  if (q) return q;
+  for (let i = 0; i < 400; i++){ const x = fn(); if (x) askedQ.delete(x.q); }
+  return freshGenStrict(fn, 60) || fn();
 }
 // SADECE tekrarsız soru döndürür; bulamazsa null (havuz tükendi sinyali)
 function freshGenStrict(fn, tries){
@@ -868,6 +916,7 @@ function startGame(id){
   if (S._tickT) clearInterval(S._tickT);
   if (S._hudT) clearInterval(S._hudT);
   clearTimeout(S.npcTimer);
+  duraklatmayiSifirla();
   // durumu sıfırla
   S.phase = 'play'; S.startId = id; S.own = { [id]: 1 };
   S.gold = 0; S.atkLvl = 1; S.defLvl = 1; S.hardenBonus = 0;
@@ -897,7 +946,7 @@ function tick(){
   if (S.phase !== 'play') return;
   S.gold += incomePerTick();
   // dünya zorlaşması
-  const bonus = Math.floor((Date.now() - S.startedAt) / CFG.WORLD_HARDEN_MS);
+  const bonus = Math.floor((oyunAni() - S.startedAt) / CFG.WORLD_HARDEN_MS);
   if (bonus > S.hardenBonus){
     S.hardenBonus = bonus;
     $('worldWarn').style.display = 'block';
@@ -911,7 +960,7 @@ function tick(){
 function refreshHUD(){
   $('goldV').textContent = fmt(S.gold);
   $('incomeV').textContent = '+' + fmt(incomePerTick()) + '/10sn';
-  const el = Math.floor((Date.now() - S.startedAt)/1000);
+  const el = Math.floor((oyunAni() - S.startedAt)/1000);
   $('clockV').textContent = String(Math.floor(el/60)).padStart(2,'0') + ':' + String(el%60).padStart(2,'0');
   $('progV').textContent = (totalProgress()*100).toFixed(1) + '%';
   ['atk','def'].forEach(k => {
@@ -920,15 +969,15 @@ function refreshHUD(){
     const btn = $(k+'Up');
     if (lvl >= 4){ btn.textContent = 'MAX'; btn.disabled = true; return; }
     const cost = upCost(lvl+1);
-    const locked = lvl+1 === 4 && Date.now() - S.startedAt < CFG.ZIRVE_LOCK_MS;
-    btn.textContent = locked ? '🔒 ' + Math.ceil((CFG.ZIRVE_LOCK_MS-(Date.now()-S.startedAt))/60000) + 'dk' : '🪙' + fmt(cost);
+    const locked = lvl+1 === 4 && oyunAni() - S.startedAt < CFG.ZIRVE_LOCK_MS;
+    btn.textContent = locked ? '🔒 ' + Math.ceil((CFG.ZIRVE_LOCK_MS-(oyunAni()-S.startedAt))/60000) + 'dk' : '🪙' + fmt(cost);
     btn.disabled = locked || S.gold < cost || S.inBattle;
   });
 }
 function buyUp(k){
   const lvl = S[k+'Lvl']; if (lvl >= 4) return;
   const cost = upCost(lvl+1); if (S.gold < cost) return;
-  if (lvl+1 === 4 && Date.now() - S.startedAt < CFG.ZIRVE_LOCK_MS) return;
+  if (lvl+1 === 4 && oyunAni() - S.startedAt < CFG.ZIRVE_LOCK_MS) return;
   S.gold -= cost; S[k+'Lvl']++;
   SFX.upgrade();
   toast(`${k==='atk'?'⚔️ Saldırı':'🛡️ Savunma'} → ${TIERS[S[k+'Lvl']]} seviyesine yükseldi!`);
@@ -948,11 +997,12 @@ function openTarget(id){
   $('tpName').textContent = c.n;
   $('tpCities').textContent = c.c;
   $('tpDef').innerHTML = TIER_ICONS[d] + ' ' + TIERS[d] + (S.hardenBonus ? ' (zamanla arttı)' : '');
-  $('tpOwn').textContent = '%' + Math.round((S.own[id]||0)*100) + ' senin';
+  $('tpOwn').textContent = '%' + yuzde(S.own[id]||0) + ' senin';
   $('tpQDiff').innerHTML = TIER_ICONS[qd] + ' ' + TIERS[qd] + (qd < d ? ' (saldırın sayesinde ↓)' : '');
   $('targetPanel').classList.add('show');
+  document.body.classList.add('tpAcik');
 }
-function closeTarget(){ $('targetPanel').classList.remove('show'); targetId = null; }
+function closeTarget(){ $('targetPanel').classList.remove('show'); document.body.classList.remove('tpAcik'); targetId = null; }
 $('btnAttack').onclick = () => {
   if (!targetId || S.inBattle) return;
   const id = targetId; closeTarget();
@@ -1006,7 +1056,7 @@ function startFuse(){
     $('fuse').style.width = Math.max(0, left*100) + '%';
     if (left <= 0) answer(-1); // süre doldu = yanlış
   }, 60);
-  if (document.hidden) pauseFuse();   // gizliyken yeni soru geldiyse hemen duraklat
+  if (duraklatildi()) pauseFuse();   // duraklamadayken yeni soru geldiyse hemen duraklat
 }
 function pauseFuse(){
   if (!fuseTimer) return;
@@ -1014,7 +1064,7 @@ function pauseFuse(){
   fusePausedLeft = Math.max(0, S.qTime * 1000 - (Date.now() - fuseStart));
 }
 function answer(i){
-  clearInterval(fuseTimer);
+  clearInterval(fuseTimer); fuseTimer = null;
   const B = S.battle, q = B.cur;
   const right = i === q.ans;
   if (i === -1) SFX.timeout(); else if (right) SFX.correct(); else SFX.wrong();
@@ -1039,42 +1089,45 @@ function finishBattle(){
       const gainFrac = n / 10;                       // hedefin n/10'u
       const before = S.own[B.enemyId] || 0;
       const remaining = 1 - before;
-      const gained = Math.min(remaining, gainFrac * remaining + (n === 10 ? remaining : 0));
-      S.own[B.enemyId] = n === 10 ? 1 : Math.min(1, before + gainFrac * remaining);
-      const newPct = Math.round(S.own[B.enemyId]*100);
+      S.own[B.enemyId] = n === 10 ? 1 : tamamla(Math.min(1, before + gainFrac * remaining));
+      const newPct = yuzde(S.own[B.enemyId]);
       const reward = Math.round(e.c * 12 * (S.own[B.enemyId]-before));
       S.gold += reward;
       if (before < 1 && S.own[B.enemyId] >= 1) STATS.conquests++;   // tam fetih sayacı
       title = n === 10 ? 'TAM FETİH!' : 'ZAFER!'; cls = 'win'; emoji = n === 10 ? '👑' : '🚩';
-      detail = `${e.n} topraklarının %${newPct}'i artık senin! ` +
+      detail = `${e.n} topraklarının %${newPct}'${sayiEki(newPct)} artık senin! ` +
         (S.own[B.enemyId] >= 1 ? 'Ülke tamamen fethedildi! ' : '') + `+🪙${fmt(reward)} ganimet`;
     } else if (n === 5){
       title = 'BERABERE'; cls = 'draw'; emoji = '🤝';
       detail = 'Topraklar değişmedi. Bir dahaki sefere!';
     } else {
       const lossFrac = (5 - n) / 10;
-      const lost = loseTerritory(lossFrac);
+      loseTerritory(lossFrac);
+      const kayip = Math.round(lossFrac*100);
       title = 'YENİLGİ...'; cls = 'lose'; emoji = '💔';
-      detail = `Saldırı püskürtüldü! Kendi toprağının %${Math.round(lossFrac*100)}'${lossFrac===.5?'si':'i'} kaybedildi.`;
+      detail = `Saldırı püskürtüldü! Kendi toprağının %${kayip}'${sayiEki(kayip)} kaybedildi.`;
     }
   } else {
-    // savunma: NPC skoru simüle
-    const lvl = Math.min(4, S.npc[B.enemyId].atk);
-    const npcScore = Math.max(0, Math.min(10, CFG.NPC_EXPECT[lvl] + rnd(-1, 1)));
+    // savunma: NPC skoru simüle (savunman yükseldikçe saldıran daha az doğru yapar)
+    const npcScore = npcSkoru(S.npc[B.enemyId].atk);
     const fark = n - npcScore;
     score = `Sen ${n} — ${npcScore} ${e.n}`;
     if (fark > 0){
       const before = S.own[B.enemyId] || 0;
-      S.own[B.enemyId] = Math.min(1, before + (fark/10) * (1 - before));
+      S.own[B.enemyId] = tamamla(Math.min(1, before + (fark/10) * (1 - before)));
+      if (before < 1 && S.own[B.enemyId] >= 1) STATS.conquests++;
       title = 'SAVUNDUN VE KARŞILIK VERDİN!'; cls = 'win'; emoji = '🛡️';
       detail = `${e.n} püskürtüldü, üstüne %${Math.round((S.own[B.enemyId]-before)*100)} toprağını aldın!`;
     } else if (fark === 0){
       title = 'BERABERE'; cls = 'draw'; emoji = '🤝';
       detail = 'Saldırı sonuçsuz kaldı, topraklar değişmedi.';
     } else {
-      loseTerritory(-fark/10);
+      // Kayıp saldırı moduyla aynı tabloda ((5-n)/10, en az %10, en fazla %50)
+      const lossFrac = Math.min(0.5, Math.max(0.1, (5 - Math.min(n, 5)) / 10));
+      loseTerritory(lossFrac);
+      const kayip = Math.round(lossFrac*100);
       title = 'TOPRAK KAYBETTİN'; cls = 'lose'; emoji = '🏚️';
-      detail = `${e.n} saldırısı başarılı oldu. Toprağının %${Math.round(-fark*10)}'${-fark===5?'si':'i'} gitti.`;
+      detail = `${e.n} saldırısı başarılı oldu. Toprağının %${kayip}'${sayiEki(kayip)} gitti.`;
     }
   }
   $('resEmoji').textContent = emoji;
@@ -1097,6 +1150,12 @@ function finishBattle(){
   STATS.battles++; STATS.questions += 10; STATS.correct += n;
   if (cls === 'win') STATS.wins++;
   saveStats(); persist();
+}
+// Karşı saldırıda NPC'nin doğru sayısı: saldırı seviyesiyle artar (CFG.NPC_EXPECT), oyuncunun her
+// savunma seviyesi CFG.DEF_BLOCK düşürür (tasarım: savunma seviyesi saldıranın sorularını zorlaştırır), ±1 rastgele
+function npcSkoru(atk){
+  const beklenen = CFG.NPC_EXPECT[Math.min(4, atk)] - CFG.DEF_BLOCK * (S.defLvl - 1);
+  return Math.max(0, Math.min(10, beklenen + rnd(-1, 1)));
 }
 function loseTerritory(frac){
   // toplam varlığın frac'ı kadar şehir-değeri kaybedilir; küçük parçalar önce, başlangıç ülkesi en son
@@ -1123,9 +1182,9 @@ function afterBattle(){
     clearSave(); saveStats();
     show('endVeil'); S.phase = 'over'; return;
   }
-  if (DATA.every(c => (S.own[c.id]||0) >= 0.999)){
+  if (DATA.every(c => (S.own[c.id]||0) >= 1)){
     SFX.win();
-    const el = Math.floor((Date.now()-S.startedAt)/60000);
+    const el = Math.floor((oyunAni()-S.startedAt)/60000);
     $('endEmoji').textContent = '🌍👑'; $('endTitle').textContent = 'DÜNYA SENİN!';
     $('endTitle').className = 'resultBig win';
     $('endDetail').textContent = `${el} dakikada tüm dünyayı fethettin. Tarih seni yazacak!`;
@@ -1142,18 +1201,29 @@ function scheduleNpcAttack(){
   S.npcTimer = setTimeout(tryNpcAttack, rnd(CFG.NPC_ATK_MIN, CFG.NPC_ATK_MAX));
 }
 function tryNpcAttack(){
+  if (duraklatildi()) return;   // duraklamada sayaç işlemez; devam edilince yeniden kurulur
   if (S.phase !== 'play' || S.inBattle){ scheduleNpcAttack(); return; }
   // sahip olunan toprakların komşusu + saldırısı savunmana DENK NPC'ler
   const cands = new Set();
   DATA.forEach(c => { if ((S.own[c.id]||0) > 0)
     c.nb.forEach(n => { if ((S.own[n]||0) < 1 && S.npc[n] && S.npc[n].atk === S.defLvl) cands.add(n); }); });
   if (!cands.size){ scheduleNpcAttack(); return; }
-  const id = pick([...cands]);
-  const diff = Math.max(1, S.npc[id].atk - (S.defLvl - 1));
+  npcSaldirisiDuyur(pick([...cands]));
+}
+function npcSaldirisiDuyur(id){
+  S._npcBekleyen = id;
   SFX.alarm();
   toast(`🚨 <b>${byId[id].n} sana saldırıyor!</b> Savunmaya geç!`, 2200);
   closeTarget();
-  setTimeout(() => { if (!S.inBattle && S.phase==='play') startBattle({ mode:'defend', enemyId:id, diff }); }, 1600);
+  clearTimeout(S._npcBaslatT);
+  S._npcBaslatT = setTimeout(() => {
+    S._npcBaslatT = null;
+    if (S.phase !== 'play' || duraklatildi()) return;   // duraklatıldı: devam edince yeniden duyurulur
+    S._npcBekleyen = null;
+    if (S.inBattle){ scheduleNpcAttack(); return; }     // oyuncu bu arada kendi saldırısını başlattı
+    const diff = Math.max(1, S.npc[id].atk - (S.defLvl - 1));
+    startBattle({ mode:'defend', enemyId:id, diff });
+  }, 1600);
 }
 
 /* ================= KAYITTAN DEVAM ================= */
@@ -1167,8 +1237,10 @@ function restoreGame(d){
   S.subjects = (d.subjects && d.subjects.length) ? d.subjects : ['mat'];
   S.startId = d.startId;
   S.own = d.own || {}; S.npc = d.npc || {};
+  Object.keys(S.own).forEach(k => { S.own[k] = tamamla(S.own[k]); });   // eski kayıtta %99,9'da kalmış ülkeler
   S.gold = d.gold || 0; S.atkLvl = d.atkLvl || 1; S.defLvl = d.defLvl || 1;
   S.hardenBonus = d.hardenBonus || 0;
+  duraklatmayiSifirla();
   S.startedAt = Date.now() - (d.elapsed || 0);   // oyun saati kaldığı yerden sürer
   S.inBattle = false; S.battle = null;
   askedQ.clear(); (d.asked || []).forEach(x => askedQ.add(x));
@@ -1190,31 +1262,49 @@ $('btnContinue').onclick = () => {
   restoreGame(SAVED);
 };
 
-/* ================= OTOMATİK DURAKLATMA (sekme gizlenince) ================= */
-let hiddenAt = 0;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden){
-    if (S.phase !== 'play') return;
-    hiddenAt = Date.now();
-    if (S._tickT){ clearInterval(S._tickT); S._tickT = null; }
-    if (S._hudT){ clearInterval(S._hudT); S._hudT = null; }
-    clearTimeout(S.npcTimer);
-    if (S.inBattle) pauseFuse();
-    persist(); saveStats();   // teneffüs zili çalsa da ilerleme güvende
-  } else {
-    if (S.phase !== 'play' || !hiddenAt) return;
-    const dt = Date.now() - hiddenAt; hiddenAt = 0;
-    S.startedAt += dt;   // gizli geçen süre oyun saatine işlemez (zorlaşma/kilit adil kalır)
-    if (!S._tickT) S._tickT = setInterval(tick, CFG.TICK_MS);
-    if (!S._hudT) S._hudT = setInterval(refreshHUD, 1000);
-    if (!S.inBattle) scheduleNpcAttack();
-    if (S.inBattle && fusePausedLeft != null){
-      fuseStart = Date.now() - (S.qTime * 1000 - fusePausedLeft);
-      fusePausedLeft = null;
-      startFuse();
-    }
+/* ================= DURAKLATMA (☰ menüsü ve sekme gizlenince) ================= */
+// Nedenler: 'menu' (☰ açık) ve 'gizli' (sekme / uygulama arka planda). Biri bile sürdükçe oyun durur:
+// gelir, saat, dünya zorlaşması, Zirve kilidi, karşı saldırı sayacı ve soru süresi işlemez.
+const duraklatma = new Set();
+let duraklamaAni = 0;
+function duraklatildi(){ return duraklatma.size > 0; }
+// Oyun saatinin "şimdi"si: duraklamada donar (oyun süresi hesaplarında Date.now() yerine)
+function oyunAni(){ return duraklamaAni || Date.now(); }
+function duraklat(neden){
+  if (S.phase !== 'play' || duraklatma.has(neden)) return;
+  duraklatma.add(neden);
+  if (duraklatma.size > 1) return;   // zaten duruyordu
+  duraklamaAni = Date.now();
+  if (S._tickT){ clearInterval(S._tickT); S._tickT = null; }
+  if (S._hudT){ clearInterval(S._hudT); S._hudT = null; }
+  clearTimeout(S.npcTimer);
+  if (S._npcBaslatT){ clearTimeout(S._npcBaslatT); S._npcBaslatT = null; }   // duyurulmuş saldırı bekler
+  if (S.inBattle) pauseFuse();
+  persist(); saveStats();   // teneffüs zili çalsa da ilerleme güvende
+}
+function surdur(neden){
+  if (!duraklatma.delete(neden) || duraklatma.size) return;
+  const dt = Date.now() - duraklamaAni; duraklamaAni = 0;
+  if (S.phase !== 'play') return;
+  S.startedAt += dt;   // duraklamada geçen süre oyun saatine işlemez (zorlaşma/kilit adil kalır)
+  if (!S._tickT) S._tickT = setInterval(tick, CFG.TICK_MS);
+  if (!S._hudT) S._hudT = setInterval(refreshHUD, 1000);
+  if (S._npcBekleyen != null && !S.inBattle) npcSaldirisiDuyur(S._npcBekleyen);
+  else if (!S.inBattle) scheduleNpcAttack();
+  if (S.inBattle && fusePausedLeft != null){
+    fuseStart = Date.now() - (S.qTime * 1000 - fusePausedLeft);
+    fusePausedLeft = null;
+    startFuse();
   }
-});
+  refreshHUD();
+}
+// Yeni sefer, kayıttan dönüş, ana menü ve yeniden başlatmada duraklatma izi kalmasın
+function duraklatmayiSifirla(){
+  duraklatma.clear(); duraklamaAni = 0; fusePausedLeft = null;
+  S._npcBekleyen = null;
+  if (S._npcBaslatT){ clearTimeout(S._npcBaslatT); S._npcBaslatT = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) duraklat('gizli'); else surdur('gizli'); });
 
 /* ================= BAŞLAT ================= */
 buildMap();
