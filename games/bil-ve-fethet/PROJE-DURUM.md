@@ -148,7 +148,8 @@ COST_BASE: 600          // yükseltme taban maliyeti
 WORLD_HARDEN_MS: 300000 // her 5 dk sahipsiz savunma +1
 ZIRVE_LOCK_MS: 600000   // 4. kademe ilk 10 dk kilitli
 NPC_ATK_MIN/MAX: 60-180 sn   // karşı saldırı aralığı
-NPC_EXPECT: {1:4,2:5,3:6,4:7} // NPC seviye→beklenen doğru
+NPC_EXPECT: {1:4,2:5,3:6,4:7} // NPC saldırı seviyesi→beklenen doğru
+DEF_BLOCK: 2                   // oyuncunun her savunma seviyesi NPC'nin beklenen doğrusunu 2 düşürür
 ```
 
 ### Soru bankası kapasitesi

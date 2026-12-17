@@ -55,6 +55,10 @@ const TamEkran = (() => {
 
     function gir() {
         if (!zorunlu() || tamEkranda()) return;
+        // Tek dokunuş pointerup + mouseup + click olaylarının üçünü de tetikler. İlk istek kullanıcı hareketini
+        // harcar; sonrakiler reddedilip konsola uyarı basardı. Hareket kalmadıysa hiç denenmez.
+        const ua = navigator.userActivation;
+        if (ua && !ua.isActive) return;
         try {
             const p = istek.call(kok, { navigationUI: 'hide' });
             if (p && typeof p.then === 'function') p.then(kilitle, () => { /* hareket yok: sonraki dokunuşta yine denenir */ });

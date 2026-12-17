@@ -171,6 +171,15 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
+      # Bil ve Fethet: oyun dosyası kaynaktan üretilmiş mi, soru bankası (4 farklı seçenek, Etek ≠ Zirve, iki doğru cevap yok),
+      # Türkçe ekler, ☰ menüsünde duraklama ve bekleyen karşı saldırı, savunma dengesi, %99,9 → tam fetih,
+      # iki dokunuşlu Yeniden Başlat, tek ders seçimi, telefon yerleşimi.
+      - name: Bil ve Fethet testi — hash'li çıktı üzerinde
+        run: npm run test:bil-ve-fethet
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
       # Kırmızı koşuda adli kayıt: trace (ilk retry), ekran görüntüsü, video, error-context.md
       - name: Hata artefaktları
         if: failure()
