@@ -34,7 +34,7 @@ button{font-family:inherit;cursor:pointer;border:none}
 #resEmoji,#endEmoji{display:inline-block;animation:resPop .5s cubic-bezier(.3,1.5,.5,1)}
 .veil.show #resEmoji,.veil.show #endEmoji{animation:resPop .5s cubic-bezier(.3,1.5,.5,1)}
 .ownFill{pointer-events:none}
-.capStar{fill:var(--gold);stroke:#5e4716;stroke-width:.5;pointer-events:none;
+.capStar{fill:var(--gold);stroke:#5e4716;stroke-width:.5;vector-effect:non-scaling-stroke;pointer-events:none;
   filter:drop-shadow(0 0 3px rgba(226,183,92,.9))}
 
 /* ===== ÜST HUD ===== */
@@ -501,15 +501,40 @@ function animateVBTo(tx, ty, w, h, dur = 550){
   })(t0);
 }
 function focusCountry(id, pad = 2.2){
-  const bb = byId[id]._bb;
+  const bb = byId[id]._fbb;
   let w = Math.max(70, bb.width * pad), h = w * 0.52;
   if (bb.height * pad > h){ h = bb.height * pad; w = h / 0.52; }
+  // en fazla elle uzaklaştırma sınırı kadar (Rusya ile başlayınca dünya yarı boyuta küçülüyordu)
+  if (w > 1400){ w = 1400; h = w * 0.52; }
   animateVBTo(bb.x + bb.width/2 - w/2, bb.y + bb.height/2 - h/2, w, h);
 }
 
 const svg = $('map');
 const VB = { x:0, y:0, w:1000, h:520 };
 function applyVB(){ svg.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`); }
+// Yakınlaşma kutusu: ülkenin en büyük parçası ve ona yakın parçalar. Tarih değiştirme çizgisinin
+// öbür yakasına düşen parça (Rusya'nın Çukotka ucu, Fiji'nin doğusu) haritanın karşı kenarında
+// kaldığı için sayılmaz; yoksa bu ülkeye odaklanınca harita bütün dünyaya uzaklaşıyordu.
+// Ülkenin her parçasının (ada/halka) sınır kutusu
+function halkaKutulari(c){
+  return c.p.map(s => {
+    const k = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+    for (const m of s.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)){
+      const x = +m[1], y = +m[2];
+      k.x1 = Math.min(k.x1, x); k.x2 = Math.max(k.x2, x); k.y1 = Math.min(k.y1, y); k.y2 = Math.max(k.y2, y);
+    }
+    return k;
+  });
+}
+function odakKutusu(c){
+  const kutular = halkaKutulari(c);
+  const boyut = k => (k.x2 - k.x1) * (k.y2 - k.y1);
+  const ana = kutular.reduce((a, b) => boyut(b) > boyut(a) ? b : a);
+  const orta = k => (k.x1 + k.x2) / 2;
+  const k = kutular.filter(b => Math.abs(orta(b) - orta(ana)) < 500).reduce((a, b) => ({
+    x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1), x2: Math.max(a.x2, b.x2), y2: Math.max(a.y2, b.y2) }));
+  return { x: k.x1, y: k.y1, width: k.x2 - k.x1, height: k.y2 - k.y1 };
+}
 
 function buildMap(){
   const NS = 'http://www.w3.org/2000/svg';
@@ -534,7 +559,7 @@ function buildMap(){
     c._rect = rect;
   });
   // bbox'ları hesapla + atlas renkleri
-  DATA.forEach(c => { c._bb = $('c'+c.id).getBBox(); });
+  DATA.forEach(c => { c._bb = $('c'+c.id).getBBox(); c._fbb = odakKutusu(c); });
   assignHues();
   DATA.forEach(c => { $('c'+c.id).style.fill = `hsl(${HUES[c._hue]}, 38%, 62%)`; });
   applyVB();
@@ -568,7 +593,12 @@ function placeCapital(){
   const NS = 'http://www.w3.org/2000/svg';
   const c = byId[S.startId];
   const st = document.createElementNS(NS,'path');
-  const x = c.x, y = c.y, r = 6;
+  // Küçük ülkede yıldız ülkenin üstünü örtmesin (Fiji, Lübnan, Katar...): yıldızın durduğu
+  // parçanın boyuna göre küçülür, büyük ülkede eskisi gibi 6 birim
+  const x = c.x, y = c.y;
+  const parca = halkaKutulari(c).filter(k => x >= k.x1 && x <= k.x2 && y >= k.y1 && y <= k.y2)
+    .sort((a, b) => (a.x2 - a.x1) * (a.y2 - a.y1) - (b.x2 - b.x1) * (b.y2 - b.y1))[0];
+  const r = parca ? Math.max(1.2, Math.min(6, Math.min(parca.x2 - parca.x1, parca.y2 - parca.y1) * 0.3)) : 6;
   let d = '';
   for (let i = 0; i < 10; i++){
     const ang = -Math.PI/2 + i * Math.PI/5, rr = i%2 ? r*0.45 : r;
@@ -700,7 +730,7 @@ $('zHome').onclick = () => {
   const owned = DATA.filter(c => (S.own[c.id]||0) > 0);
   if (!owned.length){ animateVBTo(0, 0, 1000, 520); return; }
   let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
-  owned.forEach(c => { const b = c._bb;
+  owned.forEach(c => { const b = c._fbb;
     x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y);
     x2 = Math.max(x2, b.x + b.width); y2 = Math.max(y2, b.y + b.height); });
   let w = Math.max(70, (x2 - x1) * 1.6), h = w * 0.52;
@@ -811,17 +841,24 @@ const MATGEN = {
 // Anaokulu: sayma + şekil (ders seçimi yok, ikisi karışık)
 const SHAPES = [['🔺','üçgen'],['⬛','kare'],['🔵','daire'],['⭐','yıldız'],['❤️','kalp'],['🌙','hilal']];
 const COLORS = [['🔴','kırmızı'],['🔵','mavi'],['🟢','yeşil'],['🟡','sarı'],['🟣','mor'],['🟠','turuncu']];
+// Sayılacak emojiler 5'li sıralar hâlinde: çocuk kolay sayar, dar telefonda da taşmaz.
+// (⭐ gibi bazı emojilerin arasından tarayıcı satır kıramıyordu: 360 px telefonda 13 yıldızın
+// ikisi ekranın dışında kalıyor, çocuk 11 sayıp yanlış cevap veriyordu.)
+const besli = (em, n) => Array.from({ length: Math.ceil(n / 5) }, (_, i) => em.repeat(Math.min(5, n - i*5)));
+const emojiSirasi = (em, n) => besli(em, n).join('<br>');
+// "Hangi grup daha çok?" — 5'li öbekler arasında boşluk: gerekirse oradan alt satıra geçer
+const emojiGrubu = (em, n) => besli(em, n).join(' ');
 function anaQuestion(d){
   const t = rnd(0, 6);
   const EMO = ['🎈','🍎','⭐','🐱','🌸','🍓','🐶','🚗','🦋','🌞','🍪','🎁','🐠','🌷','⚽','🐰','🍌','🐝','🌈','🦁'];
   if (t === 0 || t === 1){ const n = rnd(2, 9 + d), em = pick(EMO);
     const o = makeOptions(n, () => Math.max(1, n + rnd(-2,2)));
-    return { q: em.repeat(n) + '<br>Kaç tane var?', opts:o.map(String), ans:o.indexOf(n) }; }
+    return { q: emojiSirasi(em, n) + '<br>Kaç tane var?', opts:o.map(String), ans:o.indexOf(n) }; }
   if (t === 2){ const a = rnd(1, 5+d*2), b = rnd(1, 5+d*2); return numQ(`${a} + ${b} = ?`, a+b, 3); }
   if (t === 3){ const a = rnd(3, 8+d*2), b = rnd(1, a); return numQ(`${a} − ${b} = ?`, a-b, 3); }
   if (t === 4){ const a = rnd(1, 9), b = rnd(1, 9); if (a===b) return anaQuestion(d);
     const em = pick(EMO);
-    return { q: `Hangi grup daha çok?<br>A) ${em.repeat(a)}<br>B) ${em.repeat(b)}`,
+    return { q: `Hangi grup daha çok?<br>A) ${emojiGrubu(em, a)}<br>B) ${emojiGrubu(em, b)}`,
       opts: ['A grubu','B grubu','İkisi eşit','Bilmiyorum'], ans: a>b?0:1 }; }
   if (t === 5){ const [e,name] = pick(SHAPES);
     const opts = shuffle([name, ...shuffle(SHAPES.filter(s=>s[1]!==name)).slice(0,3).map(s=>s[1])]);
