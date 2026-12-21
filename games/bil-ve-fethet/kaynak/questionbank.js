@@ -175,7 +175,7 @@ const GEO = [
   ['Nijerya','Abuja','Afrika'],['Etiyopya','Addis Ababa','Afrika'],['Kenya','Nairobi','Afrika'],['Güney Afrika','Pretoria','Afrika'],
   ['Gana','Akra','Afrika'],['Sudan','Hartum','Afrika'],['Somali','Mogadişu','Afrika'],['Şili','Santiago','Güney Amerika'],
   ['Peru','Lima','Güney Amerika'],['Kolombiya','Bogota','Güney Amerika'],['Venezuela','Karakas','Güney Amerika'],
-  ['Bolivya','La Paz','Güney Amerika'],['Uruguay','Montevideo','Güney Amerika'],['Yeni Zelanda','Wellington','Okyanusya'],
+  ['Uruguay','Montevideo','Güney Amerika'],['Yeni Zelanda','Wellington','Okyanusya'],
 ];
 const CONTINENTS = ['Asya','Avrupa','Afrika','Kuzey Amerika','Güney Amerika','Okyanusya'];
 // Toprakları iki kıtaya yayılan ülkeler: "hangi kıtada?" diye SORULMAZ (iki doğru cevap olurdu)
@@ -245,7 +245,7 @@ const FEN_BILGI_ORTA = [
   ['Mıknatısın çektiği madde hangisidir?','Demir',['Tahta','Plastik','Cam']],
   ['Elektrik akımını iyi ileten madde hangisidir?','Bakır',['Plastik','Tahta','Cam']],
   ['Bitkiler besinlerini hangi olayla üretir?','Fotosentez',['Solunum','Sindirim','Terleme']],
-  ['Soluk alırken vücudumuza aldığımız gaz hangisidir?','Oksijen',['Karbondioksit','Azot','Helyum']],
+  ['Soluk alırken vücudumuza aldığımız gaz hangisidir?','Oksijen',['Karbondioksit','Hidrojen','Helyum']],
   ['Gece ve gündüzün oluşmasının nedeni nedir?','Dünya\'nın kendi etrafında dönmesi',['Dünya\'nın Güneş etrafında dolanması','Ay\'ın Dünya etrafında dolanması','Bulutların hareketi']],
   ['Dünya, Güneş etrafındaki bir dolanımını yaklaşık ne kadar sürede tamamlar?','1 yıl',['1 gün','1 hafta','1 ay']],
   ['Sesin yayılamadığı ortam hangisidir?','Boşluk',['Su','Hava','Demir']],
@@ -274,20 +274,21 @@ const FEN_BILGI_LISE = [
   ['Atom numarası atomdaki hangi taneciğin sayısına eşittir?','Proton',['Nötron','Elektron katmanı','Molekül']],
   ['Ses dalgaları hangi ortamda yayılamaz?','Boşluk',['Su','Hava','Çelik']]];
 
+// [olay, yıl, fiil] — fiil yoksa "gerçekleşmiştir" (kanun "kabul edilmiştir", antlaşma "imzalanmıştır")
 const HIST = [
   ['Türkiye Cumhuriyeti\'nin ilanı','1923'],['İstanbul\'un fethi','1453'],['TBMM\'nin açılışı','1920'],
-  ['Mustafa Kemal\'in Samsun\'a çıkışı','1919'],['Çanakkale Zaferi','1915'],['Malazgirt Savaşı','1071'],
+  ['Mustafa Kemal\'in Samsun\'a çıkışı','1919'],['Çanakkale Zaferi','1915','kazanılmıştır'],['Malazgirt Savaşı','1071'],
   ['Osmanlı Devleti\'nin kuruluşu','1299'],['Büyük Taarruz','1922'],['Sakarya Meydan Muharebesi','1921'],
-  ['Ankara\'nın başkent olması','1923'],['Harf İnkılabı','1928'],['Soyadı Kanunu','1934'],
-  ['Erzurum Kongresi','1919'],['Sivas Kongresi','1919'],['Amasya Genelgesi','1919'],
-  ['Lozan Antlaşması','1923'],['Saltanatın kaldırılması','1922'],['Halifeliğin kaldırılması','1924'],
+  ['Ankara\'nın başkent olması','1923'],['Harf İnkılabı','1928','yapılmıştır'],['Soyadı Kanunu','1934','kabul edilmiştir'],
+  ['Erzurum Kongresi','1919','toplanmıştır'],['Sivas Kongresi','1919','toplanmıştır'],['Amasya Genelgesi','1919','yayımlanmıştır'],
+  ['Lozan Antlaşması','1923','imzalanmıştır'],['Saltanatın kaldırılması','1922'],['Halifeliğin kaldırılması','1924'],
   ['Tevhid-i Tedrisat Kanunu\'nun kabulü','1924'],['Şapka Kanunu\'nun kabulü','1925'],['Türk Medeni Kanunu\'nun kabulü','1926'],
-  ['Kadınlara milletvekili seçme ve seçilme hakkının verilmesi','1934'],['Mondros Ateşkes Antlaşması','1918'],
-  ['Sevr Antlaşması','1920'],['Mudanya Ateşkes Antlaşması','1922'],['I. İnönü Muharebesi','1921'],
+  ['Kadınlara milletvekili seçme ve seçilme hakkının verilmesi','1934'],['Mondros Ateşkes Antlaşması','1918','imzalanmıştır'],
+  ['Sevr Antlaşması','1920','imzalanmıştır'],['Mudanya Ateşkes Antlaşması','1922','imzalanmıştır'],['I. İnönü Muharebesi','1921'],
   ['I. Dünya Savaşı\'nın başlaması','1914'],['II. Dünya Savaşı\'nın başlaması','1939'],['Fransız İhtilali','1789'],
   ['Çaldıran Savaşı','1514'],['Mercidabık Savaşı','1516'],['Ridaniye Savaşı','1517'],['Mohaç Meydan Muharebesi','1526'],
   ['Preveze Deniz Savaşı','1538'],['I. Kosova Savaşı','1389'],['Niğbolu Savaşı','1396'],['Ankara Savaşı','1402'],
-  ['II. Viyana Kuşatması','1683'],['Karlofça Antlaşması','1699'],['Tanzimat Fermanı\'nın ilanı','1839'],['I. Meşrutiyet\'in ilanı','1876']];
+  ['II. Viyana Kuşatması','1683'],['Karlofça Antlaşması','1699','imzalanmıştır'],['Tanzimat Fermanı\'nın ilanı','1839'],['I. Meşrutiyet\'in ilanı','1876']];
 const HIST_WHO = [
   ['Türkiye Cumhuriyeti\'nin kurucusu','Mustafa Kemal Atatürk'],['İstanbul\'u fetheden padişah','Fatih Sultan Mehmet'],
   ['Osmanlı Devleti\'ni kuran kişi','Osman Bey'],['İlk TBMM Başkanı','Mustafa Kemal'],
@@ -364,7 +365,7 @@ const _organ = (d, gorev) => { const o=_pick(_kat(FEN_ORGAN,d));
   return gorev ? _q(`${o[0]} adlı organımızın görevi nedir?`, o[1], FEN_ORGAN.map(x=>x[1]))
                : _qx(`Hangi organımız ${o[1]}?`, o[0], FEN_ORGAN.map(x=>x[0]), o[2]); };
 // Tarih ortak soru türleri
-const _yil = (d, metin) => { const h=_pick(_kat(HIST,d)); return _q(`${h[0]} ${metin}`, h[1], HIST.map(x=>x[1])); };
+const _yil = (d, ne) => { const h=_pick(_kat(HIST,d)); return _q(`${h[0]} ${ne} ${h[2] || 'gerçekleşmiştir'}?`, h[1], HIST.map(x=>x[1])); };
 const _kim = (d, onEk) => { const w=_pick(_kat(HIST_WHO,d)); return _q(`${onEk}${w[0]} kimdir?`, w[1], HIST_WHO.map(x=>x[1])); };
 const _bilgi = (havuz, d) => { const f=_pick(_kat(havuz,d)); return _q(f[0], f[1], f[2]); };
 const _din = d => _bilgi(DIN, d);
@@ -477,8 +478,8 @@ const SUBJGEN = {
                        : _q(`${b[1]} hangi tarihte kutlanır?`, b[0], BAYRAMLAR.map(x=>x[0])); }
     const w=_pick(HIST_WHO.slice(0,4)); return _q(`${w[0]} kimdir?`, w[1], HIST_WHO.map(x=>x[1]));
   },
-  orta: d => (_rnd(0,1) ? _yil(d, 'hangi yıl gerçekleşmiştir?') : _kim(d, '')),
-  lise: d => (_rnd(0,1) ? _yil(d, 'hangi yılda gerçekleşmiştir?') : _kim(d, 'Tarihte ')),
+  orta: d => (_rnd(0,1) ? _yil(d, 'hangi yıl') : _kim(d, '')),
+  lise: d => (_rnd(0,1) ? _yil(d, 'hangi yılda') : _kim(d, 'Tarihte ')),
  },
  din: {
   orta: d => _din(d),

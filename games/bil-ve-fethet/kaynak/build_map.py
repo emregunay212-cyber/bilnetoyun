@@ -222,6 +222,10 @@ valid = {o['id'] for o in out}
 for o in out:
     o['nb'] = [n for n in o['nb'] if n in valid]
 
+# Tarih değiştirme çizgisi, başkent noktası ve deniz komşulukları düzeltmeleri (harita_duzelt.py)
+from harita_duzelt import duzelt
+duzelt(out)
+
 print(f"Ulke sayisi: {len(out)}")
 print(f"Toplam sehir: {sum(o['c'] for o in out)}")
 print(f"Komsusuz ulke: {sum(1 for o in out if not o['nb'])}")

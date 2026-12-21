@@ -7,7 +7,11 @@
    - soru bankası: her ders, kademe ve zorlukta 4 farklı seçenek ve geçerli cevap; "aynı cevap" iki seçenek yok;
    - zorluk işe yarıyor: Etek ile Zirve soruları hiç örtüşmez;
    - iki doğru cevaplı sorular düzeldi (iki kıtalı ülkeler, eş anlam zinciri, mide–bağırsak, SI sıcaklık birimi, "They are");
-   - eski soru testi (kaynak/test_opts.js) geçiyor.
+   - eski soru testi (kaynak/test_opts.js) geçiyor;
+   - harita: tarih değiştirme çizgisini kesen Rusya ve Fiji haritayı boydan boya şeritle kesmez; başkent
+     yıldızı ülkenin içinde; Fiji Pasifik'e, Madagaskar Afrika'ya bağlı, Lesotho denizden bağlanmaz;
+     kaynak/harita_duzelt.py tekrar çalışınca veri değişmez;
+   - tarih soruları doğru fiille: kanun "kabul edilmiştir", antlaşma "imzalanmıştır".
    Tarayıcıda (/games/bil-ve-fethet/index.html, konsolda hata ve uyarı yok):
    - Türkçe sayı ekleri (%10'u, %20'si, %40'ı, %100'ü); matematik seçenekleri eksiye inmez;
    - ☰ menüsü oyunu durdurur: saat, gelir, karşı saldırı; duyurulmuş karşı saldırı menünün ALTINDA açılmaz,
@@ -15,15 +19,20 @@
    - savunma: savunma seviyesi yükseldikçe kaybetme olasılığı artmaz; kayıp en fazla %50;
    - %99'dan 9/10 ile tam fetih (%100 görünen ülke saldırılabilir kalmaz); eski kayıttaki %99,9 tam sayılır;
    - "Yeniden Başlat" iki dokunuş ister ve sefer kaydını silmez; tek ders seçilince matematik sorusu gelmez;
-   - telefon: bildirim üst şeridin altında, hedef paneli açıkken yakınlaştırma sütunu gizli, yatay ekranda savaş kartı sığar.
+   - harita: Fiji ile başlayınca harita Fiji'ye yakınlaşır (eskiden bütün dünyaya uzaklaşıyordu), komşular
+     Vanuatu ve Yeni Kaledonya (eskiden Angola ve Namibya); başkent yıldızı küçük adayı örtmez;
+   - telefon: bildirim üst şeridin altında, hedef paneli açıkken yakınlaştırma sütunu gizli, yatay ekranda savaş kartı sığar;
+     360 px telefonda anaokulu sayma sorusunun bütün emojileri ekranda (13 yıldızın ikisi dışarıda kalıyordu).
    Çalıştırma: npm run test:bil-ve-fethet (PORT=8777 ile başka port).
    ============================================ */
 'use strict';
 /* global S, DATA, byId, $, onCountryClick, startBattle, finishBattle, npcSkoru, npcSaldirisiDuyur, attackableIds,
    openTarget, closeTarget, toast, persist, refreshHUD, oyunAni, duraklatildi, fusePausedLeft, fuseTimer, sayiEki, yuzde,
-   tamamla, MATGEN, anaQuestion, genQuestion, askedQ, DIN, SHAPES -- oyun sayfasının kendi tanımları (page.evaluate içinde) */
+   tamamla, MATGEN, anaQuestion, genQuestion, askedQ, DIN, SHAPES, VB, emojiSirasi, emojiGrubu
+   -- oyun sayfasının kendi tanımları (page.evaluate içinde) */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
@@ -93,19 +102,78 @@ test.describe('kaynak', () => {
     test('iki doğru cevaplı sorular düzeldi', () => {
         const { SUBJGEN, GEO, TR_SYN, IKI_KITA, FEN_SI, EN_BE, DIN } = banka();
         expect(GEO.map((g) => g[0])).not.toContain('İsrail');
+        expect(GEO.map((g) => g[0]), 'Bolivya: anayasal başkent Sucre, hükümet merkezi La Paz').not.toContain('Bolivya');
         expect(TR_SYN.some(([a, b]) => [a, b].sort().join() === 'mutlu,sevinçli'), 'mutlu–sevinçli: "neşeli" sorusunda iki doğru').toBe(false);
         expect(FEN_SI.find((u) => u[0] === 'Sıcaklık')[1]).toBe('Kelvin');
         expect(EN_BE.find((b) => b[0] === 'They')).toEqual(['They', 'are', 'students']);
         expect(DIN.length).toBeGreaterThanOrEqual(20);
         const sorular = [];
         for (const k of ['orta', 'lise']) for (const d of [1, 2, 3, 4]) sorular.push(...ornekle(() => SUBJGEN.cog[k](d), 400));
-        for (const d of [1, 2, 3, 4]) sorular.push(...ornekle(() => SUBJGEN.fen.ilk(d), 400));
+        for (const k of ['ilk', 'orta']) for (const d of [1, 2, 3, 4]) sorular.push(...ornekle(() => SUBJGEN.fen[k](d), 400));
+        let soluk = 0;
         for (const q of sorular) {
             const kita = q.q.match(/^(.+) hangi kıtada yer alır\?$/);
             if (kita) expect(IKI_KITA.has(kita[1]), `${kita[1]} iki kıtada: iki doğru cevap`).toBe(false);
             if (q.q === 'Hangi organımız besinleri sindirir?') expect(q.opts).not.toContain('Bağırsak');
+            if (/Soluk alırken vücudumuza aldığımız gaz/.test(q.q)) { soluk++; expect(q.opts, 'soluduğumuz havanın çoğu azot').not.toContain('Azot'); }
             if (q.q === 'Hangi organımız sindirilen besinlerin kana geçmesini sağlar?') expect(q.opts).not.toContain('Mide');
         }
+        expect(soluk, 'soluk sorusu örneklemde yok: denetim boşa çalışıyor').toBeGreaterThan(0);
+    });
+
+    test('harita: tarih değiştirme çizgisi şerit çizmez, başkent noktası ülkenin içinde, komşuluklar coğrafyaya uygun', () => {
+        const veri = JSON.parse(oku(path.join(KAYNAK, 'gamedata.json')));
+        const by = Object.fromEntries(veri.map((c) => [c.id, c]));
+        const ad = Object.fromEntries(veri.map((c) => [c.n, c]));
+        const halkalar = (c) => c.p.map((s) => [...s.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [+m[1], +m[2]]));
+        const icinde = (x, y, r) => {
+            let ic = false;
+            for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+                const [x1, y1] = r[i], [x2, y2] = r[j];
+                if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) ic = !ic;
+            }
+            return ic;
+        };
+        const serit = [], disari = [];
+        for (const c of veri) {
+            const rs = halkalar(c);
+            for (const r of rs) if (r.some(([x], i) => Math.abs(x - r[(i + 1) % r.length][0]) > 500)) serit.push(c.n);
+            if (!rs.some((r) => icinde(c.x, c.y, r))) disari.push(c.n);
+        }
+        expect(serit, 'haritayı boydan boya kesen halka (tarih değiştirme çizgisi)').toEqual([]);
+        expect(disari, 'başkent yıldızı ülkenin dışında').toEqual([]);
+        const komsular = (n) => ad[n].nb.map((id) => by[id].n).sort();
+        expect(komsular('Fiji')).toEqual(['Vanuatu', 'Yeni Kaledonya']);
+        expect(komsular('Madagaskar')).toContain('Mozambik');
+        expect(komsular('Lesotho'), 'karayla çevrili Lesotho denizden bağlanmaz').toEqual(['Güney Afrika']);
+        expect(komsular('Birleşik Krallık')).toContain('Fransa');
+        // komşuluk iki yönlü ve her ülkeden her ülkeye ulaşılır
+        for (const c of veri) for (const n of c.nb) expect(by[n].nb, `${c.n} → ${by[n].n}`).toContain(c.id);
+        const gorulen = new Set([veri[0].id]), yigin = [veri[0].id];
+        while (yigin.length) for (const n of by[yigin.pop()].nb) if (!gorulen.has(n)) { gorulen.add(n); yigin.push(n); }
+        expect(gorulen.size).toBe(veri.length);
+    });
+
+    test('harita düzeltmesi tekrar çalışınca veri değişmez; build_map.py de çağırır', () => {
+        const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'bvf-'));
+        try {
+            const veri = fs.readFileSync(path.join(KAYNAK, 'gamedata.json'), 'utf8');
+            fs.writeFileSync(path.join(gecici, 'gamedata.json'), veri);
+            execFileSync(process.env.PYTHON || 'python', ['-X', 'utf8', path.join(KAYNAK, 'harita_duzelt.py')], { cwd: gecici, stdio: 'pipe' });
+            expect(fs.readFileSync(path.join(gecici, 'gamedata.json'), 'utf8') === veri, 'harita_duzelt.py veriyi yeniden değiştirdi').toBe(true);
+        } finally {
+            fs.rmSync(gecici, { recursive: true, force: true });
+        }
+        expect(oku(path.join(KAYNAK, 'build_map.py'))).toContain('from harita_duzelt import duzelt');
+    });
+
+    test('tarih soruları doğru fiille sorulur (kanun kabul edilir, antlaşma imzalanır)', () => {
+        const { SUBJGEN } = banka();
+        const metinler = new Set();
+        for (const k of ['orta', 'lise']) for (const d of [1, 2, 3, 4]) ornekle(() => SUBJGEN.sos[k](d).q, 600).forEach((q) => metinler.add(q));
+        const yanlis = [...metinler].filter((q) => /(Kanunu|Antlaşması|Kongresi|Genelgesi|Zaferi|İnkılabı) hangi yıl(da)? gerçekleşmiştir/.test(q));
+        expect(yanlis).toEqual([]);
+        expect([...metinler]).toContain('Lozan Antlaşması hangi yıl imzalanmıştır?');
     });
 
     test('eski soru testi (kaynak/test_opts.js) geçiyor', () => {
@@ -170,6 +238,19 @@ test.describe('tarayıcıda', () => {
         expect(sonuc.kotu).toEqual([]);
         expect(sonuc.ek).toEqual([]);
         expect(sonuc.sekiller, 'kare de bir dörtgendir: iki doğru cevap').not.toContain('dörtgen');
+        expect(hatalar).toEqual([]);
+    });
+
+    test("harita: Fiji ile başlayınca Fiji'ye yakınlaşır, komşular Pasifik'te; başkent yıldızı adayı örtmez", async ({ page }) => {
+        const hatalar = await ac(page);
+        const rusya = await page.evaluate(() => DATA.find((c) => c.n === 'Rusya')._fbb.x);
+        expect(rusya, 'Rusya yakınlaşma kutusu haritanın öbür ucundaki Çukotka parçasını saymaz').toBeGreaterThan(500);
+        await baslat(page, 'orta', 'Fiji');
+        await expect.poll(() => page.evaluate(() => VB.w), { message: 'Fiji seçilince harita bütün dünyaya uzaklaşmamalı' }).toBeLessThan(200);
+        const s = await page.evaluate(() => ({ x: VB.x, komsu: [...attackableIds()].map((id) => byId[id].n).sort(), yildiz: $('capStar').getBBox().width }));
+        expect(s.x).toBeGreaterThan(800);
+        expect(s.komsu, 'eskiden Angola ve Namibya').toEqual(['Vanuatu', 'Yeni Kaledonya']);
+        expect(s.yildiz, 'başkent yıldızı Fiji adasını örtmemeli').toBeLessThan(3);
         expect(hatalar).toEqual([]);
     });
 
@@ -396,6 +477,35 @@ test.describe('telefon (yatay)', () => {
         });
         expect(olcu.alt, JSON.stringify(olcu)).toBeLessThanOrEqual(olcu.yukseklik);
         expect(olcu.tasma, JSON.stringify(olcu)).toBeLessThanOrEqual(1);
+        expect(hatalar).toEqual([]);
+    });
+});
+
+test.describe('küçük telefon', () => {
+    test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });
+
+    test('anaokulu sayma sorusunda bütün emojiler ekranda (⭐ satır kırmıyordu)', async ({ page }) => {
+        const hatalar = await ac(page);
+        const olc = await page.evaluate(() => {
+            $('battleVeil').classList.add('show');
+            const qT = $('qText'), sonuc = [];
+            for (const html of [emojiSirasi('⭐', 13) + '<br>Kaç tane var?',
+                `Hangi grup daha çok?<br>A) ${emojiGrubu('⭐', 9)}<br>B) ${emojiGrubu('⭐', 8)}`]) {
+                qT.innerHTML = html;
+                const r = document.createRange(); r.selectNodeContents(qT);
+                const k = r.getBoundingClientRect();
+                sonuc.push({ html: html.slice(0, 20), sol: Math.round(k.left), sag: Math.round(k.right), ekran: innerWidth });
+            }
+            // oyunun ürettiği sayma sorusu 5'li sıralarla gelir
+            let q;
+            do { q = anaQuestion(4); } while (!/Kaç tane var/.test(q.q));
+            return { sonuc, siralar: q.q.split('<br>').slice(0, -1).map((s) => [...s].length) };
+        });
+        for (const s of olc.sonuc) {
+            expect(s.sol, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
+            expect(s.sag, JSON.stringify(s)).toBeLessThanOrEqual(s.ekran);
+        }
+        expect(Math.max(...olc.siralar)).toBeLessThanOrEqual(5);
         expect(hatalar).toEqual([]);
     });
 });

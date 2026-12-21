@@ -17,6 +17,7 @@
 | `game_template.html` | Oyunun kaynak şablonu (veri gömülmeden önceki hâli) |
 | `questionbank.js` | Soru bankası — prosedürel üreticiler + veri havuzları |
 | `build_map.py` | Harita verisi üretici (Natural Earth → oyun verisi) |
+| `harita_duzelt.py` | Harita düzeltmesi (build_map.py sonunda çağırır; elle de çalışır, tekrar çalıştırınca değiştirmez) |
 | `gamedata.json` | İşlenmiş harita verisi (176 ülke, komşuluk, şehir sayıları) |
 
 **Oynamak için:** Sadece `bil-ve-fethet.html` dosyasını tarayıcıda açman yeterli.
@@ -115,6 +116,7 @@ bil-ve-fethet/
 ├── questionbank.js      # SUBJECTS, veri havuzları, SUBJGEN prosedürel üreticiler
 ├── gamedata.json        # [{id, n(isim), p(svg path), c(şehir), x, y, nb(komşular)}]
 ├── build_map.py         # Natural Earth TopoJSON → gamedata.json üretir
+├── harita_duzelt.py     # tarih değiştirme çizgisi, başkent noktası, deniz komşulukları
 └── bil-ve-fethet.html   # ÜRETİLEN dosya (template + veriler birleşik)
 ```
 
