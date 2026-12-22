@@ -29,5 +29,10 @@
     "sayfa": { "sahne": ["futbol_*", "hedef", "s_*", "bulut_*"], "kaleci_top": ["k_top_*"], "kaleci_zip": ["k_zip_*"], "vuran_top": ["v_top_*"], "vuran_zip": ["v_zip_*"] },
     "tek": { "saha": [78, 2000], "direk": [86, 1032], "ag": [80, 1008] },
     "html": { "top": 96, "eldiven": 96 }
+  },
+  "lego-world": {
+    "_not": "3B modeller ayrı: lego-world.py --parca model,zip → assets/models/lego-world/",
+    "tek": { "cim": [80, 512], "yol": [80, 512] },
+    "html": { "p_*": 96, "b_*": 420, "canta": 128, "evcik": 128, "anahtar": 128, "tamir": 256 }
   }
 }

@@ -1,202 +1,233 @@
 /* ============================================
-   LEGO World 3D - UI Overlay Stilleri
+   LEGO World 3D — göstergeler, tamir kartı, dokunmatik düğmeler (3B sahne: js/games/lego-world-sahne.js)
    ============================================ */
 
-/* HUD */
+/* Göstergeler */
 .lw-hud {
   position: absolute;
-  top: 8px; left: 8px; right: 8px;
+  top: 10px; left: 10px; right: 10px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
   pointer-events: none;
   z-index: 10;
-  gap: 8px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  color: #6b3f1d;
 }
-.lw-hud-left, .lw-hud-right {
+.lw-hud-left { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; min-width: 0; }
+.lw-hud-bag, .lw-hud-buildings, .lw-hud-pieces {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: auto;
-}
-.lw-hud-bag {
-  background: rgba(255,255,255,0.92);
-  padding: 8px 14px;
+  align-items: center;
+  background: #fff8ea;
+  border: 2px solid #f3d9ae;
   border-radius: 16px;
-  font-family: 'Fredoka', sans-serif;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: #5D4037;
-  box-shadow: 0 3px 12px rgba(0,0,0,0.1);
-  cursor: pointer;
+  box-shadow: 0 3px 0 #e2bf88, 0 6px 14px rgba(70, 45, 15, .18);
 }
-.lw-hud-pieces {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  background: rgba(255,255,255,0.85);
-  padding: 4px 8px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-.lw-hud-piece {
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-.lw-hud-buildings {
-  background: rgba(255,255,255,0.92);
-  padding: 8px 14px;
-  border-radius: 16px;
-  font-family: 'Fredoka', sans-serif;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: #2d3436;
-  box-shadow: 0 3px 12px rgba(0,0,0,0.1);
-  text-align: right;
-}
+.lw-hud-bag, .lw-hud-buildings { gap: 4px; padding: 4px 13px 4px 7px; font-size: 1.05rem; white-space: nowrap; }
+.lw-hud-bag b, .lw-hud-buildings b { font-size: 1.35rem; font-weight: 900; }
+.lw-hud-bag img, .lw-hud-buildings img { width: 34px; height: 34px; object-fit: contain; }
+.lw-hud-pieces { flex-wrap: wrap; gap: 2px 10px; padding: 7px 12px 7px 8px; max-width: 640px; }
+.lw-hud-piece { display: flex; align-items: center; gap: 3px; font-size: 1.05rem; font-weight: 900; }
+.lw-hud-piece img { width: 28px; height: 24px; object-fit: contain; }
+.lw-yeni img { animation: lwYeni .3s ease-out; }
+@keyframes lwYeni { 0% { transform: scale(.6); } 60% { transform: scale(1.3); } }
 
-/* Hint */
+/* Bina yanında çıkan ipucu */
 .lw-hud-hint {
   position: absolute;
-  bottom: -40px;
-  left: 50%; transform: translateX(-50%);
-  background: rgba(0,0,0,0.75);
-  color: white;
-  padding: 8px 20px;
-  border-radius: 20px;
-  font-family: 'Fredoka', sans-serif;
-  font-size: 0.85rem;
-  font-weight: 500;
+  left: 50%; bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translate(-50%, 12px);
+  padding: 8px 12px 8px 18px;
+  background: #fff8ea;
+  border: 2px solid #f3d9ae;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 #e2bf88, 0 8px 18px rgba(70, 45, 15, .22);
+  font: 800 1.05rem 'Nunito', sans-serif;
+  color: #6b3f1d;
   white-space: nowrap;
   opacity: 0;
-  transition: opacity 0.3s, bottom 0.3s;
+  transition: opacity .16s ease-out, transform .16s ease-out;
   pointer-events: none;
+  z-index: 11;
 }
-.lw-hud-hint.lw-hint-show {
-  opacity: 1;
-  bottom: -32px;
+.lw-hud-hint.lw-hint-show { opacity: 1; transform: translate(-50%, 0); }
+.lw-hud-hint img { width: 28px; height: 28px; object-fit: contain; }
+.lw-hud-hint kbd {
+  min-width: 34px;
+  padding: 3px 9px;
+  background: #ff9a3d;
+  border-radius: 9px;
+  box-shadow: 0 3px 0 #d96a14;
+  color: #fff;
+  font: 900 1.05rem 'Nunito', sans-serif;
+  text-align: center;
 }
 
-/* Overlay */
+/* Modeller inerken */
+.lw-bekle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #bfe6f5;
+  font: 900 1.3rem 'Nunito', sans-serif;
+  color: #2f6480;
+  z-index: 12;
+}
+.lw-bekle img { width: 96px; height: 96px; object-fit: contain; animation: lwBekle .9s ease-in-out infinite alternate; }
+@keyframes lwBekle { from { transform: translateY(4px) rotate(-3deg); } to { transform: translateY(-8px) rotate(3deg); } }
+
+/* Tamir kartı */
 .lw-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0,0,0,0.5);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 12px;
+  background: rgba(52, 34, 14, .42);
   z-index: 20;
-  animation: fadeIn 0.3s;
+  animation: lwPerde .16s ease-out;
 }
+@keyframes lwPerde { from { opacity: 0; } }
 .lw-repair-card {
-  background: white;
-  border-radius: 24px;
-  padding: 24px 28px;
-  max-width: 340px;
-  width: 90%;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+  width: min(360px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 16px 20px 20px;
+  background: #fff8ea;
+  border: 3px solid #f3d9ae;
+  border-radius: 28px;
+  box-shadow: 0 6px 0 #e2bf88, 0 18px 40px rgba(50, 30, 8, .32);
+  font-family: 'Nunito', sans-serif;
+  color: #6b3f1d;
   text-align: center;
+  animation: lwKart .24s cubic-bezier(.23, 1, .32, 1);
 }
-.lw-repair-card h2 {
-  font-family: 'Fredoka', sans-serif;
-  font-size: 1.3rem;
-  color: #2d3436;
-  margin-bottom: 16px;
-}
-.lw-req-list {
-  text-align: left;
-  margin-bottom: 16px;
-}
+@keyframes lwKart { from { opacity: 0; transform: scale(.94) translateY(10px); } }
+.lw-resim { display: block; width: auto; max-width: 100%; height: 168px; margin: 0 auto 2px; object-fit: contain; }
+.lw-resim-kucuk { height: 96px; }
+.lw-repair-card h2 { margin: 0 0 10px; font: 900 1.55rem/1.2 'Nunito', sans-serif; color: #6b3f1d; }
+.lw-req-list { display: grid; gap: 7px; margin-bottom: 16px; }
 .lw-req-row {
-  font-family: 'Fredoka', sans-serif;
-  font-size: 0.95rem;
-  padding: 6px 10px;
-  border-radius: 10px;
-  margin-bottom: 4px;
-}
-.lw-req-ok {
-  background: #E8F5E9;
-  color: #2E7D32;
-}
-.lw-req-need {
-  background: #FFEBEE;
-  color: #C62828;
-}
-.lw-repair-btns {
   display: flex;
-  gap: 10px;
-  justify-content: center;
-}
-.lw-btn {
-  font-family: 'Fredoka', sans-serif;
-  font-size: 0.95rem;
-  font-weight: 600;
-  padding: 10px 20px;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 4px 12px 4px 8px;
   border-radius: 14px;
-  border: none;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.lw-req-row > img:first-child { width: 40px; height: 34px; object-fit: contain; }
+.lw-req-row span { flex: 1; text-align: left; }
+.lw-req-row b { font-size: 1.15rem; font-weight: 900; }
+.lw-req-row em { min-width: 62px; font-style: normal; text-align: right; color: #a8480c; }
+.lw-req-row .lw-tik { width: 28px; height: 28px; margin-left: 34px; object-fit: contain; }
+.lw-req-ok { background: #e3f4d4; color: #2f6b1f; }
+.lw-req-need { background: #fdeacb; }
+.lw-repair-btns { display: flex; gap: 10px; justify-content: center; }
+.lw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 18px;
+  font: 900 1.12rem 'Nunito', sans-serif;
   cursor: pointer;
-  transition: all 0.2s;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform .1s ease-out, box-shadow .1s ease-out;
 }
-.lw-btn:active { transform: scale(0.95); }
-.lw-btn-repair {
-  background: linear-gradient(135deg, #27AE60, #2ECC71);
-  color: white;
-  box-shadow: 0 4px 12px rgba(46,204,113,0.3);
-}
-.lw-btn-repair:disabled {
-  background: #ccc;
-  color: #888;
-  box-shadow: none;
-  cursor: default;
-}
-.lw-btn-close {
-  background: #f0f0f0;
-  color: #555;
-}
+.lw-btn img { width: 28px; height: 28px; object-fit: contain; }
+.lw-btn:active { transform: translateY(3px); }
+.lw-btn:focus-visible { outline: 4px solid #2f8fe0; outline-offset: 2px; }
+.lw-btn-repair { flex: 1; background: linear-gradient(#ffb45c, #ff8f2b); color: #5a2a05; box-shadow: 0 5px 0 #d96a14, inset 0 2px 0 rgba(255, 255, 255, .55); }
+.lw-btn-repair:active { box-shadow: 0 2px 0 #d96a14, inset 0 2px 0 rgba(255, 255, 255, .55); }
+.lw-btn-repair:disabled { background: #eadfcb; color: #86745a; box-shadow: none; cursor: default; transform: none; }
+.lw-btn-close { background: #fff; color: #6b3f1d; box-shadow: 0 5px 0 #e2cfae, inset 0 0 0 2px #f0dcb8; }
+.lw-btn-close:active { box-shadow: 0 2px 0 #e2cfae, inset 0 0 0 2px #f0dcb8; }
 
-/* Mobil Joystick */
+/* Dokunmatik: solda yönler, sağda tamir */
 .lw-joystick {
   position: absolute;
-  bottom: 16px;
-  left: 16px;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template: repeat(3, 52px) / repeat(3, 52px);
   z-index: 15;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.lw-joy-mid {
-  display: flex;
-  gap: 4px;
+  touch-action: none;
 }
 .lw-joy-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  border: 2px solid rgba(255,255,255,0.4);
-  background: rgba(0,0,0,0.35);
-  color: white;
-  font-size: 1.2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  -webkit-touch-callout: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: rgba(255, 248, 234, .86);
+  border: 2px solid #f3d9ae;
+  border-radius: 17px;
+  box-shadow: 0 4px 0 rgba(200, 155, 90, .75);
+  touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.lw-joy-btn:active {
-  background: rgba(255,255,255,0.3);
-}
+.lw-joy-btn[data-dir="up"] { grid-area: 1 / 2; }
+.lw-joy-btn[data-dir="left"] { grid-area: 2 / 1; }
+.lw-joy-btn[data-dir="right"] { grid-area: 2 / 3; }
+.lw-joy-btn[data-dir="down"] { grid-area: 3 / 2; }
+.lw-joy-btn i { width: 17px; height: 17px; margin-top: 8px; border: solid #b8662a; border-width: 6px 0 0 6px; border-radius: 4px; transform: rotate(45deg); }
+.lw-joy-btn[data-dir="down"] i { margin: -8px 0 0; transform: rotate(225deg); }
+.lw-joy-btn[data-dir="left"] i { margin: 0 0 0 8px; transform: rotate(-45deg); }
+.lw-joy-btn[data-dir="right"] i { margin: 0 8px 0 0; transform: rotate(135deg); }
+.lw-basili, .lw-joy-action:active { background: #ffd79c; box-shadow: 0 1px 0 rgba(200, 155, 90, .75); transform: translateY(3px); }
 .lw-joy-action {
-  background: rgba(231,76,60,0.5);
-  border-color: rgba(231,76,60,0.6);
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right, 0px));
+  bottom: max(48px, env(safe-area-inset-bottom, 0px));
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  opacity: .62;
+  z-index: 15;
+  transition: opacity .16s;
 }
+.lw-joy-action img { width: 46px; height: 46px; object-fit: contain; }
+.lw-cagir { opacity: 1; background: #ff9a3d; border-color: #ffd7a6; box-shadow: 0 5px 0 #d96a14; animation: lwCagir .8s ease-in-out infinite alternate; }
+@keyframes lwCagir { to { transform: scale(1.08); } }
 
-@media (max-width: 480px) {
-  .lw-hud-bag { font-size: 0.8rem; padding: 6px 10px; }
-  .lw-hud-buildings { font-size: 0.8rem; padding: 6px 10px; }
-  .lw-hud-piece { font-size: 0.7rem; }
-  .lw-repair-card { padding: 18px 20px; }
-  .lw-repair-card h2 { font-size: 1.1rem; }
-  .lw-joy-btn { width: 42px; height: 42px; font-size: 1rem; }
+@media (max-width: 560px) {
+  .lw-hud-bag, .lw-hud-buildings { font-size: .95rem; padding: 3px 10px 3px 6px; }
+  .lw-hud-bag b, .lw-hud-buildings b { font-size: 1.15rem; }
+  .lw-hud-bag img, .lw-hud-buildings img { width: 28px; height: 28px; }
+  .lw-hud-pieces { padding: 5px 10px 5px 7px; gap: 2px 8px; }
+  .lw-hud-piece img { width: 24px; height: 20px; }
+  .lw-hud-hint { bottom: 196px; font-size: 1rem; }
+}
+/* Yatık telefon: kart iki sütun, ipucu düğmelerin arasında */
+@media (max-height: 480px) {
+  .lw-repair-card { display: flex; align-items: center; gap: 16px; width: min(600px, 100%); padding: 14px 18px 18px; }
+  .lw-resim { width: 40%; height: auto; max-height: 210px; margin: 0; }
+  .lw-kart-sag { flex: 1; min-width: 0; }
+  .lw-repair-card h2 { margin-bottom: 6px; font-size: 1.3rem; }
+  .lw-req-list { gap: 5px; margin-bottom: 12px; }
+  .lw-req-row { min-height: 38px; }
+  .lw-req-row > img:first-child { width: 34px; height: 28px; }
+  .lw-joystick { grid-template: repeat(3, 46px) / repeat(3, 46px); }
+  .lw-joy-action { bottom: 34px; }
+  .lw-hud-hint { bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lw-bekle img, .lw-cagir, .lw-yeni img, .lw-repair-card { animation: none; }
 }

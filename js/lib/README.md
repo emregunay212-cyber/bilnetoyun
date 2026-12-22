@@ -17,9 +17,8 @@ vendor sayar (`VENDOR_RE`) ama başvuruları yine `?h=<hash>` ile önbellek-kır
 | `stockfish.js` | niklasf/stockfish.js çok-varyantlı saf-JS derlemesi (asm.js, WASM yok); sürüm dosyada açık değil | `https://github.com/niklasf/stockfish.js` (dosya başlığı) | GPL-3.0 (bildirim dosya başlığında; metin: <https://www.gnu.org/licenses/gpl-3.0.txt>) | `723fda70117bfa8d5053a7bc4ae50cdc96dc9e3fd41b57627e4dfa0a0025957a` | 1 Nis 2026 (`e4b1cc2`) |
 
 Kullanan yerler: `chess.0.10.3.min.js` → `data/games.json` `satranc` (`files.js` + `online.files.js`), global `Chess`;
-`GLTFLoader.r128.js` → `data/games.json` `lego-world` (`three.min.js` r128 hâlâ cdnjs'ten, B6'da `js/lib/three.r128.min.js`
-olarak tekilleşecek), `THREE.GLTFLoader`; `three.r128.min.js` + `GLTFLoader.r128.js` → `data/games.json` `labirent-dunyasi`
-(global `THREE`; `lego-world` hâlâ cdnjs kopyasını kullanır, aynı sürüm); `stockfish.js` → `js/games/satranc-engine.js` (Blob Worker).
+`three.r128.min.js` + `GLTFLoader.r128.js` → `data/games.json` `labirent-dunyasi` ve `lego-world` (global `THREE`,
+`THREE.GLTFLoader`); `stockfish.js` → `js/games/satranc-engine.js` (Blob Worker).
 
 ## Doğrulama
 
