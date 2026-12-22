@@ -1,245 +1,321 @@
-/* Penaltı Oyunu - Büyük Sahne */
+/* Penaltı ve Penaltı Online: sahne oyun alanını doldurur, göstergeler üstünde yüzer.
+   Çizimler tuvalde (js/games/penalti-sahne.js); burada yalnız yerleşim ve arayüz parçaları var. */
 
-.pen-topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.4rem 1.2rem;
-    max-width: min(700px, 95vw);
-    margin: 0 auto;
-}
-.pen-shot-info {
-    font-weight: 700;
-    font-size: 1rem;
-    color: #555;
-    background: rgba(255,255,255,0.9);
-    padding: 6px 16px;
-    border-radius: 20px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-}
-.pen-score-info {
-    font-weight: 800;
-    font-size: 1.1rem;
-    color: #2E7D32;
-    background: #E8F5E9;
-    padding: 6px 18px;
-    border-radius: 20px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-}
-
-.pen-scene-wrap {
-    max-width: min(700px, 95vw);
-    width: 95vw;
-    margin: 0.3rem auto;
-    border-radius: 16px;
+.pen-oyun {
+    position: absolute;
+    inset: 0;
     overflow: hidden;
-    box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+    background: linear-gradient(180deg, #8fd0f5 0 46%, #57b545 46%);
+    --pen-yazi: 'Nunito', var(--font-display);   /* Fredoka'da ğ, ş, İ yok */
+    font-family: var(--pen-yazi);
+    color: var(--murekkep);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
+.pen-oyun img { pointer-events: none; }
+.pen-kap { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
 
-.penalti-scene {
+.pen-tuval {
+    display: block;
     width: 100%;
-    height: auto;
-    display: block;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 260ms ease-out;
 }
+.pen-sahne.hazir .pen-tuval { opacity: 1; }
 
-.penalti-scene .pen-target {
+/* Dokunma alanları: halkalar tuvalde çizilir, düğmelerin kendisi görünmez */
+.pen-target {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: transparent;
     cursor: pointer;
-    transition: fill 0.15s;
+    touch-action: manipulation;
 }
-.penalti-scene .pen-target:hover {
-    fill: rgba(255,255,255,0.2) !important;
-}
+.pen-target:disabled { cursor: default; }
+.pen-target:focus-visible { outline: 4px solid #fff; outline-offset: -6px; box-shadow: 0 0 0 2px #1f3a4d inset; }
 
-.penalti-scene #pen-ball {
-    transition: transform 0.5s cubic-bezier(0.2, 0, 0.2, 1);
-}
-.penalti-scene #pen-keeper {
-    transition: transform 0.4s cubic-bezier(0.3, 0, 0.2, 1);
-}
-
-.pen-history {
-    display: flex;
-    justify-content: center;
-    gap: 14px;
-    padding: 0.5rem;
-    font-size: 1.4rem;
-}
-.pen-dot {
-    transition: transform 0.3s;
-}
-.pen-dot.current {
-    animation: dotBounce 1s ease-in-out infinite;
-}
-.pen-dot.goal { filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2)); }
-
-@keyframes dotBounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-5px); }
-}
-
-/* ── Penaltı MP Stilleri ── */
-
-.pen-mp-game {
-    max-width: min(700px, 95vw);
-    margin: 0 auto;
-}
-
-.pen-mp-role-badge {
-    font-weight: 700;
-    font-size: 0.85rem;
-    padding: 6px 14px;
-    border-radius: 20px;
-    white-space: nowrap;
-}
-.pen-mp-role-badge.shooter {
-    background: linear-gradient(135deg, #FF6348, #ff7979);
-    color: white;
-    box-shadow: 0 2px 8px rgba(255,99,72,0.3);
-}
-.pen-mp-role-badge.keeper {
-    background: linear-gradient(135deg, #4CAF50, #81C784);
-    color: white;
-    box-shadow: 0 2px 8px rgba(76,175,80,0.3);
-}
-
-/* Skor Tablosu */
-.pen-mp-scoreboard {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.6rem 1rem;
-    margin: 0.3rem auto;
-    max-width: min(600px, 92vw);
-    background: rgba(255,255,255,0.95);
-    border-radius: 16px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-}
-
-.pen-mp-team {
-    flex: 1;
+.pen-msg {
+    position: absolute;
+    left: 0;
+    right: 0;
+    transform: translateY(-50%);
     text-align: center;
-    padding: 0.4rem;
-    border-radius: 12px;
-    transition: background 0.3s;
+    font-family: var(--pen-yazi);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: #fff;
+    pointer-events: none;
+    paint-order: stroke fill;
+    opacity: 0;
 }
-.pen-mp-team.pen-mp-me {
-    background: rgba(46,204,113,0.1);
-    border: 2px solid rgba(46,204,113,0.3);
-}
-
-.pen-mp-name {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #555;
-    margin-bottom: 2px;
-}
-
-.pen-mp-score {
-    display: block;
-    font-size: 2rem;
-    font-weight: 800;
-    color: #2d3436;
-    line-height: 1.1;
+.pen-msg.goster { opacity: 1; animation: pen-pat 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pen-msg.gol { color: #ffd93b; -webkit-text-stroke: 0.2em #1d7a35; text-shadow: 0 0.09em 0 #125524; }
+.pen-msg.kurtaris { color: #fff; -webkit-text-stroke: 0.2em #2f6fc4; text-shadow: 0 0.09em 0 #1c4a8a; }
+@keyframes pen-pat {
+    from { opacity: 0; transform: translateY(-50%) scale(0.5) rotate(-4deg); }
 }
 
-.pen-mp-dots {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
-    margin-top: 4px;
-    flex-wrap: wrap;
-}
-
-.pen-mp-dot {
-    font-size: 0.9rem;
-    transition: transform 0.3s;
-}
-.pen-mp-dot.goal { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2)); }
-.pen-mp-dot.miss { opacity: 0.7; }
-
-.pen-mp-vs {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: 0 0.4rem;
-}
-.pen-mp-vs-text {
-    font-size: 1.2rem;
-    font-weight: 800;
-    color: #E74C3C;
-}
-.pen-mp-round {
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #888;
-    white-space: nowrap;
-}
-
-/* Status / Hint */
-.pen-mp-status {
-    text-align: center;
-    padding: 0.5rem;
-    min-height: 2rem;
-}
-.pen-mp-hint {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #636e72;
-    animation: fadeInHint 0.5s ease;
-}
-.pen-mp-waiting {
+/* ── Üst göstergeler ── */
+.pen-ust {
+    position: absolute;
+    top: 8px;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #e17055;
+    pointer-events: none;
 }
-
-@keyframes fadeInHint {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
+.pen-cip,
+.pen-history {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: rgba(255, 253, 246, 0.95);
+    box-shadow: 0 3px 0 rgba(31, 58, 77, 0.22);
+    font-size: 17px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
+.pen-score-info { padding-left: 6px; }
+.pen-score-info img { width: 30px; height: 30px; }
+.pen-score-info b { font-weight: 900; }
+.pen-history { gap: 5px; padding: 4px 10px; }
 
-/* Game Over Final Score */
-.pen-mp-final-score {
+.pen-dot {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #e4ebf1;
+    box-shadow: inset 0 2px 0 rgba(31, 58, 77, 0.14);
+}
+.pen-dot img { width: 100%; height: 100%; object-fit: contain; }
+.pen-dot.goal, .pen-dot.miss { background: none; box-shadow: none; }
+.pen-dot.current { background: #ffd45c; box-shadow: inset 0 0 0 3px #f28a2e; animation: pen-nabiz 1.1s ease-in-out infinite; }
+@keyframes pen-nabiz { 50% { transform: scale(1.16); } }
+
+/* ── Bitiş kartı ── */
+.pen-son {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    overflow: auto;
+    background: rgba(20, 44, 66, 0.42);
+    animation: pen-belir 220ms ease-out;
+}
+.pen-son-kart {
+    width: min(100%, 380px);
+    padding: 14px 22px 20px;
+    text-align: center;
+    background: rgba(255, 253, 246, 0.98);
+    border: 4px solid #fff;
+    border-radius: 30px;
+    box-shadow: 0 18px 40px rgba(20, 44, 66, 0.30), inset 0 -6px 0 rgba(122, 90, 48, 0.10);
+    animation: pen-gel 320ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pen-son-resim { display: grid; place-items: end center; height: 124px; }
+.pen-son-kart h2 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0; font-size: 28px; font-weight: 900; line-height: 1.1; color: #c8401a; }
+.pen-son-kart.win h2 { color: #1e7a3c; }
+.pen-son-kart.draw h2 { color: #2b6bb8; }
+.pen-son-kart h2 img { width: 40px; height: 40px; }
+.pen-son-kart p { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: var(--murekkep-orta); }
+@keyframes pen-belir { from { opacity: 0; } }
+@keyframes pen-gel { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+
+.pen-dugme {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 10px 28px;
+    border: 0;
+    border-radius: 999px;
+    font: 900 20px var(--pen-yazi);
+    color: #fff;
+    background: linear-gradient(180deg, #ff9a4a, #ee5a24);
+    box-shadow: 0 6px 0 #b83c10, 0 12px 20px rgba(184, 60, 16, 0.30), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+    text-shadow: 0 1px 2px rgba(120, 36, 6, 0.55);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out, filter 120ms;
+}
+.pen-dugme img { width: 26px; height: 26px; }
+.pen-dugme:active { transform: translateY(5px); box-shadow: 0 1px 0 #b83c10, inset 0 3px 0 rgba(255, 255, 255, 0.35); }
+@media (hover: hover) and (pointer: fine) { .pen-dugme:hover { filter: brightness(1.06); } }
+.pen-sessiz {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
-    margin: 1rem 0;
+    gap: 8px;
+    min-height: 44px;
+    margin: 12px auto 0;
+    padding: 6px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font: 800 16px var(--pen-yazi);
+    color: var(--mavi-800);
+    cursor: pointer;
 }
-.pen-mp-final-team {
+.pen-sessiz img { width: 26px; height: 26px; }
+
+/* ── Penaltı Online ── */
+.pen-ev {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 253, 246, 0.95);
+    box-shadow: 0 4px 0 rgba(31, 58, 77, 0.24);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.pen-ev img { width: 32px; height: 32px; }
+.pen-ev:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(31, 58, 77, 0.24); }
+.pen-mp-game .pen-ust { justify-content: space-between; }
+.pen-mp-game .pen-ust::after { content: ''; flex: 0 0 48px; }
+
+.pen-mp-scoreboard {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+    max-width: 460px;
+    flex: 1;
+    padding: 5px;
+    border-radius: 24px;
+    background: rgba(255, 253, 246, 0.95);
+    box-shadow: 0 4px 0 rgba(31, 58, 77, 0.20);
+}
+.pen-mp-team {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template: "ad skor" auto "nokta skor" auto / minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 6px;
+    padding: 4px 10px;
+    border-radius: 19px;
+}
+.pen-mp-team.pen-mp-me { background: #ffe6cf; }
+.pen-mp-team:not(.pen-mp-me) { background: #dfe8fb; }
+.pen-mp-name {
+    grid-area: ad;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+.pen-mp-score { grid-area: skor; font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.pen-mp-dots { grid-area: nokta; display: flex; gap: 3px; }
+.pen-mp-dots .pen-dot { width: 18px; height: 18px; }
+.pen-mp-dots .pen-dot.current { animation: none; background: #e4ebf1; box-shadow: inset 0 2px 0 rgba(31, 58, 77, 0.14); }
+.pen-mp-atan .pen-dot.current { background: #ffd45c; box-shadow: inset 0 0 0 2.5px #f28a2e; animation: pen-nabiz 1.1s ease-in-out infinite; }
+.pen-mp-round { align-self: center; display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 800; color: var(--murekkep-orta); white-space: nowrap; }
+.pen-mp-round img { width: 20px; height: 20px; }
+
+.pen-alt {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+}
+.pen-alt { transition: opacity 160ms ease-out; }
+.pen-alt.gizli { opacity: 0; }
+.pen-mp-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 18px 5px 8px;
+    border-radius: 999px;
+    font-size: 18px;
+    font-weight: 900;
+    color: #fff;
+    white-space: nowrap;
+}
+.pen-mp-role-badge img { width: 32px; height: 32px; object-fit: contain; }
+.pen-mp-role-badge.shooter { background: #c74a12; box-shadow: 0 4px 0 #8f300a; }
+.pen-mp-role-badge.keeper { background: #2b6bb8; box-shadow: 0 4px 0 #1b4a86; }
+.pen-mp-status { min-height: 28px; }
+.pen-mp-hint, .pen-mp-waiting {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: rgba(255, 253, 246, 0.92);
+    font-size: 15px;
+    font-weight: 700;
     text-align: center;
 }
-.pen-mp-final-name {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: rgba(255,255,255,0.7);
-    margin-bottom: 4px;
+.pen-bekle { display: inline-flex; gap: 4px; }
+.pen-bekle i { width: 9px; height: 9px; border-radius: 50%; background: #f28a2e; animation: pen-zipla 1.2s ease-in-out infinite; }
+.pen-bekle i:nth-child(2) { animation-delay: 0.15s; }
+.pen-bekle i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes pen-zipla { 0%, 60%, 100% { transform: none; opacity: 0.6; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+.pen-mp-final-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 10px; margin: 6px 0 16px; }
+.pen-mp-final-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 800; color: var(--murekkep-orta); }
+.pen-mp-final-num { font-size: 40px; font-weight: 900; line-height: 1; }
+.pen-mp-final-dash { font-size: 32px; font-weight: 900; line-height: 1.2; color: var(--murekkep-orta); }
+
+/* Dar telefon */
+@media (max-width: 400px) {
+    .pen-cip { padding: 4px 11px; font-size: 15px; }
+    .pen-score-info { padding-left: 5px; }
+    .pen-history { padding: 4px 8px; gap: 3px; }
+    .pen-dot { width: 22px; height: 22px; }
 }
-.pen-mp-final-num {
-    font-size: 2.5rem;
-    font-weight: 800;
-    color: white;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+@media (max-width: 560px) {
+    .pen-mp-game .pen-ust::after { display: none; }
+    .pen-mp-team { padding: 4px 8px; }
+    .pen-mp-dots .pen-dot { width: 16px; height: 16px; }
+    .pen-mp-round { font-size: 12px; }
 }
-.pen-mp-final-dash {
-    font-size: 2rem;
-    font-weight: 800;
-    color: rgba(255,255,255,0.5);
+/* Yatık telefon: yer kazanmak için rol ve ipucu yan yana */
+@media (max-height: 460px) {
+    .pen-ust { top: 5px; }
+    .pen-cip, .pen-history { min-height: 34px; }
+    .pen-alt { flex-direction: row; justify-content: center; bottom: 5px; }
+    .pen-mp-role-badge { font-size: 15px; padding: 3px 14px 3px 6px; }
+    .pen-mp-role-badge img { width: 24px; height: 24px; }
+    /* Bitiş kartı yan yana: solda karakter, sağda yazılar ve düğmeler */
+    .pen-son-kart { width: min(100%, 520px); display: grid; grid-template-columns: 132px minmax(0, 1fr); column-gap: 16px; align-content: center; padding: 14px 24px 18px 18px; }
+    .pen-son-kart > * { grid-column: 2; }
+    .pen-son-kart > .pen-son-resim { grid-column: 1; grid-row: 1 / span 6; align-self: center; height: auto; }
+    .pen-son-kart > button { justify-self: center; }
+    .pen-mp-final-score { margin: 2px 0 10px; }
+    .pen-sessiz { margin-top: 8px; }
 }
 
-/* Mobil uyumluluk */
-@media (max-width: 480px) {
-    .pen-mp-scoreboard { gap: 0.3rem; padding: 0.4rem 0.6rem; }
-    .pen-mp-score { font-size: 1.6rem; }
-    .pen-mp-name { font-size: 0.7rem; }
-    .pen-mp-dot { font-size: 0.75rem; }
-    .pen-mp-role-badge { font-size: 0.75rem; padding: 4px 10px; }
+@media (prefers-reduced-motion: reduce) {
+    .pen-msg.goster, .pen-son, .pen-son-kart, .pen-dot.current, .pen-mp-atan .pen-dot.current { animation: none; }
 }

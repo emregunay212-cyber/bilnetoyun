@@ -154,7 +154,6 @@
     .chess-board { width: 95vw; }
     .kod-block-btn { width: 36px; height: 36px; }
     .kod-cell { font-size: 0.7rem; }
-    .penalti-scene { border-radius: 8px; }
 }
 
 /* Safe area (notch desteği) */
