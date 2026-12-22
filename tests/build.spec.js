@@ -208,6 +208,22 @@ test.describe('tools/build.js', () => {
         expect(hashOf(read(rootB, 'js/games/oyun.js'), pageRe)).not.toBe(hashOf(read(rootA, 'js/games/oyun.js'), pageRe));
     });
 
+    test('surum.json: katalogun sayfadaki hash\'i yazılır, bir oyun dosyası değişince değişir (açık kalmış sekme buna bakar)', async () => {
+        const site = hubSite();
+        site['js/catalog.js'] = 'const GAMES = [{ files: ["js/games/tetris.js", "css/tetris.css"] }];';
+        site['index.html'] += '\n<script defer src="js/catalog.js"></script>';
+        const oku = (kok) => {
+            const r = runBuild(kok, '--check');
+            expect(r.code, r.out).toBe(0);
+            const surum = JSON.parse(read(kok, 'surum.json')).surum;
+            expect(read(kok, 'index.html')).toContain(`js/catalog.js?h=${surum}"`);
+            return surum;
+        };
+        const once = oku(makeSite(site));
+        site['js/games/tetris.js'] += '\n// yeni sürüm';
+        expect(oku(makeSite(site))).not.toBe(once);
+    });
+
     test('--check: kapsam dışı kalmış ?v= kalıntısını yakalar (klasik oyun betiğindeki dinamik yükleme)', async () => {
         const site = hubSite();
         site['games/x/js/klasik.js'] = 'document.head.appendChild(Object.assign(document.createElement("script"), { src: "ek.js?v=4" }));';

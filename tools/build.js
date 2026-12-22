@@ -7,6 +7,9 @@
    değişince URL'si de değişir. Depoda insan dostu `?v=N` kalabilir; eski/yeni sorgu
    ne olursa olsun build sırasında hash ile değiştirilir. Bağımlılık yok (Node ≥ 20).
 
+   Ayrıca kökte `surum.json` yazar ({"surum": js/catalog.js'in hash'i}): açık kalmış eski sekme oyun açarken buna
+   bakar, sürüm değiştiyse kendini yeniler (js/loader.js → tazele).
+
    Kullanım:
      node tools/build.js                      # yerinde (Vercel buildCommand)
      node tools/build.js --check              # yerinde + çıktıyı doğrula (hata → çıkış 1)
@@ -28,6 +31,7 @@ const site = require('./lib/site');
 const refs = require('./lib/refs');
 
 const MARKER = '.bilnetoyun-build.json';       // --out hedefinin bu araca ait olduğunun kanıtı
+const SURUM_DOSYASI = 'surum.json';
 const VENDOR_RE = /(^|\/)(?:js\/lib\/|three\.min\.js$|stockfish\.js$)/;
 const STALE_VERSION_RE = /[\w./-]+\.(?:m?js|css|html)\?v=\d+/g;
 
@@ -116,6 +120,13 @@ function summarize(scan, rendered, written, outRoot) {
     console.log(`[build] yazılan dosya: ${written} / ${rendered.size} taranan`);
 }
 
+// Yayındaki sürüm: katalog bütün oyun dosyalarının hash'ini taşır, herhangi biri değişince o da değişir.
+function katalogSurumu(root, hashes) { return hashes.get(path.join(root, 'js', 'catalog.js')); }
+
+function writeVersion(outRoot, surum) {
+    if (surum) fs.writeFileSync(path.join(outRoot, SURUM_DOSYASI), JSON.stringify({ surum }) + '\n');
+}
+
 // ── Doğrulama ──
 
 function verify(outRoot) {
@@ -131,6 +142,11 @@ function verify(outRoot) {
         }
     }
     problems.push(...findStaleVersions(outRoot));
+    const surum = katalogSurumu(outRoot, hashes);
+    if (surum) {
+        const yazili = JSON.parse(fs.readFileSync(path.join(outRoot, SURUM_DOSYASI), 'utf8')).surum;
+        if (yazili !== surum) problems.push(`${SURUM_DOSYASI}: "${yazili}" → beklenen "${surum}"`);
+    }
     return problems;
 }
 
@@ -175,6 +191,7 @@ function main() {
 
     if (opts.out) { prepareOutDir(opts.out); copyTree(opts.root, opts.out); }
     const written = writeOutputs(opts.root, outRoot, rendered, scan.files);
+    writeVersion(outRoot, katalogSurumu(opts.root, hashes));
     if (opts.out) fs.writeFileSync(path.join(opts.out, MARKER), JSON.stringify({ tool: 'tools/build.js', files: scan.files.size }) + '\n');
     summarize(scan, rendered, written, outRoot);
 

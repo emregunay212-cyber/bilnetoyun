@@ -104,6 +104,9 @@ const ModulAdi = (() => {
 - Kayıt defteri **`data/games.json`** (TEK kaynak, B2a): kayıt `{ slug, name, module: 'ModulAdi', section, cat, subject, age, minutes, levels, …, files: { js: ['js/games/<slug>.js'], css: ['css/<slug>.css'] } }`;
   `npm run catalog` → `js/catalog.js` (`GAME_SHELVES` + `GAME_SECTIONS` + `GAME_CATALOG` + `GAME_MODULES` thunk tablosu) + `index.html` altbilgisi, altbilgi giriş cümlesi (`catalog:lead`) ve SEO bloğu (`catalog:seo`; sayılar + oyun adları). `js/app.js`, `js/hub-ia.js`, `js/lock-catalog.js`, `js/i18n.js TR.games` buradan türer; elle girdi yazılmaz.
   **`index.html`'e etiket eklenmez** — dosyalar `files` ile tembel yüklenir (A9b); `?v=` yazılmaz (üretici reddeder; deploy hash'ler).
+  **Açık kalmış eski sekme:** sunucu `?h=`ye bakmaz; eski sekme oyunun yeni dosyasını kendi eski `files` listesiyle açar, listeye yeni giren dosya inmez
+  (22 Ara 2026: Zıpla Topla renkli kutularla açıldı). Oyun açılırken `js/loader.js` → `tazele()` sayfadaki katalog hash'ini `surum.json` (tools/build.js) ile
+  karşılaştırır, farklıysa sayfayı `?oyun=<slug>` ile bir kez yeniler. Test: `npm run test:eski-sekme`.
 - **Hub çizimi (B2b, `js/app.js showHub` → `renderHubControls` / `renderContinue` / `renderHubGrid`; yardımcılar `js/hub-ia.js`):**
   birinci eksen **yaş rafı** (`data/games.json shelves`, `ages` kapalı tam yaş aralığı; oyun `age` kesişirse o rafa girer, birden çok raf olabilir;
   `localStorage bo_shelf` = `'hepsi'` | raf id, ilk ziyaret Hepsi = raflar alt alta + raf başına yatay ray `.raf-ray`; tek raf = `.raf-izgara`),
@@ -158,7 +161,10 @@ const ModulAdi = (() => {
 - Dış depodan alınmış ikinci Unity oyunu: github.com/Halilibrahimeris/kardan-adam-bahcesi (Halil İbrahim Eriş). Kaynak/lisans: `games/kardan-adam-bahcesi/KAYNAK.md`
   (Kenney CC0 modeller/sesler, Fredoka OFL). Unity kaynak projesi bu depoda YOK; `Build/` derleme çıktısıdır, elle düzenlenmez (eslint `ignores`'ta).
 - Yerçekimi Yolculuğu düzeni: `index.html` + `boot.js` (özgün satır içi betikten taşındı — CSP) + `style.css` (özgün TemplateData, değişmedi);
-  dosya adları sabit `kardan-adam-bahcesi.*`. **Brotli** + loader içi `decompress.js` (Content-Encoding başlığı gerekmez). Fare kilidi (pointer lock) iframe'de çalışır (sandbox yok); tarayıcı kilidi REDDEDERSE oyun "Devam etmek için tıkla" ekranında takılıyordu → `boot.js` yazılımsal kilit yedeği (`document.pointerLockElement` sarılır, fare kilitsiz baktırır, Esc bırakır).
+  dosya adları sabit `kardan-adam-bahcesi.*`. **Brotli** + loader içi `decompress.js` (Content-Encoding başlığı gerekmez).
+- **Fare hiç kilitlenmez** (sahip, 22 Ara 2026: "fare bırakma konusunda çocuklar bulamıyor"): `boot.js` tarayıcı kilidini istemez, oyun kilitli sanır (`document.pointerLockElement` sarılır);
+  imleç hep görünür, çocuk tuş bilmeden ev düğmesine gider. Bakış imlecin yerinden `window.KardanAdamLock.dx/dy`'ye yazılır: altta yer, üstte ufuk, sağ / sol kenarda dönmeye devam.
+  Esc duraklatır; "Süsle!" aşamasında fare zaten serbesttir. Yeni `Build/*` gelince `npm run test:kardan-adam` ilk testi fare katmanının değişmediğini denetler.
 - Güncelleme: dış depodan yeni `Build/*` gelince hash'li adları `kardan-adam-bahcesi.*` olarak kopyala; `boot.js` adları sabit kullanır.
 - Hub: `section: yaratici`, `stars: 0`; dikey telefonda iframe 70dvh, oyun içi "telefonu yan çevir" notu çıkar.
 
