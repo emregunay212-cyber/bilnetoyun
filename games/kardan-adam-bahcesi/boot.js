@@ -21,8 +21,6 @@
 
     window.addEventListener("unhandledrejection", function (e) {
         const reason = String(e.reason && (e.reason.message || e.reason.name || e.reason));
-        // Fare kilidi (pointer lock) reddi normaldir: kullanıcı Esc'ye basınca olur
-        if (reason.toLowerCase().indexOf("pointer") >= 0) return;
         console.error(reason);
     });
 
@@ -43,50 +41,77 @@
         }
     });
 
-    // ── Fare kilidi yedeği ──
-    // Oyun "Devam etmek için tıkla" ekranını fare kilitlenene kadar açık tutar (Build içindeki KardanAdamLock,
-    // document.pointerLockElement'e bakar). Tarayıcı kilidi reddederse (bazı iframe/tarayıcı ayarları,
-    // gömülü tarayıcılar) oyun takılı kalıyordu. Reddedilince "yazılımsal kilit"e geçeriz: oyun kilitli sanır,
-    // fare imleç görünür hâlde etrafa baktırır (movementX/Y kilitsiz de gelir), Esc bırakır. Kilit çalışan
-    // tarayıcıda hiçbir şey değişmez. Unity derlemesine dokunulmaz.
-    let yazilimsalKilit = false;
-    const kilitTanim = Object.getOwnPropertyDescriptor(Document.prototype, "pointerLockElement");
-    if (kilitTanim && kilitTanim.get) {
-        Object.defineProperty(document, "pointerLockElement", {
-            configurable: true,
-            get: function () { return yazilimsalKilit ? canvas : kilitTanim.get.call(document); }
-        });
-    }
-    function kilitDegisti() { document.dispatchEvent(new Event("pointerlockchange")); }
-    function yazilimsalKilideGec() {
-        if (yazilimsalKilit) return;
-        yazilimsalKilit = true;
-        kilitDegisti();
-    }
-    const gercekKilitIste = canvas.requestPointerLock ? canvas.requestPointerLock.bind(canvas) : null;
-    canvas.requestPointerLock = function () {
-        if (yazilimsalKilit) return Promise.resolve();
-        if (!gercekKilitIste) { yazilimsalKilideGec(); return Promise.resolve(); }
-        try {
-            const p = gercekKilitIste();
-            return p && p.then ? p.catch(function () { yazilimsalKilideGec(); }) : p;
-        } catch (err) {
-            yazilimsalKilideGec();
-            return Promise.resolve();
-        }
-    };
-    document.addEventListener("pointerlockerror", yazilimsalKilideGec);
-    const gercekKilitBirak = document.exitPointerLock ? document.exitPointerLock.bind(document) : null;
-    document.exitPointerLock = function () {
-        if (yazilimsalKilit) { yazilimsalKilit = false; kilitDegisti(); return; }
-        if (gercekKilitBirak) gercekKilitBirak();
-    };
-    // Gerçek kilitte Esc'yi tarayıcı yakalar; yazılımsal kilitte biz bırakırız
-    window.addEventListener("keydown", function (e) {
-        if (yazilimsalKilit && e.key === "Escape") document.exitPointerLock();
-        // P de bırakır (duraklatır): yaş sayfasının tam ekranında Esc tam ekrandan da çıkarır (js/tam-ekran.js)
-        else if (e.code === "KeyP" && document.pointerLockElement) document.exitPointerLock();
+    // ── Fare hiç kilitlenmez ──
+    // Oyun fareyi tarayıcı kilidiyle (pointer lock) alıyordu: imleç kayboluyor, çocuk Esc'yi bilmeden ev düğmesine gidemiyordu
+    // (sahip, 22 Ara 2026: "çocuklar bulamıyor"). Gerçek kilit artık istenmez; oyun kilitli sanır (Build içindeki KardanAdamLock,
+    // document.pointerLockElement'e bakar), imleç görünür ve serbest kalır, bakışı biz veririz. Unity derlemesine dokunulmaz.
+    let bakis = false;             // oyun etrafa bakma kipinde ("kilitli" sanıyor)
+    Object.defineProperty(document, "pointerLockElement", {
+        configurable: true,
+        get: function () { return bakis ? canvas : null; }
     });
+    function bakisAyarla(v) {
+        if (bakis === v) return;
+        bakis = v;
+        document.dispatchEvent(new Event("pointerlockchange"));
+    }
+    canvas.requestPointerLock = function () { bakisAyarla(true); return Promise.resolve(); };
+    document.exitPointerLock = function () { bakisAyarla(false); };
+    window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") bakisAyarla(false);     // duraklatır: "Devam etmek için tıkla!"
+    });
+
+    // Bakış, imlecin yerinden. Birim: oyunun fare pikseli (tam tur ~3000); ekran yüksekliği her boyda 720 birim sayılır.
+    //   Dikey: imleç neredeyse bakış orada (altta yer = kar topu, üstte ufuk). Boş gökyüzüne bakılmaz, imleç dışarı çıkıp
+    //   girince kaymaz. Yatay: imleç hareketi kadar döner, sağ / sol kenarda dönmeye devam eder.
+    const YUKSEKLIK = 720;
+    const EGIM_ALT = 400;          // oyunun başlangıç eğiminden en aşağı bakışa (ölçüldü; oyun daha fazlasına izin vermez)
+    const KENAR = 0.12;            // genişliğin bu kadarı kenar şeridi
+    const KENAR_HIZ = 700;         // en dış noktada birim / sn (~85 derece)
+    let imlec = null;              // çerçeve içindeki son yer; dışarıdayken null
+    let donus = 0;                 // oyuna verilmemiş yatay dönüş
+    let egim = 0;                  // oyuna şimdiye dek verilen eğim (0: oyunun başlangıcı)
+    let hedefEgim = 0;
+
+    window.addEventListener("mousemove", function (e) {
+        const k = canvas.getBoundingClientRect();
+        if (!k.width || !k.height) return;
+        const yeni = { x: (e.clientX - k.left) / k.width, y: Math.min(1, Math.max(0, (e.clientY - k.top) / k.height)) };
+        if (bakis) {
+            if (imlec) donus += (yeni.x - imlec.x) * k.width * YUKSEKLIK / k.height;
+            hedefEgim = EGIM_ALT - (1 - yeni.y) * YUKSEKLIK;
+            // Oyun hareketi bir de kendisi eklemesin
+            Object.defineProperty(e, "movementX", { value: 0 });
+            Object.defineProperty(e, "movementY", { value: 0 });
+        }
+        imlec = yeni;
+    }, true);
+    document.documentElement.addEventListener("mouseleave", function () { imlec = null; });
+
+    function kenarHizi() {
+        if (!imlec || (imlec.x > 0.8 && imlec.y < 0.3)) return 0;      // sağ üst: oyunun Kamera / Ses düğmeleri
+        if (imlec.x < KENAR) return -KENAR_HIZ * (1 - Math.max(0, imlec.x) / KENAR);
+        if (imlec.x > 1 - KENAR) return KENAR_HIZ * (1 - Math.max(0, 1 - imlec.x) / KENAR);
+        return 0;
+    }
+    let onceki = 0;
+    function bak(t) {
+        requestAnimationFrame(bak);
+        const sn = Math.min(100, t - onceki) / 1000;
+        onceki = t;
+        const kilit = window.KardanAdamLock;           // { locked, dx, dy }: oyun her karede okuyup sıfırlar
+        if (kilit && !kilit.want) egim = hedefEgim = 0;   // menü / süsleme: oyun yeni turda bakışı başa alır
+        if (!bakis || !kilit || !kilit.locked) { donus = 0; return; }
+        donus += kenarHizi() * sn;
+        const x = Math.trunc(donus);
+        donus -= x;
+        kilit.dx += x;
+        const fark = hedefEgim - egim;
+        const y = Math.abs(fark) < 1 ? 0 : Math.sign(fark) * Math.ceil(Math.abs(fark) * Math.min(1, sn * 14));
+        egim += y;
+        // En altta fazladan it: oyunun sınırına dayanır, sayılan eğim gerçeğiyle eşitlenir (oyun bakışı kendisi değiştirmişse)
+        kilit.dy += egim >= EGIM_ALT - 2 ? y + 20 : y;
+    }
 
     if (typeof createUnityInstance !== "function") {
         showError("Oyun dosyaları yüklenemedi. Sayfayı yenileyip tekrar dene.");
@@ -110,6 +135,7 @@
         text.textContent = (pct < 100 ? "Kar yağıyor... %" : "Kardan adamlar hazırlanıyor... %") + pct;
     }).then(function (instance) {
         window.unityInstance = instance;
+        if (!isTouchOnly) requestAnimationFrame(bak);
         loader.classList.add("done");
         setTimeout(function () { loader.remove(); }, 700);
         canvas.focus();

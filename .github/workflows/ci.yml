@@ -202,6 +202,13 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
+      # Kardan Adam Bahçesi: fare kilitlenmez, oynarken ev düğmesine gidilir, kenarda dönüş (Unity derlemesi yerine fare katmanının taklidi).
+      - name: Kardan Adam fare testi — hash'li çıktı üzerinde
+        run: npm run test:kardan-adam
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
       # Kırmızı koşuda adli kayıt: trace (ilk retry), ekran görüntüsü, video, error-context.md
       - name: Hata artefaktları
         if: failure()
