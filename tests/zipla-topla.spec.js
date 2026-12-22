@@ -145,7 +145,8 @@ test.describe('oyun', () => {
 
     test('poz harekete göre: koşu, yükselme, düşme, durma; palamut yıldız saçar', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
-        const hatalar = await ac(page, { degistir: { start: { x: 150, y: 320 }, coins: [{ x: 420, y: 300 }] } });
+        // Açık, uzun yol: yavaş makinede tuş geç bırakılır, sincap nerede durursa dursun başını platforma çarpmasın, eve varmasın
+        const hatalar = await ac(page, { degistir: { width: 6000, platforms: [], door: { x: 5900, y: 272 }, start: { x: 150, y: 320 }, coins: [{ x: 420, y: 300 }] } });
         await cizilsin(page, /^zip_dur_/);
         await temizle(page);
         await page.keyboard.down('ArrowRight');
