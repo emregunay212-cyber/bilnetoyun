@@ -227,7 +227,7 @@ test.describe('2) Kendi bölüm akışı olan iframe oyunları', () => {
         expect(await page.evaluate(() => state === ST.PLAYING)).toBe(true);
 
         const altin = await page.evaluate(() => { const a = save.gold; setupRoom(4); roomClear(); return a; });
-        await expect(page.locator('#gecisYazi')).toHaveText(/^BÖLÜM 1 TAMAMLANDI! \+\d+ 🪙 · Yeni ekipman: /);
+        await expect(page.locator('#gecisYazi')).toHaveText(/^BÖLÜM 1 TAMAMLANDI! \+\d+ altın · Yeni ekipman: /);
         expect(await page.evaluate(() => save.gold), 'bölüm altını kaydedildi').toBeGreaterThan(altin);
         await expect(page.locator('#stageclear')).not.toHaveClass(/show/);
         await expect.poll(() => page.evaluate(() => stageIndex), { timeout: 8000 }).toBe(5);

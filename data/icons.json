@@ -561,6 +561,266 @@
     "assets/images/oyun/labirent-dunyasi/oyna.svg": {
       "ad": "play",
       "sha256": "P/aQzPXpJq6fBTkS2L8Kdca5w/Mt7dNv60YLbUOOuv8="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/dumbbell.svg": {
+      "ad": "dumbbell",
+      "sha256": "jOPDtVySzrd1iT9yMhgPOX7tydNKAiMaEn7ppbZJ4Qk="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/zap.svg": {
+      "ad": "zap",
+      "sha256": "YMIyiHsPSZG4WqucgTz6LyYCkdMWwmAgmHLAaX2o+b8="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/chevrons-up.svg": {
+      "ad": "chevrons-up",
+      "sha256": "n1o9np72NMlY6DWCVkaNnt1LqIeUS2hZDliWYxlh0w4="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/crosshair.svg": {
+      "ad": "crosshair",
+      "sha256": "o6Y6jah+ZpDvVydi9nNCAW6dxV4grcQS+89MEeozWuQ="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/arrow-left-right.svg": {
+      "ad": "arrow-left-right",
+      "sha256": "szsL28a44ldr51TR74pN2AjfplNYEDzsuZM4WQb2k2g="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/split.svg": {
+      "ad": "split",
+      "sha256": "XVUckkvN7zA8hREWFNukH4QZcXIyBXxZ9eeLehmVzF8="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/arrow-down.svg": {
+      "ad": "arrow-down",
+      "sha256": "R5mMcYw283u3XXhRaoeK/zqtDI3+2pyASiTKtCzBwtw="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/target.svg": {
+      "ad": "target",
+      "sha256": "LBXMRTU4e6olFZr0mM5xVey09eX8R31caSeBOOlUoCg="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/link.svg": {
+      "ad": "link",
+      "sha256": "qZ/q24zA842RU4wN0XqSy/W4Htjj3FBOZa4Lgn6Hyco="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/corner-up-right.svg": {
+      "ad": "corner-up-right",
+      "sha256": "ZeKvxAbvV5j3+qgJH2mvpsuiRrYSLlOERhSg4NYsgi0="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/weight.svg": {
+      "ad": "weight",
+      "sha256": "3OZ4WwWAFwirl2cT+O0/OYzcOBwmNWwXhBcsRZLvVhw="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/wind.svg": {
+      "ad": "wind",
+      "sha256": "Cdlf3gAvqequ+DppcXQEUJjkWjGNwGDMdieRmc8IWEY="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/shield-plus.svg": {
+      "ad": "shield-plus",
+      "sha256": "suzQd9QUbW7FEXUl+274uDk4Cso223thVVWC3+egJHs="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/heart.svg": {
+      "ad": "heart",
+      "sha256": "QZS7Que00SNE2Nh17fKETRC9uyH6MhL36lFAxsYWfdY="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/footprints.svg": {
+      "ad": "footprints",
+      "sha256": "wxuGmuheHZjBkCsJR9h+fAwzGnWGWmrKQDe0eFMmAbM="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/shield.svg": {
+      "ad": "shield",
+      "sha256": "OyOv4laHV69mdqnaFCab3+VcIn5sDKVnmOKCGTORCtQ="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/feather.svg": {
+      "ad": "feather",
+      "sha256": "04QcV7M28GvPxJEAm6MJ7gecpKUpLno8JZe4jyyeryw="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/heart-pulse.svg": {
+      "ad": "heart-pulse",
+      "sha256": "BBJtIvE/hHK2Zc1GRUK7dBbJVehFsGBgoyRtSYs36EY="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/magnet.svg": {
+      "ad": "magnet",
+      "sha256": "/hWEip83XFiI58loebRcQbAIQO1swgpQDF9G8gWjBS0="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/paw-print.svg": {
+      "ad": "paw-print",
+      "sha256": "Vjftz8+zgtQcl7ORW7VNGbMwuEAd8PFpiQq5kD+0gLY="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/rotate-cw.svg": {
+      "ad": "rotate-cw",
+      "sha256": "JjbL6p6m5bVdIsT6AFG10yWPz/Ad77SDfV19V+AoOZQ="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/water-balloon.svg": {
+      "ad": "water-balloon",
+      "sha256": "OsVcK0+48SiCV8wZgSKiAPtY7V9Hily6JfnymSpVgFA="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/cloud-lightning.svg": {
+      "ad": "cloud-lightning",
+      "sha256": "g3MWwqecQmfpdS0wGjcqSFW3vc2mb5RnNH7oSFsM8b8="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/flame.svg": {
+      "ad": "flame",
+      "sha256": "os+10nX8CBB9Q12Y7oW8bV04TPQCB59YS0cLBqev0Ek="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/star.svg": {
+      "ad": "star",
+      "sha256": "GNXrrKBAJAVwkavYzq4/ArU/k0Sp4ff6Mveb5c5ISpc="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/navigation.svg": {
+      "ad": "navigation",
+      "sha256": "bkVOXnGWMpSp9V4WLwJ/HLQzqz9C/EPotfEr6YgEmQo="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/sparkles.svg": {
+      "ad": "sparkles",
+      "sha256": "lhDbjgTY809wt0sQfQgmpR9El3+dkCRDUvGjebpoSW8="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/award.svg": {
+      "ad": "award",
+      "sha256": "HIHNyGFg1dV9WKrLRoEUwzZqXI/fHNG0Gks/Ki3ef8c="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/binoculars.svg": {
+      "ad": "binoculars",
+      "sha256": "D3tYKF/OgHvTZKlVYfve11xj4SXluyB6iTZraa0reC4="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/shield-check.svg": {
+      "ad": "shield-check",
+      "sha256": "nXosYya9UFuktQUN3DYaMKsU97be8w1XM4hmUmRxDH4="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/eye.svg": {
+      "ad": "eye",
+      "sha256": "On0K7aiDGLulh47QBRkf03TijozMB+Klwe6CwhGv83A="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/snow-globe.svg": {
+      "ad": "snow-globe",
+      "sha256": "gjaWwrc4R7YD/ubVtnxh+2dFTKMVPwn2fvBd61VK+3c="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/mountain.svg": {
+      "ad": "mountain",
+      "sha256": "skezATIPG/FvbmA900vd4NS4svaZBNpnADj910rV1Is="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/badge-check.svg": {
+      "ad": "badge-check",
+      "sha256": "aP69gDkdl9Zz2uc907jTOqnJG9amgZER9mDOVOja2Kk="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/link-2.svg": {
+      "ad": "link-2",
+      "sha256": "IOQSuaJW1Ar7AQp3b4BfQ32buTY8IhNJG+gB5URQ6lY="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/cloud-rain.svg": {
+      "ad": "cloud-rain",
+      "sha256": "nBLz2aF9hKLPjPxN2QEJEXvRMlAdayve/XhFSEyh5t0="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/north-star.svg": {
+      "ad": "north-star",
+      "sha256": "yIIRrD4UWhjKIEuDCi40U3mQ4KtH157Ka/XPdaBLYCs="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/compass.svg": {
+      "ad": "compass",
+      "sha256": "T3mFB2vPesAAi7dRLt89mfHkc2uukWriAtO4weXIWDs="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/tornado.svg": {
+      "ad": "tornado",
+      "sha256": "MbZUfquPd0nFeqmerHkGD2qTfHsGaYQ6IVTPWG2fzFk="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/coins.svg": {
+      "ad": "coins",
+      "sha256": "qbP3eIKFGZy4gjIHtXdgSF+gd5OcFjR5s56cGTUYHWk="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/battery-low.svg": {
+      "ad": "battery-low",
+      "sha256": "RMxuLxf5FFr/n1peerHGY2t88vfUik1swukGnZ6608E="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/party-popper.svg": {
+      "ad": "party-popper",
+      "sha256": "QF/AKCXWZyzftWJeaXYkFW/Snj+Avtp6x2CJuJGGdTA="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/stamp.svg": {
+      "ad": "stamp",
+      "sha256": "HplYcjzF8/nqjPLOLKfZB1G0LgIwazj+UNpaAdLXYxA="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/shield-user.svg": {
+      "ad": "shield-user",
+      "sha256": "vvidGYdZeIEaPV2+NbVmBY7uL191A6DRV/wnc+RSvlE="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/shuffle.svg": {
+      "ad": "shuffle",
+      "sha256": "73EtA2uXV5LPjkadxzK7FPew4MNhN9i0xnQuzrP2snM="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/medal.svg": {
+      "ad": "medal",
+      "sha256": "hsiGCsZ4jlhsRbb1EMEvGz7HlXAVx1SQHwYIl+vucU8="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/atom.svg": {
+      "ad": "atom",
+      "sha256": "hO1Fu+W5YtuurmTkuuPcnyLfqI9JRJfas9S9e9VKfeo="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/sun.svg": {
+      "ad": "sun",
+      "sha256": "grfbwm3RzNaXC9MhKmFjpypsumYC7AxdK1uNoseFOqM="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/waves.svg": {
+      "ad": "waves",
+      "sha256": "jx7UrOdLGCoDr0tdKY/WrPBfgk0aJZ3wYTdMcLzcSpg="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/firecracker.svg": {
+      "ad": "firecracker",
+      "sha256": "hMTah0FoIye9T+OCttNUAy3Q9ljjr7A9KfZ47bce4js="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/wand-sparkles.svg": {
+      "ad": "wand-sparkles",
+      "sha256": "CPOCo/QJUmCGrFMoq+soSUT99FbPtl7saVQFKlb/Nqw="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/handshake.svg": {
+      "ad": "handshake",
+      "sha256": "AjlRnD/JqwUntrA4FyiqahcMdt+latZ4a80aILEG0DE="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/dices.svg": {
+      "ad": "dices",
+      "sha256": "zN/UwnbW3PPLGAsWJp7CpHftwcP2HJMCBrKgI7jRgvo="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/gem.svg": {
+      "ad": "gem",
+      "sha256": "UrHj80kuu6+IvXLDwudJGKUM2Ni35GqZoy2TAwTrcSY="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/x-circle.svg": {
+      "ad": "x-circle",
+      "sha256": "kLJJsHTvmssF5lbIgzjHm51JkbzHG5lSaJNIsMylP18="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/map.svg": {
+      "ad": "map",
+      "sha256": "f2VCKuBaKNUD42S2nUP7H238nyWhVucdKjmPC9ritX8="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/infinity.svg": {
+      "ad": "infinity",
+      "sha256": "VgjsRjygqdEsJYsjDGUoB7XN5IttAZWnphHStE7p5dA="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/trash-2.svg": {
+      "ad": "trash-2",
+      "sha256": "El3h8udXzL4+FglsMfrFSXQqijd8AUC61bTGUefUmZA="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/arrow-left.svg": {
+      "ad": "arrow-left",
+      "sha256": "jjyGYK3TvvODJlFAUlKQWXj1/tXWxyxifLxyquAZCug="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/arrow-right.svg": {
+      "ad": "arrow-right",
+      "sha256": "44nBJQKHB9GHgQih9RNMAf2MrF1fKYIWE7FWGUGYk+4="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/crown.svg": {
+      "ad": "crown",
+      "sha256": "3Dnz1rR++WCjuVxv0bQJsgj7XpEdeTKPKa7S4yhk7kI="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/refresh.svg": {
+      "ad": "refresh",
+      "sha256": "iWi1FfFc9kuj6JCGbRwYfk1UEhrLgM42o9sLg6Vv7hg="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/ban.svg": {
+      "ad": "ban",
+      "sha256": "LApGX/Tyd3Jjo6moU1FTnxGUdhVB98RG7LrqzOXOZEo="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/skip-forward.svg": {
+      "ad": "skip-forward",
+      "sha256": "3Cs0jSjxZivJR/Bu8EPttLbRD46wTwDQ9kSifqDe+kM="
+    },
+    "assets/images/oyun/zindan-okcusu/ikon/plus.svg": {
+      "ad": "plus",
+      "sha256": "HQLqpr7XABpKBOo+2Rs6w48UVR5D2PfchSp/4tBylF4="
     }
   }
 }
