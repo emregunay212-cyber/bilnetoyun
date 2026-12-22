@@ -81,6 +81,9 @@ jobs:
           npm run test:build
           npm run build:check
 
+      # Yayın sırasında açık kalmış eski sekme: oyun açılırken sayfa kendini yeniler (surum.json), resimsiz / bozuk açılmaz.
+      - run: CI=true SITE_ROOT=.build-check npm run test:eski-sekme
+
       # EduKit (B5): 20 eğitsel iframe oyunu — kit yüklü, satır içi script 0, CSP provası (tests/edu-kit.spec.js)
       - run: CI=true SITE_ROOT=.build-check npm run test:edu-kit
 

@@ -9,6 +9,15 @@
    - 3 can — bitince game over
    ============================================ */
 
+// Bu dosyayı eski sürümden kalmış bir sekme istediyse çizim tablosu onun listesinde yoktur: sayfa bir kez yenilenir, oyun yeniden açılır
+// (22 Ara 2026'dan sonra açılan sekmelerde bunu js/loader.js → tazele() yapar).
+try {
+    if (!window.ZIPLA_TOPLA_GORSEL && !sessionStorage.getItem('bo_eski_sekme')) {
+        sessionStorage.setItem('bo_eski_sekme', 'zipla-topla');
+        location.replace(location.pathname + '?oyun=zipla-topla');
+    }
+} catch (e) { /* depolama kapalı: yenilemeden devam */ }
+
 const ZiplaTopla = (() => {
     const id = 'zipla-topla';
 

@@ -332,7 +332,9 @@ const App = (() => {
     function loadGame(entry) {
         const cached = moduleCache.get(entry);
         if (cached) return Promise.resolve(cached);
-        return window.AssetLoader.load(entry.files).then(() => {
+        const yukleme = window.AssetLoader.load(entry.files);
+        yukleme.catch(() => {});                                       // sayfa yenilenecekse hatası sahipsiz kalmasın
+        return window.AssetLoader.tazele(entry.id).then((gidiyor) => (gidiyor ? new Promise(() => {}) : yukleme)).then(() => {
             const game = resolveModule(entry);
             if (!game) throw new Error('Oyun modülü çözülemedi: ' + entry.id);
             return game;

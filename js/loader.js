@@ -12,11 +12,17 @@
      yeniden dener. Zaman aşımı: yalnız çağıran reddedilir; etiket ve önbellek KALIR
      (yarım inen script sonradan çalışabilir; ikinci kopya "already declared" hatası üretirdi).
    - Kullanıcı mesajı çağıranındır (js/app.js appToast); burada yalnız console.error.
+   - AssetLoader.tazele(slug): sekme eski sürümden kaldıysa (okul bilgisayarında gün boyu açık) sayfayı yenileyip aynı oyunu açar.
+     Sunucu `?h=`ye bakmaz: eski sekme oyunun YENİ dosyasını, ama kendi ESKİ listesini kullanır; listeye sonradan giren dosya
+     (ör. çizim tablosu) hiç inmez, oyun resimsiz ya da bozuk açılır. Karşılaştırma: sayfadaki js/catalog.js?h=… ↔ /surum.json
+     (tools/build.js yazar; katalog bütün oyun dosyalarının hash'ini taşır). Hash'siz (yerel) sayfada denetim yapılmaz.
    - window.AssetLoader olarak yayımlanır (js/errors.js → window.HubToast ile aynı kalıp):
      eslint.config.js global listesi koruma altında; çağıran `window.AssetLoader.load(…)` der.
    ============================================ */
 (function () {
     const TIMEOUT_MS = 20000;   // yavaş 3G'de three.min.js (~120 KB gzip) için pay bırakır
+    const SURUM_MS = 1500;      // sürüm dosyası bu sürede gelmezse oyun beklemeden açılır
+    const SURUM_KEY = 'bo_yenilenen_surum';   // sessionStorage: bu sürüm için sekme bir kez yenilendi (döngü olmaz)
     const cache = new Map();    // url → Promise<void>
 
     function isStylesheet(url) { return /\.css(?:[?#]|$)/i.test(url); }
@@ -68,5 +74,25 @@
         return Promise.all(list.map((url) => withTimeout(loadOnce(url), url))).then(() => undefined);
     }
 
-    window.AssetLoader = { load };
+    function sayfaSurumu() {
+        const s = document.querySelector('script[src*="js/catalog.js"]');
+        const m = s && /[?&]h=([0-9a-f]+)/.exec(s.src);
+        return m ? m[1] : null;
+    }
+
+    /** Sekme eskiyse sayfayı `?oyun=slug` ile yeniler. Promise<boolean>: true = sayfa gidiyor, oyunu başlatma. Hiç reddetmez. */
+    function tazele(slug) {
+        const benim = sayfaSurumu();
+        if (!benim) return Promise.resolve(false);
+        const sor = fetch('surum.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.surum) || benim);
+        const bekle = new Promise((tamam) => { setTimeout(() => tamam(benim), SURUM_MS); });
+        return Promise.race([sor, bekle]).then((yeni) => {
+            if (yeni === benim || sessionStorage.getItem(SURUM_KEY) === yeni) return false;
+            sessionStorage.setItem(SURUM_KEY, yeni);
+            location.replace(location.pathname + '?oyun=' + encodeURIComponent(slug));
+            return true;
+        }).catch(() => false);
+    }
+
+    window.AssetLoader = { load, tazele };
 })();
