@@ -1139,7 +1139,6 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
         await expect.poll(() => opOverlayAcik(page)).toBe(true);
         expect(await page.evaluate(() => GameEngine.getCurrentLevel())).toBe(OP_ICERIK.length);
         expect(await page.evaluate((n) => Progress.getLevelStars('on-parmak', n), OP_ICERIK.length)).toBeGreaterThan(0);
-        await expect(page.locator('#btn-next')).toBeHidden();                 // son seviye: "Sonraki Seviye" yok
         await page.locator('#btn-replay').click();
         await expect(opPicker(page)).toBeVisible();
         expect(await opOverlayAcik(page)).toBe(false);

@@ -1024,6 +1024,7 @@
         if (durum !== 'mola') return;
         ekranGoster(null); durum = 'geri'; geriSayim = 3.2;
     }
+    const GECIS_MS = 2600;      // bölüm bitti yazısı → sıradaki bölüm
     function bitir() {
         durum = 'sonuc';
         const so = C.sonuc(s);
@@ -1032,6 +1033,15 @@
         kaydet();
         Ses.bitis(so.yildiz);
         $('sonuc-baslik').textContent = s.temiz ? 'Şehir tertemiz!' : so.yildiz === 3 ? 'Muhteşem!' : so.yildiz > 0 ? 'Süre doldu, aferin!' : 'Süre doldu!';
+        // Yıldız alındıysa ve sırada bölüm varsa sonuç ekranı açılmaz: kısa yazı, sonra sıradaki bölüm kendi başlar.
+        // Ekran yalnız son bölümde ya da bölüm geçilemeyince (yıldız yok) çıkar.
+        if (so.yildiz > 0 && bolumNo + 1 < NB) {
+            const sonraki = bolumNo + 1;
+            menuCiz();
+            EduKit.toast($('sonuc-baslik').textContent + ' ' + '★'.repeat(so.yildiz) + '☆'.repeat(3 - so.yildiz) + ' Sıradaki: ' + (sonraki + 1) + '. bölüm', GECIS_MS);
+            setTimeout(() => { if (durum === 'sonuc' && $('sonuc').hidden && $('menu').hidden) basla(sonraki); }, GECIS_MS);
+            return;
+        }
         const yz = $('sonuc-yildiz'); yz.textContent = '';
         for (let i = 0; i < 3; i++) { const e = document.createElement(i < so.yildiz ? 'b' : 'span'); e.textContent = '★'; yz.appendChild(e); }
         yz.setAttribute('aria-label', so.yildiz + ' yıldız');
@@ -1042,7 +1052,6 @@
         $('sonuc-metin').textContent = metin;
         const liste = $('sonuc-liste'); liste.textContent = '';
         if (s.delikler.length > 1) for (const d of so.sirali) liste.appendChild(siraSatiri(d));
-        $('btn-sonraki').hidden = !(bolumNo + 1 < NB && acikMi(bolumNo + 1));
         ekranGoster('sonuc');
         $('hud').hidden = true;
         menuCiz();
@@ -1426,7 +1435,6 @@
     $('btn-menu1').addEventListener('click', menuyeDon);
     $('btn-menu2').addEventListener('click', menuyeDon);
     $('btn-tekrar').addEventListener('click', () => basla(bolumNo));
-    $('btn-sonraki').addEventListener('click', () => basla(bolumNo + 1));
     $('btn-duraklat').addEventListener('click', () => { if (durum === 'mola') devam(); else mola(); });
     $('btn-ses').addEventListener('click', (e) => {
         const kapali = Ses.degis();

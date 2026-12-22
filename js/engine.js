@@ -14,7 +14,13 @@ const GameEngine = (() => {
     // <1 s içinde yeniden başlatılmasında zamanlayıcı temizliği modülün kendi işidir.)
     let generation = 0;
 
-    function startGame(game, level = 1) {
+    // Bölüm arası (sahibi isteği, 22 Ara 2026): "Sonraki Seviye / Tekrar Oyna / Oyunlar" penceresi yalnız oyun TAMAMEN
+    // bitince (son seviye) açılır. Ara seviyede pencere yok: yıldız + konfeti + kısa yazı, sonra sıradaki seviye kendi başlar.
+    const KUTLAMA_MS = 400;       // onComplete → kutlama
+    const GECIS_MS = 1800;        // kutlama → sıradaki seviye (yıldızlar görülsün, yazı okunsun)
+
+    // otomatik: seviye, önceki bitince kendiliğinden açıldı → modül başlangıç panosunda bekletmesin (callbacks.otomatik)
+    function startGame(game, level = 1, otomatik = false) {
         if (currentGame && currentGame.destroy) {
             currentGame.destroy();
         }
@@ -43,6 +49,7 @@ const GameEngine = (() => {
             game.init(gameArea, level, {
                 onCorrect: bound(onCorrect), onWrong: bound(onWrong), onComplete: bound(onComplete),
                 onLevelUp: bound(onLevelUp), onLevelRepeat: bound(onLevelRepeat), onLevelPick: bound(onLevelPick),
+                otomatik,
             });
         }
     }
@@ -103,13 +110,23 @@ const GameEngine = (() => {
         // Toolbar güncelle
         updateToolbarStars(stars);
 
-        // Kutlama
+        // Kutlama. Bu arada hub'a dönülür ya da başka oyun açılırsa (nesil değişir) hiçbir şey yapma.
+        const gen = generation;
+        const son = currentLevel >= toplamSeviye();
         setTimeout(() => {
+            if (gen !== generation) return;
             AudioManager.play('complete');
             Particles.celebrate();
-            showLevelComplete(stars);
-        }, 400);
+            App.updateStarCounter();
+            if (son) { showLevelComplete(stars); return; }
+            const siradaki = currentLevel + 1;
+            if (window.HubToast) HubToast.show(ovgu(stars) + ' ' + siradaki + '. seviye geliyor');
+            setTimeout(() => { if (gen === generation) startGame(currentGame, siradaki, true); }, GECIS_MS);
+        }, KUTLAMA_MS);
     }
+
+    function toplamSeviye() { return currentGame.levels ? currentGame.levels.length : 3; }
+    function ovgu(stars) { return stars === 3 ? TR.complete.perfect : stars === 2 ? TR.complete.great : TR.complete.good; }
 
     // Kesintisiz akış (Klavye Kâşifi, On Parmak): seviye kutlama katmanı AÇILMADAN biter — yıldız kaydedilir, araç
     // çubuğu sonraki seviyeye geçer; modül yeniden init EDİLMEZ, akışı kendisi sürdürür. Son seviye onComplete'in
@@ -150,16 +167,13 @@ const GameEngine = (() => {
         App.updateStarCounter();
     }
 
+    // Oyun tamamen bitti (son seviye): tek pencere burada açılır
     function showLevelComplete(stars) {
         const overlay = document.getElementById('level-complete');
         const titleEl = document.getElementById('complete-title');
         const starsEl = document.getElementById('complete-stars');
-        const nextBtn = document.getElementById('btn-next');
 
-        // Başlık
-        if (stars === 3) titleEl.textContent = TR.complete.perfect;
-        else if (stars === 2) titleEl.textContent = TR.complete.great;
-        else titleEl.textContent = TR.complete.good;
+        titleEl.textContent = ovgu(stars);
 
         // Yıldızlar — erişilebilir ad tek görselde (WCAG 4.1.2): "3 üzerinden 2 yıldız"; SVG'ler dekoratif
         starsEl.innerHTML = '';
@@ -177,37 +191,19 @@ const GameEngine = (() => {
             starsEl.appendChild(svg);
         }
 
-        // Sonraki seviye butonu
-        const totalLevels = currentGame.levels ? currentGame.levels.length : 3;
-        const isLast = currentLevel >= totalLevels;
-        nextBtn.classList.toggle('hidden', isLast);
-
-        // <dialog> (js/dialog.js, B3): ilk odak "Sonraki Seviye" (son seviyede "Tekrar Oyna");
-        // dismissible:false → Escape/perde kapatmaz (çocuk kazara çıkmasın); çıkış yalnız üç düğmeden.
-        Dialog.open(overlay, {
-            initialFocus: isLast ? document.getElementById('btn-replay') : nextBtn,
-            dismissible: false,
-        });
-
-        // Toplam yıldız güncelle
-        App.updateStarCounter();
+        // <dialog> (js/dialog.js, B3): ilk odak "Tekrar Oyna"; dismissible:false → Escape/perde kapatmaz
+        // (çocuk kazara çıkmasın); çıkış yalnız iki düğmeden.
+        Dialog.open(overlay, { initialFocus: document.getElementById('btn-replay'), dismissible: false });
     }
 
     function hideLevelComplete() {
         Dialog.close(document.getElementById('level-complete'));
     }
 
+    // "Tekrar Oyna": bütün seviyeler bitti → oyun baştan (1. seviye)
     function replay() {
         hideLevelComplete();
-        startGame(currentGame, currentLevel);
-    }
-
-    function nextLevel() {
-        hideLevelComplete();
-        const totalLevels = currentGame.levels ? currentGame.levels.length : 3;
-        if (currentLevel < totalLevels) {
-            startGame(currentGame, currentLevel + 1);
-        }
+        startGame(currentGame, 1);
     }
 
     function getCurrentGame() { return currentGame; }
@@ -228,7 +224,7 @@ const GameEngine = (() => {
 
     return {
         startGame, onCorrect, onWrong, onComplete,
-        replay, nextLevel, hideLevelComplete, destroy,
+        replay, hideLevelComplete, destroy,
         getCurrentGame, getCurrentLevel, getScore, getState,
         setTotal, calculateStars,
     };

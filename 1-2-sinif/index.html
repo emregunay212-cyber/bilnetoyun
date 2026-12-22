@@ -690,15 +690,14 @@
             <div id="game-area" class="game-area"></div>
         </div>
 
-        <!-- Seviye Tamamlama: <dialog>, js/engine.js → Dialog.open(dismissible:false) — Escape kapatmaz
-             (çocuk kazara çıkmasın); ilk odak "Sonraki Seviye" (son seviyede "Tekrar Oyna"). -->
+        <!-- Oyun bitti: yalnız SON seviyeden sonra (ara seviyeler kendiliğinden geçer). <dialog>, js/engine.js →
+             Dialog.open(dismissible:false) — Escape kapatmaz (çocuk kazara çıkmasın); ilk odak "Tekrar Oyna". -->
         <dialog id="level-complete" class="dialog level-complete" aria-labelledby="complete-title">
             <div class="complete-card">
                 <h2 class="complete-title" id="complete-title">Aferin!</h2>
                 <div class="complete-stars" id="complete-stars"></div>
                 <div class="complete-buttons">
                     <button id="btn-replay" class="complete-btn replay-btn" type="button">Tekrar Oyna</button>
-                    <button id="btn-next" class="complete-btn next-btn" type="button">Sonraki Seviye</button>
                     <button id="btn-hub" class="complete-btn hub-btn" type="button">Oyunlar</button>
                 </div>
             </div>

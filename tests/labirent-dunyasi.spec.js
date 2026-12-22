@@ -423,7 +423,10 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
             if (harita.includes('m')) expect(s.d.meyve).toBe(harita.split('m').length - 1);
             await expect(ld(page)).toHaveAttribute('data-bitti', '1');
             await expect(ld(page)).toHaveAttribute('data-yildiz', '3');
-            await expect(page.locator('#level-complete')).toBeVisible();
+            if (n < LAB.length) {                                          // ara labirent: pencere yok, sıradaki kendiliğinden gelir
+                await expect(ld(page)).toHaveAttribute('data-seviye', String(n + 1));
+                await expect(page.locator('#level-complete')).toBeHidden();
+            } else await expect(page.locator('#level-complete')).toBeVisible();
             expect(await page.evaluate((m) => Progress.getLevelStars('labirent-dunyasi', m), n), 'kayıt: 3 yıldız').toBe(3);
             expect(hatalar).toEqual([]);
         });

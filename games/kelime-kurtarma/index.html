@@ -51,11 +51,6 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
 .key.hit{background:#d8f3e0;border-color:var(--ok)}
 .key.missK{background:#f8d7dc;border-color:var(--bad)}
 #jokerBtn{background:var(--gold);color:#4a3000;font-weight:900;padding:0 14px;border-radius:10px;font-size:13px}
-
-#screen-result #resEmoji{font-size:52px}
-#resScore{font-size:clamp(30px,8.6vw,46px);font-weight:900;color:var(--hot)}
-#resStats{background:#fff;border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:420px;box-shadow:0 3px 12px rgba(0,0,0,.1)}
-#eduLine{font-weight:800}
 </style>
 </head>
 <body>
@@ -89,16 +84,6 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
     <div id="wordRow"></div>
   </div>
   <div id="kb"></div>
-</div>
-
-<div class="screen" id="screen-result">
-  <div id="resEmoji">🎉</div>
-  <h1 style="font-size:25px" id="resTitle">Kurtarıldı!</h1>
-  <div id="resScore">0</div>
-  <div id="resStats"></div>
-  <div id="eduLine"></div>
-  <button class="bigBtn" id="bAgain" style="margin-top:12px">▶️ Sıradaki Kelime</button>
-  <button class="ghost" id="bMenu">🏠 Menü</button>
 </div>
 
 <!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;

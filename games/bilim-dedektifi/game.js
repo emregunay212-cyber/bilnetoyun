@@ -309,6 +309,7 @@ function showQuizQ(){
     box.appendChild(b);
   });
 }
+const GECIS_MS = 2400;   // vaka bitti yazısı → sıradaki vaka
 function finishCase(){
   $('quizVeil').classList.remove('show');
   G.state = 'result';
@@ -321,16 +322,23 @@ function finishCase(){
     gameId: 'bilim-dedektifi', score: G.score, tier: G.scene.tier,
     stats: { found: G.found, total: G.total, quizOk: G.quizOk, scene: G.scene.id },
   });
+  if (stars === 3) Audio2.fanfare();
+  // Sırada vaka varsa sonuç ekranı açılmaz, kendiliğinden geçer; ekran yalnız son vakada (oyun bitti) çıkar.
+  const siradaki = SCENES[SCENES.indexOf(G.scene) + 1];
+  if (siradaki){
+    EduKit.toast(`${stars === 3 ? 'Kusursuz vaka!' : 'Vaka kapandı!'} ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} Sıradaki: ${siradaki.ad}`, GECIS_MS);
+    setTimeout(() => { if (G.state === 'result') startCase(siradaki); }, GECIS_MS);
+    return;
+  }
   $('resEmoji').textContent = stars === 3 ? '🏆' : stars === 2 ? '🕵️' : '🔍';
   $('resTitle').textContent = stars === 3 ? 'Kusursuz Vaka!' : 'Vaka Kapandı!';
   $('resStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
   $('resStats').innerHTML =
     `🔍 Bulunan: <b>${G.found}/${G.total}</b> &nbsp;·&nbsp; 🧪 Quiz: <b>${G.quizOk}/3</b><br>⭐ Toplam puan: <b>${G.score}</b>`;
   $('eduLine').textContent = `Bugün ${G.found} bilimsel keşif yaptın! 🎓`;
-  if (stars === 3) Audio2.fanfare();
   show('screen-result');
 }
-$('bAgain').addEventListener('click', () => startCase(G.scene));
+$('bAgain').addEventListener('click', () => startCase(SCENES[0]));   // bütün vakalar bitti: baştan
 $('bMenu').addEventListener('click', () => { G.state = 'menu'; renderMenu(); show('screen-menu'); });
 
 /* ---- duraklatma + visibilitychange ---- */

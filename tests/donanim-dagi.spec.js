@@ -10,7 +10,7 @@
    - açılış: sahne, ilk kelime (dil etiketi + öteki dildeki karşılığı), üst şerit, tüm görseller yüklü, tavşan basamakta;
    - doğru kelime → tavşan bir üst basamağa iner, parça toplanır, sayaç ve puan artar, sıradaki kelime gelir;
    - yanlış tuş kelimeyi bozmaz, doğruluğu düşürür; Shift / ok / geri silme / Ctrl+harf / tekrar eden basış SAYILMAZ;
-   - tam tur: bitiş panosu (toplanan parçalar iki dilde, doğruluk, puan) → "Devam" → motorun seviye sonu penceresi,
+   - tam tur: bitiş panosu (toplanan parçalar iki dilde, doğruluk, puan) → "Devam" ya da okuma süresi → sıradaki seviye (son seviyede motorun penceresi),
      yıldız kaydı, sıradaki seviye; yıldız eşikleri (3 · 2 · 1);
    - hız ödülü (sahte saat): süre ilk tuşla başlar, altın → gümüş → bronz; sekme gizliyken süre işlemez;
    - zıplama sırasında yazılabilir (zıplamalar kuyruğa girer);
@@ -193,8 +193,19 @@ async function ozetiDogrula(page, yazilanlar, { baslik, dogruluk, puan }) {
     expect(ikonlar).toEqual(yazilanlar.map((k) => `${GORSEL}${terimBul(k).ikon}.svg`));
 }
 
+/* Ara seviyede "Devam"dan sonra pencere yok: sıradaki seviye kendiliğinden başlar. Son seviyede "oyun bitti" penceresi. */
 async function seviyeSonu(page, yildiz) {
+    const seviye = Number(await dd(page).getAttribute('data-seviye'));
     await page.locator('.dd-ozet__devam').click();
+    await sonrakiyeGecer(page, seviye, yildiz);
+}
+async function sonrakiyeGecer(page, seviye, yildiz) {
+    if (seviye < SEVIYELER.length) {
+        await expect(dd(page)).toHaveAttribute('data-seviye', String(seviye + 1));
+        await expect(page.locator('#level-complete')).toBeHidden();
+        expect(await kayitliYildiz(page, seviye)).toBe(yildiz);
+        return;
+    }
     await expect(page.locator('#level-complete')).toBeVisible();
     await expect(page.locator('#complete-stars')).toHaveAttribute('aria-label', `3 üzerinden ${yildiz} yıldız`);
 }
@@ -448,7 +459,21 @@ test.describe('oyun (/?oyun=donanim-dagi)', () => {
         await yerlesimDuzgun(page);
     });
 
-    test('yanlış tuş kelimeyi bozmaz; tam tur → bitiş panosu → seviye sonu penceresi, kayıt, sıradaki seviye', async ({ page }) => {
+    test('ara seviyede bitiş panosu "Devam" beklemez: okuma süresi dolunca sıradaki seviye kendi başlar', async ({ page }) => {
+        await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
+        await oyunuAc(page);
+        await seviyeyiYaz(page);
+        await expect(page.locator('.dd-ozet__devam')).toBeVisible();
+        await page.clock.fastForward(5000);
+        await expect(dd(page), 'pano okunacak kadar durur').toHaveAttribute('data-seviye', '1');
+        await page.clock.fastForward(3500);
+        await page.clock.fastForward(500);
+        await page.clock.fastForward(2000);
+        await sonrakiyeGecer(page, 1, 3);
+        await expect(page.locator('.dd-ozet')).toHaveCount(0);
+    });
+
+    test('yanlış tuş kelimeyi bozmaz; tam tur → bitiş panosu → kayıt, sıradaki seviye kendiliğinden', async ({ page }) => {
         await oyunuAc(page);
         const ilk = await etkinKelime(page);
         // Yanlış tuş: kelime ve imleç yerinde, harf sallanır
@@ -486,8 +511,6 @@ test.describe('oyun (/?oyun=donanim-dagi)', () => {
         expect(await kayitliYildiz(page, 1), 'yıldız "Devam"dan önce kaydedilmez').toBe(0);
         await seviyeSonu(page, 3);
         expect(await kayitliYildiz(page, 1)).toBe(3);
-        await page.keyboard.press('KeyA');                      // pencere açıkken tuş oyuna gitmez (hata olmaz)
-        await page.locator('#btn-next').click();
         await expect(dd(page)).toHaveAttribute('data-seviye', '2');
         await expect(dd(page)).toHaveCount(1);
         await expect(page.locator('.dd-ozet')).toHaveCount(0);
@@ -893,8 +916,7 @@ test.describe('dokunmatik telefon (390 × 780)', () => {
             return d.top >= 0 && d.bottom <= window.innerHeight + 0.5 && d.height >= 44 && document.documentElement.scrollWidth <= window.innerWidth;
         }), '"Devam" ekranda, sayfa yana taşmıyor').toBe(true);
         await page.locator('.dd-ozet__devam').tap();
-        await expect(page.locator('#level-complete')).toBeVisible();
-        await expect(page.locator('#complete-stars')).toHaveAttribute('aria-label', '3 üzerinden 3 yıldız');
+        await sonrakiyeGecer(page, 1, 3);
     });
 
     test('her bölümde sahnede yana taşan parça yok: zirve bayrağı sağdaki basamakta da sahnenin içinde kalır', async ({ page }) => {

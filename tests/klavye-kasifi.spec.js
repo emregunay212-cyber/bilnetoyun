@@ -292,7 +292,6 @@ test.describe('Klavye Kâşifi — canlı akış', () => {
         expect(r.overlayMidway).toBe(false);
         expect([...new Set(r.seen)]).toEqual(['31/39', '32/39', '33/39', '34/39', '35/39', '36/39', '37/39', '38/39', '39/39']);
         expect(await page.evaluate(() => Progress.getLevelStars('klavye-kasifi', 6))).toBe(3);
-        await expect(page.locator('#btn-next')).toBeHidden();   // son seviye: "Sonraki Seviye" yok
         // "Tekrar Oyna" son kısmı değil seçiciyi açar
         await page.locator('#btn-replay').click();
         await expect(picker(page)).toBeVisible();

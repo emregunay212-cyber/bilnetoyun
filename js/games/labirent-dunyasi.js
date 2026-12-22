@@ -962,6 +962,7 @@ const LabirentDunyasi = (() => {
         k.appendChild(b);
         pano.appendChild(k);
     }
+    const TANITIM_MS = 6000;      // önceki labirent bitince gelen seviyede yönerge bu kadar durur, sonra kendi başlar
     function panoTanitim() {
         if (durum === 'yukleniyor') return;
         durum = 'tanitim';
@@ -1021,6 +1022,11 @@ const LabirentDunyasi = (() => {
         k.appendChild(b);
         pano.appendChild(k);
         setTimeout(() => { if (b.isConnected) b.focus({ preventScroll: true }); }, 50);
+        // Bir kez: çocuk karakter ya da başka labirent seçmeye girerse (pano yeniden kurulur) artık beklenir
+        if (cb && cb.otomatik) {
+            cb.otomatik = false;
+            setTimeout(() => { if (b.isConnected) basla(); }, TANITIM_MS);
+        }
     }
     function panoKarakter() {
         pano.innerHTML = '';
