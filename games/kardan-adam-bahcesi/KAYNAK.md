@@ -9,5 +9,5 @@ Siteye alırken yapılanlar:
 - `Build/*` dosyaları sabit adlarla kopyalandı (`kardan-adam-bahcesi.*`); içerikleri değiştirilmedi.
 - Özgün `index.html`'deki satır içi betik `boot.js`'e taşındı (site CSP kuralı); tam ekran düğmesi ve `?debug=1` paneli çıkarıldı.
 - `style.css` özgün `TemplateData/style.css`'tir (değiştirilmedi).
-- `boot.js`: P tuşu da fareyi serbest bırakır (özgün oyunda yalnız Esc).
-- `boot.js` fare kilidi yedeği: tarayıcı kilidi reddederse oyun "Devam etmek için tıkla"da takılıyordu; yazılımsal kilide geçilir.
+- `boot.js` fareyi kilitlemez: imleç hep görünür, bakış imlecin yerinden verilir (altta yer, üstte ufuk, sağ / sol kenarda dönmeye devam).
+  Oyunun içindeki `KardanAdamLock` nesnesine yazılır. Oyunun kendi ekranındaki "Esc: Fareyi bırak" yazısı derlemenin içindedir; Esc oyunu duraklatır.

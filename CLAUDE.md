@@ -158,7 +158,10 @@ const ModulAdi = (() => {
 - Dış depodan alınmış ikinci Unity oyunu: github.com/Halilibrahimeris/kardan-adam-bahcesi (Halil İbrahim Eriş). Kaynak/lisans: `games/kardan-adam-bahcesi/KAYNAK.md`
   (Kenney CC0 modeller/sesler, Fredoka OFL). Unity kaynak projesi bu depoda YOK; `Build/` derleme çıktısıdır, elle düzenlenmez (eslint `ignores`'ta).
 - Yerçekimi Yolculuğu düzeni: `index.html` + `boot.js` (özgün satır içi betikten taşındı — CSP) + `style.css` (özgün TemplateData, değişmedi);
-  dosya adları sabit `kardan-adam-bahcesi.*`. **Brotli** + loader içi `decompress.js` (Content-Encoding başlığı gerekmez). Fare kilidi (pointer lock) iframe'de çalışır (sandbox yok); tarayıcı kilidi REDDEDERSE oyun "Devam etmek için tıkla" ekranında takılıyordu → `boot.js` yazılımsal kilit yedeği (`document.pointerLockElement` sarılır, fare kilitsiz baktırır, Esc bırakır).
+  dosya adları sabit `kardan-adam-bahcesi.*`. **Brotli** + loader içi `decompress.js` (Content-Encoding başlığı gerekmez).
+- **Fare hiç kilitlenmez** (sahip, 22 Ara 2026: "fare bırakma konusunda çocuklar bulamıyor"): `boot.js` tarayıcı kilidini istemez, oyun kilitli sanır (`document.pointerLockElement` sarılır);
+  imleç hep görünür, çocuk tuş bilmeden ev düğmesine gider. Bakış imlecin yerinden `window.KardanAdamLock.dx/dy`'ye yazılır: altta yer, üstte ufuk, sağ / sol kenarda dönmeye devam.
+  Esc duraklatır; "Süsle!" aşamasında fare zaten serbesttir. Yeni `Build/*` gelince `npm run test:kardan-adam` ilk testi fare katmanının değişmediğini denetler.
 - Güncelleme: dış depodan yeni `Build/*` gelince hash'li adları `kardan-adam-bahcesi.*` olarak kopyala; `boot.js` adları sabit kullanır.
 - Hub: `section: yaratici`, `stars: 0`; dikey telefonda iframe 70dvh, oyun içi "telefonu yan çevir" notu çıkar.
 
