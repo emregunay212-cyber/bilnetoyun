@@ -52,7 +52,7 @@
 - [Eğim](https://bilnetoyun.com/oyunlar/egim/): Eğimli sonsuz yolda topu yönet, engellerden kaç.
 - [Buz Kulesi](https://bilnetoyun.com/oyunlar/buz-kulesi/): Platformdan platforma zıpla, düşmeden yüksel.
 - [Penaltı](https://bilnetoyun.com/oyunlar/penalti/): Kaleciye penaltı at, 9 seviyede gol krallığına ulaş.
-- [Zindan Okçusu](https://bilnetoyun.com/oyunlar/zindan-okcusu/): Okçunla zindanda hayatta kal, beceri ve ekipman geliştir.
+- [Zindan Okçusu](https://bilnetoyun.com/oyunlar/zindan-okcusu/): Yaylı sincap Zıp ile zindanda oda oda ilerle, beceri ve ekipman geliştir.
 - [Bil ve Fethet](https://bilnetoyun.com/oyunlar/bil-ve-fethet/): Soruları cevapla, ülkeleri fethet: dünya haritasında bilgi savaşı.
 - [Bilgi Takımı](https://bilnetoyun.com/oyunlar/bilgi-takimi/): Görevleri bitir, XP topla, bilgi takımına yeni karakterler kat!
 - [Bilgi Çiftliği](https://bilnetoyun.com/oyunlar/bilgi-ciftligi/): Soru çöz, tohum kazan, ek — bitkiler gerçek zamanda büyür, hasat senin!

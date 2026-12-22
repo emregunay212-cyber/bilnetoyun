@@ -34,5 +34,11 @@
     "_not": "3B modeller ayrı: lego-world.py --parca model,zip → assets/models/lego-world/",
     "tek": { "cim": [80, 512], "yol": [80, 512] },
     "html": { "p_*": 96, "b_*": 420, "canta": 128, "evcik": 128, "anahtar": 128, "tamir": 256 }
+  },
+  "zindan-okcusu": {
+    "_not": "ikon/ klasörü hazır ikon setindendir (data/icons.json, npm run icons)",
+    "sayfa": { "zip": ["zip_0_*", "zip_1_*", "zip_2_*", "zip_3_*", "zip_4_*", "fici", "ok", "cevher", "can"], "yaratik1": ["yarasa_*", "fare_*", "hayalet_*", "kirpi_*"], "yaratik2": ["kaplumbaga_*", "jole_*", "mantar_*", "cicek_*"], "yilan": ["yilan_*"], "golem": ["golem_*"], "ejderha": ["ejderha_*"], "baykus": ["baykus_*"], "oda_yosun": ["lamba_yosun", "duvar_yosun_*", "havuz_yosun_*", "sus_yosun_*"], "oda_buz": ["lamba_buz", "duvar_buz_*", "havuz_buz_*", "sus_buz_*"], "oda_lav": ["lamba_lav", "duvar_lav_*", "havuz_lav_*", "sus_lav_*"], "oda_golge": ["lamba_golge", "duvar_golge_*", "havuz_golge_*", "sus_golge_*"] },
+    "tek": { "zemin_*": [76, 960], "sur_*": [82, 960] },
+    "html": { "zip_portre": 520, "i_*": 128, "sandik_*": 200, "yilan_on_0": 320, "golem_on_0": 320, "ejderha_on_0": 320, "baykus_on_0": 320 }
   }
 }

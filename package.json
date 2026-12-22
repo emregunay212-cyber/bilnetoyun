@@ -36,7 +36,7 @@
     "test:bil-ve-fethet": "playwright test tests/bil-ve-fethet.spec.js",
     "test:zipla-topla": "playwright test tests/zipla-topla.spec.js",
     "test:kardan-adam": "playwright test tests/kardan-adam-fare.spec.js",
-    "test:blender-oyunlar": "playwright test tests/blender-oyunlar.spec.js tests/penalti.spec.js",
+    "test:blender-oyunlar": "playwright test tests/blender-oyunlar.spec.js tests/penalti.spec.js tests/zindan-okcusu.spec.js",
     "test:lego-world": "playwright test tests/lego-world.spec.js --workers=1",
     "test:labirent-dunyasi": "playwright test tests/labirent-dunyasi.spec.js --workers=1",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
