@@ -1072,7 +1072,7 @@
       "stars": 30,
       "added": "2026-05-18",
       "files": {
-        "js": ["js/games/buz-kulesi.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/buz-kulesi.js", "js/games/buz-kulesi-sahne.js", "js/games/buz-kulesi.js"],
         "css": ["css/buz-kulesi.css"]
       }
     },

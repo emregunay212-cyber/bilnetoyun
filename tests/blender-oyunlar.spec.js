@@ -24,7 +24,7 @@ function tablo(oyun) {
 }
 
 test('üretilen tablolar resim dosyalarıyla eksiksiz', () => {
-    for (const oyun of ['ortak', 'penalti', ...OYUNLAR]) {
+    for (const oyun of ['ortak', 'penalti', 'buz-kulesi', ...OYUNLAR]) {
         const T = tablo(oyun);
         const klasor = path.join(ROOT, 'assets/images/oyun', oyun);
         for (const ad of [...T.sayfalar, ...Object.keys(T.tek)]) expect(fs.existsSync(path.join(klasor, ad + '.webp')), `${oyun}/${ad}.webp`).toBe(true);

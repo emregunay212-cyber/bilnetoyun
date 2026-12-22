@@ -72,6 +72,19 @@ const ADIMLAR = {
               for (let i = 0; i < 9; i++) { D.sahne.kare(i < 8 ? 0.35 : 0.01, o); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
             })()`,
     },
+    'buz-kulesi': { bekle: '.bk-wrap.hazir',                   // Zıp üçüncü basamaktan zıplamış; yerleşim her çekimde aynı
+        kur: `(async () => {
+              const alan = document.getElementById('game-area'), r = Math.random, kur = BuzSahne.kur; let t = 11, d = null, s = null;
+              Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              BuzSahne.kur = (...a) => { s = kur(...a); const c = s.ciz; s.ciz = (x, g) => { d = x; c(x, g); }; return s; };
+              BuzKulesi.destroy(); BuzKulesi.init(alan);
+              while (!d) await new Promise((f) => setTimeout(f, 30));
+              window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 60));
+              Math.random = r;
+              const p = d.oyuncu, b = d.basamaklar[3], u = d.basamaklar[4]; p.x = b.x + b.w / 2 - 14; p.y = b.y - p.h - 46; p.dy = -260; p.onGround = false; p.dir = u.x > b.x ? 1 : -1; d.kameraY = -70;
+              document.querySelector('.bk-cip b').textContent = '9 m'; s.ciz(d, 0.016);
+            })()`,
+    },
     'fizik-firlatma': { tikla: ['.lvlBtn:not(.lockedL)'] },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
