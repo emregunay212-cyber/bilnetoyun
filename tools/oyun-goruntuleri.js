@@ -79,7 +79,22 @@ const ADIMLAR = {
     'ritim-kosusu': { tikla: ['.bolum-kart'], sonra: 700 },     // koşu kendiliğinden başlar; ilk engelden önce
     'yapboz': { tikla: ['.yb-kart'], sonra: 900 },             // ilk resim seçilsin, parçalar tepsiye dizilsin
     'zipla-topla': { tut: ['ArrowRight', 900] },               // sincap ilk platformun altına yürüsün
-    'zindan-okcusu': { tikla: ['#goEndlessBtn'], sonra: 3500 },
+    'zindan-okcusu': {                                          // Zıp yayını germiş, çevresinde dört yaratık ve kral yılan; yerleşim her çekimde aynı
+        kur: `(async () => {
+              await G.hazir; await G.yukle('yilan');
+              const r = Math.random; let t = 9; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              startChapter(0); setupRoom(2); Math.random = r;
+              window.requestAnimationFrame = () => 0;
+              enemies.length = pProj.length = eProj.length = gems.length = walls.length = waters.length = 0; const m = W / 2, o = H / 2 + 24;
+              walls.push({ x: m - 290, y: o + 96, w: 100, h: 42, i: 3 }); waters.push({ x: m + 150, y: o + 70, w: 158, h: 92, i: 2 }); susDiz();
+              const koy = (tur, x, y, yon, k) => { spawnEnemy(tur, { x: m + x, y: o + y }); const e = enemies[enemies.length - 1]; e.x = m + x; e.y = o + y; e.born = 0; e.face = yon; e.anim = k; e.affix = null; };
+              koy('boss', 235, -78, -1, 0.1); enemies[0].bossKind = 'serpent'; koy('chaser', -190, -20, 1, 0.1); koy('bomber', -110, -120, 1, 0.3); koy('splitter', 60, -128, -1, 0.2); koy('tank', -20, 130, 1, 0.2);
+              player.x = m - 20; player.y = o + 6; player.fireTimer = player.fireInterval * 0.8; player.shootFx = 0; player.anim = 0; aimAngle = -0.2; lastMoveAng = -0.2;
+              nearestEnemy = () => enemies[0]; runGold = 48; runTime = 63; player.xp = player.xpToNext * 0.6;
+              await new Promise((f) => setTimeout(f, 200)); player.invuln = 0;   // sıradaki kare işlesin, sonra sahne sabit
+              pProj.length = 0; pProj.push({ x: player.x + 118, y: player.y - 40, ang: -0.3, r: 7, alpha: 1 }); updateHUD(); render();
+            })()`,
+    },
     // Unity derlemeleri: açılış logosu geçsin
     'kardan-adam-bahcesi': { once: 16000 },
     'yercekimi-yolculugu': { once: 16000 },
