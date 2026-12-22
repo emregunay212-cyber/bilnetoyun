@@ -187,6 +187,14 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
+      # Zıpla Topla: görsel tablosu dosyalarla aynı sürümde ve eksiksiz, üç dünya, pozlar, yükleme beklemesi, resimsiz yedek,
+      # ağaç eve yürüyerek giriş, 2 kişi, online konuk (sahte RTDB), 10 ekran boyunda basılmayan oyun alanı, yavaş bilgisayarda küçülen tuval.
+      - name: Zıpla Topla testi — hash'li çıktı üzerinde
+        run: npm run test:zipla-topla
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
       # Kırmızı koşuda adli kayıt: trace (ilk retry), ekran görüntüsü, video, error-context.md
       - name: Hata artefaktları
         if: failure()

@@ -35,7 +35,8 @@ const KALITE = 78;
 
 // Açılışta menü/seviye ekranı gösteren oyunlar: oyunun kendisi görünsün diye sırayla tıklanacak seçiciler
 // (oyun iframe içindeyse seçici iframe'de aranır; bulunamayan seçici atlanır) ve beklemeler (ms):
-//   once = ilk tıklamadan önce, sonra = son tıklamadan sonra; bekle = tıklamadan önce görünmesi beklenen seçici (en çok 60 sn). Yeni oyun eklenince görüntü menüde kalıyorsa buraya yazılır.
+//   once = ilk tıklamadan önce, sonra = son tıklamadan sonra; bekle = tıklamadan önce görünmesi beklenen seçici (en çok 60 sn);
+//   tut = [tuş, ms]: çekimden hemen önce basılı tutulur (karakter kadrajın ortasına yürüsün). Yeni oyun eklenince görüntü menüde kalıyorsa buraya yazılır.
 // Kaydı olmayan oyunda VARSAYILAN denenir: games/<slug>/ "Bilgi serisi" oyunlarının ortak başlat düğmesi.
 const VARSAYILAN = { tikla: ['#bPlay'] };
 const ADIMLAR = {
@@ -50,6 +51,7 @@ const ADIMLAR = {
     'on-parmak': { tikla: ['.op-picker__bolum'] },
     'ritim-kosusu': { tikla: ['.bolum-kart'], sonra: 700 },     // koşu kendiliğinden başlar; ilk engelden önce
     'yapboz': { tikla: ['.yb-kart'], sonra: 900 },             // ilk resim seçilsin, parçalar tepsiye dizilsin
+    'zipla-topla': { tut: ['ArrowRight', 900] },               // sincap ilk platformun altına yürüsün
     'zindan-okcusu': { tikla: ['#goEndlessBtn'], sonra: 3500 },
     // Unity derlemeleri: açılış logosu geçsin
     'kardan-adam-bahcesi': { once: 16000 },
@@ -126,6 +128,7 @@ async function main() {
                     await page.waitForTimeout(plan.ara || 900);
                 }
                 if (tiklandi) await page.waitForTimeout(plan.sonra || 2500);
+                if (plan.tut) { await page.keyboard.down(plan.tut[0]); await page.waitForTimeout(plan.tut[1]); await page.keyboard.up(plan.tut[0]); await page.waitForTimeout(500); }
                 // Geçici bildirimler (günlük giriş, hata şeridi) oyunun parçası değil: görüntüye girmesin
                 await page.evaluate(() => { for (const id of ['meta-toast', 'app-toast']) { const t = document.getElementById(id); if (t) t.remove(); } });
                 const box = await page.locator('#game-area').boundingBox();
