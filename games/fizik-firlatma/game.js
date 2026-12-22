@@ -214,6 +214,7 @@ function shotEnded(){
   }
   G.state='playing';
 }
+const GECIS_MS = 2200;   // bölüm bitti yazısı → sıradaki bölüm
 function endLevel(allStars){
   G.state='result';
   // yıldız: 1-3 (kalan mermiye göre — §4.20)
@@ -224,6 +225,14 @@ function endLevel(allStars){
   const score = G.starsGot*200 + G.ammo*100 + stars*150;
   BilnetBridge.submitScore({ gameId:'fizik-firlatma', score, tier: Math.min(4, 1+Math.floor(G.lvlIdx/3)),
     stats:{ level:G.lvlIdx+1, stars, starsGot:G.starsGot } });
+  if (stars>0) Audio2.win();
+  // Ara bölüm: pencere yok, sıradaki bölüm kendiliğinden. Bölüm sonu penceresi yalnız son bölümde (oyun bitti).
+  if (stars>0 && G.lvlIdx+1 < LEVELS.length){
+    const sonraki = G.lvlIdx+1;
+    EduKit.toast(`Bölüm tamam! ${'★'.repeat(stars)}${'☆'.repeat(3-stars)} Sıradaki: ${sonraki+1}. bölüm`, GECIS_MS);
+    setTimeout(()=>{ if (G.state==='result') startLevel(sonraki); }, GECIS_MS);
+    return;
+  }
   // en verimli açı raporu (§4.20 fizik kazanımı — bilinçli ayar teşviki)
   const best = G.bestShots.sort((a,b)=>b.stars-a.stars)[0];
   $('endEmoji').textContent = stars===3 ? '🏆' : stars>0 ? '🎯' : '💪';
@@ -233,11 +242,8 @@ function endLevel(allStars){
     `🌟 Toplanan yıldız: <b>${G.starsGot}/${G.stars.length}</b> · 🐦 Kalan mermi: <b>${G.ammo}</b>` +
     (best ? `<br>📐 <b>En verimli atışın: ${Math.round(best.angle)}° / kuvvet ${Math.round(best.power)}</b> — açıyı hatırla!` : '') +
     (G.lvl.g<1 ? `<br>🌙 Ay'da yerçekimi az olduğu için mermi daha uzağa süzüldü — fark ettin mi?` : '');
-  $('endNext').style.display = (stars>0 && G.lvlIdx+1 < LEVELS.length) ? '' : 'none';
-  if (stars>0) Audio2.win();
   $('endVeil').classList.add('show');
 }
-$('endNext').addEventListener('click', ()=>{ $('endVeil').classList.remove('show'); startLevel(G.lvlIdx+1); });
 $('endMenu').addEventListener('click', ()=>{ $('endVeil').classList.remove('show'); G.state='menu'; renderMenu(); show('screen-menu'); });
 function draw(){
   // sahne

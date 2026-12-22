@@ -84,6 +84,8 @@
     // Gerçek kilitte Esc'yi tarayıcı yakalar; yazılımsal kilitte biz bırakırız
     window.addEventListener("keydown", function (e) {
         if (yazilimsalKilit && e.key === "Escape") document.exitPointerLock();
+        // P de bırakır (duraklatır): yaş sayfasının tam ekranında Esc tam ekrandan da çıkarır (js/tam-ekran.js)
+        else if (e.code === "KeyP" && document.pointerLockElement) document.exitPointerLock();
     });
 
     if (typeof createUnityInstance !== "function") {

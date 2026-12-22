@@ -251,7 +251,7 @@
             }
             writeSave();
         }
-        setTimeout(() => showResult(), 700);
+        setTimeout(() => bitir(d), 700);
     }
 
     function handleEvents() {
@@ -752,6 +752,19 @@
         EduKit.audio.init();
         startRun(d, { practice: practiceMode });
     }
+    const GECIS_MS = 1800;      // bölüm bitti yazısı → sıradaki bölüm
+    // Sırada açık bölüm varsa sonuç ekranı açılmaz, oyun kendiliğinden geçer; ekran yalnız son bölümde / pistte çıkar.
+    function bitir(d) {
+        if (!G || G.data !== d || G.phase !== 'done') return;
+        const list = d.yaris ? LV.pistler : LV.bolumler;
+        const idx = list.indexOf(d);
+        const nextD = list[idx + 1];
+        if (!nextD || !(d.yaris || isUnlocked(idx + 1))) { showResult(); return; }
+        const coin = G.L.coinCount && !G.practice ? ' ' + '★'.repeat(G.st.coins.length) + '☆'.repeat(G.L.coinCount - G.st.coins.length) : '';
+        EduKit.toast((G.practice ? 'Pratik tamam!' : 'Bölüm tamam!') + coin + ' Sıradaki: ' + nextD.ad, GECIS_MS);
+        const bu = G;
+        setTimeout(() => { if (G === bu && G.phase === 'done') play(nextD); }, GECIS_MS);
+    }
     function showResult() {
         hideAll();
         $('#hud').hidden = true;
@@ -767,11 +780,7 @@
         }
         $('#sonuc-baslik').textContent = 'Tebrikler!';
         const btns = $('#sonuc-dugmeler'); btns.textContent = '';
-        const list = d.yaris ? LV.pistler : LV.bolumler;
-        const idx = list.indexOf(d);
-        const nextD = list[idx + 1];
-        if (nextD && (d.yaris || isUnlocked(idx + 1))) btns.appendChild(btn('Sonraki bölüm', true, () => play(nextD)));
-        btns.appendChild(btn('Tekrar', !nextD, () => play(d)));
+        btns.appendChild(btn('Tekrar', true, () => play(d)));
         if (G.practice && !d.yaris) btns.appendChild(btn('Normal modda dene', false, () => { setPractice(false); play(d); }));
         btns.appendChild(btn('Bölümler', false, showMenu));
         $('#sonuc').hidden = false;

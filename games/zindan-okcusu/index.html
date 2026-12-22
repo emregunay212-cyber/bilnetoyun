@@ -399,7 +399,14 @@
   <button class="btn ghost" id="skillClose">Kapat (Tab)</button>
 </div>
 
-<!-- Stage clear -->
+<!-- Oda / bölüm arası kısa yazı (dokunmayı engellemez) -->
+<div id="gecisYazi" role="status" aria-live="polite"></div>
+<style>
+#gecisYazi{position:fixed;left:50%;top:22%;transform:translateX(-50%);max-width:92vw;padding:12px 22px;border-radius:14px;background:rgba(12,10,30,.88);border:1px solid rgba(255,217,128,.5);color:#ffd980;font-weight:700;font-size:clamp(15px,4vw,22px);text-align:center;opacity:0;visibility:hidden;transition:opacity .2s ease-out;pointer-events:none;z-index:40}
+#gecisYazi.show{opacity:1;visibility:visible}
+</style>
+
+<!-- Son bölüm bitti -->
 <div class="overlay" id="stageclear">
   <h2 id="scTitle">SAHNE TEMİZLENDİ!</h2>
   <div class="reward" id="scReward"></div>
@@ -2406,25 +2413,30 @@ function roomClear(){
   }else sfx.kill();
   showRoomClear(last,ch,st);
 }
+/* Oda / bölüm arası pencere yok (22 Ara 2026): kısa yazı, sonra sıradaki oda kendi başlar. Pencere yalnız SON bölümde.
+   Çıkmak ve ekipman takmak: duraklat → Üsse Dön (altın korunur). */
+const GECIS_MS=1500, GECIS_BOLUM_MS=3500;
+let gecisYaziT=0;
+function gecisYazisi(metin,ms){
+  const e=$('gecisYazi');e.textContent=metin;e.classList.add('show');
+  clearTimeout(gecisYaziT);gecisYaziT=setTimeout(()=>e.classList.remove('show'),ms);
+}
 function showRoomClear(last,ch,st){
+  if(!last||ch+1<BIOMES.length){
+    const oda=stageIndex, ms=last?GECIS_BOLUM_MS:GECIS_MS;
+    gecisYazisi(last?'BÖLÜM '+(ch+1)+' TAMAMLANDI! +'+fmt(runGold)+' 🪙'+(dropPending?' · Yeni ekipman: '+dropPending.name:'')
+                    :'ODA '+(st+1)+'/'+STAGES_PER_CH+' TEMİZLENDİ · '+fmt(runGold)+' 🪙',ms);
+    setTimeout(()=>{if(state!==ST.STAGECLEAR||stageIndex!==oda)return;if(last)startChapter(ch+1);else nextRoom();},ms);
+    return;
+  }
   $('hud').style.display='none';$('miniBtns').classList.remove('show');
-  let html='';
-  if(last)html+='<div class="goldGain">+'+fmt(runGold)+' 🪙</div>';
-  else html+='<div style="color:var(--gold);font-weight:700;font-size:18px">Toplam '+fmt(runGold)+' 🪙</div>';
+  let html='<div class="goldGain">+'+fmt(runGold)+' 🪙</div>';
   if(dropPending){const r=RARITY[rIdx(dropPending.rarity)];html+='<div class="dropCard" style="border-color:'+r.c+';box-shadow:0 0 20px '+r.c+'40"><div class="ic">'+SLOT_META[dropPending.slot].icon+'</div><div><div class="nm" style="color:'+r.c+'">'+dropPending.name+'</div><div class="rr" style="color:'+r.c+'">'+r.name+' '+SLOT_META[dropPending.slot].name+'</div></div></div><div style="color:var(--muted);font-size:12px">Yeni ekipman düştü!</div>';}
   $('scReward').innerHTML=html;
   const nx=$('scNext'), mp=$('scMap');
-  if(last){
-    const hasNext=ch+1<BIOMES.length;
-    $('scTitle').textContent='BÖLÜM '+(ch+1)+' TAMAMLANDI! 🏆';
-    if(hasNext){nx.textContent='Sonraki Bölüm ('+(ch+2)+'-1) ▶';nx.onclick=()=>startChapter(ch+1);}
-    else{nx.textContent='Tüm Bölümler Bitti — Üsse Dön';nx.onclick=goHub;}
-    mp.style.display='';mp.textContent='Haritaya Dön';mp.onclick=goMap;
-  }else{
-    $('scTitle').textContent='ODA '+(st+1)+'/'+STAGES_PER_CH+' TEMİZLENDİ';
-    nx.textContent='Devam ▶ ('+(ch+1)+'-'+(st+2)+')';nx.onclick=nextRoom;
-    mp.style.display='';mp.textContent='Çık (altını al)';mp.onclick=quitCombat;
-  }
+  $('scTitle').textContent='BÖLÜM '+(ch+1)+' TAMAMLANDI! 🏆';
+  nx.textContent='Tüm Bölümler Bitti — Üsse Dön';nx.onclick=goHub;
+  mp.textContent='Haritaya Dön';mp.onclick=goMap;
   $('stageclear').classList.add('show');
 }
 function gameOver(){

@@ -62,7 +62,11 @@ const ModulAdi = (() => {
   callback'ler nesil sayacına bağlıdır (eski nesil → yok sayılır). `onCorrect()`/`onWrong()` sayar +
   ses çalar (modül aynı sesi tekrar ÇALMAZ); `onComplete(customStars?)` yıldızı hesaplar
   (deneme doğruluğu = doğru/(doğru+yanlış): ≥%95 → 3, ≥%70 → 2, altı → 1; deneme 0 ise 3),
-  `Progress`'e yazar, kutlama overlay'ini açar. Modül `GameEngine.getCurrentLevel()` ile aktif seviyeyi okuyabilir.
+  `Progress`'e yazar. Modül `GameEngine.getCurrentLevel()` ile aktif seviyeyi okuyabilir.
+  **Bölüm arası ekran YOK (sahip isteği, 22 Ara 2026: "otomatik kendi geçsin … sadece tamamen bitince"):** ara seviyede `onComplete` → kutlama + `HubToast` → 1,8 sn sonra `startGame(oyun, seviye + 1)`;
+  "Tekrar Oyna / Oyunlar" penceresi (`#level-complete`) yalnız SON seviyede açılır, "Tekrar Oyna" 1. seviyeden başlatır. Kendiliğinden açılan seviyede `cbs.otomatik === true`: modül başlangıç panosunda düğme bekletmez
+  (Labirent Dünyası yönergeyi 6 sn gösterip başlar). Iframe oyunları da aynı kurala uyar: bölüm bitince `EduKit.toast` + kendiliğinden sıradaki; sonuç ekranı yalnız son bölümde ya da bölüm GEÇİLEMEYİNCE ("Bir Daha Dene").
+  Yeni oyun: `tests/otomatik-gecis.spec.js`'e ekle (`npm run test:gecis`).
   `cbs.onLevelUp(stars)` (kesintisiz akış: Klavye Kâşifi, On Parmak): seviyeyi overlay AÇMADAN bitirir — yıldız `Progress`'e,
   araç çubuğu sonraki seviyeye geçer, modül yeniden init EDİLMEZ (akışı kendi sürdürür); son seviyede hiçbir şey yapmaz —
   orada modül ya `onComplete` (overlay) ya da `cbs.onLevelRepeat(stars)` çağırır (overlay yok, seviye AYNI kalır: yıldız yazılır,
@@ -123,8 +127,12 @@ const ModulAdi = (() => {
   **Tuzak:** yaş sayfasında `location.href`'e göre adres kurulmaz (`/anaokulu/js/…` 404 olur) — `document.baseURI` kullanılır (bkz. `js/games/satranc-engine.js` Stockfish); `history.pushState`'e göreli adres verilmez; HTML'e `href="#…"` eklenmez (`<base>` yüzünden köke gider).
   Yeni raf: `shelves`'e `yol` ile eklenir → `npm run catalog && python seo/build_seo.py`. `yol` bir klasör adıdır: var olan klasörle (`oyunlar`, `js`, statik sayfa slug'ı) çakışamaz (üretici ve `validate_static_pages` reddeder).
   **Tam ekran (`js/tam-ekran.js`, 15 Ara 2026, sahip isteği: "site tam ekran olsun ve çıkış için sadece esc tuşu çalışsın"):** yalnız `data-raf` sayfalarında. Tarayıcı sayfa açılır açılmaz tam ekrana izin vermez →
-  ilk tıklama / dokunuş / tuşta (Esc hariç) `documentElement` tam ekrana geçer + `navigator.keyboard.lock()` (bütün tuşlar; Chrome/Edge masaüstü). Çıkış: Esc'yi **basılı tutmak** (tek basış oyuna gider);
-  F11, F5, Ctrl+R/W/T/N, Alt+Sol/Tab/F4, Windows tuşu tam ekranı bozmaz (gerçek tuşlarla Chrome 158 / Edge 159'da denendi). Firefox/Safari'de kilit yok → Esc tek basışta çıkar. Dokunmatikte Esc yok → düşen tam ekran sonraki dokunuşta geri gelir; iPhone'da öğe tam ekranı yok.
+  ilk tıklama / dokunuş / tuşta (Esc hariç) `documentElement` tam ekrana geçer + `navigator.keyboard.lock(KILIT_TUSLARI)`. **Listede Escape YOK, ekleme:** Esc kilitlenirse Chrome/Edge tek basışta çıkarmaz
+  (22 Ara 2026'da düzeltilen hata: "Esc'ye bassak da çıkmıyor"). Şimdi TEK Esc çıkarır, işi tarayıcı yapar (oyun yüklenirken / donmuşken de) ve oyun o basışı görmez → duraklatma tuşu **P** olmalı (Esc yanında).
+  Düşen tam ekran Esc sayılır; yalnız sayfa kodu düşürdüyse (`kodIzle`: `exitFullscreen`, `confirm/alert/prompt/open`, hub + aynı köken çerçeve) geri açılır. Telefon/tablette (fare ve klavye kilidi yok) sonraki dokunuşta geri gelir; iPhone'da öğe tam ekranı yok.
+  **Tuş kilidi (sahip isteği, 22 Ara 2026: "oyunları oynamak için gerekli olan tuş ve esc haricindeki tüm tuşlar kilitlensin"):** tam ekrandayken yalnız `OYUN_TUSU` (harf, rakam, noktalama, ok, boşluk, Enter, silme, Shift) geçer;
+  kalan her tuş ve her Ctrl/Alt/Windows birleşimi yutulur, oyunun dinleyicisine de ulaşmaz (hub + çerçeve). **Oyun başka tuş istiyorsa `EK_TUS`'a eklenir** (Tetris → Control, Zindan Okçusu → Tab). İşletim sistemi tuşları (Ctrl+Alt+Del, Windows+L, ses) engellenemez.
+  **Sağ tık** menüsü aynı sürede kapalı; yayılma durdurulmaz, sağ düğmeyi kullanan oyun olayı alır. Gerçek pencere tuşlarıyla Chrome 159 / Edge 159'da denendi (başsız tarayıcıda Esc/F11'in tarayıcı işlevi yok).
   Esc'den sonra o açılışta zorlama biter. Sitenin kendi kodu tam ekrandan çıkarmaz: `js/app.js toggleFullscreen` (yalnız CSS) ve `navigateToHub` `TamEkran.zorunlu()`'ya bakar — **yeni kodda `document.exitFullscreen()` çağırmadan önce `TamEkran.zorunlu()`'ya bak.**
   Sayfadan ayrılan bağlantılar engellenir (aynı yaş sayfasının `?oyun=` bağlantısı oyunu sayfada açar), geri tuşu geçmiş tuzağıyla sayfada kalır. Test: `tests/hub-ia.spec.js` "12) Yaş sayfası tam ekranı".
 - **Öğretmen şifresi + öğretmen ayarları (`js/ogretmen.js`, 8 Ara 2026):** yönetici, yönetim panelinde (admin.html "Öğretmen Görünümü Şifresi") şifre koyarsa `#btn-teacher` AÇILIRKEN şifre sorar
@@ -372,7 +380,7 @@ const ModulAdi = (() => {
   ise açık gelir, üst şeritteki düğme her cihazda açıp kapatır. **Giriş hiç kilitlenmez:** zıplamalar kuyruğa girer (geride kalan tavşan hazırlıksız, %68 sürede zıplar).
 - **Hız ödülü / yıldız:** kelime başına para: altın 3 (≤ `1,5 + harf × harfSn` sn) · gümüş 2 (≤ 1,6 katı) · bronz 1. Süre İLK tuşla başlar, sonraki kelimede
   kelime görününce; sekme gizliyken durur (`visibilitychange`). Yıldız: 3 = doğruluk ≥ %90 **ve** puan ≥ %70 · 2 = doğruluk ≥ %75 · yoksa 1.
-  Bitiş panosu (`.dd-ozet`: toplanan parçalar iki dilde, doğruluk, puan) → "Devam" → `cbs.onComplete(yıldız)` (yıldız "Devam"dan önce kaydedilmez;
+  Bitiş panosu (`.dd-ozet`: toplanan parçalar iki dilde, doğruluk, puan; ara seviyede 8 sn sonra kendiliğinden geçer) → "Devam" → `cbs.onComplete(yıldız)` (yıldız "Devam"dan önce kaydedilmez;
   düğme 500 ms sonra etkinleşip odaklanır — hızlı yazanın son tuşu kazara basmasın).
 - **Sahne:** dünya koordinatı yukarı artar (`y` = basamağın üst yüzeyi; zemin görselinde yüzey çizgisi üstten %12 = `YUZEY`). `.dd-tavsan` sıfır boyutlu
   çapa = ayak noktası. Ölçek `--dd-o = clamp(min(W/440, H/520), 0,55, 1,6)`; kamera durulan basamağı panonun hemen üstünde tutar

@@ -58,6 +58,7 @@ const DonanimDagi = (() => {
     const HAZIRLIK_MS = 90;
     const SASKIN_MS = 260;
     const OZET_GECIKME_MS = 650;
+    const OZET_OKUMA_MS = 8000;   // ara seviyede özet bu kadar durur, sonra kendiliğinden sıradaki seviye ("Devam" beklemez)
     // Para eşikleri: altın süresi = (TABAN_SN + harf sayısı × seviye.harfSn); gümüş ve bronz bunun katı
     const TABAN_SN = 1.5;
     const GUMUS_KAT = 1.6;
@@ -653,11 +654,15 @@ const DonanimDagi = (() => {
         sonuc.append(dogruluk, para);
         const devam = el('button', 'dd-ozet__devam', 'Devam');
         devam.type = 'button';
-        devam.addEventListener('click', () => {
-            if (devam.disabled) return;
+        let gecildi = false;
+        const gec = () => {
+            if (gecildi) return;
+            gecildi = true;
             devam.disabled = true;
             if (cb.onComplete) cb.onComplete(yildiz);
-        });
+        };
+        devam.addEventListener('click', gec);
+        if (seviyeNo < levels.length) sonra(gec, OZET_OKUMA_MS);
         const ust = el('div', 'dd-ozet__ust');
         ust.append(resim(`${KOK}trophy.svg`, 'dd-ozet__kupa'), baslik);
         kart.append(ust, alt, liste, sonuc, devam);

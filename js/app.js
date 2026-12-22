@@ -499,10 +499,6 @@ const App = (() => {
             GameEngine.replay();
         });
 
-        document.getElementById('btn-next')?.addEventListener('click', () => {
-            GameEngine.nextLevel();
-        });
-
         document.getElementById('btn-hub')?.addEventListener('click', () => {
             GameEngine.hideLevelComplete();
             navigateToHub();

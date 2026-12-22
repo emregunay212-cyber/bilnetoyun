@@ -714,9 +714,9 @@ button {
     box-shadow: var(--golge-1);
 }
 
-/* "Sonraki" birincil; "Tekrar" / "Oyunlar" ikincil (sözleşme §3.06) */
-.next-btn { background: var(--dugme-dolgu); color: var(--dugme-metin); }
-.replay-btn, .hub-btn {
+/* "Tekrar Oyna" birincil; "Oyunlar" ikincil (sözleşme §3.06) */
+.replay-btn { background: var(--dugme-dolgu); color: var(--dugme-metin); }
+.hub-btn {
     background: var(--yuzey);
     color: var(--mavi-800);
     box-shadow: 0 0 0 3px var(--mavi-800) inset, var(--golge-2);

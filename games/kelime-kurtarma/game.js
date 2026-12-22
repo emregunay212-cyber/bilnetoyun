@@ -157,7 +157,7 @@ function winWord(){
   const pts = CONFIG.WORD_POINT(G.word.w.length, G.balloons);   // harf×20 + kalan balon×15 (§4.12)
   G.score += pts; G.words++;
   STATS.saved++;
-  endScreen(true, pts);
+  kelimeBitti(true, pts);
 }
 let loseTimer = null;
 function loseWord(){
@@ -168,27 +168,25 @@ function loseWord(){
   $('balloonGuy').style.transform = 'translateY(46vh)';
   // Paraşüt inerken 🏠 → BAŞLA yapılırsa eski zamanlayıcı yeni turu sonuç ekranına kesmesin
   clearTimeout(loseTimer);
-  loseTimer = setTimeout(() => { if (G.state === 'result') endScreen(false, 0); }, 1500);
+  loseTimer = setTimeout(() => { if (G.state === 'result') kelimeBitti(false, 0); }, 1500);
 }
-function endScreen(win, pts){
+const GECIS_MS = 2200;
+let gecisTimer = null;
+function kelimeBitti(win, pts){
   STATS.plays++;
-  const isBest = G.score > (STATS.best[G.tier]||0);
-  if (isBest) STATS.best[G.tier] = G.score;
+  if (G.score > (STATS.best[G.tier]||0)) STATS.best[G.tier] = G.score;
   saveStats();
   BilnetBridge.submitScore({ gameId:'kelime-kurtarma', score:G.score, tier:G.tier,
     stats:{ words:G.words, lastWord:G.word.w, win } });
-  $('resEmoji').textContent = win ? '🎉' : '🪂';
-  $('resTitle').textContent = win ? `${G.word.w} — Kurtarıldı!` : 'Yumuşak İniş!';
-  $('resScore').textContent = G.score;
-  $('resStats').innerHTML = (win
-    ? `🎈 Kalan balon: <b>${G.balloons}</b> · ⭐ Bu kelime: <b>+${pts}</b>`
-    : `Kelime <b>${G.word.w}</b> idi — paraşüt açıldı, kimseye bir şey olmadı! 😊`) +
-    `<br>📚 Bu turda kurtarılan: <b>${G.words}</b> kelime` +
-    (isBest ? `<br>🏅 <b>YENİ REKOR!</b>` : '');
-  $('eduLine').textContent = G.words > 0 ? `Bugün ${G.words} kelimenin yazılışını çalıştın! 🎓` : 'Harfleri ısıttın — yeni kelime seni bekliyor! 💪';
+  // Ara ekran yok: kelime kısaca gösterilir, sıradaki kelime kendiliğinden gelir (oyun 🏠 ile bitirilir)
   if (win) Audio2.win();
-  show('screen-result');
+  else { G.word.w.split('').forEach(ch => G.revealed.add(ch)); renderWord(); }   // bulunamayan kelimenin doğrusu görülsün
+  refreshHUD();
   refreshBest();
+  const sure = win ? GECIS_MS : GECIS_MS + 1000;
+  EduKit.toast(win ? `${G.word.w} kurtarıldı! +${pts} puan` : `Kelime ${G.word.w} idi. Paraşüt açıldı, herkes iyi!`, sure);
+  clearTimeout(gecisTimer);
+  gecisTimer = setTimeout(() => { if (G.state === 'result') newWord(); }, sure);
 }
 function refreshBest(){
   const b = STATS.best[G.tier]||0;
@@ -199,8 +197,6 @@ document.querySelectorAll('.tierBtn').forEach(b=>b.addEventListener('click',()=>
   b.classList.add('on'); G.tier=parseInt(b.dataset.t,10); refreshBest();
 }));
 $('bPlay').addEventListener('click',()=>{ Audio2.init(); G.score=0; G.words=0; show('screen-game'); newWord(); });
-$('bAgain').addEventListener('click',()=>{ show('screen-game'); newWord(); });
-$('bMenu').addEventListener('click',()=>{ G.state='menu'; show('screen-menu'); refreshBest(); });
 $('bQuitTop').addEventListener('click',()=>{ G.state='menu'; show('screen-menu'); refreshBest(); });
 // fiziksel klavye desteği
 addEventListener('keydown', e => {

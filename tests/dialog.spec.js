@@ -103,8 +103,13 @@ async function openGame(page, slug) {
     await expect(page.locator('#game-area > *').first()).toBeAttached();
 }
 
+// Pencere yalnız son seviyeden sonra açılır (ara seviyeler kendiliğinden geçer: tests/otomatik-gecis.spec.js)
 async function triggerLevelComplete(page, stars = 3) {
-    await page.evaluate((s) => { GameEngine.onComplete(s); }, stars);
+    await page.evaluate((s) => {
+        const g = GameEngine.getCurrentGame();
+        GameEngine.startGame(g, g.levels.length);
+        GameEngine.onComplete(s);
+    }, stars);
     const dlg = page.locator('#level-complete');
     await expect(dlg).toBeVisible({ timeout: CELEBRATE_DELAY_MS + 5000 });
     return dlg;
@@ -194,13 +199,13 @@ test.describe('2) Meta panel (js/bilnet-meta.js → Dialog, dismissible)', () =>
 
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('3) Seviye tamamlama (js/engine.js → Dialog, dismissible:false)', () => {
-    test('aç → odak "Sonraki Seviye", ad = başlık, Tab içeride, oyun inert, Escape KAPATMAZ, Sonraki → 2. seviye', async ({ page, errors }) => {
+    test('son seviye → odak "Tekrar Oyna", ad = başlık, Tab içeride, oyun inert, Escape KAPATMAZ, Tekrar → 1. seviye', async ({ page, errors }) => {
         await openGame(page, LEVEL_GAME);
         const dlg = await triggerLevelComplete(page, 3);
         const title = await page.evaluate(() => TR.complete.perfect);
         await expect(page.getByRole('dialog', { name: title })).toBeVisible();
         await expect(dlg).toHaveAttribute('aria-modal', 'true');
-        expect(await activeInfo(page)).toMatchObject({ id: 'btn-next' });
+        expect(await activeInfo(page)).toMatchObject({ id: 'btn-replay' });
         await expect(page.locator('#game-container')).toHaveAttribute('inert', '');
         await expect(page.locator('#top-bar')).toHaveAttribute('inert', '');
         await tabStaysInside(page, '#level-complete');
@@ -216,24 +221,18 @@ test.describe('3) Seviye tamamlama (js/engine.js → Dialog, dismissible:false)'
         await page.waitForTimeout(200);
         await expect(dlg).toBeVisible();
 
-        await page.locator('#btn-next').click();
+        await page.locator('#btn-replay').click();
         await expect(dlg).toBeHidden();
         await expect(page.locator('#game-container')).not.toHaveAttribute('inert', '');
-        expect(await page.evaluate(() => GameEngine.getCurrentLevel())).toBe(2);
+        expect(await page.evaluate(() => GameEngine.getCurrentLevel())).toBe(1);
         expect(await page.evaluate(() => GameEngine.getState())).toBe('PLAYING');
         errors.assertClean();
     });
 
-    test('son seviyede "Sonraki" gizli → ilk odak "Tekrar Oyna"; "Oyunlar" hub\'a döner ve dialog kapanır', async ({ page, errors }) => {
+    test('iki düğme var ("Tekrar Oyna", "Oyunlar"); "Oyunlar" hub\'a döner ve dialog kapanır', async ({ page, errors }) => {
         await openGame(page, LEVEL_GAME);
-        const last = await page.evaluate(() => {
-            const g = GameEngine.getCurrentGame();
-            GameEngine.startGame(g, g.levels.length);
-            return g.levels.length;
-        });
-        expect(last).toBeGreaterThan(1);
         const dlg = await triggerLevelComplete(page, 2);
-        await expect(page.locator('#btn-next')).toBeHidden();
+        await expect(dlg.locator('button')).toHaveText(['Tekrar Oyna', 'Oyunlar']);
         expect(await activeInfo(page)).toMatchObject({ id: 'btn-replay' });
 
         await page.locator('#btn-hub').click();
@@ -336,17 +335,17 @@ test.describe('5) Yedek yol — showModal ve inert yok (eski tarayıcı, Karar 1
         errors.assertClean();
     });
 
-    test('seviye tamamlama: Tab döngüsü elle, Escape kapatmaz, Sonraki kapatır', async ({ page, errors }) => {
+    test('seviye tamamlama: Tab döngüsü elle, Escape kapatmaz, Tekrar kapatır', async ({ page, errors }) => {
         await openGame(page, LEVEL_GAME);
         const dlg = await triggerLevelComplete(page, 3);
         expect(await attrs(page, '#level-complete', ['role', 'aria-modal', 'open'])).toEqual({ role: 'dialog', 'aria-modal': 'true', open: '' });
         await expect(page.locator('#game-container')).toHaveAttribute('aria-hidden', 'true');
-        expect(await activeInfo(page)).toMatchObject({ id: 'btn-next' });
+        expect(await activeInfo(page)).toMatchObject({ id: 'btn-replay' });
         await tabStaysInside(page, '#level-complete');
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300);
         await expect(dlg).toBeVisible();
-        await page.locator('#btn-next').click();
+        await page.locator('#btn-replay').click();
         await expect(dlg).toBeHidden();
         await expect(page.locator('#game-container')).not.toHaveAttribute('aria-hidden', 'true');
         errors.assertClean();
