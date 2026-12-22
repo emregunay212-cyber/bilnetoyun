@@ -132,7 +132,7 @@ const TR = {
         'bilgi-kulesi': '12 soruluk kuleyi tırman — jokerler ve güvenli katlar seninle!',
         'labirent-avcisi': 'Labirentteki harfleri sırayla topla, buluttan kaç!',
         'cevap-kosusu': 'Koş, engellerden kaç, yol ayrımında doğru tabelaya gir!',
-        'bilgi-savunmasi': 'Soru çözerek enerji üret, kulelerini dik, bahçeni koru!',
+        'bilgi-savunmasi': 'Soru çözerek enerji üret, canavarcıkları doyur, bahçeni koru!',
         'fizik-firlatma': 'Açıyı ve kuvveti ayarla, sapanla yıldız kutularını vur!',
         'yercekimi-yolculugu': '← → ile roketi yönlendir, gezegenlerin çekim halkasından kaç, enerji şimşeklerini topla!',
         'kardan-adam-bahcesi': 'Kar topunu yuvarlayıp büyüt, üst üste koy, kardan adamını kur ve süsle!',

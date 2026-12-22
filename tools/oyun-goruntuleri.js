@@ -36,11 +36,23 @@ const KALITE = 78;
 // Açılışta menü/seviye ekranı gösteren oyunlar: oyunun kendisi görünsün diye sırayla tıklanacak seçiciler
 // (oyun iframe içindeyse seçici iframe'de aranır; bulunamayan seçici atlanır) ve beklemeler (ms):
 //   once = ilk tıklamadan önce, sonra = son tıklamadan sonra; bekle = tıklamadan önce görünmesi beklenen seçici (en çok 60 sn);
+//   tam = iframe kadraja sığdırılır (tam ekrandaki gibi; yoksa en az 520 px'lik çerçevenin altı kesilir);
+//   kur = oyunun iframe'inde çalışan kod (boş başlayan oyunda sahneyi oyunun kendi verisiyle kurar);
 //   tut = [tuş, ms]: çekimden hemen önce basılı tutulur (karakter kadrajın ortasına yürüsün). Yeni oyun eklenince görüntü menüde kalıyorsa buraya yazılır.
 // Kaydı olmayan oyunda VARSAYILAN denenir: games/<slug>/ "Bilgi serisi" oyunlarının ortak başlat düğmesi.
 const VARSAYILAN = { tikla: ['#bPlay'] };
 const ADIMLAR = {
     'bil-ve-fethet': { tikla: ['#btnSingle'] },
+    'cevap-kosusu': { tam: true, tikla: ['#bPlay'], sonra: 3600 },
+    'bilgi-ciftligi': { tam: true,                             // yeni çiftlik boş: ekili ve hasada hazır yataklar görünsün
+        kur: `const D = ['mat', 'fen', 'en', 'tr']; F.plots = {};
+              for (let i = 0; i < 9; i++) if (i !== 4) F.plots[Math.floor(i / 3) + ',' + (i % 3)] = { d: D[[0, 2, 3, 1, 0, 2, 3, 1, 0][i]], t: 1, at: Date.now() - CONFIG.GROW_MS[1] * (i === 1 || i === 3 ? 0.7 : 1.1) };
+              renderFarm();`,
+    },
+    'bilgi-madencisi': { tam: true, tikla: ['#bPlay'], sonra: 1900 },      // taşlar yerleşmiş, pençe yana açılmış
+    'bilgi-savunmasi': { tam: true,                            // iki dostla başlar; canavarcıklar bahçeye girsin
+        tikla: ['#bPlay', '.shopBtn[data-k="fistikci"]', '.cellF[data-r="1"][data-c="1"]', '.cellF[data-r="3"][data-c="0"]'], ara: 350, sonra: 11000,
+    },
     'bilim-dedektifi': { tikla: ['.caseCard'] },
     'boyama': { tikla: ['.boyama-gallery-card >> nth=2'] },
     'klavye-kasifi': { tikla: ['.kk-picker__bolum'] },
@@ -117,6 +129,7 @@ async function main() {
                 await page.waitForSelector('#game-area > *', { state: 'attached', timeout: 20000 });
                 await page.waitForSelector('#game-area .game-loading', { state: 'detached', timeout: 30000 }).catch(() => {});
                 const plan = ADIMLAR[g.slug] || VARSAYILAN;
+                if (plan.tam) await page.addStyleTag({ content: `#game-area iframe { height: ${H}px !important; min-height: 0 !important; border-radius: 0 !important; }` });
                 await page.waitForTimeout(plan.once || 2500);
                 const kok = (await page.locator('#game-area iframe').count()) ? page.frameLocator('#game-area iframe').first() : page;
                 if (plan.bekle) await kok.locator(plan.bekle).first().waitFor({ timeout: 60000 }).catch(() => {});
@@ -127,6 +140,7 @@ async function main() {
                     await el.click({ timeout: 3000 }).then(() => { tiklandi = true; }).catch(() => {});
                     await page.waitForTimeout(plan.ara || 900);
                 }
+                if (plan.kur) { const f = page.frames().find((x) => x.url().includes('/games/' + g.slug + '/')); if (f) await f.evaluate(plan.kur); await page.waitForTimeout(700); }
                 if (tiklandi) await page.waitForTimeout(plan.sonra || 2500);
                 if (plan.tut) { await page.keyboard.down(plan.tut[0]); await page.waitForTimeout(plan.tut[1]); await page.keyboard.up(plan.tut[0]); await page.waitForTimeout(500); }
                 // Geçici bildirimler (günlük giriş, hata şeridi) oyunun parçası değil: görüntüye girmesin

@@ -10,108 +10,137 @@
      (FarmVille esinli — solma stresi BİLİNÇLİ ÇIKARILDI: bitki solmaz, "hasada
      hazır" bekler). Tasarım: EGITSEL-OYUN-PLANI §4.7 -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
 <style>
-:root{
-  --sky:#aee3ff; --grass:#7ec850; --soil:#8a5a33; --soil2:#6e4426;
-  --panel:#fff8ec; --ink:#3c2a14; --ink-dim:#8a6a4a; --hot:#e2622b; --ok:#5fae6e; --gold:#f4a93c;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:linear-gradient(180deg,var(--sky) 0%,var(--sky) 30%,var(--grass) 30.2%);
-  color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:manipulation}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-#app{height:100%;display:flex;flex-direction:column;max-width:640px;margin:0 auto;padding:8px}
-
-#top{display:flex;flex-direction:column;gap:6px}
-#hudRow{display:flex;gap:6px;justify-content:space-between;font-size:12.5px;font-weight:800;flex-wrap:wrap}
-.chip{background:rgba(255,255,255,.92);border-radius:10px;padding:5px 10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.12)}
-#seedRow{display:flex;gap:6px;font-size:12px;font-weight:800;flex-wrap:wrap}
-.seedChip{background:rgba(255,255,255,.85);border-radius:10px;padding:4px 9px}
-
-#farmWrap{flex:1;display:flex;align-items:center;justify-content:center;padding:6px;min-height:0}
-#farm{display:grid;gap:7px;background:var(--soil2);padding:10px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
-.plot{background:linear-gradient(180deg,#a4683a,var(--soil));border-radius:12px;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;position:relative;cursor:pointer;border:2px solid #5a3a1e}
-.plot:active{transform:scale(.96)}
-.plot .pe{line-height:1}
-.plot .pt{position:absolute;bottom:3px;left:0;right:0;font-size:9.5px;font-weight:800;color:#ffe9c2;text-align:center;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-.plot.ready{animation:readyGlow 1.4s infinite alternate;border-color:var(--gold)}
-@keyframes readyGlow{from{box-shadow:0 0 4px rgba(244,169,60,.4)}to{box-shadow:0 0 16px rgba(244,169,60,.9)}}
-.plot.lockedPlot{background:#5a4630;opacity:.55;cursor:default}
-
-#bottomBar{display:flex;gap:8px;padding-top:6px}
-.bigBtn{flex:1;background:var(--hot);color:#fff;font-size:15px;font-weight:800;padding:13px 8px;box-shadow:0 4px 0 #a8431a}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #a8431a}
-.bigBtn.alt{background:#4a8ac2;box-shadow:0 4px 0 #2f5f8c}
-
-/* ===== VEIL'ler ===== */
-.veil{position:fixed;inset:0;background:rgba(40,25,8,.82);display:none;align-items:center;justify-content:center;z-index:30;padding:14px}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#76c54c}
+#sahne{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,#58b6f3,#d3f0ff var(--ufuk));--ufuk:clamp(150px,30vh,290px);--mh:clamp(170px,30vh,270px);pointer-events:none}
+#cimen{position:absolute;left:0;right:0;top:calc(var(--ufuk) - 12px);bottom:0;background-size:340px 250px;background-color:#76c54c}
+#cimen::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#77c44c 0,rgba(119,196,76,0) 60px)}
+#manzara{position:absolute;left:50%;top:calc(var(--ufuk) - var(--mh) + 4px);height:var(--mh);aspect-ratio:1700/262;transform:translateX(-50%)}
+#manzara img{position:absolute}
+#manzara .m{inset:0;width:100%;height:100%}
+#manzara .k{width:8.6%;left:75.3%;top:38.5%;translate:-50% -50%;animation:don 14s linear infinite}
+@keyframes don{to{transform:rotate(360deg)}}
+@media (max-width:600px){#manzara{left:58%}}
+.halk{position:absolute;pointer-events:none}
+.halk::before{content:"";position:absolute;left:8%;right:8%;bottom:-3%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(32,60,20,.38),transparent)}
+.halk img{position:relative;display:block;width:100%;transform-origin:50% 100%;animation:nefes 3.2s ease-in-out infinite alternate}
+@keyframes nefes{to{transform:scale(1.015,.975)}}
+#hZip{left:max(1.5vw,calc(50% - 560px));bottom:9%;width:clamp(120px,14vw,190px)}
+#hTavuk{left:max(15vw,calc(50% - 400px));bottom:5%;width:clamp(56px,6vw,84px)}
+#hTavuk img{animation:gagala 5s ease-in-out infinite}
+@keyframes gagala{0%,60%,100%{transform:none}66%,78%{transform:rotate(24deg)}72%{transform:rotate(14deg)}}
+#hInek{right:max(1.5vw,calc(50% - 570px));bottom:10%;width:clamp(120px,14vw,190px)}
+#hKoyun{right:max(3vw,calc(50% - 520px));bottom:42%;width:clamp(80px,9vw,124px)}
+@media (max-width:900px){.halk{display:none}}
+/* telefonda tarla altta kalır; Zıp ile hayvanlar çitle tarlanın arasındaki çayırda durur */
+@media (max-width:900px) and (min-height:700px){.halk{display:block;bottom:auto;right:auto}#hZip{left:5vw;top:calc(var(--ufuk) + 14px);width:104px}#hTavuk{left:36vw;top:calc(var(--ufuk) + 88px);width:44px}#hKoyun{left:50vw;top:calc(var(--ufuk) + 6px);width:66px}#hInek{left:68vw;top:calc(var(--ufuk) + 34px);width:104px}}
+#app{position:relative;height:100%;display:flex;flex-direction:column;max-width:700px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 10px max(14px,env(safe-area-inset-bottom))}
+#top{display:flex;flex-direction:column;gap:7px}
+.oy-sira{justify-content:center}
+.oy-cip{padding-right:12px}
+.sv{position:relative;overflow:hidden}
+.sv i{position:absolute;left:44px;right:12px;bottom:5px;height:5px;border-radius:9px;background:#dbe5ec}
+.sv i b{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffb52e,#f08a00);transition:width 400ms var(--egri-out)}
+.sv span{padding-bottom:7px}
+#farmWrap{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:4px 0 12px;min-height:0}
+#farm{display:grid}
+.plot{position:relative;display:block;padding:0;background:none;border-radius:14px}
+.plot .pe{position:absolute;left:0;bottom:-2%;width:100%;height:auto;pointer-events:none;transform-origin:50% 92%;transition:transform 160ms var(--egri-out);filter:drop-shadow(0 5px 3px rgba(40,70,20,.30))}
+.plot:active .pe{transform:scale(.95)}
+@media (hover:hover) and (pointer:fine){.plot:hover .pe{transform:scale(1.03)}}
+.plot .pt{position:absolute;z-index:3;left:50%;bottom:-1%;transform:translateX(-50%);padding:1px 9px;border-radius:99px;background:rgba(255,253,246,.94);box-shadow:0 2px 0 rgba(31,58,77,.25);font-size:clamp(11px,calc(var(--c)*.105),15px);font-weight:900;white-space:nowrap;color:var(--murekkep)}
+.plot.ready .pt{background:#ffc93a;color:#5a3400}
+.plot.ready .pe{animation:hazir 1.5s ease-in-out infinite alternate}
+@keyframes hazir{from{transform:none}to{transform:translateY(-3%) scale(1.025)}}
+.isilti{position:absolute;width:16%;aspect-ratio:1;background:#fff8c8;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:isilda 1.8s ease-in-out infinite;pointer-events:none}
+.isilti:nth-of-type(1){left:10%;top:-22%}.isilti:nth-of-type(2){left:70%;top:-30%;animation-delay:.6s}.isilti:nth-of-type(3){left:44%;top:14%;animation-delay:1.1s}
+@keyframes isilda{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(40deg)}}
+.ucan{position:fixed;width:42px;z-index:35;pointer-events:none}
+#bottomBar{display:flex;gap:12px;justify-content:center;align-items:center}
+.oy-yuvarlak{width:56px;height:56px;color:#fff;font-size:28px;font-weight:900}
+.veil{position:fixed;inset:0;background:rgba(18,40,58,.55);display:none;align-items:center;justify-content:center;z-index:30;padding:14px}
 .veil.show{display:flex}
-.card{background:var(--panel);border-radius:18px;padding:18px;width:min(460px,96vw);max-height:92vh;overflow:auto;text-align:center}
-.optGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
-.selBtn{background:#fff;border:3px solid #e3cda4;color:var(--ink);padding:12px 6px;font-weight:800;font-size:14px;display:flex;flex-direction:column;gap:2px}
-.selBtn small{font-weight:600;font-size:11px;color:var(--ink-dim)}
-.selBtn.on{border-color:var(--hot);background:#fff0e0}
-#qzFuseWrap{height:7px;background:#e8d9bd;border-radius:5px;overflow:hidden;margin:10px 0}
-#qzFuse{height:100%;width:100%;background:linear-gradient(90deg,var(--hot),var(--gold))}
-#qzText{font-size:clamp(16px,4.6vw,21px);font-weight:800;min-height:52px;display:flex;align-items:center;justify-content:center}
-#qzOpts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
-.opt{background:#fff;color:var(--ink);padding:13px 8px;font-size:15px;font-weight:700;border:2px solid #e3cda4}
-.opt.right{background:#d8f3e0;border-color:var(--ok)}
-.opt.wrong{background:#f8d7dc;border-color:#d6536a}
-.ghost{background:transparent;color:var(--ink-dim);font-size:13px;padding:8px;text-decoration:underline}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#3c2a14;color:#fff;
-  padding:10px 18px;border-radius:12px;font-weight:700;font-size:13.5px;opacity:0;transition:opacity .3s;z-index:40;pointer-events:none;max-width:92vw;text-align:center}
+.veil .oy-kart{max-height:94vh;overflow:auto;text-align:center;padding:20px}
+.veil h2{font-size:clamp(24px,6vw,31px)}
+#tierGrid{grid-template-columns:repeat(3,1fr)}
+#bStartQuiz,#resOk,#bHelpClose{margin-top:18px}
+#qzTitle{display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:900}
+#qzTitle .oy-ikon{width:38px;height:38px}
+#qzInfo{font-size:15px;font-weight:800;color:var(--murekkep-orta)}
+#qzFuseWrap{height:12px;background:#e4ecf1;border-radius:99px;overflow:hidden;margin:10px 0}
+#qzFuse{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#3fb35c,#a4dd5a)}
+#qzText{font-size:clamp(20px,5.4vw,27px);font-weight:900;line-height:1.2;min-height:70px;display:flex;align-items:center;justify-content:center}
+#qzOpts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+#resultVeil .oy-kart{margin-top:90px}
+#resultVeil .ust{position:absolute;left:50%;bottom:calc(100% - 9px);height:170px;transform:translateX(-50%)}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--murekkep);color:#fff;padding:11px 20px;border-radius:99px;font-weight:800;font-size:16px;opacity:0;transition:opacity .25s;z-index:40;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
 #toast.show{opacity:1}
+@media (max-width:480px){#bottomBar .oy-dugme{padding:10px 20px;font-size:18px;white-space:nowrap}}
+@media (max-height:480px){.oy-cip{min-height:34px;font-size:15px}.oy-cip .oy-ikon{width:24px;height:24px}#top{flex-direction:row;justify-content:center}#bottomBar{position:fixed;right:12px;bottom:12px;flex-direction:column}#bottomBar .oy-dugme{padding:8px 18px}.optGrid{grid-template-columns:repeat(4,1fr)}#qzOpts{grid-template-columns:repeat(4,1fr)}#qzText{min-height:44px}}
+/* yatay telefon: solda tarla, sağda Zıp ile düğmeler */
+@media (max-height:480px) and (min-width:560px){#app{max-width:none;padding-left:max(14px,env(safe-area-inset-left))}#farmWrap{margin-right:268px}#hZip{display:block;left:auto;right:84px;bottom:138px;width:118px}#resultVeil .oy-kart{margin-top:110px}#resultVeil .ust{height:130px}}
 </style>
 </head>
-<body>
+<body class="oy-govde">
+<div id="sahne" aria-hidden="true">
+  <div id="manzara"><img class="m" data-gorsel="bilgi-ciftligi/manzara" alt=""><img class="k" data-gorsel="bilgi-ciftligi/kanat" alt=""></div>
+  <div id="cimen"></div>
+  <div class="halk" id="hKoyun"><img data-gorsel="bilgi-ciftligi/koyun" alt=""></div>
+  <div class="halk" id="hInek"><img data-gorsel="bilgi-ciftligi/inek" alt=""></div>
+  <div class="halk" id="hZip"><img data-gorsel="bilgi-ciftligi/zip" alt=""></div>
+  <div class="halk" id="hTavuk"><img data-gorsel="bilgi-ciftligi/tavuk" alt=""></div>
+</div>
+
 <div id="app">
   <div id="top">
-    <div id="hudRow">
-      <span class="chip" id="xpChip">🚜 Sv 1 · 0 XP</span>
-      <span class="chip" id="plotChip">🟫 3×3</span>
-      <span class="chip" id="harvestChip">🧺 0 hasat</span>
+    <div class="oy-sira">
+      <span class="oy-cip sv"><img class="oy-ikon" data-gorsel="bilgi-ciftligi/traktor" alt=""><span id="xpChip">Seviye 1</span><i><b id="xpBar"></b></i></span>
+      <span class="oy-cip"><img class="oy-ikon" data-gorsel="bilgi-ciftligi/tarla" alt="Arazi"><span id="plotChip">3×3</span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-gorsel="bilgi-ciftligi/sepet" alt="Hasat"><span id="harvestChip">0</span></span>
     </div>
-    <div id="seedRow">
-      <span class="seedChip" id="sMat">🌾 0</span>
-      <span class="seedChip" id="sFen">🍅 0</span>
-      <span class="seedChip" id="sEn">🌻 0</span>
-      <span class="seedChip" id="sTr">💜 0</span>
+    <div class="oy-sira" aria-label="Tohumların">
+      <span class="oy-cip"><img class="oy-ikon" data-gorsel="bilgi-ciftligi/i_mat" alt="Buğday tohumu"><span id="sMat">0</span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-gorsel="bilgi-ciftligi/i_fen" alt="Domates tohumu"><span id="sFen">0</span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-gorsel="bilgi-ciftligi/i_en" alt="Ayçiçeği tohumu"><span id="sEn">0</span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-gorsel="bilgi-ciftligi/i_tr" alt="Lavanta tohumu"><span id="sTr">0</span></span>
     </div>
   </div>
   <div id="farmWrap"><div id="farm"></div></div>
   <div id="bottomBar">
-    <button class="bigBtn" id="bQuiz">📝 Soru Çöz → Tohum Kazan</button>
-    <button class="bigBtn alt" id="bHelp">📜</button>
+    <button class="oy-dugme" id="bQuiz"><img class="oy-ikon" data-ikon="kitap" alt=""> Soru çöz, tohum kazan</button>
+    <button class="oy-yuvarlak" id="bHelp" aria-label="Nasıl oynanır?">?</button>
   </div>
 </div>
 
 <!-- DERS+TIER SEÇİMİ -->
 <div class="veil" id="setupVeil">
-  <div class="card">
-    <h2>📝 Soru Oturumu</h2>
-    <p style="font-size:13px;color:var(--ink-dim);margin-top:4px">10 soru · her doğru = 1 tohum. Ders tohumun türünü, zorluk soruların seviyesini belirler. Büyüme süresini ve hasat değerini tohumu ekerken seçersin.</p>
-    <div class="optGrid" id="dersGrid">
-      <button class="selBtn on" data-d="mat">🌾 Matematik<small>Buğday tohumu</small></button>
-      <button class="selBtn" data-d="fen">🍅 Fen<small>Domates tohumu</small></button>
-      <button class="selBtn" data-d="en">🌻 İngilizce<small>Ayçiçeği tohumu</small></button>
-      <button class="selBtn" data-d="tr">💜 Türkçe<small>Lavanta tohumu</small></button>
+  <div class="oy-kart">
+    <h2 class="oy-baslik">Hangi tohumu istersin?</h2>
+    <p class="oy-metin" style="margin:6px auto 0">10 soru var. Her doğru cevap 1 tohum!</p>
+    <div class="optGrid oy-secim" id="dersGrid">
+      <button class="selBtn oy-sec on" data-d="mat"><img data-gorsel="bilgi-ciftligi/i_mat" alt="">Matematik<small>Buğday</small></button>
+      <button class="selBtn oy-sec" data-d="fen"><img data-gorsel="bilgi-ciftligi/i_fen" alt="">Fen<small>Domates</small></button>
+      <button class="selBtn oy-sec" data-d="en"><img data-gorsel="bilgi-ciftligi/i_en" alt="">İngilizce<small>Ayçiçeği</small></button>
+      <button class="selBtn oy-sec" data-d="tr"><img data-gorsel="bilgi-ciftligi/i_tr" alt="">Türkçe<small>Lavanta</small></button>
     </div>
-    <div class="optGrid" id="tierGrid" style="margin-top:8px">
-      <button class="selBtn on" data-t="1">🏕️ Etek<small>Kolay sorular</small></button>
-      <button class="selBtn" data-t="2">⛰️ Yamaç<small>Orta sorular</small></button>
-      <button class="selBtn" data-t="3">🧗 Tırmanış<small>Zor sorular</small></button>
+    <div class="optGrid oy-secim" id="tierGrid" style="margin-top:16px">
+      <button class="selBtn oy-sec on" data-t="1"><span class="yildizlar"><img data-ikon="yildiz" alt=""></span>Kolay</button>
+      <button class="selBtn oy-sec" data-t="2"><span class="yildizlar"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span>Orta</button>
+      <button class="selBtn oy-sec" data-t="3"><span class="yildizlar"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span>Zor</button>
     </div>
-    <button class="bigBtn" id="bStartQuiz" style="margin-top:12px;flex:none;padding:13px 28px">BAŞLA</button>
-    <button class="ghost" id="bSetupClose">Vazgeç</button>
+    <button class="oy-dugme" id="bStartQuiz"><img class="oy-ikon" data-ikon="oynat" alt=""> Başla</button><br>
+    <button class="oy-sessiz" id="bSetupClose">Vazgeç</button>
   </div>
 </div>
 
 <!-- QUIZ -->
 <div class="veil" id="quizVeil">
-  <div class="card">
-    <div style="font-weight:900" id="qzTitle">🌾 Tohum Oturumu</div>
-    <div id="qzInfo" style="font-size:12.5px;color:var(--ink-dim);margin-top:3px">Soru 1/10 · Tohum: 0</div>
+  <div class="oy-kart">
+    <div id="qzTitle"></div>
+    <div id="qzInfo">Soru 1/10</div>
     <div id="qzFuseWrap"><div id="qzFuse"></div></div>
     <div id="qzText"></div>
     <div id="qzOpts"></div>
@@ -120,33 +149,32 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
 
 <!-- OTURUM SONU -->
 <div class="veil" id="resultVeil">
-  <div class="card">
-    <div style="font-size:48px">🌱</div>
-    <h2 id="resTitle">Tohumlar Hazır!</h2>
-    <p id="resDetail" style="margin-top:8px;line-height:1.6;color:var(--ink-dim)"></p>
-    <button class="bigBtn" id="resOk" style="flex:none;padding:13px 28px">Tarlaya Dön</button>
+  <div class="oy-kart" style="overflow:visible">
+    <img class="ust" data-gorsel="bilgi-ciftligi/zip_sevinc" alt="">
+    <h2 class="oy-baslik" id="resTitle">Tohumlar hazır!</h2>
+    <div class="oy-ozet" id="resDetail"></div>
+    <button class="oy-dugme" id="resOk">Tarlaya dön</button>
   </div>
 </div>
 
 <!-- EKME SEÇİMİ -->
 <div class="veil" id="plantVeil">
-  <div class="card">
-    <h2>🌱 Ne Ekelim?</h2>
-    <div class="optGrid" id="plantGrid"></div>
-    <button class="ghost" id="bPlantClose">Vazgeç</button>
+  <div class="oy-kart">
+    <h2 class="oy-baslik">Ne ekelim?</h2>
+    <div class="optGrid oy-secim" id="plantGrid"></div>
+    <button class="oy-sessiz" id="bPlantClose" style="margin-top:16px">Vazgeç</button>
   </div>
 </div>
 
 <!-- YARDIM -->
 <div class="veil" id="helpVeil">
-  <div class="card" style="text-align:left">
-    <h2 style="text-align:center">📜 Nasıl Oynanır?</h2>
-    <p style="font-size:14px;line-height:1.6;margin-top:8px">
-    <b>1.</b> "Soru Çöz" ile 10 soruluk oturum aç — her doğru cevap 1 tohum! Ders tohum türünü belirler.<br><br>
-    <b>2.</b> Boş tarlaya dokun, tohumunu ek. Bitki GERÇEK ZAMANDA büyür (Etek 30 dk → Zirve 24 saat). Oyunu kapatsan bile büyümeye devam eder!<br><br>
-    <b>3.</b> ✨ parlayan bitki hasada hazır — dokun, puanı ve çiftlik XP'sini topla. Bitkiler ASLA solmaz, seni bekler. 😌<br><br>
-    <b>4.</b> XP ile çiftlik büyür: Seviye 3'te 4×4, Seviye 6'da 5×5 arazi!</p>
-    <button class="bigBtn" id="bHelpClose" style="flex:none;padding:12px 26px;display:block;margin:10px auto 0">Anladım</button>
+  <div class="oy-kart">
+    <h2 class="oy-baslik">Nasıl oynanır?</h2>
+    <div class="oy-adim"><img data-ikon="kitap" alt=""><span>Soru çöz. Her doğru cevap 1 tohum kazandırır.</span></div>
+    <div class="oy-adim"><img data-gorsel="bilgi-ciftligi/tarla" alt=""><span>Boş tarlaya dokun, tohumunu ek. Oyunu kapatsan da büyür.</span></div>
+    <div class="oy-adim"><img data-gorsel="bilgi-ciftligi/sepet" alt=""><span>Parlayan bitki hazır. Dokun ve topla! Bitkiler hiç solmaz.</span></div>
+    <div class="oy-adim"><img data-gorsel="bilgi-ciftligi/traktor" alt=""><span>3. seviyede 16, 6. seviyede 25 tarlan olur.</span></div>
+    <button class="oy-dugme" id="bHelpClose">Anladım</button>
   </div>
 </div>
 
@@ -156,6 +184,9 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
      Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
      Satır içi script yok (CSP). Oyun kodu: game.js -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/bilgi-ciftligi.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

@@ -36,6 +36,10 @@ const ODAK = {
     'ritim-kosusu': { x: 0.3 },                                // küp + engel
     'sayi-ninja': { x: 0.7 },                                  // sayı topları + "ÇİFT sayıları kes!"
     'zipla-topla': { x: 0.34, y: 0.51, olcek: 0.5 },          // sincap Zıp + palamutlar
+    'cevap-kosusu': { x: 0.5, y: 0.8, olcek: 0.72 },           // koşan Zıp + yol
+    'bilgi-ciftligi': { x: 0.93, y: 0.42, olcek: 0.62 },       // şapkalı Zıp + ayçiçekleri
+    'bilgi-savunmasi': { x: 0.92, y: 0.62, olcek: 0.42 },      // doyan canavarcıklar
+    'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte
     'siralama': { x: 0.5, y: 0.62, olcek: 0.6 },              // sıralanacak hayvanlar

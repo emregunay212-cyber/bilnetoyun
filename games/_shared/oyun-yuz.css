@@ -1,0 +1,212 @@
+/* ============================================
+   Oyun yüzü — Blender çizimli iframe oyunlarının ortak arayüzü
+   --------------------------------------------
+   edu-kit.css'ten SONRA, oyunun kendi stilinden ÖNCE yüklenir (renk/aralık token'ları oradan gelir).
+   Parçalar: .oy-ekran (menü/sonuç katmanı), .oy-kart (açık pano), .oy-baslik, .oy-dugme (kabarık düğme),
+   .oy-sessiz (ikincil düğme), .oy-cip (gösterge), .oy-soru (soru şeridi), .oy-perde (duraklatma).
+   İkonlar <img class="oy-ikon"> — assets/images/oyun/ortak/ (tools/blender/oyunlar/ortak-ikon.py).
+   ============================================ */
+.oy-govde {
+    font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+    color: var(--murekkep);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.oy-govde button { font-family: inherit; cursor: pointer; border: none; touch-action: manipulation; }
+.oy-ikon { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -0.4em; pointer-events: none; }
+
+.oy-ekran {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    text-align: center;
+    overflow: auto;
+}
+.oy-kart {
+    position: relative;
+    width: min(100%, 460px);
+    padding: 24px 24px 20px;
+    background: rgba(255, 253, 246, 0.95);
+    border: 4px solid #fff;
+    border-radius: 32px;
+    box-shadow: 0 18px 40px rgba(20, 44, 66, 0.28), inset 0 -6px 0 rgba(122, 90, 48, 0.10);
+    animation: oy-gel 320ms var(--egri-out);
+}
+@keyframes oy-gel { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+.oy-baslik {
+    font-weight: 900;
+    font-size: clamp(28px, 7vw, 42px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: #e4572e;
+    text-wrap: balance;
+}
+.oy-metin { margin: 10px auto 18px; max-width: 38ch; font-size: 16px; font-weight: 600; line-height: 1.45; text-wrap: balance; color: var(--murekkep-orta); }
+.oy-kucuk { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 800; color: #8a5a00; }
+
+.oy-dugme {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 58px;
+    padding: 12px 34px;
+    border-radius: 999px;
+    font-size: 21px;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(180deg, #ff9a4a, #ee5a24);
+    box-shadow: 0 6px 0 #b83c10, 0 12px 20px rgba(184, 60, 16, 0.30), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+    text-shadow: 0 1px 2px rgba(120, 36, 6, 0.55);
+    transition: transform var(--sure-bas) var(--egri-out), box-shadow var(--sure-bas) var(--egri-out), filter var(--sure-bas);
+}
+.oy-dugme.yesil { background: linear-gradient(180deg, #58c46a, #1e8a44); box-shadow: 0 6px 0 #12612e, 0 12px 20px rgba(18, 97, 46, 0.30), inset 0 3px 0 rgba(255, 255, 255, 0.40); text-shadow: 0 1px 2px rgba(6, 60, 26, 0.6); }
+@media (hover: hover) and (pointer: fine) { .oy-dugme:hover { filter: brightness(1.06); transform: translateY(-1px); } }
+.oy-dugme:active { transform: translateY(5px); box-shadow: 0 1px 0 #b83c10, inset 0 3px 0 rgba(255, 255, 255, 0.35); }
+.oy-dugme.yesil:active { box-shadow: 0 1px 0 #12612e, inset 0 3px 0 rgba(255, 255, 255, 0.35); }
+.oy-dugme .oy-ikon { width: 24px; height: 24px; vertical-align: middle; }
+.oy-sessiz {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--mavi-800);
+}
+
+.oy-ust {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    pointer-events: none;
+}
+.oy-sira { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.oy-sira .bosluk { flex: 1; }
+.oy-cip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 3px 14px 3px 6px;
+    border-radius: 999px;
+    background: rgba(255, 253, 246, 0.94);
+    box-shadow: 0 3px 0 rgba(31, 58, 77, 0.22);
+    font-size: 17px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--murekkep);
+    white-space: nowrap;
+}
+.oy-cip .oy-ikon { width: 30px; height: 30px; }
+.oy-yuvarlak {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #5fb4ea, #17739f);
+    box-shadow: 0 4px 0 #0f5478, inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    pointer-events: auto;
+    transition: transform var(--sure-bas) var(--egri-out);
+}
+.oy-yuvarlak:active { transform: translateY(3px); }
+.oy-yuvarlak .oy-ikon { width: 24px; height: 24px; }
+.oy-soru {
+    align-self: center;
+    max-width: 100%;
+    padding: 8px 22px;
+    border-radius: 999px;
+    background: rgba(31, 58, 77, 0.90);
+    box-shadow: 0 4px 0 rgba(15, 34, 48, 0.55);
+    font-size: clamp(19px, 5vw, 27px);
+    font-weight: 900;
+    line-height: 1.2;
+    color: #fff;
+}
+.oy-soru:empty { visibility: hidden; }
+.oy-soru.iyi { background: rgba(24, 116, 60, 0.94); }
+.oy-soru.kotu { background: rgba(122, 74, 30, 0.94); }
+
+/* nasıl oynanır adımı: solda resim, sağda tek cümle */
+.oy-adim { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; margin-top: 12px; text-align: left; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.oy-adim img { width: 52px; height: 52px; object-fit: contain; }
+
+/* seçim düğmeleri (zorluk, ders, ürün) ve soru şıkları */
+.oy-secim { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.oy-sec {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 64px;
+    padding: 9px 6px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 0 0 3px #e4ecf1, 0 5px 0 3px #d2dee6;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--murekkep);
+    transition: transform var(--sure-bas) var(--egri-out);
+}
+.oy-sec img { width: 46px; height: 46px; object-fit: contain; }
+.oy-sec .yildizlar img { width: 22px; height: 22px; margin: 0 -1px; }
+.oy-sec small { font-size: 13px; font-weight: 700; color: var(--murekkep-orta); }
+.oy-sec.on { background: #fff4dc; box-shadow: 0 0 0 3px #f59a1c, 0 5px 0 3px #d67c08; }
+.oy-sec:active { transform: translateY(3px); }
+.oy-sik {
+    min-height: 60px;
+    padding: 8px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 0 0 3px #cfe3ef, 0 5px 0 3px #b4cfdf;
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--murekkep);
+}
+.oy-sik:active { transform: translateY(3px); }
+.oy-sik.right { background: #d9f5df; box-shadow: 0 0 0 3px var(--dogru), 0 5px 0 3px #12612e; }
+.oy-sik.wrong { background: #fbdcdc; box-shadow: 0 0 0 3px var(--yanlis), 0 5px 0 3px #8d2519; }
+
+.oy-perde {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(18, 40, 58, 0.55);
+    text-align: center;
+}
+.oy-perde.show { display: flex; }
+
+.oy-skor { font-size: clamp(44px, 12vw, 64px); font-weight: 900; line-height: 1; color: #e08a00; font-variant-numeric: tabular-nums; }
+.oy-ozet { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 12px; }
+.oy-ozet span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px 5px 8px; border-radius: 999px; background: #eef4f8; font-size: 16px; font-weight: 800; }
+.oy-ozet .oy-ikon { width: 26px; height: 26px; }
+.oy-ozet .rekor { background: #fff0c2; color: #7a4a00; }
+
+@media (max-height: 480px) {
+    .oy-kart { padding: 14px 20px 12px; border-radius: 24px; }
+    .oy-metin { margin: 6px auto 10px; font-size: 14px; }
+    .oy-dugme { min-height: 48px; font-size: 18px; }
+    .oy-skor { font-size: 36px; }
+    .oy-ozet { margin: 8px 0; }
+}
