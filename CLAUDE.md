@@ -537,11 +537,12 @@ const ModulAdi = (() => {
 - Tuval ekranda göründüğü boyda çizilir (`MobileUtils.attachResponsiveCanvas`, üst sınır 3 kat). Fizik, çarpışma kutuları ve online durum biçimi görsellerden bağımsızdır (kutu 26×36, Pıtpıt 28×26).
 - Ağaç ev `door`'un altındaki ilk yüzeyde durur (`kapiTabani`); eve yürüyerek girilir. **Test:** `npm run test:zipla-topla`.
 
-### Blender çizimli oyunlar (Cevap Koşusu, Bilgi Çiftliği, Bilgi Savunması, Bilgi Madencisi)
+### Blender çizimli oyunlar (Cevap Koşusu, Bilgi Çiftliği, Bilgi Savunması, Bilgi Madencisi, Penaltı)
 - Aynı dünya: Zıpla Topla'nın sincabı **Zıp** (turuncu) ve **Top** (mavi), sıcak ahşap, aynı ışık. Çizimler elle düzenlenmez: `tools/blender/oyunlar/<oyun>.py` (`-- --cikis <klasör> --parca a,b* --ornek 36 --is 4`; ortak parçalar `arac.py`, arayüz ikonları `ortak-ikon.py`) → `python -X utf8 tools/blender/oyunlar/paketle.py <oyun> <klasör> …` → `assets/images/oyun/<oyun>/*.webp` + `js/gorsel/<oyun>.js` (**üretilen dosya**; hangi parça hangi sayfaya, `paket.json`). 1 Blender birimi = 10 çizim pikseli.
 - Çizici `js/oyun-gorsel.js` (`OyunGorsel.ac('<oyun>')` → `ciz(ctx, ad, x, y, ölçek)`; HTML'de `<img data-ikon="yildiz">` ortak ikon, `<img data-gorsel="bilgi-ciftligi/zip">` oyun resmi). Kart, düğme, çip, seçenek stilleri `games/_shared/oyun-yuz.css` (`.oy-*`). Bu oyunlarda emoji ikon yok.
 - Bilgi Savunması'nda kimse vurulmaz: canavarcıklar acıkmıştır, doyunca gülümseyip gider. Bilgi Madencisi'nde patlayıcı yok, yanlış taşı **kazma** kırar (kodda alan adı `dynamite` kaldı). Taşların hepsi aynı görünür (ipucu olmasın); doğru taş yerleşimde hep açıktadır (`dogruAcik`).
 - Oyun kuralları (hız, süre, puan, kayıt anahtarları) görünümden bağımsızdır; alan ölçüsü değiştiyse hız oranla düzeltilir (`G.hiz`). Cevap Koşusu yavaş cihazda tuval çözünürlüğünü kendisi düşürür (`kaliteOlc`). **Test:** `npm run test:blender-oyunlar`.
+- Penaltı (hub modülü, iframe değil): tek kişilik ve online oyun **aynı sahneyi** kullanır: `js/games/penalti-sahne.js` (`PenaltiSahne.kur(kap, { atan, kaleci, sec, pay })` → `oyna(şut, kaleci, gol)`, `sifirla`, `kilitle`, `yaz`). Kural/puan `penalti.js` ve `penalti-mp.js`'te; sahnenin zamanları (`Z`) sonuç yazısının 700 ms'sine göre ayarlı, biri değişirse öteki de değişir. Online'da oyuncu hep Zıp, rakip hep Top. Yazı tipi Nunito: Fredoka'da ğ, ş, İ yok.
 
 ### Yeni oyun ekleme (README "Yeni oyun ekleme" + düzeltme)
 

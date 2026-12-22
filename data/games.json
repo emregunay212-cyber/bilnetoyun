@@ -1095,7 +1095,7 @@
       "stars": 35,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/penalti.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/penalti.js", "js/games/penalti-sahne.js", "js/games/penalti.js"],
         "css": ["css/penalti.css"]
       }
     },
@@ -1475,7 +1475,7 @@
         "stars": 60
       },
       "files": {
-        "js": ["js/games/penalti-mp.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/penalti.js", "js/games/penalti-sahne.js", "js/games/penalti-mp.js"],
         "css": ["css/penalti.css"]
       }
     },
