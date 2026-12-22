@@ -104,6 +104,9 @@ const ModulAdi = (() => {
 - Kayıt defteri **`data/games.json`** (TEK kaynak, B2a): kayıt `{ slug, name, module: 'ModulAdi', section, cat, subject, age, minutes, levels, …, files: { js: ['js/games/<slug>.js'], css: ['css/<slug>.css'] } }`;
   `npm run catalog` → `js/catalog.js` (`GAME_SHELVES` + `GAME_SECTIONS` + `GAME_CATALOG` + `GAME_MODULES` thunk tablosu) + `index.html` altbilgisi, altbilgi giriş cümlesi (`catalog:lead`) ve SEO bloğu (`catalog:seo`; sayılar + oyun adları). `js/app.js`, `js/hub-ia.js`, `js/lock-catalog.js`, `js/i18n.js TR.games` buradan türer; elle girdi yazılmaz.
   **`index.html`'e etiket eklenmez** — dosyalar `files` ile tembel yüklenir (A9b); `?v=` yazılmaz (üretici reddeder; deploy hash'ler).
+  **Açık kalmış eski sekme:** sunucu `?h=`ye bakmaz; eski sekme oyunun yeni dosyasını kendi eski `files` listesiyle açar, listeye yeni giren dosya inmez
+  (22 Ara 2026: Zıpla Topla renkli kutularla açıldı). Oyun açılırken `js/loader.js` → `tazele()` sayfadaki katalog hash'ini `surum.json` (tools/build.js) ile
+  karşılaştırır, farklıysa sayfayı `?oyun=<slug>` ile bir kez yeniler. Test: `npm run test:eski-sekme`.
 - **Hub çizimi (B2b, `js/app.js showHub` → `renderHubControls` / `renderContinue` / `renderHubGrid`; yardımcılar `js/hub-ia.js`):**
   birinci eksen **yaş rafı** (`data/games.json shelves`, `ages` kapalı tam yaş aralığı; oyun `age` kesişirse o rafa girer, birden çok raf olabilir;
   `localStorage bo_shelf` = `'hepsi'` | raf id, ilk ziyaret Hepsi = raflar alt alta + raf başına yatay ray `.raf-ray`; tek raf = `.raf-izgara`),
