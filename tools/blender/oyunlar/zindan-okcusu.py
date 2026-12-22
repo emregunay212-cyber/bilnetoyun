@@ -617,73 +617,51 @@ BOLGE = ('yosun', 'buz', 'lav', 'golge')
 TZ = 48.0                                                           # zemin ve sur döşemesi: 480 px, dikişsiz tekrar eder
 DUVAR = [(50, 34), (72, 44), (62, 62), (100, 42), (106, 72)]        # oyundaki engel ölçüleri (js: ENGEL_BOY)
 HAVUZ = [(116, 66), (140, 78), (158, 92), (186, 84), (176, 108)]
-ZEMIN = {'yosun': (('#7fae83', '#8bbb8c', '#74a37b', '#86b392'), '#3d7f45'), 'buz': (('#a5cbe6', '#b5d8ee', '#97c0de', '#add0ec'), '#eef9ff'),
-         'lav': (('#9a6557', '#8c5b50', '#a87062', '#93605a'), '#4a1f1c'), 'golge': (('#7f6bc2', '#7360b4', '#8c78cf', '#7a66bd'), '#3a2a6c')}
+# Zemin sahnedir, oyuncu değil: açık, az doygun, taşlar birbirine çok yakın tonda, derz ince. Yaratıkların ve engellerin hiçbiri bu tonlarda değildir.
+ZEMIN = {'yosun': (('#b9c5ab', '#bec9b1', '#b5c1a7', '#bbc7ae'), '#a7b59a'), 'buz': (('#b3c5d4', '#b9cad8', '#aec1d1', '#b5c7d6'), '#a2b6c7'),
+         'lav': (('#bfb1ae', '#c4b7b3', '#baaca9', '#c1b4b0'), '#ab9c98'), 'golge': (('#b7b1cc', '#bcb6d0', '#b2acc8', '#b9b3ce'), '#a39cbd')}
 
 
 def zemin(b):
+    """Dikişsiz döşeme (480 px): beş sıra iri taş, belli belirsiz derz; süsler taşla aynı tonda."""
     def f():
         rnd = random.Random({'yosun': 3, 'buz': 8, 'lav': 12, 'golge': 21}[b])
         RENK, ARA = ZEMIN[b]
-        M_ = [malzeme(f'dose{b}{i}', r, 0.85 if b != 'buz' else 0.35, kaplama=0.0 if b != 'buz' else 0.5) for i, r in enumerate(RENK)]
-        nesne('dip', [(-60, -60, -0.62), (60, -60, -0.62), (60, 60, -0.62), (-60, 60, -0.62)], [(0, 1, 2, 3)], malzeme('dip' + b, ARA, 0.9), C.KOK)
-        satir = 8
+        M_ = [malzeme(f'dose{b}{i}', r, 0.9) for i, r in enumerate(RENK)]
+        nesne('dip', [(-60, -60, -0.15), (60, -60, -0.15), (60, 60, -0.15), (-60, 60, -0.15)], [(0, 1, 2, 3)], malzeme('dip' + b, ARA, 0.95), C.KOK)
+        satir = 5
         hh = TZ / satir
-        bir, tasl = [], []
+        tasl = []
         for r in range(satir):
-            n = 7 if r % 2 else 8
-            ge = [rnd.uniform(0.72, 1.35) for _ in range(n)]
-            t = sum(ge)
-            x = -TZ / 2 + rnd.uniform(0, 4)
+            n = 4
+            ge = [rnd.uniform(0.84, 1.18) for _ in range(n)]
+            t, x = sum(ge), -TZ / 2 + (hh * 0.62 if r % 2 else 0) + rnd.uniform(-0.8, 0.8)
             for k in range(n):
                 g = ge[k] / t * TZ
-                tasl.append((x + g / 2, -TZ / 2 + hh * (r + 0.5), g, hh, M_[(k * 3 + r * 2 + rnd.randrange(2)) % 4], rnd.uniform(-0.10, 0.10), rnd.uniform(-1.3, 1.3), rnd.uniform(-1.3, 1.3), rnd.random()))
-                bir.append((x, -TZ / 2 + hh * r))
+                tasl.append((x + g / 2, -TZ / 2 + hh * (r + 0.5), g, hh, M_[(k + r * 2 + rnd.randrange(2)) % 4], rnd.uniform(-0.03, 0.03), rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), rnd.random(), rnd.randrange(9999)))
                 x += g
-        KO = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
-        for x, y, g, h, m, z, rx, ry, q in tasl:
-            for i, j in KO:
-                X, Y = x + i * TZ, y + j * TZ
-                if abs(X) > TZ / 2 + 9 or abs(Y) > TZ / 2 + 7:
-                    continue
-                kutu('dose', (X, Y, -0.5 + z), (g - 0.42, h - 0.42, 1.0), m, C.KOK, pah=0.34, rot=(rx, ry, 0))
-                if b == 'golge' and q > 0.86:                       # altın yıldızlı döşeme
-                    d_ = bos('yd', C.KOK, (X, Y, 0.02 + z), (90 + rx, ry, 0))
-                    yildiz_kur(d_, (0, 0, 0), 1.25, ALTIN())
-                if b == 'buz' and q > 0.80:                         # donmuş çatlak
-                    for k in range(3):
-                        a = q * 40 + k * 2.2
-                        boru('cat', [(X, Y, 0.0 + z), (X + 0.7 * COS(a), Y + 0.7 * S(a), 0.0 + z), (X + 1.5 * COS(a + 0.4), Y + 1.5 * S(a + 0.4), 0.0 + z)], (0.05, 0.045, 0.01), malzeme('catb', '#f4fcff', 0.4), C.KOK, n=8, seg=6)
-        def serp(n, kur, pay=3):
-            for k in range(n):
-                x, y = bir[rnd.randrange(len(bir))]
-                x, y = x + rnd.uniform(-0.5, 0.5), y + rnd.uniform(-0.3, 0.3)
-                toh = rnd.randrange(9999)
-                x, y = (x + TZ / 2) % TZ - TZ / 2, (y + TZ / 2) % TZ - TZ / 2
-                for i, j in KO:
+        SOLUK = {'yosun': ('#abbc98', '#b6c5a4'), 'buz': ('#c0d0dd', '#c9d8e3'), 'lav': ('#cdb09f', '#d6bcab'), 'golge': ('#c3bdd9', '#cac4de')}[b]
+        SM = malzeme('soluk' + b, SOLUK[0], 0.95, r2=SOLUK[1], aralik=(-0.2, 0.3))
+        for x, y, g, h, m, z, rx, ry, q, toh in tasl:
+            for i in (-1, 0, 1):
+                for j in (-1, 0, 1):
                     X, Y = x + i * TZ, y + j * TZ
-                    if abs(X) < TZ / 2 + pay and abs(Y) < TZ / 2 + pay:
-                        kur(X, Y, random.Random(toh))
-        if b == 'yosun':
-            YS = malzeme('yosunz', '#4f9e3f', 0.9, r2='#8fd05a', aralik=(-0.4, 0.4), sss=0.08)
-            def yosunluk(X, Y, q):
-                o = kaynastir('ysn', [(q.uniform(-1.3, 1.3), q.uniform(-0.6, 0.6), 0.0, q.uniform(0.35, 0.85), q.uniform(0.35, 0.75), 0.22) for _ in range(7)], YS, aralik=0.14, yumusat=4)
-                o.location = (X, Y, -0.10)
-            serp(20, yosunluk)
-            serp(7, lambda X, Y, q: [kure('cz', (X + 0.26 * COS(k * 1.257), Y + 0.26 * S(k * 1.257), 0.22), (0.20, 0.20, 0.08), malzeme('czb', '#fff6fb', 0.6), C.KOK, seg=14, hal=8) for k in range(5)] + [kure('czo', (X, Y, 0.28), 0.13, malzeme('czs', '#ffd23e', 0.5), C.KOK, seg=12, hal=8)])
-        elif b == 'buz':
-            KR_ = malzeme('karz', '#ffffff', 0.7, sss=0.2)
-            def karlik(X, Y, q):
-                o = kaynastir('kr', [(q.uniform(-1.8, 1.8), q.uniform(-0.8, 0.8), 0.0, q.uniform(0.5, 1.2), q.uniform(0.45, 0.95), 0.24) for _ in range(7)], KR_, aralik=0.15, yumusat=5)
-                o.location = (X, Y, -0.10)
-            serp(15, karlik, 4)
-        elif b == 'lav':
-            KZ = malzeme('korz', '#ff7a1e', 0.5, r2='#ffcf4a', aralik=(-3, 3), isima=0.9)
-            def kor(X, Y, q):                                       # derzlerden sızan kor
-                n = 28
-                nesne('kor', [(X, Y, -0.55)] + [(X + (2.6 + 0.7 * S(3 * PI2 * k / n + q.random())) * COS(PI2 * k / n), Y + 1.9 * S(PI2 * k / n), -0.55) for k in range(n)], [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)], KZ, C.KOK)
-            serp(13, kor, 4)
-            serp(9, lambda X, Y, q: tas((X, Y, 0.02), (q.uniform(0.3, 0.6), q.uniform(0.3, 0.5), 0.26), malzeme('cakil', '#5e3b3a', 0.9), q.randrange(99)))
+                    if abs(X) > TZ / 2 + 11 or abs(Y) > TZ / 2 + 9:
+                        continue
+                    kutu('dose', (X, Y, -0.5 + z), (g - 0.20, h - 0.20, 1.0), m, C.KOK, pah=0.30, rot=(rx, ry, 0))
+                    s = random.Random(toh)
+                    if b in ('yosun', 'buz') and q > 0.62:          # taşın bir köşesinde soluk yosun / kırağı lekesi
+                        o = kaynastir('leke', [(s.uniform(-1.7, 1.7), s.uniform(-0.8, 0.8), 0.0, s.uniform(0.6, 1.2), s.uniform(0.5, 0.95), 0.10) for _ in range(6)], SM, aralik=0.16, yumusat=6)
+                        o.location = (X + (g / 2 - 2.3) * s.choice((-1, 1)), Y + (h / 2 - 1.5) * s.choice((-1, 1)), z - 0.03)
+                    elif b == 'lav' and q > 0.66:                   # soğumuş ince çatlak
+                        a, x0, y0, P = s.uniform(0, 6), X + s.uniform(-1, 1), Y + s.uniform(-1, 1), []
+                        for k in range(6):
+                            P.append((x0, y0, z - 0.01))
+                            a += s.uniform(-0.7, 0.7)
+                            x0, y0 = x0 + 0.72 * COS(a), y0 + 0.72 * S(a)
+                        boru('cat', P, (0.03, 0.09, 0.08, 0.07, 0.05, 0.01), SM, C.KOK, n=24, seg=6)
+                    elif b == 'golge' and q > 0.70:                 # taşa işlenmiş, taş renginde yıldız
+                        yildiz_kur(bos('yd', C.KOK, (X, Y, z - 0.06), (90, 0, s.uniform(-14, 14))), (0, 0, 0), 1.7, SM)
         cekim('zemin_' + b, 480, 480, 240, 240, 2, 90)
     return 'zemin_' + b, f
 
@@ -711,7 +689,7 @@ def tasoren(b, G, D, H, rnd, kabarik=False):
     """Bir duvar kütlesi: G × D taban, H yükseklik; bölgenin taşıyla örülür. Taban ortası (0, 0, 0)."""
     if b == 'lav':                                                  # bazalt sütunlar
         r = 0.95
-        T1, T2 = malzeme('bazalt', '#7d5563', 0.75, r2='#bd8b98', aralik=(0, 5.5)), malzeme('bazalt2', '#694654', 0.75, r2='#a07383', aralik=(0, 5.5))
+        T1, T2 = malzeme('bazalt', '#4a2f3d', 0.75, r2='#86596a', aralik=(0, 5.5)), malzeme('bazalt2', '#3c2532', 0.75, r2='#724a5a', aralik=(0, 5.5))
         nx, ny = max(2, round(G / (r * 1.62))), max(2, round(D / (r * 1.5)))
         for j in range(ny):
             for i in range(nx):
@@ -732,8 +710,17 @@ def tasoren(b, G, D, H, rnd, kabarik=False):
             kutu('blok', (-G / 2 + g * (i + 0.5), 0, H * 0.48 + rnd.uniform(-0.12, 0.12)), (g - 0.10, D - 0.05, H * 0.96), BZ, C.KOK, pah=0.45, rot=(0, rnd.uniform(-1.5, 1.5), 0))
             for k in range(2):
                 kutu('damar', (-G / 2 + g * (i + rnd.uniform(0.25, 0.75)), -D / 2 - 0.0, H * rnd.uniform(0.30, 0.62)), (0.13, 0.06, H * rnd.uniform(0.20, 0.36)), malzeme('damar', '#e9fbff', 0.3, isima=0.4), C.KOK, pah=0.02, rot=(0, 34, 0))
-        ortu(G + 0.35, D + 0.25, H + 0.02, 0.85, BZ2, rnd, dal=0.26)
-        ortu(G * 0.62, D * 0.55, H + 0.40, 0.55, BZ2, rnd, yer=(-G * 0.08, D * 0.06), dal=0.2)
+        if kabarik:                                                 # üstten görünen buz bloğu: koyu mavi buz, köşelerde kar
+            UB = malzeme('ubuz', '#2f86d2', 0.14, sss=0.12, kaplama=0.9, r2='#6fc2f2', eksen='y', aralik=(-D * 0.5, D * 0.5), isima=0.06)
+            for i in range(n):
+                kutu('ust', (-G / 2 + G / n * (i + 0.5), 0, H * 0.96), (G / n - 0.16, D - 0.14, 0.42), UB, C.KOK, pah=0.20)
+                for k in range(2):
+                    kutu('pirilti', (-G / 2 + G / n * (i + 0.30 + 0.16 * k), D * 0.10, H * 0.96 + 0.21), (0.20 - 0.06 * k, D * (0.46 - 0.14 * k), 0.05), malzeme('damar', '#e9fbff', 0.3, isima=0.4), C.KOK, pah=0.02, rot=(0, 0, -28))
+            ortu(min(G * 0.52, 4.2), D * 0.40, H + 0.10, 0.55, BZ2, rnd, yer=(-G / 2 + min(G * 0.52, 4.2) / 2 - 0.10, D * 0.30), dal=0.26)
+            ortu(min(G * 0.30, 2.6), D * 0.26, H + 0.10, 0.45, BZ2, rnd, yer=(G / 2 - min(G * 0.30, 2.6) / 2 + 0.05, -D * 0.34), dal=0.26)
+        else:
+            ortu(G + 0.35, D + 0.25, H + 0.02, 0.85, BZ2, rnd, dal=0.26)
+            ortu(G * 0.62, D * 0.55, H + 0.40, 0.55, BZ2, rnd, yer=(-G * 0.08, D * 0.06), dal=0.2)
         for i in range(round(G / 1.1)):
             x = -G / 2 + 0.5 + (G - 1.0) * rnd.random()
             u = rnd.uniform(0.5, 1.3)
@@ -825,8 +812,8 @@ def havuz(b, i):
         def cev(k):                                                 # köşesi bol yuvarlak dikdörtgen
             P = yuvarlak(-G / 2 + k, G / 2 - k, -D / 2 + k, D / 2 - k, min(G, D) * 0.36 - k * 0.5, 12)
             return P
-        SU = {'yosun': ('#1f9fae', '#5fdcd0'), 'buz': ('#2f8fe0', '#8fd8ff'), 'lav': ('#ff6a14', '#ffc53a'), 'golge': ('#6a35d8', '#c48bff')}[b]
-        M_ = malzeme('su' + b, SU[0], 0.08, kaplama=0.9, r2=SU[1], eksen='y', aralik=(-D * 0.5, D * 0.5), isima={'lav': 0.85, 'golge': 0.45}.get(b, 0.12))
+        SU = {'yosun': ('#1f9fae', '#5fdcd0'), 'buz': ('#2f8fe0', '#8fd8ff'), 'lav': ('#ee6f2c', '#f6ae52'), 'golge': ('#6a4cc6', '#a98ce6')}[b]
+        M_ = malzeme('su' + b, SU[0], 0.08, kaplama=0.9, r2=SU[1], eksen='y', aralik=(-D * 0.5, D * 0.5), isima={'lav': 0.42, 'golge': 0.22}.get(b, 0.12))
         P = cev(0.75)
         nesne('su', [(x, y, -0.35) for x, y in P], [tuple(range(len(P)))], M_, C.KOK, duz=True)
         P2 = cev(0.55)                                              # iç kıyı

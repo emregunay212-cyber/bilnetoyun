@@ -207,11 +207,11 @@ const ST={HUB:0,MAP:1,EQUIP:2,PLAYING:3,LEVELUP:4,PAUSED:5,STAGECLEAR:6,GAMEOVER
 let state=ST.HUB;
 const isCombat=()=>state>=ST.PLAYING;
 
-const BIOMES=[ /* ad: çizim öneki, zemin/kenar: resim inmeden önceki düz renkler, isik: meşale, toz: havada süzülen */
-  {name:'Yosun Mağarası',ad:'yosun',zemin:'#7aa888',kenar:'#4c6655',isik:'rgba(150,255,235,',toz:'#f6ffb8'},
-  {name:'Buz Zindanı',   ad:'buz',  zemin:'#a3c6dd',kenar:'#5b8db8',isik:'rgba(205,245,255,',toz:'#ffffff'},
-  {name:'Lav Çukuru',    ad:'lav',  zemin:'#965f55',kenar:'#5d3942',isik:'rgba(255,190,90,', toz:'#ffc766'},
-  {name:'Gölge Tapınağı',ad:'golge',zemin:'#7460b0',kenar:'#43347f',isik:'rgba(225,160,255,',toz:'#ffe58a'},
+const BIOMES=[ /* ad: çizim öneki, zemin/kenar: resim inmeden önceki düz renkler, isik: meşale, orta: ortaya düşen ışık, toz: havada süzülen */
+  {name:'Yosun Mağarası',ad:'yosun',zemin:'#b1bfa6',orta:'rgba(222,255,176,',kenar:'#4c6655',isik:'rgba(150,255,235,',toz:'#f6ffb8'},
+  {name:'Buz Zindanı',   ad:'buz',  zemin:'#aec0cf',orta:'rgba(214,244,255,',kenar:'#5b82a6',isik:'rgba(205,245,255,',toz:'#ffffff'},
+  {name:'Lav Çukuru',    ad:'lav',  zemin:'#beb0ad',orta:'rgba(255,222,184,',kenar:'#5d3942',isik:'rgba(255,190,90,', toz:'#ffc766'},
+  {name:'Gölge Tapınağı',ad:'golge',zemin:'#a9a2bd',orta:'rgba(236,214,255,',kenar:'#4b4078',isik:'rgba(225,160,255,',toz:'#ffe58a'},
 ];
 const STAGES_PER_CH=5, TOTAL_STAGES=BIOMES.length*STAGES_PER_CH;
 
@@ -1065,13 +1065,12 @@ function gorselHazirla(){ /* odanın bölgesi + sıradaki bölge + bölümün b�
   const no=bolgeNo();bolgeYukle(no);bolgeYukle((no+1)%BIOMES.length);
   G.yukle(BUYUK[mode==='endless'?BOSS_KINDS[endlessBossCount%BOSS_KINDS.length]:BOSS_BY_CH[no]]).catch(()=>{});
 }
-function susDiz(){ /* çarpışmasız küçük süsler: ortası boş kalsın, kenara doğru sıklaşsın */
+function susDiz(){ /* çarpışmasız küçük süsler yalnız kenar şeridinde: oynanan yerde yaratık ve cevherden başka şey olmasın */
   susler=[];
-  const gen=bounds.right-bounds.left, yuk=bounds.bottom-bounds.top, n=clamp(Math.round(gen*yuk/36000),6,30);
-  for(let t=0;t<n*6&&susler.length<n;t++){
+  const gen=bounds.right-bounds.left, yuk=bounds.bottom-bounds.top, n=clamp(Math.round(gen*yuk/52000),5,20);
+  for(let t=0;t<n*30&&susler.length<n;t++){
     const x=rand(bounds.left+22,bounds.right-22), y=rand(bounds.top+30,bounds.bottom-12);
-    const orta=Math.hypot((x-W/2)/(gen/2),(y-(bounds.top+bounds.bottom)/2)/(yuk/2));
-    if(orta<rand(0.35,1))continue;
+    if(Math.min(x-bounds.left,bounds.right-x,y-bounds.top,bounds.bottom-y)>54)continue;
     if(walls.concat(waters).some(o=>rectOverlap({x:x-20,y:y-20,w:40,h:30},o,6)))continue;
     if(susler.some(s=>dist(s.x,s.y,x,y)<62)||hazards.some(h=>dist(h.x,h.y,x,y)<40))continue;
     susler.push({x,y,i:randInt(0,4),yon:chance(0.5)});
@@ -1087,6 +1086,8 @@ function odaCiz(){
   c.fillStyle=B.zemin;c.fillRect(0,0,W,H);
   if(zemin)for(let y=T-20;y<H;y+=480)for(let x=x0;x<W;x+=480)c.drawImage(zemin,x,y,480.5,480.5);
   for(const wa of waters)G.ciz(c,'havuz_'+B.ad+'_'+wa.i,wa.x+wa.w/2,wa.y+wa.h/2,1);
+  /* ortaya düşen yumuşak ışık: göz oyunun olduğu yerde kalsın */
+  const o=c.createRadialGradient(W/2,(T+A)/2,20,W/2,(T+A)/2,Math.max(W,H)*0.55);o.addColorStop(0,B.orta+'0.34)');o.addColorStop(1,B.orta+'0)');c.fillStyle=o;c.fillRect(0,0,W,H);
   /* yumuşak gölgeler: duvarlar ve süsler */
   c.save();c.shadowColor='rgba(12,14,40,0.55)';c.shadowBlur=13*DPR;c.shadowOffsetX=5*DPR;c.shadowOffsetY=6*DPR;c.fillStyle=B.kenar;
   for(const w of walls)c.fillRect(w.x+4,w.y+4,w.w-8,w.h-8);
@@ -1109,7 +1110,7 @@ function odaCiz(){
     h.addColorStop(0,B.isik+'0.42)');h.addColorStop(1,B.isik+'0)');c.fillStyle=h;c.fillRect(x-100,y-110,200,220);
     G.ciz(c,'lamba_'+B.ad,x,y,1);
   }
-  const v=c.createRadialGradient(W/2,H*0.52,Math.min(W,H)*0.45,W/2,H*0.52,Math.max(W,H)*0.72);v.addColorStop(0,'rgba(12,14,40,0)');v.addColorStop(1,'rgba(12,14,40,0.26)');c.fillStyle=v;c.fillRect(0,0,W,H);
+  const v=c.createRadialGradient(W/2,H*0.52,Math.min(W,H)*0.45,W/2,H*0.52,Math.max(W,H)*0.72);v.addColorStop(0,'rgba(12,14,40,0)');v.addColorStop(1,'rgba(12,14,40,0.18)');c.fillStyle=v;c.fillRect(0,0,W,H);
 }
 
 function render(){
@@ -1149,7 +1150,7 @@ function drawYaratik(e){
   const boss=e.type==='boss', Y=boss?null:YARATIK[e.type], ad=yaratikParca(e);
   const ay=e.y+e.r*AYAK, uc=Y&&Y.uc?Y.uc+Math.sin(e.anim*4)*3:0;
   const kare=Math.floor(e.anim*(boss?8:e.moving===false?4:Y.hiz))%6;
-  golge(e.x,ay-1,e.r*(uc?0.9:boss?1.15:1.12),uc?0.18:0.28);
+  golge(e.x,ay-1,e.r*(uc?0.9:boss?1.15:1.12),uc?0.22:0.34);
   if(e.cast>0)drawCagri(e,ay);
   if(e.affix)yerHalka(e.x,ay-1,e.r*1.45,e.affixCol||'#fff',0.6+0.3*Math.sin(runTime*5),3.5);
   if(boss&&e.enraged)yerHalka(e.x,ay-1,e.r*1.4+Math.sin(runTime*8)*3,'#ff9a3c',0.8,4);
@@ -1189,7 +1190,7 @@ function drawPlayer(p){
   else if(p.shootFx>0)kare='at_'+(p.shootFx>0.08?0:1);
   else if(hedef)kare='ger_'+Math.min(2,Math.floor(clamp(p.fireTimer/p.fireInterval,0,0.999)*3));
   else kare='dur_'+Math.floor(p.anim*5)%4;
-  golge(p.x,ay-1,17,0.32);yerHalka(p.x,ay-1,21,'#ffffff',0.55,2.5);
+  golge(p.x,ay-1,17,0.36);yerHalka(p.x,ay-1,22,'#ffffff',0.9,3);
   if(p.meleeFx>0){ /* kuyruk vuruşu */
     const t=1-p.meleeFx/0.22, R=p.meleeRange*(p.whirlwind?1.8:1)*lerp(0.7,1.05,t);
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(aci+t*5);ctx.globalAlpha=(1-t)*0.85;ctx.lineCap='round';
@@ -1219,7 +1220,7 @@ function drawEProj(){for(const pr of eProj){const b=pr.r*3;ctx.drawImage(topResm
 function drawPProj(){
   ctx.save();ctx.lineCap='round';
   for(const pr of pProj){
-    const k=(pr.wave?1.25:0.9)*pr.r/(pr.wave?9.6:6), alfa=pr.alpha||1, renk=pr.wave?'#9beaff':pr.homing?'#8fd8ff':pr.col||'#fff0b8', c=Math.cos(pr.ang), s=Math.sin(pr.ang), b=22*k;
+    const k=(pr.wave?1.25:0.9)*pr.r/(pr.wave?9.6:6), alfa=pr.alpha||1, renk=pr.wave?'#9beaff':pr.homing?'#3fa9f0':pr.col||'#ff9d3b', c=Math.cos(pr.ang), s=Math.sin(pr.ang), b=22*k;
     ctx.globalAlpha=alfa*0.5;ctx.strokeStyle=renk;
     for(const [u,g] of [[2.4,3],[1.7,5.5]]){ctx.lineWidth=g*k*(pr.wave?2.2:1);ctx.beginPath();ctx.moveTo(pr.x-c*b*0.8,pr.y-s*b*0.8);ctx.lineTo(pr.x-c*b*u,pr.y-s*b*u);ctx.stroke();}
     ctx.globalAlpha=1;

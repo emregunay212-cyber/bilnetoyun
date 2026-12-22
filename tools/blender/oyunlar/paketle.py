@@ -7,10 +7,11 @@ import fnmatch
 import glob
 import hashlib
 import json
+import math
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 BURASI = os.path.dirname(os.path.abspath(__file__))
 KOK = os.path.abspath(os.path.join(BURASI, '..', '..', '..'))
@@ -23,6 +24,23 @@ def uyar(ad, desenler):
 
 def kirp(im):
     return im.getchannel('A').point(lambda v: 255 if v > 4 else 0).getbbox()
+
+
+def kontur(im, k, ax, ay, kalin, renk):
+    """Parçanın çevresine renkli kenar çizgisi: küçük boyda da zeminden ayrılsın. kalin: çizim pikseli."""
+    r = max(1, round(kalin * k))
+    p = r + 2
+    B = Image.new('RGBA', (im.width + 2 * p, im.height + 2 * p))
+    B.paste(im, (p, p))
+    A = B.getchannel('A')
+    G = A
+    for q in ((r, 24), (r * 0.5, 12)):
+        for i in range(q[1]):
+            a = 2 * math.pi * i / q[1]
+            G = ImageChops.lighter(G, ImageChops.offset(A, round(q[0] * math.cos(a)), round(q[0] * math.sin(a))))
+    alt = Image.new('RGBA', B.size, renk)
+    alt.putalpha(G)
+    return Image.alpha_composite(alt, B), k, ax + p / k, ay + p / k
 
 
 def sayfa(ad, kareler, hedef, en=2048):
@@ -62,7 +80,8 @@ def main():
         k = im.width / o['w']
         for s, desen in P.get('sayfa', {}).items():
             if uyar(ad, desen):
-                kareler.setdefault(s, []).append((ad, im, k, o['ax'], o['ay']))
+                kon = next((v for d, v in P.get('kontur', {}).items() if uyar(ad, [d])), None)
+                kareler.setdefault(s, []).append((ad, *(kontur(im, k, o['ax'], o['ay'], *kon) if kon else (im, k, o['ax'], o['ay']))))
                 kullanilan.add(ad)
         for d, (kal, en) in P.get('tek', {}).items():
             if uyar(ad, [d]):
