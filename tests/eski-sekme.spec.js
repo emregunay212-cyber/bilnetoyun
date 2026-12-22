@@ -13,7 +13,7 @@ const { seedGuest } = require('./helpers/guest-seed');
 
 const test = base.extend({
     page: async ({ page, context }, use) => {
-        await seedGuest(context, ['zipla-topla', 'penalti', 'tetris']);
+        await seedGuest(context, ['zipla-topla', 'penalti', 'lego-world', 'tetris']);
         await page.route(/gstatic\.com|firebasedatabase|firebaseio|googleapis/, (r) => r.abort());
         page.acilis = 0;
         page.on('domcontentloaded', () => { page.acilis += 1; });
@@ -56,7 +56,7 @@ test('sürüm aynıysa ya da sürüm dosyası yoksa / gelmezse oyun yenilemeden 
     }
 });
 
-for (const [slug, eksik] of [['zipla-topla', /"js\/games\/zipla-topla-gorsel\.js[^"]*",/g], ['penalti', /"js\/(?:oyun-gorsel|gorsel\/ortak|gorsel\/penalti|games\/penalti-sahne)\.js[^"]*",/g]]) {
+for (const [slug, eksik] of [['zipla-topla', /"js\/games\/zipla-topla-gorsel\.js[^"]*",/g], ['penalti', /"js\/(?:oyun-gorsel|gorsel\/ortak|gorsel\/penalti|games\/penalti-sahne)\.js[^"]*",/g], ['lego-world', /"js\/(?:oyun-gorsel|gorsel\/ortak|gorsel\/lego-world|games\/lego-world-sahne)\.js[^"]*",/g]]) {
     test(`${slug}: bu düzeltmeden önce açılmış sekme (listesinde çizim tablosu yok) da yenilenip düzgün açılır`, async ({ page }) => {
         let eski = true;
         await page.route('**/js/catalog.js*', async (r) => {
