@@ -5,8 +5,19 @@
    - Kamera dünya-uzayında aşağı kayar
    - Wall-jump (yan kenarlardan zıpla)
    - Kombo: ardışık platform atlayışları puan çarpanı + süper zıplama
-   - Kar tanesi parçacık tema
+   - Çizim: js/games/buz-kulesi-sahne.js (Blender resimleri); bu dosyada yalnız kurallar ve arayüz parçaları var
    ============================================ */
+
+// Bu dosyayı eski sürümden kalmış bir sekme istediyse çizim dosyaları onun listesinde yoktur: sayfa bir kez yenilenir, oyun yeniden açılır
+// (22 Ara 2026'dan sonra açılan sekmelerde bunu js/loader.js → tazele() yapar).
+try {
+    if (!window.BuzSahne && !sessionStorage.getItem('bo_eski_sekme')) {
+        sessionStorage.setItem('bo_eski_sekme', 'buz-kulesi');
+        location.replace(location.pathname + '?oyun=buz-kulesi');
+    }
+} catch (e) { /* depolama kapalı: yenilemeden devam */ }
+
+/* global BuzSahne, OyunGorsel */
 
 const BuzKulesi = (() => {
     const id = 'buz-kulesi';
@@ -49,27 +60,9 @@ const BuzKulesi = (() => {
     const SCROLL_RAMP_PER_PLATFORM = 0.18;  // her platformda +0.18 px/s ek ivme
     const SCROLL_MAX = 100;                  // tavanı koy — fazla zorlaşmasın
 
-    // Renkler
-    const COL = {
-        skyTop: '#001a40',
-        skyBot: '#0a3a78',
-        platTop: '#d6f0ff',
-        platMid: '#4FC3F7',
-        platEdge: '#0288D1',
-        wall: '#0a2a55',
-        wallEdge: '#1b5b9e',
-        char: '#ffffff',
-        charShade: '#cfe7f7',
-        scarf: '#1e88e5',
-        scarfShade: '#1565c0',
-        cheek: '#ff8a8a',
-        carrot: '#ff8c2a',
-        eye: '#1a1a1a',
-    };
-
     // ---- Durum ----
-    let container, callbacks, canvas, ctx;
-    let wrap, hud, hudHeightEl, hudComboEl, hudComboValEl, comboFlashEl, modalEl;
+    let container, canvas, sahne;
+    let wrap, hudHeightEl, hudComboEl, hudComboValEl, comboFlashEl, modalEl, odakTimer;
     let animFrameId = null;
     let lastTime = 0, accum = 0;
     let keys;
@@ -87,8 +80,6 @@ const BuzKulesi = (() => {
     let score;
     let heightM;
     let gameOver, gameOverShown;
-    let snowflakes;
-    let trailParticles;
     let wallJumpLockTimer = 0;
     let highScore = 0;
     let startPlayerY = 0;
@@ -119,25 +110,37 @@ const BuzKulesi = (() => {
         return el;
     }
 
+    /** Süs resmi: yanındaki yazı anlamı taşır. */
+    const resim = (oyun, ad) => h('img', { src: OyunGorsel.yol(oyun, ad), alt: '', draggable: 'false' });
+
     // ---- Init / Destroy ----
-    function init(gameArea, level, cbs) {
+    function init(gameArea) {
         container = gameArea;
-        callbacks = cbs || {};
+        keys = {};                                  // düğmelere resimler inmeden de basılabilir
         try {
             highScore = parseInt(localStorage.getItem('bk-highscore') || '0', 10) || 0;
         } catch (e) { highScore = 0; }
-        startRun();
+        buildDOM();
+        sahne = BuzSahne.kur(canvas, { G_EN: GAME_W, G_BOY: GAME_H });
+        const benim = sahne;
+        benim.hazir.then(() => {                    // resimler inmeden kule kaymaya başlamasın
+            if (sahne !== benim) return;
+            wrap.classList.add('hazir');
+            startRun();
+        });
     }
 
     function destroy() {
+        clearTimeout(odakTimer);
+        if (sahne) { sahne.kapat(); sahne = null; }
         if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
         if (onKeyDownRef) document.removeEventListener('keydown', onKeyDownRef);
         if (onKeyUpRef) document.removeEventListener('keyup', onKeyUpRef);
         onKeyDownRef = null; onKeyUpRef = null;
         keys = {};
         if (container) while (container.firstChild) container.removeChild(container.firstChild);
-        wrap = hud = hudHeightEl = hudComboEl = hudComboValEl = comboFlashEl = modalEl = null;
-        canvas = ctx = null;
+        wrap = hudHeightEl = hudComboEl = hudComboValEl = comboFlashEl = modalEl = null;
+        canvas = null;
     }
 
     function startRun() {
@@ -169,26 +172,16 @@ const BuzKulesi = (() => {
             onGround: true,
             jumpHeld: false,
             wallSide: 0,
+            takla: 0,           // havada geçen süre (kombo taklası bununla döner)
             coyote: 0,
             jumpBuffer: 0,
         };
         startPlayerY = player.y;
         bestPlayerY = player.y;
 
-        snowflakes = [];
-        for (let i = 0; i < 45; i++) {
-            snowflakes.push({
-                x: Math.random() * GAME_W,
-                y: Math.random() * GAME_H,
-                r: 0.6 + Math.random() * 1.8,
-                vy: 16 + Math.random() * 40,
-                vx: -8 + Math.random() * 16,
-                depth: Math.random(),
-            });
-        }
-        trailParticles = [];
-
-        buildDOM();
+        sahne.sifirla();
+        hudHeightEl.textContent = '0 m';
+        updateComboHUD();
 
         onKeyDownRef = onKeyDown;
         onKeyUpRef = onKeyUp;
@@ -204,42 +197,23 @@ const BuzKulesi = (() => {
     function buildDOM() {
         while (container.firstChild) container.removeChild(container.firstChild);
 
-        canvas = document.createElement('canvas');
-        canvas.className = 'bk-canvas';
-        ctx = canvas.getContext('2d');
-        try {
-            if (typeof MobileUtils !== 'undefined' && MobileUtils.setupHiDPICanvas) {
-                MobileUtils.setupHiDPICanvas(canvas, ctx, GAME_W, GAME_H, { forceIntegerDpr: true });
-            } else {
-                canvas.width = GAME_W; canvas.height = GAME_H;
-            }
-        } catch (e) {
-            canvas.width = GAME_W; canvas.height = GAME_H;
-        }
-        canvas.style.touchAction = 'none';
+        canvas = h('canvas', { class: 'bk-canvas', 'aria-label': 'Buz Kulesi oyun alanı' });
 
-        // HUD
-        hudHeightEl = h('span', { class: 'bk-hud-value', text: '0m' });
-        const hudHeightBox = h('div', { class: 'bk-hud-box' },
-            h('span', { class: 'bk-hud-label', text: '🏔' }),
-            hudHeightEl
-        );
+        // Göstergeler
+        hudHeightEl = h('b', { text: '0 m' });
+        const hudHeightBox = h('div', { class: 'bk-cip', 'aria-label': 'Yükseklik' }, resim('buz-kulesi', 'i_kule'), hudHeightEl);
+        hudComboValEl = h('b', { text: 'x1' });
+        hudComboEl = h('div', { class: 'bk-cip bk-cip-kombo', 'aria-label': 'Kombo' }, resim('ortak', 'simsek'), hudComboValEl);
+        hudComboEl.hidden = true;
+        const hud = h('div', { class: 'bk-ust' }, hudHeightBox, hudComboEl);
 
-        hudComboValEl = h('span', { class: 'bk-hud-value', text: 'x1' });
-        hudComboEl = h('div', { class: 'bk-hud-box bk-hud-combo', style: { display: 'none' } },
-            h('span', { text: '🔥' }),
-            hudComboValEl
-        );
-
-        hud = h('div', { class: 'bk-hud' }, hudHeightBox, hudComboEl);
-
-        comboFlashEl = h('div', { class: 'bk-combo-flash' });
+        comboFlashEl = h('div', { class: 'bk-combo-flash', 'aria-hidden': 'true' });
 
         const frame = h('div', { class: 'bk-frame' }, canvas, hud, comboFlashEl);
 
         // Mobil kontrolleri
-        const makeBtn = (cls, txt, key) => {
-            const b = h('button', { class: 'bk-btn ' + cls, type: 'button', text: txt });
+        const makeBtn = (cls, ad, key) => {
+            const b = h('button', { class: 'bk-btn ' + cls, type: 'button', 'aria-label': ad }, resim('buz-kulesi', 'i_ok'));
             if (typeof MobileUtils !== 'undefined' && MobileUtils.bindHoldButton) {
                 MobileUtils.bindHoldButton(b, () => { keys[key] = true; }, () => { keys[key] = false; });
             } else {
@@ -252,9 +226,9 @@ const BuzKulesi = (() => {
             }
             return b;
         };
-        const btnL = makeBtn('bk-btn-left', '◀', 'ArrowLeft');
-        const btnR = makeBtn('bk-btn-right', '▶', 'ArrowRight');
-        const btnJ = makeBtn('bk-btn-jump', '▲', ' ');
+        const btnL = makeBtn('bk-btn-left', 'Sola yürü', 'ArrowLeft');
+        const btnR = makeBtn('bk-btn-right', 'Sağa yürü', 'ArrowRight');
+        const btnJ = makeBtn('bk-btn-jump', 'Zıpla', ' ');
 
         const controls = h('div', { class: 'bk-controls' },
             h('div', { class: 'bk-ctrl-side' }, btnL, btnR),
@@ -318,14 +292,15 @@ const BuzKulesi = (() => {
     function gameLoop() {
         if (gameOver && gameOverShown) return;
         const now = performance.now();
-        accum += Math.min(0.08, (now - lastTime) / 1000);
+        const gecen = (now - lastTime) / 1000;
+        accum += Math.min(0.08, gecen);
         lastTime = now;
 
         while (accum >= STEP) {
             accum -= STEP;
             if (!gameOver) fixedUpdate(STEP);
         }
-        draw();
+        sahne.ciz({ oyuncu: player, basamaklar: platforms, kameraY: cameraY, kombo: combo, zeminY: GAME_H - 80, bitti: gameOver }, gecen);
         animFrameId = requestAnimationFrame(gameLoop);
     }
 
@@ -404,6 +379,7 @@ const BuzKulesi = (() => {
                 const curBottom = p.y + p.h;
                 if (prevBottom <= pl.y && curBottom >= pl.y) {
                     p.y = pl.y - p.h;
+                    if (p.dy > 150) sahne.indi(pl, p.x + p.w / 2);
                     p.dy = 0;
                     p.onGround = true;
                     p.coyote = COYOTE_TIME;
@@ -414,6 +390,7 @@ const BuzKulesi = (() => {
         }
 
         if (!p.onGround) p.coyote = Math.max(0, p.coyote - dt);
+        p.takla = p.onGround || p.wallSide ? 0 : p.takla + dt;
 
         // Kamera takibi: hedef = oyuncuyu üst %X'te tut. Anlık snap yerine yumuşak yetişme.
         const cameraTargetY = p.y - SCROLL_TRIGGER_RATIO * GAME_H;
@@ -427,7 +404,7 @@ const BuzKulesi = (() => {
 
         // Yukarıda yeterli platform var mı? (her döngüde güncel topPlat'i oku — sonsuz döngü kapısı kapanır)
         let spawnSafety = 0;
-        while (platforms[platforms.length - 1].y > cameraY - 200 && spawnSafety < 20) {
+        while (platforms[platforms.length - 1].y > cameraY - 200 - sahne.ustPay() && spawnSafety < 20) {
             spawnNextPlatform();
             spawnSafety++;
         }
@@ -444,7 +421,7 @@ const BuzKulesi = (() => {
         const newHeightM = Math.max(0, Math.floor((startPlayerY - bestPlayerY) / 16));
         if (newHeightM !== heightM) {
             heightM = newHeightM;
-            if (hudHeightEl) hudHeightEl.textContent = heightM + 'm';
+            if (hudHeightEl) hudHeightEl.textContent = heightM + ' m';
         }
 
         if (combo > 1) {
@@ -455,33 +432,6 @@ const BuzKulesi = (() => {
             }
         }
 
-        for (const sf of snowflakes) {
-            const parallax = 0.4 + sf.depth * 0.8;
-            sf.y += sf.vy * dt * parallax;
-            sf.x += sf.vx * dt * parallax;
-            sf.vx += (Math.random() - 0.5) * 6 * dt;
-            sf.vx = Math.max(-30, Math.min(30, sf.vx));
-            if (sf.y > GAME_H + 4) { sf.y = -4; sf.x = Math.random() * GAME_W; }
-            if (sf.x < -6) sf.x = GAME_W + 4;
-            if (sf.x > GAME_W + 6) sf.x = -4;
-        }
-
-        if (combo >= 3 && !p.onGround && p.dy < -100) {
-            if (Math.random() < 0.6) {
-                trailParticles.push({
-                    x: p.x + p.w / 2 + (Math.random() - 0.5) * 14,
-                    y: p.y + p.h,
-                    life: 0.45,
-                    age: 0,
-                    size: 3 + Math.random() * 3,
-                });
-            }
-        }
-        for (let i = trailParticles.length - 1; i >= 0; i--) {
-            const tp = trailParticles[i];
-            tp.age += dt;
-            if (tp.age >= tp.life) trailParticles.splice(i, 1);
-        }
     }
 
     function onLand(platform) {
@@ -506,14 +456,12 @@ const BuzKulesi = (() => {
 
     function updateComboHUD() {
         if (!hudComboEl) return;
-        if (combo > 1) {
-            hudComboEl.style.display = '';
-            if (hudComboValEl) hudComboValEl.textContent = 'x' + combo;
-            hudComboEl.classList.add('pulse');
-            setTimeout(() => hudComboEl && hudComboEl.classList.remove('pulse'), 180);
-        } else {
-            hudComboEl.style.display = 'none';
-        }
+        hudComboEl.hidden = combo < 2;
+        if (combo < 2) return;
+        hudComboValEl.textContent = 'x' + combo;
+        hudComboEl.classList.remove('pulse');
+        void hudComboEl.offsetWidth;
+        hudComboEl.classList.add('pulse');
     }
 
     function showComboFlash(c) {
@@ -544,7 +492,7 @@ const BuzKulesi = (() => {
         if (modalEl) modalEl.remove();
 
         const retryBtn = h('button', {
-            class: 'bk-mbtn bk-mbtn-primary', type: 'button', text: '↻ Tekrar Dene',
+            class: 'bk-dugme', type: 'button',
             onClick: () => {
                 if (modalEl) { modalEl.remove(); modalEl = null; }
                 if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
@@ -553,199 +501,34 @@ const BuzKulesi = (() => {
                 onKeyDownRef = null; onKeyUpRef = null;
                 startRun();
             }
-        });
+        }, resim('ortak', 'tekrar'), 'Tekrar Dene');
         const exitBtn = h('button', {
-            class: 'bk-mbtn bk-mbtn-secondary', type: 'button', text: '⌂ Hub\'a Dön',
+            class: 'bk-sessiz', type: 'button',
             onClick: () => { if (typeof App !== 'undefined' && App.showHub) App.showHub(); }
-        });
+        }, resim('ortak', 'ev'), 'Oyunlara dön');
 
-        const scoreCell = h('b', { text: String(score) });
-        if (isNewRecord) {
-            scoreCell.appendChild(h('span', { class: 'bk-new-record', text: 'YENİ REKOR' }));
-        }
+        const satir = (ad, deger, ek) => h('div', { class: 'bk-satir' }, h('span', { text: ad }), h('b', null, ek || null, String(deger)));
+        const stats = h('div', { class: 'bk-ozet' },
+            satir('Yükseklik', heightM + ' m'),
+            satir('En yüksek kombo', 'x' + maxCombo),
+            satir('Puan', score),
+            satir('Rekor', highScore, isNewRecord ? h('span', { class: 'bk-rekor' }, resim('ortak', 'kupa'), 'Yeni rekor') : null)
+        );
 
-        const stats = h('div', { class: 'bk-modal-stats' },
-            h('div', { class: 'bk-stat-row' },
-                h('span', { text: 'Yükseklik' }),
-                h('b', { text: heightM + 'm' })
-            ),
-            h('div', { class: 'bk-stat-row' },
-                h('span', { text: 'Skor' }),
-                scoreCell
-            ),
-            h('div', { class: 'bk-stat-row' },
-                h('span', { text: 'En Yüksek Kombo' }),
-                h('b', { text: 'x' + maxCombo })
-            ),
-            h('div', { class: 'bk-stat-row record' },
-                h('span', { text: 'Rekor' }),
-                h('b', { text: String(highScore) })
+        const card = h('div', { class: 'bk-kart', role: 'dialog', 'aria-label': 'Oyun bitti' },
+            h('div', { class: 'bk-kart-resim' }, resim('buz-kulesi', isNewRecord ? 'zip_sevinc' : 'zip_kar')),
+            h('div', { class: 'bk-kart-govde' },
+                h('h2', { text: isNewRecord ? 'Yeni rekor!' : 'Yumuşak iniş!' }),
+                h('p', { text: isNewRecord ? 'Bu kadar yükseğe hiç çıkmamıştın.' : 'Bir sonraki zıplamada daha yükseğe!' }),
+                stats,
+                h('div', { class: 'bk-dugmeler' }, retryBtn, exitBtn)
             )
         );
 
-        const card = h('div', { class: 'bk-modal-card' },
-            h('div', { class: 'bk-modal-title', text: '❄️ Düştün! ❄️' }),
-            h('div', { class: 'bk-modal-sub', text: 'Bir sonraki zıplamada daha yüksek!' }),
-            stats,
-            h('div', { class: 'bk-modal-buttons' }, retryBtn, exitBtn)
-        );
-
-        modalEl = h('div', { class: 'bk-modal' }, card);
-        const frameEl = wrap.querySelector('.bk-frame');
-        if (frameEl) frameEl.appendChild(modalEl);
-    }
-
-    // ---- Render ----
-    function draw() {
-        if (!ctx) return;
-        const g = ctx.createLinearGradient(0, 0, 0, GAME_H);
-        g.addColorStop(0, COL.skyTop);
-        g.addColorStop(1, COL.skyBot);
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, GAME_W, GAME_H);
-
-        drawStars();
-
-        ctx.save();
-        for (const sf of snowflakes) {
-            if (sf.depth < 0.5) {
-                ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + sf.depth * 0.4) + ')';
-                ctx.beginPath();
-                ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-        ctx.restore();
-
-        ctx.fillStyle = COL.wall;
-        ctx.fillRect(0, 0, 4, GAME_H);
-        ctx.fillRect(GAME_W - 4, 0, 4, GAME_H);
-        ctx.fillStyle = COL.wallEdge;
-        ctx.fillRect(4, 0, 1, GAME_H);
-        ctx.fillRect(GAME_W - 5, 0, 1, GAME_H);
-
-        for (const pl of platforms) {
-            const sy = pl.y - cameraY;
-            if (sy < -20 || sy > GAME_H + 20) continue;
-            if (pl.isGround) drawGroundPlatform(pl.x, sy, pl.w, pl.h);
-            else drawPlatform(pl.x, sy, pl.w, pl.h);
-        }
-
-        for (const tp of trailParticles) {
-            const sy = tp.y - cameraY;
-            const t = 1 - (tp.age / tp.life);
-            ctx.fillStyle = 'rgba(214,240,255,' + (t * 0.7) + ')';
-            ctx.beginPath();
-            ctx.arc(tp.x, sy, tp.size * (0.5 + t * 0.7), 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        drawPlayer();
-
-        for (const sf of snowflakes) {
-            if (sf.depth >= 0.5) {
-                ctx.fillStyle = 'rgba(255,255,255,' + (0.55 + sf.depth * 0.35) + ')';
-                ctx.beginPath();
-                ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-    }
-
-    function drawStars() {
-        const seed = Math.floor(cameraY / 200);
-        ctx.save();
-        for (let i = 0; i < 22; i++) {
-            const sx = ((i * 73 + seed * 31) % GAME_W);
-            const sy = ((i * 113 + seed * 47) % GAME_H);
-            const opa = 0.3 + ((i * 17) % 7) / 10;
-            ctx.fillStyle = 'rgba(231,243,255,' + opa.toFixed(2) + ')';
-            ctx.fillRect(sx, sy, 1.4, 1.4);
-        }
-        ctx.restore();
-    }
-
-    function drawPlatform(x, y, w, h) {
-        ctx.fillStyle = COL.platMid;
-        ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = COL.platTop;
-        ctx.fillRect(x, y, w, 3);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x, y, w, 1);
-        ctx.fillStyle = COL.platEdge;
-        ctx.fillRect(x, y + h - 2, w, 2);
-        ctx.fillStyle = '#a9e8ff';
-        ctx.fillRect(x + 3, y + 4, 2, 5);
-        ctx.fillRect(x + w - 5, y + 4, 2, 5);
-    }
-
-    function drawGroundPlatform(x, y, w, h) {
-        const gg = ctx.createLinearGradient(0, y, 0, y + h);
-        gg.addColorStop(0, '#ffffff');
-        gg.addColorStop(0.4, '#d6f0ff');
-        gg.addColorStop(1, '#4FC3F7');
-        ctx.fillStyle = gg;
-        ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = '#ffffff';
-        for (let i = 0; i < 8; i++) {
-            const bx = x + (w / 8) * i + 4;
-            ctx.beginPath();
-            ctx.arc(bx, y + 1, 4, Math.PI, 0);
-            ctx.fill();
-        }
-        ctx.fillStyle = '#0288D1';
-        ctx.fillRect(x, y + h - 3, w, 3);
-    }
-
-    function drawPlayer() {
-        const p = player;
-        const sy = p.y - cameraY;
-        if (sy < -p.h - 20 || sy > GAME_H + 40) return;
-
-        const cx = p.x + p.w / 2;
-        const top = sy;
-
-        ctx.fillStyle = COL.scarfShade;
-        ctx.fillRect(p.x + 4, top + p.h * 0.6, p.w - 8, 6);
-        ctx.fillStyle = COL.scarf;
-        ctx.fillRect(p.x + 3, top + p.h * 0.55, p.w - 6, 5);
-
-        ctx.fillStyle = COL.char;
-        ctx.beginPath();
-        ctx.arc(cx, top + p.h * 0.78, p.w / 2 - 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = COL.charShade;
-        ctx.beginPath();
-        ctx.arc(cx - 4, top + p.h * 0.82, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = COL.char;
-        ctx.beginPath();
-        ctx.arc(cx, top + p.h * 0.32, p.w / 2 - 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        const eyeOffX = p.dir * 1.2;
-        ctx.fillStyle = COL.eye;
-        ctx.fillRect(cx - 4 + eyeOffX, top + p.h * 0.28, 1.8, 2.2);
-        ctx.fillRect(cx + 3 + eyeOffX, top + p.h * 0.28, 1.8, 2.2);
-
-        ctx.fillStyle = COL.cheek;
-        ctx.beginPath(); ctx.arc(cx - 5, top + p.h * 0.38, 1.6, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(cx + 5, top + p.h * 0.38, 1.6, 0, Math.PI * 2); ctx.fill();
-
-        ctx.fillStyle = COL.carrot;
-        ctx.beginPath();
-        ctx.moveTo(cx, top + p.h * 0.34);
-        ctx.lineTo(cx + p.dir * 6, top + p.h * 0.36);
-        ctx.lineTo(cx, top + p.h * 0.40);
-        ctx.closePath();
-        ctx.fill();
-
-        if (p.wallSide !== 0 && p.dy > 0) {
-            ctx.fillStyle = 'rgba(214,240,255,0.55)';
-            const wx = p.wallSide < 0 ? p.x - 5 : p.x + p.w + 1;
-            ctx.fillRect(wx, top + 4, 3, p.h - 8);
-        }
+        modalEl = h('div', { class: 'bk-son' }, card);
+        wrap.appendChild(modalEl);
+        clearTimeout(odakTimer);
+        odakTimer = setTimeout(() => { if (modalEl) retryBtn.focus({ preventScroll: true }); }, 700);   // zıplama tuşu kartı kapatmasın diye biraz sonra
     }
 
     return { id, levels, init, destroy };

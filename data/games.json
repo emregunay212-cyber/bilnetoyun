@@ -1178,7 +1178,7 @@
       "stars": 30,
       "added": "2026-05-18",
       "files": {
-        "js": ["js/games/buz-kulesi.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/buz-kulesi.js", "js/games/buz-kulesi-sahne.js", "js/games/buz-kulesi.js"],
         "css": ["css/buz-kulesi.css"]
       }
     },
@@ -1218,8 +1218,9 @@
       "age": [7, 10],
       "minutes": 10,
       "levels": 1,
-      "anlat": ["macera", "nisan", "canavar", "strateji", "hizli"],
-      "gorunus": ["atan", "atma", "atip", "yay", "yayla", "adam", "oklu", "ok", "yaratik", "guclen", "dalga", "beceri"],
+      "anlat": ["macera", "nisan", "canavar", "strateji", "hizli", "hayvan"],
+      "anahtar": ["sincap"],
+      "gorunus": ["atan", "atma", "atip", "yay", "yayla", "adam", "oklu", "ok", "yaratik", "guclen", "dalga", "beceri", "ejderha", "baykus"],
       "teaches": "Refleks, strateji ve karar verme",
       "short": "Yaylı sincap Zıp ile zindanda oda oda ilerle, beceri ve ekipman geliştir.",
       "about": "Zindan Okçusu, yaylı sincap Zıp ile dört zindanı oda oda geçtiğin bir macera oyunudur. Zıp durunca kendiliğinden ok atar; sen yerini seçer, gelen toplardan kaçarsın. Yenilen yaratıklar gülümseyip uçar gider. Seviye atladıkça beceri seçer, topladığın altınla ekipmanını geliştirirsin. Refleks, strateji ve hızlı karar verme gelişir. Ücretsiz.",

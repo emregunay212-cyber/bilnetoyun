@@ -210,7 +210,7 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
-      # Blender çizimli dört oyun: resim tablosu eksiksiz, emoji ikon yok, üç ekran boyunda oynanış, madencide doğru taş hep açıkta.
+      # Blender çizimli oyunlar (dört bilgi oyunu, Penaltı, Buz Kulesi): resim tablosu eksiksiz, emoji ikon yok, üç ekran boyunda oynanış, madencide doğru taş hep açıkta.
       - name: Blender çizimli oyunlar testi — hash'li çıktı üzerinde
         run: npm run test:blender-oyunlar
         env:

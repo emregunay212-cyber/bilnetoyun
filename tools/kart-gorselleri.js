@@ -39,6 +39,7 @@ const ODAK = {
     'penalti': { x: 0.42, y: 0.97, olcek: 0.62 },             // Zıp + top + kaleci
     'lego-world': { x: 0.57, y: 0.1, olcek: 0.62 },           // okul + Zıp
     'zindan-okcusu': { x: 0.48, y: 0.77, olcek: 0.36 },        // yayını germiş Zıp + uçan ok
+    'buz-kulesi': { x: 0.485, y: 0.62, olcek: 0.42 },         // zıplayan Zıp + basamaklar
     'cevap-kosusu': { x: 0.5, y: 0.8, olcek: 0.72 },           // koşan Zıp + yol
     'bilgi-ciftligi': { x: 0.93, y: 0.42, olcek: 0.62 },       // şapkalı Zıp + ayçiçekleri
     'bilgi-savunmasi': { x: 0.92, y: 0.62, olcek: 0.42 },      // doyan canavarcıklar

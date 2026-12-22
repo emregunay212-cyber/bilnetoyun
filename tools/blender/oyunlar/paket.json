@@ -1,10 +1,5 @@
 {
   "_aciklama": "sayfa: atlas adı → parça adları; tek: ayrı dosya olarak kalan parça → [kalite, en fazla genişlik]; html: <img> için kırpılmış resim → uzun kenar; tam: kırpılmadan aynı ölçüde kalan resim → genişlik (üst üste değişen aşamalar); solma: iki yanı saydama eriyen parçalar",
-  "ana-sayfa": {
-    "_not": "hub'daki Zıp (js/zip.js): iki sayfa, ilki açılışta iner; dur_0 tam kare = resimler inene kadar duran resim",
-    "sayfa": { "zip": ["dur_*", "selam_*"], "zip_tepki": ["dinle_*", "buldu_*", "bilemedi_*"] },
-    "tam": { "dur_0": 434 }
-  },
   "ortak": { "html": { "*": 96 } },
   "cevap-kosusu": {
     "sayfa": { "kosucu": ["kos_*", "yukari", "tepe", "asagi", "kay", "jeton_*", "toz", "camur"], "engel": ["kutuk", "kaya", "dal", "kapi", "bulut_*", "ay"], "cayir": ["c_*"], "guz": ["s_*"], "kar": ["k_*"] },
@@ -39,6 +34,12 @@
     "_not": "3B modeller ayrı: lego-world.py --parca model,zip → assets/models/lego-world/",
     "tek": { "cim": [80, 512], "yol": [80, 512] },
     "html": { "p_*": 96, "b_*": 420, "canta": 128, "evcik": 128, "anahtar": 128, "tamir": 256 }
+  },
+  "buz-kulesi": {
+    "_not": "bulutlar ve ay: cevap-kosusu.py çizimleri (o render klasörü de verilir)",
+    "sayfa": { "zip": ["dur_*", "kosu_*", "yukari", "tepe", "asagi", "kayma", "takla"], "basamak": ["orman_*", "buz_*", "bulut_62", "bulut_80", "bulut_102", "bulut_128", "bulut_158", "gece_*", "tabela", "tane", "kartoz", "bulut_0", "bulut_1"], "sus": ["s_*", "ay"] },
+    "tek": { "duvar": [84, 136], "dag": [80, 2000], "koy": [82, 2000], "yer": [84, 2000], "bulutdeniz": [80, 1920], "kuzey": [80, 960] },
+    "html": { "zip_*": 420, "i_kule": 96, "i_ok": 96 }
   },
   "zindan-okcusu": {
     "_not": "ikon/ klasörü hazır ikon setindendir (data/icons.json, npm run icons)",
