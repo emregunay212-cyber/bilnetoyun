@@ -55,10 +55,12 @@
         height: calc(min(calc(100vh - 64px), calc(100vw * 800 / 500)) * 500 / 800);
     }
 
-    /* Zıpla Topla — canvas 800:360 + kontrol barı ~90px → ~800:450 */
-    body[data-active-game="zipla-topla"] .zt-wrap {
-        width: min(calc(100vh - 64px), calc(100vw * 800 / 450));
-        height: calc(min(calc(100vh - 64px), calc(100vw * 800 / 450)) * 450 / 800);
+    /* Zıpla Topla — canvas 800:360 + altındaki düğme çubuğu (--zt-cubuk, css/zipla-topla.css); 16px çerçeve payı */
+    body[data-active-game="zipla-topla"] .zt-wrap,
+    body[data-active-game="zipla-topla"] .game-container.is-fullscreen .zt-wrap {
+        --zt-en: min(calc(100vh - 80px), calc((100vw - var(--zt-cubuk) - 16px) * 800 / 360));
+        width: var(--zt-en);
+        height: calc(var(--zt-en) * 360 / 800 + var(--zt-cubuk));
     }
 
     /* Auto-rotate aktifken eski "telefonu çevir" overlay gereksiz */

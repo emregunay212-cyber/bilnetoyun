@@ -525,6 +525,15 @@ const ModulAdi = (() => {
 - Bitiş SUNUCU saatiyle: `serverNow()` = `Date.now()` + `.info/serverTimeOffset`; istemci saatiyle `endsAt` yazılmaz/okunmaz (kayık saatli tek cihaz oyunu erken bitirirdi). Altın yalnız `state === 'PLAYING'` iken yazılır (`canWriteGold`; çalmanın kazanç aşaması muaf — toplam korunur). Final podyumu `finalRoster`'dan (son bilinen oyuncular; çıkanların düğümü silinse de sıralama kaymaz) çizilir ve bitişten sonra gelen yazımlarla tazelenir. Zamanlayıcılar `later()` ile izlenir, `cleanup()` temizler. Ekran okuyucu: kalıcı `#aa-live` bölgesine `announce()`.
 - Soru bankasına soru eklerken: doğru cevabın konumu önemsiz (karışıyor) ama doğru şık hep en uzun olmasın (bankada %79 böyleydi → "en uzun şıkkı seç" okumadan dürüst oyuncudan çok kazandırıyordu, simülasyonla ölçüldü). Test (`tests/altin-avi.spec.js` "soru bankası") en uzun-şık payını sınırlar.
 
+### Zıpla Topla (`js/games/zipla-topla.js`, `-levels.js`, `-gorsel.js`; online: `ZiplaToplaCoop`)
+- Karakterler özgün: turuncu sincap **Zıp** (P1 / kuran), mavi sincap **Top** (P2 / katılan); **Pıtpıt** üstüne basınca ölmez, uyur. Başka oyunun karakter adı/görünümü yazılmaz (test denetler).
+- Görseller Blender'da kodla modellenir, elle düzenlenmez: `blender -b --factory-startup --python-exit-code 1 -P tools/blender/zipla-topla/karakter.py|cevre.py -- --cikis <klasör> …`
+  (`cevre.py --tema cayir|magara|gokyuzu|ortak`; pencere resimleri `karakter.py --kare uzgun,sevinc_1 --kat 6` → `<klasör>/modal`), sonra `python -X utf8 tools/blender/zipla-topla/paketle.py <klasör>` → WebP sayfaları + `zipla-topla-gorsel.js`
+  (**üretilen dosya**; `surum` = resimlerin sha256'sı, adres `?s=<surum>` ile önbelleği kırar). 1 Blender birimi = 10 oyun pikseli; basılan yüzey her zaman z = 0.
+- Bölüme yeni platform genişliği konursa `cevre.py PLATFORM` / `HAREKETLI` listesine eklenip yeniden çizilir (yoksa düz renkli yedek çizilir; test düşer).
+- Tuval ekranda göründüğü boyda çizilir (`MobileUtils.attachResponsiveCanvas`, üst sınır 3 kat). Fizik, çarpışma kutuları ve online durum biçimi görsellerden bağımsızdır (kutu 26×36, Pıtpıt 28×26).
+- Ağaç ev `door`'un altındaki ilk yüzeyde durur (`kapiTabani`); eve yürüyerek girilir. **Test:** `npm run test:zipla-topla`.
+
 ### Yeni oyun ekleme (README "Yeni oyun ekleme" + düzeltme)
 
 README "Yeni oyun ekleme" (B2a sonrası) güncel; kısa sıra:

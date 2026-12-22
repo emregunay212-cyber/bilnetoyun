@@ -47,7 +47,7 @@
 - [LEGO Macerası](https://bilnetoyun.com/oyunlar/lego-macerasi/): LEGO temalı kodlama ve inşa görevleri, 3 seviye.
 - [LEGO World 3D](https://bilnetoyun.com/oyunlar/lego-world/): 3D açık dünyada keşfet ve inşa et, 9 seviye.
 - [Satranç](https://bilnetoyun.com/oyunlar/satranc/): Yapay zekâya karşı 9 seviyede satranç oyna.
-- [Zıpla Topla](https://bilnetoyun.com/oyunlar/zipla-topla/): Mario tarzı platformlarda zıpla, topla ve ilerle.
+- [Zıpla Topla](https://bilnetoyun.com/oyunlar/zipla-topla/): Sincap Zıp ile platformlarda zıpla, palamutları topla, ağaç eve ulaş.
 - [SpaceWaves](https://bilnetoyun.com/oyunlar/space-waves/): Uzayda dalgalar ve geçitler arasından çarpmadan süzül.
 - [Eğim](https://bilnetoyun.com/oyunlar/egim/): Eğimli sonsuz yolda topu yönet, engellerden kaç.
 - [Buz Kulesi](https://bilnetoyun.com/oyunlar/buz-kulesi/): Platformdan platforma zıpla, düşmeden yüksel.
@@ -69,7 +69,7 @@
 - [Harf Tahmin](https://bilnetoyun.com/oyunlar/harf-tahmin/): Adam asmaca tarzı: harf tahmin ederek kelimeyi çöz.
 - [Penaltı Online](https://bilnetoyun.com/oyunlar/penalti-mp/): Arkadaşınla online penaltı düellosu: at ve kurtar.
 - [Ateş & Buz](https://bilnetoyun.com/oyunlar/ates-buz/): İki karakteri yönet, engelleri birlikte aş.
-- [Zıpla Topla Online](https://bilnetoyun.com/oyunlar/zipla-topla-coop/): Mario tarzı platformlarda 2 kişilik online co-op: arkadaşınla birlikte zıpla, 12 bölümü beraber bitir!
+- [Zıpla Topla Online](https://bilnetoyun.com/oyunlar/zipla-topla-coop/): Sincap kardeşler Zıp ve Top ile 2 kişilik online co-op: arkadaşınla birlikte zıpla, 12 bölümü beraber bitir!
 - [Hava Hokeyi](https://bilnetoyun.com/oyunlar/hava-hokeyi/): Arkadaşınla online hava hokeyi: tokmağı kaydır, diski rakibin kalesine sok — ilk 7 golü atan kazanır!
 - [Altın Avı](https://bilnetoyun.com/oyunlar/altin-avi/): 5-30 kişilik bilgi yarışı: doğru cevapla kasa aç, altın topla.
 - [Kelimelik](https://bilnetoyun.com/oyunlar/kelimelik/): Arkadaşınla 1v1 Türkçe kelime oyunu: harfleri diz, kelime kur, puan topla.
