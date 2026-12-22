@@ -66,7 +66,7 @@ const renkSayisi = (page, secici) => page.evaluate((s) => {
     return r.size;
 }, secici);
 
-/* global G, F, CONFIG, OG, RG, renderFarm, spawnStones, dogruAcik, kaliteOlc, kalite:writable, layout */
+/* global G, F, CONFIG, OG, RG, renderFarm, spawnStones, dogruAcik, kaliteOlc, kalite:writable, layout, loop */
 for (const ekran of EKRANLAR) {
     const boy = ekran.join('x');
 
@@ -75,6 +75,8 @@ for (const ekran of EKRANLAR) {
         await page.evaluate(() => RG.hazir);
         await page.click('#bPlay');
         await page.evaluate(() => { G.nextSpawn = G.forkTimer = 1e9; });   // engelsiz yol: yavaş makinede çarpıp bitmesin
+        const geri = await page.evaluate(() => { const d = G.dist; cancelAnimationFrame(G.raf); loop(G.lastTs - 600); return G.dist - d; });
+        expect(geri, 'geç gelen ilk kare geri koşturmaz').toBe(0);
         await page.keyboard.press('ArrowLeft');
         await expect.poll(() => page.evaluate(() => G.laneX)).toBeLessThan(0.2);
         expect(await renkSayisi(page, '#cv')).toBeGreaterThan(25);

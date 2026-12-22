@@ -127,7 +127,7 @@ function refreshHUD(){
 function loop(ts){
   if (G.state!=='playing'){ G.raf=0; return; }
   kaliteOlc(ts - G.lastTs);
-  const dt = Math.min(0.04,(ts-G.lastTs)/1000||0.016);
+  const dt = Math.max(0, Math.min(0.04,(ts-G.lastTs)/1000||0.016));   // ilk karenin saati başlangıçtan önce olabilir: geri koşma
   G.lastTs = ts;
   const now = performance.now();
   const mud = now < G.mudUntil;
@@ -220,7 +220,7 @@ let en = 1, boy = 1, dpr = 1;
 /* Yavaş cihaz: kareler ortalama 22 ms'yi aşarsa tuval çözünürlüğü kademe kademe düşer (oyun akıcı kalsın) */
 let kalite = 1, kareTop = 0, kareSay = 0;
 function kaliteOlc(ms){
-  if (ms > 250) return;                                            // sekme değişti, ölçme
+  if (ms <= 0 || ms > 250) return;                                 // ilk kare ya da sekme değişti, ölçme
   kareTop += ms;
   if (++kareSay < 24) return;
   const ort = kareTop / kareSay; kareTop = kareSay = 0;

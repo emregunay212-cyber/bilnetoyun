@@ -471,7 +471,7 @@ function sahneCiz(ts){
 /* ---- Döngü ---- */
 function loop(ts){
   if (G.state !== 'playing'){ G.raf = 0; return; }
-  const dt = Math.min(0.05, (ts - G.lastTs) / 1000 || 0.016);
+  const dt = Math.max(0, Math.min(0.05, (ts - G.lastTs) / 1000 || 0.016));
   G.lastTs = ts;
   // süre
   G.secAcc += dt;

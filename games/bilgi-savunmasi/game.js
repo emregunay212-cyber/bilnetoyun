@@ -387,7 +387,7 @@ function refreshHUD(){
 }
 function loop(ts){
   if (G.state!=='playing' && G.state!=='mobq'){ G.raf=0; return; }
-  const dt = G.state==='mobq' ? 0 : Math.min(0.05,(ts-G.lastTs)/1000||0.016);
+  const dt = G.state==='mobq' ? 0 : Math.max(0, Math.min(0.05,(ts-G.lastTs)/1000||0.016));
   G.lastTs = ts;
   // spawn kuyruğu
   for (const s of G.spawnQueue){ s.delay -= dt; if (s.delay<=0 && !s.done){ s.done=true; spawnMob(s.boss); } }
