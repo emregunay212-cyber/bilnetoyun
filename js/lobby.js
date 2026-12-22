@@ -108,7 +108,7 @@ const Lobby = (() => {
         </div>
     ` : isZiplaCoop ? `
         <div class="lobby-setting">
-          <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;">Host = Mario, Guest = Luigi · birlikte 12 bölüm</p>
+          <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;">Kuran: Zıp (turuncu sincap) · Katılan: Top (mavi sincap) · birlikte 12 bölüm</p>
         </div>
     ` : isAtesBuz ? `
         <div class="lobby-setting">

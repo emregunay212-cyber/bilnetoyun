@@ -995,15 +995,15 @@
       "minutes": 5,
       "levels": 12,
       "teaches": "Zamanlama, refleks ve koordinasyon",
-      "short": "Mario tarzı platformlarda zıpla, topla ve ilerle.",
-      "about": "Zıpla Topla, Mario tarzı 2 boyutlu bir platform macera oyunudur; engelleri aşar, eşyaları toplar ve bölümleri geçersin. Zamanlama, refleks ve el-göz koordinasyonunu geliştirir. Tarayıcıda ücretsiz oynanır.",
+      "short": "Sincap Zıp ile platformlarda zıpla, palamutları topla, ağaç eve ulaş.",
+      "about": "Zıpla Topla, sincap Zıp ile oynanan 2 boyutlu bir platform macera oyunudur; engelleri aşar, altın palamutları toplar ve ağaç eve ulaşarak bölümleri geçersin. Zamanlama, refleks ve el-göz koordinasyonunu geliştirir. Tarayıcıda ücretsiz oynanır.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 15,
       "added": "2026-04-07",
       "files": {
-        "js": ["js/games/zipla-topla-levels.js", "js/games/zipla-topla.js"],
+        "js": ["js/games/zipla-topla-levels.js", "js/games/zipla-topla-gorsel.js", "js/games/zipla-topla.js"],
         "css": ["css/zipla-topla.css"]
       }
     },
@@ -1516,8 +1516,8 @@
       "age": [6, 12],
       "minutes": 5,
       "teaches": "İş birliği, zamanlama ve koordinasyon",
-      "short": "Mario tarzı platformlarda 2 kişilik online co-op: arkadaşınla birlikte zıpla, 12 bölümü beraber bitir!",
-      "about": "Zıpla Topla Online, Mario tarzı 2 boyutlu platform oyunu Zıpla Topla'nın iki kişilik iş birliği (co-op) sürümüdür. Lobide oda kurup kodu paylaşırsın; arkadaşın katılınca aynı bölümde yan yana koşar, zıplar, altınları toplar ve kapıya birlikte ulaşırsınız. 3 tema × 4 seviye = 12 bölüm; hareketli platformlar, düşmanlar ve her bölümde yenilenen ortak 5 canlık havuz sizi birlikte plan yapmaya zorlar — birinin hatası herkesin canını yer, o yüzden zamanlama ve iletişim önemli. Klavye ya da dokunmatik kontrollerle oynanır. İş birliği, zamanlama ve el-göz koordinasyonunu geliştiren ücretsiz, üyeliksiz bir online platform oyunu.",
+      "short": "Sincap kardeşler Zıp ve Top ile 2 kişilik online co-op: arkadaşınla birlikte zıpla, 12 bölümü beraber bitir!",
+      "about": "Zıpla Topla Online, sincap kardeşler Zıp ile Top'un 2 boyutlu platform oyunu Zıpla Topla'nın iki kişilik iş birliği (co-op) sürümüdür. Lobide oda kurup kodu paylaşırsın; arkadaşın katılınca aynı bölümde yan yana koşar, zıplar, altın palamutları toplar ve ağaç eve birlikte ulaşırsınız. 3 tema × 4 seviye = 12 bölüm; hareketli platformlar, zıplayan Pıtpıtlar ve her bölümde yenilenen ortak 5 canlık havuz sizi birlikte plan yapmaya zorlar — birinin hatası herkesin canını yer, o yüzden zamanlama ve iletişim önemli. Klavye ya da dokunmatik kontrollerle oynanır. İş birliği, zamanlama ve el-göz koordinasyonunu geliştiren ücretsiz, üyeliksiz bir online platform oyunu.",
       "players": "Online 2 kişilik (co-op)",
       "players_range": [2, 2],
       "active": true,
@@ -1529,7 +1529,7 @@
         "stars": 30
       },
       "files": {
-        "js": ["js/games/zipla-topla-levels.js", "js/games/zipla-topla.js"],
+        "js": ["js/games/zipla-topla-levels.js", "js/games/zipla-topla-gorsel.js", "js/games/zipla-topla.js"],
         "css": ["css/zipla-topla.css"]
       }
     },

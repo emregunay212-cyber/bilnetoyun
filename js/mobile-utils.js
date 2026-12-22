@@ -39,15 +39,17 @@ const MobileUtils = (() => {
   // (örn. tam ekran) iç çözünürlük de büyür → bulanıklaşma olmaz. ResizeObserver ile
   // boyut değişiminde otomatik yeniden ayarlanır. Oyun her karede mantıksal
   // koordinatlarda çizmeye devam eder.
-  function attachResponsiveCanvas(canvas, ctx, logicalW, logicalH) {
+  function attachResponsiveCanvas(canvas, ctx, logicalW, logicalH, opts) {
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     const fit = () => {
       const dpr = getDPR();
       const w = canvas.clientWidth || logicalW;
       const h = canvas.clientHeight || logicalH;
-      canvas.width = Math.max(1, Math.round(w * dpr));
-      canvas.height = Math.max(1, Math.round(h * dpr));
+      // opts.maxScale: iç çözünürlüğün mantıksal boyuta oranının üst sınırı (büyük ekranda boşa piksel çizilmesin)
+      const sinir = opts && opts.maxScale ? Math.min(1, opts.maxScale * logicalW / Math.max(1, w * dpr)) : 1;
+      canvas.width = Math.max(1, Math.round(w * dpr * sinir));
+      canvas.height = Math.max(1, Math.round(h * dpr * sinir));
       // Mantıksal koordinat sistemini iç çözünürlüğe ölçekle (en-boy oranı
       // korunduğunda x/y aynı faktör → bozulma olmaz).
       ctx.setTransform(canvas.width / logicalW, 0, 0, canvas.height / logicalH, 0, 0);
