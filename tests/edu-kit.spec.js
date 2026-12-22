@@ -92,6 +92,10 @@ const test = base.extend({
     },
 });
 
+// Obur Delik 3B: CI'da yazılımla çizilirken belge 10 sn'den uzun süre yanıt vermeyebilir (varsayılan 10 / 30 sn kıl payı aşılıyordu).
+const KIT_MS = 40000;
+test.describe.configure({ timeout: 90000 });
+
 /** Oyun belgesinde (frame) kit ve satır içi script durumunu okur. */
 async function probeFrame(frame) {
     return frame.evaluate(() => ({
@@ -103,7 +107,7 @@ async function probeFrame(frame) {
 }
 
 async function expectKitFrame(frame, slug) {
-    await expect.poll(async () => (await probeFrame(frame)).version, `${slug}: EduKit yüklenmeli`).toMatch(/^\d+\.\d+\.\d+$/);
+    await expect.poll(async () => (await probeFrame(frame)).version, { message: `${slug}: EduKit yüklenmeli`, timeout: KIT_MS }).toMatch(/^\d+\.\d+\.\d+$/);
     const p = await probeFrame(frame);
     expect(p.inlineScripts, `${slug}: satır içi <script> kalmamalı (JSON-LD hariç)`).toBe(0);
     expect(p.kitCss, `${slug}: ../_shared/edu-kit.css bağlanmalı`).toBe(true);

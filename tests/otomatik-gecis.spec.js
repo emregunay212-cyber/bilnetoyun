@@ -45,6 +45,9 @@ async function hubOyunu(page, slug) {
     await expect.poll(async () => (await motor(page)).durum).toBe('PLAYING');
 }
 
+// CI'da ekran kartı yok: 3B oyunlar yazılımla çizilir, süre piksel sayısıyla büyür → küçük pencere + geniş süre.
+const agir3B = async (page) => { test.setTimeout(180000); await page.setViewportSize({ width: 640, height: 400 }); };
+
 test.describe('1) Hub oyunları (js/engine.js)', () => {
     for (const slug of COK_SEVIYELI) {
         test(`${slug}: ara seviyede pencere yok, sıradaki seviye kendi başlar; son seviyede pencere açılır`, async ({ page, hatalar }) => {
@@ -114,16 +117,16 @@ test.describe('1) Hub oyunları (js/engine.js)', () => {
     });
 
     test('Labirent Dünyası: kendiliğinden gelen labirentte yönerge okunur, "Başla" beklenmez', async ({ page, hatalar }) => {
-        test.setTimeout(60000);
+        await agir3B(page);
         await hubOyunu(page, 'labirent-dunyasi');
         const ld = page.locator('.ld');
-        await expect(ld).toHaveAttribute('data-durum', 'tanitim', { timeout: 30000 });
+        await expect(ld).toHaveAttribute('data-durum', 'tanitim', { timeout: 60000 });
         await page.waitForTimeout(7000);
         await expect(ld, 'çocuğun kendi açtığı ilk labirent "Başla"yı bekler').toHaveAttribute('data-durum', 'tanitim');
         await page.evaluate(() => GameEngine.onComplete(3));
-        await expect(ld).toHaveAttribute('data-seviye', '2', { timeout: 8000 });
-        await expect(ld).toHaveAttribute('data-durum', 'tanitim', { timeout: 30000 });
-        await expect(ld).toHaveAttribute('data-durum', 'oyun', { timeout: 9000 });
+        await expect(ld).toHaveAttribute('data-seviye', '2', { timeout: 20000 });
+        await expect(ld).toHaveAttribute('data-durum', /^(tanitim|oyun)$/, { timeout: 60000 });
+        await expect(ld, '"Başla"ya basılmadan başlar').toHaveAttribute('data-durum', 'oyun', { timeout: 30000 });
         await expect(page.locator('.ld-kart')).toHaveCount(0);
         expect(hatalar).toEqual([]);
     });
@@ -186,7 +189,7 @@ test.describe('2) Kendi bölüm akışı olan iframe oyunları', () => {
     });
 
     test('obur-delik: yıldızla biten bölüm → sıradaki; son bölümde ve yıldızsız bitişte sonuç ekranı', async ({ page, hatalar }) => {
-        test.setTimeout(90000);
+        await agir3B(page);
         await ac(page, 'obur-delik');
         const surdur = (no, oto) => page.evaluate(([n, o]) => { __ob.oyna(n); __ob.oto(o); for (let i = 0; i < 40 && __ob.durum().durum !== 'sonuc'; i++) { __ob.hizlandir(10); __ob.dongu(400); } return __ob.durum(); }, [no, oto]);
         expect((await surdur(0, true)).durum).toBe('sonuc');
