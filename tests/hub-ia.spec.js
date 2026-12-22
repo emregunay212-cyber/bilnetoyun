@@ -376,22 +376,20 @@ test.describe('2) Öğretmen anahtarı + arama', () => {
         await expect(page.locator('#hub-grid .hub-empty')).toContainText('Burada bir oyun yok');
         await expect(page.locator('#hub-search-count')).toHaveText('Oyun bulunamadı');
 
-        // temizle → raflar + devam et geri
+        // temizle → raflar geri ("Devam et" yalnız oynanmış oyun varsa çizilir; burada yok)
         await input.fill('');
         await expect(page.locator('#hub-grid')).toHaveClass(/hub-grid--raflar/);
-        await expect(page.locator('#hub-continue')).toBeVisible();
+        await expect(page.locator('#hub-continue')).toBeHidden();
         errors.assertClean();
     });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('3) Klavye + Devam et', () => {
-    test('boş Devam et: maskot + "Hadi başlayalım!"; ilerleme şeması v2', async ({ page, errors }) => {
+    test('henüz oyun açılmadıysa Devam et satırı yok (Zıp karşılar, tests/zip.spec.js); ilerleme şeması v2', async ({ page, errors }) => {
         await openHub(page);
-        const empty = page.locator('#hub-continue .continue-empty');
-        await expect(empty).toBeVisible();
-        await expect(empty).toContainText('Hadi başlayalım!');
-        await expect(empty.locator('img')).toHaveAttribute('src', /bulut-mutlu\.svg/);
+        await expect(page.locator('#hub-continue')).toBeHidden();
+        await expect(page.locator('#zip')).toBeVisible();
         const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('oyun_bahcesi_progress')));
         expect(stored.version).toBe(2);
         expect(stored.lastPlayed).toEqual({});

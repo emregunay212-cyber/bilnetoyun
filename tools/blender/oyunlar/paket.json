@@ -1,5 +1,10 @@
 {
   "_aciklama": "sayfa: atlas adı → parça adları; tek: ayrı dosya olarak kalan parça → [kalite, en fazla genişlik]; html: <img> için kırpılmış resim → uzun kenar; tam: kırpılmadan aynı ölçüde kalan resim → genişlik (üst üste değişen aşamalar); solma: iki yanı saydama eriyen parçalar",
+  "ana-sayfa": {
+    "_not": "hub'daki Zıp (js/zip.js): iki sayfa, ilki açılışta iner; dur_0 tam kare = resimler inene kadar duran resim",
+    "sayfa": { "zip": ["dur_*", "selam_*"], "zip_tepki": ["dinle_*", "buldu_*", "bilemedi_*"] },
+    "tam": { "dur_0": 434 }
+  },
   "ortak": { "html": { "*": 96 } },
   "cevap-kosusu": {
     "sayfa": { "kosucu": ["kos_*", "yukari", "tepe", "asagi", "kay", "jeton_*", "toz", "camur"], "engel": ["kutuk", "kaya", "dal", "kapi", "bulut_*", "ay"], "cayir": ["c_*"], "guz": ["s_*"], "kar": ["k_*"] },

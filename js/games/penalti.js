@@ -6,7 +6,7 @@
 // Bu dosyayı eski sürümden kalmış bir sekme istediyse çizim tablosu onun listesinde yoktur: sayfa bir kez yenilenir, oyun yeniden açılır
 // (22 Ara 2026'dan sonra açılan sekmelerde bunu js/loader.js → tazele() yapar).
 try {
-    if (!window.OyunGorsel && !sessionStorage.getItem('bo_eski_sekme')) {
+    if (!(window.OYUN_GORSEL || {}).penalti && !sessionStorage.getItem('bo_eski_sekme')) {
         sessionStorage.setItem('bo_eski_sekme', 'penalti');
         location.replace(location.pathname + '?oyun=penalti');
     }

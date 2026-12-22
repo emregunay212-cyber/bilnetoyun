@@ -295,8 +295,7 @@
 }
 
 /* Boş durum: "Burada bir oyun yok" (sözleşme §3.09) — beyaz çıkartma kutusu, teknik terim yok */
-.hub-empty,
-.continue-empty {
+.hub-empty {
     display: flex;
     align-items: center;
     gap: var(--ara-4);
@@ -309,15 +308,13 @@
     color: var(--metin);
 }
 .hub-empty { flex-direction: column; align-items: flex-start; gap: var(--ara-1); }
-.continue-empty { background: var(--mavi-050); }   /* beyaz maskot açık mavi zeminde okunur */
-.hub-empty p, .continue-empty p { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--murekkep-orta); }
-.hub-empty-title, .continue-empty-title {
+.hub-empty p { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--murekkep-orta); }
+.hub-empty-title {
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 1.15rem;
     color: var(--murekkep) !important;
 }
-.continue-maskot { flex: none; width: 64px; height: 58px; }
 
 /* ── Devam et: ilk satır; 3 geniş karo (ikon + ad + yıldızlar), sol kenarda kategori şeridi ── */
 .hub-continue {
@@ -676,8 +673,7 @@
     .card-stars svg { width: 18px; height: 18px; }
     .game-card--devam, .continue-ray > .game-card--devam { flex-basis: 240px; width: 240px; padding: var(--ara-2) var(--ara-3) var(--ara-2) var(--ara-4); }
     .game-card--devam .card-icon { width: 52px; height: 52px; }
-    .hub-empty, .continue-empty { padding: var(--ara-3) var(--ara-4); }
-    .continue-maskot { width: 52px; height: 47px; }
+    .hub-empty { padding: var(--ara-3) var(--ara-4); }
 }
 @media (max-width: 360px) {
     .hub { padding-top: 68px; }
