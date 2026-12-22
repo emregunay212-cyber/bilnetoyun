@@ -110,7 +110,8 @@ const ModulAdi = (() => {
 - **Ana sayfadaki sincap Zıp (`js/zip.js` sahne + konuşma, `js/zip-bul.js` anlama, `css/zip.css`):** çocuk ne oynamak istediğini anlatır (yazar ya da resimli çipe dokunur),
   uyan oyunlar `.raf--zip` olarak dizilir. **Yapay zekâ servisi, sunucu, kayıt YOK:** her şey tarayıcıda; yazılan hiçbir yere gönderilmez / saklanmaz (mikrofon da yok).
   Eşleme `data/games.json` **`anlat`** (sıralı kavram listesi, en belirgin başta; kavramlar `zip-bul.js KAVRAM`) + isteğe bağlı **`anahtar`** (yalnız o oyuna özgü sözcük, aksansız) alanlarından;
-  `tools/build-catalog.js` ikisini de denetler. **Yazım yanlışı** `zip-bul.js` "Yazım yanlışları" bölümünde düzeltilir (eksik/fazla/yan tuş/sesli harfsiz/bitişik/bölünmüş); sıradan sözcük yanlışlıkla kavrama dönüyorsa
+  **`gorunus`** = adını bilmeyen çocuğun tarifi: ekranda görülen, yapılan ("çukur", "yiyen", "ağaç ev"; aksansız kök, boşluklusu yan yana aranır) — "yuvarlak delik olan oyun" → Obur Delik.
+  `tools/build-catalog.js` üçünü de denetler; tarifler `tests/zip-tarif.txt` (oyun başına çocuk ağzından tarifler; yeni oyuna satır ekle). **Yazım yanlışı** `zip-bul.js` "Yazım yanlışları" bölümünde düzeltilir (eksik/fazla/yan tuş/sesli harfsiz/bitişik/bölünmüş); sıradan sözcük yanlışlıkla kavrama dönüyorsa
   `BILINEN`'e, anlaşılmayan istek `KAVRAM`/`YAZILIS`'a eklenir. Çok bozuk yazıda (`tahmin`) Zıp "Doğru anladım mı?" der. Sitede olmayan tür `YOK`'ta: açıkça söyler, yakınını gösterir.
   Çizim kareleri `tools/blender/oyunlar/ana-sayfa.py`. Zıp'ın yazıları Nunito (Fredoka'da ğ ş İ yok). Test: `npm run test:zip-bul` (tarayıcısız, cümleler + üretilmiş yanlışlar) + `npm run test:zip`.
 - **Hub çizimi (B2b, `js/app.js showHub` → `renderHubControls` / `renderContinue` / `renderHubGrid`; yardımcılar `js/hub-ia.js`):**
@@ -558,7 +559,7 @@ const ModulAdi = (() => {
 
 README "Yeni oyun ekleme" (B2a sonrası) güncel; kısa sıra:
 1. `js/games/<slug>.js` (+ `css/<slug>.css`) — yukarıdaki sözleşme; modül adı `eslint.config.js gameModuleGlobals`'a. Modül birden çok dosyaysa (örn. Balon Labirenti: `balon-labirenti-fizik.js` → `balon-labirenti-levels.js` → `balon-labirenti.js`) yardımcı dosyalar `window.X` yayımlar (eslint globali gerekmez) ve `files.js` sırası yükleme sırasıdır.
-2. `data/games.json` kaydı (hub sırasında; `stars` 0 = kilitsiz; `online` varsa `order`; **`added`** = eklendiği gün, "Yeni Oyunlar" rafı buna bakar; **`anlat`** = ana sayfadaki Zıp oyunu bununla bulur, en az 2 kavram) → `npm run catalog`.
+2. `data/games.json` kaydı (hub sırasında; `stars` 0 = kilitsiz; `online` varsa `order`; **`added`** = eklendiği gün, "Yeni Oyunlar" rafı buna bakar; **`anlat`** = ana sayfadaki Zıp oyunu bununla bulur, en az 2 kavram; **`gorunus`** = adını bilmeyen çocuk nasıl tarif eder, `tests/zip-tarif.txt`'ye de 3-4 tarif) → `npm run catalog`.
 3. Kategori şeridi otomatik (`data-section` → `var(--kat-<bölüm>)`, B2b; `css/hub.css`'e satır eklenmez, yeni renk adı AÇILMAZ) · `js/i18n.js` `TR.instructions` (yönerge varsa). Yaş rafı `age`'den türer (raf listesi `data/games.json shelves`).
 4. Hub ikonu **hazır ikon setinden** (elle çizim YOK, emoji seti YOK): `data/icons.json` "ikonlar"a `{ "<slug>": { "ad": "<ikon adı>" } }` → `npm run icons`
    (with icons Plush, MIT, `@withicons/static` sabit sürüm; dosya kaynaktan değiştirilmeden `assets/images/hub/<slug>.svg` olur, sha256 kayda yazılır).

@@ -41,6 +41,8 @@
                  anlat (aktif oyunda zorunlu; çocuğun oyunu tarif ederken kullanacağı kavramlar, en belirgini başta —
                  kimlikler js/zip-bul.js KAVRAM: ana sayfadaki Zıp oyunu bununla bulur), anahtar? (yalnız bu oyuna özgü
                  sözcükler: "palamut", "kaleci"; kök yazılır, ekler eşleşir),
+                 gorunus (aktif oyunda zorunlu; adını bilmeyen çocuk ne görür, ne yapar: "cukur", "yiye", "agac ev" — küçük harf,
+                 aksansız kök; boşluklu olan yan yana aranır; başka oyunda da geçebilir),
                  files { js[], css[] } (tembel yükleme; sıra = çalışma sırası; yerel yol ya da https URL).
      Kural: module ya da online'dan en az biri; section 'online' ⇔ module null.
    ============================================ */
@@ -75,7 +77,7 @@ const MINUTES_MAX = 30;
 // Hub'a giden alanlar (js/catalog.js). about yalnız SEO üreticide (seo/build_seo.py) okunur;
 // cat hub'da kartın rengini belirler (js/app.js createGameCard → data-k1/data-k2, css/hub.css "Tür rengi").
 const HUB_FIELDS = ['slug', 'name', 'module', 'section', 'cat', 'subject', 'age', 'minutes', 'levels', 'teaches',
-    'players', 'players_range', 'active', 'stars', 'badge', 'online', 'added', 'anlat', 'anahtar', 'files'];
+    'players', 'players_range', 'active', 'stars', 'badge', 'online', 'added', 'anlat', 'anahtar', 'gorunus', 'files'];
 // Zıp'ın bildiği kavramlar (js/zip-bul.js KAVRAM); 'arkadas' ve 'yeni' kayıttan hesaplanır, anlat'a yazılmaz
 const KAVRAMLAR = Object.keys(require('../js/zip-bul.js').KAVRAM).filter((k) => k !== 'arkadas' && k !== 'yeni');
 // "Yeni Oyunlar" rafı: en yeni bu kadar oyun (js/app.js GAME_NEW; seo/games_data.py NEW_LIMIT ile aynı)
@@ -284,6 +286,11 @@ function validate(data) {
         else for (const k of g.anlat) if (!KAVRAMLAR.includes(k)) err(`${at}.anlat: bilinmeyen kavram "${k}" (js/zip-bul.js KAVRAM)`);
         if (g.anahtar !== undefined && (!Array.isArray(g.anahtar) || !g.anahtar.length || !g.anahtar.every((k) => isStr(k) && k.length >= 3 && !hasAngle(k)))) {
             err(`${at}.anahtar: en az 3 harfli sözcükler listesi olmalı`);
+        }
+
+        if (g.gorunus === undefined) { if (g.active) err(`${at}.gorunus: aktif oyunda zorunlu (adını bilmeyen çocuk oyunu nasıl tarif eder?)`); }
+        else if (!Array.isArray(g.gorunus) || g.gorunus.length < 2 || new Set(g.gorunus).size !== g.gorunus.length || !g.gorunus.every((k) => isStr(k) && /^[a-z0-9]{2,}( [a-z0-9]+)*$|^[a-z0-9]( [a-z0-9]+)+$/.test(k))) {
+            err(`${at}.gorunus: en az 2 farklı kök (küçük harf, aksansız) olmalı`);
         }
 
         const o = g.online;

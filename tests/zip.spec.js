@@ -165,6 +165,18 @@ test('hatalı yazılan cümle: Zıp düzeltip anlar, doğrusunu kendi cümlesind
     await expect(page.locator('#hub-grid .raf--zip')).toHaveCount(0);
 });
 
+test('adını bilmeyen çocuk oyunu görünüşüyle anlatır: Zıp o oyunu ilk sıraya koyar', async ({ page }) => {
+    await ac(page);
+    await canli(page);
+    await sor(page, 'yuvarlak delik olan oyunu istiyorum');
+    await expect(soz(page)).toContainText('Bunu mu anlattın?');
+    expect((await bulunan(page))[0]).toBe('obur-delik');
+    for (const [cumle, oyun] of [['evleri yiyen oyun', 'obur-delik'], ['tavşanın dağa çıktığı oyun', 'donanim-dagi'], ['adamla gezip ev yapmak', 'lego-world'], ['kart açıp eşini bulma', 'hafiza-kartlari']]) {
+        await sor(page, cumle);
+        expect((await bulunan(page))[0], cumle).toBe(oyun);
+    }
+});
+
 test('sitede olmayan tür: açıkça söyler, yakınını gösterir; anlamadığında raflar kalır; boş soruda yeniden sorar', async ({ page }) => {
     await ac(page);
     await canli(page);

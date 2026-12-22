@@ -182,12 +182,29 @@ for (const [ad, uret] of Object.entries(TUR)) {
     if (ok / n < 0.97) { hata += 1; console.log(`✗ yazım yanlışı (${ad}): ${n} yazılıştan ${ok} anlaşıldı`); }
     anlasilan += ok; denenen += n;
 }
+// Adını bilmeyen çocuk oyunu görünüşüyle anlatır (sahibi sordu: "yuvarlak delik olan oyunu istiyorum" yazsa Obur Delik çıkar mı?)
+// zip-tarif.txt: "slug: tarif; tarif"; çoğunu oyun kodunu görmeyen biri yazdı. "!" ile başlayan ilk sırada çıkmalı
+const TARIF = readFileSync(new URL('zip-tarif.txt', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#')).map((l) => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).split(';').map((t) => t.trim()).filter(Boolean)]; });
+let tarif = 0, ilkUc = 0;
+for (const [slug, L] of TARIF) for (const t of L) {
+    const sart = t.startsWith('!'), k = ZipBul.ara(sart ? t.slice(1) : t, oyunlar, { yeni }).oyunlar.findIndex((o) => o.slug === slug);
+    tarif += 1; if (k >= 0 && k < 3) ilkUc += 1;
+    if (sart && k !== 0) { hata += 1; console.log(`✗ tarif: "${t.slice(1)}" → ${slug} ilk sırada değil (${k + 1})`); }
+    else if (goster && (k < 0 || k > 2)) console.log(`· "${t}" → ${slug} ilk 3'te değil`);
+}
+if (ilkUc / tarif < 0.94) { hata += 1; console.log(`✗ ${tarif} tariften ${ilkUc} ilk 3'te`); }
+for (const g of acik) if (!TARIF.some(([s]) => s === g.slug)) { hata += 1; console.log(`✗ zip-tarif.txt: ${g.slug} için tarif yok`); }
+// Doğru yazılmış sözcük bozulmasın: oyun tanıtımlarındaki sözcükler "düzeltilip" başka isteğe dönmemeli
+const ek = ZipBul.ekSozler(oyunlar), duz = (s) => s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+const METIN = new Set(acik.flatMap((g) => duz(`${g.about} ${g.short}`).split(/[^a-z0-9]+/).filter(Boolean)));
+const bozulan = [...METIN].filter((w) => { const c = ZipBul.coz(w, ek); return c.T.join(' ') !== w && (c.gruplar.length || c.yok); });
+if (bozulan.length > METIN.size * 0.045) { hata += 1; console.log(`✗ doğru yazılmış ${METIN.size} sözcükten ${bozulan.length} bozuldu: ${bozulan.slice(0, 40).join(', ')}`); }
 // Tersi: sıradan sözcük "düzeltilip" oyun isteğine dönmesin
 for (const w of ('okulda öğretmenim güneş yağmur sabah akşam bugün yarın hafta kitap defter kalem çanta masa sandalye pencere kapı telefon televizyon film konuşmak biliyorum geldim gördüm başladı bitti devam kazandım bölüm başka '
     + 'tamam belki gerçek doğru yanlış kötü güçlü şimdi hemen burada nerede neden çünkü sadece herkes kimse mesela istanbul ankara bayram hediye misafir komşu bisiklet mutlu üzgün yorgun ekmek peynir çikolata elma limon çorba '
-    + 'büyük uzun sıcak temiz dede teyze amca ödev cuma ocak haziran eylül lütfen acaba galiba evet pantolon atkı salon balkon merdiven asansör sokak ayakkabı kulak bacak').split(' ')) {
-    const c = ZipBul.coz(w);
+    + 'büyük uzun sıcak temiz dede teyze amca ödev cuma ocak haziran eylül lütfen acaba galiba evet pantolon atkı salon balkon merdiven asansör sokak ayakkabı kulak bacak arada sana biri altta üstte hayat ücretsiz kocaman gelecek hazır bekle göster').split(' ')) {
+    const c = ZipBul.coz(w, ek);
     if (c.gruplar.length || c.yok) { hata += 1; console.log(`✗ sıradan sözcük oyun isteği sanıldı: ${w} → ${c.yok ? c.yok.ad : c.gruplar[0].L} (${c.T})`); }
 }
-console.log(hata ? `\n${hata} hata` : `Tamam: ${DENE.length} cümle, ${oyunlar.length} oyun adı, ${kavramlar.length} kavram, ${denenen} yanlış yazılıştan ${anlasilan} anlaşıldı`);
+console.log(hata ? `\n${hata} hata` : `Tamam: ${DENE.length} cümle, ${oyunlar.length} oyun adı, ${kavramlar.length} kavram, ${denenen} yanlış yazılıştan ${anlasilan} anlaşıldı, ${tarif} tariften ${ilkUc} ilk 3'te`);
 process.exit(hata ? 1 : 0);

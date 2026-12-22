@@ -136,12 +136,13 @@ const Zip = (() => {
         let soz, alt = kilitli ? 'Resmine dokun, oyun açılsın. Kilitli olanlar yıldız toplayınca açılır.' : 'Resmine dokun, oyun açılsın.';
         if (s.durum === 'sec') { soz = 'Senin için bunları seçtim!'; alt = 'Beğenmezsen "Sen seç!"e bir daha dokun.'; }
         else if (s.durum === 'yakin') soz = s.yokAd + ' oyunum yok ama bunları sevebilirsin!';
+        else if (s.belirgin) soz = n === 1 ? 'Buldum! Bunu mu anlattın?' : 'Bunu mu anlattın? Benzerlerini de koydum.';   // "yuvarlak delik"
         else if (!ad) soz = n === 1 ? 'Buldum! İşte oyunun.' : n + ' oyun buldum!';
         else if (n === 1) soz = ad + ' bir oyun buldum!';
         else if (s.tam === n) soz = ad + ' ' + n + ' oyun buldum!';
         else soz = s.tam ? ad + ' oyunlar buldum!' : 'Hepsi bir arada yok ama bunlar yakın!';
         if (s.tahmin && ad) alt = 'Doğru anladım mı? Değilse bir daha yaz ya da birine dokun.';   // yazı çok yanlıştı
-        const yasBilinmiyor = !raf && !s.yasSoylendi && n > YAS_SOR && s.durum === 'buldu';
+        const yasBilinmiyor = !raf && !s.yasSoylendi && n > YAS_SOR && s.durum === 'buldu' && !s.belirgin;
         if (yasBilinmiyor) { if (!s.tahmin) alt = 'Kaç yaşındasın? Söylersen sana göre seçerim.'; yasSor(); } else secenekler();
         soyle(soz, alt);
         hareket(s.durum === 'yakin' ? 'selam' : 'buldu');

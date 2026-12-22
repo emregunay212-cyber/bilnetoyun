@@ -82,7 +82,7 @@ const App = (() => {
             age: g.age,
             minutes: g.minutes,
             teaches: g.teaches,
-            anlat: g.anlat, anahtar: g.anahtar, players_range: g.players_range,   // Zıp'ın oyun bulucusu (js/zip-bul.js)
+            anlat: g.anlat, anahtar: g.anahtar, gorunus: g.gorunus, players_range: g.players_range,   // Zıp'ın oyun bulucusu (js/zip-bul.js)
             kart: g.kart === true,               // küçük ekran görüntüsü var (js/catalog.js, tools/kart-gorselleri.js)
         };
     }
