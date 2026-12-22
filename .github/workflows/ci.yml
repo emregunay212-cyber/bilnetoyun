@@ -195,6 +195,13 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
+      # Blender çizimli dört oyun: resim tablosu eksiksiz, emoji ikon yok, üç ekran boyunda oynanış, madencide doğru taş hep açıkta.
+      - name: Blender çizimli oyunlar testi — hash'li çıktı üzerinde
+        run: npm run test:blender-oyunlar
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
       # Kırmızı koşuda adli kayıt: trace (ilk retry), ekran görüntüsü, video, error-context.md
       - name: Hata artefaktları
         if: failure()

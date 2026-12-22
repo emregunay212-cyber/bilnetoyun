@@ -9,151 +9,117 @@
 <!-- Portal standardı: tek dosya, harici bağımlılık YOK, sistem fontları.
      Eğitsel seri Faz 1 / Oyun 4.1 — tasarım: EGITSEL-OYUN-PLANI.md §4.1 + §5 -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
 <style>
-:root{
-  --sky:#7ec8e3; --dirt1:#9a6b3f; --dirt2:#6e4426; --dirt3:#4a2c16;
-  --gold:#f4c14f; --gold-dark:#b8860b; --rock:#8d8d96; --rock-dark:#5c5c66;
-  --ink:#fff7e8; --ink-dim:#d9c9a8; --panel:#3a2414; --panel2:#52351d;
-  --ok:#5fae6e; --warn:#e0552c;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--dirt3);color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:manipulation}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#6b4226}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.screen{display:none}
 .screen.show{display:flex}
-
-/* ===== MENÜ ===== */
-#screen-menu{background:linear-gradient(180deg,var(--sky) 0%,var(--sky) 28%,var(--dirt1) 28.2%,var(--dirt2) 60%,var(--dirt3) 100%)}
-#screen-menu h1{font-size:clamp(30px,8vw,52px);text-shadow:0 3px 0 rgba(0,0,0,.35);letter-spacing:.5px}
-#screen-menu .sub{color:var(--ink);opacity:.92;margin:6px 0 16px;font-size:clamp(14px,3.6vw,17px);max-width:480px}
-.tierGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(440px,94vw);margin-bottom:14px}
-.tierBtn{background:var(--panel2);color:var(--ink);padding:13px 8px;font-size:16px;font-weight:700;
-  border:3px solid transparent;display:flex;flex-direction:column;gap:3px;transition:transform .1s}
-.tierBtn small{font-weight:400;font-size:12px;color:var(--ink-dim)}
-.tierBtn.on{border-color:var(--gold);background:var(--panel);transform:scale(1.03)}
-.bigBtn{background:var(--gold);color:#3c2a0e;font-size:19px;font-weight:800;padding:14px 34px;
-  box-shadow:0 4px 0 var(--gold-dark);margin-top:4px}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold-dark)}
-.ghost{background:transparent;color:var(--ink-dim);font-size:14px;padding:10px;margin-top:8px;text-decoration:underline}
-#bestLine{font-size:13px;color:var(--ink-dim);margin-top:10px;min-height:18px}
-
-/* ===== NASIL OYNANIR ===== */
-#helpBox{display:none;background:var(--panel);border-radius:14px;padding:16px;max-width:460px;
-  font-size:14px;line-height:1.55;text-align:left;margin-top:12px;max-height:44vh;overflow:auto}
-#helpBox.show{display:block}
-#helpBox b{color:var(--gold)}
-
-/* ===== OYUN ===== */
-#screen-game{padding:0;justify-content:flex-start}
-#qBar{width:100%;background:var(--panel);padding:8px 10px 9px;display:flex;flex-direction:column;gap:5px;
-  box-shadow:0 3px 12px rgba(0,0,0,.4);z-index:5}
-#hudRow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700}
-#hudRow .chip{background:var(--panel2);border-radius:9px;padding:3px 9px;white-space:nowrap}
-#timeChip.low{color:#ffb3a0;animation:pulse .6s infinite alternate}
-@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
-#qText{font-size:clamp(19px,5.6vw,27px);font-weight:800;color:var(--gold);min-height:30px}
+#screen-game{position:fixed;inset:0;pointer-events:none}
+.selam{display:block;height:clamp(110px,22vh,190px);margin:0 auto -14px;position:relative;z-index:1;filter:drop-shadow(0 8px 8px rgba(40,20,8,.35))}
+.oy-kart{max-height:100%;overflow:visible}
+#bPlay,#bAgain{margin-top:18px}
+.oy-cip.low{background:#ffe1d6;color:#a3260a;animation:pulse .6s infinite alternate}
+@keyframes pulse{from{transform:none}to{transform:scale(1.08)}}
+#qText{min-height:44px;font-size:clamp(24px,6.4vw,34px)}
+@media (min-width:760px){#qText{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap}}
 #qText.shake{animation:shake .42s}
-@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-#cv{flex:1;width:100%;display:block;touch-action:none}
-#btnRow{position:absolute;right:10px;bottom:12px;display:flex;flex-direction:column;gap:10px;z-index:6}
-.gBtn{width:58px;height:58px;border-radius:50%;font-size:25px;background:var(--panel2);color:var(--ink);
-  box-shadow:0 3px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
-.gBtn:disabled{opacity:.35}
-#bDyn{background:#7a2e12}
-#bDyn .cnt{position:absolute;transform:translate(20px,-18px);background:var(--gold);color:#3c2a0e;
-  font-size:12px;font-weight:800;border-radius:50%;width:20px;height:20px;line-height:20px}
-#comboTag{position:absolute;left:10px;bottom:16px;font-size:15px;font-weight:800;color:var(--gold);
-  text-shadow:0 2px 3px rgba(0,0,0,.5);z-index:6;opacity:0;transition:opacity .2s}
-#comboTag.show{opacity:1}
-
-/* ===== DURAKLATMA ===== */
-#pauseVeil{position:fixed;inset:0;background:rgba(20,10,4,.82);display:none;align-items:center;justify-content:center;
-  flex-direction:column;gap:14px;z-index:20;text-align:center;padding:20px}
-#pauseVeil.show{display:flex}
-#pauseVeil h2{font-size:26px}
-
-/* ===== SONUÇ ===== */
-#screen-result{background:linear-gradient(180deg,var(--dirt2),var(--dirt3))}
-#resEmoji{font-size:56px}
-#resScore{font-size:clamp(34px,10vw,52px);font-weight:900;color:var(--gold);margin:4px 0}
-#resStats{background:var(--panel);border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:420px}
-#resStats b{color:var(--gold)}
-#eduLine{font-size:16px;font-weight:700;margin-top:4px;color:var(--ink)}
-
-@media (max-width:380px){
-  .gBtn{width:50px;height:50px;font-size:21px}
-  #hudRow{font-size:12px}
-}
+@keyframes shake{0%,100%{translate:0}20%{translate:-8px}40%{translate:8px}60%{translate:-5px}80%{translate:5px}}
+#btnRow{position:absolute;left:14px;bottom:max(14px,env(safe-area-inset-bottom));pointer-events:auto}
+#bDyn{position:relative;width:76px;height:76px;transition:transform var(--sure-bas) var(--egri-out),opacity 200ms,filter 200ms}
+#bDyn>img{width:52px;height:52px;object-fit:contain;pointer-events:none}
+#bDyn:disabled{opacity:.6;filter:saturate(.35)}
+#bDyn:not(:disabled){animation:cagir .7s ease-in-out infinite alternate}
+@keyframes cagir{to{transform:scale(1.09)}}
+#dynCnt{position:absolute;right:-4px;top:-4px;min-width:28px;height:28px;border-radius:99px;background:#ffc93a;color:#5a3400;font-size:17px;font-weight:900;line-height:28px;box-shadow:0 2px 0 rgba(90,52,0,.4)}
+#comboTag{position:absolute;left:104px;bottom:max(30px,env(safe-area-inset-bottom));padding:6px 16px;border-radius:99px;background:#ffc93a;color:#5a3400;font-size:20px;font-weight:900;box-shadow:0 3px 0 rgba(90,52,0,.4);opacity:0;transform:scale(.8);transition:opacity .2s,transform .2s var(--egri-out)}
+#comboTag.show{opacity:1;transform:none}
+@media (max-height:480px){.selam{display:none}.oy-secim{grid-template-columns:repeat(4,1fr)}#qText{font-size:22px;min-height:36px;padding:4px 18px}#bDyn{width:60px;height:60px}#bDyn>img{width:40px;height:40px}#comboTag{left:84px}.oy-adim{margin-top:6px;font-size:14px;grid-template-columns:36px 1fr}.oy-adim img{width:36px;height:36px}}
 </style>
 </head>
-<body>
+<body class="oy-govde">
+<canvas id="cv"></canvas>
 
 <!-- ===== MENÜ ===== -->
-<div class="screen show" id="screen-menu">
-  <h1>💎 BİLGİ MADENCİSİ ⛏️</h1>
-  <p class="sub">Soru yukarıda, cevaplar yerin altında! Kancayı doğru taşa bırak — yanlış taş ağırdır, zamanını yer.</p>
-  <div class="tierGrid" id="tierGrid">
-    <button class="tierBtn on" data-t="1">🏕️ Etek<small>3. sınıf · başlangıç</small></button>
-    <button class="tierBtn" data-t="2">⛰️ Yamaç<small>4. sınıf · orta</small></button>
-    <button class="tierBtn" data-t="3">🧗 Tırmanış<small>5. sınıf · ileri</small></button>
-    <button class="tierBtn" data-t="4">🏔️ Zirve<small>6. sınıf · uzman</small></button>
+<div class="screen oy-ekran show" id="screen-menu">
+  <img class="selam" data-gorsel="bilgi-madencisi/zip" alt="">
+  <div class="oy-kart">
+    <h1 class="oy-baslik">Bilgi Madencisi</h1>
+    <p class="oy-metin">Soru yukarıda, cevaplar yerin altında! Pençeyi doğru taşa bırak.</p>
+    <div class="oy-secim" id="tierGrid">
+      <button class="tierBtn oy-sec on" data-t="1"><span class="yildizlar"><img data-ikon="yildiz" alt=""></span>Etek<small>3. sınıf</small></button>
+      <button class="tierBtn oy-sec" data-t="2"><span class="yildizlar"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span>Yamaç<small>4. sınıf</small></button>
+      <button class="tierBtn oy-sec" data-t="3"><span class="yildizlar"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span>Tırmanış<small>5. sınıf</small></button>
+      <button class="tierBtn oy-sec" data-t="4"><span class="yildizlar"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span>Zirve<small>6. sınıf</small></button>
+    </div>
+    <button class="oy-dugme" id="bPlay"><img class="oy-ikon" data-ikon="oynat" alt=""> Kazmaya başla</button><br>
+    <button class="oy-sessiz" id="bHelp">Nasıl oynanır?</button>
+    <div class="oy-kucuk" id="bestLine"></div>
   </div>
-  <button class="bigBtn" id="bPlay">⛏️ KAZMAYA BAŞLA</button>
-  <button class="ghost" id="bHelp">📜 Nasıl oynanır?</button>
-  <div id="helpBox">
-    <b>Amaç:</b> 60 saniyede en çok puanı topla!<br><br>
-    <b>Kanca:</b> Kendiliğinden sağa-sola sallanır. Ekrana dokun (veya BOŞLUK) → kanca o yöne iner ve değdiği taşı çeker.<br><br>
-    <b>Taşlar:</b> Her soru için 4 taş çıkar — sadece biri doğru cevap. Taşlar dışarıdan aynı görünür, fark BİLGİDE!<br>
-    ✅ Doğru taş hafiftir, hızlı gelir, puan verir.<br>
-    ❌ Yanlış taş AĞIRDIR, yavaş gelir, puan vermez — zaman kaybı!<br><br>
-    <b>Combo:</b> Art arda doğrularda puan çarpanı ×1 → ×1.5 → ×2'ye çıkar; 3+ seride kanca da hızlanır.<br><br>
-    <b>🧨 Dinamit:</b> Her 5 doğru cevapta 1 dinamit kazanırsın. Yanlış taşı çekerken patlat → taş yok olur, kanca hemen döner!
+</div>
+
+<!-- ===== NASIL OYNANIR ===== -->
+<div class="oy-perde" id="helpBox">
+  <div class="oy-kart">
+    <h2 class="oy-baslik">Nasıl oynanır?</h2>
+    <div class="oy-adim"><img data-ikon="hedef" alt=""><span>Pençe sağa sola sallanır. Ekrana dokun ya da boşluk tuşuna bas, pençe o yöne iner.</span></div>
+    <div class="oy-adim"><img data-gorsel="bilgi-madencisi/elmas" alt=""><span>Dört taştan yalnız biri doğru cevap. Doğru taş hafiftir, içinden mücevher çıkar.</span></div>
+    <div class="oy-adim"><img data-ikon="saat" alt=""><span>Yanlış taş ağırdır, yavaş gelir ve zamanını alır. 60 saniyen var!</span></div>
+    <div class="oy-adim"><img data-ikon="simsek" alt=""><span>Üst üste bilirsen puanın katlanır, pençe hızlanır.</span></div>
+    <div class="oy-adim"><img data-gorsel="bilgi-madencisi/kazma" alt=""><span>Her 5 doğruda bir kazma kazanırsın. Yanlış taş gelirken bas, taş kırılsın.</span></div>
+    <button class="oy-dugme" id="bHelpClose" style="margin-top:18px">Anladım</button>
   </div>
-  <div id="bestLine"></div>
 </div>
 
 <!-- ===== OYUN ===== -->
 <div class="screen" id="screen-game">
-  <div id="qBar">
-    <div id="hudRow">
-      <span class="chip" id="scoreChip">⭐ 0</span>
-      <span class="chip" id="timeChip">⏱️ 60</span>
-      <span class="chip" id="dynChip">🧨 0</span>
-      <button class="chip" id="bPause" style="background:var(--panel2);color:var(--ink)">⏸️</button>
+  <div class="oy-ust" id="qBar">
+    <div class="oy-sira">
+      <span class="oy-cip"><img class="oy-ikon" data-ikon="yildiz" alt="Puan"><span id="scoreChip">0</span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-ikon="saat" alt="Kalan süre"><span id="timeChip">60</span></span>
+      <span class="bosluk"></span>
+      <button class="oy-yuvarlak" id="bPause" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
     </div>
-    <div id="qText">3 × 4 = ?</div>
+    <div class="oy-soru" id="qText"></div>
   </div>
-  <canvas id="cv"></canvas>
-  <div id="comboTag">🔥 COMBO ×2</div>
+  <div id="comboTag">Seri ×2</div>
   <div id="btnRow">
-    <button class="gBtn" id="bDyn" disabled>🧨<span class="cnt" id="dynCnt">0</span></button>
+    <button class="oy-yuvarlak" id="bDyn" aria-label="Kazmayla taşı kır" disabled><img data-gorsel="bilgi-madencisi/kazma" alt=""><span id="dynCnt">0</span></button>
   </div>
 </div>
 
 <!-- ===== DURAKLATMA ===== -->
-<div id="pauseVeil">
-  <h2>⏸️ Mola!</h2>
-  <p style="color:var(--ink-dim)">Madenci dinleniyor — süre durdu.</p>
-  <button class="bigBtn" id="bResume">▶️ Devam Et</button>
-  <button class="ghost" id="bQuit">🏠 Menüye Dön</button>
+<div class="oy-perde" id="pauseVeil">
+  <div class="oy-kart">
+    <h2 class="oy-baslik">Mola!</h2>
+    <p class="oy-metin">Zıp dinleniyor, süre durdu.</p>
+    <button class="oy-dugme" id="bResume"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button><br>
+    <button class="oy-sessiz" id="bQuit"><img class="oy-ikon" data-ikon="ev" alt=""> Menüye dön</button>
+  </div>
 </div>
 
 <!-- ===== SONUÇ ===== -->
-<div class="screen" id="screen-result">
-  <div id="resEmoji">🏆</div>
-  <h1 style="font-size:26px">Vardiya Bitti!</h1>
-  <div id="resScore">0</div>
-  <div id="resStats"></div>
-  <div id="eduLine"></div>
-  <button class="bigBtn" id="bAgain" style="margin-top:14px">🔄 Tekrar Oyna</button>
-  <button class="ghost" id="bMenu">🏠 Menü</button>
+<div class="screen oy-ekran" id="screen-result">
+  <img class="selam" data-gorsel="bilgi-madencisi/zip_sevinc" alt="">
+  <div class="oy-kart">
+    <h1 class="oy-baslik" id="resTitle">Vardiya bitti!</h1>
+    <div class="oy-skor" id="resScore">0</div>
+    <div class="oy-ozet" id="resStats"></div>
+    <div id="eduLine" style="font-weight:800"></div>
+    <button class="oy-dugme" id="bAgain"><img class="oy-ikon" data-ikon="tekrar" alt=""> Tekrar oyna</button><br>
+    <button class="oy-sessiz" id="bMenu"><img class="oy-ikon" data-ikon="ev" alt=""> Menü</button>
+  </div>
 </div>
 
 <!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;
      Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
      Satır içi script yok (CSP). Oyun kodu: game.js -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/bilgi-madencisi.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

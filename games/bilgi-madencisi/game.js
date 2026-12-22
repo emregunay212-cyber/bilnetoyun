@@ -1,15 +1,16 @@
 "use strict";
+/* global OyunGorsel */
 /* ================= STRINGS (UI metinleri — ileride i18n) ================= */
 const STRINGS = {
-  comboTag: m => `🔥 COMBO ×${m}`,
-  speedUp: '⚡ Kanca hızlandı!',
-  dynamiteGet: '🧨 Dinamit kazandın!',
-  dynamiteBoom: '💥 GÜM! Taş yok oldu.',
-  resultTitleGood: 'Altın Vardiya!',
-  resultTitleOk: 'Vardiya Bitti!',
-  edu: n => `Bugün ${n} işlem çözdün! 🎉`,
-  eduZero: 'Kanca hazır — bir dahaki vardiyada işlemler seni bekliyor! 💪',
-  best: (t, s) => `🏅 ${['','Etek','Yamaç','Tırmanış','Zirve'][t]} rekorun: ${s}`,
+  comboTag: m => `Seri ×${m}`,
+  speedUp: 'Pençe hızlandı!',
+  dynamiteGet: 'Kazma kazandın!',
+  dynamiteBoom: 'Taş kırıldı!',
+  resultTitleGood: 'Altın vardiya!',
+  resultTitleOk: 'Vardiya bitti!',
+  edu: n => `Bugün ${n} işlem çözdün!`,
+  eduZero: 'Pençe hazır, işlemler seni bekliyor!',
+  best: (t, s) => `${['','Etek','Yamaç','Tırmanış','Zirve'][t]} rekorun: ${s}`,
 };
 
 /* ================= CONFIG (tüm denge sabitleri — EGITSEL-OYUN-PLANI §4.1) ================= */
@@ -20,7 +21,7 @@ const CONFIG = {
   COMBO_MULTS: [1, 1, 1.5, 2],   // streak 0-1 → ×1, 2 → ×1.5, 3+ → ×2 (max)
   SPEED_BONUS_STREAK: 3,         // art arda 3 doğru → kanca hızı +%20
   SPEED_BONUS: 1.2,
-  DYNAMITE_EVERY: 5,             // 5 doğru cevapla 1 dinamit
+  DYNAMITE_EVERY: 5,             // 5 doğru cevapla 1 kazma (eski adı dinamit)
   DYNAMITE_MAX: 3,
   WRONG_WEIGHT: 2.4,             // yanlış taş bu kat yavaş gelir
   EXTEND_SPEED: 560,             // px/sn (kanca uzama)
@@ -213,30 +214,52 @@ const G = {
   stones: [], cur: null,
   particles: [], fx: [],
   lastTs: 0, raf: 0, secAcc: 0,
+  W: 0, H: 0, py: 0, hiz: 1, mucevher: [], kazma: null,   // yalnız görünüm
 };
 
+/* Tuval bütün ekrandır; göstergeler üstünde yüzer. Çıkrığın makarası (kancanın döndüğü yer) göstergelerin altında kalır.
+   Eskiden tuval gösterge çubuğunun altında başlıyordu: iniş/çekiş süresi aynı kalsın diye hız yeni derinliğe göre ölçülür. */
 function resize(){
-  const bar = $('qBar').getBoundingClientRect();
-  cv.width = innerWidth;
-  cv.height = Math.max(220, innerHeight - bar.height);
+  const eW = G.W, eH = G.H, eP = G.py, o = Math.min(2, devicePixelRatio || 1);
+  G.W = innerWidth; G.H = innerHeight;
+  cv.width = Math.round(G.W * o); cv.height = Math.round(G.H * o);
+  const ust = G.W < 760 ? 108 : G.H < 480 ? 46 : 58;
+  G.k = Math.max(0.8, Math.min(1.9, G.H / 440, G.W / 330));
+  G.py = Math.round(ust + 56 * G.k);
+  G.hiz = (G.H - G.py) / Math.max(220, G.H - 83 - 14);
+  if (eW) for (const s of G.stones){ s.x *= G.W / eW; s.y = G.py + (s.y - eP) * (G.H - G.py) / Math.max(1, eH - eP); }
+  zeminHazirla();
 }
-addEventListener('resize', resize);
-
 /* ---- Taş yerleşimi: alt %58'lik alana, çakışmasız ---- */
+/* Doğru taş pençeye açık mı? (önünde başka taş varsa çocuk cevabı bilse de vuramaz) */
+function dogruAcik(){
+  const p = pivot(), d = G.stones.find(s => s.correct), uz = Math.hypot(d.x - p.x, d.y - p.y), m = CONFIG.TIERS[G.tier].maxAng - 0.04;
+  const a = Math.max(-m, Math.min(m, Math.atan2(d.x - p.x, d.y - p.y))), pay = d.r * 0.6 / uz;
+  for (const k of [a, a - pay, a + pay]){
+    const dx = Math.sin(k), dy = Math.cos(k);
+    if (Math.abs(k) <= m && !G.stones.some(s => { if (s === d) return false; const l = (s.x - p.x) * dx + (s.y - p.y) * dy; return l > 0 && l < uz && Math.abs((s.x - p.x) * dy - (s.y - p.y) * dx) < s.r + 12; })) return true;
+  }
+  return false;
+}
 function spawnStones(q){
+  for (let deneme = 0; deneme < 60; deneme++){ taslariDiz(q); if (dogruAcik()) return; }
+}
+function taslariDiz(q){
   G.stones = [];
-  const W = cv.width, H = cv.height;
+  const W = G.W, H = G.H, p = pivot(), aci = Math.tan(Math.min(1.45, CONFIG.TIERS[G.tier].maxAng + 0.03));
   const r = Math.max(26, Math.min(40, W / 9));
-  const yMin = H * 0.42, yMax = H - r - 10, xMin = r + 8, xMax = W - r - 8;
+  const yMin = p.y + (H - p.y) * 0.407, yMax = H - r - 10, xMin = r + 8, xMax = W - r - 8;
   const idx = [0, 1, 2, 3];
   for (let i = 0; i < CONFIG.STONES_PER_Q; i++){
     let x, y, ok = false, guard = 0;
     while (!ok && guard++ < 120){
       x = xMin + Math.random() * (xMax - xMin);
       y = yMin + Math.random() * (yMax - yMin);
-      ok = G.stones.every(s => (s.x - x) ** 2 + (s.y - y) ** 2 > (r * 2.25) ** 2);
+      ok = Math.abs(x - p.x) <= aci * (y - p.y) + r * 0.5      // pençenin yetişemeyeceği köşeye taş koyma
+        && !(x < 98 + r && y > H - 98 - r)                      // kazma düğmesinin altına da
+        && G.stones.every(s => (s.x - x) ** 2 + (s.y - y) ** 2 > (r * 2.25) ** 2);
     }
-    G.stones.push({ x, y, r, text: q.o[idx[i]], correct: idx[i] === q.a, dead: false });
+    G.stones.push({ x, y, r, text: q.o[idx[i]], correct: idx[i] === q.a, dead: false, tur: Math.floor(Math.random() * 4), dogus: sure + i * 0.06 });
   }
 }
 function newQuestion(){
@@ -254,7 +277,7 @@ function dropHook(){
   h.dir = { x: Math.sin(h.ang), y: Math.cos(h.ang) };
   h.mode = 'extend'; h.len = 26;
 }
-function pivot(){ return { x: cv.width / 2, y: 14 }; }
+function pivot(){ return { x: G.W / 2, y: G.py }; }
 
 function updateHook(dt){
   const h = G.hook, cfg = CONFIG.TIERS[G.tier], p = pivot();
@@ -262,22 +285,22 @@ function updateHook(dt){
     h.t += dt * cfg.swing * hookSpeedMult();
     h.ang = Math.sin(h.t) * cfg.maxAng;
   } else if (h.mode === 'extend'){
-    h.len += CONFIG.EXTEND_SPEED * hookSpeedMult() * dt;
+    h.len += CONFIG.EXTEND_SPEED * G.hiz * hookSpeedMult() * dt;
     const tx = p.x + h.dir.x * h.len, ty = p.y + h.dir.y * h.len;
     for (const s of G.stones){
       if (s.dead) continue;
       if ((s.x - tx) ** 2 + (s.y - ty) ** 2 < (s.r + 7) ** 2){
         h.carrying = s; s.dead = true;
         h.mode = 'retract'; Audio2.grab();
-        if (!s.correct) $('bDyn').disabled = G.dynamite <= 0;   // yanlış taşta dinamit aktif
+        if (!s.correct) $('bDyn').disabled = G.dynamite <= 0;   // yanlış taşta kazma kullanılabilir
         return;
       }
     }
-    const maxLen = Math.hypot(cv.width, cv.height);
-    if (tx < -20 || tx > cv.width + 20 || ty > cv.height + 20 || h.len > maxLen){ h.mode = 'retract'; }
+    const maxLen = Math.hypot(G.W, G.H);
+    if (tx < -20 || tx > G.W + 20 || ty > G.H + 20 || h.len > maxLen){ h.mode = 'retract'; }
   } else if (h.mode === 'retract'){
     const w = h.carrying && !h.carrying.correct ? CONFIG.WRONG_WEIGHT : 1;
-    h.len -= (CONFIG.RETRACT_SPEED * hookSpeedMult() / w) * dt;
+    h.len -= (CONFIG.RETRACT_SPEED * G.hiz * hookSpeedMult() / w) * dt;
     if (h.carrying){ h.carrying.x = p.x + h.dir.x * h.len; h.carrying.y = p.y + h.dir.y * h.len; }
     if (h.len <= 26){ deliver(); h.mode = 'swing'; h.carrying = null; $('bDyn').disabled = true; }
   }
@@ -292,8 +315,9 @@ function deliver(){
     const mult = CONFIG.COMBO_MULTS[Math.min(G.streak, CONFIG.COMBO_MULTS.length - 1)];
     const pts = Math.round(G.tier * CONFIG.POINT_PER_TIER * mult);
     G.score += pts;
-    addFx(`+${pts}`, 'var(--gold)');
-    burst(pivot().x, 70, '#f4c14f');
+    addFx(`+${pts}`, '#ffe27a');
+    burst(s.gx || pivot().x, s.gy || G.py + 80, 'altin');
+    G.mucevher.push({ ad: MUCEVHER[G.correct % MUCEVHER.length], x: s.gx || pivot().x, y: s.gy || G.py + 80, t: 0 });   // vagona uçar
     if (mult > 1){ $('comboTag').textContent = STRINGS.comboTag(mult); $('comboTag').classList.add('show'); Audio2.combo(); }
     else Audio2.correct();
     if (G.streak === CONFIG.SPEED_BONUS_STREAK) addFx(STRINGS.speedUp, '#bfe8ff');
@@ -305,6 +329,7 @@ function deliver(){
   } else {
     // Yanlış: puan yok, combo sıfır — ceza utandırmaz, sadece zaman kaybı (nötr shake)
     G.wrong++; G.streak = 0;
+    burst(s.gx || pivot().x, s.gy || G.py + 80, 'tas');
     $('comboTag').classList.remove('show');
     $('qText').classList.remove('shake'); void $('qText').offsetWidth; $('qText').classList.add('shake');
     Audio2.wrong();
@@ -312,108 +337,141 @@ function deliver(){
   refreshHUD();
 }
 
-/* ---- Dinamit: yanlış taşı çekerken patlat ---- */
+/* ---- Kazma: yanlış taşı çekerken kır ---- */
 $('bDyn').addEventListener('click', e => {
   e.stopPropagation();
   const h = G.hook;
   if (G.state !== 'playing' || G.dynamite <= 0) return;
   if (h.mode !== 'retract' || !h.carrying || h.carrying.correct) return;
   G.dynamite--;
-  burst(h.carrying.x, h.carrying.y, '#ff8c5a');
+  G.kazma = { x: h.carrying.gx || h.carrying.x, y: h.carrying.gy || h.carrying.y, t: 0 };
+  burst(G.kazma.x, G.kazma.y, 'tas');
   addFx(STRINGS.dynamiteBoom, '#ffb380');
   Audio2.dyn();
-  h.carrying = null;          // taş yok edildi — kanca boş ve hızlı döner
+  h.carrying = null;          // taş kırıldı — kanca boş ve hızlı döner
   $('bDyn').disabled = true;
   refreshHUD();
 });
 
 /* ---- Efektler ---- */
-function addFx(text, color){ G.fx.push({ text, color, y: 96, life: 1 }); }
-function burst(x, y, color){
+function addFx(text, color){ G.fx.push({ text, color, y: G.py + 58 + G.fx.length * 32, life: 1 }); }
+function burst(x, y, tur){
   for (let i = 0; i < 14; i++){
-    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 160;
-    G.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: 0.7, color });
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 170;
+    G.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.8, tur, no: i % 3, boy: 0.6 + Math.random() * 0.7, don: Math.random() * 6 });
   }
 }
 
-/* ---- Çizim ---- */
-function draw(){
-  const W = cv.width, H = cv.height, p = pivot();
-  // zemin: gökyüzü şeridi + toprak katmanları
-  const sky = H * 0.16;
-  let g = ctx2.createLinearGradient(0, 0, 0, sky);
-  g.addColorStop(0, '#8ed1ec'); g.addColorStop(1, '#bfe6f2');
-  ctx2.fillStyle = g; ctx2.fillRect(0, 0, W, sky);
-  g = ctx2.createLinearGradient(0, sky, 0, H);
-  g.addColorStop(0, '#9a6b3f'); g.addColorStop(0.5, '#6e4426'); g.addColorStop(1, '#3c2414');
-  ctx2.fillStyle = g; ctx2.fillRect(0, sky, W, H - sky);
-  // toprak dokusu (deterministik benekler)
-  ctx2.fillStyle = 'rgba(0,0,0,0.12)';
-  for (let i = 0; i < 40; i++){
-    const x = ((i * 73) % W), y = sky + ((i * 131) % (H - sky));
-    ctx2.fillRect(x, y, 5, 3);
-  }
-  // madenci platformu
-  ctx2.fillStyle = '#52351d';
-  ctx2.fillRect(p.x - 44, 0, 88, 12);
-  ctx2.font = '22px system-ui'; ctx2.textAlign = 'center';
-  ctx2.fillText('🤠', p.x + (G.hook.mode === 'swing' ? Math.sin(G.hook.ang) * 8 : 0), 22);
+/* ================= Görünüm =================
+   Resimler Blender'da çizildi (tools/blender/oyunlar/bilgi-madencisi.py). Sahne, oyun döngüsünden bağımsız her karede çizilir. */
+const OG = OyunGorsel.ac('bilgi-madencisi');
+const ikon = ad => `<img class="oy-ikon" src="${OyunGorsel.yol('ortak', ad)}" alt="">`;
+const MUCEVHER = ['elmas', 'altin', 'yakut', 'zumrut', 'ametist'];
+const sakin = matchMedia('(prefers-reduced-motion: reduce)');
+const kazmaResmi = new Image(); kazmaResmi.src = OyunGorsel.yol('bilgi-madencisi', 'kazma');
+let sure = 0, sonCizim = 0, zemin = null;
 
-  // taşlar — HEPSİ AYNI görünür (görsel ipucu yok, fark bilgide)
-  for (const s of G.stones){
-    if (s.dead && G.hook.carrying !== s) continue;
-    ctx2.beginPath(); ctx2.arc(s.x, s.y + 3, s.r, 0, 7); ctx2.fillStyle = 'rgba(0,0,0,0.3)'; ctx2.fill();
-    const rg = ctx2.createRadialGradient(s.x - s.r * 0.35, s.y - s.r * 0.4, s.r * 0.2, s.x, s.y, s.r);
-    rg.addColorStop(0, '#a8a8b2'); rg.addColorStop(1, '#5c5c66');
-    ctx2.beginPath(); ctx2.arc(s.x, s.y, s.r, 0, 7); ctx2.fillStyle = rg; ctx2.fill();
-    ctx2.lineWidth = 3; ctx2.strokeStyle = '#3e3e46'; ctx2.stroke();
-    ctx2.fillStyle = '#fff';
-    ctx2.font = `800 ${Math.min(20, s.r * 0.62, (s.r * 2.4) / Math.max(2, s.text.length) * 1.6)}px system-ui`;
-    ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
-    ctx2.fillText(s.text, s.x, s.y + 1);
-    ctx2.textBaseline = 'alphabetic';
-  }
+/* Değişmeyen arka plan bir kez çizilip saklanır: gökyüzü, dağlar, toprak kesiti, süsler, çimen kenarı */
+function zeminHazirla(){
+  if (!OG.resim('toprak') || !OG.resim('sus')) return;
+  const W = G.W, H = G.H, o = cv.width / W, k = G.k, yer = G.py + 5 * k;
+  zemin = document.createElement('canvas'); zemin.width = cv.width; zemin.height = cv.height;
+  const x = zemin.getContext('2d'); x.scale(o, o);
+  const gok = x.createLinearGradient(0, 0, 0, yer); gok.addColorStop(0, '#4fb0f2'); gok.addColorStop(1, '#d3f0ff');
+  x.fillStyle = gok; x.fillRect(0, 0, W, yer);
+  const u = OG.resim('ufuk_cayir'), uh = Math.max(150, (yer - 10) * 0.98), uw = uh * u.width / u.height;
+  for (let i = -Math.ceil(W / 2 / uw); i <= Math.ceil(W / 2 / uw); i++) x.drawImage(u, W / 2 - uw / 2 + i * uw, yer - uh * 0.90 - 8 * k, uw + 0.5, uh);
+  for (let yy = yer; yy < H; yy += 300) for (let xx = (W / 2) % 300 - 300; xx < W; xx += 300) x.drawImage(OG.resim('toprak'), xx, yy, 300.5, 300.5);
+  // süsler toprağın içinde: kenarlarda, derinlik karartmasının altında kalır
+  const d = H - yer, sk = Math.min(1.7, k * 1.05), S = [['kristal_0', 0.07, 0.99, 1.25], ['fosil', 0.20, 0.60, 0.95], ['kristal_1', 0.95, 0.76, 1.0], ['fosil', 0.72, 0.42, 0.7], ['kristal_1', 0.33, 1.0, 0.8], ['kristal_0', 0.62, 1.0, 0.7]];
+  for (const [ad, fx, fy, b] of S) if (W > 600 || b > 0.9) OG.ciz(x, ad, W * fx, yer + d * fy, sk * b, { alfa: 0.92, aynala: fx > 0.5 });
+  const der = x.createLinearGradient(0, yer, 0, H); der.addColorStop(0, 'rgba(50,22,8,.10)'); der.addColorStop(0.55, 'rgba(46,20,10,.34)'); der.addColorStop(1, 'rgba(28,12,20,.62)');
+  x.fillStyle = der; x.fillRect(0, yer, W, d);
+  const c = OG.resim('cimkenar'), ck = Math.max(0.95, k * 0.85), cw = 800 * ck;
+  for (let xx = W / 2 - cw * Math.ceil(W / 2 / cw + 0.5); xx < W; xx += cw) x.drawImage(c, xx, yer - 24 * ck, cw + 0.5, 64 * ck);
+  // çimenin toprağa düşen gölgesi
+  zemin.yer = yer;
+}
+function yazi(x, m, px, py, boy, renk, kenar){
+  x.font = `900 ${boy}px Nunito, 'Segoe UI', sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (kenar){ x.lineJoin = 'round'; x.lineWidth = boy * 0.24; x.strokeStyle = kenar; x.strokeText(m, px, py); }
+  x.fillStyle = renk; x.fillText(m, px, py);
+}
+function tasCiz(x, s, px, py, k, don){
+  OG.ciz(x, 'tas_' + s.tur, px, py, k, don ? { don } : null);
+  yazi(x, s.text, px, py + 1.1 * k, Math.min(s.r * 0.80, s.r * 2.55 / Math.max(2, s.text.length)), '#3a2413');
+}
+function isik(x, px, py, r, renk){ const g = x.createRadialGradient(px, py, r * 0.3, px, py, r); g.addColorStop(0, renk); g.addColorStop(1, 'rgba(255,200,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
+function halat(x, ax, ay, bx, by, kal){
+  x.lineCap = 'round'; x.strokeStyle = '#7a5528'; x.lineWidth = kal + 2.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
+  x.strokeStyle = '#f0d79b'; x.lineWidth = kal; x.stroke();
+  x.strokeStyle = 'rgba(150,104,48,.75)'; x.lineWidth = 1.4; const L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / (L || 1), uy = (by - ay) / (L || 1), n = kal / 2;
+  x.beginPath(); for (let q = 6 - (0); q < L; q += 8){ const mx = ax + ux * q, my = ay + uy * q; x.moveTo(mx - uy * n - ux * 2, my + ux * n - uy * 2); x.lineTo(mx + uy * n + ux * 2, my - ux * n + uy * 2); } x.stroke();
+}
+function vagonYeri(){ return { x: Math.min(G.W - 46 * G.k, G.W / 2 + Math.max(82 * G.k, G.W * 0.17)), y: G.py + 1 * G.k }; }
 
-  // halat + kanca
-  const h = G.hook;
-  const tip = h.mode === 'swing'
-    ? { x: p.x + Math.sin(h.ang) * 30, y: p.y + Math.cos(h.ang) * 30 }
-    : { x: p.x + h.dir.x * h.len, y: p.y + h.dir.y * h.len };
-  ctx2.beginPath(); ctx2.moveTo(p.x, p.y); ctx2.lineTo(tip.x, tip.y);
-  ctx2.lineWidth = 3; ctx2.strokeStyle = '#2e1d0e'; ctx2.stroke();
-  ctx2.save();
-  ctx2.translate(tip.x, tip.y);
-  ctx2.rotate(h.mode === 'swing' ? h.ang : Math.atan2(h.dir.x, h.dir.y));
-  ctx2.beginPath(); ctx2.arc(0, 6, 9, 0.25 * Math.PI, 0.75 * Math.PI, true);
-  ctx2.lineWidth = 5; ctx2.strokeStyle = G.streak >= CONFIG.SPEED_BONUS_STREAK ? '#f4c14f' : '#cfcfd6'; ctx2.stroke();
-  ctx2.restore();
-  // taşınan doğru taş altın parlar
-  if (h.carrying && h.carrying.correct){
-    ctx2.beginPath(); ctx2.arc(h.carrying.x, h.carrying.y, h.carrying.r + 5, 0, 7);
-    ctx2.strokeStyle = 'rgba(244,193,79,0.85)'; ctx2.lineWidth = 4; ctx2.stroke();
-  }
+function sahneCiz(ts){
+  requestAnimationFrame(sahneCiz);
+  const dt = Math.min(0.05, (ts - sonCizim) / 1000 || 0.016); sonCizim = ts;
+  if (G.state === 'paused') return;
+  sure += dt;
+  if (!zemin) return;
+  const x = ctx2, o = cv.width / G.W, W = G.W, H = G.H, k = G.k, oyunda = G.state !== 'menu';
+  x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(zemin, 0, 0); x.setTransform(o, 0, 0, o, 0, 0);
+  const by = sakin.matches ? 0 : sure * 7;
+  OG.ciz(x, 'bulut_0', (W * 0.14 + by) % (W + 200) - 60, zemin.yer * 0.34, 0.62 * k); OG.ciz(x, 'bulut_1', (W * 0.80 + by * 0.7) % (W + 200) - 60, zemin.yer * 0.24, 0.62 * k);
+  // köstebek arada bir göz kırpar, doğru cevapta sevinip zıplar
+  const kk = Math.min(1.5, k), hop = G.mucevher.length && !sakin.matches ? Math.abs(Math.sin(sure * 9)) * 3 : 0;
+  isik(x, W - 80 * kk, H - 24 * kk, (34 + (sakin.matches ? 0 : Math.sin(sure * 3))) * kk, 'rgba(255,206,92,.55)'); OG.ciz(x, 'fener', W - 80 * kk, H - 8, kk * 0.85);
+  OG.ciz(x, sure % 4.2 < 0.16 || hop ? 'kostebek_1' : 'kostebek_0', W - 38 * kk, H - 10 - hop, kk);
 
-  // parçacıklar
+  const p = oyunda || W > 900 ? { x: oyunda ? W / 2 : W * 0.17, y: G.py } : null, h = G.hook, v = vagonYeri();
+  OG.ciz(x, 'vagon_' + (oyunda ? (G.correct >= 5 ? 2 : G.correct ? 1 : 0) : 2), oyunda ? v.x : W * 0.84, v.y, k * 0.80);
+  // cevap taşları — HEPSİ AYNI TÜR görünür (görsel ipucu yok, fark bilgide)
+  if (oyunda) for (const s of G.stones){
+    if (s.dead) continue;
+    const d = Math.min(1, Math.max(0, (sure - s.dogus) / 0.34)), b = d < 1 ? 1 - Math.pow(1 - d, 3) * (1 - 2.4 * d * 0.4) : 1;
+    x.fillStyle = 'rgba(20,8,4,.34)'; x.beginPath(); x.ellipse(s.x + 2, s.y + s.r * 0.16, s.r * 1.18 * b, s.r * 1.14 * b, 0, 0, 7); x.fill();
+    if (b > 0.98) tasCiz(x, s, s.x, s.y, s.r / 10 * 1.06); else OG.ciz(x, 'tas_' + s.tur, s.x, s.y, s.r / 10 * 1.06 * b);
+  }
+  if (p){
+    // halat ve pençe: halka, tutma noktasından biraz geridedir; makaraya girmez
+    const r = G.stones[0] ? G.stones[0].r : 36, pk = r / 17, sar = h.carrying ? r + 19 * pk : 21 * pk;
+    const swing = h.mode === 'swing' || !oyunda, a = swing ? (oyunda ? h.ang : Math.sin(sure * 1.1) * 0.7) : Math.atan2(h.dir.x, h.dir.y);
+    const dx = Math.sin(a), dy = Math.cos(a), hl = swing ? 9 * k : Math.max(9 * k, h.len - sar), rx = p.x + dx * hl, ry = p.y + dy * hl;
+    const donme = swing ? 0 : h.len / (4.7 * k);
+    OG.ciz(x, 'cikrik_' + ((Math.floor(donme) % 8) + 8) % 8, p.x, p.y, k);
+    if (G.streak >= CONFIG.SPEED_BONUS_STREAK && oyunda) isik(x, rx + dx * 14 * pk, ry + dy * 14 * pk, 30 * pk, 'rgba(255,214,90,.75)');
+    halat(x, p.x, p.y, rx, ry, Math.max(4, 2.6 * k));
+    if (h.carrying && oyunda){
+      const s = h.carrying; s.gx = p.x + dx * (hl + sar); s.gy = p.y + dy * (hl + sar);
+      const zor = s.correct || sakin.matches ? 0 : Math.sin(sure * 30) * 0.05;
+      if (s.correct) isik(x, s.gx, s.gy, s.r * 1.75, 'rgba(255,222,110,.9)');
+      tasCiz(x, s, s.gx, s.gy, s.r / 10 * 1.06, zor);
+      if (!s.correct && !sakin.matches) for (let i = 0; i < 3; i++){ const q = (sure * 1.6 + i / 3) % 1; x.globalAlpha = 1 - q; x.fillStyle = '#7fd4ff'; x.beginPath(); x.ellipse(p.x - 26 * k - q * 15 * k - i * 3, p.y - 46 * k + (q * q * 24 - i * 4) * k, 1.6 * k, 2.4 * k, 0.5, 0, 7); x.fill(); x.globalAlpha = 1; }   // ağır taş: Zıp terler
+    }
+    OG.ciz(x, h.carrying ? 'kanca_kapali' : 'kanca_acik', rx, ry, pk, { don: -a });
+  }
+  if (!oyunda) return;
+  // kazma darbesi
+  if (G.kazma){ const q = G.kazma; q.t += dt; const e = Math.min(1, q.t / 0.34); if (kazmaResmi.naturalWidth){ x.save(); x.translate(q.x + 26, q.y - 6); x.rotate(-1.1 + 1.5 * e * e); x.globalAlpha = q.t > 0.34 ? Math.max(0, 1 - (q.t - 0.34) / 0.2) : 1; x.drawImage(kazmaResmi, -14, -74, 72, 80); x.restore(); } if (q.t > 0.54) G.kazma = null; }
+  for (const m of G.mucevher){                             // mücevher vagona uçar
+    m.t += dt / 0.75; const q = Math.min(1, m.t), e = q * q * (3 - 2 * q), gy = v.y - 34 * k;
+    OG.ciz(x, m.ad, m.x + (v.x - m.x) * e, m.y + (gy - m.y) * e - Math.sin(q * Math.PI) * 60, k * (1.5 - 0.7 * q), { don: q * 5 });
+  }
+  G.mucevher = G.mucevher.filter(m => m.t < 1);
   for (const pt of G.particles){
-    ctx2.globalAlpha = Math.max(0, pt.life / 0.7);
-    ctx2.fillStyle = pt.color;
-    ctx2.fillRect(pt.x - 2.5, pt.y - 2.5, 5, 5);
+    if (pt.tur === 'tas') OG.ciz(x, 'kirik_' + pt.no, pt.x, pt.y, k * pt.boy * 0.9, { alfa: Math.min(1, pt.life * 2.2), don: pt.don + pt.life * 6 });
+    else { x.save(); x.translate(pt.x, pt.y); x.rotate(pt.don + pt.life * 4); x.globalAlpha = Math.min(1, pt.life * 2); x.fillStyle = ['#ffd44a', '#fff3b8', '#ffb02e'][pt.no]; const b = 7 * pt.boy; x.beginPath(); for (let i = 0; i < 8; i++) x.lineTo(Math.cos(i * 0.7854) * (i % 2 ? b * 0.42 : b * 1.3), Math.sin(i * 0.7854) * (i % 2 ? b * 0.42 : b * 1.3)); x.fill(); x.restore(); }
   }
-  ctx2.globalAlpha = 1;
-  // yüzen yazılar
-  ctx2.textAlign = 'center'; ctx2.font = '800 21px system-ui';
-  for (const f of G.fx){
-    ctx2.globalAlpha = Math.max(0, f.life);
-    ctx2.fillStyle = f.color.startsWith('var') ? '#f4c14f' : f.color;
-    ctx2.fillText(f.text, W / 2, f.y);
-  }
-  ctx2.globalAlpha = 1;
+  for (const f of G.fx){ x.globalAlpha = Math.max(0, Math.min(1, f.life * 2)); yazi(x, f.text, W / 2, f.y, 27, f.color, '#4a2408'); }
+  x.globalAlpha = 1;
 }
 
 /* ---- Döngü ---- */
 function loop(ts){
   if (G.state !== 'playing'){ G.raf = 0; return; }
-  const dt = Math.min(0.05, (ts - G.lastTs) / 1000 || 0.016);
+  const dt = Math.max(0, Math.min(0.05, (ts - G.lastTs) / 1000 || 0.016));
   G.lastTs = ts;
   // süre
   G.secAcc += dt;
@@ -428,15 +486,13 @@ function loop(ts){
   G.particles = G.particles.filter(pt => pt.life > 0);
   for (const f of G.fx){ f.y -= 26 * dt; f.life -= dt * 0.8; }
   G.fx = G.fx.filter(f => f.life > 0);
-  draw();
   G.raf = requestAnimationFrame(loop);
 }
 
 function refreshHUD(){
-  $('scoreChip').textContent = '⭐ ' + G.score;
-  $('timeChip').textContent = '⏱️ ' + Math.max(0, G.timeLeft);
-  $('timeChip').classList.toggle('low', G.timeLeft <= 10);
-  $('dynChip').textContent = '🧨 ' + G.dynamite;
+  $('scoreChip').textContent = G.score;
+  $('timeChip').textContent = Math.max(0, G.timeLeft);
+  $('timeChip').parentElement.classList.toggle('low', G.timeLeft <= 10);
   $('dynCnt').textContent = G.dynamite;
   if (G.streak < 2) $('comboTag').classList.remove('show');
 }
@@ -450,7 +506,7 @@ async function startRound(){
   G.correct = 0; G.wrong = 0; G.streak = 0; G.bestStreak = 0;
   G.dynamite = 0; G.sinceDyn = 0;
   G.hook = { ang: 0, t: 0, mode: 'swing', len: 0, carrying: null, dir: { x: 0, y: 1 } };
-  G.particles = []; G.fx = [];
+  G.particles = []; G.fx = []; G.mucevher = []; G.kazma = null; G.stones = [];
   QuestionBank.reset();
   show('screen-game');
   resize();
@@ -478,12 +534,12 @@ function endRound(){
   });
   // sonuç ekranı + eğitsel özet (§5: kazanım söylenir)
   const acc = G.correct + G.wrong > 0 ? Math.round(100 * G.correct / (G.correct + G.wrong)) : 0;
-  $('resEmoji').textContent = isBest ? '🏆' : (G.correct >= 8 ? '🥇' : '⛏️');
+  $('resTitle').textContent = G.correct >= 8 ? STRINGS.resultTitleGood : STRINGS.resultTitleOk;
   $('resScore').textContent = G.score;
   $('resStats').innerHTML =
-    `✅ Doğru: <b>${G.correct}</b> &nbsp;·&nbsp; ❌ Yanlış: <b>${G.wrong}</b> &nbsp;·&nbsp; 🎯 İsabet: <b>%${acc}</b><br>` +
-    `🔥 En iyi combo: <b>${G.bestStreak}</b> &nbsp;·&nbsp; 💎 Jeton: <b>+${Math.floor(G.score / 100)}</b>` +
-    (isBest ? `<br>🏅 <b>YENİ ${['', 'ETEK', 'YAMAÇ', 'TIRMANIŞ', 'ZİRVE'][G.tier]} REKORU!</b>` : '');
+    `<span>${ikon('tik')} ${G.correct} doğru</span><span>${ikon('carpi')} ${G.wrong} yanlış</span><span>${ikon('hedef')} %${acc} isabet</span><span>${ikon('simsek')} En iyi seri ${G.bestStreak}</span>` +
+    `<span><img class="oy-ikon" src="${OyunGorsel.yol('bilgi-madencisi', 'elmas')}" alt=""> +${Math.floor(G.score / 100)} jeton</span>` +
+    (isBest ? `<span class="rekor">${ikon('kupa')} Yeni ${['', 'Etek', 'Yamaç', 'Tırmanış', 'Zirve'][G.tier]} rekoru!</span>` : '');
   $('eduLine').textContent = G.correct > 0 ? STRINGS.edu(G.correct) : STRINGS.eduZero;
   if (G.correct >= 5) Audio2.fanfare();
   show('screen-result');
@@ -503,7 +559,7 @@ document.querySelectorAll('.tierBtn').forEach(b => b.addEventListener('click', (
   refreshBestLine();
 }));
 $('bPlay').addEventListener('click', () => { Audio2.init(); startRound(); });
-$('bHelp').addEventListener('click', () => $('helpBox').classList.toggle('show'));
+for (const id of ['bHelp', 'bHelpClose']) $(id).addEventListener('click', () => $('helpBox').classList.toggle('show'));
 $('bAgain').addEventListener('click', startRound);
 $('bMenu').addEventListener('click', () => { G.state = 'menu'; show('screen-menu'); refreshBestLine(); });
 
@@ -540,4 +596,6 @@ EduKit.onHidden(() => {
 
 /* ---- Başlat ---- */
 resize();
+OG.hazir.then(zeminHazirla, () => {});
+requestAnimationFrame(sahneCiz);
 loadStats();

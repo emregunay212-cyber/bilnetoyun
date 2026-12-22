@@ -10,82 +10,85 @@
      (Temple Run esinli, pseudo-3D segment yol — NEON DRIFT kodu repoda olmadığından
      perspektif sıfırdan). Tasarım: EGITSEL-OYUN-PLANI §4.21 -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
 <style>
-:root{
-  --ink:#fff; --ink-dim:#d8e8f4; --gold:#ffd23f; --hot:#ff7a59; --ok:#5fd68b;
-  --panel:rgba(10,25,40,.6);
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#222;color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:none}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#8fd0f4;touch-action:none}
+#cv{position:fixed;inset:0;display:block;touch-action:none}
+.screen{display:none}
 .screen.show{display:flex}
-#screen-menu{background:linear-gradient(180deg,#8fd0a8,#5a9e5a 55%,#3e6e3e)}
-#screen-menu h1{font-size:clamp(26px,7vw,44px);color:#0e3a2c;text-shadow:0 2px 0 rgba(255,255,255,.5)}
-#screen-menu .sub{color:#0e3a2c;opacity:.85;margin:6px 0 14px;font-size:clamp(13px,3.5vw,16px);max-width:480px}
-.bigBtn{background:var(--hot);color:#fff;font-size:18px;font-weight:800;padding:14px 32px;box-shadow:0 4px 0 #c2503a}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #c2503a}
-.ghost{background:transparent;color:#0e3a2c;font-size:13px;padding:8px;text-decoration:underline}
-#bestLine{font-size:13px;color:#0e3a2c;margin-top:8px;min-height:17px;font-weight:700}
-#screen-game{padding:0;justify-content:flex-start}
-#topBar{position:fixed;top:0;left:0;right:0;padding:8px 10px;display:flex;flex-direction:column;gap:4px;z-index:6;pointer-events:none}
-#hudRow{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800}
-.chip{background:var(--panel);border-radius:9px;padding:4px 10px;white-space:nowrap;pointer-events:auto}
-#qLine{font-size:clamp(15px,4.4vw,19px);font-weight:900;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.6);text-align:center;min-height:24px}
-#cv{display:block;touch-action:none}
-#screen-result{background:linear-gradient(180deg,#8fd0a8,#5a9e5a 55%,#3e6e3e)}
-#screen-result h1,#screen-result #eduLine{color:#0e3a2c}
-#resScore{font-size:clamp(32px,9vw,48px);font-weight:900;color:#7a4a00;text-shadow:0 2px 0 rgba(255,255,255,.5)}
-#resStats{background:#fff;color:#1d3b2c;border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:430px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
-#eduLine{font-weight:800}
-#pauseVeil{position:fixed;inset:0;background:rgba(5,20,12,.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:20;padding:20px;text-align:center}
-#pauseVeil.show{display:flex}
+#screen-game{pointer-events:none}
+#screen-menu .oy-kart{margin-top:clamp(70px,20vh,170px)}
+.zip{position:absolute;left:50%;bottom:calc(100% - 12px);height:clamp(120px,30vh,250px);transform:translateX(-50%);pointer-events:none}
+.tuslar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 18px}
+.tuslar span{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:800}
+.tuslar b{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#fff;box-shadow:0 3px 0 #c9d6df,0 0 0 1px #dbe5ec}
+.tuslar svg{width:18px;height:18px;fill:none;stroke:var(--mavi-800);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+#eduLine{margin-bottom:16px;font-weight:700;color:var(--murekkep-orta)}
+@media (max-height:480px){#screen-menu .oy-kart{margin-top:0}.zip{left:auto;right:calc(100% - 8px);bottom:0;height:200px;transform:none}.tuslar{margin:8px 0 10px}}
+@media (max-height:480px) and (max-width:760px){.zip{display:none}}
 </style>
 </head>
-<body>
+<body class="oy-govde">
 
-<div class="screen show" id="screen-menu">
-  <h1>🏃 CEVAP KOŞUSU 💨</h1>
-  <p class="sub">3 şeritli sonsuz koşu! Kaydır: ⬅️➡️ şerit değiştir, ⬆️ zıpla, ⬇️ kay. Her 15 saniyede YOL AYRIMI: soruyu oku, DOĞRU tabelanın şeridine geç — yanlış şerit çamurlu, 5 saniye yavaşlatır! Etek'ten başla, manzara Zirve'ye tırmansın. ⛰️</p>
-  <button class="bigBtn" id="bPlay">🏃 KOŞ</button>
-  <div id="bestLine"></div>
+<canvas id="cv"></canvas>
+
+<div class="screen oy-ekran show" id="screen-menu">
+  <div class="oy-kart">
+    <img class="zip" data-gorsel="cevap-kosusu/zip" alt="Koşan sincap Zıp">
+    <h1 class="oy-baslik">Cevap Koşusu</h1>
+    <p class="oy-metin" style="margin-bottom:0">Zıp ile koş, altınları topla. Soru çıkınca doğru cevabın yazdığı kapıdan geç!</p>
+    <div class="tuslar">
+      <span><b><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></b><b><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></b> Şerit değiştir</span>
+      <span><b><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></b> Zıpla</span>
+      <span><b><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></b> Kay</span>
+    </div>
+    <button class="oy-dugme" id="bPlay"><img class="oy-ikon" data-ikon="oynat" alt=""> Koş</button>
+    <div class="oy-kucuk" id="bestLine"></div>
+  </div>
 </div>
 
 <div class="screen" id="screen-game">
-  <div id="topBar">
-    <div id="hudRow">
-      <span class="chip" id="distChip">🏁 0 m</span>
-      <span class="chip" id="coinChip">🪙 0</span>
-      <span class="chip" id="okChip">✅ 0</span>
-      <button class="chip" id="bPause" style="pointer-events:auto">⏸️</button>
+  <div class="oy-ust">
+    <div class="oy-sira">
+      <span class="oy-cip"><img class="oy-ikon" data-ikon="bayrak" alt="Mesafe"><span id="distChip">0 m</span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-ikon="jeton" alt="Altın"><span id="coinChip">0</span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-ikon="tik" alt="Doğru"><span id="okChip">0</span></span>
+      <span class="bosluk"></span>
+      <button class="oy-yuvarlak" id="bPause" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
     </div>
-    <div id="qLine"></div>
+    <div class="oy-soru" id="qLine" role="status"></div>
   </div>
-  <canvas id="cv"></canvas>
 </div>
 
-<div id="pauseVeil">
-  <h2 style="font-size:26px">⏸️ Mola!</h2>
-  <p style="color:var(--ink-dim)">Koşucu nefesleniyor.</p>
-  <button class="bigBtn" id="bResume">▶️ Devam Et</button>
-  <button class="ghost" id="bQuit" style="color:var(--ink-dim)">🏠 Menü</button>
+<div class="oy-perde" id="pauseVeil">
+  <div class="oy-kart">
+    <h2 class="oy-baslik">Mola!</h2>
+    <p class="oy-metin">Zıp nefesleniyor.</p>
+    <button class="oy-dugme yesil" id="bResume"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button><br>
+    <button class="oy-sessiz" id="bQuit"><img class="oy-ikon" data-ikon="ev" alt=""> Menü</button>
+  </div>
 </div>
 
-<div class="screen" id="screen-result">
-  <div style="font-size:52px" id="resEmoji">🏃</div>
-  <h1 style="font-size:25px" id="resTitle">Koşu Bitti!</h1>
-  <div id="resScore">0</div>
-  <div id="resStats"></div>
-  <div id="eduLine"></div>
-  <button class="bigBtn" id="bAgain" style="margin-top:12px">🔄 Tekrar Koş</button>
-  <button class="ghost" id="bMenu">🏠 Menü</button>
+<div class="screen oy-ekran" id="screen-result">
+  <div class="oy-kart">
+    <h1 class="oy-baslik" id="resTitle">Koşu bitti!</h1>
+    <div class="oy-skor" id="resScore">0</div>
+    <div class="oy-ozet" id="resStats"></div>
+    <div id="eduLine"></div>
+    <button class="oy-dugme" id="bAgain"><img class="oy-ikon" data-ikon="tekrar" alt=""> Tekrar koş</button><br>
+    <button class="oy-sessiz" id="bMenu"><img class="oy-ikon" data-ikon="ev" alt=""> Menü</button>
+  </div>
 </div>
 
 <!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;
      Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
      Satır içi script yok (CSP). Oyun kodu: game.js -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/cevap-kosusu.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

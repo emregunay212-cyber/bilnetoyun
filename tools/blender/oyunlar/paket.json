@@ -1,0 +1,27 @@
+{
+  "_aciklama": "sayfa: atlas adı → parça adları; tek: ayrı dosya olarak kalan parça → [kalite, en fazla genişlik]; html: <img> için kırpılmış resim → uzun kenar; tam: kırpılmadan aynı ölçüde kalan resim → genişlik (üst üste değişen aşamalar); solma: iki yanı saydama eriyen parçalar",
+  "ortak": { "html": { "*": 96 } },
+  "cevap-kosusu": {
+    "sayfa": { "kosucu": ["kos_*", "yukari", "tepe", "asagi", "kay", "jeton_*", "toz", "camur"], "engel": ["kutuk", "kaya", "dal", "kapi", "bulut_*", "ay"], "cayir": ["c_*"], "guz": ["s_*"], "kar": ["k_*"] },
+    "tek": { "yol_*": [72, 1485], "yoluzak_*": [70, 1600], "ufuk_*": [80, 2000] },
+    "solma": ["yol_*"],
+    "html": { "zip": 560 }
+  },
+  "bilgi-ciftligi": {
+    "tam": { "bos": 324, "mat_*": 324, "fen_*": 324, "en_*": 324, "tr_*": 324 },
+    "tek": { "manzara": [82, 2000], "cim": [70, 520] },
+    "html": { "i_*": 96, "traktor": 96, "sepet": 96, "tarla": 96, "zip": 420, "zip_sevinc": 420, "inek": 280, "koyun": 220, "tavuk": 180, "kanat": 256 }
+  },
+  "bilgi-savunmasi": {
+    "_not": "manzara, kanat, cim: bilgi-ciftligi.py çizimleri (o render klasörü de verilir)",
+    "sayfa": { "bahce": ["zip_*", "top_*", "duvar_*", "mancinik_*", "fistik", "kestane", "karpuz", "dilim", "kalp", "havuc", "lahana", "cali"], "canavar1": ["yesil_*", "mor_*", "turuncu_*"], "canavar2": ["pembe_*", "dev_*"] },
+    "tek": { "manzara": [80, 1800], "cim": [70, 520] },
+    "html": { "zip_1": 300, "top_1": 160, "duvar_0": 160, "mancinik_0": 160, "yesil_mutlu": 320, "pembe_mutlu": 320, "dev_mutlu": 420, "yesil_0": 160, "kanat": 256, "havuc": 160, "dilim": 96, "kalp": 96 }
+  },
+  "bilgi-madencisi": {
+    "_not": "ufuk_cayir ve bulutlar: cevap-kosusu.py çizimleri (o render klasörü de verilir)",
+    "sayfa": { "vinc": ["cikrik_*"], "maden": ["kanca_*", "tas_*", "kirik_*", "elmas", "yakut", "zumrut", "ametist", "altin"], "sus": ["kristal_*", "fosil", "fener", "kostebek_*", "vagon_*", "bulut_*"] },
+    "tek": { "toprak": [72, 520], "cimkenar": [84, 1600], "ufuk_cayir": [80, 1600] },
+    "html": { "zip": 460, "zip_sevinc": 460, "kazma": 128, "elmas": 96, "vagon_2": 280 }
+  }
+}
