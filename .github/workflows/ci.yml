@@ -254,3 +254,43 @@ jobs:
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # LEGO World (3B kasaba) da ayrı iş: yazılım WebGL bütün çekirdekleri kullanır, Labirent testiyle aynı işte süre sınırına dayanır.
+  lego-3b:
+    name: LEGO World (3B) testi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Bağımlılıklar
+        run: npm ci
+
+      - name: Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Hash'li build (deploy simülasyonu)
+        run: npm run build:check
+
+      # Tarayıcısız: 900 rastgele kasabada her parçaya ve binaya yürünür, model dosyaları eksiksiz. Tarayıcıda: üç boyda 1. bölüm, altı binalı
+      # 9. bölüm, malzeme kademeleri, blok renkleri, dokunmatik yön, model inmezse tekrar dene, çıkış temizliği. 1 işçi.
+      - name: LEGO World testi — hash'li çıktı üzerinde
+        run: npm run test:lego-world
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
+      - name: Hata artefaktları
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results-lego
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore

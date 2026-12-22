@@ -37,7 +37,8 @@ const KALITE = 78;
 // (oyun iframe içindeyse seçici iframe'de aranır; bulunamayan seçici atlanır) ve beklemeler (ms):
 //   once = ilk tıklamadan önce, sonra = son tıklamadan sonra; bekle = tıklamadan önce görünmesi beklenen seçici (en çok 60 sn);
 //   tam = iframe kadraja sığdırılır (tam ekrandaki gibi; yoksa en az 520 px'lik çerçevenin altı kesilir);
-//   kur = oyunun iframe'inde çalışan kod (boş başlayan oyunda sahneyi oyunun kendi verisiyle kurar);
+//   kur = oyunun iframe'inde (iframe yoksa sayfada) çalışan kod (boş başlayan oyunda sahneyi oyunun kendi verisiyle kurar);
+//   kartli = 3B oyun ekran kartı varmış gibi açılır (yazılım WebGL'deki yalın görünüm yerine öğrencinin gördüğü tam görünüm);
 //   tut = [tuş, ms]: çekimden hemen önce basılı tutulur (karakter kadrajın ortasına yürüsün). Yeni oyun eklenince görüntü menüde kalıyorsa buraya yazılır.
 // Kaydı olmayan oyunda VARSAYILAN denenir: games/<slug>/ "Bilgi serisi" oyunlarının ortak başlat düğmesi.
 const VARSAYILAN = { tikla: ['#bPlay'] };
@@ -57,6 +58,20 @@ const ADIMLAR = {
     'boyama': { tikla: ['.boyama-gallery-card >> nth=2'] },
     'klavye-kasifi': { tikla: ['.kk-picker__bolum'] },
     'labirent-dunyasi': { bekle: '.ld[data-durum="tanitim"]', tikla: ['.ld-basla'], sonra: 2500 },   // 3B sahne yazılım WebGL'de yavaş yüklenir
+    'lego-world': { kartli: true, bekle: '.lw-hud',            // iki bina tamirli, Zıp okulun önünde
+        kur: `(async () => {
+              const hazir = async () => { while (!LegoWorld.durum().hazir) await new Promise((f) => setTimeout(f, 50)); };
+              await hazir();
+              window.requestAnimationFrame = () => 0;
+              const alan = LegoWorld.durum().sahne.tuval.parentElement, r = Math.random; let t = 5;
+              Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              LegoWorld.destroy(); LegoWorld.init(alan, 3, { onCorrect() {}, onWrong() {}, onComplete() {} });
+              Math.random = r; await hazir();
+              const D = LegoWorld.durum(), o = D.oyuncu, b = D.buildings[0], gl = D.sahne.tuval.getContext('webgl2') || D.sahne.tuval.getContext('webgl');
+              D.sahne.tamirEt(0); D.sahne.tamirEt(1); document.querySelector('.lw-hud-buildings b').textContent = 2; o.x = b.x - 1.9; o.z = b.z + 3.9; o.yon = -0.5;
+              for (let i = 0; i < 9; i++) { D.sahne.kare(i < 8 ? 0.35 : 0.01, o); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
+            })()`,
+    },
     'fizik-firlatma': { tikla: ['.lvlBtn:not(.lockedL)'] },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
@@ -123,6 +138,14 @@ async function main() {
             const context = await browser.newContext({ viewport: { width: W, height: H + pay }, deviceScaleFactor: OLCEK, locale: 'tr-TR' });
             await seedGuest(context, lockKeys);
             await context.route(/gstatic\.com\/firebasejs\//, (route) => route.abort());
+            if ((ADIMLAR[g.slug] || {}).kartli) {
+                await context.addInitScript(() => {
+                    for (const C of [WebGLRenderingContext, WebGL2RenderingContext]) {
+                        const f = C.prototype.getParameter;
+                        C.prototype.getParameter = function (k) { return k === 0x9246 ? 'ekran karti' : f.call(this, k); };
+                    }
+                });
+            }
             const page = await context.newPage();
             try {
                 await page.goto(`${base}/?oyun=${g.slug}`, { waitUntil: 'load' });
@@ -140,7 +163,7 @@ async function main() {
                     await el.click({ timeout: 3000 }).then(() => { tiklandi = true; }).catch(() => {});
                     await page.waitForTimeout(plan.ara || 900);
                 }
-                if (plan.kur) { const f = page.frames().find((x) => x.url().includes('/games/' + g.slug + '/')); if (f) await f.evaluate(plan.kur); await page.waitForTimeout(700); }
+                if (plan.kur) { const f = page.frames().find((x) => x.url().includes('/games/' + g.slug + '/')) || page.mainFrame(); await f.evaluate(plan.kur); await page.waitForTimeout(700); }
                 if (tiklandi) await page.waitForTimeout(plan.sonra || 2500);
                 if (plan.tut) { await page.keyboard.down(plan.tut[0]); await page.waitForTimeout(plan.tut[1]); await page.keyboard.up(plan.tut[0]); await page.waitForTimeout(500); }
                 // Geçici bildirimler (günlük giriş, hata şeridi) oyunun parçası değil: görüntüye girmesin

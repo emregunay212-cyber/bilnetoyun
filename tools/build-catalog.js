@@ -104,9 +104,7 @@ function escapeHtml(s) {
 const isInt = (v) => Number.isInteger(v);
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isExternal = (p) => /^https?:\/\//.test(p);
-// Dış dosya yalnız https + izinli CDN (vercel.json CSP script-src ile aynı liste); yerel dosya yalnız js/, css/ altında.
-// B8a: chess.js ve GLTFLoader js/lib/ altına alındı, unpkg düştü; cdnjs yalnız three.min.js r128 için (B6 ile o da düşer).
-const CDN_HOSTS = ['cdnjs.cloudflare.com'];
+// Oyun dosyaları yalnız yerel (js/, css/): kitaplıklar js/lib/ altında, vercel.json CSP script-src'de de CDN yok.
 const LOCAL_PREFIX = /^(js\/|css\/)/;
 // Metin alanları HTML sink'lerine (js/app.js kart şablonu innerHTML) kaçışsız gidebilir → < > yasak
 const hasAngle = (v) => /[<>]/.test(String(v));
@@ -219,8 +217,7 @@ function validate(data) {
                 const ext = key === 'js' ? /\.m?js$/ : /\.css$/;
                 if (!ext.test(p.split('?')[0])) err(`${where}: .${key} dosyası olmalı: ${p}`);
                 if (isExternal(p)) {
-                    let u = null; try { u = new URL(p); } catch (e) { u = null; }
-                    if (!u || u.protocol !== 'https:' || !CDN_HOSTS.includes(u.hostname)) err(`${where}: dış dosya yalnız https ve ${CDN_HOSTS.join('/')}: ${p}`);
+                    err(`${where}: dış dosya olmaz, kitaplık js/lib/ altına alınır: ${p}`);
                     return;
                 }
                 if (p.startsWith('/') || p.includes('..') || !LOCAL_PREFIX.test(p)) err(`${where}: köke göre yol olmalı (js/…, css/…): ${p}`);
