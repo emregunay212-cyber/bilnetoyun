@@ -23,5 +23,11 @@
     "sayfa": { "vinc": ["cikrik_*"], "maden": ["kanca_*", "tas_*", "kirik_*", "elmas", "yakut", "zumrut", "ametist", "altin"], "sus": ["kristal_*", "fosil", "fener", "kostebek_*", "vagon_*", "bulut_*"] },
     "tek": { "toprak": [72, 520], "cimkenar": [84, 1600], "ufuk_cayir": [80, 1600] },
     "html": { "zip": 460, "zip_sevinc": 460, "kazma": 128, "elmas": 96, "vagon_2": 280 }
+  },
+  "penalti": {
+    "_not": "bulutlar: cevap-kosusu.py çizimleri (o render klasörü de verilir)",
+    "sayfa": { "sahne": ["futbol_*", "hedef", "s_*", "bulut_*"], "kaleci_top": ["k_top_*"], "kaleci_zip": ["k_zip_*"], "vuran_top": ["v_top_*"], "vuran_zip": ["v_zip_*"] },
+    "tek": { "saha": [78, 2000], "direk": [86, 1032], "ag": [80, 1008] },
+    "html": { "top": 96, "eldiven": 96 }
   }
 }
