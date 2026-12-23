@@ -81,9 +81,13 @@ jobs:
       - name: Ateş & Buz motoru
         run: node tests/ates-buz-motor.mjs
 
-      # Fizik Fırlatma: yığınlar dengede durur, her bölüm üç yıldızla çözülebilir, her atış biter (tarayıcısız, birkaç sn)
-      - name: Fizik Fırlatma motor ve bölüm testi
-        run: node tests/fizik-firlatma-motor.mjs
+      # Oyunların tarayıcısız motor ve bölüm testleri: adı *-motor.mjs biten her dosya kendiliğinden girer (Ateş & Buz yukarıda ayrı koşar)
+      - name: Oyun motorlarının bölüm testleri
+        run: |
+          for f in tests/*-motor.mjs; do
+            [ "$f" = tests/ates-buz-motor.mjs ] && continue
+            echo "== $f"; node "$f" || exit 1
+          done
 
       # Ritim Koşusu: her bölüm baştan, her checkpoint'ten ve her coin'le botla geçilebilir mi (4 iş parçacığı, ~1 dk)
       - name: Ritim Koşusu bölüm doğrulama botu
