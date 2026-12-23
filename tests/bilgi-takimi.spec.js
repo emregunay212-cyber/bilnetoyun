@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 const { BANKA, SOZCUKLER } = require('../games/bilgi-takimi/js/sorular.js');
 const { BOLUMLER, ARKADASLAR } = require('../games/bilgi-takimi/js/bolumler.js');
 
-/* global G, S, T, M, Sahne, zaman, soruYaz, sigdir, basla, menuAc, kutla, BTMotor, BTSorular, EduKit, yerlesim, kisilerYaz */
+/* global G, T, M, Sahne, zaman, soruYaz, sigdir, basla, menuAc, kutla, BTMotor, BTSorular, EduKit, kisilerYaz */
 const KAYIT = 'bilgitakimi_save', IST = 'bilgitakimi_stats', HEPSI = ARKADASLAR.map((a) => a.id);
 async function ac(page, kayit, ist) {
     const hatalar = [];
