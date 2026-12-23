@@ -54,6 +54,7 @@ const ODAK = {
     'kod-macerasi': { x: 0.117, y: 0.47, olcek: 0.68 },
     'tuval': { x: 0.02 },
     'balon-labirenti': { x: 0.66, y: 0.88, olcek: 0.68 },
+    'ritim-sorulari': { x: 0.27, y: 0.62, olcek: 0.56 },   // davulcu Zıp + iki davul
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte

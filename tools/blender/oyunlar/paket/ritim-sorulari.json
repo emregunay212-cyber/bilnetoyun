@@ -1,0 +1,28 @@
+{
+  "sayfa": {
+    "zip": ["zip_*"],
+    "top": ["top_*"],
+    "calgi": ["davul_*", "tokmak", "ksilofon", "tabela", "nota_*", "spot"],
+    "seyirci": ["civciv_*", "fil_*", "koala_*", "kopek_*", "kuzu_*", "tavsan_*", "konfeti_*", "parilti_*"]
+  },
+  "kontur": {
+    "zip_*": [0.7, "#3a2418"],
+    "top_*": [0.7, "#3a2418"],
+    "davul_*": [0.9, "#3a2418"],
+    "tokmak": [0.9, "#3a2418"],
+    "ksilofon": [0.9, "#3a2418"],
+    "nota_*": [0.8, "#3a2418"]
+  },
+  "tek": {
+    "perde_arka": [70, 1024],
+    "perde_yan": [80, 440],
+    "pelmet": [84, 960],
+    "zemin": [74, 1536],
+    "dekor_*": [80, 1012],
+    "loca": [84, 556]
+  },
+  "html": {
+    "nota_*": 64,
+    "zip_sevinc_1": 300
+  }
+}

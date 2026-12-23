@@ -55,6 +55,7 @@
     "test:kod-macerasi": "node tests/kod-macerasi-motor.mjs && playwright test tests/kod-macerasi.spec.js",
     "test:tuval": "node tests/tuval-motor.mjs && node tests/tuval-damga-motor.mjs && playwright test tests/tuval.spec.js tests/tuval-saglam.spec.js",
     "test:tuval-kutu": "node tests/tuval-kutu-motor.mjs && playwright test tests/tuval-kutu.spec.js",
+    "test:ritim-sorulari": "node tests/ritim-sorulari-motor.mjs && playwright test tests/ritim-sorulari.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"

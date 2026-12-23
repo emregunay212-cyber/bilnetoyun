@@ -336,6 +336,12 @@ const ModulAdi = (() => {
 - Üç düzen var (`data-duzen`): `yan` (geniş), `ust` (tablet), `dik` (telefon: nişan yastığı). Hub'ın dik telefonda döndürme kuralı bu oyunda geçerli değildir.
 - Çizimler inmezse düz çizimle oynanır; `.bl-wrap` içinde TEK kanvas kalmalı (testler ona bakar).
 
+### Ritim Soruları (`games/ritim-sorulari/`, 23 Ara 2026 baştan yazıldı: 4 basamak × 4 şarkı)
+- **Saf motor** `js/motor.js` (DOM yok): `new RitimMotor.Oyun('2-2', { tohum, dinle })`; `ilerle(dt)`, `vur(0-3)`, `olaylar()`. Müziğin saati motordadır, `game.js` notaları en çok 0,2 sn önceden Web Audio'ya yazar. Ezgiler `js/ezgiler.js`, sahne ve yerleşim `js/cizim.js`, akış ve ses `game.js`.
+- **Tabela ile davullar yalnız `soruBas()`'ta, tek soru nesnesinden basılır**; ikisini ayrı ayrı güncelleme (eski oyunun ağır hatası buydu). Yeni sorunun ilk 350 ms'inde (`KILIT`) vuruş yargılanmaz; müziğe davulla eşlik eden çocukta kilit sıradaki vuruşu da kapsar (`ESLIK`, en çok 1,2 sn). Bunu kısaltma: ritmi tutturan çocuk haksız yanlış alır.
+- **Şarkı, soru türü, süre ya da sınır değişince:** `node tests/ritim-sorulari-motor.mjs` (yaklaşık 20 sn; konu = soru, ekler, robot dengesi). `GECER` 7, `TAM` 0,12 robotlarla denendi.
+- Kayıt 12. ölçüde bir kez (`ritim_stats`: eski alanlar + `bolum`, `son`, `tam`). Yazılar DOM'da, resimler tuvalde: resim inmezse düz şekille oynanır.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

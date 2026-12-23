@@ -124,7 +124,7 @@ const TR = {
         'eslestirme-ustasi': 'İlişkili kartları eşleştir: 7×8 kartının eşi 56!',
         'kelime-kurtarma': 'Harfleri bul, kelimeyi yaz; balonlu sepet yükselsin, yavruyu kurtar!',
         'bilgi-yilani': 'Doğru cevabı taşıyan meyveyi ye, uza, piknik sepetini doldur!',
-        'ritim-sorulari': 'Düşen karolardan doğru cevaba bas, melodini kur!',
+        'ritim-sorulari': 'Doğru yanıtın davuluna vur, şarkıyı sen kur!',
         'kesir-2048': 'Kaydır ve birleştir: 1/8+1/8=1/4 → hedef 1 TAM!',
         'gunluk-kelime': 'Bugünün kelimesini 6 denemede bul — tüm okul aynı kelimeyi çözüyor!',
         'lingo': 'İlk harf verildi, kelimeyi 5 denemede bul! 2 harfle başla, her bölümde bir harf artsın, 10 harfte puanını gör.',

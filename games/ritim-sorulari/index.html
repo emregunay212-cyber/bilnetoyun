@@ -5,128 +5,243 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://bilnetoyun.com/oyunlar/ritim-sorulari/">
-<title>Ritim Soruları — Doğru Karoya Bas!</title>
-<!-- Portal standardı: tek dosya, harici bağımlılık YOK. Eğitsel seri Faz 4 / 4.9
-     (Piano Tiles esinli). Tasarım: EGITSEL-OYUN-PLANI §4.9 -->
+<title>Ritim Soruları: Doğru Davula Vur!</title>
+<!-- Davul konseri: doğru yanıtın davuluna vur, şarkının sıradaki ölçüsü çalsın. Kurallar: js/motor.js, ezgiler: js/ezgiler.js, sahne: js/cizim.js, akış ve ses: game.js -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
 <style>
-:root{
-  --bg1:#241a44; --bg2:#160f2e; --panel:#3a2a63; --ink:#fdf6ff; --ink-dim:#c9b8e8;
-  --gold:#ffd23f; --hot:#ff5e9a; --ok:#6ee7a0; --tile:#4d3a80; --tileEdge:#6b58a8;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:manipulation}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#1f5c63;touch-action:none;-webkit-touch-callout:none}
+#arka,#cv{position:fixed;inset:0;display:block;pointer-events:none}
+.screen{display:none}
 .screen.show{display:flex}
-#screen-menu h1{font-size:clamp(26px,7vw,44px);text-shadow:0 3px 0 rgba(0,0,0,.4)}
-#screen-menu .sub{opacity:.9;margin:6px 0 14px;font-size:clamp(13px,3.5vw,16px);max-width:470px;color:var(--ink-dim)}
-.tierGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(440px,94vw);margin-bottom:12px}
-.tierBtn{background:var(--panel);color:var(--ink);padding:12px 8px;font-size:15px;font-weight:700;border:3px solid transparent;display:flex;flex-direction:column;gap:3px}
-.tierBtn small{font-weight:400;font-size:11.5px;color:var(--ink-dim)}
-.tierBtn.on{border-color:var(--hot);transform:scale(1.03)}
-.bigBtn{background:var(--hot);color:#fff;font-size:18px;font-weight:800;padding:14px 32px;box-shadow:0 4px 0 #b23064}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b23064}
-.ghost{background:transparent;color:var(--ink-dim);font-size:13px;padding:8px;text-decoration:underline}
-#bestLine{font-size:13px;color:var(--ink-dim);margin-top:8px;min-height:17px}
+.oy-govde{--koyu:#33241c;--orta:#5f4636;color:var(--koyu)}
+.oy-govde .oy-baslik,#tabela,.davul .sayi,.sarki .ad,.basamak b,.oy-dugme{font-family:Fredoka,Nunito,system-ui,sans-serif}
+.oy-govde .oy-baslik{font-weight:700;color:#c8431d}
+.oy-govde .oy-kart{background:#fff8e8;border-color:#8a5c3c;box-shadow:0 0 0 3px #ffc864,0 18px 40px rgba(8,30,34,.45)}
+.oy-govde .oy-metin{color:var(--orta)}
+.oy-sessiz{color:#17606a}
+.kesir{display:inline-grid;vertical-align:middle;margin:0 .1em;font-size:.68em;line-height:1.02;text-align:center}
+.kesir i{font-style:normal;padding:0 .16em}
+.kesir i+i{border-top:.1em solid currentColor}
+.bos{filter:grayscale(1) brightness(.9);opacity:.38}
 
-#screen-game{padding:0;justify-content:flex-start}
-#topBar{width:100%;background:var(--panel);padding:7px 10px;display:flex;flex-direction:column;gap:4px;z-index:5}
-#hudRow{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800}
-.chip{background:rgba(0,0,0,.25);border-radius:9px;padding:4px 10px;white-space:nowrap}
-#qLine{font-size:clamp(17px,5vw,23px);font-weight:900;color:var(--gold);text-align:center}
-#lane{flex:1;position:relative;width:100%;max-width:520px;margin:0 auto;overflow:hidden;
-  border-left:2px solid rgba(255,255,255,.08);border-right:2px solid rgba(255,255,255,.08)}
-.col{position:absolute;top:0;bottom:0;width:25%;border-right:1px solid rgba(255,255,255,.06)}
-.tileK{position:absolute;width:24%;margin:0 .5%;height:84px;background:linear-gradient(180deg,var(--tile),#3a2a63);
-  border:3px solid var(--tileEdge);border-radius:14px;display:flex;align-items:center;justify-content:center;
-  font-weight:900;font-size:clamp(18px,5vw,24px);will-change:transform;color:#fff}
-.tileK.hitOk{background:#1d5c38;border-color:var(--ok)}
-.tileK.hitBad{background:#5c1d28;border-color:#d6536a}
-/* nota vuruş bölgesindeyken parlasın — oyuncu ne zaman basacağını görsün */
-.tileK.inZone{box-shadow:0 0 18px 4px rgba(255,210,63,.9);border-color:var(--gold);transform-origin:center;animation:zonePulse .5s ease-in-out infinite alternate}
-@keyframes zonePulse{from{filter:brightness(1)}to{filter:brightness(1.35)}}
-#hitLine{position:absolute;left:0;right:0;bottom:96px;height:3px;background:rgba(255,210,63,.5);box-shadow:0 0 12px rgba(255,210,63,.6)}
-/* büyük görünür harf etiketleri — her kolonun altında, vuruş çizgisi hizasında */
-#keyRow{position:absolute;left:0;right:0;bottom:14px;height:64px;display:flex;z-index:6;pointer-events:none}
-.keyCap{flex:1;display:flex;align-items:center;justify-content:center;margin:0 .5%;
-  font-size:clamp(22px,7vw,34px);font-weight:900;color:var(--gold);
-  background:rgba(0,0,0,.3);border:3px solid rgba(255,210,63,.35);border-radius:14px;
-  text-shadow:0 2px 0 rgba(0,0,0,.5);transition:transform .07s,background .07s,border-color .07s}
-.keyCap.press{transform:scale(.86);background:rgba(255,210,63,.45);border-color:var(--gold);color:#241a44}
-#keyHint{width:100%;text-align:center;font-size:clamp(11px,3vw,14px);color:var(--ink-dim);padding:5px 8px 8px}
-#lives{position:absolute;top:8px;right:10px;font-size:18px;z-index:7}
+/* menü: konser programı, kapalı perdenin önünde */
+#screen-menu{padding:12px;gap:0;touch-action:pan-y}
+#program{width:min(100%,min(56vw,calc(116vh)));min-width:min(100%,560px);padding:18px 22px 20px}
+#program .oy-metin{margin:4px auto 12px;color:var(--orta)}
+#basamaklar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.basamak{display:grid;align-content:center;gap:2px;min-height:62px;padding:6px 4px;border-radius:16px;background:#f1e3c8;color:var(--koyu);font-size:15px;line-height:1.15;transition:transform var(--sure-bas) var(--egri-out)}
+.basamak b{font-size:19px;font-weight:600}
+.basamak span{color:var(--orta);font-weight:700}
+.basamak.secili{background:#1f5c63;color:#fff}
+.basamak.secili span{color:#e3f3ee}
+.basamak:active,.sarki:not(:disabled):active{transform:scale(.97)}
+#sarkilar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px}
+.sarki{position:relative;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;min-height:78px;padding:9px 12px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2px #e2cda6;color:var(--koyu);text-align:left;transition:transform var(--sure-bas) var(--egri-out)}
+.sarkiKutu{position:relative;display:grid}
+.dinle{position:absolute;right:7px;bottom:6px;width:44px;height:44px;border-radius:50%;background:#ffe7ae;box-shadow:0 3px 0 #d9ab4c;display:grid;place-items:center;transition:transform var(--sure-bas) var(--egri-out)}
+.dinle img{height:28px}
+.dinle:active{transform:translateY(2px)}
+.sarki.calindi .konu{padding-right:46px}
+.sarki .ad{font-size:19px;font-weight:600;line-height:1.1}
+.sarki .konu{grid-column:1/-1;font-size:15px;font-weight:700;line-height:1.2;color:var(--orta)}
+.sarki .y{display:flex;align-self:start}
+.sarki .y img,.sarki .kilit{width:21px;height:21px;margin-left:-1px}
+.sarki.sira{box-shadow:inset 0 0 0 4px #e4572e;background:#fff3df}
+.sarki.kilitli{background:#efe5d2;box-shadow:inset 0 0 0 2px #ddcdae;cursor:default}
+.sarki.kilitli .ad,.sarki.kilitli .konu{color:#6d5a4b}
+#menuAlt{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+#bOyna{white-space:nowrap}
+#toplamlar{display:flex;gap:8px;font-size:16px;font-weight:800;color:var(--orta)}
+#toplamlar span{display:inline-flex;align-items:center;gap:4px}
+#toplamlar img{width:24px;height:24px;object-fit:contain}
+#toplamlar[hidden]{display:none}
 
-#screen-result #resEmoji{font-size:52px}
-#resScore{font-size:clamp(32px,9vw,48px);font-weight:900;color:var(--gold)}
-#resStats{background:var(--panel);border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:420px}
-#eduLine{font-weight:800}
-#pauseVeil{position:fixed;inset:0;background:rgba(12,7,28,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:20;padding:20px;text-align:center}
-#pauseVeil.show{display:flex}
+/* oyun */
+#screen-game{position:fixed;inset:0}
+.ust{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:6px 10px;pointer-events:none;z-index:4}
+.ust .oy-yuvarlak{flex:none;background:linear-gradient(180deg,#f5825b,#e4572e);box-shadow:0 4px 0 #a5360f,inset 0 2px 0 rgba(255,255,255,.4)}
+.ust .oy-cip{background:#fff4de;color:var(--koyu);flex:none}
+#puanCip[hidden]{display:none}
+.ust .bosluk{flex:1}
+#seriCip{transition:opacity 200ms,transform 260ms var(--egri-out);background:#ffd76a}
+#seriCip.gizli{opacity:0;transform:scale(.7)}
+#serit{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-radius:14px;background:repeating-linear-gradient(180deg,transparent 0 calc(20% - 1px),rgba(107,70,48,.34) calc(20% - 1px) 20%) 0 -10%/100% 100%,#fff4de;box-shadow:0 3px 0 rgba(20,40,44,.4),inset 0 0 0 2px #8a5c3c;z-index:3}
+#serit i{position:relative;flex:1;height:100%;display:grid;place-items:center}
+#serit i::before{content:"";width:7px;height:7px;border-radius:50%;background:#b79a72}
+#serit i.simdi::before{width:13px;height:13px;background:#fff;box-shadow:0 0 0 3px #e4572e}
+#serit i.dolu::before{display:none}
+#serit img{position:absolute;left:0;top:5%;width:100%;height:90%;object-fit:contain}
+#serit i.dolu img{animation:notaGel 260ms 420ms var(--egri-out) backwards}
+#serit i.hemen img{animation:none}
+@keyframes notaGel{from{opacity:0;transform:scale(1.8)}}
+#tabela{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;line-height:1.08;text-align:center;color:var(--koyu);white-space:nowrap;z-index:2;pointer-events:none}
+#tabela .sonuc{color:#b8390f}
+#tabela .soruIsaret{color:#17707a}
+#tabela.dogru .sonuc{color:#0f6a31}
+#tabela .baslik{font-size:max(14px,.62em)}
+#tabela .alt{font-size:max(14px,.5em);font-weight:500;color:var(--orta)}
+#tabela .kutular{display:flex;gap:.22em;margin-top:.1em}
+#tabela .kutu{display:grid;place-items:center;min-width:var(--en,1.75em);height:max(1.3em,32px);border-radius:.26em;font-size:.72em;background:#f3e2bf;box-shadow:inset 0 0 0 2px #c9a877}
+#tabela .kutu .kesir{font-size:max(14px,.58em)}
+#tabela.yan{flex-direction:row;gap:.4em}
+#tabela.yan>*{flex:none}
+#tabela.yan .baslik{max-width:6.4em;font-size:max(14px,.5em);line-height:1.04;white-space:normal;text-wrap:balance}
+#tabela.yan .kutular{margin:0}
+#tabela .kutu.dolu{background:#ffd76a;box-shadow:inset 0 0 0 2px #b9741a}
+#tabela .kutu.sirada{background:#fff;box-shadow:inset 0 0 0 3px #e4572e}
+.davul{position:absolute;background:transparent;border-radius:46% 46% 30% 30%;touch-action:none;-webkit-touch-callout:none;color:var(--koyu);z-index:1}
+.oy-govde .davul:focus-visible{outline:none;box-shadow:none}
+.davul .sayi{position:absolute;left:0;right:0;top:0;display:grid;place-items:center;font-weight:700;line-height:1;transition:opacity 160ms,transform 160ms var(--egri-out);pointer-events:none}
+.davul .sayi .kesir{font-size:.72em;margin:0}
+.davul kbd{position:absolute;left:50%;transform:translateX(-50%);display:none;min-width:1.8em;height:1.8em;padding:0 .4em;border-radius:.5em;background:rgba(43,28,20,.86);color:#fff4de;font:700 17px/1.8 Nunito,sans-serif;text-align:center;pointer-events:none}
+@media (hover:hover) and (pointer:fine){.davul kbd{display:block}}
+.davul .im{position:absolute;width:24%;max-width:84px;min-width:28px;right:2%;top:-4%;display:none;pointer-events:none}
+.davul.dogru .im.tik,.davul.soluk .im.carpi{display:block;animation:imGel 200ms var(--egri-out)}
+@keyframes imGel{from{opacity:0;transform:scale(.3)}}
+.davul.gizli .sayi{opacity:0;transform:scale(.8)}
+.davul.soluk .sayi{opacity:.4}
+.davul.sonuk .sayi{opacity:.42}
+.davul.dogru .sayi{color:#7a3c00;transform:scale(1.08)}
+.davul.titre{animation:titre 260ms}
+@keyframes titre{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* perde kapalıyken tabela ve davul yazıları da görünmez */
+#tabela,#davullar,#kutla{transition:opacity 180ms}
+.kapali #tabela,.kapali #davullar,.kapali #kutla{opacity:0;transition-duration:120ms}
+#kutla{position:absolute;left:0;right:0;display:none;justify-content:center;gap:6px;z-index:5;pointer-events:none}
+#kutla.show{display:flex}
+#kutla img{width:var(--yildiz,70px);height:auto;animation:yildizGel 420ms var(--egri-out) backwards}
+#kutla img:nth-child(1),#kutla img:nth-child(3){margin-top:calc(var(--yildiz,70px)*.16)}
+#kutla img:nth-child(2){animation-delay:140ms}#kutla img:nth-child(3){animation-delay:280ms}
+@keyframes yildizGel{from{opacity:0;transform:scale(.4) translateY(30px)}}
+.oy-govde .edu-toast{top:auto;width:max-content;bottom:max(14px,3vh);font-size:clamp(16px,.95vw,26px)}
+#sayim{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:5;display:none;font:700 80px/1 Fredoka,sans-serif;color:#ffd35c;-webkit-text-stroke:3px #7a3a00;pointer-events:none}
+#sayim.show{display:block}
+
+#durVeil .oy-kart,#sonVeil .oy-kart{display:grid;justify-items:center;gap:8px;max-height:100%;overflow:auto;touch-action:pan-y}
+#durMetin{font-size:17px;font-weight:700;line-height:1.35;color:var(--orta)}
+#sonVeil img.zip{display:none;height:130px}
+#sonVeil.gecti img.zip{display:block}
+#sonMetin{font-size:17px;font-weight:700;line-height:1.35;color:var(--orta);text-wrap:balance}
+#sonListe{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;font:600 19px/1.25 Fredoka,Nunito,sans-serif}
+#sonListe li{padding:5px 14px;border-radius:12px;background:#f6e6c5}
+#sonListe .kesir{font-size:max(14px,.8em)}
+#sonListe .dizi{display:inline-block;white-space:nowrap}
+#sonListe:empty{display:none}
+.ikili{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;align-items:center}
+.oy-govde .oy-sessiz{margin-top:2px}
+
+@media (max-width:640px){
+  #screen-menu{justify-content:flex-start;padding:clamp(6px,7vh,60px) 8px 8px}
+  #program{width:100%;min-width:0;padding:14px 12px 14px;border-radius:24px}
+  #basamaklar{gap:6px}.basamak{min-height:74px;font-size:14px}.basamak b{font-size:16px}
+  .sarki{min-height:88px;padding:8px 10px;align-content:center}.sarki .ad{font-size:17px}
+  .sarki .y img,.sarki .kilit{width:17px;height:17px}
+}
+@media (max-width:480px){#oynaAd{display:none}}
+@media (max-width:640px) and (max-height:530px){
+  #screen-menu{padding-top:6px}#program{padding-top:10px}#program .oy-metin{display:none}#program .oy-baslik{margin-bottom:6px}.basamak{min-height:62px}.sarki{min-height:78px}
+  #sonVeil .oy-kart{padding:12px 14px 8px;gap:6px}#bTekrar{min-height:48px;padding:8px 20px;font-size:18px}
+}
+@media (max-width:360px){
+  #screen-menu{padding:6px}#program{padding:10px 8px 10px}#program .oy-baslik{font-size:26px}#program .oy-metin{margin:2px auto 8px;font-size:15px}
+  #basamaklar{grid-template-columns:1fr 1fr}.basamak{min-height:46px;padding:3px}
+  .dinle{display:none}.sarki.calindi .konu{padding-right:0}
+  #sarkilar{gap:6px;margin:8px 0}.sarki{min-height:78px;padding:5px 8px;gap:1px 4px;grid-template-columns:1fr}.sarki .ad{font-size:16px}.sarki .konu{font-size:14px;line-height:1.12;grid-row:2}.sarki .y{grid-row:3}.sarki .kilit{position:absolute;right:6px;bottom:6px}
+  #bOyna,#bTekrar{min-height:48px;padding:8px 20px;font-size:18px;white-space:nowrap}
+  .ust{padding:4px 6px;gap:5px}.ust .oy-yuvarlak{width:44px;height:44px}.ust .oy-cip{min-height:36px}
+}
+@media (min-width:641px) and (min-height:431px){.dinle{top:50%;bottom:auto;right:10px;margin-top:-23px}.sarki.calindi .y{margin-right:50px}}
+/* basık bilgisayar penceresi */
+@media (min-width:641px) and (max-height:600px){#program{padding:12px 20px 14px}#program .oy-metin{margin:2px auto 8px}.basamak{min-height:52px}.sarki{min-height:64px;padding:6px 12px}#sarkilar{margin:10px 0 10px}#bOyna{min-height:50px}}
+/* büyük pencere: program da büyür */
+@media (min-width:1700px) and (min-height:950px){#program{zoom:1.45;width:min(100%,780px)}}
+/* yatay telefon: solda basamaklar ve Oyna, sağda şarkılar */
+.yatik #screen-menu{padding:6px}
+.yatik #program{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;gap:4px 14px;align-items:center;width:min(100%,800px);min-width:0;padding:8px 14px}
+.yatik #program .oy-baslik{font-size:27px}
+.yatik #program .oy-metin{margin:0;font-size:15px;line-height:1.2}
+.yatik #basamaklar{grid-template-columns:1fr 1fr;gap:6px}
+.yatik .basamak{min-height:52px;font-size:14px;padding:3px}.yatik .basamak b{font-size:17px}
+.yatik #sarkilar{grid-column:2;grid-row:1/5;margin:0;gap:8px}
+.yatik .sarki{min-height:clamp(84px,36vh,122px);padding:6px 10px;align-content:center}.yatik .sarki .ad{font-size:17px}
+.yatik #menuAlt{gap:4px 10px}.yatik #bOyna{min-height:48px;padding:8px 22px;font-size:18px}
+.yatik #toplamlar{font-size:15px}
+@media (max-width:760px){.yatik #oynaAd{display:none}}
+@media (max-width:600px){.yatik .dinle{display:none}.yatik .sarki.calindi .konu{padding-right:0}}
+@media (max-height:300px){.yatik #program .oy-metin{display:none}}
+.yatik #sonVeil .oy-kart{width:min(100%,620px);gap:6px}
+.yatik #sonVeil img.zip{height:88px}
+.yatik #sonMetin{font-size:16px;line-height:1.25}
+.yatik #sonListe{font-size:18px;gap:5px 6px}.yatik #sonListe li{padding:3px 11px}
+@media (max-height:300px){.yatik #sonVeil{padding:6px}.yatik #sonVeil .oy-kart{padding:7px 14px 6px;gap:3px}.yatik #sonListe{gap:4px 6px}.yatik #sonListe li{padding:1px 10px}}
+@media (prefers-reduced-motion:reduce){#serit i.dolu img,#kutla img,.davul.titre,.davul .im{animation:none!important}}
 </style>
 </head>
-<body>
+<body class="oy-govde">
 
-<div class="screen show" id="screen-menu">
-  <h1>🎹 RİTİM SORULARI ⬛</h1>
-  <p class="sub">Soru üstte sabit, cevaplar karolarla aşağı akıyor! DOĞRU cevaplı karoya bas, yanlışları boş geçir. Her doğru basış bir nota çalar — hatasız seri melodi olur! 🎵</p>
-  <div class="tierGrid">
-    <button class="tierBtn on" data-t="1">🏕️ Etek<small>Tek basamak · ceza yok</small></button>
-    <button class="tierBtn" data-t="2">⛰️ Yamaç<small>İki basamak · kaçırma combo bozar</small></button>
-    <button class="tierBtn" data-t="3">🧗 Tırmanış<small>3 CAN sistemi</small></button>
-    <button class="tierBtn" data-t="4">🏔️ Zirve<small>Kesir/yüzde karolar · 3 can</small></button>
+<canvas id="arka" aria-hidden="true"></canvas>
+<canvas id="cv" role="img" aria-label="Konser sahnesi: davulcu sincap Zıp, ksilofon çalan Top ve dört davul"></canvas>
+
+<div class="screen oy-ekran show" id="screen-menu">
+  <div class="oy-kart" id="program">
+    <div>
+      <h1 class="oy-baslik">Ritim Soruları</h1>
+      <p class="oy-metin">Doğru yanıtın davuluna vur, şarkıyı sen kur.</p>
+    </div>
+    <div id="basamaklar" role="group" aria-label="Basamak seç"></div>
+    <div id="sarkilar" role="group" aria-label="Şarkı seç"></div>
+    <div id="menuAlt">
+      <button class="oy-dugme" id="bOyna" type="button"><img class="oy-ikon" data-ikon="oynat" alt=""><span id="oynaYazi">Oyna<span id="oynaAd"></span></span></button>
+      <div id="toplamlar" hidden><span><img data-ikon="yildiz" alt="Yıldız"><b id="toplamYildiz"></b></span><span id="toplamSeyirci"></span></div>
+    </div>
   </div>
-  <button class="bigBtn" id="bPlay">🎹 BAŞLA</button>
-  <div id="bestLine"></div>
 </div>
 
 <div class="screen" id="screen-game">
-  <div id="topBar">
-    <div id="hudRow">
-      <span class="chip" id="scoreChip">⭐ 0</span>
-      <span class="chip" id="comboChip">🔥 ×1</span>
-      <span class="chip" id="okChip">✅ 0</span>
-      <button class="chip" id="bPause">⏸️</button>
-    </div>
-    <div id="qLine">6 × 4 = ?</div>
+  <div class="ust">
+    <button class="oy-yuvarlak" id="bDur" type="button" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
+    <span class="oy-cip" id="puanCip"><img class="oy-ikon" data-ikon="kupa" alt="Puan"><span id="puan">0</span></span>
+    <span class="bosluk"></span>
+    <span class="oy-cip gizli" id="seriCip"><img class="oy-ikon" data-ikon="simsek" alt="Seri"><span>×2</span></span>
   </div>
-  <div id="lane">
-    <div class="col" style="left:0"></div><div class="col" style="left:25%"></div>
-    <div class="col" style="left:50%"></div><div class="col" style="left:75%"></div>
-    <div id="hitLine"></div>
-    <div id="keyRow">
-      <span class="keyCap" data-col="0">A</span>
-      <span class="keyCap" data-col="1">S</span>
-      <span class="keyCap" data-col="2">D</span>
-      <span class="keyCap" data-col="3">F</span>
-    </div>
-    <div id="lives"></div>
+  <div id="serit" role="img"></div>
+  <div id="tabela" aria-live="polite"></div>
+  <div id="davullar"></div>
+  <div id="kutla" aria-hidden="true"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></div>
+  <div id="sayim" aria-hidden="true"></div>
+</div>
+
+<div class="oy-perde" id="durVeil" role="dialog" aria-modal="true" aria-labelledby="durBas">
+  <div class="oy-kart">
+    <h2 class="oy-baslik" id="durBas">Mola</h2>
+    <p id="durMetin"></p>
+    <button class="oy-dugme yesil" id="bDevam" type="button"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button>
+    <div class="ikili"><button class="oy-sessiz" id="bBastan" type="button">Baştan başla</button><button class="oy-sessiz" id="bCik" type="button">Menü</button></div>
   </div>
-  <p id="keyHint">⌨️ Tuşlar: <b>A S D F</b> (veya <b>1 2 3 4</b>) · 📱 Dokun da olur!</p>
 </div>
 
-<div id="pauseVeil">
-  <h2 style="font-size:26px">⏸️ Mola!</h2>
-  <p style="color:var(--ink-dim)">Melodi bekliyor.</p>
-  <button class="bigBtn" id="bResume">▶️ Devam Et</button>
-  <button class="ghost" id="bQuit">🏠 Menü</button>
+<div class="oy-perde" id="sonVeil" role="dialog" aria-modal="true" aria-labelledby="sonBas">
+  <div class="oy-kart">
+    <img class="zip" data-gorsel="ritim-sorulari/zip_sevinc_1" alt="Sevinen davulcu Zıp">
+    <h2 class="oy-baslik" id="sonBas"></h2>
+    <p id="sonMetin"></p>
+    <ul id="sonListe"></ul>
+    <div class="ikili"><button class="oy-dugme yesil" id="bTekrar" type="button"><img class="oy-ikon" data-ikon="tekrar" alt=""><span id="bTekrarYazi">Bir daha dene</span></button>
+    <button class="oy-sessiz" id="bSonEv" type="button">Menü</button></div>
+  </div>
 </div>
 
-<div class="screen" id="screen-result">
-  <div id="resEmoji">🎹</div>
-  <h1 style="font-size:25px" id="resTitle">Melodi Bitti!</h1>
-  <div id="resScore">0</div>
-  <div id="resStats"></div>
-  <div id="eduLine"></div>
-  <button class="bigBtn" id="bAgain" style="margin-top:12px">🔄 Tekrar Oyna</button>
-  <button class="ghost" id="bMenu">🏠 Menü</button>
-</div>
-
-<!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;
-     Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
-     Satır içi script yok (CSP). Oyun kodu: game.js -->
+<!-- Satır içi script yok (CSP). Ses, kayıt köprüsü ve gizlenince duraklatma: EduKit -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/ritim-sorulari.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
+<script src="js/ezgiler.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/cizim.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

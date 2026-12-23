@@ -1,5 +1,5 @@
-/* OYUN: Ritim Soruları — Piano Tiles + pentatonik melodi (Faz 4 / 4.9)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/ritim-sorulari/index.html),
+/* OYUN: Ritim Soruları — doğru yanıtın davuluna vur, şarkıyı sen kur (Faz 4 / 4.9)
+   Eğitsel seri — bağımsız HTML oyunu (games/ritim-sorulari/),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const RitimSorulari = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/ritim-sorulari/index.html?v=1';
+        iframe.src = 'games/ritim-sorulari/index.html?v=2';
         iframe.className = 'rs-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');
