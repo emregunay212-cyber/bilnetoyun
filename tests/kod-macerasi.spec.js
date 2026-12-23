@@ -344,7 +344,12 @@ test('yalnız klavyeyle Tekrarla kutusundan çıkılır: 5-5 üç yıldızla bit
     await expect(page.locator('.kms-kutlama img.dolu')).toHaveCount(3);
     await page.clock.resume();
     await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '6-1', { timeout: 10000 });       // dünya bitti: sıradaki kendiliğinden gelir
-    // kutu dolunca ya da dışarı dokununca da "Boşluk'a bas" sözü ekranda kalmaz
+});
+
+test('kutudan nasıl çıkılırsa çıkılsın "Boşluk tuşuna bas" sözü kalmaz', async ({ page }) => {
+    await ac(page, { ad: '5-5' });
+    const bas = async (L) => { for (const c of L) await page.keyboard.press(TUS[c] || (c === '_' ? 'Space' : c)); };
+    // kutu dolunca ya da dışarı dokununca
     for (const cik of [() => bas('RRRR'), () => page.locator('.kms-program .kms-serit > .kms-yuva').first().click()]) {
         await git(page, '5-5');
         await bas('t');
