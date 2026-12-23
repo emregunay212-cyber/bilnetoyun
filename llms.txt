@@ -22,10 +22,10 @@
 - [Matematik](https://bilnetoyun.com/oyunlar/matematik/): Toplama-çıkarma alıştırmalarıyla dört işlemi eğlenerek öğren.
 - [Desen Tamamlama](https://bilnetoyun.com/oyunlar/desen/): Eksik deseni bul, örüntüyü tamamla.
 - [Bilgi Madencisi](https://bilnetoyun.com/oyunlar/bilgi-madencisi/): Soru yukarıda, cevaplar yerin altında — kancayı doğru taşa bırak!
-- [Matematik Patlatma](https://bilnetoyun.com/oyunlar/matematik-patlatma/): Komşu taşları sürükle, hedef sayıyı tuttur — zincir ne kadar uzun, puan o kadar dev!
+- [Matematik Patlatma](https://bilnetoyun.com/oyunlar/matematik-patlatma/): Komşu mısır tanelerini bağla, hedefi tuttur: taneler patlasın, Top'un kovası dolsun!
 - [Matematik Kafe](https://bilnetoyun.com/oyunlar/matematik-kafe/): Sincap Zıp'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver, bahşişi kavanoza at!
 - [Bilgi Yılanı](https://bilnetoyun.com/oyunlar/bilgi-yilani/): Doğru cevabı taşıyan meyveyi ye, uza, piknik sepetini doldur!
-- [Ritim Soruları](https://bilnetoyun.com/oyunlar/ritim-sorulari/): Düşen karolardan doğru cevaba bas — hatasız seri melodiye dönüşür!
+- [Ritim Soruları](https://bilnetoyun.com/oyunlar/ritim-sorulari/): Doğru yanıtın davuluna vur, şarkıyı sen kur!
 - [Kesir 2048](https://bilnetoyun.com/oyunlar/kesir-2048/): 1/8 + 1/8 = 1/4 → 1 TAM! Pasta dilimleriyle kesirler gözünün önünde birleşir.
 - [Sayı Ninja](https://bilnetoyun.com/oyunlar/sayi-ninja/): Kurala uyan fenerlere dokun, Zıp ile bahçeyi ışıklandır. 5 bahçe, 25 bölüm!
 - [Hafıza Kartları](https://bilnetoyun.com/oyunlar/hafiza-kartlari/): Eşleşen kartları bul, 10 seviyede hafızanı güçlendir.
@@ -35,7 +35,7 @@
 - [Jigsaw Bulmaca](https://bilnetoyun.com/oyunlar/jigsaw/): Parçaları birleştirip resmi tamamla.
 - [Tetris](https://bilnetoyun.com/oyunlar/tetris/): Blokları döndür, satırları doldur ve temizle.
 - [Bilim Dedektifi](https://bilnetoyun.com/oyunlar/bilim-dedektifi/): Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!
-- [Eşleştirme Ustası](https://bilnetoyun.com/oyunlar/eslestirme-ustasi/): Kartlar özdeş değil İLİŞKİLİ: 7×8 kartının eşi 56! Az hamlede bul, 3 yıldızı kap.
+- [Eşleştirme Ustası](https://bilnetoyun.com/oyunlar/eslestirme-ustasi/): Postacı Zıp ile zarfları aç, birbiriyle ilgili iki mektubu bul: "7 × 8" ile "56", "cat" ile kedi!
 - [Labirent Avcısı](https://bilnetoyun.com/oyunlar/labirent-avcisi/): Resme bak, kelimenin harflerini labirentte sırayla topla. Unutkanlık Bulutu değerse son harfin uçar!
 - [Labirent Dünyası](https://bilnetoyun.com/oyunlar/labirent-dunyasi/): Çimenden, mısırdan, kardan ve aydan yapılmış 3B labirentlerde yolunu bul; yıldızları topla, bayrağa ulaş.
 - [Renk Eşleştirme](https://bilnetoyun.com/oyunlar/renk-eslestirme/): Renkleri eşleştir, okul öncesi renk bilgini geliştir.
@@ -46,7 +46,7 @@
 - [Kod Macerası](https://bilnetoyun.com/oyunlar/kod-macerasi/): Blokları diz, dalgıç robot Köpük'ü komutlarla hazineye götür.
 - [LEGO Macerası](https://bilnetoyun.com/oyunlar/lego-macerasi/): Vinci komutlarla programla, 6 yapıyı parça parça kur.
 - [LEGO World 3D](https://bilnetoyun.com/oyunlar/lego-world/): 3D açık dünyada keşfet ve inşa et, 9 seviye.
-- [Satranç](https://bilnetoyun.com/oyunlar/satranc/): Yapay zekâya karşı 9 seviyede satranç oyna.
+- [Satranç](https://bilnetoyun.com/oyunlar/satranc/): Taşları bulmacalarla öğren, altı hayvan arkadaşını mat et.
 - [Zıpla Topla](https://bilnetoyun.com/oyunlar/zipla-topla/): Sincap Zıp ile platformlarda zıpla, palamutları topla, ağaç eve ulaş.
 - [SpaceWaves](https://bilnetoyun.com/oyunlar/space-waves/): Uzayda dalgalar ve geçitler arasından çarpmadan süzül.
 - [Eğim](https://bilnetoyun.com/oyunlar/egim/): Eğimli sonsuz yolda topu yönet, engellerden kaç.
@@ -56,7 +56,7 @@
 - [Bil ve Fethet](https://bilnetoyun.com/oyunlar/bil-ve-fethet/): Soruları cevapla, ülkeleri fethet: dünya haritasında bilgi savaşı.
 - [Bilgi Takımı](https://bilnetoyun.com/oyunlar/bilgi-takimi/): Görevleri bitir, XP topla, bilgi takımına yeni karakterler kat!
 - [Bilgi Çiftliği](https://bilnetoyun.com/oyunlar/bilgi-ciftligi/): Soru çöz, tohum kazan, ek — bitkiler gerçek zamanda büyür, hasat senin!
-- [Bilgi Kulesi](https://bilnetoyun.com/oyunlar/bilgi-kulesi/): 12 soruluk kuleyi tırman: jokerler, güvenli katlar ve zirvede taç!
+- [Bilgi Kulesi](https://bilnetoyun.com/oyunlar/bilgi-kulesi/): Soruları bil, saat kulesine tırman, yedi çanı uyandır!
 - [Cevap Koşusu](https://bilnetoyun.com/oyunlar/cevap-kosusu/): 3 şeritli sonsuz koşu — yol ayrımında DOĞRU tabelanın şeridine geç!
 - [Bilgi Savunması](https://bilnetoyun.com/oyunlar/bilgi-savunmasi/): Soru çöz, enerji üret, dostlarını diz: acıkan canavarcıkları doyur, bahçeni koru!
 - [Fizik Fırlatma](https://bilnetoyun.com/oyunlar/fizik-firlatma/): Sapanı çek, AÇI ve KUVVETİ sayılarla gör, 12 bölümde yıldızları topla!
