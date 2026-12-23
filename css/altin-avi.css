@@ -131,6 +131,28 @@
 .aa-players-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(var(--satir, 3), minmax(0, calc(96 * var(--s)))); gap: calc(8 * var(--s)); padding: 2px; }
 .aa-player-chip { --yb: calc(56 * var(--s)); display: flex; align-items: center; gap: calc(8 * var(--s)); min-width: 0; min-height: 0; background: #E3F6F2; border-radius: calc(14 * var(--s)); padding: calc(4 * var(--s)) calc(6 * var(--s)); animation: aa-gel .3s cubic-bezier(.2, .8, .3, 1.2); }
 .aa-player-chip.is-me { background: #FFE9B3; box-shadow: inset 0 0 0 max(2px, calc(3 * var(--s))) var(--altin); }
+/* 8 kaptana kadar: sandallar koyda yüzer */
+.aa-player-chip .aa-sandal { display: none; }
+.aa-yuzen.aa-pano { border-image: none; border-color: transparent; background: none; }
+.aa-yuzen .aa-players-header { background: var(--bez); border: 2px solid #C08A55; border-radius: 99px; padding: calc(6 * var(--s)) calc(22 * var(--s)); }
+.aa-yuzen .aa-players-grid { grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); overflow: hidden; touch-action: none; }
+.aa-yuzen .aa-player-chip { --tb: calc(176 * var(--s)); flex-direction: column; justify-content: center; gap: calc(4 * var(--s)); padding: 0; background: none; box-shadow: none; position: relative; }
+.aa-yuzen .aa-sandal { display: block; flex: none; }
+.aa-yuzen .aa-player-chip:nth-child(even) .aa-sandal { animation-delay: -1.7s; }
+.aa-yuzen .aa-player-chip .aa-yuz { display: none; }
+.aa-yuzen .aa-chip-yazi { max-width: 100%; flex-direction: row; align-items: baseline; gap: .4em; background: var(--bez); border: 2px solid #C08A55; border-radius: 99px; padding: calc(3 * var(--s)) calc(14 * var(--s)); }
+.aa-yuzen .aa-chip-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aa-yuzen .is-me .aa-chip-yazi { background: #FFE9B3; border-color: var(--altin); }
+.aa-yuzen .aa-player-chip > .aa-ikon { position: absolute; margin: 0; left: calc(50% + 56 * var(--s)); top: calc(50% - 74 * var(--s)); width: calc(38 * var(--s)); height: calc(38 * var(--s)); }
+.aa-dik .aa-yuzen.aa-pano, .aa-yatik .aa-yuzen.aa-pano { --kenar: calc(4 * var(--s)); }
+.aa-dik .aa-yuzen .aa-players-header { padding: calc(4 * var(--s)) calc(16 * var(--s)); }
+.aa-dik .aa-yuzen .aa-players-grid { grid-template: repeat(4, minmax(0, 1fr)) / 1fr 1fr; }
+.aa-dik .aa-yuzen .aa-player-chip { gap: calc(2 * var(--s)); --tb: calc(73 * var(--s)); }
+.aa-kisa .aa-yuzen .aa-player-chip { --tb: calc(46 * var(--s)); }
+.aa-dik .aa-yuzen .aa-player-chip > .aa-ikon { left: calc(50% + 34 * var(--s)); top: 0; width: calc(24 * var(--s)); height: calc(24 * var(--s)); }
+.aa-yatik .aa-yuzen .aa-players-grid { grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); }
+.aa-yatik .aa-yuzen .aa-player-chip { --tb: calc(94 * var(--s)); }
+.aa-yatik .aa-yuzen .aa-player-chip > .aa-ikon { left: calc(50% + 38 * var(--s)); top: 0; width: calc(26 * var(--s)); height: calc(26 * var(--s)); }
 .aa-chip-yazi { min-width: 0; display: flex; flex-direction: column; }
 .aa-chip-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 800; line-height: 1.1; font-size: max(14px, calc(18 * var(--s))); }
 .aa-chip-alt { font-size: max(14px, calc(15 * var(--s))); line-height: 1.1; color: #7A4408; }
@@ -153,8 +175,8 @@
 .aa-son30 .aa-timer-fill { background: #D9553B; }
 .aa-son30 .aa-timer-num { color: #A5321A; }
 .aa-top-actions { display: flex; gap: calc(8 * var(--s)); }
-.aa-end-btn, .aa-leave-btn { display: flex; align-items: center; justify-content: center; gap: calc(7 * var(--s)); min-width: 44px; min-height: max(44px, calc(48 * var(--s))); padding: 0 calc(14 * var(--s)); border-radius: calc(13 * var(--s)); background: #F3DDB2; color: var(--kahve); font: 600 max(15px, calc(19 * var(--s)))/1 'Fredoka', sans-serif; }
-.aa-end-btn .aa-ikon, .aa-leave-btn .aa-ikon { width: calc(26 * var(--s)); height: calc(26 * var(--s)); min-width: 22px; min-height: 22px; }
+.aa-end-btn, .aa-leave-btn, .aa-tahta-btn { display: flex; align-items: center; justify-content: center; gap: calc(7 * var(--s)); min-width: 44px; min-height: max(44px, calc(48 * var(--s))); padding: 0 calc(14 * var(--s)); border-radius: calc(13 * var(--s)); background: #F3DDB2; color: var(--kahve); font: 600 max(15px, calc(19 * var(--s)))/1 'Fredoka', sans-serif; }
+.aa-end-btn .aa-ikon, .aa-leave-btn .aa-ikon, .aa-tahta-btn .aa-ikon { width: calc(26 * var(--s)); height: calc(26 * var(--s)); min-width: 22px; min-height: 22px; }
 .aa-konum, .aa-yatik-sira { display: none; }
 
 .aa-yan { display: flex; flex-direction: column; min-height: 0; gap: calc(6 * var(--s)); }
@@ -172,6 +194,8 @@
 .aa-alt-kaptan { display: none; }
 
 .aa-game-main { min-width: 0; min-height: 0; }
+.aa-genis .aa-yan { grid-area: 2 / 1; }
+.aa-genis .aa-game-main { grid-area: 2 / 2; }
 .aa-stage { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .aa-question-card { width: 100%; max-height: calc(520 * var(--s)); height: 100%; display: flex; flex-direction: column; gap: calc(12 * var(--s)); padding: calc(6 * var(--s)) calc(12 * var(--s)); }
 .aa-question-text { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 calc(38 * var(--s))/1.22 'Fredoka', sans-serif; text-wrap: balance; overflow-wrap: break-word; }
@@ -274,7 +298,23 @@
 .aa-target-stats { font-family: 'Fredoka', sans-serif; font-weight: 600; color: #7A4408; }
 .aa-target-stats:empty { display: none; }
 .aa-target-box .aa-no { bottom: auto; top: calc(var(--tb) * .79); }
+.aa-gecen-dalga { position: absolute; left: 0; top: 0; width: calc(170 * var(--s)); height: auto; }
+.aa-dik .aa-gecen-dalga { width: calc(100 * var(--s)); }
 .aa-ucan { position: absolute; left: 0; top: 0; width: calc(38 * var(--s)); height: calc(38 * var(--s)); }
+
+/* ── Tahta görünümü (odayı kuran, geniş ekran) ── */
+.aa-dik .aa-tahta-btn, .aa-yatik .aa-tahta-btn { display: none; }
+.aa-tahta-btn[aria-pressed=true] { background: #17736F; color: #fff; }
+.aa-tahtali .aa-yan, .aa-tahtali .aa-game-main { visibility: hidden; }
+.aa-tahtali .aa-yan *, .aa-tahtali .aa-game-main * { visibility: hidden !important; }
+.aa-tahta { grid-row: 2; grid-column: 1 / -1; position: relative; min-height: 0; }
+.aa-tahta-kaptan { --tb: calc(200 * var(--s)); position: absolute; left: 0; top: 0; width: 20%; height: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(6 * var(--s)); transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)); transition: transform .4s ease-out; }
+.aa-tek-sira .aa-tahta-kaptan { --tb: calc(250 * var(--s)); height: 100%; }
+.aa-tahta-yazi { max-width: 96%; display: flex; align-items: center; gap: calc(7 * var(--s)); padding: calc(4 * var(--s)) calc(12 * var(--s)) calc(4 * var(--s)) calc(5 * var(--s)); border-radius: 99px; background: var(--bez); border: 2px solid #C08A55; font-size: max(15px, calc(21 * var(--s))); font-weight: 800; }
+.aa-tahta-sira { flex: none; display: grid; place-items: center; width: calc(38 * var(--s)); height: calc(38 * var(--s)); border-radius: 50%; background: var(--altin); color: var(--kahve); font: 600 calc(23 * var(--s))/1 'Fredoka', sans-serif; }
+.aa-tahta-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aa-tahta-altin { flex: none; display: flex; align-items: center; gap: .2em; font-family: 'Fredoka', sans-serif; font-weight: 600; color: #6B4305; }
+.aa-tahta-altin .aa-ikon { width: 1.2em; height: 1.2em; }
 
 /* ── Son ekran ── */
 .aa-final { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: calc(16 * var(--s)); width: 100%; height: 100%; }
@@ -303,6 +343,8 @@
 .aa-final-card { max-width: 100%; display: grid; grid-template-columns: auto auto; align-items: center; gap: calc(8 * var(--s)) calc(28 * var(--s)); padding: calc(2 * var(--s)) calc(16 * var(--s)); }
 .aa-final-title { font: 600 calc(36 * var(--s))/1.1 'Fredoka', sans-serif; color: #12625F; }
 .aa-my-rank { --yb: calc(50 * var(--s)); grid-row: 2; display: flex; align-items: center; gap: calc(10 * var(--s)); font: 600 max(16px, calc(23 * var(--s)))/1.2 'Fredoka', sans-serif; }
+.aa-takilan { grid-row: 3; grid-column: 1 / -1; max-width: calc(860 * var(--s)); padding-top: calc(7 * var(--s)); border-top: 2px dashed var(--cizgi); font-size: max(14px, calc(18 * var(--s))); text-wrap: balance; }
+.aa-takilan b { color: #1F6E42; }
 .aa-final-buttons { grid-row: 1 / 3; grid-column: 2; display: flex; gap: calc(10 * var(--s)); }
 
 /* ── Bekleme, bildirim, onay ── */
@@ -409,11 +451,12 @@
 
 .aa-dik .aa-final { justify-content: center; }
 .aa-dik .aa-podium { --bg: calc(122 * var(--s)); flex: 0 1 auto; }
-.aa-dik .aa-basamak-yazi { left: 8%; right: 8%; padding: calc(10 * var(--s)) calc(2 * var(--s)) calc(2 * var(--s)); }
+.aa-dik .aa-basamak-yazi { left: 8%; right: 8%; padding: max(13px, calc(14 * var(--s))) calc(2 * var(--s)) calc(2 * var(--s)); }
 .aa-dik .aa-final-card { width: 100%; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: calc(4 * var(--s)); }
 .aa-dik .aa-final-title { font-size: calc(26 * var(--s)); }
 .aa-dik .aa-my-rank { --yb: calc(44 * var(--s)); font-size: max(15px, calc(17 * var(--s))); text-align: left; }
-.aa-dik .aa-final-buttons { grid-row: 3; grid-column: 1; }
+.aa-dik .aa-final-buttons, .aa-yatik .aa-final-buttons { grid-row: 4; grid-column: 1; }
+.aa-dik .aa-takilan { font-size: max(14px, calc(15 * var(--s))); }
 
 /* ══ YATIK TELEFON ══ */
 .aa-yatik .aa-icerik { padding: calc(6 * var(--s)); }
@@ -486,11 +529,11 @@
 
 .aa-yatik .aa-final { flex-direction: row; justify-content: center; align-items: center; gap: calc(14 * var(--s)); }
 .aa-yatik .aa-podium { --bg: calc(134 * var(--s)); flex: none; align-self: flex-end; }
-.aa-yatik .aa-basamak-yazi { left: 9%; right: 9%; padding: calc(10 * var(--s)) calc(3 * var(--s)) 1px; }
+.aa-yatik .aa-basamak-yazi { left: 9%; right: 9%; padding: max(13px, calc(14 * var(--s))) calc(3 * var(--s)) 1px; }
 .aa-yatik .aa-final-card { flex: 0 1 calc(390 * var(--s)); grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: calc(6 * var(--s)); }
 .aa-yatik .aa-final-title { font-size: calc(25 * var(--s)); }
 .aa-yatik .aa-my-rank { --yb: calc(42 * var(--s)); font-size: max(15px, calc(17 * var(--s))); text-align: left; }
-.aa-yatik .aa-final-buttons { grid-row: 3; grid-column: 1; }
+.aa-yatik .aa-takilan { font-size: max(14px, calc(15 * var(--s))); line-height: 1.2; }
 
 /* ── Hareketi azalt: yükselme, sallanma, titreme yok; sonuç hemen görünür ── */
 @media (prefers-reduced-motion: reduce) {

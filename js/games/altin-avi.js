@@ -193,13 +193,15 @@ const AltinAvi = (() => {
   const hareket = () => !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const yol = (ad, oyun) => (window.OyunGorsel ? window.OyunGorsel.yol(oyun || id, ad) : '');
   // <img>; inmezse en çok 3 kez yeniden istenir, sonra yerinde CSS yedeği kalır (kutu, harfli daire)
+  const inmeyen = new Set();    // 3 denemede inmeyen resim bu açılışta bir daha istenmez
   function resim(ad, sinif, oyun) {
     const r = h('img', { class: sinif || '', alt: '', draggable: 'false' });
+    if (inmeyen.has(ad)) { r.hidden = true; return r; }
     let deneme = 0;
     r.addEventListener('load', () => { if (r.parentNode && r.parentNode.classList) r.parentNode.classList.add('indi'); });
     r.addEventListener('error', () => {
       if (++deneme < 3) setTimeout(() => { if (r.isConnected) r.src = yol(ad, oyun) + '&t=' + deneme; }, 1500 * deneme);
-      else r.remove();
+      else { inmeyen.add(ad); r.remove(); }
     });
     r.src = yol(ad, oyun);
     return r;
@@ -437,7 +439,7 @@ const AltinAvi = (() => {
 
   // ── Klavye: şıklar 1-4 ya da A-D, sandıklar ve sandallar 1-3; Enter/Boşluk odaktaki düğme ──
   function tus(e) {
-    if (!tusHedefi || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (ust && ust.querySelector('.aa-onay'))) return;
+    if (!tusHedefi || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (ust && ust.querySelector('.aa-onay')) || container.querySelector('.aa-tahta')) return;
     if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
     const c = String(e.key).toLowerCase();
     let i = '1234'.indexOf(c);
@@ -489,6 +491,7 @@ const AltinAvi = (() => {
 
   function topBarEndButtons() {
     return h('div', { class: 'aa-top-actions' },
+      isHost ? h('button', { class: 'aa-tahta-btn', type: 'button', 'aria-pressed': 'false', onBas: tahtaDegistir }, ikon('kupa'), h('span', { text: 'Sıralamayı büyüt' })) : null,
       isHost ? h('button', { class: 'aa-end-btn', type: 'button', 'aria-label': 'Yarışı bitir', title: 'Yarışı bitir ve sıralamayı göster', onBas: endGameEarly },
         ikon('bayrak'), h('span', { text: 'Yarışı bitir' })) : null,
       h('button', { class: 'aa-leave-btn', type: 'button', 'aria-label': 'Ayrıl', title: 'Ayrıl',
@@ -607,7 +610,13 @@ const AltinAvi = (() => {
       if (e) e.preventDefault();
       const code = codeInput.value.toUpperCase()
         .split('').filter(c => CODE_CHARS.includes(c)).join('');
-      if (code.length !== 5) { sfx('error'); iletiEl.textContent = 'Kod 5 harfli olmalı.'; codeInput.focus(); return; }
+      if (code.length !== 5) {
+        // Beş harf yazdı ama biri kodlarda hiç bulunmayan bir harf (0, O, I…): "5 harfli olmalı" demek şaşırtır
+        sfx('error');
+        iletiEl.textContent = codeInput.value.trim().length < 5 ? 'Kod 5 harfli olmalı.' : 'Bu kodla oda yok. Kodu bir daha oku.';
+        codeInput.focus();
+        return;
+      }
       sfx('tap');
       await joinRoom(code);
     };
@@ -844,6 +853,9 @@ const AltinAvi = (() => {
     yaz(container.querySelector('#aa-maxplayers-display'), ' / ' + (roomData.maxPlayers ?? MAX_PLAYERS));
     yaz(container.querySelector('#aa-room-settings-info'), S.odaOzeti(Math.round((roomData.durationMs ?? GAME_DURATION_DEFAULT_MS) / 60000), stealOn()));
 
+    // 8 kaptana kadar herkes sandalıyla koyda yüzer; kalabalıkta liste
+    const yuzen = players.length <= 8;
+    grid.parentNode.classList.toggle('aa-yuzen', yuzen);
     const kalan = new Set();
     players.forEach((p, i) => {
       if (!p.id) return;
@@ -855,6 +867,7 @@ const AltinAvi = (() => {
         c = { ad: p.name, el: h('div', { class: 'aa-player-chip' + (p.id === myId ? ' is-me' : '') }, yuz(p), h('span', { class: 'aa-chip-yazi' }, adEl, p.id === myId ? h('span', { class: 'aa-chip-alt', text: 'sen' }) : null)) };
         cipler.set(p.id, c);
       }
+      if (yuzen && !c.sandal) { c.sandal = sandalda(p.id, 'bekle'); c.el.insertBefore(c.sandal, c.el.firstChild); }
       const kurucu = p.id === roomData.hostId;          // odayı kuranın kartında bayrak
       if (kurucu !== c.el.classList.contains('is-host')) {
         c.el.classList.toggle('is-host', kurucu);
@@ -899,6 +912,7 @@ const AltinAvi = (() => {
   }
 
   function startMyGame() {
+    takilan = new Map();
     yeniSira();
     const me = roomData.players && roomData.players[myId];
     myAnswered = (me && me.answered) || 0;
@@ -915,6 +929,7 @@ const AltinAvi = (() => {
     showQuestion();
   }
 
+  let takilan = new Map();      // soru metni → { q, dogru, kez }: son ekranda "en çok takıldığın soru" (yalnız bu cihazda)
   let satirlar = new Map();     // id → sıralama satırı
   function renderGameShell() {
     clearContainer();
@@ -985,6 +1000,7 @@ const AltinAvi = (() => {
     }
     yaz(container.querySelector('#aa-my-stats'), S.dogruSayisi(myCorrect, myAnswered));
     renderLeaderboard();
+    tahtaCiz();
   }
 
   function startGameClock() {
@@ -1117,6 +1133,10 @@ const AltinAvi = (() => {
       const lockMs = WRONG_LOCK_MS[Math.min(wrongStreak, WRONG_LOCK_MS.length - 1)];
       wrongStreak++;
       K.yanlisiDondur(myOrder, myPos, donenler);
+      const t = takilan.get(q.q) || { q: q.q, dogru: q.options[q.correctIdx], kez: 0 };
+      t.kez++;
+      takilan.delete(q.q);
+      takilan.set(q.q, t);          // sona geçer: eşitlikte en son takıldığı
       sfx('error');
       poz('dusun');
       const lossEl = showWrongSplash(q.options[q.correctIdx], lockMs);
@@ -1309,6 +1329,24 @@ const AltinAvi = (() => {
     hedef.classList.add('hop');
   }
 
+  // Dalga, seçilen sandaldan kendi kaptanıma (telefonda keseye) yuvarlanır
+  function dalgaGecir(kaynak) {
+    if (!hareket() || !Element.prototype.animate) return;
+    const hedef = [...container.querySelectorAll('.aa-benim')].find((e) => e.offsetParent) || container.querySelector('.aa-kese');
+    const k = kok.getBoundingClientRect(), a = kaynak.getBoundingClientRect(), b = hedef.getBoundingClientRect();
+    const g = resim('odul_dalga', 'aa-gecen-dalga');
+    ust.appendChild(g);
+    const x0 = a.left + a.width / 2 - k.left, y0 = a.top + a.height * 0.6 - k.top, x1 = b.left + b.width / 2 - k.left, y1 = b.top + b.height * 0.7 - k.top;
+    const t = (x, y, o) => 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-50%) scale(' + (x1 > x0 ? -o : o) + ',' + o + ')';
+    const c = g.animate([
+      { transform: t(x0, y0, 0.5), opacity: 0 },
+      { transform: t(x0 + (x1 - x0) * 0.3, y0 - a.height * 0.18, 1.1), opacity: 1, offset: 0.35 },
+      { transform: t(x0 + (x1 - x0) * 0.8, y1 + (y0 - y1) * 0.1, 1), opacity: 1, offset: 0.8 },
+      { transform: t(x1, y1, 0.7), opacity: 0 },
+    ], { duration: 950, easing: 'ease-in-out' });
+    c.onfinish = c.oncancel = () => g.remove();
+  }
+
   // DALGA SANDIĞI: 3 gizli sandal — kaptan ve adı seçimden sonra görünür (sürpriz korunur)
   function renderStealTargets() {
     const stage = container.querySelector('#aa-stage');
@@ -1342,6 +1380,7 @@ const AltinAvi = (() => {
         const yazim = stealFrom(p.id);
         const [stolen] = await Promise.all([enCok(yazim, K.WAVE_WAIT_MS), bekle(hareket() ? 420 : 0)]);
         const goster = (n) => { statEl.textContent = n > 0 ? '+' + n : ''; };
+        if (stolen !== 0) dalgaGecir(box);
         const sozEl = showChestResult(stolen === null ? S.dalgaYolda : S.dalgaGetirdi(ad, stolen), box, stolen || 0);
         if (stolen !== null) goster(stolen);
         else yazim.then((n) => { if (sozEl && sozEl.isConnected) { yaz(sozEl, S.dalgaGetirdi(ad, n)); goster(n); } });
@@ -1475,6 +1514,46 @@ const AltinAvi = (() => {
     if (myRank) sonSira = myRank;
   }
 
+  // ── TAHTA GÖRÜNÜMÜ ── (yalnız odayı kuranın ekranında, yerel): öğretmen ilk on kaptanı akıllı tahtada dev gösterir.
+  // Soru altta durduğu gibi bekler; hiçbir şey yazılmaz.
+  let tahtadakiler = new Map();
+  function tahtaDegistir() {
+    const oyun = container.querySelector('.aa-game'), dugme = container.querySelector('.aa-tahta-btn');
+    if (!oyun || !dugme) return;
+    const eski = oyun.querySelector('.aa-tahta');
+    sfx('tap');
+    if (eski) eski.remove();
+    else { tahtadakiler = new Map(); oyun.appendChild(h('div', { class: 'aa-tahta' })); }
+    oyun.classList.toggle('aa-tahtali', !eski);
+    dugme.setAttribute('aria-pressed', String(!eski));
+    yaz(dugme.querySelector('span'), eski ? 'Sıralamayı büyüt' : 'Soruya dön');
+    tahtaCiz();
+  }
+  function tahtaCiz() {
+    const yer = container.querySelector('.aa-tahta');
+    if (!yer) return;
+    const ilk = K.sirala(playersArray().filter((p) => p.id)).slice(0, 10), kalan = new Set();
+    yer.classList.toggle('aa-tek-sira', ilk.length <= 5);
+    ilk.forEach((p, i) => {
+      kalan.add(p.id);
+      let t = tahtadakiler.get(p.id);
+      if (!t || t.ad !== p.name) {
+        if (t) t.el.remove();
+        t = { ad: p.name, sira: h('b', { class: 'aa-tahta-sira' }), altin: h('span', {}) };
+        t.el = h('div', { class: 'aa-tahta-kaptan' }, sandalda(p.id, 'bekle'),
+          h('div', { class: 'aa-tahta-yazi' }, t.sira, h('span', { class: 'aa-tahta-ad', text: p.name || '?' }), h('span', { class: 'aa-tahta-altin' }, ikon('jeton'), t.altin)));
+        tahtadakiler.set(p.id, t);
+        yer.appendChild(t.el);
+      }
+      const satirda = i < 5 ? Math.min(5, ilk.length) : ilk.length - 5;
+      t.el.style.setProperty('--x', (i % 5) + (5 - satirda) / 2);
+      t.el.style.setProperty('--y', Math.floor(i / 5));
+      yaz(t.sira, String(i + 1));
+      yaz(t.altin, String(p.gold || 0));
+    });
+    tahtadakiler.forEach((t, k) => { if (!kalan.has(k)) { t.el.remove(); tahtadakiler.delete(k); } });
+  }
+
   // ── SON EKRAN ──
   // Sıralama görünümü: kürsü + benim satırım + başlık. renderFinalScreen VE bitişten sonra
   // gelen yazımlar (updateFinalStandings) aynı yerden çizer → cihazlar aynı sonucu gösterir.
@@ -1533,6 +1612,13 @@ const AltinAvi = (() => {
     yaz(container.querySelector('#aa-final-title'), v.titleText);
   }
 
+  // Çocuk yarıştan bir şey öğrenmiş çıksın: en çok yanlış yaptığı soru ve doğrusu
+  function enTakilan() {
+    let t = null;
+    takilan.forEach((x) => { if (!t || x.kez >= t.kez) t = x; });
+    return t && h('p', { class: 'aa-takilan' }, h('span', { text: 'En çok takıldığın soru: ' + t.q + ' ' }), h('b', { text: S.dogrusu(t.dogru) }));
+  }
+
   function renderFinalScreen() {
     if (timerRafId) { cancelAnimationFrame(timerRafId); timerRafId = null; }
     clearTimers();          // bekleyen okuma kilidi / geri sayım son ekrana yazmasın
@@ -1556,6 +1642,7 @@ const AltinAvi = (() => {
       h('div', { class: 'aa-pano aa-final-card' },
         h('h2', { class: 'aa-final-title', id: 'aa-final-title', text: v.titleText }),
         h('div', { class: 'aa-my-rank' }, yuz({ id: myId, name: myName }), h('span', { id: 'aa-my-rank', text: v.rankText })),
+        enTakilan(),
         h('div', { class: 'aa-final-buttons' },
           h('button', { class: 'aa-btn aa-btn-tertiary', type: 'button', onBas: leaveAndExit }, 'Oyunlara dön'), yeni))));
     yeni.focus({ preventScroll: true });

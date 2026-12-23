@@ -568,6 +568,9 @@ test.describe('kodla katılma', () => {
         await page.keyboard.type('KAN');
         await page.getByRole('button', { name: 'Katıl', exact: true }).click();
         await expect(page.locator('.aa-kod-ileti')).toHaveText('Kod 5 harfli olmalı.');
+        await page.locator('#aa-code-input').fill('KAN0T');      // sıfır kodlarda yok
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.aa-kod-ileti')).toHaveText('Bu kodla oda yok. Kodu bir daha oku.');
         await oda(page, { maxPlayers: 1 });
         await page.locator('#aa-code-input').fill('KANAT');
         await page.keyboard.press('Enter');
@@ -913,14 +916,34 @@ test.describe('ekran boyları', () => {
     for (const [w, h, sandik] of BOYLAR) {
         test(`${w}x${h}: soru, dört şık, süre ve kese aynı anda görünür; sandık en az ${sandik} px`, async ({ page }) => {
             await page.setViewportSize({ width: w, height: h });
-            await openLobby(page).then(async (code) => {
-                for (let i = 0; i < 29; i++) await addBot(page, code, 'PB' + i, i % 5 ? 'Kaptan ' + i : 'Abdurrahmanoğlu1', i * 7);
-            });
-            await settle(page);
-            expect(await kusurlar(page), 'bekleme odası').toEqual([]);
+            // Linux ve Android aynı yazıyı biraz geniş çizer: bütün ekranlar %2 harf aralığıyla ölçülür
+            const genislet = () => page.addStyleTag({ content: '.aa-sahne *:not(.aa-code-value, .aa-code-input) { letter-spacing: .02em !important; }' });
+            await page.goto('/?oyun=altin-avi');
+            await genislet();
+            await page.locator('#aa-name-input').fill('Abdurrahmanoğlu1');
+            expect(await kusurlar(page), 'giriş').toEqual([]);
+            await page.getByRole('button', { name: 'Kodla katıl', exact: true }).click();
+            await page.locator('#aa-code-input').fill('MMMMM');
+            await page.keyboard.press('Enter');
+            await expect(page.locator('.aa-kod-ileti')).toHaveText(/oda yok/);
+            expect(await kusurlar(page), 'kod').toEqual([]);
+            await page.getByRole('button', { name: 'Geri', exact: true }).click();
+            await page.getByRole('button', { name: 'Oda aç', exact: true }).click();
+            await expect(page.locator('.aa-setting-btn').first()).toBeVisible();
+            expect(await kusurlar(page), 'ayarlar').toEqual([]);
+
+            const code = await openLobby(page, { name: 'Abdurrahmanoğlu1' });
+            await genislet();
+            const kisi = async (a, b) => { for (let i = a; i < b; i++) await addBot(page, code, 'PB' + i, i % 5 ? 'Kaptan ' + i : 'Abdurrahmanoğlu1', i * 7); await settle(page); };
+            await kisi(0, 7);
+            expect(await kusurlar(page), 'bekleme odası, 8 kaptan').toEqual([]);
+            await expect(page.locator('.aa-player-chip .aa-sandal')).toHaveCount(8);
+            for (const c of await page.locator('.aa-chip-yazi').all()) await expect(c, 'adlar sandalın altında tam görünür').toBeInViewport({ ratio: 1 });
+            await kisi(7, 29);
+            expect(await kusurlar(page), 'bekleme odası, 30 kaptan').toEqual([]);
+            await expect(page.locator('#aa-start-btn')).toBeInViewport({ ratio: 1 });
             await startPlaying(page);
             await page.evaluate((u) => {
-                document.querySelector('.aa-sahne').style.letterSpacing = '.02em';
                 document.querySelector('.aa-question-text').textContent = u.q;
                 document.querySelectorAll('.aa-opt-text').forEach((e) => { e.textContent = u.o; });
                 document.querySelector('#aa-my-gold').textContent = '1240';
@@ -945,6 +968,12 @@ test.describe('ekran boyları', () => {
             await tick(page, 1000);
             await expect(page.locator('.aa-chest-box')).toHaveCount(3);
             expect(await kusurlar(page), 'sandıklar').toEqual([]);
+            if (await page.locator('.aa-tahta-btn').isVisible()) {
+                await page.locator('.aa-tahta-btn').click();
+                await expect(page.locator('.aa-tahta-kaptan')).toHaveCount(10);
+                expect(await kusurlar(page), 'tahta görünümü').toEqual([]);
+                await page.locator('.aa-tahta-btn').click();
+            }
             for (const k of await page.locator('.aa-chest-box').all()) {
                 const b = await k.boundingBox();
                 expect(Math.min(b.width, b.height), 'sandık boyu ' + JSON.stringify(b)).toBeGreaterThanOrEqual(sandik);
@@ -960,9 +989,67 @@ test.describe('ekran boyları', () => {
             await page.locator('.aa-onay-evet').click();
             await expect(page.locator('.aa-podium-slot')).toHaveCount(3);
             await settle(page);
+            await expect(page.locator('.aa-takilan')).toBeInViewport({ ratio: 1 });
             expect(await kusurlar(page), 'kürsü').toEqual([]);
         });
     }
+});
+
+// ── Öğretmenin tahtası ──
+test('sıralamayı büyüt: ilk on kaptan büyür, soru bekler, veritabanına hiçbir şey yazılmaz', async ({ page }) => {
+    const code = await openLobby(page);
+    for (let i = 0; i < 12; i++) await addBot(page, code, 'PB' + i, 'Kaptan ' + i, i * 10);
+    await startPlaying(page);
+    await tick(page, READ_MS);
+    const soru = await page.locator('.aa-question-text').textContent();
+    const once = await page.evaluate(() => window.__rtdb.writes.length);
+    await page.locator('.aa-tahta-btn').click();
+    await expect(page.locator('.aa-tahta-kaptan')).toHaveCount(10);
+    await expect(page.locator('.aa-question-card')).toBeHidden();
+    const adlar = () => page.evaluate(() => [...document.querySelectorAll('.aa-tahta-kaptan')].sort((a, b) => a.querySelector('.aa-tahta-sira').textContent - b.querySelector('.aa-tahta-sira').textContent).slice(0, 2).map((e) => e.querySelector('.aa-tahta-ad').textContent));
+    expect(await adlar()).toEqual(['Kaptan 11', 'Kaptan 10']);
+    await page.keyboard.press('1');
+    await expect(page.locator('.aa-splash'), 'tahta açıkken tuş cevap vermez').toHaveCount(0);
+    expect(await page.evaluate(() => window.__rtdb.writes.length), 'tahta yalnız bu ekranda').toBe(once);
+    await dbSet(page, ROOMS + code + '/players/PB3/gold', 500);
+    await settle(page);
+    expect(await adlar()).toEqual(['Kaptan 3', 'Kaptan 11']);
+    await page.locator('.aa-tahta-btn').click();
+    await expect(page.locator('.aa-question-text')).toHaveText(soru);
+    await expect(page.locator('.aa-question-card')).toBeVisible();
+    await answer(page, 'correct');
+    await expect(page.locator('.aa-splash.correct')).toBeVisible();
+});
+
+test('katılan öğrencide sıralamayı büyütme düğmesi yok; son ekranda en çok takıldığı soru yazar', async ({ page }) => {
+    const code = await openLobby(page);
+    await addBot(page, code, 'PH', 'Öğretmen', 0);
+    await dbSet(page, ROOMS + code + '/hostId', 'PH');
+    await settle(page);
+    await dbSet(page, ROOMS + code + '/endsAt', Date.UTC(2026, 0, 1, 9, 10));
+    await dbSet(page, ROOMS + code + '/state', 'PLAYING');
+    await expect(page.locator('.aa-question-card')).toBeVisible();
+    await expect(page.locator('.aa-tahta-btn')).toHaveCount(0);
+    await expect(page.locator('.aa-end-btn')).toHaveCount(0);
+    await tick(page, READ_MS);
+    const soru = await page.locator('.aa-question-text').textContent();
+    const dogru = await page.locator('.aa-opt-text').nth(await correctPos(page)).textContent();
+    await answer(page, 'wrong');
+    await dbSet(page, ROOMS + code + '/state', 'FINISHED');
+    await expect(page.locator('.aa-takilan')).toHaveText('En çok takıldığın soru: ' + soru + ' Doğrusu: ' + dogru);
+});
+
+// ── Resim ve ağ ──
+test('resimler hiç inmezse oyun yine oynanır ve durmadan istek gitmez', async ({ page }) => {
+    let istek = 0;
+    await page.route(/assets\/images\/oyun\//, (r) => { istek++; r.abort(); });
+    await openLobby(page);
+    await startPlaying(page);
+    const bir = async () => { await tick(page, READ_MS); await answer(page, 'correct'); await tick(page, 1000); await expect(page.locator('.aa-chest-box')).toHaveCount(3); };
+    for (let i = 0; i < 4; i++) { await bir(); await tick(page, 2000); await tick(page, 4000); await page.locator('.aa-chest-box').nth(1).click(); if (await page.locator('.aa-target-box').count()) await page.locator('.aa-target-box').first().click(); await page.locator('.aa-continue-btn').click(); }
+    const ilk = istek;
+    for (let i = 0; i < 3; i++) { await bir(); await page.locator('.aa-chest-box').first().click(); if (await page.locator('.aa-target-box').count()) await page.locator('.aa-target-box').first().click(); await page.locator('.aa-continue-btn').click(); }
+    expect(istek - ilk, 'inmeyen resim yeniden yeniden istenmez').toBeLessThan(12);
 });
 
 // ── Söz: ekranda emoji, İngilizce, para işareti ya da "çalma" sözü yok ──
