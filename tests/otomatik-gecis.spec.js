@@ -18,7 +18,7 @@ const { solo, online } = getActiveSlugs();
 // Seviyesi olan ve GameEngine.onComplete kullanan hub modülleri (Klavye Kâşifi, On Parmak ve Yapboz kendi akışıyla geçer)
 const COK_SEVIYELI = ['harf-tanima', 'donanim-dagi', 'hece-birlestirme', 'sayi-sayma', 'matematik', 'desen', 'hafiza-kartlari',
     'sekil-bulmaca', 'siralama', 'jigsaw', 'labirent-dunyasi', 'renk-eslestirme', 'sayilarla-boyama', 'kod-macerasi',
-    'lego-macerasi', 'lego-world', 'zipla-topla', 'penalti', 'balon-labirenti'];
+    'lego-macerasi', 'lego-world', 'zipla-topla', 'penalti', 'balon-labirenti', 'space-waves'];
 
 const test = base.extend({
     context: async ({ context }, use) => {
