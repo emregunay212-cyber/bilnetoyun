@@ -108,3 +108,27 @@ body {
 .kl-exit { margin-top: 6px; background: none; border: none; color: #9fb0c8; font-family: inherit; font-size: .9rem; cursor: pointer; align-self: center; }
 .kl-board.locked { opacity: .82; }
 .kl-board.locked .kl-cell { cursor: default; }
+
+/* ── Yatay ekran: tahta solda tam boy, harfler ve düğmeler sağda; oynarken kaydırma gerekmez ── */
+@media (min-aspect-ratio: 5/4) {
+  #kl-root:has(.kl-board) { display: grid; grid-template-columns: auto minmax(0, 340px); grid-template-rows: 1fr auto auto auto auto auto 1fr; gap: 8px 20px; height: calc(100vh - 16px); height: calc(100dvh - 16px); }
+  .kl-board { grid-column: 1; grid-row: 1 / -1; align-self: center; width: min(58vw, 720px, calc(100vh - 16px)); }
+  .kl-hud, .kl-msg, .kl-rack, .kl-buttons { width: 100%; }
+  .kl-hud { grid-column: 2; grid-row: 2; }
+  .kl-msg { grid-column: 2; grid-row: 3; }
+  .kl-rack { grid-column: 2; grid-row: 4; }
+  .kl-buttons { grid-column: 2; grid-row: 5; }
+  .kl-exit { grid-column: 2; grid-row: 6; justify-self: center; }
+  .kl-board .kl-cell { font-size: min(14px, 2.5vh); }
+  .kl-board .kl-cell.center::after { font-size: min(20px, 3.6vh); }
+  .kl-board .kl-tile { font-size: min(24px, 3.9vh); }
+  .kl-slot .kl-tile { font-size: 22px; }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 480px) {
+  .kl-menu { width: min(94vw, 640px); margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .kl-menu > :not(.kl-mbtn) { grid-column: 1 / -1; }
+  .kl-title { font-size: 32px; }
+  .kl-sub { margin: -4px 0 0; }
+  .kl-mbtn { padding: 11px; }
+  .kl-or { margin: 0; }
+}
