@@ -6,6 +6,9 @@ from cizim_01 import GOZ
 V, KV, KA, KK, Y, KR, P, W, SB = (R[k] for k in ('yesil', 'koyuyesil', 'kahve', 'koyukahve', 'sari', 'kirmizi', 'pembe', 'beyaz', 'sicakbeyaz'))
 
 
+M_ = R['mavi']['B']
+
+
 def bogurtlen():
     r = Resim('bogurtlen', 'Böğürtlen dalı', 'yiyecek')
     r.boya(yol([(4, 5), (12, 4.6), (20, 6), (28, 4)], 1.6), KA, g=0, i=0)
@@ -106,23 +109,23 @@ def kiraz():
 def dondurma():
     r = Resim('dondurma', 'Dondurma külahı', 'yiyecek')
     C = dict(K='#6d3a16', G='#c77f36', B='#eaa850', I='#f9cd84', P='#ffe6b4')
-    r.boya(cokgen((8, 17), (24, 17), (17.4, 30), (14.6, 30)), C, g=1.8, i=0)
+    r.boya(cokgen((8, 20), (24, 20), (17.4, 30), (14.6, 30)), C, g=1.8, i=0)
     m = r.son
-    for k in range(-20, 40, 4):
-        for y in range(16, 31):
-            for x in ((k + y) % 32, (k - y) % 32):
-                if m[y, x] and (k + y == x or k - y == x):
-                    r.nk(C['G'], (x, y))
+    for y in range(16, 31):
+        for x in range(N):
+            if m[y, x] and ((x + y) % 4 == 0 or (x - y) % 4 == 0):
+                r.nk(C['G'], (x, y))
     cam = dict(R['cam'], B='#8be3c4', I='#c5f6de', G='#4cbf9f', P='#ffffff')
-    r.boya(oval(10.6, 13.6, 5.8, 5.2), dict(SB, K='#8a5a2c', B='#fff0c4', G='#f0ca84'), g=1.6, i=1)
-    r.boya(oval(21.4, 13.6, 5.8, 5.2), cam, g=1.6, i=1)
-    r.boya(oval(16, 9, 6.2, 5.6), P, g=1.8, i=1.2)
-    r.boya(kutu(6, 17, 26, 19, 1), C, g=0, i=1)
-    for x, y, c in ((22, 12, KK['B']), (24, 15, KK['B']), (19, 13, KK['B']), (21, 16, KK['B'])):
+    r.boya(oval(9.6, 14.6, 6.8, 6), dict(SB, K='#8a5a2c', B='#fff0c4', G='#f0ca84'), g=1.8, i=1.2)
+    r.boya(oval(22.4, 14.6, 6.8, 6), cam, g=1.8, i=1.2)
+    for x, y in ((25, 12), (27, 15), (23, 17), (21, 14), (25, 17)):
+        r.nk(KK['B'], (x, y))
+    # pembe top: alttan taşan kıvrımlı kenar
+    r.boya(oval(16, 10, 7.2, 6.4) | oval(10.6, 14, 2.2) | oval(16, 15.4, 2.6) | oval(21.4, 14, 2.2), P, g=1.8, i=1.4)
+    for x, y, c in ((14, 12, Y['B']), (19, 9, M_), (17, 13, V['B']), (20, 12, Y['B']), (12, 8, '#ffffff'), (13, 7, '#ffffff'), (12, 9, '#ffffff')):
         r.nk(c, (x, y))
-    for x, y, c in ((14, 11, Y['B']), (18, 8, R['mavi']['B']), (16, 12, V['B']), (20, 10, Y['B']), (13, 7, '#ffffff'), (14, 6, '#ffffff')):
-        r.nk(c, (x, y))
-    r.boya(oval(16.5, 3.6, 2.2, 2), KR, g=.9, i=0); r.nk(KR['P'], (15, 3))
+    r.boya(kutu(6, 19, 26, 21.4, 1), C, g=0, i=1)
+    r.boya(oval(16.5, 3.9, 2.6, 2.4), KR, g=1, i=0); r.nk('#ffffff', (15, 3))
     return r
 
 

@@ -72,23 +72,24 @@ def cadir():
 
 def degirmen():
     r = Resim('degirmen', 'Yel değirmeni', 'tasit')
-    r.boya(cokgen((11, 13), (21, 13), (24, 29), (8, 29)), SB, g=2, i=0)
-    m = r.son
-    r.ic(kutu(0, 26, 32, 30), '#c99b72', ust=m)
-    r.boya(egri((9.4, 14.4), (10.6, 8.6), (16, 5.4), (21.4, 8.6), (22.6, 14.4), (16, 15.4)), M, g=1.6, i=1.2)
-    r.boya(oval(16, 25.4, 2, 2.4) | kutu(14, 25, 18, 29), KA, g=0, i=1)
+    r.boya(cokgen((11.4, 12), (20.6, 12), (23.6, 29), (8.4, 29)), SB, g=2, i=0)
+    r.ic(kutu(0, 27, 32, 30), '#c99b72')
+    r.boya(oval(16, 25.6, 1.9, 2.2) | kutu(14.1, 25.6, 17.9, 29), M, g=0, i=1)
     r.nk(Y['B'], (17, 27))
-    cx, cy = 16, 12.4
+    # yuvarlak başlık: kanatların arasından bütün görünür
+    r.boya(egri((9.4, 13.4), (10, 8), (13, 4.8), (16, 4), (19, 4.8), (22, 8), (22.6, 13.4), (16, 14.4)), KR, g=1.7, i=1.3)
+    cx, cy = 16, 11.3
     for a in (45, 135, 225, 315):
         q = math.radians(a)
         ux, uy = math.cos(q), math.sin(q)
         nx, ny = -uy, ux
         f = lambda u, v: (cx + ux * u + nx * v, cy + uy * u + ny * v)
-        r.boya(yol([f(0, 0), f(11, 0)], 1.3, duz=True), KA, g=0, i=0)
-        r.boya(cokgen(f(5, .7), f(5, 4.2), f(11.6, 4.2), f(11.6, .7)), KREM, g=0, i=0)
+        r.boya(cokgen(f(5, -.6), f(5, 2.7), f(11.2, 2.7), f(11.2, -.6)), KREM, g=0, i=0)
         mm = r.son
-        r.ic(yol([f(7, 0), f(7, 5)], .9, duz=True) | yol([f(9.4, 0), f(9.4, 5)], .9, duz=True), KREM['G'], ust=mm)
-    r.boya(oval(cx, cy, 1.9), KR, g=0, i=1)
+        r.ic(yol([f(7, -1), f(7, 3)], .9, duz=True) | yol([f(9.6, -1), f(9.6, 3)], .9, duz=True), KREM['G'], ust=mm)
+        r.boya(yol([f(1, 0), f(10.6, 0)], 1, duz=True), KA, g=0, i=0, k=False)
+    r.boya(oval(cx, cy, 1.6), Y, g=0, i=1, k=KA['K'])
+    r.boya(kutu(14.6, 18, 17.4, 21), GK, g=0, i=0, k=KA['G']); r.nk('#ffffff', (15, 18))
     cimen(r)
     for x, c in ((4, KR), (26, P)):
         r.yama(x - 1, 23, ['K.K.K', 'KBKIK', 'KBBGK', '.KVK.', '..V..'], dict(c, V=V['B']))
