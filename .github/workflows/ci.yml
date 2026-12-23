@@ -125,6 +125,13 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
+      # Başlıkta ğ ş İ kelimenin geri kalanıyla aynı yazı tipinden gelir; 320 px'te taşmaz.
+      - name: Yazı tipi testi — hash'li çıktı üzerinde
+        run: npm run test:yazi
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
       # Ana sayfadaki sincap Zıp: anlatma, hazır seçenekler, yaş sorusu, yaş sayfası, küçük ekranlar, hareket.
       - name: Zıp testi — hash'li çıktı üzerinde
         run: npm run test:zip

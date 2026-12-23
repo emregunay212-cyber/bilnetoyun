@@ -11,7 +11,7 @@
      İki dilde aynı yazılan terim (tablet, bluetooth) alınmaz: öteki dildeki karşılığı göstermenin anlamı kalmaz.
 
    SEVIYELER: { ad, adet, enAz, enCok, ikili, harfSn }   (10 bölüm; dağın eteğinden zirvesine)
-     ad       bölümün adı (Fredoka alt kümesinde ğ / ş yok → adlarda bu harfler kullanılmaz)
+     ad       bölümün adı (tek kelime, 3–9 harf: çipe sığar)
      adet     basamak (kelime) sayısı
      enAz/enCok  kelime uzunluğu aralığı (boşluk dahil)
      ikili    iki kelimelik terim: 0 = hiç gelmez; n = en az n tanesi gelir (boşluk tuşu o bölümün işidir)

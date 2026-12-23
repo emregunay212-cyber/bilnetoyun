@@ -101,6 +101,9 @@ const ModulAdi = (() => {
   `--text-warm/--text-muted`, `--font-heading`) tokens.css "köprü" katmanında takma ad olarak yaşar — yalnız
   oyun CSS/JS'leri için, B4'te kaldırılır; yeni kod bunları kullanmaz. Oyuna özel stil `css/<slug>.css`'e,
   registry `files`'a eklenir.
+- **Yazı tipi:** başlıklar Fredoka, metin Nunito (`css/fonts.css`). Google'ın Fredoka'sında ğ Ğ ş Ş İ yoktu, kelimenin içinde ince görünüyorlardı;
+  beşi yazı tipinin kendi parçalarından eklendi: `python -X utf8 tools/font/fredoka-turkce.py` → `assets/fonts/fredoka-v17-latin-tr.woff2`
+  (elle düzenlenmez; dosyanın adı değişirse `index.html` ve `games/lingo/index.html` de değişir). Test: `npm run test:yazi`.
 - Kayıt defteri **`data/games.json`** (TEK kaynak, B2a): kayıt `{ slug, name, module: 'ModulAdi', section, cat, subject, age, minutes, levels, …, files: { js: ['js/games/<slug>.js'], css: ['css/<slug>.css'] } }`;
   `npm run catalog` → `js/catalog.js` (`GAME_SHELVES` + `GAME_SECTIONS` + `GAME_CATALOG` + `GAME_MODULES` thunk tablosu) + `index.html` altbilgisi, altbilgi giriş cümlesi (`catalog:lead`) ve SEO bloğu (`catalog:seo`; sayılar + oyun adları). `js/app.js`, `js/hub-ia.js`, `js/lock-catalog.js`, `js/i18n.js TR.games` buradan türer; elle girdi yazılmaz.
   **`index.html`'e etiket eklenmez** — dosyalar `files` ile tembel yüklenir (A9b); `?v=` yazılmaz (üretici reddeder; deploy hash'ler).
@@ -113,7 +116,7 @@ const ModulAdi = (() => {
   **`gorunus`** = adını bilmeyen çocuğun tarifi: ekranda görülen, yapılan ("çukur", "yiyen", "ağaç ev"; aksansız kök, boşluklusu yan yana aranır) — "yuvarlak delik olan oyun" → Obur Delik.
   `tools/build-catalog.js` üçünü de denetler; tarifler `tests/zip-tarif.txt` (oyun başına çocuk ağzından tarifler; yeni oyuna satır ekle). **Yazım yanlışı** `zip-bul.js` "Yazım yanlışları" bölümünde düzeltilir (eksik/fazla/yan tuş/sesli harfsiz/bitişik/bölünmüş); sıradan sözcük yanlışlıkla kavrama dönüyorsa
   `BILINEN`'e, anlaşılmayan istek `KAVRAM`/`YAZILIS`'a eklenir. Çok bozuk yazıda (`tahmin`) Zıp "Doğru anladım mı?" der. Sitede olmayan tür `YOK`'ta: açıkça söyler, yakınını gösterir.
-  Çizim kareleri `tools/blender/oyunlar/ana-sayfa.py`. Zıp'ın yazıları Nunito (Fredoka'da ğ ş İ yok). Test: `npm run test:zip-bul` (tarayıcısız, cümleler + üretilmiş yanlışlar) + `npm run test:zip`.
+  Çizim kareleri `tools/blender/oyunlar/ana-sayfa.py`. Zıp'ın yazıları Nunito. Test: `npm run test:zip-bul` (tarayıcısız, cümleler + üretilmiş yanlışlar) + `npm run test:zip`.
 - **Hub çizimi (B2b, `js/app.js showHub` → `renderHubControls` / `renderContinue` / `renderHubGrid`; yardımcılar `js/hub-ia.js`):**
   birinci eksen **yaş rafı** (`data/games.json shelves`, `ages` kapalı tam yaş aralığı; oyun `age` kesişirse o rafa girer, birden çok raf olabilir;
   `localStorage bo_shelf` = `'hepsi'` | raf id, ilk ziyaret Hepsi = raflar alt alta + raf başına yatay ray `.raf-ray`; tek raf = `.raf-izgara`),
@@ -367,8 +370,8 @@ const ModulAdi = (() => {
 - **Dosya sırası** (`data/games.json files.js`): `klavye-dizilim.js` → `donanim-dagi-icerik.js` (`window.DonanimDagiIcerik`, saf veri) → `donanim-dagi.js`
   (`DonanimDagi`); css `css/donanim-dagi.css` (`.dd-*`; kök `.dd` kendi `position:absolute; inset:0` kutusu — `#game-area` klonlandığı için sınıfına güvenilmez).
 - **İçerik:** `TERIMLER: { ikon, tr, en }` (36 terim; küçük harf, en az 2 harf, yalnız Türkçe Q'daki harfler + boşluk; iki dilde aynı yazılan terim
-  alınmaz), `SEVIYELER: { ad, adet, enAz, enCok, ikili, harfSn }` (`ikili`: 0 = iki kelimelik terim gelmez, n = en az n tanesi gelir; bölüm adında
-  ğ / ş yok), `sec(seviyeNo, rastgele)` → `[{ ikon, kelime, dil, karsilik }]`: terim tekrar etmez, kısadan uzuna sıralanır ve **iki söz verir**: en az
+  alınmaz), `SEVIYELER: { ad, adet, enAz, enCok, ikili, harfSn }` (`ikili`: 0 = iki kelimelik terim gelmez, n = en az n tanesi gelir; bölüm adı
+  tek kelime), `sec(seviyeNo, rastgele)` → `[{ ikon, kelime, dil, karsilik }]`: terim tekrar etmez, kısadan uzuna sıralanır ve **iki söz verir**: en az
   `ikili` iki kelimelik terim + her dilden en az `min(3, adet / 2)` kelime. Sözler şansa bırakılmaz: önce "hangi dil seçilirse seçilsin iki kelimelik"
   adaylardan `ikili` tanesi alınır, kalan basamaklar dolarken dil dengesini kuramayacak aday atlanır (2000 tohumda ihlal yok). Yeni terim = tabloya
   satır + `data/icons.json "dosyalar"`a `assets/images/oyun/donanim-dagi/<ikon>.svg` → `npm run icons` (test klasörü ve kaydı birebir karşılaştırır).
@@ -395,8 +398,7 @@ const ModulAdi = (() => {
   aynalanır (`.dd-bayrak--sol`); sahne `overflow: clip` ile kırpılır (taşan parça sahneyi yana kaydıramasın).
   Durum DOM'dan okunur (test kancası yok): `.dd[data-seviye|data-yazilan|data-konum|data-bitti]`, `.dd-kelime[data-kelime|data-imlec]`,
   `.dd-para[data-deger]`, `.dd-tavsan[data-hal=dur|hazir|zipla|saskin]`.
-- **Yazı tipi:** sitenin Fredoka alt kümesinde ğ/ş yok (yedek yazı tipine düşüp ince görünür) → yazılan kelime ve ekran tuşları Nunito (`--font-body`);
-  Fredoka'lı başlıklarda ğ/ş'li söz kullanılmaz ("Zirvedesin!").
+- **Yazı tipi:** yazılan kelime ve ekran tuşları Nunito (`--font-body`), başlıklar Fredoka.
 - **Görseller (hazır, elle çizim yok):** tavşan / zemin / para / arka plan = Kenney "Jumper Pack" (CC0) `assets/images/oyun/donanim-dagi/kenney/` (15 PNG,
   adlar ve içerik değiştirilmeden + `LICENSE-kenney.txt`); parça ikonları, bayrak, kupa = with icons Plush (MIT). Paketin düşman / diken görselleri alınmadı.
   Kayıt: `GORSEL-KAYNAKLARI.md`.
@@ -545,7 +547,7 @@ const ModulAdi = (() => {
 - Oyun kuralları (hız, süre, puan, kayıt anahtarları) görünümden bağımsızdır; alan ölçüsü değiştiyse hız oranla düzeltilir (`G.hiz`). Cevap Koşusu yavaş cihazda tuval çözünürlüğünü kendisi düşürür (`kaliteOlc`). **Test:** `npm run test:blender-oyunlar`.
 - Cevap Koşusu'nda hareket parmak **kayar kaymaz** olur (`pointermove`; parmağın kalkması beklenmez) ve hiçbir hareket ötekini beklemez: havada ↓ dalıp yuvarlanır, kayarken ↑ zıplar, inmeden az önce basılan ↑ hatırlanır. Zıplayış `HAREKET` sayılarından hesaplanır (`UCUS`); yoldaki yeşil/mavi/kırmızı şeritler (`isaretYeri`), iniş halkası ve altın yayı aynı hesabı kullanır, sayı değişince hepsi birlikte değişir. Kütük = yalnız zıpla, çalı kapısı = yalnız kay, kaya = yalnız yana kaç; engelin boyu ve rengi bunu söyler.
 - Zindan Okçusu'nda zemin soluk ve düz, süsler yalnız kenar şeridinde; yaratık, Zıp, engel ve fıçılar koyu kenar çizgilidir (`paket.json` `kontur`). Zemine canlı renk ya da iri desen eklenmez: karakterler zemine karışıyordu.
-- Penaltı (hub modülü, iframe değil): tek kişilik ve online oyun **aynı sahneyi** kullanır: `js/games/penalti-sahne.js` (`PenaltiSahne.kur(kap, { atan, kaleci, sec, pay })` → `oyna(şut, kaleci, gol)`, `sifirla`, `kilitle`, `yaz`). Kural/puan `penalti.js` ve `penalti-mp.js`'te; sahnenin zamanları (`Z`) sonuç yazısının 700 ms'sine göre ayarlı, biri değişirse öteki de değişir. Online'da oyuncu hep Zıp, rakip hep Top. Yazı tipi Nunito: Fredoka'da ğ, ş, İ yok.
+- Penaltı (hub modülü, iframe değil): tek kişilik ve online oyun **aynı sahneyi** kullanır: `js/games/penalti-sahne.js` (`PenaltiSahne.kur(kap, { atan, kaleci, sec, pay })` → `oyna(şut, kaleci, gol)`, `sifirla`, `kilitle`, `yaz`). Kural/puan `penalti.js` ve `penalti-mp.js`'te; sahnenin zamanları (`Z`) sonuç yazısının 700 ms'sine göre ayarlı, biri değişirse öteki de değişir. Online'da oyuncu hep Zıp, rakip hep Top. Yazı tipi Nunito.
 - Buz Kulesi (hub modülü): kural, fizik ve kayıt `js/games/buz-kulesi.js`, çizim `js/games/buz-kulesi-sahne.js` (`BuzSahne.kur(tuval, { G_EN, G_BOY })` → `ciz(durum, geçen)`, `indi`, `sifirla`, `ustPay`). Kule 400 birim geniş ve ortada, geniş ekranda iki yanı manzara. Basamağın görünüşü sırasına bağlı (`KUSAK`: 0 karlı ahşap, 20 buz, 45 bulut, 75 gece), gökyüzü yüksekliğe (`GOK`); süs ve tabela `zar(sıra)` ile hep aynı yerde. Basamak genişliği en yakın çizimden (`GENLER`) esnetilir. Resimler inmezse düz şekillerle oynanır.
 - LEGO World (3B, three.js r128 `js/lib/`): kural ve rastgele yerleşim `js/games/lego-world.js` (`kasabaPlani`, saf: yalnız `Math.random`), sahne `js/games/lego-world-sahne.js` (`LegoSahne.kur(kap, plan)`). Modeller `tools/blender/oyunlar/lego-world.py` (+ `blok3b.py`): `--parca model,zip` → `kasaba.glb` + `zip.glb`, elle `assets/models/lego-world/`'e kopyalanır ve `lego-world-sahne.js`'deki `SURUM` artırılır; arayüz resimleri öteki oyunlar gibi `paketle.py` ile. Bina katmanları `<ad>_0…` tamirde sırayla iner. Malzeme r128'de tekil / çoğaltılmış / boyanmış çoğaltılmış modeller arasında **paylaşılmaz** (renkler kaybolur). Ekran kartı yoksa yalın malzemeyle açılır, kare hızı düşerse kademe kademe hafifler (`KADEME`). Bina ölçüleri (`BUILDING_DEFS` w/d/h) modelle birlikte değişir. **Test:** `npm run test:lego-world`.
 

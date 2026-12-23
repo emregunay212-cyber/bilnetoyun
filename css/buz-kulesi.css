@@ -8,7 +8,7 @@
     flex-direction: column;
     overflow: hidden;
     background: linear-gradient(180deg, #3e96e4, #d6eeff);
-    --bk-yazi: 'Nunito', var(--font-display);   /* Fredoka'da ğ, ş, İ yok */
+    --bk-yazi: 'Nunito', var(--font-display);
     font-family: var(--bk-yazi);
     color: var(--murekkep);
     user-select: none;
