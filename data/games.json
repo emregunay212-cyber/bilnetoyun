@@ -1437,7 +1437,7 @@
       "stars": 0,
       "added": "2026-09-17",
       "files": {
-        "js": ["js/games/balon-labirenti-fizik.js", "js/games/balon-labirenti-levels.js", "js/games/balon-labirenti.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/balon-labirenti.js", "js/games/balon-labirenti-fizik.js", "js/games/balon-labirenti-levels.js", "js/games/balon-labirenti-kural.js", "js/games/balon-labirenti-cizim.js", "js/games/balon-labirenti.js"],
         "css": ["css/balon-labirenti.css"]
       }
     },

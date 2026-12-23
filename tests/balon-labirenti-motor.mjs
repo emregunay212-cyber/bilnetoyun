@@ -1,0 +1,144 @@
+/* ============================================
+   Balon Labirenti — tarayıcısız motor testi
+   --------------------------------------------
+   node tests/balon-labirenti-motor.mjs   (npm paketi gerekmez, ~15 s)
+   1) Fizik dosyası sayısal olarak değişmedi (sabitler + üç bilinen atışın yolu).
+   2) 30 labirentin `cozum`u ±1° / ±2 toleransla ilk atışta hepsini patlatıyor.
+   3) Zorluk tablosu: tüm açı/kuvvet taramasında başarılı atış oranı; bölümün ilk labirenti en zoru değil.
+   4) Yıldız, kayıt, açılış, yardım kademesi, önizleme, sahne kırpması ve ekran yerleşimi kuralları.
+   ============================================ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const KOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const window = {};
+for (const d of ['fizik', 'levels', 'kural', 'cizim']) {
+    vm.runInNewContext(fs.readFileSync(path.join(KOK, `js/games/balon-labirenti-${d}.js`), 'utf8'), { window, console }, { filename: d });
+}
+const F = window.BALON_LABIRENTI_FIZIK, L = window.BALON_LABIRENTI_LEVELS, K = window.BALON_LABIRENTI_KURAL, S = window.BalonSahne;
+// Yenileme öncesi fizik dosyasından alındı (23 Ara 2026): değişirse bütün çözümler ve zorluk tablosu geçersizdir
+const FIZIK_IZI = ['f92a89c3b85e', '7ea4a0f8cd2b', '7d08a73ac569'];
+let gecen = 0;
+const dene = (ad, is) => { is(); gecen++; console.log('  ok  ' + ad); };
+const duz = (o) => JSON.parse(JSON.stringify(o));          // vm nesneleri başka bağlamdan: düz kopyayla karşılaştır
+
+console.log('Fizik');
+dene('sabitler değişmedi', () => {
+    const s = F.SABIT;
+    assert.deepEqual([s.W, s.H, s.TOP_R, s.BALON_R, s.G, s.HIZ_MAX, s.HIZ_TAVAN, s.ALT_ADIM, s.E, s.SURTUNME, s.CEKME_MAX, s.CEKME_MIN], [800, 500, 12, 16, 900, 900, 1400, 2, 0.75, 0.998, 140, 12]);
+    assert.equal(s.ADIM, 1 / 120);
+});
+dene('bilinen atışların yolu birebir aynı', () => {
+    // Labirent verisinden bağımsız sahne: duvar + kapak + hava birlikte
+    const m = {
+        baslangic: { x: 100, y: 340 }, balonlar: [{ x: 700, y: 60 }],
+        duvarlar: [{ x: 0, y: 436, w: 800, h: 24 }, { x: 400, y: 200, w: 24, h: 236 }, { x: 776, y: 60, w: 24, h: 376 }],
+        hareketli: [{ x: 500, y: 300, w: 80, h: 20, hedef: { x: 600, y: 300 }, sure: 2 }],
+        hava: [{ x: 620, y: 200, w: 100, h: 236, guc: 1.6 }],
+    };
+    const iz = [[45, 90], [60, 75], [330, 60]].map(([aci, kuvvet]) => {
+        const r = F.simulate(m, { aci, kuvvet }, { yol: true });
+        return createHash('sha256').update(r.yol.map((p) => p[0].toFixed(6) + ',' + p[1].toFixed(6)).join(';')).digest('hex').slice(0, 12);
+    });
+    assert.deepEqual(iz, FIZIK_IZI);
+});
+
+console.log('Labirentler');
+const temiz = (m, aci, kuvvet) => F.simulate(m, { aci: (aci + 360) % 360, kuvvet }).hepsi;
+dene('30 çözüm ±1° / ±2 toleransla temizliyor, 10 saniyeyi geçmiyor', () => {
+    assert.equal(L.length, 30);
+    for (const m of L) {
+        for (const a of [-1, 0, 1]) for (const k of [-2, 0, 2]) assert.ok(temiz(m, m.cozum.aci + a, m.cozum.kuvvet + k), `${m.id} ${m.ad}: ${a}° / ${k}`);
+        assert.ok(F.simulate(m, m.cozum).sure <= 10, m.id + ' çok uzun');
+    }
+});
+dene('başarılı atış oranı: 1. bölüm ≥ %6 · 2-3 ≥ %3 · 4-6 ≥ %1,5; ilk labirent en zor değil', () => {
+    const HEDEF = [6, 3, 3, 1.5, 1.5, 1.5];
+    const oran = L.map((m) => {
+        let n = 0, t = 0;
+        for (let a = 0; a < 360; a += 8) for (let k = 16; k <= 100; k += 4) { t++; if (temiz(m, a, k)) n++; }
+        return n / t * 100;
+    });
+    for (let b = 0; b < 6; b++) {
+        const o = oran.slice(b * 5, b * 5 + 5);
+        console.log(`      bölüm ${b + 1}: ` + o.map((x, i) => `${L[b * 5 + i].ad} %${x.toFixed(1)}`).join(' · '));
+        o.forEach((x, i) => assert.ok(x >= HEDEF[b], `b${b + 1}-${i + 1} %${x.toFixed(1)} < %${HEDEF[b]}`));
+        assert.ok(o[0] > Math.min(...o), `bölüm ${b + 1}: ilk labirent en zoru`);
+    }
+});
+dene('yabancı ad yok, her labirentin ipucu var', () => {
+    for (const m of L) { assert.ok(m.ipucu && m.ipucu.length <= 70, m.id); assert.ok(!/plinko|langırt|lob/i.test(m.ad + m.ipucu), m.id + ' ' + m.ad); }
+    assert.equal(new Set(L.map((m) => m.ad)).size, 30, 'aynı ad iki kez');
+});
+
+console.log('Kurallar');
+dene('yıldız: 1-2 atış 3 · 3-5 atış 2 · sonrası 1', () => assert.deepEqual([1, 2, 3, 5, 6, 40].map(K.yildiz), [3, 3, 2, 2, 1, 1]));
+dene('bölüm yıldızı beş labirentin ortalaması, yukarı yuvarlanır', () => {
+    const il = K.bos();
+    [3, 3, 3, 3, 3].forEach((y, i) => K.isaretle(il, 'b1-' + (i + 1), y));
+    [3, 2, 2, 2, 1].forEach((y, i) => K.isaretle(il, 'b2-' + (i + 1), y));
+    [1, 1, 1, 2, 1].forEach((y, i) => K.isaretle(il, 'b3-' + (i + 1), y));
+    [0, 0, 0, 0, 0].forEach((y, i) => K.isaretle(il, 'b4-' + (i + 1), y));
+    assert.deepEqual([1, 2, 3, 4].map((b) => K.bolumYildizi(il, b)), [3, 2, 2, 1]);
+});
+dene('kayıt: en iyi yıldız kalır, kalınan yer geri gitmez, bozuk kayıt oyunu düşürmez', () => {
+    const il = K.bos();
+    K.isaretle(il, 'b1-1', 3); K.isaretle(il, 'b1-1', 1);
+    assert.equal(il.lab['b1-1'], 3);
+    K.ilerlet(il, 'b2-3'); K.ilerlet(il, 'b1-4');
+    assert.equal(il.son, 'b2-3');
+    assert.deepEqual(duz(K.oku(JSON.stringify(il))), duz(il));
+    for (const kotu of [null, '', '{', '7', '"x"', '{"lab":5,"son":9}']) assert.deepEqual(duz(K.oku(kotu)), { v: 1, lab: {}, son: null });
+    assert.deepEqual(duz(K.oku('{"lab":{"b1-1":9,"b9-9":2,"b1-2":2,"__proto__":3},"son":"b7-1"}')), { v: 1, lab: { 'b1-2': 2 }, son: null });
+});
+dene('açılış: kayıtsız baştan · 1. bölüm sessizce sürer · ilerisi kart açar', () => {
+    const son = (s) => duz(K.acilis({ v: 1, lab: {}, son: s }));
+    assert.deepEqual(son(null), { tur: 'bas', sira: 0 });
+    assert.deepEqual(son('b1-1'), { tur: 'bas', sira: 0 });
+    assert.deepEqual(son('b1-4'), { tur: 'surdur', sira: 3 });
+    assert.deepEqual(son('b3-2'), { tur: 'kart', bolum: 3, sira: 1 });
+});
+dene('harita: ulaşılan labirente kadar açık; hepsi bitip başa dönünce hepsi açık kalır', () => {
+    assert.equal(K.ulasilan(K.bos()), 0);
+    assert.equal(K.ulasilan({ lab: { 'b1-1': 3, 'b1-2': 0 }, son: 'b1-3' }), 2);
+    assert.equal(K.ulasilan({ lab: { 'b6-5': 1 }, son: 'b1-1' }), 29);
+    for (let i = 0; i < 30; i++) assert.equal(K.no(K.kimlik(i)), i);
+});
+dene('yardım kademesi: 2, 4 ve 6 ıska', () => assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9].map(K.kademe), [0, 0, 1, 1, 2, 2, 3, 3]));
+dene('önizleme duvarın içinden geçmez, bölüm ilerledikçe kısalır; ikinci kademe ipucu daha uzun', () => {
+    const boy = (y) => y.reduce((t, p, i) => t + (i ? Math.hypot(p[0] - y[i - 1][0], p[1] - y[i - 1][1]) : 0), 0);
+    for (const m of L) {
+        for (const a of [10, 45, 80, m.cozum.aci]) {
+            for (const [x, y] of K.onizleme(F, m, { aci: a, kuvvet: 80 })) for (const d of m.duvarlar) assert.ok(!(x > d.x && x < d.x + d.w && y > d.y && y < d.y + d.h), m.id + ' önizleme duvarda');
+        }
+        assert.ok(boy(K.ipucuYolu(F, m, 2)) > boy(K.ipucuYolu(F, m, 1)) - 1, m.id);
+    }
+    const bosluk = (bolum) => boy(K.onizleme(F, { bolum, baslangic: { x: 100, y: 340 }, duvarlar: [], balonlar: [{ x: 700, y: 60 }] }, { aci: 60, kuvvet: 60 }));
+    for (let b = 2; b <= 6; b++) assert.ok(bosluk(b) < bosluk(b - 1), 'bölüm ' + b);
+});
+dene('dik telefon kırpması: başlangıç, bütün balonlar ve duvarlar görünür kalır', () => {
+    for (const m of L) {
+        const k = K.kameraKutusu(m);
+        assert.ok(k.x0 >= 0 && k.x1 <= 800 && k.x1 - k.x0 >= 420, m.id);
+        for (const p of [m.baslangic, ...m.balonlar]) assert.ok(p.x - 16 >= k.x0 && p.x + 16 <= k.x1, m.id);
+        for (const d of m.duvarlar) assert.ok(d.x >= k.x0 && d.x + d.w <= k.x1, m.id);
+    }
+});
+dene('yerleşim: altı ekranda sahne taşmaz; masaüstünde en az 1000 px', () => {
+    // [oyun alanı genişliği, yüksekliği, beklenen düzen] — araç çubuğu düşülmüş ölçüler
+    for (const [w, h, d] of [[1366, 712, 'yan'], [1280, 664, 'yan'], [844, 344, 'yan'], [667, 329, 'yan'], [1024, 712, 'ust'], [390, 724, 'dik'], [360, 584, 'dik'], [320, 512, 'dik'], [768, 968, 'dik']]) {
+        for (const m of L) {
+            const y = S.yerlesim(w, h, K.kameraKutusu(m));
+            assert.equal(y.duzen, d, `${w}×${h}`);
+            assert.ok(y.sahne.x >= -0.5 && y.sahne.x + y.sahne.w <= w + 0.5 && y.sahne.y >= 0 && y.sahne.y + y.sahne.h <= h, `${w}×${h} ${m.id} taşıyor`);
+            if (d === 'dik') assert.ok(y.yastik.h >= 180 && y.yastik.y + y.yastik.h <= h + 0.5, `${w}×${h} ${m.id} nişan yastığı ${y.yastik.h}`);
+        }
+    }
+    assert.ok(S.yerlesim(1366, 712, { x0: 0, x1: 800 }).sahne.w >= 1000);
+});
+
+console.log(`\n${gecen} denetim geçti`);
