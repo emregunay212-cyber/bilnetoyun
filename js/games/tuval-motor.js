@@ -17,7 +17,7 @@
 (function (kok) {
     'use strict';
 
-    const VERI = (typeof module !== 'undefined' && module.exports) ? require('./tuval-veri.js') : kok.TuvalVeri;
+    const VERI = (typeof module !== 'undefined' && module.exports) ? require('./tuval-veri') : kok.TuvalVeri;
     const BOYLAR = [16, 24, 32, 48, 64], KAT = 3, EN_COK_KARE = 12, GECMIS = 100;
     const HIZLAR = [500, 250, 120];                       // kare süresi (ms): kaplumbağa, kedi, tavşan
     const YAN = 1, DIKEY = 2;                             // ayna bitleri: 0 kapalı, 1 yan, 2 dikey, 3 dörtlü
