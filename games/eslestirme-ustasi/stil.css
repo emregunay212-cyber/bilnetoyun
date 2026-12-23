@@ -49,6 +49,9 @@ h1, h2, #balon, .yz, .cip, .kBaslik { font-family: 'Fredoka', 'Nunito', sans-ser
 .durak.kilitli { background: #f0e6d0; cursor: default; } .durak.kilitli .kutu::before { filter: grayscale(.85) opacity(.6); } .durak.kilitli .dAd { color: #665d4b; } .durak.kilitli .kutu b { background: #7d7463; }
 .durak.sira .kutu::before { background-image: none; }
 @media (hover: hover) and (pointer: fine) { .durak:not(:disabled):hover { background: #fff; transform: translate(-50%, -54%); } }
+/* telefonda kart dar: numara yazının altında, boş köşede durur; kutu incelir ki uzun ad sığsın */
+.dik .durak .kutu b, .yatay .durak .kutu b { top: auto; bottom: -8px; }
+.dik .durak .kutu { width: min(calc(var(--ph) * .62), calc(var(--pw) * .3)); } .yatay.ufak .durak .kutu { width: calc(var(--pw) * .26); }
 #mAlt { display: flex; align-items: center; justify-content: center; width: 100%; }
 #bBasla { min-width: 270px; padding: 8px 30px; background: linear-gradient(180deg, #ca4b31, #b03420); box-shadow: 0 6px 0 #8a2614, 0 12px 20px rgba(120, 40, 16, .3), inset 0 3px 0 rgba(255, 255, 255, .35); }
 #bBasla span { display: flex; flex-direction: column; line-height: 1.15; text-align: left; } #bBasla small { font-size: 15px; font-weight: 800; }
@@ -78,7 +81,7 @@ h1, h2, #balon, .yz, .cip, .kBaslik { font-family: 'Fredoka', 'Nunito', sans-ser
 #balonIc { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; font-weight: 600; line-height: 1.16; font-size: 20px; color: var(--yazi); text-wrap: balance; }
 .bYuz { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: max(14px, 1.22em); font-weight: 700; color: var(--yol); } .bYuz img { width: 1.7em; height: 1.7em; } .bSoz { font-size: max(14px, 1em); }
 .bYuz b { font-weight: 700; }
-#balon.iyi { box-shadow: 0 0 0 4px #3c9a5d, 0 6px 14px rgba(70, 45, 15, .22); } #balon.iyi .bSoz { color: #1c6b3a; font-size: 1.12em; font-weight: 700; } #balon.iyi::after { border-color: #3c9a5d; }
+#balon.iyi { box-shadow: 0 0 0 4px #3c9a5d, 0 6px 14px rgba(70, 45, 15, .22); } #balon.iyi .bSoz { color: #1c6b3a; font-size: max(14px, 1.12em); font-weight: 700; } #balon.iyi::after { border-color: #3c9a5d; }
 #balon.uyari { box-shadow: 0 0 0 4px #d98324, 0 6px 14px rgba(70, 45, 15, .22); } #balon.uyari::after { border-color: #d98324; } #balon.uyari .bSoz { color: #8a4300; }
 #zip { flex: none; aspect-ratio: 45 / 57; z-index: 1; pointer-events: none; }
 #bHazir { display: none; min-height: 48px; padding: 6px 16px; font-size: 18px; z-index: 5; white-space: nowrap; } .bakista #bHazir { display: inline-flex; }
@@ -152,7 +155,8 @@ body:not(.zarfli) .mek { background: var(--kagit); box-shadow: 0 2px 0 #cdbf9d; 
 .dik.bakista #yan { display: none; } .dik #bHazir { flex: none; padding: 6px 13px; font-size: 16px; }
 #pulCip.dus { animation: kipir 420ms ease-out; background: #f0a45c; }
 .ufak.dik .oy-kart { padding: 12px 12px 14px; } .ufak.dik #sonListe { gap: 4px; margin-bottom: 8px; } .ufak.dik #sonListe li { padding: 3px 10px; font-size: 15px; } .ufak.dik .oy-metin { margin-bottom: 8px; font-size: 15px; } .ufak.dik .dugmeler .oy-dugme { padding: 8px 20px; font-size: 19px; }
-.ufak.dik .durak .kutu { width: 34px; } .ufak.dik .durak { gap: 4px; padding: 4px; } .ufak.dik .durak .kutu b { right: -4px; top: -11px; min-width: 24px; height: 24px; font-size: 15px; line-height: 24px; }
+.ufak.dik .durak .kutu { width: 34px; } .ufak.dik .durak { gap: 4px; padding: 4px; } .ufak.dik .durak .kutu b { right: -4px; min-width: 24px; height: 24px; font-size: 15px; line-height: 24px; }
+.ufak.dik #balon { padding: 3px 5px; } .ufak.dik .bYuz img { width: 1.4em; height: 1.4em; } .ufak.dik #postaci { gap: 11px; } .ufak.dik #cuval { height: calc(var(--alt) - 18px); }
 .ufak.dik #bHazir { padding: 5px 11px; font-size: 15px; } .ufak.dik #bHazir img { display: none; }
 .ufak.dik #pano { --cer: 9px; margin: 4px 2px; padding: calc(var(--cer) + 3px); padding-top: calc(var(--cer) + 10px); } .ufak.dik #ustSerit { gap: 5px; padding: 4px 5px 0; } .ufak.dik .cip { font-size: 15px; } .ufak.dik #pulCip { font-size: 18px; padding: 4px 9px 4px 6px; }
 /* yatay telefon: solda dar şerit, pano kalanın tamamı */

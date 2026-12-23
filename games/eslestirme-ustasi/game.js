@@ -159,7 +159,7 @@ const yaziAlani = (w, h) => [w * 0.94 - 3, h * 0.86 - 8];      // mektubun yazı
 // Önce hecelemeden ve kenar payı bırakarak dener; dar ekranda gerekirse payı bırakır, en son heceler (\u00AD)
 function yaziSec(metin, w, h, ust) {
   const [a, b] = yaziAlani(w, h), duz = metin.replace(/\u00AD/g, '');
-  for (const [y, k] of [[duz, 0.86], [metin, 0.86], [duz, 1], [metin, 1]]) { const f = yaziBoyu(y, a * k, b * (k < 1 ? 0.94 : 1), ust); if (f) return [f, y, a * k]; }
+  for (const [y, k] of [[duz, 0.86], [duz, 1], [metin, 0.86], [metin, 1]]) { const f = yaziBoyu(y, a * k, b * (k < 1 ? 0.94 : 1), ust); if (f) return [f, y, a * k]; }
   return [14, metin, a];
 }
 function duzenSec(n, W, H, ara) {
@@ -232,7 +232,7 @@ function masaAc() {
   if (d.masa.bakis) { bakisBasla(); return; }
   G.evre = 'oyna';
   if (tani) { sozNorm(); ipucu(d.durak === 0 && !STATS.plays ? 900 : 5000); }
-  else balon(null, d.masalar.length > 1 ? 'Aynı mektuplar şimdi zarflarda. Bir zarf aç!' : 'Bir zarf aç!');
+  else balon(null, d.kartlar.length > d.masalar[0].kartlar.length ? 'Bu mektuplar ve yenileri zarflarda. Bir zarf aç!' : 'Aynı mektuplar şimdi zarflarda. Bir zarf aç!');
 }
 function sayilar() {
   const d = G.d, kalan = d.pul - d.giden, bulunan = d.kartlar.filter((_, i) => d.eslesen[i]).length / 2;
@@ -302,13 +302,15 @@ function dogru(s, tani) {
   });
   else if (tani) ipucu(7000);
 }
+// Pul neden gitti: söz de yanındaki yüz de gerçekten unutulan mektubu anlatır (neden: motor.js ac)
+const PUL_SOZ = { tani: 'İlgili değiller! Bir pul gitti.', es: 'Eşini görmüştün! Bir pul gitti.', zarf: 'Bu zarfı açmıştın! Bir pul gitti.' };
 function yanlis(s, tani) {
-  const d = G.d, yuz = d.kartlar[s.b].yuz, pul = s.tur === 'pul';
+  const d = G.d, hangi = s.neden === 'es' ? s.a : s.b, yuz = d.kartlar[hangi].yuz, pul = s.tur === 'pul';
   G.yanlis = { ...s, t: saat, bitis: bekle(SURE.yanlis - (tani ? 300 : 0), () => yanlisKapat(-1)) };
   if (s.kaldi) G.evre = 'kaldi';
   for (const i of [s.a, s.b]) masa.children[i].classList.add(pul ? 'yanlis' : 'kesif');
   bekle(tani ? 40 : SURE.acilis - 60, () => {
-    if (pul) { sayilar(); pulUcur(); Ses.pul(); zipOyna('zip_dusun_0', 700, 'zip_dusun_1', 700); balon(yuz, tani ? 'İlgili değiller! Bir pul gitti.' : 'Eşini görmüştün! Bir pul gitti.', 'uyari', sozNorm); }
+    if (pul) { sayilar(); pulUcur(); Ses.pul(); zipOyna('zip_dusun_0', 700, 'zip_dusun_1', 700); balon(yuz, PUL_SOZ[s.neden], 'uyari', sozNorm); if (!tani) oynat(masa.children[hangi], 'kipir', 320); }
     else { zipOyna('zip_dusun_0', 900); balon(yuz, 'Yeni mektup, aklında tut!', '', sozNorm); }
   });
   if (s.kaldi) { bekle(SURE.yanlis + 250, kaldi); return; }
@@ -575,7 +577,7 @@ function haritaCiz() {
 function kapakYaz() { resimAl(govde.classList.contains('dik') ? 'kasaba_dik' : 'kasaba'); }
 function mZipYer(i, yuru) {                  // Zıp seçili durağın kutusunun önünde durur
   const cv = $('mZip'), [x, y] = mz.N[i], kose = x - mz.pw / 2, yazi = kose + $('harita').querySelector('.dYazi').offsetLeft - 1;      // Zıp durağın adına binmez
-  const boy = Math.min(mz.ph * (govde.classList.contains('genis') ? 1.24 : 1.06), (yazi - Math.max(2, kose - 24)) * ZK.h / ZK.w), en = boy * ZK.w / ZK.h;
+  const boy = Math.min(Math.max(61, mz.ph * (govde.classList.contains('genis') ? 1.24 : 1.06)), (yazi - Math.max(2, kose - 24)) * ZK.h / ZK.w), en = boy * ZK.w / ZK.h;
   const sol = Math.min(kose + Math.min(mz.ph * 0.62, mz.pw * 0.34) / 2 + 5, yazi - en / 2);
   cv.style.height = boy + 'px'; cv.style.width = boy * ZK.w / ZK.h + 'px';
   cv.style.transitionDuration = yuru ? '700ms' : '0ms';

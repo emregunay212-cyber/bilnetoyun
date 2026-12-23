@@ -2,8 +2,9 @@
 // kazanıldığı anda tek kayıt, eski kayıt, on ekranda sığma, resimsiz oynama. Kurallar ve desteler: eslestirme-ustasi-motor.mjs
 'use strict';
 const { test, expect } = require('@playwright/test');
+const { seedGuest } = require('./helpers/guest-seed');
 
-/* global mZipYer, G, STATS, EslestirmeMotor, EslestirmeDeste, durakAc, menuAc, zaman, yerlesim, dokun, acikBitir, balon, kaldi, RESIM */
+/* global mZipYer, yolSec, haritaCiz, masaAc, PUL_SOZ, G, STATS, EslestirmeMotor, EslestirmeDeste, durakAc, menuAc, zaman, dokun, acikBitir, balon, kaldi, RESIM */
 const KAYIT = 'eslestirme_stats', ADRES = '/games/eslestirme-ustasi/index.html';
 const HEPSI = { yol: { en: [3, 3, 3, 3, 3, 3, 3, 0], mat: [3, 3, 3, 3, 3, 3, 3, 0], fen: [3, 3, 3, 3, 3, 3, 3, 0], acik: 8 }, plays: 21, pairs: 120 };
 
@@ -179,6 +180,23 @@ async function oyna1Masa(page) {
     }
 }
 
+test('eslestirme-ustasi: pul gidince söz ve yanındaki yüz gerçekten unutulan mektubu anlatır', async ({ page }) => {
+    await ac(page, HEPSI);
+    await page.evaluate(() => durakAc('en', 0)); await hazir(page); await oyna1Masa(page); await hazir(page);
+    await expect(page.locator('#balonIc'), 'ilk durakta zarflara tanışılan mektuplar girer').toHaveText('Aynı mektuplar şimdi zarflarda. Bir zarf aç!');
+    const K = await page.evaluate(() => [0, 1, 2].map((c) => [0, 1].map((y) => G.d.kartlar.findIndex((k) => k.cift === c && k.yan === y)))), ad = (i) => page.evaluate((n) => EslestirmeDeste.ad(G.d.kartlar[n].yuz), i);
+    const ikiAc = async (a, b) => { await sar(page, 2); await hazir(page); for (const i of [a, b]) await page.mouse.click(...await orta(page, i)); };
+    const balonda = async (i, soz) => { await expect(page.locator('#balonIc .bSoz')).toHaveText(soz); await expect(page.locator('#balonIc .bYuz')).toHaveText(await ad(i)); };
+    await ikiAc(K[0][0], K[1][1]); await balonda(K[1][1], 'Yeni mektup, aklında tut!');
+    await ikiAc(K[0][0], K[1][1]); await balonda(K[1][1], 'Bu zarfı açmıştın! Bir pul gitti.');       // ikisinin de eşi hiç açılmadı: “eşini görmüştün” denemez
+    await ikiAc(K[1][0], K[2][1]); await balonda(K[1][0], 'Eşini görmüştün! Bir pul gitti.');         // ilk mektubun eşi açılmıştı: gösterilen yüz ilk mektup
+    expect(await page.evaluate(() => G.d.giden)).toBe(2);
+    // Üçüncü durakta zarflara yeni bir çift de katılır; söz bunu söyler
+    await page.evaluate(() => durakAc('en', 2)); await hazir(page); await oyna1Masa(page); await hazir(page);
+    expect(await page.evaluate(() => G.d.masalar.map((m) => m.kartlar.length))).toEqual([10, 12]);
+    await expect(page.locator('#balonIc')).toHaveText('Bu mektuplar ve yenileri zarflarda. Bir zarf aç!');
+});
+
 test('eslestirme-ustasi: yanlış açık dururken yapılan dokunuş kaybolmaz', async ({ page }) => {
     await ac(page, HEPSI);
     await page.evaluate(() => durakAc('en', 5)); await hazir(page); await oyna1Masa(page); await hazir(page);
@@ -279,47 +297,90 @@ test('eslestirme-ustasi: menü klavye ve ekran okuyucuyla anlaşılır; kilitli 
     expect(await page.evaluate(() => { const o = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('.zarf').dispatchEvent(o); return o.defaultPrevented; }), 'uzun basınca menü açılmaz').toBe(true);
 });
 
-const EKRANLAR = [['1366×768', 1334, 680, 120], ['1280×720', 1248, 632, 112], ['1366×625', 1334, 537, 96], ['1920×945', 1888, 857, 150], ['2560×1300', 2528, 1212, 180], ['1024×768', 992, 680, 88], ['390×780', 390, 712, 80], ['360×640', 360, 572, 70], ['320×568', 320, 500, 62], ['844×390', 844, 328, 80], ['667×375', 667, 313, 66]];
+// [ekran, hub'daki oyun çerçevesinin gerçek eni ve boyu, on çiftli masada en dar zarf]. Çerçeve boyunu alttaki ilk test denetler.
+const EKRANLAR = [['1366×768', 1334, 680, 120], ['1280×720', 1248, 632, 112], ['1366×625', 1334, 537, 96], ['1920×945', 1888, 857, 150], ['2560×1300', 2528, 1212, 180], ['1024×768', 992, 680, 88], ['768×1024', 756, 946, 120], ['390×780', 378, 702, 78], ['390×664', 378, 586, 72], ['360×640', 348, 562, 68], ['320×568', 308, 490, 60], ['844×390', 828, 328, 78], ['667×375', 651, 313, 64]];
+
+test('eslestirme-ustasi: ekran testleri çocuğun hub’da gördüğü boyda koşuyor', async ({ page, context }) => {
+    await seedGuest(context, ['eslestirme-ustasi', 'mp:eslestirme-ustasi']);
+    await page.goto('/?oyun=eslestirme-ustasi');
+    const cerceve = page.locator('iframe.eu-iframe');
+    await expect(cerceve).toBeVisible({ timeout: 15000 });
+    for (const [ad, w, h] of EKRANLAR) {
+        const [en, boy] = ad.split('×').map(Number);
+        await page.setViewportSize({ width: en, height: boy });
+        await expect.poll(() => cerceve.evaluate((c) => [c.clientWidth, c.clientHeight]), `${ad}: EKRANLAR tablosu hub’a uymuyor`).toEqual([w, h]);
+    }
+});
+
 for (const [ad, w, h, enAz] of EKRANLAR) {
     test(`eslestirme-ustasi: ${ad} ekranda on çift tam görünür, yazı taşmaz, düğmeler 44 px`, async ({ page }) => {
+        test.slow();                                              // destelerin her çifti iki harf genişliğinde ölçülür
         await page.setViewportSize({ width: w, height: h });
         const hatalar = await ac(page, HEPSI);
-        const kusur = await page.evaluate(async (enAzW) => {
-            await document.fonts.ready;
-            const K = [], olc = (yer) => {
-                const p = document.getElementById('pano').getBoundingClientRect();
-                [...document.querySelectorAll('.zarf')].forEach((z, i) => {
-                    const r = z.getBoundingClientRect(), m = z.querySelector('.mek'), y = z.querySelector('.yz'), b = m.getBoundingClientRect(), t = y.getBoundingClientRect(), f = parseFloat(getComputedStyle(m).fontSize), ne = `${yer} ${y.textContent || 'resim'}`;
-                    if (r.left < p.left || r.right > p.right || r.top < p.top || r.bottom > p.bottom) K.push(`${ne}: panodan taşıyor`);
-                    if (!y.classList.contains('resimli')) {
-                        if (f < 14) K.push(`${ne}: ${f} px`);
-                        if (y.scrollWidth > y.clientWidth + 1 || t.width > b.width || t.height > b.height + 1) K.push(`${ne}: yazı taşıyor (${Math.round(t.width)}×${Math.round(t.height)} / ${Math.round(b.width)}×${Math.round(b.height)})`);
+        await page.addStyleTag({ content: '.pay * { letter-spacing: .02em !important; }' });      // Linux ve Android aynı yazıyı biraz geniş çizer: o pay da ölçülür
+        for (const pay of [false, true]) {
+            const kusur = await page.evaluate(async ([enAzW, genis]) => {
+                document.documentElement.classList.toggle('pay', genis);
+                await document.fonts.ready;
+                const K = [], kutular = (e) => { const R = document.createRange(); R.selectNodeContents(e); return [...R.getClientRects()].filter((r) => r.width); };      // harflerin gerçek yeri
+                const icinde = (r, k, p) => r.left >= k.left - p && r.right <= k.right + p && r.top >= k.top - p && r.bottom <= k.bottom + p, binen = (a, b, p) => a.left < b.right + p && b.left < a.right + p && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+                const olc = (yer) => {
+                    const p = document.getElementById('pano').getBoundingClientRect();
+                    [...document.querySelectorAll('.zarf')].forEach((z, i) => {
+                        const r = z.getBoundingClientRect(), m = z.querySelector('.mek'), y = z.querySelector('.yz'), b = m.getBoundingClientRect(), f = parseFloat(getComputedStyle(m).fontSize), ne = `${yer} ${y.textContent || 'resim'}`;
+                        if (!icinde(r, p, 0)) K.push(`${ne}: panodan taşıyor`);
+                        if (!y.classList.contains('resimli')) {
+                            if (f < 14) K.push(`${ne}: ${f} px`);
+                            if (y.scrollWidth > y.clientWidth + 1 || !kutular(y).every((q) => icinde(q, b, 0.5))) K.push(`${ne}: yazı mektuptan taşıyor`);
+                        }
+                        if (!i && yer.endsWith('8.') && r.width < enAzW) K.push(`${yer} zarf ${Math.round(r.width)} px`);
+                    });
+                    const c = document.getElementById('durakAd'); if (c.offsetWidth && (c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().right > document.getElementById('durakCip').getBoundingClientRect().right || c.getBoundingClientRect().height > 60)) K.push(`${yer} durak adı taşıyor`);
+                    for (const d of document.querySelectorAll('button')) { const r = d.getBoundingClientRect(); if (r.width && (r.width < 44 || r.height < 44)) K.push(`${yer} düğme ${d.id || d.className} ${Math.round(r.width)}×${Math.round(r.height)}`); }
+                    const d = document.documentElement; if (d.scrollWidth > innerWidth || d.scrollHeight > innerHeight) K.push(`${yer} sayfa kayıyor`);
+                };
+                // Destenin HER çifti en az bir masaya girer: seyrek gelen uzun yazı şansa kalmasın
+                const { EN, FEN } = EslestirmeDeste, desteler = { en: [...EN.slice(0, 7), [...EN.slice(0, 5), EN[6]].flat()], fen: [...FEN, FEN.slice(1).flat()] };
+                const masalar = (y, n) => { const c = EslestirmeMotor.DURAK[n].cift, H = y !== 'mat' && desteler[y][n]; return H ? Array.from({ length: Math.ceil(H.length / c) }, (_, k) => Array.from({ length: c }, (__, j) => H[(k * c + j) % H.length])) : [undefined, undefined, undefined]; };
+                for (const y of ['en', 'mat', 'fen']) for (let n = 0; n < 8; n++) for (const L of masalar(y, n)) {
+                    durakAc(y, n, L);
+                    for (let m = 0; m < G.d.masalar.length; m++) {
+                        if (m) { EslestirmeMotor.masayaGec(G.d, m); masaAc(); }
+                        document.getElementById('masa').classList.remove('gelis');
+                        olc(`${y} ${n + 1}.`);
                     }
-                    if (!i && yer.endsWith('8.') && r.width < enAzW) K.push(`${yer} zarf ${Math.round(r.width)} px`);
-                });
-                const c = document.getElementById('durakAd'); if (c.offsetWidth && (c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().right > document.getElementById('durakCip').getBoundingClientRect().right || c.getBoundingClientRect().height > 60)) K.push(`${yer} durak adı taşıyor`);
-                for (const d of document.querySelectorAll('button')) { const r = d.getBoundingClientRect(); if (r.width && (r.width < 44 || r.height < 44)) K.push(`${yer} düğme ${d.id || d.className} ${Math.round(r.width)}×${Math.round(r.height)}`); }
-                const d = document.documentElement; if (d.scrollWidth > innerWidth || d.scrollHeight > innerHeight) K.push(`${yer} sayfa kayıyor`);
-            };
-            for (const y of ['en', 'mat', 'fen']) for (let n = 0; n < 8; n++) for (let k = 0; k < 2; k++) {
-                durakAc(y, n);
-                document.getElementById('masa').classList.remove('gelis');
-                olc(`${y} ${n + 1}.`);
-                if (G.d.masalar.length > 1) { EslestirmeMotor.masayaGec(G.d, 1); yerlesim(); }
-            }
-            return [...new Set(K)].slice(0, 12);
-        }, enAz);
-        expect(kusur).toEqual([]);
-        await page.evaluate(() => menuAc());
+                }
+                // Balon: her çiftin cümlesi, her yüzle pul sözleri
+                const bal = document.getElementById('balon'), ic = document.getElementById('balonIc'), S = [[null, 'Bütün zarflar aynı renk. Bir zarf aç!'], [null, 'Bu mektuplar ve yenileri zarflarda. Bir zarf aç!'], [null, 'Aynı mektuplar şimdi zarflarda. Bir zarf aç!'], [null, 'Zarflar yeniden dizildi, bir daha bak!'], ['parlak halkalı gezegen', 'Şimdi öteki renkten aç!']];
+                for (const c of [...EN, ...FEN].flat()) S.push([null, c.soz, 'iyi'], [c.sol, PUL_SOZ.es, 'uyari'], [c.sag, PUL_SOZ.es, 'uyari'], [c.sag, PUL_SOZ.zarf, 'uyari'], [c.sag, PUL_SOZ.tani, 'uyari'], [c.sag, 'Yeni mektup, aklında tut!']);
+                durakAc('fen', 5);
+                for (const [y, s, tur] of S) {
+                    balon(y, s, tur); const b = bal.getBoundingClientRect(), ne = `balon: ${y ? EslestirmeDeste.ad(y) + ' / ' : ''}${s}`;
+                    if (ic.scrollHeight > bal.clientHeight || ic.scrollWidth > ic.clientWidth + 1) K.push(`${ne} taşıyor`);
+                    for (const e of ic.querySelectorAll('.bSoz, .bYuz')) { if (parseFloat(getComputedStyle(e).fontSize) < 14) K.push(`${ne} 14 px altı`); if (!kutular(e).every((q) => icinde(q, b, 0))) K.push(`${ne} kenara biniyor`); }
+                }
+                // Menü: numara rozeti ne durağın adına ne yıldızına ne komşu karta biner, ad kartın içinde kalır
+                menuAc();
+                for (const yol of ['en', 'mat', 'fen']) {
+                    yolSec(yol); haritaCiz(); const B = [...document.querySelectorAll('.durak')];
+                    for (const b of B) {
+                        const n = b.querySelector('.kutu b').getBoundingClientRect(), k = b.getBoundingClientRect(), a = b.querySelector('.dAd'), ne = `menü ${a.textContent}`;
+                        for (const r of kutular(a)) { if (binen(r, n, 1)) K.push(`${ne}: numara adı örtüyor`); if (r.right > k.right - 2) K.push(`${ne}: karttan taşıyor`); }
+                        for (const s of b.querySelectorAll('.dYildiz > *')) if (binen(s.getBoundingClientRect(), n, 1)) K.push(`${ne}: numara yıldıza biniyor`);
+                        for (const o of B) if (o !== b && binen(o.getBoundingClientRect(), n, 0)) K.push(`${ne}: numara komşu karta biniyor`);
+                    }
+                }
+                return [...new Set(K)].slice(0, 12);
+            }, [enAz, pay]);
+            expect(kusur, pay ? 'harf aralığı .02em' : 'olağan yazı').toEqual([]);
+        }
         const menu = await page.evaluate(() => {
+            document.documentElement.classList.remove('pay'); menuAc();
             const K = [], h = document.getElementById('ekran-menu').getBoundingClientRect(), D = [...document.querySelectorAll('.durak')].map((d) => d.getBoundingClientRect());
             for (const d of document.querySelectorAll('#ekran-menu button')) { const r = d.getBoundingClientRect(); if (r.width < 44 || r.height < 44) K.push(`${d.className} ${r.width}×${r.height}`); if (r.left < h.left || r.right > h.right || r.bottom > h.bottom || r.top < h.top) K.push(`${d.className} ekrandan taşıyor`); }
             D.forEach((a, i) => D.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) K.push(`durak ${i + 1} ile ${j + 1} üst üste`); }));
-            for (const d of document.querySelectorAll('.dAd')) if (d.getBoundingClientRect().right > d.closest('.durak').getBoundingClientRect().right || d.scrollWidth > d.clientWidth + 1) K.push(`${d.textContent} taşıyor`);
             [...document.querySelectorAll('.durak')].forEach((d, i) => { mZipYer(i, false); const z = document.getElementById('mZip').getBoundingClientRect(); if (z.right > d.querySelector('.dYazi').getBoundingClientRect().left + 1 || z.left < 0 || z.height < 60) K.push(`Zıp ${i + 1}. durağın adına biniyor ya da küçük`); });
-            // Balonun en uzun sözleri ve pul bitince çıkan kart da sığar
-            durakAc('fen', 5); const bal = document.getElementById('balon'), ic = document.getElementById('balonIc');
-            for (const [y, s] of [['parlak halkalı gezegen', 'Eşini görmüştün! Bir pul gitti.'], ['gök cisimlerini gösterir', 'Eşini görmüştün! Bir pul gitti.'], [null, 'Bütün zarflar aynı renk. Bir zarf aç!'], [null, 'Zarflar yeniden dizildi, bir daha bak!'], [null, 'Teleskop uzaktaki gök cisimlerini gösterir.'], ['parlak halkalı gezegen', 'Şimdi öteki renkten aç!']]) { balon(y, s); if (ic.scrollHeight > bal.clientHeight || ic.scrollWidth > ic.clientWidth + 1) K.push(`balon taşıyor: ${s} (${ic.scrollHeight}/${bal.clientHeight})`); }
+            // Pul bitince çıkan kart da sığar
             durakAc('fen', 7); acikBitir(); kaldi(); const t = document.getElementById('sTekrar').getBoundingClientRect(), mn = document.getElementById('sMenu').getBoundingClientRect(); if (t.bottom > innerHeight || mn.bottom > innerHeight || t.height < 44) K.push('Bir daha dene / Menü görünmüyor');
             return K;
         });

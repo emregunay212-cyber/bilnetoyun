@@ -98,7 +98,8 @@
        'acildi' ilk kart
        'es'     doğru: soz, masaBitti, bitti
        'kesif'  eşleşmedi ama yeni mektuptu: pul gitmez
-       'pul'    görülmüş mektup unutuldu: bir pul gider; yardim: üst üste ikincide ilk mektubun eşinin yeri; kaldi: pul bitti */
+       'pul'    görülmüş mektup unutuldu: bir pul gider; yardim: üst üste ikincide ilk mektubun eşinin yeri; kaldi: pul bitti
+                neden: 'es' ilk mektubun eşi görülmüştü · 'zarf' eş görülmemişti ama ikinci zarf daha önce açılmıştı · 'tani' açık masada yanlış */
     function ac(d, i) {
         var k = d.kartlar[i], tani = d.masa.tur === 'tani';
         if (d.bitti || d.kaldi) return { tur: 'olmaz', sebep: 'son' };
@@ -118,11 +119,11 @@
             // cümle iki kartın kendisinden: zorla konmuş eş değerli masada da doğru okunur
             return { tur: 'es', a: a, b: i, soz: d.ciftler[(A.yan ? k : A).cift].soz, masaBitti: masaBitti, bitti: d.bitti };
         }
-        var es = esi(d, a), unuttu = tani || (es >= 0 && d.gorulen[es]) || d.gorulen[i];
+        var es = esi(d, a), neden = tani ? 'tani' : es >= 0 && d.gorulen[es] ? 'es' : d.gorulen[i] ? 'zarf' : '';
         d.gorulen[a] = d.gorulen[i] = true;
-        if (!unuttu) { d.ardisik = 0; return { tur: 'kesif', a: a, b: i }; }
+        if (!neden) { d.ardisik = 0; return { tur: 'kesif', a: a, b: i }; }
         d.giden++; d.ardisik++;
-        var s = { tur: 'pul', a: a, b: i, yardim: d.ardisik >= 2 ? es : -1 };
+        var s = { tur: 'pul', neden: neden, a: a, b: i, yardim: d.ardisik >= 2 ? es : -1 };
         if (d.ardisik >= 2) d.ardisik = 0;
         if (d.giden >= d.pul) { d.kaldi = true; s.kaldi = true; }
         return s;

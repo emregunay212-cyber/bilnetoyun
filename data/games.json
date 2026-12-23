@@ -771,7 +771,7 @@
       "gorunus": ["esi", "esini", "esle", "kedi", "resm", "cift", "cevap", "acip", "ters", "cevir", "esles", "kelimeyle resm"],
       "teaches": "Hafıza + işlem/kelime/fen bilgisi bir arada",
       "short": "Postacı Zıp ile zarfları aç, birbiriyle ilgili iki mektubu bul: \"7 × 8\" ile \"56\", \"cat\" ile kedi!",
-      "about": "Eşleştirme Ustası, klasik hafıza oyununu bilgiyle birleştirir. Kasabanın mektupları karışmış; Postacı Zıp ile zarfları açar, aynı olan değil birbiriyle ilgili olan iki mektubu bulursun: \"cat\" ile kedi resmi, \"7 × 8\" ile \"56\", \"buharlaşma\" ile \"suyun ısınıp buhar olması\". İngilizce, matematik ve fen olmak üzere üç posta yolu, her yolda sekiz durak var. Önce mektuplar açıkken eşleri tanırsın, sonra aynı mektuplar zarflara girer. Yeni bir zarfa bakmak bedavadır; pul yalnız gördüğün bir eşi unutunca gider. Duraklar ilerledikçe masadaki çiftler dörtten ona çıkar. Ücretsiz, üyeliksiz, tarayıcıda oynanır.",
+      "about": "Eşleştirme Ustası, klasik hafıza oyununu bilgiyle birleştirir. Kasabanın mektupları karışmış; Postacı Zıp ile zarfları açar, aynı olan değil birbiriyle ilgili olan iki mektubu bulursun: \"cat\" ile kedi resmi, \"7 × 8\" ile \"56\", \"buharlaşma\" ile \"sıvıdan gaza\". İngilizce, matematik ve fen olmak üzere üç posta yolu, her yolda sekiz durak var. Önce mektuplar açıkken eşleri tanırsın, sonra mektuplar zarflara girer; ileri duraklarda aralarına yenileri de katılır. Zarfları ararken yeni bir zarfa bakmak bedavadır; daha önce gördüğünü unutursan bir pul gider. Duraklar ilerledikçe masadaki çiftler dörtten ona çıkar. Ücretsiz, üyeliksiz, tarayıcıda oynanır.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,

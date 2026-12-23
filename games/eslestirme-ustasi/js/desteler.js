@@ -52,7 +52,7 @@
         fen([['r:ari:Arı', 'kovan', 'Arı kovanda yaşar.'], ['r:kus:Kuş', 'yuva', 'Kuş yuva yapar.'], ['r:kopek:Köpek', 'kulübe', 'Köpek kulübede uyur.'], ['r:balik:Balık', 'deniz', 'Balık denizde yaşar.'],
             ['r:ayi:Ayı', 'mağara', 'Ayı kışın mağarada uyur.'], ['Örümcek', 'ağ', 'Örümcek ağ örer.']]),
         fen([['Göz', 'görme', 'Gözümüzle görürüz.'], ['Kulak', 'işitme', 'Kulağımızla işitiriz.'], ['Burun', 'koklama', 'Burnumuzla koklarız.'], ['Dil', 'tatma', 'Dilimizle tadarız.'], ['Deri', 'dokunma', 'Derimizle dokunmayı hissederiz.']]),
-        fen([['r:mikroskop:Mikroskop', 'küçüğü büyütür', 'Mikroskop küçük şeyleri büyütür.'], ['r:teleskop:Teleskop', 'gök cisim\u00ADlerini gösterir', 'Teleskop uzaktaki gök cisimlerini gösterir.'],
+        fen([['r:mikroskop:Mikroskop', 'küçüğü büyütür', 'Mikroskop küçük şeyleri büyütür.'], ['r:teleskop:Teleskop', 'gök\u00ADyüzünü gösterir', 'Teleskop gökyüzünü yakından gösterir.'],
             ['r:pusula:Pusula', 'yön gösterir', 'Pusula yön gösterir.'], ['r:miknatis:Mıknatıs', 'demiri çeker', 'Mıknatıs demiri çeker.'], ['r:saat:Saat', 'zamanı ölçer', 'Saat zamanı ölçer.'],
             ['r:cetvel:Cetvel', 'uzunluğu ölçer', 'Cetvel uzunluğu ölçer.'], ['r:pil:Pil', 'elektrik verir', 'Pil elektrik verir.'], ['r:makas:Makas', 'kâğıt keser', 'Makas kâğıt keser.'],
             ['r:lamba:Lamba', 'ışık verir', 'Lamba ışık verir.'], ['r:semsiye:Şemsiye', 'yağmur\u00ADdan korur', 'Şemsiye yağmurdan korur.']]),
@@ -60,10 +60,10 @@
             ['Kaplum\u00ADbağa', 'sürüngen', 'Kaplumbağa sürüngendir.'], ['Hamsi', 'balık', 'Hamsi bir balıktır.'], ['Arı', 'böcek', 'Arı bir böcektir.']]),
         fen([['Katı', 'şekli belirli', 'Katının şekli belirlidir.'], ['Sıvı', 'kabının şeklini alır', 'Sıvı, kabının şeklini alır.'], ['Gaz', 'her yere yayılır', 'Gaz her yere yayılır.'], ['Erime', 'katıdan sıvıya', 'Erime: katıdan sıvıya geçiş.'],
             ['Donma', 'sıvıdan katıya', 'Donma: sıvıdan katıya geçiş.'], ['Buhar\u00ADlaşma', 'sıvıdan gaza', 'Buharlaşma: sıvıdan gaza geçiş.'], ['Yoğuşma', 'gazdan sıvıya', 'Yoğuşma: gazdan sıvıya geçiş.']]),
-        fen([['Güneş', 'yıldız', 'Güneş bir yıldızdır.'], ['Ay', 'Dünya’nın uydusu', 'Ay, Dünya’nın uydusudur.'], ['Dünya', 'yaşadı\u00ADğımız gezegen', 'Dünya, yaşadığımız gezegendir.'], ['Mars', 'Kızıl Gezegen', 'Mars’a Kızıl Gezegen denir.'],
+        fen([['Güneş', 'yıldız', 'Güneş bir yıldızdır.'], ['Ay', 'Dün\u00ADya’nın uydusu', 'Ay, Dünya’nın uydusudur.'], ['Dünya', 'yaşadı\u00ADğımız gezegen', 'Dünya, yaşadığımız gezegendir.'], ['Mars', 'Kızıl Gezegen', 'Mars’a Kızıl Gezegen denir.'],
             ['Jüpiter', 'en büyük gezegen', 'Jüpiter en büyük gezegendir.'], ['Satürn', 'parlak halkalı gezegen', 'Satürn’ün parlak halkaları vardır.'], ['Merkür', 'Güneş’e en yakın gezegen', 'Merkür, Güneş’e en yakın gezegendir.'],
             ['Neptün', 'Güneş’e en uzak gezegen', 'Neptün, Güneş’e en uzak gezegendir.'], ['Venüs', 'en sıcak gezegen', 'Venüs en sıcak gezegendir.']]),
-        fen([['Kalp', 'kanı pompalar', 'Kalp kanı pompalar.'], ['Damar', 'kanı taşır', 'Damarlar kanı taşır.'], ['Böbrek', 'kanı süzer', 'Böbrekler kanı süzer.'], ['Akciğer', 'soluk alır', 'Akciğerlerimizle soluk alırız.'],
+        fen([['Kalp', 'kanı pom\u00ADpalar', 'Kalp kanı pompalar.'], ['Damar', 'kanı taşır', 'Damarlar kanı taşır.'], ['Böbrek', 'kanı süzer', 'Böbrekler kanı süzer.'], ['Akciğer', 'soluk alır', 'Akciğerlerimizle soluk alırız.'],
             ['Mide', 'besini sindirir', 'Mide besini sindirir.'], ['Beyin', 'vücudu yönetir', 'Beyin vücudu yönetir.'], ['İskelet', 'vücudu dik tutar', 'İskelet vücudu dik tutar.'], ['Kas', 'hareket ettirir', 'Kaslar bizi hareket ettirir.'], ['Diş', 'besini çiğner', 'Dişler besini çiğner.']]),
     ];
 

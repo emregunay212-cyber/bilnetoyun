@@ -88,15 +88,43 @@ dene('pul kuralı: keşif bedava, görüp unutmak tam bir pul; aynı renk zarf b
     M.ac(d, bul(d, 0, 0)); assert.equal(M.ac(d, bul(d, 1, 0)).sebep, 'renk'); assert.equal(d.hamle, 0);
     assert.equal(M.ac(d, bul(d, 1, 1)).tur, 'kesif'); assert.equal(d.giden, 0);                       // ikisi de yeni
     M.ac(d, bul(d, 2, 0)); assert.equal(M.ac(d, bul(d, 3, 1)).tur, 'kesif'); assert.equal(d.giden, 0);
-    M.ac(d, bul(d, 1, 0)); let s = M.ac(d, bul(d, 4, 1)); assert.equal(s.tur, 'pul'); assert.equal(s.yardim, -1); assert.equal(d.giden, 1);   // eşi görülmüştü
-    M.ac(d, bul(d, 5, 0)); s = M.ac(d, bul(d, 4, 1)); assert.equal(s.tur, 'pul'); assert.equal(s.yardim, bul(d, 5, 1)); assert.equal(d.giden, 2); // ikinci kart görülmüştü + yardım
+    M.ac(d, bul(d, 1, 0)); let s = M.ac(d, bul(d, 4, 1)); assert.equal(s.tur, 'pul'); assert.equal(s.neden, 'es'); assert.equal(s.yardim, -1); assert.equal(d.giden, 1);   // eşi görülmüştü
+    M.ac(d, bul(d, 5, 0)); s = M.ac(d, bul(d, 4, 1)); assert.equal(s.tur, 'pul'); assert.equal(s.neden, 'zarf'); assert.equal(s.yardim, bul(d, 5, 1)); assert.equal(d.giden, 2); // ikinci kart görülmüştü + yardım
     M.ac(d, bul(d, 0, 0)); assert.equal(M.ac(d, bul(d, 0, 0)).tur, 'olmaz');
     assert.equal(M.ac(d, bul(d, 0, 1)).tur, 'es'); assert.equal(M.ac(d, bul(d, 0, 1)).tur, 'olmaz');
     d = M.masaKur('en', 0, M.rastgele(2));                                                            // tanışma masasında her yanlış bir pul
     M.ac(d, bul(d, 0, 0)); assert.equal(M.ac(d, bul(d, 1, 0)).tur, 'birak'); assert.equal(d.giden, 0); // aynı renk: seçim değişir
     assert.equal(M.ac(d, bul(d, 1, 0)).i, -1); M.ac(d, bul(d, 1, 0));
-    for (let i = 0; i < 4; i++) { s = M.ac(d, bul(d, 2, 1)); assert.equal(s.tur, 'pul'); if (i < 3) M.ac(d, bul(d, 1, 0)); }
+    for (let i = 0; i < 4; i++) { s = M.ac(d, bul(d, 2, 1)); assert.equal(s.tur, 'pul'); assert.equal(s.neden, 'tani'); if (i < 3) M.ac(d, bul(d, 1, 0)); }
     assert.ok(s.kaldi && d.kaldi); assert.equal(M.ac(d, 0).sebep, 'son'); assert.equal(M.kalanCiftler(d).length, 4);
+});
+
+dene(`pulun nedeni doğru söylenir (${TUR} rastgele tur): ‘es’ yalnız ilk mektubun eşi açılmışsa, ‘zarf’ yalnız ikinci zarf açılmışsa`, () => {
+    const say = { es: 0, zarf: 0, kesif: 0 };
+    for (let t = 0; t < TUR; t++) {
+        const rnd = M.rastgele(t + 9), d = M.masaKur(YOL[t % 3], t % 8, rnd); M.masayaGec(d, d.masalar.length - 1);
+        const acildi = new Set();                                                                    // testin kendi defteri: motorun ‘gorulen’ine güvenmez
+        while (!d.bitti && !d.kaldi) {
+            const i = Math.floor(rnd() * d.kartlar.length), a = d.ilk, s = M.ac(d, i);
+            if (s.tur === 'pul') {
+                const es = acildi.has(M.esi(d, a)), zarf = acildi.has(i); say[s.neden]++;
+                assert.equal(s.neden, es ? 'es' : 'zarf'); assert.ok(es || zarf, 'çocuk ikisini de ilk kez açtı, pul gidemez');
+            } else if (s.tur === 'kesif') { say.kesif++; assert.ok(!acildi.has(M.esi(d, a)) && !acildi.has(i)); }
+            if (s.tur !== 'olmaz') acildi.add(i);
+        }
+    }
+    assert.ok(say.es > 500 && say.zarf > 500 && say.kesif > 500, JSON.stringify(say));
+});
+
+dene('tanıtım metni (games.json) oyundaki mektupları anlatır: tırnak içindeki her çift gerçekten eşleşir', () => {
+    const o = JSON.parse(fs.readFileSync(path.join(KOK, 'data/games.json'), 'utf8')), kayit = (Array.isArray(o) ? o : o.games).find((g) => g.slug === 'eslestirme-ustasi');
+    const kucuk = (s) => s.toLocaleLowerCase('tr').replace(/[\u00AD\u00A0]/g, (c) => (c === '\u00A0' ? ' ' : '')), ciftler = new Set([...D.EN, ...D.FEN].flat().map((c) => kucuk(D.ad(c.sol)) + '|' + kucuk(D.ad(c.sag))));
+    let n = 0;
+    for (const metin of [kayit.short, kayit.about]) for (const [, a, b, c] of metin.matchAll(/"([^"]+)" ile (?:"([^"]+)"|(\S+))/g)) {
+        const es = kucuk(b || c).replace(/[^\p{L}\d ÷×−+]/gu, ''); n++;
+        if (/[×÷+−]/.test(a)) assert.equal(String(hesap(a)), es, a); else assert.ok(ciftler.has(kucuk(a) + '|' + es), `oyunda böyle bir çift yok: ${a} ile ${es}`);
+    }
+    assert.ok(n >= 5, 'metindeki çiftler okunamadı: ' + n);
 });
 
 /* Robotlar: bellek kaç kart tutar, bilgi doğru düşünme oranı. Motorun kendisini oynar (inceleme/eslestirme-ustasi-pul.js'in aynısı). */
