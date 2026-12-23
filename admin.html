@@ -89,6 +89,33 @@
                 </form>
             </div>
 
+            <div class="card" id="cizim-kart">
+                <h2>Çocukların Çizimleri</h2>
+                <p class="hint">Tuval oyununda "Gönder"e basan çocukların resimleri. Kimin gönderdiği bilinmez; resimleri yalnız siz görürsünüz. Beğenmediğiniz çizimler 1 yıl dolunca, bu panel açıldığında silinir.</p>
+                <div class="ciz-dizi ciz-suzgec">
+                    <div class="seg" role="group" aria-label="Hangi çizimler">
+                        <button class="on-auto active" type="button" id="ciz-yeni" aria-pressed="true">Yeni</button>
+                        <button class="on-auto" type="button" id="ciz-begenilen" aria-pressed="false">Beğenilen</button>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" type="button" id="ciz-yenile">Yenile</button>
+                </div>
+                <p class="ciz-durum" id="ciz-durum" role="status"></p>
+                <p class="hint" id="ciz-temizlik"></p>
+                <div class="ciz-izgara" id="ciz-izgara"></div>
+                <div class="ciz-dizi">
+                    <button class="btn btn-ghost btn-sm" type="button" id="ciz-daha" hidden>Daha fazla göster</button>
+                    <button class="btn btn-danger btn-sm" type="button" id="ciz-toplu" hidden>Görünenleri sil</button>
+                </div>
+            </div>
+
+            <div class="card" id="parca-kart">
+                <h2>Ayrılan Parçalar</h2>
+                <p class="hint">Çizimlerden ayırdığınız küçük resimler. Siteye kendiliğinden girmez: dosyayı indirip siteyi hazırlayana verin.</p>
+                <p class="ciz-durum" id="parca-durum" role="status"></p>
+                <ul class="parca-liste" id="parca-liste"></ul>
+                <button class="btn btn-sm" type="button" id="parca-indir" disabled>Hepsini indir</button>
+            </div>
+
             <div class="card">
                 <h2>Tehlikeli Bölge</h2>
                 <p class="hint">Tüm cihazlardaki ilerlemeyi (yıldızlar) sıfırlar. Cihazlar bir sonraki açılışta uygular. Geri alınamaz.</p>
@@ -116,5 +143,10 @@
     <script src="js/lock-catalog.js?v=5"></script>
     <script src="js/ogretmen.js"></script><!-- öğretmen şifresi: türev üretimi (kayitUret); pencereler yalnız hub'da -->
     <script src="js/admin.js?v=5"></script>
+    <script src="js/dialog.js"></script>
+    <script src="js/games/tuval-veri.js"></script><!-- tuval-motor.js bunu ister -->
+    <script src="js/games/tuval-motor.js"></script><!-- gönderilen çizimin biçimi (duzOku) -->
+    <script src="js/cizim-parca.js"></script>
+    <script src="js/admin-cizimler.js"></script>
 </body>
 </html>
