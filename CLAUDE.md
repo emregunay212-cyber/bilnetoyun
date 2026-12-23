@@ -328,6 +328,14 @@ const ModulAdi = (() => {
 - Kayıtlar yabancı veridir: panelde `innerHTML` yok, her kayıt `TuvalMotor.duzOku` ile çözülür.
 - Kural değişirse `node tests/tuval-kutu-motor.mjs` (kural metnini dosyadan okuyup çalıştırır). Sayı sınırı yalnız cihazdadır.
 
+### Balon Labirenti (23 Ara 2026 yeniden çizildi)
+
+- Balon Labirenti beş dosyadır, sıra: `-fizik.js` (deterministik, DOKUNMA: parmak izi motor testinde) → `-levels.js` (30 labirent) → `-kural.js` (saf: yıldız, kayıt, yardım, önizleme) → `-cizim.js` (`BalonSahne`: yerleşim + çizim) → modül.
+- Labirent değişirse: `node tools/balon-labirenti-coz.js <id> --yaz`, sonra `node tests/balon-labirenti-motor.mjs` (zorluk tablosunu basar; bölüm 1 ≥ %6, 2-3 ≥ %3, 4-6 ≥ %1,5) ve `TAM=1 node tests/balon-labirenti-motor.mjs` (birkaç dakika: aynı bölümde ortak atış kalmasın).
+- Kayıt `balonlabirenti_ilerleme` = `{v:1, lab:{'b1-1':3,…}, son:'b3-2'}`; `son` geri gitmez, 30 labirent bitince `b1-1` olur.
+- Üç düzen var (`data-duzen`): `yan` (geniş), `ust` (tablet), `dik` (telefon: nişan yastığı). Hub'ın dik telefonda döndürme kuralı bu oyunda geçerli değildir.
+- Çizimler inmezse düz çizimle oynanır; `.bl-wrap` içinde TEK kanvas kalmalı (testler ona bakar).
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.
@@ -638,7 +646,7 @@ const ModulAdi = (() => {
 ### Yeni oyun ekleme (README "Yeni oyun ekleme" + düzeltme)
 
 README "Yeni oyun ekleme" (B2a sonrası) güncel; kısa sıra:
-1. `js/games/<slug>.js` (+ `css/<slug>.css`) — yukarıdaki sözleşme; modül adı `eslint.config.js gameModuleGlobals`'a. Modül birden çok dosyaysa (örn. Balon Labirenti: `balon-labirenti-fizik.js` → `balon-labirenti-levels.js` → `balon-labirenti.js`) yardımcı dosyalar `window.X` yayımlar (eslint globali gerekmez) ve `files.js` sırası yükleme sırasıdır.
+1. `js/games/<slug>.js` (+ `css/<slug>.css`) — yukarıdaki sözleşme; modül adı `eslint.config.js gameModuleGlobals`'a. Modül birden çok dosyaysa (örn. Balon Labirenti: `balon-labirenti-fizik.js` → `-levels.js` → `-kural.js` → `-cizim.js` → `balon-labirenti.js`) yardımcı dosyalar `window.X` yayımlar (eslint globali gerekmez) ve `files.js` sırası yükleme sırasıdır.
 2. `data/games.json` kaydı (hub sırasında; `stars` 0 = kilitsiz; `online` varsa `order`; **`added`** = eklendiği gün, "Yeni Oyunlar" rafı buna bakar; **`anlat`** = ana sayfadaki Zıp oyunu bununla bulur, en az 2 kavram; **`gorunus`** = adını bilmeyen çocuk nasıl tarif eder, `tests/zip-tarif.txt`'ye de 3-4 tarif) → `npm run catalog`.
 3. Kategori şeridi otomatik (`data-section` → `var(--kat-<bölüm>)`, B2b; `css/hub.css`'e satır eklenmez, yeni renk adı AÇILMAZ) · `js/i18n.js` `TR.instructions` (yönerge varsa). Yaş rafı `age`'den türer (raf listesi `data/games.json shelves`).
 4. Hub ikonu **hazır ikon setinden** (elle çizim YOK, emoji seti YOK): `data/icons.json` "ikonlar"a `{ "<slug>": { "ad": "<ikon adı>" } }` → `npm run icons`

@@ -136,7 +136,7 @@ const TR = {
         'fizik-firlatma': 'Açıyı ve kuvveti ayarla, sapanla yıldızları topla!',
         'yercekimi-yolculugu': '← → ile roketi yönlendir, gezegenlerin çekim halkasından kaç, enerji şimşeklerini topla!',
         'kardan-adam-bahcesi': 'Kar topunu yuvarlayıp büyüt, üst üste koy, kardan adamını kur ve süsle!',
-        'balon-labirenti': 'Topu geri çek, bırak: sekerek tüm balonları tek atışta patlat!',
+        'balon-labirenti': 'Kıvırcık\'ı geri çek, bırak: sekerek bütün balonları tek atışta patlat!',
     },
 
     // Kod Macerasi stringleri

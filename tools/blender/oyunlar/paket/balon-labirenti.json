@@ -1,0 +1,38 @@
+{
+ "_not": "duvar<bölüm>, s_* ve eskiz_* yalnız o bölüm açılınca iner; oyun sayfası her bölümde kullanılır",
+ "sayfa": {
+  "oyun": ["top_*", "firlatici_*", "balon_*", "pat", "konfeti_*", "el", "kapak_*", "pervane_*", "kurdele_*", "civi"],
+  "duvar1": ["y1", "d1", "b1"],
+  "duvar2": ["y2", "d2", "b2"],
+  "duvar3": ["y3", "d3", "b3"],
+  "duvar4": ["y4", "d4", "b4"],
+  "duvar5": ["y5", "d5", "b5"],
+  "duvar6": ["y6", "d6", "b6"]
+ },
+ "kontur": {
+  "top_govde": [0.9, "#3a1505"],
+  "top_yuz_*": [0.6, "#4a1d08"],
+  "balon_0": [0.6, "#a81f42"],
+  "balon_1": [0.6, "#b8660a"],
+  "balon_2": [0.6, "#1d7a35"],
+  "balon_3": [0.6, "#1c5fae"],
+  "balon_4": [0.6, "#6a35ad"],
+  "el": [1.1, "#22384a"],
+  "kapak_*": [0.7, "#9c3208"],
+  "pervane_*": [0.6, "#2c4054"],
+  "civi": [0.7, "#22384a"],
+  "firlatici_kase": [0.7, "#8f3008"],
+  "firlatici_taban": [0.6, "#0f6f7c"],
+  "?1": [0.6, "#6b3f17"],
+  "?2": [0.6, "#8a5200"],
+  "?3": [0.6, "#74160e"],
+  "?4": [0.6, "#1a2166"],
+  "?5": [0.6, "#0a4a33"],
+  "?6": [0.6, "#35106b"]
+ },
+ "tek": {
+  "masa": [80, 1536],
+  "eskiz_*": [70, 560],
+  "s_*": [84, 340]
+ }
+}
