@@ -43,7 +43,8 @@ const durum = (page, d, s = 15000) => expect.poll(async () => (await bak(page)).
 async function saatDur(page) {
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000));      // pay geniş: yavaş makinede saat bu arada ilerliyor
 }
-/** Duran saati istenen duruma dek ilerletir, geçen oyun süresini (ms) verir. kare: 16 olağan akış; büyük sayı yavaş cihaz (her adımda tek kare). */
+/** Duran saati istenen duruma dek ilerletir, geçen oyun süresini (ms) verir. kare: 16 olağan akış; büyük sayı yavaş cihaz (her adımda tek kare).
+    WebKit 16 ms'lik akışı gerçek zamanla aynı hızda işler: çok deneme oynatan test 90 kullanır. */
 async function ilerlet(page, d, kare = 16, enCok = 20000) {
     for (let t = 0; t < enCok;) {
         if (kare === 16) { await page.clock.runFor(96); t += 96; } else { await page.clock.fastForward(kare); t += kare; }
@@ -155,8 +156,7 @@ for (const [ad, kare] of [['1-3', 16], ['3-3', 16], ['3-3', 90]]) {
     });
 }
 
-test('takılınca program silinmez, hatalı blok işaretlenir, tek dokunuşla değişir; başarısızlıkta yardım gelir', async ({ page }) => {
-    await page.clock.install();
+test('takılınca program silinmez, hatalı blok işaretlenir, tek dokunuşla değişir', async ({ page }) => {
     await ac(page, { ad: '1-2' });
     const B = bolumu('1-2');
     for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight');
@@ -173,14 +173,19 @@ test('takılınca program silinmez, hatalı blok işaretlenir, tek dokunuşla de
     expect((await bak(page)).program, 'yenisi aynı yere girer').toBe('RLU');
     await page.keyboard.press('ArrowDown');
     expect((await bak(page)).program, 'sonraki blok sona eklenir').toBe('RLUD');
-    // hedefe varmadan biten program ve üç denemede ipucu, altı denemede atlama
+});
+
+test('hedefe varmadan biten program: üç denemede ipucu, altı denemede atlama; yardım haritayı örtmez', async ({ page }) => {
+    await page.clock.install();
+    await ac(page, { ad: '1-2' });
+    for (const c of 'RLUD') await page.keyboard.press(TUS[c]);
     await page.locator('.kms-hiz').click();
     await saatDur(page);
-    for (let i = 1; i < 6; i++) {
+    for (let i = 0; i < 6; i++) {
         await expect(page.locator('.kms-yardim').first()).toBeVisible({ visible: i >= 3 });
         await page.keyboard.press('Enter');
-        await ilerlet(page, 'donus');
-        await ilerlet(page, 'bekle');
+        expect((await bak(page)).durum).toBe('calis');
+        await ilerlet(page, 'bekle', 90);
     }
     await page.clock.resume();
     for (const [width, height] of [[844, 390], [390, 780], [1366, 768]]) {
