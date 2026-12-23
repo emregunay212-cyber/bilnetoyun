@@ -157,6 +157,20 @@ test('şah varken korumayan hamle söylenir, koruyan taşlar parlar', async ({ p
     await expect.poll(async () => (await bak(page)).liste[4]).toBe('c2c3');
 });
 
+test('tehlike ışığı: Panda maçında alınabilecek taş kızarır, Kedi maçında ışık yok', async ({ page }) => {
+    await mac(page, 'e2e4 d7d5 g1f3 b8c6');
+    await expect(page.locator('.st-acikta')).toHaveCount(1);
+    await expect(hucre(page, 'e4')).toHaveClass(/st-acikta/);
+    await expect(page.locator('.st-balon')).toHaveText('Dikkat! Kızaran taşın tehlikede.');
+    await dugme(page, 'Menü').click();
+    await page.evaluate(() => { const k = JSON.parse(localStorage.satranc_ilerleme); k.mac = { r: 'kedi', h: 'e2e4 d7d5 g1f3 b8c6', y: 0 }; localStorage.satranc_ilerleme = JSON.stringify(k); });
+    await page.reload();
+    await page.waitForSelector('.st-basla');
+    await page.keyboard.press('Enter');
+    await sira(page, 'ben');
+    await expect(page.locator('.st-acikta')).toHaveCount(0);
+});
+
 test('piyon son karede dört taştan birini seçtirir; dışına dokunmak vazgeçirir', async ({ page }) => {
     await mac(page, 'a2a4 b7b5 a4b5 a7a6 b5a6 h7h6 a6a7 h6h5');
     await hamle(page, 'a7', 'b8');

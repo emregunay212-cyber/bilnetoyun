@@ -7,7 +7,7 @@
        benim(kare)    → bu taş şimdi seçilebilir mi          hedefler(kare) → gidilebilen kareler
        oyna(kaynak, hedef, { surukle })  geçerli hamle        yasak(kaynak, hedef)  gidilemeyen kareye basıldı
      t.diz(T, ms)  { e2:'P' } dizilimine geçer; taş yer değiştirdiyse kayar   t.kay(a, b, ms, tepsi)  tek taşı kaydırır
-     t.isaret({ son, sah, tehlike, parla, yildiz, engel })  ·  t.ok(a, b, tur, ms)  ·  t.sec(kare)  ·  t.birak()
+     t.isaret({ son, sah, tehlike, parla, acikta, yildiz })  ·  t.ok(a, b, tur, ms)  ·  t.sec(kare)  ·  t.birak()
    Dokunma: her parmak ayrı izlenir (pointerId). Duran parmak varken öteki parmak seçer ve oynar; duran parmağın kalkması
    dokunuş sayılmaz. Taş parmak değer değmez kalkar; parmak kayarsa sürüklenir, kaymazsa seçili kalır (dokun-dokun).
    ============================================ */
@@ -96,6 +96,7 @@ const SatrancTahta = (() => {
             if (hedef.includes(k)) p.push(t ? 'alabilirsin' : 'gidebilirsin');
             if (secili === k) p.push('seçili');
             if (isaretler.tehlike && isaretler.tehlike.includes(k)) p.push('tehlikeli');
+            if (isaretler.acikta && isaretler.acikta.includes(k)) p.push('açıkta');
             el[k].setAttribute('aria-label', p.join(', '));
         }
         function ciz() {
@@ -109,6 +110,7 @@ const SatrancTahta = (() => {
                 c.toggle('in-check', I.sah === k);
                 c.toggle('st-tehlike', var_(I.tehlike, k));
                 c.toggle('st-parla', var_(I.parla, k));
+                c.toggle('st-acikta', var_(I.acikta, k));
                 c.toggle('st-yildiz', var_(I.yildiz, k));
                 c.toggle('st-hedef', I.hedef === k);
                 el[k].tabIndex = k === imlec ? 0 : -1;

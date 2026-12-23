@@ -61,6 +61,19 @@
     }
     const vurulur = (T, kare, renk) => saldiranlar(T, kare, renk, true).length > 0;
 
+    /** Bedava ya da ucuza gidebilecek beyaz taşlar (şah hariç): vuran var ve ya koruyan yok ya da vuran daha değersiz. */
+    function acikta(T) {
+        const L = [];
+        T.forEach((s, r) => s.forEach((t, c) => {
+            if (!t || t.color !== 'w' || t.type === 'k') return;
+            const k = String.fromCharCode(97 + c) + (8 - r), vuran = saldiranlar(T, k, 'b').map((a) => T[8 - +a[1]][a.charCodeAt(0) - 97].type);
+            if (!vuran.length) return;
+            const korunur = vurulur(T, k, 'w'), ucuz = vuran.some((v) => v !== 'k' && DEGER[v] < DEGER[t.type]);
+            if (korunur ? ucuz : true) L.push(k);
+        }));
+        return L;
+    }
+
     /** Üreteç: her kök hamleden sonra durur; dönüş değeri seçilen hamle (verbose) ya da null. next(true): süre doldu, şimdiye
         kadarki en iyisiyle bitir. g kendi kopyan olsun. */
     function* dusun(g, h, R) {
@@ -309,7 +322,7 @@
 
     return {
         DEGER, AD, TASINI, RAKIPLER, YEDEK, OKUL, BULMACALAR, TAS_DERSI, MAT_DERSI, DERS_PAY,
-        rakip, bulmaca, vurulur, saldiranlar, dusun, sec, hamleSozu, berabere,
+        rakip, bulmaca, vurulur, saldiranlar, acikta, dusun, sec, hamleSozu, berabere,
         dersKur, dersHamleler, dersOyna, dersBitti, dersCoz, dersBittiHak, dersVurur, dersYildiz,
         macYildizi, okulYildizi, siradaki, kayitOku,
     };

@@ -107,6 +107,15 @@ function mac(a, b, sinir = 110) {
     for (const s of g.board()) for (const t of s) if (t) f += (t.color === 'w' ? 1 : -1) * K.DEGER[t.type];
     return f >= 3 ? 1 : f <= -3 ? 0 : 0.5;
 }
+// tehlike ışığı: korumasız, ucuza gidecek ve korunan taş
+for (const [fen, L, ne] of [
+    ['4k3/8/8/3r4/8/8/3N4/4K2R w - - 0 1', '', 'şah atı koruyor, vuran kale daha değerli'],
+    ['4k3/8/8/3r4/8/3N4/8/6K1 w - - 0 1', 'd3', 'korumasız at'],
+    ['4k3/8/8/2p5/3Q4/4P3/8/6K1 w - - 0 1', 'd4', 'korunan vezire piyon vuruyor'],
+    ['4k3/8/8/2p5/3P4/4P3/8/6K1 w - - 0 1', '', 'korunan piyon'],
+    ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '', 'başlangıç'],
+]) esit(K.acikta(new Chess(fen).board()).join(' '), L, 'tehlike ışığı: ' + ne);
+
 const N = +process.env.MAC || 4;
 for (let i = 1; i < 4; i++) {
     let p = 0;

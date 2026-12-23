@@ -26,7 +26,7 @@ const Satranc = (() => {
 
     let kap = null, cb = null, el = {}, T = null, gozcu = null, kayit = null;
     let tasIndi = false, giris = 'parmak', ekran = 'yok', oturum = 0, zamanlar = new Set(), islendi = false;
-    let oyun = null, R = null, liste = [], yardim = 0, sira = 'yok', sonIpucu = -1, secimKapat = null, emin = false;    // maç
+    let oyun = null, R = null, liste = [], yardim = 0, sira = 'yok', sonIpucu = -1, isikSoylendi = false, secimKapat = null, emin = false;    // maç
     let B = null, D = null, yanlis = 0, ipucu = 0;                                                      // ders
 
     // ---------------------------------------------------------------- küçük yardımcılar
@@ -211,7 +211,7 @@ const Satranc = (() => {
         temizle();
         R = K.rakip(rid); B = null; D = null;
         const y = devam && kayit.mac && kayit.mac.r === rid ? kayit.mac : null;
-        liste = []; yardim = y ? y.y : 0; sonIpucu = -1;
+        liste = []; yardim = y ? y.y : 0; sonIpucu = -1; isikSoylendi = false;
         oyun = ChessEngine.createGame();
         if (y) for (const u of y.h.split(' ')) { if (!oyun.move(coz(u))) break; liste.push(u); }
         if (oyun.game_over()) { oyun = ChessEngine.createGame(); liste = []; yardim = 0; }
@@ -247,7 +247,7 @@ const Satranc = (() => {
         el.ek.replaceChildren(yildizlar(K.macYildizi(yardim)), h('span', { class: 'st-yildiz-not', text: yardim ? 'Yardım: ' + yardim : 'Kazanırsan' }));
     }
 
-    function benimSira(soz) {
+    function benimSira(soz, yardimSozu) {
         sira = 'ben';
         durus('bekle');
         el.kok.dataset.sira = 'ben';
@@ -256,6 +256,11 @@ const Satranc = (() => {
         el.sira.classList.toggle('uyari', sah);
         soyle(soz || 'Senin sıran.');
         T.ekle({ sah: sah ? sahKaresi(oyun, 'w') : null, parla: rakipNo(R) <= 2 && !liste.length ? karelerim(oyun, 'w').filter((k) => oyun.moves({ square: k }).length) : [] });
+        if (rakipNo(R) <= 2) {          // ilk iki rakipte tehlike ışığı: alınabilecek taşın altı kızarır
+            const L = K.acikta(oyun.board());
+            T.ekle({ acikta: L });
+            if (L.length && !sah && !isikSoylendi && !yardimSozu) { isikSoylendi = true; soyle('Dikkat! Kızaran taşın tehlikede.'); }
+        }
         kilitle(el.ipucuD, false); kilitle(el.geriD, !liste.length); kilitle(el.bastanD, !liste.length);
         yildizOnu();
     }
@@ -421,7 +426,7 @@ const Satranc = (() => {
         if (o !== oturum) return;
         if (sonIpucu !== liste.length && !bedava) { yardim++; macKaydet(); }      // aynı durumda ikinci kez sormak yeni yardım sayılmaz
         sonIpucu = liste.length;
-        benimSira(K.TASINI[oyun.get(m.from).type] + ' buraya oynamayı dene.');
+        benimSira(K.TASINI[oyun.get(m.from).type] + ' buraya oynamayı dene.', true);
         T.okSil();
         T.ok(m.from, m.to, 'ipucu', 4000);
         T.ekle({ parla: [m.from] });
@@ -488,7 +493,7 @@ const Satranc = (() => {
             : { benim: (k) => sira === 'ben' && k === D.k, hedefler: (k) => (k === D.k ? K.dersHamleler(D).hedef : []), oyna: dersOyna, yasak: dersYasak, bos: () => { if (sira === 'ben') T.sec(D.k); } });
         el.kok.classList.add('derste');
         el.sira.textContent = g.ad + ' · ' + (B.no + 1) + '/' + g.dizi.length;
-        el.ek.replaceChildren(yildizlar(3), klasik(g));
+        el.ek.replaceChildren(...[yildizlar(3), klasik(g)].filter(Boolean));
         el.ipucuD = dugme('İpucu', 'ampul', ipucuVer);
         el.gecD = dugme('Sonrakine geç', 'oynat', () => { ses('tap'); dersSonra(); });
         el.bastanD = dugme('Baştan başla', 'tekrar', () => { if (sira === 'ben') { ses('tap'); dersYenile(); } });
@@ -498,10 +503,10 @@ const Satranc = (() => {
         soyle(B.soz);
         T.odakla(B.fen ? (karelerim(oyun, 'w').find((k) => oyun.get(k).type !== 'k')) : D.k);
     }
-    /** Çocuk okuldaki tahta takımı da tanısın: aynı taşın bildik çizimi. */
+    /** Çocuk okuldaki tahta takımı da tanısın: aynı taşın bildik çizimi. Şahta yok: o çizimin tepesinde haç var. */
     function klasik(g) {
-        const t = g.tas === 'k' ? 'K' : g.tas;
-        return h('figure', { class: 'st-klasik' }, h('img', { src: ChessEngine.PIECE_SVGS[t], alt: '', draggable: 'false' }), h('figcaption', { text: 'Tahta takımda' }));
+        if (g.tas.toUpperCase() === 'K') return null;
+        return h('figure', { class: 'st-klasik' }, h('img', { src: ChessEngine.PIECE_SVGS[g.tas], alt: '', draggable: 'false' }), h('figcaption', { text: 'Tahta takımda' }));
     }
     function dersDiz(ms) {
         sira = 'ben';
