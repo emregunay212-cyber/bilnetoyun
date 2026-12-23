@@ -1,0 +1,16 @@
+{
+ "_not": "hayvan: on arkadaş (bekle, mutlu) ve taşınan tahta; kamp1/kamp2: iki bölgenin yapı parçaları. tahta ve ip sayfada <img>/border-image olarak da kullanılır.",
+ "sayfa": {
+  "hayvan": ["*_bekle", "*_mutlu", "tahta"],
+  "zip": ["zip_*"],
+  "kamp1": ["cit", "tabela", "kopru_*", "cadir_*", "bayrak_direk", "direk", "flama_*", "sal_*", "yelken"],
+  "kamp2": ["basamak", "kus_*", "oturak", "masa_*", "fener", "ev_*"]
+ },
+ "kontur": {
+  "*_bekle": [1.1, "#4a2f1d"], "*_mutlu": [1.1, "#4a2f1d"], "zip_*": [1.1, "#4a2f1d"],
+  "cit": [0.9, "#5a3a20"], "tabela": [0.9, "#5a3a20"], "kopru_*": [0.8, "#5a3a20"], "cadir_*": [0.8, "#5a3a20"], "bayrak_direk": [0.8, "#5a3a20"], "direk": [0.8, "#5a3a20"], "flama_*": [0.9, "#5a2f1d"], "sal_*": [0.9, "#5a3a20"], "yelken": [0.9, "#5a3a20"],
+  "basamak": [0.9, "#5a3a20"], "kus_*": [0.9, "#5a3a20"], "oturak": [0.9, "#5a3a20"], "masa_*": [0.9, "#5a3a20"], "fener": [0.8, "#24382f"], "ev_*": [0.8, "#5a3a20"]
+ },
+ "tek": { "fon_*": [80, 2240] },
+ "html": { "tahta": 420, "ip": 120 }
+}
