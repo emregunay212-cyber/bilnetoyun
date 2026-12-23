@@ -117,25 +117,22 @@ def yarasa():
 def karides():
     r = Resim('karides', 'Şarkı söyleyen karides', 'hayvan')
     B = dict(K='#8a2a2c', G='#ee6f55', B='#ff9a78', I='#ffc3a2', P='#ffe8d8')
-    # kuyruk yelpazesi
-    r.boya(oval(10.6, 27.6, 3.6, 1.9, -20) | oval(12, 24.6, 3.2, 1.8, 24), dict(KR), g=.8, i=0)
+    # kuyruk yelpazesi, sonra kuyruktan başa doğru boğumlar: her biri öncekinin üstüne biner
+    r.boya(oval(11.4, 25.2, 3, 1.5, 24) | oval(11, 28.2, 3.2, 1.5, -10), KR, g=.7, i=.7)
+    for x, y, a in ((16, 26.9, 2.7), (20.2, 26, 3.6), (23.8, 22.6, 4.4), (24.6, 17.4, 5), (21.4, 12.8, 5.9)):
+        r.boya(oval(x, y, a), B, g=1.3, i=1.1)
+    # üç kısa ayak
+    for x, y in ((9.6, 18), (13, 18.6), (16.4, 18.4)):
+        r.boya(yol([(x, y), (x - .8, y + 2)], 1.6, duz=True), dict(B, B=B['G']), g=0, i=0)
     # duyargalar
-    for p in (((9, 6), (5, 3), (2.6, 5.6)), ((11, 5), (9, 2.6), (6, 2.4))):
+    for p in (((9, 5), (7, 2.6), (3, 3)), ((13, 4.4), (14, 2.4), (18, 2.4))):
         r.boya(yol(p, .9), dict(B, B=B['K']), g=0, i=0, k=False)
-    # bacaklar
-    for x, y in ((13, 16.6), (15.4, 20)):
-        r.boya(yol([(x + 4, y), (x - 1, y + .4), (x - 2, y + 2)], 1.6), B, g=0, i=0)
-    s = egri((6, 8), (9, 4.6), (15, 3.8), (22, 6.6), (27, 12.6), (27.4, 20), (23, 26.4), (16, 28.8), (13, 26.6), (17.4, 23), (19, 18.6), (17, 15.6), (11, 15.6), (6.6, 13))
-    r.boya(s, B, g=1.6, i=1.4)
-    m = r.son
-    for p in (((17, 16), (19.4, 10), (21.4, 5)), ((19, 18), (23, 14.4), (28, 12)), ((18.4, 21), (23.6, 20.6), (28, 21)), ((16.4, 24), (20.6, 25), (23.6, 28))):
-        c = yol(p, 1)
-        r.ic(c, B['G'], ust=m); r.ic(c.kay(1, 0) - c, B['I'], ust=m)
-    r.goz(12, 7, GOZ, 3, 4); r.nk('#ffffff', (13, 7), (12, 8))
-    r.yama(6, 10, ['.KKK.', 'KRRRK', 'KRPPK', '.KKK.'], {'K': '#6a1a26', 'R': '#c22c46', 'P': '#ff8fa0'})
-    r.nk(P['B'], (14, 12), (15, 12))
-    r.yama(26, 1, ['..XX', '..XX', '..X.', 'XXX.', 'XXX.'], {'X': M['K']})
-    r.yama(1, 15, ['..XXXXX', '..XXXXX', '..X...X', '..X...X', 'XXX.XXX', 'XXX.XXX'], {'X': MO['G']})
+    r.boya(oval(11.6, 11.6, 8.4, 7), B, g=1.6, i=1.4)
+    r.goz(10, 8, GOZ, 3, 4); r.nk('#ffffff', (11, 8), (10, 9))
+    r.yama(4, 12, ['.KKK.', 'KRRRK', 'KRRRK', 'KPPPK', '.KKK.'], {'K': '#6a1a26', 'R': '#c22c46', 'P': '#ff8fa0'})
+    r.nk(P['B'], (12, 13), (13, 13), (14, 13))
+    r.yama(26, 3, ['..XX', '..XX', '..X.', 'XXX.', 'XXX.'], {'X': MO['G']})
+    r.yama(2, 19, ['..XXX', '..X.X', '..X..', '..X..', 'XXX..', 'XXX..'], {'X': M['G']})
     return r
 
 

@@ -199,17 +199,20 @@ def top():
 
 def ucurtma():
     r = Resim('ucurtma', 'Uçurtma', 'esya')
-    r.nk(KA['K'], (8, 23), (7, 24), (6, 25), (6, 26), (7, 27), (8, 28), (9, 28), (10, 28), (11, 28), (13, 28), (14, 28), (15, 27), (16, 26), (17, 26))
-    ust, sag, alt, sol = (25.6, 2), (28.6, 16.6), (8.6, 23), (10.6, 4.4)
-    o = (19.6, 9.6)
+    # kuyruk: dalgalı şerit ve fiyonklar
+    r.boya(yol([(11, 20), (6.6, 20), (4.4, 23), (7.6, 25.6), (12, 25), (15.4, 26), (17, 28.4)], 1.5), P, g=0, i=.7)
+    ust, sag, alt, sol = (25.4, 2), (28.6, 15.6), (10, 21), (11.6, 3.6)
+    o = (20.4, 8.8)
     r.boya(cokgen(ust, sag, alt, sol), KR, g=0, i=0)
     m = r.son
-    for a, b, q, t in ((ust, sag, Y, 'B'), (sag, alt, M, 'G'), (alt, sol, C, 'B'), (sol, ust, KR, 'B')):
-        r.ic(cokgen(a, b, o), q[t], ust=m)
-    r.ic(yol([ust, o, alt], .9, duz=True) | yol([sol, o, sag], .9, duz=True), KR['K'], ust=m)
-    r.ic(cokgen(sol, ust, (20, 4), (11, 6.4)), KR['I'], ust=m & (r.c[..., :3] == rgb(KR['B'])).all(-1))
-    for x, y, q in ((6, 25, P), (12, 28, Y)):
-        r.yama(x - 2, y - 1, ['KK.KK', 'KIKBK', 'KK.KK'], q)
+    for a, b, q, t in ((ust, sag, Y, 'B'), (sag, alt, M, 'B'), (alt, sol, C, 'B'), (sol, ust, KR, 'B')):
+        c = cokgen(a, b, o)
+        r.ic(c, q[t], ust=m)
+        r.ic(c - c.kay(1.2, 1.2), q['I'], ust=m & c.px())
+        r.ic(c - c.kay(-1.3, -1.3), q['G'], ust=m & c.px())
+    r.ic(yol([ust, o, alt], .75, duz=True) | yol([sol, o, sag], .75, duz=True), KR['K'], ust=m)
+    for x, y, q in ((5, 23, Y), (13, 25, C)):
+        r.yama(x - 3, y - 2, ['KK...KK', 'KIK.KBK', 'KBBKBGK', 'KBK.KGK', 'KK...KK'], q)
     return r
 
 

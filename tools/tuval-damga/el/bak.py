@@ -37,7 +37,7 @@ def denetle(r):
     if n > 16:
         s.append('%d renk' % n)
     ys, xs = np.nonzero(d)
-    if r.grup != 'karo':
+    if r.grup not in ('karo', 'parca'):
         g, y = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
         if max(g, y) < 26:
             s.append('küçük %dx%d' % (g, y))

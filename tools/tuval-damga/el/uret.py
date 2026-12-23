@@ -6,7 +6,7 @@ from bak import yukle, denetle
 from kalem import Resim
 
 K = pathlib.Path(__file__).parent
-SIRA = 'hayvan yiyecek doga tasit esya giyim sekil kisi karo'.split()
+SIRA = 'hayvan yiyecek doga tasit esya giyim sekil kisi karo parca'.split()
 rs = yukle()
 assert len({r.id for r in rs}) == len(rs), 'aynı id iki kez'
 assert len({r.ad for r in rs}) == len(rs), 'aynı ad iki kez'
