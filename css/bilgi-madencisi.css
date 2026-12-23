@@ -26,3 +26,7 @@
         border-radius: 8px;
     }
 }
+/* Yatay telefon: üst çubuk (54px) ve iç boşluk düşülünce oyun ekrana sığsın */
+@media (max-height: 560px) {
+    .bm-iframe { height: calc(100vh - 62px); height: calc(100dvh - 62px); min-height: 0; }
+}

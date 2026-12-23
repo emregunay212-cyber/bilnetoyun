@@ -1781,7 +1781,7 @@
       },
       "files": {
         "js": ["js/games/kelimelik.js"],
-        "css": []
+        "css": ["css/zindan-okcusu.css"]
       }
     },
     {
@@ -1812,7 +1812,7 @@
       },
       "files": {
         "js": ["js/games/son-kart.js"],
-        "css": []
+        "css": ["css/zindan-okcusu.css"]
       }
     }
   ]
