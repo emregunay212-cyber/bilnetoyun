@@ -1,0 +1,24 @@
+{
+  "sayfa": {
+    "muze": ["kapi_*", "zip_dur_*", "mercek"],
+    "ortak": ["zip_bak", "zip_dusun", "zip_sevinc_*", "n_gunes", "n_kasik", "n_mum", "n_kavanoz", "n_karton"],
+    "orman": ["o_orman", "n_tilki", "n_baykus", "n_kurbaga", "n_kirpi", "n_kaplumbaga", "n_kelebek", "n_karinca", "n_salyangoz", "n_orumcek", "n_ugurbocegi", "n_mantar", "n_papatya"],
+    "mutfak": ["o_mutfak", "n_ocak", "n_kizartma", "n_su", "n_sut", "n_zeytinyagi", "n_portakalsuyu", "n_buz", "n_elma", "n_ekmek"],
+    "geridonusum": ["o_geridonusum", "n_gazete", "n_sise", "n_teneke", "n_muz", "n_elmakocani", "n_yaprak", "n_yumurta", "n_havuc", "n_fincan"],
+    "uzay": ["o_uzay", "n_ay", "n_dunya", "n_saturn", "n_kuyruklu", "n_roket", "n_uydu", "n_gezici", "n_teleskop", "n_istasyon"],
+    "vucut": ["o_vucut", "n_beyin", "n_kalp", "n_akciger", "n_mide", "n_bobrek", "n_goz", "n_kulak", "n_burun", "n_dil", "n_kemik", "n_dis", "n_stetoskop"],
+    "deniz": ["o_deniz", "n_palamut", "n_kopekbaligi", "n_ahtapot", "n_yengec", "n_denizati", "n_yunus", "n_balina", "n_fok", "n_denizkaplumbagasi", "n_penguen", "n_capa", "n_kabuk"],
+    "hava": ["o_hava", "n_bulut", "n_yagmur", "n_kar", "n_dere", "n_buhar", "n_termometre", "n_ruzgarolcer", "n_yagmurolcer", "n_barometre", "n_ucurtma", "n_semsiye"],
+    "elektrik": ["o_elektrik", "n_lamba", "n_televizyon", "n_bilgisayar", "n_vantilator", "n_buzdolabi", "n_bakirtel", "n_anahtar", "n_para", "n_silgi", "n_tahtakasik", "n_tarak"]
+  },
+  "kontur": {
+    "n_kopekbaligi": [1.6, "#26455f"], "n_palamut": [1.6, "#1f4270"], "n_yunus": [1.6, "#1f4f7d"], "n_balina": [1.6, "#1b3f7a"], "n_fok": [1.6, "#3d5168"], "n_capa": [1.6, "#2e3a52"],
+    "n_buhar": [1.6, "#1d5fa8"], "n_kar": [1.6, "#2f6fb5"], "n_bulut": [1.6, "#7fa3c9"], "n_yagmurolcer": [1.6, "#2b6a94"],
+    "n_kavanoz": [1.6, "#2c7f86"], "n_buz": [1.6, "#4a9cc4"], "n_su": [1.6, "#3b83b5"], "n_sut": [1.6, "#8a9db3"], "n_sise": [1.6, "#2f74b0"],
+    "n_dis": [1.6, "#9aa4bd"], "n_kemik": [1.6, "#b39a6c"], "n_yumurta": [1.6, "#a08a6c"], "n_gazete": [1.6, "#5b6478"],
+    "n_tahtakasik": [1.6, "#6d3f1d"], "n_bakirtel": [1.6, "#8a5a30"], "n_ekmek": [1.6, "#7d4a1c"], "n_karton": [1.6, "#8a5a28"], "n_anahtar": [1.6, "#7d6420"], "n_para": [1.6, "#8a6414"], "n_mum": [1.6, "#a5803c"],
+    "n_saturn": [1.6, "#f3dfb0"], "n_ay": [1.6, "#f4f4fa"], "n_teleskop": [1.6, "#e9edff"], "n_gezici": [1.6, "#e9edff"], "n_uydu": [1.6, "#e9edff"], "n_istasyon": [1.6, "#e9edff"], "n_roket": [1.6, "#e9edff"]
+  },
+  "tek": { "sahne_*": [72, 1440] },
+  "tam": { "duvar": 400, "cerceve": 320 }
+}

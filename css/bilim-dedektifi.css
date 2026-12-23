@@ -1,5 +1,7 @@
-/* bilim-dedektifi - bağımsız HTML oyununun iframe ile gömülmesi */
-.bd-iframe { width: 100%; max-width: 100%; height: min(88vh, 880px); min-height: 520px;
-    border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.35); background: #0d2238; display: block; }
-.is-fullscreen .bd-iframe { height: 100%; min-height: 0; max-width: none; border-radius: 0; }
-@media (max-width: 768px) { .bd-iframe { height: 80vh; min-height: 0; border-radius: 8px; } }
+/* bilim-dedektifi - bağımsız HTML oyununun iframe ile gömülmesi (oyunun kendi stili: games/bilim-dedektifi/css/stil.css) */
+.bd-iframe { width: 100%; max-width: 100%; height: min(88vh, 880px);
+    border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.35); background: #2c3b5e; display: block; }
+@media (max-width: 768px) { .bd-iframe { height: 80vh; height: calc(100dvh - 92px); max-height: 860px; border-radius: 8px; } }
+/* Yan tutulan telefon: alan ekrana tam sığar, sahnenin altı kesilmez */
+@media (max-height: 520px) { .bd-iframe { height: calc(100vh - 62px); height: calc(100dvh - 62px); min-height: 240px; border-radius: 8px; } }
+.is-fullscreen .bd-iframe { height: 100%; min-height: 0; max-height: none; max-width: none; border-radius: 0; }

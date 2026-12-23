@@ -5,129 +5,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://bilnetoyun.com/oyunlar/bilim-dedektifi/">
-<title>Bilim Dedektifi — Sahnedeki Bilimi Bul!</title>
-<!-- Portal standardı: tek dosya, harici bağımlılık YOK. Eğitsel seri Faz 3 / 4.4
-     (Criminal Case esinli gizli-obje). Tasarım: EGITSEL-OYUN-PLANI §4.4 -->
+<title>Bilim Dedektifi — Karışan Müzede Kanıtları Bul!</title>
+<!-- Büyüteçli gizli nesne + vaka sınavı (EGITSEL-OYUN-PLANI §4.4).
+     Vakalar: js/vakalar.js · kurallar: js/motor.js · tuval: js/cizim.js · akış: game.js -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
-<style>
-:root{
-  --bg1:#15314b; --bg2:#0d2238; --panel:#1f4366; --panel2:#2a5680;
-  --ink:#f0f7ff; --ink-dim:#a9c4dc; --gold:#ffd23f; --hot:#ff7a59; --ok:#5fd68b;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--bg2);color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:manipulation}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;overflow:auto}
-.screen.show{display:flex}
-
-#screen-menu h1{font-size:clamp(26px,7vw,44px);text-shadow:0 3px 0 rgba(0,0,0,.4)}
-#screen-menu .sub{opacity:.9;margin:6px 0 14px;font-size:clamp(13px,3.4vw,16px);max-width:480px;color:var(--ink-dim)}
-#caseGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;width:min(560px,94vw)}
-.caseCard{background:var(--panel);border-radius:14px;padding:12px 8px;border:2px solid var(--panel2);text-align:center;cursor:pointer;color:var(--ink)}
-.caseCard:active{transform:scale(.96)}
-.caseEmoji{font-size:34px}
-.caseName{font-weight:800;font-size:13.5px;margin-top:4px}
-.caseTier{font-size:11px;color:var(--ink-dim);margin-top:2px}
-.caseStars{font-size:13px;margin-top:3px;color:var(--gold);min-height:17px}
-
-#screen-game{padding:0;justify-content:flex-start}
-#topBar{width:100%;background:var(--panel);padding:7px 10px;display:flex;flex-direction:column;gap:5px;z-index:5;box-shadow:0 3px 12px rgba(0,0,0,.4)}
-#hudRow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:800}
-.chip{background:var(--panel2);border-radius:9px;padding:4px 10px;white-space:nowrap}
-#timeChip.low{color:#ffb3a0;animation:pulse .6s infinite alternate}
-@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.1)}}
-#taskLine{font-size:clamp(14px,4vw,17px);font-weight:800;color:var(--gold)}
-#sceneWrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:8px;position:relative}
-#scene{position:relative;border-radius:16px;overflow:hidden;touch-action:manipulation;box-shadow:0 8px 28px rgba(0,0,0,.45)}
-.obj{position:absolute;transform:translate(-50%,-50%);line-height:1;cursor:pointer;text-shadow:0 2px 4px rgba(0,0,0,.3)}
-.obj.found{filter:grayscale(1) opacity(.35)}
-.obj.hintGlow{animation:hintPulse 1s 2}
-@keyframes hintPulse{0%,100%{filter:none}50%{filter:drop-shadow(0 0 18px #ffd23f) brightness(1.6)}}
-.tick{position:absolute;transform:translate(-50%,-50%);font-size:26px;pointer-events:none;animation:tickPop .5s;z-index:6}
-@keyframes tickPop{0%{transform:translate(-50%,-50%) scale(.2)}70%{transform:translate(-50%,-50%) scale(1.3)}100%{transform:translate(-50%,-50%) scale(1)}}
-#freezeVeil{position:absolute;inset:0;background:rgba(120,170,255,.3);display:none;
-  align-items:center;justify-content:center;flex-direction:column;z-index:8;border-radius:16px}
-#freezeVeil.show{display:flex}
-#freezeVeil .ice{font-size:54px}
-#freezeVeil .cnt{font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5)}
-#btnRow{display:flex;gap:8px;padding:0 10px 10px;width:100%;max-width:620px;margin:0 auto}
-.gBtn{flex:1;background:var(--panel);color:var(--ink);font-weight:800;font-size:14px;padding:11px}
-.gBtn:disabled{opacity:.4}
-
-.veil{position:fixed;inset:0;background:rgba(5,15,28,.9);display:none;align-items:center;justify-content:center;z-index:30;padding:14px}
-.veil.show{display:flex}
-.card{background:var(--panel);border-radius:18px;padding:18px;width:min(460px,96vw);max-height:92vh;overflow:auto;text-align:center}
-#qzOpts{display:grid;gap:9px;margin-top:12px}
-.opt{background:var(--panel2);color:var(--ink);padding:13px 10px;font-size:15px;font-weight:700;border:2px solid #38658f;text-align:left}
-.opt.right{background:#1d5c38;border-color:var(--ok)}
-.opt.wrong{background:#5c1d28;border-color:#d6536a}
-.bigBtn{background:var(--hot);color:#fff;font-size:17px;font-weight:800;padding:13px 28px;box-shadow:0 4px 0 #c2503a;margin-top:12px}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #c2503a}
-.ghost{background:transparent;color:var(--ink-dim);font-size:13px;padding:8px;text-decoration:underline}
-#resStars{font-size:44px;letter-spacing:6px}
-</style>
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
+<link rel="stylesheet" href="css/stil.css">
 </head>
-<body>
+<body class="oy-govde">
 
 <div class="screen show" id="screen-menu">
-  <h1>🔍 BİLİM DEDEKTİFİ 🔬</h1>
-  <p class="sub">Her vaka bilim dolu bir sahne! Görevdeki nesneleri bul, vaka sonunda 3 soruluk mini quizle yıldızları topla. Yanlış tıklama büyüteci 5 saniye dondurur — dikkatli bak!</p>
-  <div id="caseGrid"></div>
+  <div id="menuIc">
+    <header id="menuBas">
+      <div id="menuZip" role="img" aria-label="Dedektif sincap Zıp"></div>
+      <div>
+        <h1>Bilim Dedektifi</h1>
+        <p>Müzede her şey birbirine karıştı! Büyütecini al, kanıtları bul, vakayı kapat.</p>
+        <div id="menuDugme">
+          <button class="oy-dugme" id="bBasla"><img class="oy-ikon" data-ikon="oynat" alt=""> <span id="baslaYazi">Başla</span></button>
+          <button class="yan-dugme" id="bDefter"><img class="oy-ikon" data-ikon="kitap" alt=""> <span id="defterYazi">Kanıt defteri</span></button>
+        </div>
+      </div>
+    </header>
+    <div id="plan"></div>
+  </div>
+</div>
+
+<div class="screen" id="screen-defter">
+  <div id="defterIc">
+    <div id="defterUst">
+      <button class="oy-yuvarlak" id="bDefterKapat" aria-label="Müzeye dön"><img class="oy-ikon" data-ikon="ev" alt=""></button>
+      <h2>Kanıt defteri <span id="defterSayi"></span></h2>
+    </div>
+    <div id="defterListe"></div>
+  </div>
 </div>
 
 <div class="screen" id="screen-game">
-  <div id="topBar">
-    <div id="hudRow">
-      <span class="chip" id="scoreChip">⭐ 0</span>
-      <span class="chip" id="timeChip">⏱️ 90</span>
-      <span class="chip" id="foundChip">🔍 0/5</span>
-      <button class="chip" id="bPause">⏸️</button>
-    </div>
-    <div id="taskLine">Görev yükleniyor…</div>
+  <div id="gosterge">
+    <span class="oy-cip" id="vakaCip"><img class="oy-ikon" data-ikon="bayrak" alt="Vaka"><span><b id="vakaNo">1</b><span id="vakaAd"></span></span></span>
+    <span class="bosluk"></span>
+    <button class="damla" id="bIpucu" aria-label="İpucu"><img class="oy-ikon" data-ikon="ampul" alt=""><b id="ipucuSayi">2</b></button>
+    <button class="oy-yuvarlak" id="bPause" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
   </div>
-  <div id="sceneWrap">
-    <div id="scene">
-      <div id="freezeVeil"><div class="ice">🧊</div><div class="cnt" id="freezeCnt">5</div></div>
-    </div>
+  <div id="gorev" role="status" aria-live="polite"><span id="gorevIc"></span></div>
+  <div id="sahne">
+    <canvas id="cv" tabindex="0" role="application" aria-label="Müze salonu"></canvas>
   </div>
-  <div id="btnRow">
-    <button class="gBtn" id="bHint">💡 İpucu (1)</button>
+  <div id="kanit"><div id="yuvalar"></div></div>
+  <div id="zipKose" aria-hidden="true"></div>
+</div>
+
+<div id="mercek" aria-hidden="true"><canvas id="cam"></canvas><div id="halka"></div></div>
+<div id="etiket" aria-hidden="true"></div>
+<div id="ucan" aria-hidden="true"></div>
+
+<div id="kapanis" aria-hidden="true">
+  <div id="kapanisIc"><div id="kapanisZip"></div><strong id="kapanisYazi"></strong><span id="kapanisYildiz"></span></div>
+</div>
+
+<div class="oy-perde" id="quizVeil" role="dialog" aria-labelledby="qzText">
+  <div class="oy-kart" id="quizKart">
+    <div id="qzUst"><span id="qzZip"></span><span id="qzInfo">Vaka sınavı</span><button class="oy-sessiz" id="bGec" aria-label="Devam"><span>Devam</span><img class="oy-ikon" data-ikon="oynat" alt=""></button></div>
+    <div id="qzText"></div>
+    <div id="qzOpts"></div>
+    <div id="qzAc" role="status" aria-live="polite"></div>
   </div>
 </div>
 
-<div class="veil" id="quizVeil">
-  <div class="card">
-    <h2 style="font-size:19px">🧪 Vaka Raporu — Mini Quiz</h2>
-    <p id="qzInfo" style="color:var(--ink-dim);font-size:13px;margin-top:4px">Soru 1/3</p>
-    <div id="qzText" style="font-size:18px;font-weight:800;margin-top:10px;min-height:48px"></div>
-    <div id="qzOpts"></div>
+<div class="oy-perde" id="pauseVeil" role="dialog" aria-labelledby="pzBas">
+  <div class="oy-kart">
+    <h2 class="oy-baslik" id="pzBas">Mola</h2>
+    <p class="oy-metin">Kanıtlar yerinde duruyor, hiçbir şey kaybolmaz.</p>
+    <button class="oy-dugme yesil" id="bResume"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button><br>
+    <button class="oy-sessiz" id="bYeniden"><img class="oy-ikon" data-ikon="tekrar" alt=""> Vakayı baştan al</button>
+    <button class="oy-sessiz" id="bQuit"><img class="oy-ikon" data-ikon="ev" alt=""> Müzeye dön</button>
   </div>
 </div>
 
 <div class="screen" id="screen-result">
-  <div style="font-size:50px" id="resEmoji">🕵️</div>
-  <h1 style="font-size:25px" id="resTitle">Vaka Kapandı!</h1>
-  <div id="resStars">⭐⭐⭐</div>
-  <div style="background:var(--panel);border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:430px" id="resStats"></div>
-  <div id="eduLine" style="font-weight:800"></div>
-  <button class="bigBtn" id="bAgain">🔄 Tekrar Oyna</button>
-  <button class="ghost" id="bMenu">🗂️ Vaka Dosyaları</button>
-</div>
-
-<div class="veil" id="pauseVeil">
-  <div class="card">
-    <h2>⏸️ Mola!</h2>
-    <p style="color:var(--ink-dim);margin-top:6px">Büyüteç masada — süre durdu.</p>
-    <button class="bigBtn" id="bResume">▶️ Devam Et</button>
-    <button class="ghost" id="bQuit">🗂️ Vaka Dosyaları</button>
+  <div class="oy-kart">
+    <div id="resZip"></div>
+    <h2 class="oy-baslik" id="resTitle">Müze düzene girdi!</h2>
+    <p class="oy-metin" id="resStats"></p>
+    <button class="oy-dugme" id="bAgain"><img class="oy-ikon" data-ikon="tekrar" alt=""> Baştan oyna</button><br>
+    <button class="oy-sessiz" id="bMenu"><img class="oy-ikon" data-ikon="ev" alt=""> Müzeye dön</button>
   </div>
 </div>
 
-<!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;
-     Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
-     Satır içi script yok (CSP). Oyun kodu: game.js -->
+<!-- Eğitsel kit (B5): tek AudioContext, window.storage köprüsü, gizlenince duraklatma. Satır içi script yok (CSP). -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/bilim-dedektifi.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
+<script src="js/vakalar.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/cizim.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

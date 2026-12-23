@@ -34,7 +34,7 @@
 - [Yapboz](https://bilnetoyun.com/oyunlar/yapboz/): 70'ten fazla gerçek fotoğraf ve ünlü tabloyu yapboz parçalarından birleştir: yaşına göre 4 parçadan 30 parçaya.
 - [Jigsaw Bulmaca](https://bilnetoyun.com/oyunlar/jigsaw/): Parçaları birleştirip resmi tamamla.
 - [Tetris](https://bilnetoyun.com/oyunlar/tetris/): Blokları döndür, satırları doldur ve temizle.
-- [Bilim Dedektifi](https://bilnetoyun.com/oyunlar/bilim-dedektifi/): Sahnedeki bilimsel nesneleri bul, vaka quizini çöz, 3 yıldızı topla!
+- [Bilim Dedektifi](https://bilnetoyun.com/oyunlar/bilim-dedektifi/): Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!
 - [Eşleştirme Ustası](https://bilnetoyun.com/oyunlar/eslestirme-ustasi/): Kartlar özdeş değil İLİŞKİLİ: 7×8 kartının eşi 56! Az hamlede bul, 3 yıldızı kap.
 - [Labirent Avcısı](https://bilnetoyun.com/oyunlar/labirent-avcisi/): Resme bak, kelimenin harflerini labirentte sırayla topla. Unutkanlık Bulutu değerse son harfin uçar!
 - [Labirent Dünyası](https://bilnetoyun.com/oyunlar/labirent-dunyasi/): Çimenden, mısırdan, kardan ve aydan yapılmış 3B labirentlerde yolunu bul; yıldızları topla, bayrağa ulaş.

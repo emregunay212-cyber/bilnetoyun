@@ -288,6 +288,14 @@ const ModulAdi = (() => {
 - Gök ve yer iki tuvalde önbellekli (`katmanHazirla`): arkada kımıldayan bir şey eklenecekse `arkaCiz`e yazılır, `yerCiz`e değil.
 - Resim inmezse düz şekillerle oynanır. Çizim: `tools/blender/oyunlar/lego-macerasi.py`, paket tanımı `paket/lego-macerasi.json`.
 
+### Bilim Dedektifi (`games/bilim-dedektifi/`, 23 Ara 2026 baştan yazıldı: 8 salon × 2 = 16 vaka)
+
+- **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): yerleşim, örtü, büyüteç, sınav. Bütün bekleyişler `Vaka.ilerle(dt)` ile akar. Çizim `js/cizim.js`, akış `game.js`.
+- **Okuma ve dokunma süreleri** `motor.js` `AYAR`'da (`OKU_*`, `ORTU_KILIT`, `SORU_KILIT`): motor testi her yazının sözcük başına en az 0,3 sn kaldığını denetler.
+- **İçerik** `js/vakalar.js`: her nesnenin iki vakada da gerekçe cümlesi var; tartışmalı nesne `gizle` ile o vakada hiç çıkmaz.
+- **İçerik ya da resim değişince:** `node tests/bilim-dedektifi-motor.mjs` (16 bin yerleşim: hedef görünür mü, çakışma, taşma, tek doğru şık). Resmin boyu yerleşimi değiştirir.
+- Salon kapısı iki vakada da görünür: simgesi ikisinde de tarafsız olmalı. Kayıt anahtarı `bilimdedektifi_stats` değişmez.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

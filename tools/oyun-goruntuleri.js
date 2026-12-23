@@ -59,7 +59,6 @@ const ADIMLAR = {
     'bilgi-savunmasi': { tam: true,                            // iki dostla başlar; canavarcıklar bahçeye girsin
         tikla: ['#bPlay', '.shopBtn[data-k="fistikci"]', '.cellF[data-r="1"][data-c="1"]', '.cellF[data-r="3"][data-c="0"]'], ara: 350, sonra: 11000,
     },
-    'bilim-dedektifi': { tikla: ['.caseCard'] },
     'boyama': { tikla: ['.boyama-gallery-card >> nth=2'] },
     'klavye-kasifi': { tikla: ['.kk-picker__bolum'] },
     'labirent-dunyasi': { bekle: '.ld[data-durum="tanitim"]', tikla: ['.ld-basla'], sonra: 2500 },   // 3B sahne yazılım WebGL'de yavaş yüklenir
@@ -152,6 +151,21 @@ const ADIMLAR = {
               for (let i = 0; i < 24; i++) { S.hizlandir(0.05); await null; }
               window.requestAnimationFrame = () => 0;
             })()`,
+    },
+    'bilim-dedektifi': { tam: true,                             // orman salonu: Zıp üç kanıt bulmuş, büyüteç baykuşun üstünde; her çekimde aynı
+        kur: `(async () => {
+              const r = Math.random; let t = 140; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              startCase(SCENES[0]); Math.random = r; G.tanit = G.ilkBilgi = 0;
+              while (!G.hazir) await new Promise((f) => setTimeout(f, 50));
+              await document.fonts.ready;
+              const L = G.vaka.nesne, no = (id) => L.findIndex((n) => n.id === id);
+              for (const id of ['tilki', 'kurbaga', 'kirpi']) nesneSec(no(id));
+              await new Promise((f) => setTimeout(f, 1500));
+              G.bilgiKalan = 0; gorevYaz(); zipKoy('zip_bak'); G.zipKalan = 99; document.getElementById('ucan').replaceChildren();
+              const i = no('baykus'), k = M.gorunenKutu(G.vaka, i, C.S.g.yon, C.S.g.olcek);
+              Object.assign(B, { acik: true, tur: 'fare', x: k.cx, y: k.cy, hedef: { tur: 'nesne', i }, sure: 1 });
+              await new Promise((f) => setTimeout(f, 300)); window.requestAnimationFrame = () => 0;
+              })()`,
     },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
