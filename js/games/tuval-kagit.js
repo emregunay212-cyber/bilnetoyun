@@ -9,12 +9,14 @@
    K.kirlet()  bir sonraki karede yeniden çiz      K.boyutla(px)  kâğıdın ekrandaki kenarı      K.sigdir() / K.yakinlas(k)
    K.kutu      { parcalar: [{ p, k }], sira, yan, dik, don, x, y } | null   (K.kutuKoy / K.kutuDegisti)
    Bir parmak çizer, iki parmak yalnız yakınlaştırır ve gezdirir: ikinci parmak gelince yeni başlamış vuruş geri alınır.
+   Duran parmak (avuç, tableti tutan el) sayılmaz: o dururken öteki parmak çizer; süren çizgiye değen avuç çizgiyi kesmez.
    Sistem dokunmayı keserse (bildirim, arama) çizilen yer durur; yalnız yeni başlamış dokunuş geri alınır.
    ============================================ */
 /* global TuvalMotor */
 window.TuvalKagit = (() => {
     const M = TuvalMotor;
     const TIK_MS = 320;                                    // bu süreden genç vuruş, ikinci parmak gelince silinir
+    const DUR_MS = 500, KIPIRTI = 5, KISTIR = 14;          // bu kadar süre kıpırdamayan parmak duruyordur; duran parmak bu kadar (px) kayarsa kıstırmadır
     const PAY = 14, ARA = 56;                              // tutamaçların kâğıt kenarına ve birbirine en az uzaklığı (px)
     const EN_AZ_KARE = 6;                                  // en yakında ekranda kalan kare sayısı
 
@@ -166,11 +168,15 @@ window.TuvalKagit = (() => {
         }
 
         // ---- Dokunma ----
-        const parmak = new Map();
+        const parmak = new Map();                          // parmak no → { x, y, ax, ay (en son kıpırdadığı yer), ms, oynadi, avuc: sayılmaz }
         let is_ = null, cimdik = null, kalemMs = -1e9;     // is_: süren iş; cimdik: iki parmak
         function yer(e) { const r = kap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
         const kareye = (px, py) => [Math.floor(px / hucre() + ox), Math.floor(py / hucre() + oy)];
 
+        const sayilan = () => [...parmak.values()].filter((q) => !q.avuc);
+        const duruyor = (q) => performance.now() - q.ms >= (q.oynadi ? DUR_MS : TIK_MS);
+        function isiBirak() { if (!is_) return; const r = is_; is_ = null; if (yeni_(r)) r.iptal(); else r.bitir(); }
+        function kistir([a, b]) { cimdik = { ara: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; kirlet(); }
         const yeni_ = (r) => r.bekler || performance.now() - r.t0 < TIK_MS;   // iz bırakmadan bırakılabilir mi
         function kutuIsi(e, px, py) {
             const k = K.kutu, h = hucre(), p = kutuParca(), t = e.target;
@@ -208,16 +214,17 @@ window.TuvalKagit = (() => {
             e.preventDefault();
             resim.focus({ preventScroll: true });
             imlec = null;
-            parmak.set(e.pointerId, [px, py]);
+            const once = sayilan(), q = once[0], p = { x: px, y: py, ax: px, ay: py, ms: performance.now(), oynadi: false, avuc: false };
+            parmak.set(e.pointerId, p);
             try { kap.setPointerCapture(e.pointerId); } catch (h) { /* işaretçi çoktan kalkmış */ }
-            if (parmak.size === 2) {
-                if (is_) { if (yeni_(is_)) is_.iptal(); else is_.bitir(); is_ = null; }
-                const [a, b] = [...parmak.values()];
-                cimdik = { ara: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
-                kirlet();
-                return;
+            if (once.length > 1) { p.avuc = true; return; }
+            if (q) {
+                const durgun = e.pointerType === 'pen' || duruyor(q);
+                if (is_ && !durgun && !yeni_(is_)) { p.avuc = true; return; }
+                isiBirak();
+                if (!durgun || (K.kutu && !kutuIsi(e, px, py))) { kistir([q, p]); return; }   // kutu eldeyken dışına gelen ikinci parmak yapıştırmaz
+                q.avuc = true; q.ax = q.x; q.ay = q.y; cimdik = null;
             }
-            if (parmak.size > 2 || cimdik) return;
             let r = null;
             if (e.button === 1) r = kaydirIsi(px, py);
             else if (K.kutu) r = kutuIsi(e, px, py) || { git() {}, bitir: is.kutuBirak, iptal() {}, bekler: true };   // dışına dokunmak yapıştırır; parmak kalkınca, çünkü ikinci parmak gelebilir
@@ -226,16 +233,24 @@ window.TuvalKagit = (() => {
                 if (g === 'kaydir') r = kaydirIsi(px, py);
                 else if (g) r = { git(qx, qy) { g.git(...kareye(qx, qy)); }, bitir: g.bitir, iptal: g.iptal };
             }
-            if (r) { is_ = r; is_.t0 = performance.now(); is_.id = e.pointerId; }
+            if (r) { is_ = r; is_.t0 = performance.now(); is_.id = e.pointerId; is_.duran = e.pointerType === 'pen' ? null : q; }
             kirlet();
         }
         function kay(e) {
-            if (!parmak.has(e.pointerId)) return;
-            if (e.pointerType === 'pen') kalemMs = performance.now();
-            parmak.set(e.pointerId, yer(e));
+            const p = parmak.get(e.pointerId), an = performance.now();
+            if (!p) return;
+            if (e.pointerType === 'pen') kalemMs = an;
+            [p.x, p.y] = yer(e);
+            const yol = Math.hypot(p.x - p.ax, p.y - p.ay);
+            if (p.avuc) {                                  // ağır davranan çocuk: iki parmak da kayıyorsa çizmiyor, yakınlaştırıyordur
+                if (is_ && is_.duran === p && yol >= KISTIR && an - is_.t0 < DUR_MS) { is_.iptal(); is_ = null; p.avuc = false; kistir(sayilan()); }
+                return;
+            }
+            if (yol > KIPIRTI) { p.ax = p.x; p.ay = p.y; p.ms = an; p.oynadi = true; }
             if (cimdik) {
-                if (parmak.size < 2) return;
-                const [a, b] = [...parmak.values()], ara_ = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+                const [a, b] = sayilan();
+                if (!b) return;
+                const ara_ = Math.hypot(a.x - b.x, a.y - b.y) || 1, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
                 ox -= (x - cimdik.x) / hucre(); oy -= (y - cimdik.y) / hucre();
                 yakinlas(ara_ / cimdik.ara, x, y);
                 cimdik = { ara: ara_, x, y };
@@ -249,7 +264,7 @@ window.TuvalKagit = (() => {
         function birak(e) {
             if (!parmak.delete(e.pointerId)) return;
             if (is_ && is_.id === e.pointerId) { const r = is_; is_ = null; if (e.type === 'pointercancel' && yeni_(r)) r.iptal(); else r.bitir(); kirlet(); }
-            if (!parmak.size) cimdik = null;
+            if (!sayilan().length) cimdik = null;
         }
         function teker(e) {
             e.preventDefault();
@@ -270,7 +285,8 @@ window.TuvalKagit = (() => {
             const N = n(), Y = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[tus];
             if (document.activeElement !== resim) return false;
             if (Y) { imlec = imlec ? [Math.max(0, Math.min(N - 1, imlec[0] + Y[0])), Math.max(0, Math.min(N - 1, imlec[1] + Y[1]))] : [N >> 1, N >> 1]; kirlet(); return true; }
-            if (tus === ' ' && imlec) { const g = is.bas(imlec[0], imlec[1], {}); if (g && g.bitir) g.bitir(); kirlet(); return true; }
+            if (!imlec) { imlec = [N >> 1, N >> 1]; kirlet(); return true; }      // ilk basış yalnız imleci gösterir
+            if (tus === ' ' || tus === 'Enter') { const g = is.bas(imlec[0], imlec[1], {}); if (g && g.bitir) g.bitir(); kirlet(); return true; }
             return false;
         }
 
@@ -278,6 +294,14 @@ window.TuvalKagit = (() => {
             kutu: null, kutuKoy, kutuKapat, kutuDegisti, kutuIzleri, kutuParca, kutuSinir,
             kirlet, boyutla, yakinlas, sigdir, tusla, ekrana, hucre,
             mesgul: () => !!is_,
+            odaklan: () => resim.focus({ preventScroll: true }),
+            /** Öteki parmak bir düğmeye basıyor: duran parmağın işi biter. false: o parmak çiziyor, düğmeye değen avuçtur */
+            duranBirak() {
+                const L = sayilan();
+                if (is_ && L.some((q) => q.oynadi && !duruyor(q))) return false;
+                isiBirak(); cimdik = null; L.forEach((q) => { q.avuc = true; });
+                return true;
+            },
             birakHepsi() { if (is_) { const r = is_; is_ = null; r.bitir(); } parmak.clear(); cimdik = null; },
             kapat() { canli = false; cancelAnimationFrame(raf); K.birakHepsi(); },
         };

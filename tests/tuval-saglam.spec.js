@@ -5,6 +5,8 @@
      • saklanamayan resim sorulmadan atılmaz; yenilemede kutudaki damga da saklanır; dokunma kesilince çizgi durur
      • dar ekranlarda panel, şerit ve pencereler düğme örtmez, yana kaymaz
      • boş resim albüme girmez; bildirim açık pencerenin üstünde görünür
+     • duran parmak (avuç) düğmeleri ve çizimi kilitlemez; hızlı ikinci dokunuş başka bir iş yapmaz; klavye açılışta kâğıttadır
+     • resimler inmezse istek yağmaz, ağ düzelince gelir; sağ tık menüsü açılmaz
      • misafire "yeniden girince silinir" şeridi; Yazı kullanılmışsa gönderirken resimli ad uyarısı, "Adım var" o resmi silgiyle açar
    Çalıştırma: npx playwright test tests/tuval-saglam.spec.js      (kuralların kendisi: node tests/tuval-motor.mjs)
    ============================================ */
@@ -15,7 +17,7 @@ const { test: base, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 const { sahteKur } = require('./helpers/tuval-kutu-sahte');
 const { KuralliVeritabani } = require('./helpers/kural-veritabani');
-const { KIRMIZI, test, ac, yenile, dugme, cek, dokun, kare, dolu, kayitli, parmak } = require('./helpers/tuval-arac');
+const { KIRMIZI, test, ac, yenile, dugme, nokta, cek, dokun, kare, dolu, kayitli, parmak } = require('./helpers/tuval-arac');
 
 const MAVI = 0x12b7de0, CIZGI = 0x13d2436;
 const pencere = (page) => page.locator('.tv-pencere');
@@ -511,5 +513,140 @@ base.describe('Gönderirken ad uyarısı (sahte veritabanı)', () => {
         await gonder(0);
         await expect.poll(durum, 'zaten kâğıttaki resim: adımlar durur').toEqual({ ...silinmis, arac: 'silgi', geri: true });
         expect(S.istekler.filter((i) => i.yontem === 'POST'), 'hiçbir şey gitmez').toHaveLength(0);
+    });
+});
+
+test.describe('Duran parmak (avuç, tableti tutan el)', () => {
+    test.use({ viewport: { width: 390, height: 780 }, hasTouch: true });
+    const yakin = (page) => dugme(page, 'Bütün kâğıdı göster').isVisible();
+
+    test('avuç kâğıtta dururken öteki parmak çizer; süren çizgiye değen avuç çizgiyi kesmez', async ({ page }) => {
+        await ac(page);
+        await parmak(page, [['down', 11, 0.95, 0.95, 450], ['down', 12, 0.1, 0.2], ['move', 12, 0.5, 0.2, 30], ['move', 12, 0.9, 0.2], ['up', 12, 0.9, 0.2]]);
+        expect(await dolu(page), 'öteki parmağın çizgisi').toBeGreaterThan(22);
+        expect(await yakin(page)).toBe(false);
+        const n = await dolu(page);
+        await parmak(page, [['down', 12, 0.1, 0.4], ['move', 12, 0.5, 0.4], ['up', 12, 0.5, 0.4], ['up', 11, 0.95, 0.95]]);
+        expect(await dolu(page), 'avuç kalkmadan ikinci çizgi').toBeGreaterThan(n + 10);
+
+        const m = await dolu(page);
+        await parmak(page, [['down', 11, 0.1, 0.6, 200], ['move', 11, 0.5, 0.6, 200], ['down', 12, 0.95, 0.95], ['move', 11, 0.9, 0.6], ['up', 12, 0.95, 0.95], ['up', 11, 0.9, 0.6]]);
+        expect(await dolu(page), 'çizgi sonuna kadar gider').toBeGreaterThan(m + 22);
+        expect(await yakin(page)).toBe(false);
+
+        const k = await dolu(page);                        // ikinci parmak geç gelse de ikisi birden kayıyorsa kıstırmadır
+        await parmak(page, [['down', 11, 0.4, 0.8, 450], ['down', 12, 0.6, 0.8], ['move', 12, 0.7, 0.8], ['move', 11, 0.25, 0.8], ['move', 12, 0.85, 0.8], ['up', 11, 0.25, 0.8], ['up', 12, 0.85, 0.8]]);
+        expect(await yakin(page), 'yakınlaşır').toBe(true);
+        expect(await dolu(page), 'çizgi kalmaz').toBeLessThanOrEqual(k + 1);
+    });
+
+    test('parmak dururken düğmeler öteki parmakla çalışır; çizerken düğmeye değen avuç iş yapmaz', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'gerçek çok parmaklı dokunma yalnız CDP ile');
+        await ac(page);
+        const cdp = await page.context().newCDPSession(page), arac = () => page.evaluate(() => Tuval.durum().D.arac);
+        const p = (tur, ...N) => cdp.send('Input.dispatchTouchEvent', { type: tur, touchPoints: N.map(([x, y, id]) => ({ x, y, id })) });
+        const yer = async (d) => { const r = await d.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+        const r = await page.locator('.tv-kagit').boundingBox();
+        for (const [ad, x, y] of [['kâğıtta', r.x + r.width - 14, r.y + r.height - 14], ['masada', 3, 777]]) {
+            for (const [d, a] of [['Silgi', 'silgi'], ['Kalem', 'kalem']]) {
+                const q = await yer(dugme(page, d));
+                await p('touchStart', [x, y, 1]); await page.waitForTimeout(400);
+                await p('touchStart', [x, y, 1], [...q, 2]); await p('touchEnd', [...q, 2]);
+                await expect.poll(arac, `parmak ${ad} dururken ${d}`).toBe(a);
+                await p('touchEnd');
+            }
+        }
+        const A = await nokta(page, 3, 5), B = await nokta(page, 15, 5), C = await nokta(page, 28, 5), s = await yer(dugme(page, 'Silgi')), n = await dolu(page);
+        await p('touchStart', [...A, 1]); await p('touchMove', [...B, 1]); await page.waitForTimeout(350);
+        await p('touchStart', [...B, 1], [...s, 2]); await p('touchEnd', [...s, 2]);
+        await p('touchMove', [...C, 1]); await p('touchEnd', [...C, 1]);
+        expect(await arac(), 'çizen parmak varken düğme değişmez').toBe('kalem');
+        expect(await dolu(page) - n, 'çizgi tam').toBeGreaterThan(24);
+
+        const e = page.locator('#game-home'), q = await yer(e);
+        await p('touchStart', [3, 777, 1]); await page.waitForTimeout(400);
+        await p('touchStart', [3, 777, 1], [...q, 2]); await p('touchEnd', [...q, 2]);
+        await expect(page.locator('.tv'), 'Ana sayfa').toHaveCount(0);
+        await p('touchEnd');
+    });
+});
+
+test.describe('Hızlı ikinci dokunuş, klavye, sağ tık, inmeyen resim', () => {
+    test.use({ viewport: { width: 1366, height: 625 } });
+    /** Aynı yere 120 ms arayla iki basış */
+    async function ikiKez(page, d) {
+        const r = await d.boundingBox(), y = [r.x + r.width / 2, r.y + r.height / 2];
+        await page.mouse.click(...y); await page.waitForTimeout(120); await page.mouse.click(...y); await page.waitForTimeout(450);
+    }
+    const baslik = (page) => page.locator('.tv-pencere h2');
+
+    test('ikinci dokunuş açılan pencereyi kapatmaz, başka resmi açmaz, iki kopya ya da iki dosya yapmaz', async ({ page }) => {
+        const inen = [];
+        page.on('download', (d) => inen.push(d.suggestedFilename()));
+        await ac(page);
+        await cek(page, [4, 4], [20, 4]);
+        await ikiKez(page, dugme(page, 'Resimlerim'));
+        await expect(baslik(page)).toHaveText('Resimlerim');
+        await ikiKez(page, pencere(page).getByRole('button', { name: 'Çoğalt' }).first());
+        expect((await kayitli(page)).liste.length, 'tek kopya').toBe(2);
+        const no = await page.evaluate(() => Tuval.durum().cizimId);
+        await pencere(page).getByRole('button', { name: 'Sil', exact: true }).first().click();
+        await page.waitForTimeout(500);
+        await ikiKez(page, pencere(page).getByRole('button', { name: 'Geri getir' }));
+        await expect(baslik(page), 'albüm açık kalır').toHaveText('Resimlerim');
+        const simdi = await page.evaluate(() => Tuval.durum().cizimId);
+        expect([no, null], 'altına kayan resim açılmaz').toContain(simdi);
+        await ikiKez(page, pencere(page).getByRole('button', { name: 'Boş kâğıt' }));
+        await expect(baslik(page)).toHaveText('Boş kâğıt');
+        await page.locator('.tv-boy').nth(2).click();
+        await expect(pencere(page)).toHaveCount(0);
+        await cek(page, [4, 8], [20, 8]);
+        await dugme(page, 'Kaydet, indir').click();
+        await page.waitForTimeout(450);
+        await ikiKez(page, pencere(page).getByRole('button', { name: 'Resmi indir' }));
+        await expect.poll(() => inen.length).toBe(1);
+        await page.waitForTimeout(300);
+        expect(inen.length, 'tek dosya').toBe(1);
+    });
+
+    test('açılışta oklar ve Boşluk çizer; damga eldeyken üst çubuktaki düğmede Enter o düğmenindir', async ({ page }) => {
+        await ac(page);
+        for (const t of ['Space', 'Enter', 'ArrowRight', 'Space']) await page.keyboard.press(t);
+        expect(await dolu(page), 'ilk basış imleci gösterir, sonrakiler boyar').toBe(2);
+        await page.locator('.tv-damga').first().click();
+        await expect(page.locator('.tv-kutu')).toBeVisible();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.tv-kutu'), 'Enter yapıştırır').toBeHidden();
+        await page.locator('.tv-damga').first().click();
+        await page.locator('#game-home').focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.tv'), 'Ana sayfa').toHaveCount(0);
+    });
+
+    test('sağ tık (uzun basış) hiçbir yerde tarayıcı menüsü açmaz', async ({ page }) => {
+        await ac(page);
+        await page.evaluate(() => { window.__menu = []; window.addEventListener('contextmenu', (e) => window.__menu.push(e.defaultPrevented)); });
+        const yerler = ['.tv-resim', '.tv-arac-d', '.tv-renk-kutu', '.tv-damga', '.tv-balon', '.tv-ust'];
+        for (const y of yerler) await page.locator(y).locator('visible=true').first().click({ button: 'right' });
+        await dugme(page, 'Resimlerim').click();
+        await pencere(page).locator('.tv-album-izgara').click({ button: 'right' });
+        expect(await page.evaluate(() => window.__menu)).toEqual(Array(yerler.length + 1).fill(true));
+    });
+
+    test('resimler inmezse aynı dosya 5 saniyede en çok iki kez istenir; ağ düzelince Damga ile gelir', async ({ page }) => {
+        const istek = {};
+        let acik = false;
+        await page.route(/\/oyun\/tuval\/.*\.(webp|png)/, (r) => { const u = r.request().url().replace(/\?.*/, ''); (istek[u] = istek[u] || []).push(Date.now()); return acik ? r.continue() : r.abort(); });
+        await ac(page);
+        for (let i = 0; i < 4; i++) await page.locator('.tv-balon button').click();
+        for (let i = 0; i < 3; i++) await dugme(page, 'Damga').click();
+        await cek(page, [4, 4], [20, 4]);
+        expect(await dolu(page)).toBeGreaterThan(15);
+        await page.waitForTimeout(5200);
+        for (const u in istek) for (const t of istek[u]) expect(istek[u].filter((q) => q >= t && q < t + 5000).length, u).toBeLessThanOrEqual(2);
+        expect(Object.keys(istek).length, 'gerçekten istendi').toBeGreaterThan(1);
+        acik = true;
+        await dugme(page, 'Damga').click();
+        await expect(page.locator('.tv-damga').first()).toBeVisible();
     });
 });
