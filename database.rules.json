@@ -53,7 +53,7 @@
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
         },
         "grup": {
-          ".validate": "newData.isString() && newData.val().matches(/^(yuz|zip|hayvan|yiyecek|doga|tasit|esya|giyim|sekil|kisi|karo|harf)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(yuz|parca|zip|hayvan|yiyecek|doga|tasit|esya|giyim|sekil|kisi|karo|harf)$/)"
         },
         "en": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 64 && newData.val() % 1 === 0"

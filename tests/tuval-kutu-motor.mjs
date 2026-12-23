@@ -177,7 +177,9 @@ for (const id of ['a', 'admin', ID + 'x', ID.slice(1) + 'x', '-Ocd3fGhIjKlMnOpQr
     const D = CP.disari({ b: { ...PARCA, ad: 'Zürafa', gizli: 1 }, a: { ...PARCA, ad: 'Çiçek', grup: 'doga' }, c: { ...PARCA, ad: 'Aslan' }, z: { ad: 'bozuk' } });
     bak(D.map((d) => d.ad).join() === 'Aslan,Zürafa,Çiçek' && Object.keys(D[0]).join() === 'id,ad,grup,en,boy,p,k', 'indirilecek liste: sıra ve alanlar ' + JSON.stringify(D[0]));
     const kuralGrup = JSON.parse(metin('database.rules.json')).rules.cizimParcalari.$id.grup['.validate'];
-    bak(CP.GRUPLAR.every((g) => new RegExp('[(|]' + g[0] + '[|)]').test(kuralGrup)) && CP.GRUPLAR.length === 12, 'grup listesi ile kural aynı olmalı');
+    const gruplar = 'yuz parca zip hayvan yiyecek doga tasit esya giyim sekil kisi karo harf';
+    bak(CP.GRUPLAR.map((g) => g[0]).join(' ') === gruplar && kuralGrup.match(/\^\(([^)]*)\)\$/)[1].split('|').join(' ') === gruplar, 'grup listesi ile kural birebir aynı olmalı');
+    for (const [grup] of CP.GRUPLAR) bak(yeniVt().yaz(YONETICI, 'cizimParcalari/cocuk-' + grup + '-0001', { ad: 'Deneme', grup, en: 2, boy: 2, p: 'ff0000', k: '4.1', t: ZAMAN }).izin, 'kural grubu almalı: ' + grup);
 }
 
 /* ── 7) Dokunulmaması gerekenler ── */
