@@ -14,6 +14,7 @@
 window.TuvalKagit = (() => {
     const M = TuvalMotor;
     const TIK_MS = 320;                                    // bu süreden genç vuruş, ikinci parmak gelince silinir
+    const PAY = 14, ARA = 56;                              // tutamaçların kâğıt kenarına ve birbirine en az uzaklığı (px)
     const EN_AZ_KARE = 6;                                  // en yakında ekranda kalan kare sayısı
 
     /** n × n renk dizisini 1:1 resme çevirir. zemin: boş karelerin rengi (0 = saydam) */
@@ -113,7 +114,8 @@ window.TuvalKagit = (() => {
         const tutamaclar = ['kb', 'kd', 'gb', 'gd'].map((k) => { const t = document.createElement('i'); t.className = 'tv-tut tv-tut-' + k; t.dataset.k = k; cerceve.append(t); return t; });
         const topuz = document.createElement('i');
         topuz.className = 'tv-topuz'; cerceve.append(topuz);
-        kap.append(cerceve);
+        const cerceveKap = document.createElement('div');  // kenardan taşan kutu kâğıdın dışındaki düğmeleri örtmesin
+        cerceveKap.className = 'tv-kutu-kap'; cerceveKap.append(cerceve); kap.append(cerceveKap);
 
         function kutuParca() {                             // çevrilmiş, döndürülmüş, büyütülmüş hâli
             const k = K.kutu;
@@ -154,10 +156,11 @@ window.TuvalKagit = (() => {
             if (!K.kutu) return;
             const k = K.kutu, p = kutuParca(), h = hucre(), [x, y] = ekrana(k.x, k.y), en = p.en * h, boy = p.boy * h;
             Object.assign(cerceve.style, { left: x + 'px', top: y + 'px', width: en + 'px', height: boy + 'px' });
-            const ic = (v, a) => Math.max(8 - a, Math.min(W - 8 - a, v));   // tutamaç kâğıdın dışına kaçmaz
-            for (const t of tutamaclar) { t.style.left = ic(t.dataset.k[1] === 'd' ? en : 0, x) + 'px'; t.style.top = ic(t.dataset.k[0] === 'g' ? boy : 0, y) + 'px'; }
-            topuz.style.left = ic(en / 2, x) + 'px'; topuz.style.top = ic(-26, y) + 'px';
-            topuz.classList.toggle('icte', y < 34);
+            // Kutu kenardan taşsa ya da çok küçük olsa da dört tutamaç kâğıtta, birbirinden ayrı ve ortası tutulacak kadar açık durur
+            const iki = (bas, uz) => { const a = Math.max(PAY, Math.min(W - PAY - ARA, bas - Math.max(0, (ARA - uz) / 2))); return [a, Math.min(W - PAY, Math.max(a + ARA, bas + uz + Math.max(0, (ARA - uz) / 2)))]; };
+            const [x0, x1] = iki(x, en), [y0, y1] = iki(y, boy), ust_ = y0 - 28 >= PAY;
+            for (const t of tutamaclar) { t.style.left = (t.dataset.k[1] === 'd' ? x1 : x0) - x + 'px'; t.style.top = (t.dataset.k[0] === 'g' ? y1 : y0) - y + 'px'; }
+            topuz.style.left = (x0 + x1) / 2 - x + 'px'; topuz.style.top = (ust_ ? y0 - 28 : y1 + 28 <= W - PAY ? y1 + 28 : y0) - y + 'px';   // üstte yer yoksa altta
             for (const t of tutamaclar) t.hidden = k.parcalar.length < 2;
         }
 
@@ -189,8 +192,8 @@ window.TuvalKagit = (() => {
                     bitir() {}, iptal() {},
                 };
             }
-            const [x, y] = ekrana(k.x, k.y), pay = 6;
-            if (px < x - pay || py < y - pay || px > x + p.en * h + pay || py > y + p.boy * h + pay) return null;
+            const [x, y] = ekrana(k.x, k.y), pay = (b) => Math.max(6, (48 - b * h) / 2);   // küçük parça da parmakla tutulur
+            if (px < x - pay(p.en) || py < y - pay(p.boy) || px > x + p.en * h + pay(p.en) || py > y + p.boy * h + pay(p.boy)) return null;
             const kx = k.x, ky = k.y;
             return { git(qx, qy) { k.x = kx + Math.round((qx - px) / h); k.y = ky + Math.round((qy - py) / h); kutuSinir(); kirlet(); }, bitir() {}, iptal() { k.x = kx; k.y = ky; kirlet(); } };
         }

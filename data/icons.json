@@ -1502,6 +1502,14 @@
       "ad": "home",
       "sha256": "6XiTJg1eqkAQYIH0leAkbup8Gj0+okqhPBUOxjOGAtI="
     },
+    "assets/images/oyun/tuval/son.svg": {
+      "ad": "clock",
+      "sha256": "a6rUlz1n4tYSwh98XJm+n/PwaE8xAGZ/UFbgLWnrjuI="
+    },
+    "assets/images/oyun/tuval/gonder.svg": {
+      "ad": "plane",
+      "sha256": "8C/P8YY6+l4seDUfhN247G17d6xbWLp09rUZUYQ8IcI="
+    },
     "assets/images/oyun/tuval/kalem.svg": {
       "ad": "pencil",
       "sha256": "61ovh54NiUwGL/mOsityVa8NEqcRoVL3T6Lzwr12fLc="
