@@ -139,7 +139,7 @@ window.TuvalKagit = (() => {
             if (is.kutuBoyu) is.kutuBoyu();
         }
         function kutuSinir() {
-            const k = K.kutu, p = kutuParca(), N = n(), px = Math.min(3, p.en), py = Math.min(3, p.boy);
+            const k = K.kutu, p = kutuParca(), N = n(), px = Math.ceil(p.en / 3), py = Math.ceil(p.boy / 3);   // üçte ikisi kenardan taşabilir (köşede yarım güneş)
             k.x = Math.max(px - p.en, Math.min(N - px, k.x)); k.y = Math.max(py - p.boy, Math.min(N - py, k.y));
         }
         /** x, y verilmezse görünen alanın ortasına */

@@ -256,6 +256,7 @@
 
 /* ── Pencereler ── */
 .tv-kart { width: min(100%, 560px); max-height: 100%; display: flex; flex-direction: column; background: #fffaf2; border-radius: 26px; padding: 16px 18px 18px; box-shadow: var(--golge-3); color: var(--murekkep); }
+.tv-kart-orta { width: min(100%, 640px); }
 .tv-kart-genis { width: min(100%, 860px); }
 .tv-pencere { padding: 12px; font-family: var(--font-body); font-weight: 700; }
 .tv-kart-ust { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex: none; }

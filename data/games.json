@@ -905,8 +905,8 @@
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/oyun-gorsel.js", "js/gorsel/tuval.js", "js/games/tuval-veri.js", "js/games/tuval-motor.js", "js/games/tuval-kagit.js", "js/games/tuval-damgalar.js", "js/games/tuval.js"],
-        "css": ["css/tuval.css"]
+        "js": ["js/oyun-gorsel.js", "js/gorsel/tuval.js", "js/games/tuval-veri.js", "js/games/tuval-motor.js", "js/games/tuval-kagit.js", "js/games/tuval-damgalar.js", "js/games/tuval-gonder.js", "js/games/tuval.js"],
+        "css": ["css/tuval.css", "css/tuval-gonder.css"]
       }
     },
     {

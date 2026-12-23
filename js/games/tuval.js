@@ -554,7 +554,8 @@ const Tuval = (() => {
         const n = T.b.n, g = M.gif(T.b.kareler.map((_, i) => T.duz(i)), n, Math.max(1, Math.round(512 / n)), M.HIZLAR[T.b.hiz], saydam ? 0 : BEYAZ);
         dosya(new Blob([g], { type: 'image/gif' }), dosyaAdi('gif')); indirildi();
     }
-    function indirildi() { ses('star'); zipOyna('alkis', 2600); bildir('Resmin indirildi.'); if (!soruldu[cizimId]) sonra('gonder', () => gonder(true), 900); }
+    let indi = false;                                      // bu pencerede indirildi: kapanınca "gönderelim mi" bir kez sorulur
+    function indirildi() { ses('star'); zipOyna('alkis', 2600); bildir('Resmin indirildi.'); indi = true; }
     const gonderVar = () => { try { return !!(window.TuvalGonder && window.TuvalGonder.hazir()); } catch (e) { return false; } };
     /** belge verilmezse kâğıttaki resim. kendiliginden: aynı resim için yalnız bir kez, gönderilebilecekse sorar */
     function gonder(kendiliginden, belge, kimlik) {
@@ -568,7 +569,7 @@ const Tuval = (() => {
     function indirPenceresi() {
         kutuYapistir(); kaydet();
         if (T.bos()) { bildir('Önce bir şeyler çiz, sonra indir.'); return; }
-        ses('success'); zipOyna('alkis', 2600);
+        ses('success'); zipOyna('alkis', 2600); indi = false;
         const cok = T.b.kareler.length > 1, c = kucukResim(T.duz(0)), saydam = h('input', { type: 'checkbox' });
         c.className = 'tv-kucuk tv-hazir-resim';
         let i = 0;
@@ -576,7 +577,7 @@ const Tuval = (() => {
         pencere('Resmin hazır!', h('div', { class: 'tv-hazir' }, h('div', { class: 'tv-hazir-sahne' }, c, zipResim('alkis_1', 118)), h('div', { class: 'tv-sutun' },
             dugme('indir', 'Resmi indir', () => indirPng(saydam.checked), { yazi: 'Resmi indir', sinif: 'tv-yesil tv-buyuk' }), cok && dugme('kareler', 'Hareketli indir', () => indirGif(saydam.checked), { yazi: 'Hareketli indir', sinif: 'tv-buyuk' }),
             h('label', { class: 'tv-onay' }, saydam, h('span', { text: 'Arkası boş olsun (çıkartma gibi)' })),
-            gonderVar() && dugme('gonder', 'Bilnet\'e gönder', () => gonder(false), { yazi: 'Bilnet\'e gönder', sinif: 'tv-gonder' }))), { kapaninca: () => clearInterval(z) });
+            gonderVar() && dugme('gonder', 'Bilnet\'e gönder', () => gonder(false), { yazi: 'Bilnet\'e gönder', sinif: 'tv-gonder' }))), { sinif: 'tv-kart-orta', kapaninca: () => { clearInterval(z); if (indi) sonra('gonder', () => gonder(true), 300); } });
     }
 
     // ---- Zıp ve fikir kartı ----

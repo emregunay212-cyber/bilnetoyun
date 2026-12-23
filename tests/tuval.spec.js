@@ -5,11 +5,13 @@
    Çalıştırma: npx playwright test tests/tuval.spec.js
    ============================================ */
 'use strict';
-/* global Tuval */
+/* global Tuval, TuvalMotor */
 
 const fs = require('fs');
 const { test: base, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
+const { sahteKur } = require('./helpers/tuval-kutu-sahte');
+const { KuralliVeritabani } = require('./helpers/kural-veritabani');
 
 const EKRANLAR = [[1920, 1080], [1536, 864], [1366, 768], [1280, 720], [1024, 768], [820, 1180], [768, 1024], [430, 932], [390, 844], [360, 740], [320, 568], [844, 390], [667, 375]];
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
@@ -124,6 +126,42 @@ test.describe('Çizim (fare)', () => {
         await page.locator('.tv-damga').nth(2).click();
         await dugme(page, 'Vazgeç').click();
         expect(await dolu(page)).toBe(once);
+    });
+
+    test('kenardan taşan ve küçücük damga: tutamaçlar kâğıtta kalır, resim taşan yerinden kesilir', async ({ page }) => {
+        await ac(page);
+        await page.locator('.tv-damga').first().click();
+        const olc = () => page.evaluate(() => {
+            const k = document.querySelector('.tv-kagit').getBoundingClientRect(), L = [...document.querySelectorAll('.tv-tut, .tv-topuz')].map((t) => { const r = t.getBoundingClientRect(); return [r.left + r.width / 2 - k.left, r.top + r.height / 2 - k.top]; });
+            let ara = 1e9; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) ara = Math.min(ara, Math.hypot(L[i][0] - L[j][0], L[i][1] - L[j][1]));
+            return { icte: L.every(([x, y]) => x >= 11 && y >= 11 && x <= k.width - 11 && y <= k.height - 11), ara };
+        });
+        for (const [x, y] of [[-10, -10], [40, -10], [40, 40], [-10, 40]]) {
+            const a = await page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(), n = 32; return [Math.max(1, Math.min(n - 2, K.kutu.x + (p.en >> 1))), Math.max(1, Math.min(n - 2, K.kutu.y + (p.boy >> 1)))]; });
+            await cek(page, a, [x, y]);
+            const o = await olc();
+            expect(o.icte, `${x},${y}: tutamaçlar kâğıtta`).toBe(true);
+            expect(o.ara, `${x},${y}: tutamaçlar ayrı`).toBeGreaterThan(43);
+        }
+        await dugme(page, 'Yapıştır').click();
+        const n = await dolu(page);
+        expect(n, 'köşede yarım resim').toBeGreaterThan(5); expect(n).toBeLessThan(200);
+        // 8 × 4 karelik yüz parçası: kutu o boya iner, ortasından tutulup taşınır
+        await page.evaluate(() => { const { K } = Tuval.durum(), p = TuvalMotor.parca(8, 4, new Uint32Array(32).fill(0x1000000)); K.kutuKoy({ tur: 'damga', parcalar: [{ p, k: 1 }, { p, k: 2 }], x: 12, y: 12 }); });
+        expect((await olc()).ara).toBeGreaterThan(43);
+        await cek(page, [15, 13], [5, 23]);
+        expect(await page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(); return [p.en, p.boy, K.kutu.x, K.kutu.y]; })).toEqual([8, 4, 2, 22]);
+    });
+
+    test('son kullanılan damgalar ilk sırada, en çok sekiz, yenileyince durur', async ({ page }) => {
+        await ac(page);
+        await expect(page.locator('.tv-grup[aria-label="Son kullandıkların"]')).toHaveCount(0);
+        const L = [];
+        for (let i = 0; i < 9; i++) { L.unshift(await page.locator('.tv-damga').nth(i).getAttribute('data-id')); await page.locator('.tv-damga').nth(i).click(); await dugme(page, 'Vazgeç').click(); }
+        await page.reload();
+        await expect(page.locator('.tv-grup').first()).toHaveAttribute('aria-label', 'Son kullandıkların');
+        await page.locator('.tv-grup').first().click();
+        expect(await page.locator('.tv-damga').evaluateAll((B) => B.map((b) => b.dataset.id))).toEqual(L.slice(0, 8));
     });
 
     test('çizim saklanır, sayfa yenilenince geri gelir; albüm açar, çoğaltır, siler, geri getirir', async ({ page }) => {
@@ -278,17 +316,40 @@ test.describe('Çizim (fare)', () => {
         await dugme(page, 'Kaydet, indir').click();
         await expect(page.locator('.tv-gonder')).toHaveCount(0);
         await page.locator('.tv-pencere').getByRole('button', { name: 'Kapat' }).click();
-        await page.evaluate(() => { window.__g = []; window.TuvalGonder = { hazir: () => true, sor: (o) => { window.__g.push({ kap: o.kap.className, kayit: o.kayit, on: o.onizleme.width }); return Promise.resolve('gonderildi'); } }; });
+        await page.evaluate(() => { window.__g = []; window.TuvalGonder = { hazir: () => true, sor: (o) => { window.__g.push({ kap: o.kap.className, kayit: o.kayit }); return Promise.resolve('gonderildi'); } }; });
         await dugme(page, 'Kaydet, indir').click();
         await expect(page.locator('.tv-gonder')).toBeVisible();
         await Promise.all([page.waitForEvent('download'), page.locator('.tv-pencere').getByRole('button', { name: 'Resmi indir' }).click()]);
+        await page.locator('.tv-pencere').getByRole('button', { name: 'Kapat' }).click();
         await expect.poll(() => page.evaluate(() => window.__g.length)).toBe(1);
         const g = await page.evaluate(() => window.__g[0]);
-        expect(g).toEqual({ kap: 'tv', kayit: { v: 1, en: 32, boy: 32, hiz: 1, p: 'e8332c', k: expect.stringMatching(/^3o\.0,7\.1,/) }, on: 256 });
+        expect(g).toEqual({ kap: 'tv', kayit: { v: 1, en: 32, boy: 32, hiz: 1, p: 'e8332c', k: expect.stringMatching(/^3o\.0,7\.1,/) } });
         await dugme(page, 'Kaydet, indir').click();
         await Promise.all([page.waitForEvent('download'), page.locator('.tv-pencere').getByRole('button', { name: 'Resmi indir' }).click()]);
-        await page.waitForTimeout(1300);
+        await page.locator('.tv-pencere').getByRole('button', { name: 'Kapat' }).click();
+        await expect(page.locator('.tv-pencere')).toHaveCount(0);
+        await page.waitForTimeout(700);
         expect(await page.evaluate(() => window.__g.length), 'aynı resim için bir daha sormaz').toBe(1);
+        await dugme(page, 'Resimlerim').click();
+        await page.locator('.tv-album-kart .tv-gonder').click();
+        await expect.poll(() => page.evaluate(() => window.__g.length), 'albümden gönderilir').toBe(2);
+    });
+});
+
+base.describe('Çizim Kutusu (sahte veritabanı)', () => {
+    base.use({ viewport: { width: 1366, height: 768 } });
+    base('araçtan açılan gerçek pencere resmi bir kez, kimliksiz gönderir', async ({ context, page }) => {
+        await seedGuest(context, ['tuval']);
+        const S = await sahteKur(context, { vt: new KuralliVeritabani() });
+        await ac(page);
+        await cek(page, [4, 4], [20, 4], [20, 20]);
+        await dugme(page, 'Kaydet, indir').click();
+        await page.locator('.tv-pencere .tv-gonder').click();
+        await page.locator('.tg-dugme', { hasText: 'Gönder' }).click();
+        await expect.poll(() => S.istekler.filter((i) => i.yontem === 'POST' && /\/cizimler\.json/.test(i.adres)).length).toBe(1);
+        const g = JSON.parse(S.istekler.find((i) => i.yontem === 'POST').govde);
+        expect(Object.keys(g).sort()).toEqual(['boy', 'en', 'hiz', 'k', 'p', 't', 'v']);
+        expect(g.p).toBe('e8332c');
     });
 });
 
