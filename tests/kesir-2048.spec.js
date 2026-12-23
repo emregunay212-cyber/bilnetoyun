@@ -110,6 +110,18 @@ test('yanlış dilim: bir zeytin gider, iki kesir yazar, balonda resim açılır
     expect(hatalar).toEqual([]);
 });
 
+test('üç yıldız alınmayınca nedeni yazar', async ({ page }) => {
+    const hatalar = await ac(page);
+    for (const [ek, soz, y] of [[{ yanlis: 1 }, 'Yanlış yapmadan bitir', 2], [{ hamle: 99 }, 'Daha az hamleyle bitir', 2], [{ kurtarma: 1 }, 'Tezgâh dolmadan bitir', 2], [{ yanlis: 3 }, 'Yanlış yapmadan bitir', 1]]) {
+        await kur(page, '1-2', [6, 0, 0, 0, 0, 0, 0, 0, 0], [6]);
+        await page.evaluate((e) => Object.assign(G.S, e), ek);
+        await tikla(page, 0);
+        await expect(page.locator('#serit')).toContainText(soz);
+        await expect(page.locator('#kutlaY img:not(.bos)')).toHaveCount(y);
+    }
+    expect(hatalar).toEqual([]);
+});
+
 test('bütün pizza isteyene dilim verilmez, hak gitmez; denk kesir kabul edilir ve eşitlik yazar', async ({ page }) => {
     const hatalar = await ac(page);
     await kur(page, '4-5', [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [T, 12, T]);
@@ -334,7 +346,7 @@ for (const [w, h] of EKRANLAR) {
             const L = { tezgah: [V.bx, V.by, V.bx + V.B, V.by + V.B], dur: kut('#bDur'), bolum: kut('#bolumCip'), zeytin: kut('#zeytinler'), geri: kut('#bGeri'), serit: kut('#serit'), balon: kut('#balonIc'), sirada: kut('#sirada') }, K = [], A = Object.keys(L);
             for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = L[A[i]], b = L[A[j]]; if (a && b && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) K.push(A[i] + ' × ' + A[j]); }
             if (V.bx < 0 || V.by < 0 || V.bx + V.B > innerWidth || V.by + V.B > innerHeight) K.push('tezgâh taşıyor');
-            const s = document.getElementById('serit'); if (s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1) K.push(`şerit taşıyor: ${s.textContent} ${s.scrollWidth}/${s.clientWidth} ${s.scrollHeight}/${s.clientHeight}`);
+            const s = document.getElementById('serit'), a = document.createRange(); a.selectNodeContents(s); const y0 = a.getBoundingClientRect(); if (y0.width > s.offsetWidth - 7 || y0.height > s.offsetHeight - 1) K.push(`şerit taşıyor: ${s.textContent} ${Math.round(y0.width)}/${s.offsetWidth} ${Math.round(y0.height)}/${s.offsetHeight}`);
             for (const k of ['balonIc']) { const e = document.getElementById(k); if (e.scrollWidth > e.clientWidth + 1) K.push(k + ' taşıyor'); }
             if (V.hs < 44) K.push('hücre küçük ' + V.hs);
             const [x, y] = KesirCizim.merkez(0); if (x - V.hs * 0.5 < V.bx || y - V.hs * 0.5 < V.by) K.push('taş çerçeveye taşar');
@@ -353,7 +365,7 @@ for (const [w, h] of EKRANLAR) {
         // en uzun şeritler
         await kur(page, '4-6', [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [T, 12]);
         await tikla(page, 0); expect(await cakisan(), 'bütün pizza').toEqual([]);
-        await page.evaluate(() => { serit('Tezgâh doldu. Zıp iki dilimi kaldırdı.'); }); expect(await cakisan()).toEqual([]);
+        for (const m of ['Tezgâh doldu. Zıp iki dilimi kaldırdı.', 'Yanlış yapmadan bitir, üç yıldız al.', 'Tezgâh dolmadan bitir, üç yıldız al.', 'Daha az hamleyle bitir, üç yıldız al.']) { await page.evaluate((x) => serit(x), m); expect(await cakisan()).toEqual([]); }
         await page.evaluate(() => { serit(islemYaz([[1, 8], '+', [1, 8], '=', [2, 8], '=', [1, 4]])); }); expect(await cakisan()).toEqual([]);
         await page.evaluate(() => { G.S.sip = [{ no: 0, v: 9, payda: 8 }, { no: 1, v: 12, payda: 2 }]; siparis(); });
         await tikla(page, 0); expect((await ozet(page)).zeytin).toBe(3); expect(await cakisan(), 'yanlış').toEqual([]); expect(await yazilar()).toEqual([]);

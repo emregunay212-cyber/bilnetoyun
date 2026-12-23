@@ -396,39 +396,19 @@ def dukkan():
     M.pozla(0)
 
 
-def tente():
-    """Kiremit-beyaz çizgili tente, yatayda dikişsiz (256 piksel)."""
-    n, g = 8, 3.2
-    for i in range(-2, n + 2):
-        x = -12.8 + (i + 0.5) * g
-        m = malzeme('tk', '#cc6741', 0.7) if i % 2 == 0 else UN()
-        kutu('tn', (x, -2.2, 1.0), (g + 0.02, 6.4, 0.4), m, pah=0.02, parca=1, rot=(32, 0, 0))
-        kure('sk', (x, -5.0, -0.9), (g / 2, 0.34, 1.9), m, C.KOK, sekil=lambda a, b, c: (a, b, min(c, 0.25)), seg=36, hal=20)
-    geri = isik_ayari(0.75, 0.8, 0.10, 0.85)
-    cekim('tente', 256, 64, 128, 32, 2.5, 10)
+def kutu_pizza():
+    """Kapalı pizza kutusu: vitrinde durur, müşteriye uçar."""
+    KT, KT2 = malzeme('karton', '#e8c795', 0.85, gurultu=0.03), malzeme('karton2', '#d3a96f', 0.85)
+    kutu('kt', (0, 0, 0.75), (7.4, 7.0, 1.4), KT2, pah=0.14)
+    kutu('kp', (0, 0, 1.55), (7.6, 7.2, 0.35), KT, pah=0.12)
+    d = bos('dm', C.KOK, (0, 0, 1.76))
+    Y_.torna('dg', [(0.01, 0.03), (2.2, 0.03), (2.3, 0)], KIREMIT(), d, n=48)
+    Y_.torna('dg2', [(0.01, 0.06), (1.75, 0.06), (1.8, 0)], malzeme('dgp', '#ffd97c', 0.6), d, n=48)
+    for a in range(3):
+        kure('dgs', kup(0.95, 120 * a + 30) + (0.08,), (0.42, 0.42, 0.05), KIREMIT(), d, seg=20, hal=8)
+    geri = isik_ayari(0.78, 0.8, 0.15, 0.85)
+    cekim('kutu_1', 100, 100, 50, 74, 3, 32)
     geri()
-
-
-def kutu_(kapali):
-    def f():
-        KT, KT2 = malzeme('karton', '#e8c795', 0.85, gurultu=0.03), malzeme('karton2', '#d3a96f', 0.85)
-        if kapali:
-            kutu('kt', (0, 0, 0.75), (7.4, 7.0, 1.4), KT2, pah=0.14)
-            kutu('kp', (0, 0, 1.55), (7.6, 7.2, 0.35), KT, pah=0.12)
-            d = bos('dm', C.KOK, (0, 0, 1.76))
-            Y_.torna('dg', [(0.01, 0.03), (2.2, 0.03), (2.3, 0)], KIREMIT(), d, n=48)
-            Y_.torna('dg2', [(0.01, 0.06), (1.75, 0.06), (1.8, 0)], malzeme('dgp', '#ffd97c', 0.6), d, n=48)
-            for a in range(3):
-                kure('dgs', kup(0.95, 120 * a + 30) + (0.08,), (0.42, 0.42, 0.05), KIREMIT(), d, seg=20, hal=8)
-        else:
-            kutu('tb', (0, 0, 0.12), (7.4, 7.0, 0.24), KT2, pah=0.08)
-            for x, y, a, b in ((-3.6, 0, 0.24, 7.0), (3.6, 0, 0.24, 7.0), (0, -3.4, 7.4, 0.24), (0, 3.4, 7.4, 0.24)):
-                kutu('ky', (x, y, 0.75), (a, b, 1.4), KT, pah=0.08)
-            kutu('kp', (0, 5.0, 4.1), (7.6, 0.3, 7.0), KT, pah=0.1, rot=(-24, 0, 0))
-        geri = isik_ayari(0.78, 0.8, 0.15, 0.85)
-        cekim(f'kutu_{kapali}', 100, 100, 50, 74, 3, 32)
-        geri()
-    return f'kutu_{kapali}', f
 
 
 # ================================================================ küçükler
@@ -459,6 +439,6 @@ def un_(i):
     return f'un_{i}', f
 
 
-calistir([('firin', firin)] + [alev(i) for i in range(3)] + [('banko', banko), ('tente', tente), kutu_(0), kutu_(1), ('dukkan', dukkan),
+calistir([('firin', firin)] + [alev(i) for i in range(3)] + [('banko', banko), ('kutu_1', kutu_pizza), ('dukkan', dukkan),
           ('pizza_domates', pizza_domates), ('pizza_mantar', pizza_mantar), ('tabak', tabak), ('mermer', mermer)] + ziplar() +
          [('zeytin', zeytin), ('feslegen', feslegen)] + [un_(i) for i in range(3)])

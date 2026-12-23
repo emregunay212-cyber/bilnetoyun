@@ -74,8 +74,9 @@ function serit(ic, tur) {
   void s.offsetWidth; s.classList.add('vur');
 }
 function seritSigdir() {
-  const s = $('serit');
-  for (let p = V.bicim === 'yatik' ? 19 : EduKit.clamp(V.S.serit[3] * 0.44, 18, 27); p >= 14; p--) { s.style.fontSize = p + 'px'; if (s.scrollWidth <= s.clientWidth + 1 && s.scrollHeight <= s.clientHeight + 1) break; }
+  const s = $('serit'), r = document.createRange(), pay = V.ince ? 8 : 20;      // ortalı yazının taşması scrollWidth'te görünmez: yazının kendisi ölçülür
+  r.selectNodeContents(s);
+  for (let p = V.bicim === 'yatik' ? 19 : EduKit.clamp(V.S.serit[3] * 0.44, 18, 27); p >= 14; p--) { s.style.fontSize = p + 'px'; const k = r.getBoundingClientRect(); if (k.width <= s.offsetWidth - pay && k.height <= s.offsetHeight - 2) break; }
 }
 const islemYaz = (D) => D.map((x, i) => (Array.isArray(x) ? kesir(x, i === D.length - 1 ? 'son' : '') : x));
 
@@ -257,6 +258,7 @@ function kazandi(bekle) {
     G.kaz = y; Ses.bitti(); C.serp(); C.zipHal('sevinc', null, 3);
     [...$('kutlaY').children].forEach((r, i) => r.classList.toggle('bos', i >= y));
     $('kutla').classList.add('show');
+    if (y < 3) serit(S.yanlis ? 'Yanlış yapmadan bitir, üç yıldız al.' : S.kurtarma ? 'Tezgâh dolmadan bitir, üç yıldız al.' : 'Daha az hamleyle bitir, üç yıldız al.');
     if (s) EduKit.toast(`Bölüm tamam! Sıradaki: ${s.ad}`, GECIS * 1000);
     sonra(GECIS, () => (s ? basla(s.ad) : pencere(true)));
   });
@@ -376,6 +378,7 @@ function boyut() {
   const w = innerWidth, h = innerHeight, S = G.S;
   V.dpr = Math.min(2, window.devicePixelRatio || 1);
   if (cv.width !== Math.round(w * V.dpr) || cv.height !== Math.round(h * V.dpr)) { cv.width = Math.round(w * V.dpr); cv.height = Math.round(h * V.dpr); }
+  V.dukkan = S ? G.B.dukkan : 1;
   C.yerlesim(w, h, S ? S.w : 4, !S);
   document.body.classList.toggle('ince', V.ince); document.body.classList.toggle('yatik', V.bicim === 'yatik'); document.body.classList.toggle('dik', V.bicim === 'dik');
   C.musterileriKur(S || { sip: [{ no: 0 }, { no: 1 }] }, S ? G.B.no + G.B.dukkan : G.dukkan);

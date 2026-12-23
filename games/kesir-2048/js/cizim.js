@@ -214,6 +214,7 @@
   }
 
   /* ── zemin: duvar, fırın, banko, mermer (bir kez çizilir, saklanır) ── */
+  const SAAT = { 2: '#e6f1e4', 3: '#ffd9b0', 4: '#c9b3d6' };
   function zeminCiz(oyunda) {
     const z = document.createElement('canvas'), c = z.getContext('2d'), { w, h } = V;
     z.width = Math.ceil(w * V.dpr); z.height = Math.ceil(h * V.dpr); z.oyunda = oyunda;
@@ -230,7 +231,10 @@
       c.drawImage(D, dik ? Math.min(0, w * 0.5 - gw * 0.13) : (w - gw) / 2, Math.min(0, ust), gw, gh);
       c.restore();
     } else { c.fillStyle = '#d79c7b'; c.fillRect(0, dy - 40, w, 40); }
-    // akşamüstü ışığı: sol üstten sıcak, altta hafif koyu
+    // her dükkânın kendi saati: sabah, öğle, ikindi, akşam (duvar boyanır, fırın ve tezgâh hep aynı ışıkta)
+    const saat = SAAT[V.dukkan];
+    if (saat) { c.globalCompositeOperation = 'multiply'; c.fillStyle = saat; c.fillRect(0, 0, w, dy); c.globalCompositeOperation = 'source-over'; }
+    // ışık sol üstten sıcak, altta hafif koyu
     const g = c.createLinearGradient(0, 0, w * 0.5, dy);
     g.addColorStop(0, 'rgba(255,232,190,.34)'); g.addColorStop(0.55, 'rgba(255,236,205,.10)'); g.addColorStop(1, 'rgba(120,58,30,.10)');
     c.fillStyle = g; c.fillRect(0, 0, w, dy);
