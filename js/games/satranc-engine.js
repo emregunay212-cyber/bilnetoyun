@@ -154,7 +154,7 @@ const ChessEngine = (() => {
     function tasOgesi(piece, sinif) {
         const img = document.createElement('img');
         img.className = sinif || 'chess-piece';
-        img.alt = ''; img.draggable = false; img.dataset.tas = piece;
+        img.alt = ''; img.draggable = false; img.dataset.tas = piece; img.fetchPriority = 'high';
         img.onerror = () => {
             const m = /tas_[bs][pkafvs]/.exec(img.src);
             if (m) { bozuk.add(m[0]); img.src = PIECE_SVGS[piece]; return; }

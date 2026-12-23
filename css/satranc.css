@@ -221,6 +221,7 @@ span.chess-captured-piece { font-size: 20px; line-height: 1.5; text-align: cente
 [data-duzen="dik"] .st-yildizlar.kutla img { width: 26px; height: 26px; }
 [data-duzen="dik"] .st-dugmeler { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 [data-duzen="dik"] .st-dugmeler[data-sayi="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-duzen="dik"] .st-dugmeler[data-sayi="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-duzen="dik"] .st-dugmeler[data-sayi="3"] > :first-child { grid-column: auto; }
 [data-duzen="dik"] .st-dugmeler[data-sayi="1"] { grid-template-columns: minmax(0, 260px); justify-content: center; }
 [data-duzen="dik"] .st-dugme { flex-direction: column; gap: 1px; min-height: 60px; padding: 4px 2px; font-size: .95rem; border-radius: 14px; }

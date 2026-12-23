@@ -25,7 +25,7 @@ const Satranc = (() => {
     const BEN_MS = 180, RAKIP_MS = 320, EN_AZ = 700, EN_COK = 1500;     // ms: kayma süreleri, rakibin en az / en çok düşünmesi
 
     let kap = null, cb = null, el = {}, T = null, gozcu = null, kayit = null;
-    let giris = 'parmak', ekran = 'yok', oturum = 0, zamanlar = new Set(), islendi = false;
+    let tasIndi = false, giris = 'parmak', ekran = 'yok', oturum = 0, zamanlar = new Set(), islendi = false;
     let oyun = null, R = null, liste = [], yardim = 0, sira = 'yok', sonIpucu = -1, secimKapat = null, emin = false;    // maç
     let B = null, D = null, yanlis = 0, ipucu = 0;                                                      // ders
 
@@ -78,6 +78,9 @@ const Satranc = (() => {
         gozcu = window.ResizeObserver ? new ResizeObserver(yerlesim) : null;
         window.addEventListener('resize', yerlesim);
         menu();
+        // Yavaş ağda önce taşlar insin (maç boş tahtayla açılmasın), oda resmi ondan sonra; o ana dek düz krem zemin durur
+        const o = kap, hazir = () => { if (kap === o) { tasIndi = true; yerlesim(); } };
+        Promise.all([...'prnbqkPRNBQK'].map((t) => new Promise((r) => { const g = ChessEngine.tasOgesi(t); if (g.complete) r(); else { g.addEventListener('load', r); g.addEventListener('error', r); } }))).then(hazir);
     }
     function destroy() {
         temizle();
@@ -116,7 +119,7 @@ const Satranc = (() => {
         k.dataset.duzen = dik ? 'dik' : 'yatay';
         k.classList.toggle('basik', !dik && y < 460);
         k.classList.toggle('dar', dar);
-        k.querySelector('.st-oda').style.backgroundImage = `url("${yol(dik ? 'oda_dik' : 'oda_yatay')}")`;
+        if (tasIndi) k.querySelector('.st-oda').style.backgroundImage = `url("${yol(dik ? 'oda_dik' : 'oda_yatay')}")`;
         const alan = dik ? Math.min(w - 8, y - (dar ? 196 : 230), 1160) : Math.min(y - (y < 460 ? 8 : 16), w - (w < 1200 && y >= 460 ? 520 : 460), 1160);
         let cer = 20, kare = Math.floor((alan - 40) / 8);
         if (kare < 60) { cer = 4; kare = Math.floor((alan - 8) / 8); }
@@ -127,7 +130,7 @@ const Satranc = (() => {
     }
     /** Resim inmezse kırık simge görünmesin. */
     function rakipResmi(rid, durus, sinif) {
-        const r = h('img', { class: sinif || '', alt: '', draggable: 'false', src: yol(rid + '_' + durus) });
+        const r = h('img', { class: sinif || '', alt: '', draggable: 'false', fetchpriority: 'low', src: yol(rid + '_' + durus) });
         r.onerror = () => { r.style.visibility = 'hidden'; };
         return r;
     }
@@ -438,6 +441,11 @@ const Satranc = (() => {
         const son = () => { if (o === oturum) macSonu(mat, kazandi, y); };
         sonra(son, RAKIP_MS + 60);
     }
+    /** Yenilen rakipten sonrası: atlanmış kolay rakibe geri dönülmez, bir üsttekine çıkılır. */
+    function sonrakiMac() {
+        const S = K.siradaki(kayit), ust = K.RAKIPLER.slice(rakipNo(R)).find((r) => !kayit.rakip[r.id]);
+        return S.tur === 'rakip' && ust && K.RAKIPLER.indexOf(K.rakip(S.id)) < rakipNo(R) ? { tur: 'rakip', id: ust.id } : S;
+    }
     function macSonu(mat, kazandi, y) {
         const kaybeden = oyun.turn(), ks = sahKaresi(oyun, kaybeden);
         if (mat) {
@@ -451,11 +459,13 @@ const Satranc = (() => {
             ses('complete');
             soyle(R.id === 'baykus' ? 'Satranç Odası\'nın ustası sensin!' : 'Şah mat! Çok güzel oynadın!');
             el.ek.replaceChildren(yildizlar(y, 'kutla'));
-            dugmeler([dugme('Menü', 'ev', () => { ses('tap'); menu(); })]);
+            const S = sonrakiMac(), bitti = R.id === 'baykus' || S.id === R.id, gec = () => { if (bitti) menu(); else git(S); };
+            const devam = dugme('Devam', 'oynat', () => { ses('tap'); gec(); }, 'ana');
+            dugmeler([devam, dugme('Menü', 'ev', () => { ses('tap'); menu(); })]);
+            devam.focus({ preventScroll: true });
             if (R.id === 'baykus') try { Particles.celebrate(); } catch (e) { /* süs */ }
             sonra(() => { bildir(R.yendin); karelerim(oyun, 'w').forEach((k, i) => sonra(() => T.zipla(k), i * 90)); }, 1600);
-            const S = K.siradaki(kayit), bitti = R.id === 'baykus' || S.id === R.id;
-            sonra(() => { if (bitti) menu(); else git(S); }, 5200);
+            sonra(gec, 5200);
             return;
         }
         soyle(mat ? R.kazandi : K.berabere(oyun));

@@ -66,7 +66,7 @@ const SatrancTahta = (() => {
             cer.append(d);
         });
         kok.append(cer);
-        try { tahtaResmi(tahta); cer.style.borderImageSource = `url("${OyunGorsel.yol('satranc', 'cerceve')}")`;tahta.style.setProperty('--st-yildiz', `url("${OyunGorsel.yol('ortak', 'yildiz')}")`); } catch (e) { /* tablo yok: düz renk tahta */ }
+        try { tahtaResmi(tahta); cer.style.borderImageSource = `url("${OyunGorsel.yol('satranc', 'cerceve')}")`; tahta.style.setProperty('--st-yildiz', `url("${OyunGorsel.yol('ortak', 'yildiz')}")`); } catch (e) { /* tablo yok: düz renk tahta */ }
 
         // ------------------------------------------------------------ taşlar
         const yerlestir = (e, k) => { e.style.left = sut(k) * 12.5 + '%'; e.style.top = sat(k) * 12.5 + '%'; };
@@ -296,10 +296,11 @@ const SatrancTahta = (() => {
         // ------------------------------------------------------------ oklar ve vurgular
         function okCiz(a, b, tur, ms) {
             const x1 = sut(a) + 0.5, y1 = sat(a) + 0.5, x2 = sut(b) + 0.5, y2 = sat(b) + 0.5, d = Math.hypot(x2 - x1, y2 - y1) || 1, u = [(x2 - x1) / d, (y2 - y1) / d];
-            const uc = [x2 - u[0] * 0.12, y2 - u[1] * 0.12], bas_ = [uc[0] - u[0] * 0.42, uc[1] - u[1] * 0.42], n = [-u[1] * 0.26, u[0] * 0.26];
+            const pay = tur === 'rakip' ? 0.46 : 0.12, boy = tur === 'rakip' ? 0.34 : 0.42;      // rakibin oku taşının önünde biter, taşı örtmez
+            const uc = [x2 - u[0] * pay, y2 - u[1] * pay], bas_ = [uc[0] - u[0] * boy, uc[1] - u[1] * boy], n = [-u[1] * 0.26, u[0] * 0.26];
             const g = document.createElementNS(NS, 'g'), l = document.createElementNS(NS, 'path'), p = document.createElementNS(NS, 'path');
             g.setAttribute('class', 'st-ok-' + (tur || 'rakip'));
-            l.setAttribute('d', `M${x1 + u[0] * 0.2} ${y1 + u[1] * 0.2}L${bas_[0]} ${bas_[1]}`); l.setAttribute('class', 'govde');
+            l.setAttribute('d', `M${x1 + u[0] * (d < 1.2 ? 0.1 : 0.2)} ${y1 + u[1] * (d < 1.2 ? 0.1 : 0.2)}L${bas_[0]} ${bas_[1]}`); l.setAttribute('class', 'govde');
             p.setAttribute('d', `M${uc[0]} ${uc[1]}L${bas_[0] + n[0]} ${bas_[1] + n[1]}L${bas_[0] - n[0]} ${bas_[1] - n[1]}Z`); p.setAttribute('class', 'uc');
             g.append(l, p); ok.append(g);
             if (ms) setTimeout(() => { g.classList.add('sonuyor'); setTimeout(() => g.remove(), 350); }, ms);

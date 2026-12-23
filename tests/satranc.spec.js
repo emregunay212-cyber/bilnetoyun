@@ -138,6 +138,13 @@ test('yıldız mat anında bir kez yazılır, sonra sıradaki rakibe geçilir', 
     expect(await page.evaluate(() => window.__y)).toEqual(['satranc 1 3']);
 });
 
+test('ileriki rakibi yenen çocuk geriye değil bir üst rakibe geçer; Devam beklemeden götürür', async ({ page }) => {
+    await mac(page, COBAN, 'kedi');
+    await hamle(page, 'h5', 'f7');
+    await dugme(page, 'Devam').click();
+    await expect.poll(async () => (await bak(page)).rakip).toBe('kaplumbaga');
+});
+
 test('şah varken korumayan hamle söylenir, koruyan taşlar parlar', async ({ page }) => {
     await mac(page, 'd2d4 e7e6 g1f3 f8b4');
     await expect(page.locator('.st-sira-yazi')).toHaveText('Şah! Şahını koru.');
@@ -288,14 +295,32 @@ test('Stockfish yalnız gerekince iner; Penguen iki saniyede oynar', async ({ pa
     expect(L.length).toBeGreaterThan(0);
 });
 
+test('Stockfish hiç inmezse Baykuş ve ipucu yedek motorla oynar, sıra takılmaz', async ({ page }) => {
+    await page.route(/stockfish/, (r) => r.abort());
+    await mac(page, 'e2e4 e7e5', 'baykus');
+    await hamle(page, 'g1', 'f3');
+    await expect.poll(async () => (await bak(page)).liste.length, { timeout: 5000 }).toBe(4);
+    await sira(page, 'ben');
+    await dugme(page, 'İpucu').click();
+    await expect(page.locator('.st-ok-ipucu')).toHaveCount(1, { timeout: 5000 });
+});
+
 test('resimler inmezse eski çizimlerle oynanır', async ({ page }) => {
-    await page.route(/images\/oyun\/satranc\//, (r) => r.abort());
+    const istek = {};
+    await page.route(/images\/oyun\/satranc\/tas_/, (r) => { const u = r.request().url(); istek[u] = (istek[u] || 0) + 1; return r.abort(); });
+    await page.route(/images\/oyun\/satranc\/(?!tas_)/, (r) => r.abort());
     await ac(page);
     await page.locator('.chess-diff-card[data-rakip="panda"]').click();
     await sira(page, 'ben');
     await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.st-tas')].filter((e) => { const i = e.querySelector('img'); return i ? i.complete && i.naturalWidth > 0 : e.textContent.trim(); }).length)).toBe(32);
     await hamle(page, 'e2', 'e4');
     await expect.poll(async () => (await bak(page)).liste[0]).toBe('e2e4');
+    await sira(page, 'ben');
+    const once = JSON.stringify(istek);
+    await dugme(page, 'Menü').click();
+    await page.locator('.st-grup[data-grup="kale"]').click();
+    await sira(page, 'ben');
+    expect(JSON.stringify(istek), 'inmeyen resim yeniden istenmez').toBe(once);
 });
 
 for (const [w, h, enAz] of [[1366, 768, 82], [1366, 625, 64], [2560, 1300, 130], [1024, 768, 60], [768, 1024, 80], [390, 780, 46], [360, 640, 43], [320, 568, 37], [844, 390, 41]]) {
