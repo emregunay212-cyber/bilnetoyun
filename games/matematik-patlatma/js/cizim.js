@@ -103,7 +103,8 @@
             const T = N * hu + 2 * pay, yan = (w - T) / 2, x = Math.round(cx - T / 2);
             V.pano = { x, y: Math.round(bos / 2 + tente + (h - bos - tente - T) / 2), w: T, h: T };
             V.tente = { x: cx, y: -6, w: T + 26, h: tente + 16, var: tente > 0 };
-            V.tabela = { x: 8, y: 56, w: yan - 18, h: clamp(h * 0.42, Math.min(140, h - 130), 150) };
+            const kb = yan < 190 ? 6 : 9;
+            V.tabela = { x: kb, y: 56, w: yan - 2 * kb, h: clamp(h * 0.42, Math.min(140, h - 130), 150) };
             V.taban = null; V.yer = h - 8;
             const k = clamp(yan / 250, 0.62, 1.15);
             V.top = { x: w - 58 * k, y: V.yer, k: 2 * k, ayna: true };
@@ -134,8 +135,8 @@
         V.sade = menu && (duzen === 'dik' || duzen === 'yatay');
         if (V.sade && duzen === 'dik') { V.tente = { x: w / 2, y: -4, w: w + 34, h: 56, var: true }; V.ufukY = Math.round(h * 0.62); }
         // yazı alanı: tabelanın krem yüzü, güneşliğin sarkan ucu düşülmüş
-        const kT = (V.kT = duzen === 'yatay' || (duzen === 'basik' && !menu) ? 0.95 : clamp(V.tabela.h / 92, 0.85, 1.7)) * 13, yy = Math.max(V.tabela.y + kT, V.tente.var && duzen !== 'yatay' && (duzen !== 'basik' || menu) ? V.tente.y + V.tente.h : 0);
-        V.yuz = { x: V.tabela.x + kT, y: yy, w: V.tabela.w - 2 * kT, h: V.tabela.y + V.tabela.h - kT - yy };
+        const kT = (V.kT = duzen === 'yatay' ? clamp(V.tabela.w / 230, 0.75, 0.95) : duzen === 'basik' && !menu ? 0.95 : clamp(V.tabela.h / 92, 0.85, 1.7)) * 13, yy = Math.max(V.tabela.y + kT, V.tente.var && duzen !== 'yatay' && (duzen !== 'basik' || menu) ? V.tente.y + V.tente.h : 0);
+        V.yuz = { x: V.tabela.x + kT, y: yy, w: V.tabela.w - 2 * kT, h: V.tabela.y + V.tabela.h - kT - yy, ic: V.tabela.w - 2 * (17.2 * V.kT + 2) };      // ic: yazının eni (çerçevenin kabarık iç kenarı da düşülmüş)
         V.hucre = hu; V.tx = V.pano.x + pay; V.ty = V.pano.y + pay; V.cx = cx;
         const kr = V.tabanK, ocak = duzen === 'yatay'
             ? { x: V.tabela.x + V.tabela.w / 2, y: Math.min(h - 10, V.tabela.y + V.tabela.h + 58), ara: Math.min(46, V.tabela.w / 5), k: Math.min(0.92, V.tabela.w / 5 / 46) }

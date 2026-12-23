@@ -145,6 +145,24 @@ test('yanlış: toplamda aşmak, çarpımda bölünmemek, farkta tutmamak; neden
     assert.equal(uygula(O, [0, 1]).at(-1).neden, '9 − 4 = 5, hedef 3');
 });
 
+test('dar tabela biçimleri: kısaltılan işlem ve neden de aynı sonucu ve aynı hedefi yazar', () => {
+    assert.deepEqual(M.islemler('t', [6, 1, 1, 6]), ['6 + 1 + 1 + 6 = 14', '… + 1 + 1 + 6 = 14', '… + 1 + 6 = 14', '… + 6 = 14']);
+    assert.deepEqual(M.islemler('c', [2, 3]), ['2 × 3 = 6', '… × 3 = 6']);
+    assert.deepEqual(M.islemler('f', [4, 9]), ['9 − 4 = 5']);
+    assert.deepEqual(M.islemler('t', [7]), ['7']);
+    assert.deepEqual(M.nedenler({ mod: 't', sayi: 16 }, [6, 1, 1, 6, 8]), ['6 + 1 + 1 + 6 + 8 = 22, hedef 16', '6 + 1 + 1 + 6 + 8 = 22,\nhedef 16', '22 oldu, hedef 16', '22 oldu,\nhedef 16']);
+    assert.deepEqual(M.nedenler({ mod: 'c', sayi: 16 }, [4, 3]), ["16, 12'ye tam bölünmez", "16, 12'ye\ntam bölünmez"]);
+    for (const b of BOLUMLER) for (let t = 1; t <= 40; t++) {                 // gerçek yanlışlar
+        const O = M.kur(b, t); O.r2 = M.rastgele(t * 17 + 3);
+        const L = M.ekle; let y = null;
+        for (let d = 0; d < 200 && !y; d++) { let i = RAST(O, 0, O.N * O.N - 1); L(O, i); for (let k = 0; k < 8 && !y && O.zincir.length; k++) { const K = M.komsu(O.N, i).filter((q) => !O.zincir.includes(q)); if (!K.length) break; i = K[RAST(O, 0, K.length - 1)]; const D = M.degerler(O).concat(O.tahta[i].v), H = O.hedef; y = L(O, i).filter((o) => o.tip === 'yanlis').map((o) => ({ o, D, H }))[0] || null; } M.birak(O); }
+        if (!y) continue;
+        const s = y.H.mod === 't' ? topla(y.D) : y.H.mod === 'c' ? carp(y.D) : Math.abs(y.D[0] - y.D[1]);
+        assert.equal(y.o.neden, y.o.bicim[0]);
+        for (const m of y.o.bicim) { const R = m.match(/\d+/g).map(Number); if (/bölünmez/.test(m)) assert.deepEqual(R, [y.H.sayi, s], m); else assert.deepEqual(R.slice(-2), [s, y.H.sayi], m); }
+    }
+});
+
 test('en az 3 tane isteyen hedefe 2 taneyle varmak yanlış sayılmaz; 0 ve 1 tanesi zinciri uzatır', () => {
     const O = tahtaKur('2-4', [6, 5, 1], { mod: 't', sayi: 11, enAz: 3 });
     const L = uygula(O, [0, 1]);
@@ -216,7 +234,7 @@ test('tava sallama ve elle yerleştirme de çözüm bırakır', () => {
 test(`denge: karalayan robot geçemez, %75 doğru yapan çocuk geçer (${ROBOT} oyun)`, () => {
     const S = [];
     for (const b of BOLUMLER) {
-        const oran = (f, n) => { let g = 0, p = 0; for (let t = 1; t <= n; t++) { const O = f(t); if (O.bitti === 'gecti') { g++; p += O.puan; } } return [100 * g / n, g ? p / g : 0]; };
+        const oran = (f, n) => { let g = 0, p = 0; for (let t = 1; t <= n; t++) { const O = f(t); if (O.bitti === 'gecti') { g++; p += O.puan - O.yildizPuan; } } return [100 * g / n, g ? p / g : 0]; };
         const K = [2, 3, 7].map((u) => oran((t) => karalayan(b, t, u), ROBOT)[0]), [c, puan] = oran((t) => cocuk(b, t, 0.75), Math.ceil(ROBOT / 2.5)), siz = oran((t) => cocuk(b, t, 0.9), Math.ceil(ROBOT / 5))[0];
         S.push(`${b.no}  karalama ${K.map((v) => v.toFixed(1).padStart(4)).join(' ')}  %75 → ${c.toFixed(0)}  %90 → ${siz.toFixed(0)}  puan ${puan.toFixed(0)}`);
         for (const v of K) assert.ok(v <= (b.bolge === 1 ? 6 : 3), `${b.no}: karalama %${v}\n${S.join('\n')}`);
@@ -224,6 +242,14 @@ test(`denge: karalayan robot geçemez, %75 doğru yapan çocuk geçer (${ROBOT} 
         assert.ok(puan >= 100 && puan <= 520, `${b.no}: puan ${puan}`);
     }
     console.log('        ' + S.join('\n        '));
+});
+
+test('jeton: hep en kısa zinciri seçen yanlışsız çocuk da her bölümde ortalama 2 jeton alır; karalayana ve kaybedene yıldız puanı yok', () => {
+    const J = (b, dogruluk) => { let j = 0, n = 0; for (let t = 1; t <= 60; t++) { const O = M.kur(b, t * 13); O.r2 = M.rastgele(t * 7 + 1); while (!O.bitti) if (O.r2() < dogruluk) uygula(O, M.ipucu(O)); else karala(O, 9, true); if (O.bitti === 'gecti') { assert.equal(O.yildizPuan, M.yildiz(O) * M.YILDIZ_PUAN); n++; j += Math.floor(O.puan / 100); } else assert.equal(O.yildizPuan, 0); } return j / n; };
+    const S = BOLUMLER.map((b) => [b.no, J(b, 1), J(b, 0.75)]), ort = (k) => S.reduce((a, s) => a + s[k], 0) / S.length;
+    for (const [no, v] of S) assert.ok(v >= 1.95 && v <= 5, `${no}: ${v} jeton`);
+    assert.ok(ort(1) >= 2 && ort(1) <= 3 && ort(2) >= 2 && ort(2) <= 3, `ortalama ${ort(1)} / ${ort(2)}`);
+    console.log(`        en kısa zincirle ortalama ${ort(1).toFixed(2)} jeton, %75 doğruyla ${ort(2).toFixed(2)}`);
 });
 
 test('60 saniye yarışı: kova dolmaz, alev sönmez; karalayan parmak bilen çocuğun yarısını toplayamaz', () => {
@@ -244,6 +270,8 @@ test('kayıt: eski kayıt bozulmadan okunur, bozuk kayıt baştan başlar, açı
     const S = M.kayitOku(JSON.stringify({ plays: 7, chains: 40, tiles: 120, longest: 6, best: { 1: 1200, 2: 300, 3: 0, 4: 90 } }));
     assert.deepEqual([S.plays, S.chains, S.tiles, S.longest, S.best[1], S.best[4], S.bolum], [7, 40, 120, 6, 1200, 90, {}]);
     for (const k of [null, '', '{', '[]', '5', '{"best":null,"bolum":[1]}', '{"bolum":{"9-9":3,"1-1":"x"},"son":"7-7"}']) { const Q = M.kayitOku(k); assert.deepEqual([Q.plays, Q.best[4], Object.keys(Q.bolum).length, Q.son], [0, 0, 0, '']); }
+    assert.deepEqual(S.yaris, { 1: 0, 2: 0, 3: 0, 4: 0 }, 'eski bölge rekoru yarış rekoru sayılmaz');
+    assert.deepEqual(M.kayitOku('{"yaris":{"1":240,"2":"x","3":-5,"9":7}}').yaris, { 1: 240, 2: 0, 3: 0, 4: 0 });
     assert.deepEqual([1, 2, 3, 4].map((b) => M.acikMi(S, b, 1)), [true, true, true, true]);
     assert.equal(M.acikMi(S, 1, 2), false); assert.equal(M.siradaki(S), '1-1');
     S.bolum = { '1-1': 2 }; S.son = '1-1'; assert.equal(M.acikMi(S, 1, 2), true); assert.equal(M.siradaki(S), '1-2');

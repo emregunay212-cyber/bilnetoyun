@@ -69,7 +69,7 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 .yatay .bolge{padding:5px 8px 6px;border-radius:18px}
 .yatay .bolgeUst{padding-bottom:2px}
 @media (max-width:350px){#menuPano{padding-left:4px;padding-right:4px}.bolge{padding:8px 6px 9px}.bolumler{gap:2px}#bOyna,.oy-perde .oy-dugme{padding:12px 20px}}
-@media (max-width:640px){.yatay .bolumler{gap:0}.yatay .bolge{padding:5px 3px 6px}.yatay #bolgeler{gap:5px}.yatay .bolgeAd{font-size:17px}.yatay .bolgeKonu{font-size:14px}.yatay .bolgeUst{gap:6px}.yatay #menuPano{padding:4px;gap:5px}.yatay #menuBas{padding:3px 14px 7px}.yatay .bolumD{min-height:59px}.yatay .bolumD .y{margin-top:1px;height:14px}}
+@media (max-width:640px){.yatay .bolumler{gap:0}.yatay .bolge{padding:5px 3px 6px}.yatay #bolgeler{gap:5px}.yatay .bolgeAd{font-size:17px}.yatay .bolgeKonu{font-size:14px}.yatay .bolgeUst{gap:5px;padding-left:2px;padding-right:0}.yatay .yarisD{right:-2px;justify-items:end}.yatay .yarisD span{gap:2px;padding:2px 7px 2px 3px}.yatay #menuPano{padding:4px;gap:5px}.yatay #menuBas{padding:3px 14px 7px}.yatay .bolumD{min-height:59px}.yatay .bolumD .y{margin-top:1px;height:14px}}
 /* büyük ekran ve tablet: pano ve göstergeler oyunla birlikte büyür */
 .genis #menuPano,.basik #menuPano,.dik #menuPano,.genis .oy-sira{zoom:var(--z,1)}
 
@@ -104,9 +104,11 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #hIsaret{display:grid;place-items:center;width:calc(var(--b) * .78);height:calc(var(--b) * .78);border-radius:50%;background:#1e4e79;color:#fff;font-size:calc(var(--b) * .66);line-height:1}
 #tabela[data-mod=f]{color:#8f2f12}#tabela[data-mod=f] #hIsaret{background:#b3431e}
 #tabela[data-mod=c]{color:#4b2f8a}#tabela[data-mod=c] #hIsaret{background:#5b3a9e}
-#enAz{margin-top:3px;padding:2px 10px;border-radius:99px;background:#1e4e79;color:#fff;font-size:15px;font-weight:600;line-height:1.2}
-#enAz:empty{display:none}
-#islem{width:max-content;display:grid;place-items:center;height:1.2em;font-size:var(--i);font-weight:600;line-height:1.1;color:#3f1f08;white-space:nowrap;transform-origin:50% 50%}
+#alt{display:grid;grid-template-rows:auto 1fr;grid-template-columns:100%;justify-items:center;align-items:center;width:100%}
+#alt.uzun #enAz,#enAz:empty{display:none}
+#enAz{grid-row:1;margin-top:3px;padding:2px 10px;border-radius:99px;background:#1e4e79;color:#fff;font-size:15px;font-weight:600;line-height:1.2}
+#tabela.iki #enAz{margin-top:2px;padding:1px 7px;font-size:14px}
+#islem{grid-row:2;width:max-content;font-weight:600;line-height:1.15;color:#3f1f08;white-space:pre}
 #islem.neden{color:#a32414}
 #islem.iyi{color:#1c6b33}
 #hedef.yeni{animation:hedefGel 520ms var(--egri-out)}
@@ -122,6 +124,10 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #kutla.show{display:grid}
 #kutlaYildiz{display:flex;justify-content:center;gap:6px}
 #kutlaYazi{padding:12px 24px;border-radius:26px;background:#fffdf6;box-shadow:0 0 0 4px #1e4e79,0 8px 18px rgba(20,40,60,.3);color:#1e4e79;font:600 clamp(19px,2.6vmin,34px)/1.25 Fredoka,Nunito,system-ui,sans-serif;text-align:center;animation:yildizGel 420ms 200ms var(--egri-out) backwards}
+.yatay #kutla{top:14%;gap:4px}
+.yatay #kutla img{width:clamp(56px,10vw,90px)}
+.yatay #kutlaYazi{padding:8px 20px}
+#kutlaYazi span{display:block;color:#7a4300}
 #kutlaYazi b{display:block;font-size:1.35em;font-weight:700;color:#c8321f}
 #kutla img{width:clamp(56px,15vw,110px);height:auto;animation:yildizGel 420ms var(--egri-out) backwards;filter:drop-shadow(0 5px 0 rgba(90,50,0,.35))}
 #kutla img.bos{filter:grayscale(1) brightness(1.1);opacity:.75}
@@ -167,8 +173,10 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
   </div>
   <div id="tabela" data-mod="t">
     <div id="hedef" aria-live="polite"><span id="hIsaret" aria-hidden="true">+</span><span id="hOn">Toplamı</span><b id="hSayi">6</b><span id="hArka">yap</span></div>
-    <div id="enAz"></div>
-    <div id="islem" aria-live="polite"></div>
+    <div id="alt">
+      <div id="enAz"></div>
+      <div id="islem" aria-live="polite"></div>
+    </div>
   </div>
   <div id="balon" role="status"></div>
   <div id="kutla"><div id="kutlaYildiz"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></div><div id="kutlaYazi" role="status"></div></div>

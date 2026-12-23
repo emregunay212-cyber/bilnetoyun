@@ -3,9 +3,12 @@
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
-/* global G, M, V, STATS, PatlatmaCizim, PatlatmaBolumler, basla, tabelaYaz, balon, el, $ */
+/* global G, M, V, STATS, PatlatmaCizim, PatlatmaBolumler, basla, tabelaYaz, tane, kutla, balon, el, $ */
 // İlk altısı ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
 const EKRANLAR = [[1366, 768], [1280, 720], [390, 780], [360, 640], [320, 568], [844, 390], [390, 724], [360, 584], [320, 512], [844, 344], [568, 274], [1334, 533], [768, 968], [1024, 708], [2528, 1208]];
+const DAR = [[667, 329], [667, 285], [640, 264], [740, 314]];          // küçük yatay telefonlar (ikisi tarayıcı çubuğu düşülmüş): tabela en dar burada
+/** Yazı payı: Linux ve Android aynı yazıyı %2 kadar geniş çizer */
+const yaziPayi = (page, pay) => page.addStyleTag({ content: `*{letter-spacing:${pay}!important}` });
 async function ac(page) {
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
@@ -149,9 +152,14 @@ test('bölüm bitince kayıt o anda bir kez yazılır, sonraki bölüm kendiliğ
     expect(q[0]).toMatchObject({ gameId: 'matematik-patlatma', tier: 1, stats: { chains: 1 } });
     await expect(page.locator('#kutla')).toHaveClass(/show/);
     await expect(page.locator('#kutlaYazi')).toContainText('Sıradaki: 1-2');
+    await expect(page.locator('#kutlaYazi')).toContainText('Yıldız puanı: +90');
+    await expect(page.locator('#puan')).toHaveText(String(q[0].score));
     await expect(page.locator('#bolumNo')).toHaveText('1-2', { timeout: 20000 });
     expect(await page.evaluate(() => [G.durum, G.O.kova, G.O.alev])).toEqual(['oyun', 0, 5]);
     expect(await kuyruk(page)).toHaveLength(1);
+    const p = await page.evaluate(() => [G.O.puan, M.YILDIZ_PUAN]);
+    expect(p[0], 'yeni bölüm sıfırdan sayar').toBe(0);
+    expect(q[0].score, 'üç yıldızın puanı skorda').toBe(q[0].stats.tilesCleared ** 2 * 4 + 3 * p[1]);
     await page.reload();
     await expect(page.locator('#oynaYazi')).toHaveText('Oyna: 1-2');
     await expect(page.locator('.bolumD[data-no="1-2"]')).toBeEnabled();
@@ -184,7 +192,7 @@ test('son bölüm: kutlama penceresi, menüye dönüş', async ({ page }) => {
 test('60 saniye yarışı: üçüncü bölümden sonra açılır, süre ilk tanede başlar, bitince puan bir kez yazılır', async ({ page }) => {
     const hatalar = await ac(page);
     await expect(page.locator('.yarisD'), 'yeni oyuncunun menüsü yalın').toHaveCount(0);
-    await page.evaluate(() => window.storage.set('matpatlatma_stats', JSON.stringify({ best: { 1: 10 }, bolum: { '1-1': 3, '1-2': 3, '1-3': 2 }, son: '1-3' })));
+    await page.evaluate(() => window.storage.set('matpatlatma_stats', JSON.stringify({ best: { 1: 1200 }, bolum: { '1-1': 3, '1-2': 3, '1-3': 2 }, son: '1-3' })));
     await page.reload();
     await page.locator('.yarisD[data-bolge="1"]').click();
     await expect(page.locator('#bolumNo')).toHaveText('60');
@@ -211,11 +219,15 @@ test('60 saniye yarışı: üçüncü bölümden sonra açılır, süre ilk tane
     const p = await page.evaluate(() => G.O.puan), q = await kuyruk(page);
     expect(q).toHaveLength(1);
     expect(q[0]).toMatchObject({ gameId: 'matematik-patlatma', tier: 1, score: Math.min(300, p) });
-    expect(await page.evaluate(() => [STATS.best[1], STATS.son])).toEqual([p, '1-6']);
+    expect(await page.evaluate(() => [STATS.yaris[1], STATS.best[1], STATS.son]), 'yarış kendi rekoruyla kıyaslanır, bölgenin eski en iyisi durur').toEqual([p, 1200, '1-6']);
     await expect(page.locator('#sonBas')).toHaveText('Yeni rekor!', { timeout: 20000 });
     await page.locator('#bTekrar').click();
     expect(await page.evaluate(() => [G.yaris, G.sure, G.durum])).toEqual([true, 60, 'oyun']);
     expect(await kuyruk(page)).toHaveLength(1);
+    await page.evaluate(() => { G.sure = 0.05; G.O.dogru = 1; });                 // ikinci yarış puansız biter: rekor eskisi
+    await expect(page.locator('#sonBas')).toHaveText('Süre doldu!', { timeout: 20000 });
+    await expect(page.locator('#sonMetin')).toContainText(`Bu yarıştaki rekorun ${p} puan.`);
+    expect(await kuyruk(page), 'puansız yarış skor göndermez').toHaveLength(1);
     expect(hatalar).toEqual([]);
 });
 
@@ -272,9 +284,10 @@ test('resimler inmezse oyun yine oynanır, aynı resim bir daha istenmez', async
     expect(Math.max(...Object.entries(istek).filter(([u]) => !/top_sevinc_1/.test(u)).map(([, n]) => n))).toBe(1);
 });
 
-test('her ekranda tahta, tabela, kova ve düğmeler ekranda; hedefler ve yazılar yeterince büyük', async ({ page }) => {
+for (const pay of ['normal', '.02em']) test(`her ekranda tahta, tabela, kova ve düğmeler ekranda; hedefler ve yazılar yeterince büyük (yazı payı ${pay})`, async ({ page }) => {
     test.slow();
     const hatalar = await ac(page);
+    await yaziPayi(page, pay);
     for (const [w, h] of EKRANLAR) {
         await page.setViewportSize({ width: w, height: h });
         await expect.poll(() => page.evaluate(() => [G.w, G.h])).toEqual([w, h]);
@@ -311,6 +324,37 @@ test('her ekranda tahta, tabela, kova ve düğmeler ekranda; hedefler ve yazıla
         expect(m.oyna, `${ad} Oyna düğmesi kaydırmadan görünür`).toBe(true);
         expect(m.tas, `${ad} bölüm düğmeleri`).toBe(0);
         expect(m.boy, `${ad} bölüm düğmesi`).toBeGreaterThanOrEqual(43.5);
+    }
+    expect(hatalar).toEqual([]);
+});
+
+// Tabeladaki en uzun yazılar: gerçek zincirle kurulur; yazı boyu varsa küçültme (transform) sayılarak ölçülür
+const UZUN = [['t', 22, 2, [6, 1, 1, 6]], ['t', 16, 2, [6, 1, 1, 6, 8]], ['t', 18, 2, [5, 1, 4, 9]], ['t', 30, 2, [2, 1, 1, 3, 4, 5]], ['t', 15, 3, [6, 1, 1, 6, 3]], ['t', 20, 3, [2, 1, 0, 3, 4, 5, 9]], ['t', 15, 3, [9, 6]],
+    ['c', 72, 2, [6, 8]], ['c', 18, 3, [2, 3, 2]], ['c', 24, 3, [2, 3, 2, 1, 1, 5]], ['f', 3, 2, [9, 4]]];
+for (const pay of ['normal', '.02em']) test(`işlem ve yanlışın nedeni her ekranda okunur: kesilmez, 14 pikselin altına inmez, hedefi oynatmaz (yazı payı ${pay})`, async ({ page }) => {
+    test.slow();
+    const hatalar = await ac(page);
+    await yaziPayi(page, pay);
+    for (const [w, h] of [...DAR, ...EKRANLAR]) {
+        await page.setViewportSize({ width: w, height: h });
+        await expect.poll(() => page.evaluate(() => [G.w, G.h])).toEqual([w, h]);
+        const S = await page.evaluate((L) => L.map(([mod, sayi, enAz, D]) => {
+            basla('2-6'); G.O.hedef = { mod, sayi, enAz }; tabelaYaz(true);
+            const Y = [0, 1, 2, 3, 4, 5, 11], yer0 = $('hedef').offsetTop; D.forEach((v, i) => { Object.assign(G.O.tahta[Y[i]], { v, altin: false }); });
+            const son = D.map((_, i) => tane(Y[i])).pop().pop();
+            const e = $('islem'), r = e.getBoundingClientRect(), T = V.tabela, k = V.kT, n = $('enAz').getBoundingClientRect(), a = $('hedef').getBoundingClientRect(), x0 = T.x + 16.5 * k, x1 = T.x + T.w - 16.5 * k;      // çerçevenin iç kenarı
+            return { yazi: e.textContent.replace('\n', ' '), tip: son.tip, toplam: M.sonuc(mod, D), hedef: sayi, px: parseFloat(getComputedStyle(e).fontSize) * r.width / e.offsetWidth, icinde: r.left >= x0 && r.right <= x1 && r.bottom <= T.y + T.h - 13 * k + 1 && r.top >= a.bottom - 5, etiket: !n.width || (n.left >= x0 && n.right <= x1), oynadi: $('hedef').offsetTop - yer0 };
+        }), UZUN);
+        for (const s of S) {
+            const N = `${w}x${h} "${s.yazi}"`;
+            expect(s.px, `${N} yazı boyu`).toBeGreaterThanOrEqual(13.95);
+            expect([s.icinde, s.etiket, s.oynadi], `${N} tabelanın içinde, hedef yerinde`).toEqual([true, true, 0]);
+            if (s.tip === 'yanlis') expect(s.yazi, N).toMatch(new RegExp(`(\\b${s.toplam}( oldu)?, hedef ${s.hedef}$)|(^${s.hedef}, ${s.toplam}'(y?[ae]) tam bölünmez$)`));
+            else if (s.tip === 'uzadi') expect(s.yazi, N).toMatch(new RegExp(` = ${s.toplam}$`));
+            else expect(s.yazi, N).toBe('En az 3 tane birleştir');
+        }
+        // bölüm sonu kutlaması da ekranda
+        expect(await page.evaluate(() => { basla('2-6'); G.O.yildizPuan = 90; kutla(); const y = $('kutlaYildiz'), k = $('kutlaYazi'); return $('kutla').offsetTop >= 0 && $('kutla').offsetTop + k.offsetTop + k.offsetHeight <= innerHeight && k.offsetWidth <= innerWidth && k.offsetTop >= y.offsetTop + y.offsetHeight; }), `${w}x${h} kutlama`).toBe(true);
     }
     expect(hatalar).toEqual([]);
 });

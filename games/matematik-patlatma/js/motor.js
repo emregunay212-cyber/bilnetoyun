@@ -4,7 +4,7 @@
    kur(bolum, tohum) → O; ekle(O, i) / geri(O) / birak(O) olay listesi döner, çizim yalnız olayları oynatır.
    Patlama, dolma ve yeni hedef AYNI çağrıda hesaplanır: hedef, zincir sürerken asla değişmez.
    Olaylar: uzadi {i} · geri {i} · birakildi {yol} · kisa {enAz} · patladi {yol, dusen, yeni, misir, puan, hedefDegisti}
-            alevYandi · sallandi {nereden} · yanlis {neden, yol} · sondu · bolumBitti
+            alevYandi · sallandi {nereden} · yanlis {neden, bicim, yol} · sondu · bolumBitti
    ============================================ */
 /* global module */
 (function (kok, kur) {
@@ -12,7 +12,7 @@
     else kok.PatlatmaMotor = kur();
 }(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    const ALEV = 5, HEDEF_SURE = 3, PUAN = 4, ALTIN_MISIR = 3, ALTIN_PUAN = 10, EN_UZUN = 7, EN_AZ_COZUM = 2;
+    const ALEV = 5, HEDEF_SURE = 3, PUAN = 4, ALTIN_MISIR = 3, ALTIN_PUAN = 10, YILDIZ_PUAN = 30, EN_UZUN = 7, EN_AZ_COZUM = 2;
     const ISARET = { t: ' + ', c: ' × ', f: ' − ' };
 
     /** Tohumlu rastgele (mulberry32): aynı tohum aynı bölümü verir */
@@ -63,10 +63,18 @@
         if (mod === 'f' && L.length > 1) return `${Math.max(...L)}${ISARET.f}${Math.min(...L)} = ${sonuc('f', L)}`;
         return L.length > 1 ? `${L.join(ISARET[mod])} = ${sonuc(mod, L)}` : String(L[0]);
     }
-    function neden(H, L) {
-        const s = sonuc(H.mod, L);
-        if (H.mod === 'c' && s < H.sayi) return `${H.sayi}, ${yonelme(s)} tam bölünmez`;
-        return `${islem(H.mod, L)}, hedef ${H.sayi}`;
+    /* Dar tabela için aynı bilginin uzundan kısaya biçimleri (\n: ikinci satır). Hangisinin sığdığına game.js bakar, ilki her zaman tam hâlidir. */
+    /** Zincir kurulurken: baştaki sayılar "…" olur, son eklenen tane ve sonuç hep görünür */
+    function islemler(mod, L) {
+        const B = [islem(mod, L)];
+        if (mod !== 'f') for (let k = 1; k < L.length; k++) B.push(`…${ISARET[mod]}${L.slice(k).join(ISARET[mod])} = ${sonuc(mod, L)}`);
+        return B;
+    }
+    /** Yanlışın nedeni: '5 + 4 + 6 = 15, hedef 12' → '15 oldu, hedef 12' */
+    function nedenler(H, L) {
+        const s = sonuc(H.mod, L), h = `hedef ${H.sayi}`, i = islem(H.mod, L);
+        if (H.mod === 'c' && s < H.sayi) return [' ', '\n'].map((a) => `${H.sayi}, ${yonelme(s)}${a}tam bölünmez`);
+        return [`${i}, ${h}`, `${i},\n${h}`, `${s} oldu, ${h}`, `${s} oldu,\n${h}`];
     }
 
     /** Hedefe varan farklı tane kümeleri (en çok `sinir`); her küme bir kez, bir yoluyla döner */
@@ -148,7 +156,7 @@
     function kur(bolum, tohum = 1, yaris = false) {
         const O = {
             bolum, N: bolum.n, R: rastgele(tohum), sayac: 0, tahta: [], hedef: null, zincir: [], alev: ALEV, seri: 0, kova: 0, gerek: yaris ? Infinity : bolum.kova, yaris,
-            puan: 0, dogru: 0, yanlis: 0, tane: 0, enUzun: 0, say: 0, hedefYanlis: 0, bitti: '', ipucuYolu: null,
+            puan: 0, yildizPuan: 0, dogru: 0, yanlis: 0, tane: 0, enUzun: 0, say: 0, hedefYanlis: 0, bitti: '', ipucuYolu: null,
             topAgirlik: Object.values(bolum.tane).reduce((a, b) => a + b, 0),
         };
         for (let k = 0; k < 60 && !O.hedef; k++) { O.tahta = Array.from({ length: O.N * O.N }, () => yeniTane(O)); O.hedef = hedefSec(O, null); }
@@ -188,7 +196,8 @@
     }
     function yanlis(O, L) {
         const yol = O.zincir;
-        L.push({ tip: 'yanlis', neden: neden(O.hedef, degerler(O)), yol });
+        const bicim = nedenler(O.hedef, degerler(O));
+        L.push({ tip: 'yanlis', neden: bicim[0], bicim, yol });
         O.zincir = []; O.seri = 0; if (!O.yaris) O.alev--; O.yanlis++; O.hedefYanlis++;
         if (O.alev <= 0) { O.bitti = 'sondu'; L.push({ tip: 'sondu' }); }
     }
@@ -213,7 +222,7 @@
         const olay = { tip: 'patladi', yol: patlayan, dusen, yeni, misir, puan, hedefDegisti: false };
         L.push(olay);
         if (O.seri >= 2 && O.alev < ALEV) { O.alev++; L.push({ tip: 'alevYandi' }); }
-        if (O.kova >= O.gerek) { O.bitti = 'gecti'; L.push({ tip: 'bolumBitti' }); return; }
+        if (O.kova >= O.gerek) { O.bitti = 'gecti'; O.puan += O.yildizPuan = yildiz(O) * YILDIZ_PUAN; L.push({ tip: 'bolumBitti' }); return; }      // yıldız puanı: kısa zincirli fark bölümü de 2 jeton etsin
         const D = saglamla(O, yeni.map((y) => y.i), O.say % HEDEF_SURE === 0);
         olay.hedefDegisti = D.hedefDegisti;
         if (D.hedefDegisti) O.hedefYanlis = 0;
@@ -231,14 +240,14 @@
         return O.ipucuYolu;
     }
 
-    /* ── Kayıt: matpatlatma_stats (eski alanlar aynı anlamda; bolum ve son yeni) ── */
+    /* ── Kayıt: matpatlatma_stats (eski alanlar aynı anlamda; bolum, yaris ve son yeni) ── */
     const sayi = (v) => (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0);
     function kayitOku(metin) {
         let k = null;
         try { k = metin ? JSON.parse(metin) : null; } catch (e) { /* bozuk kayıt: baştan */ }
         if (!k || typeof k !== 'object' || Array.isArray(k)) k = {};
-        const S = { ...k, plays: sayi(k.plays), chains: sayi(k.chains), tiles: sayi(k.tiles), longest: sayi(k.longest), best: { ...(k.best && typeof k.best === 'object' ? k.best : {}) }, bolum: {}, son: /^[1-4]-[1-6]$/.test(k.son) ? k.son : '' };
-        for (const b of [1, 2, 3, 4]) S.best[b] = sayi(S.best[b]);
+        const S = { ...k, plays: sayi(k.plays), chains: sayi(k.chains), tiles: sayi(k.tiles), longest: sayi(k.longest), best: { ...(k.best && typeof k.best === 'object' ? k.best : {}) }, bolum: {}, yaris: {}, son: /^[1-4]-[1-6]$/.test(k.son) ? k.son : '' };
+        for (const b of [1, 2, 3, 4]) { S.best[b] = sayi(S.best[b]); S.yaris[b] = sayi(k.yaris && k.yaris[b]); }
         if (k.bolum && typeof k.bolum === 'object') for (const n in k.bolum) if (/^[1-4]-[1-6]$/.test(n) && sayi(k.bolum[n])) S.bolum[n] = Math.min(3, sayi(k.bolum[n]));
         return S;
     }
@@ -252,5 +261,5 @@
         return S.son || '1-1';
     }
 
-    return { ALEV, HEDEF_SURE, ISARET, EN_UZUN, rastgele, yonelme, komsu, sonuc, yargi, islem, neden, cozumler, saglamla, salla, yerlestir, hepsi, kur, degerler, dene, ekle, geri, birak, bitir, yildiz, ipucu, kayitOku, acikMi, siradaki };
+    return { ALEV, HEDEF_SURE, ISARET, EN_UZUN, YILDIZ_PUAN, rastgele, yonelme, komsu, sonuc, yargi, islem, islemler, nedenler, cozumler, saglamla, salla, yerlestir, hepsi, kur, degerler, dene, ekle, geri, birak, bitir, yildiz, ipucu, kayitOku, acikMi, siradaki };
 }));
