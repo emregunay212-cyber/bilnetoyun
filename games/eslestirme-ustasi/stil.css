@@ -156,7 +156,7 @@ body:not(.zarfli) .mek { background: var(--kagit); box-shadow: 0 2px 0 #cdbf9d; 
 #pulCip.dus { animation: kipir 420ms ease-out; background: #f0a45c; }
 .ufak.dik .oy-kart { padding: 12px 12px 14px; } .ufak.dik #sonListe { gap: 4px; margin-bottom: 8px; } .ufak.dik #sonListe li { padding: 3px 10px; font-size: 15px; } .ufak.dik .oy-metin { margin-bottom: 8px; font-size: 15px; } .ufak.dik .dugmeler .oy-dugme { padding: 8px 20px; font-size: 19px; }
 .ufak.dik .durak .kutu { width: 34px; } .ufak.dik .durak { gap: 4px; padding: 4px; } .ufak.dik .durak .kutu b { right: -4px; min-width: 24px; height: 24px; font-size: 15px; line-height: 24px; }
-.ufak.dik #balon { padding: 3px 5px; } .ufak.dik .bYuz img { width: 1.4em; height: 1.4em; } .ufak.dik #postaci { gap: 11px; } .ufak.dik #cuval { height: calc(var(--alt) - 18px); }
+.ufak.dik .zarf:not(.secili)::after { inset: 0; } .ufak.dik #balon { padding: 3px 5px; } .ufak.dik .bYuz img { width: 1.4em; height: 1.4em; } .ufak.dik #postaci { gap: 11px; } .ufak.dik #cuval { height: calc(var(--alt) - 18px); }
 .ufak.dik #bHazir { padding: 5px 11px; font-size: 15px; } .ufak.dik #bHazir img { display: none; }
 .ufak.dik #pano { --cer: 9px; margin: 4px 2px; padding: calc(var(--cer) + 3px); padding-top: calc(var(--cer) + 10px); } .ufak.dik #ustSerit { gap: 5px; padding: 4px 5px 0; } .ufak.dik .cip { font-size: 15px; } .ufak.dik #pulCip { font-size: 18px; padding: 4px 9px 4px 6px; }
 /* yatay telefon: solda dar şerit, pano kalanın tamamı */

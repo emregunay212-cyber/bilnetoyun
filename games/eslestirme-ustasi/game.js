@@ -156,10 +156,10 @@ function yaziBoyu(metin, w, h, ust) {        // kutuya sığan en büyük yazı;
   return a;
 }
 const yaziAlani = (w, h) => [w * 0.94 - 3, h * 0.86 - 8];      // mektubun yazıya kalan yeri (stil.css .mek ile aynı)
-// Önce hecelemeden ve kenar payı bırakarak dener; dar ekranda gerekirse payı bırakır, en son heceler (\u00AD)
+// Önce hecelemeden ve kenar payı bırakarak dener; dar ekranda payı bırakır ama yazıyı 14 px'te tutar (kağıdın kenarına dayanmasın), en son heceler (\u00AD)
 function yaziSec(metin, w, h, ust) {
   const [a, b] = yaziAlani(w, h), duz = metin.replace(/\u00AD/g, '');
-  for (const [y, k] of [[duz, 0.86], [duz, 1], [metin, 0.86], [metin, 1]]) { const f = yaziBoyu(y, a * k, b * (k < 1 ? 0.94 : 1), ust); if (f) return [f, y, a * k]; }
+  for (const [y, k] of [[duz, 0.86], [duz, 1], [metin, 0.86], [metin, 1]]) { const f = yaziBoyu(y, a * k, b * (k < 1 ? 0.94 : 1), k < 1 ? ust : 14); if (f) return [f, y, a * k]; }
   return [14, metin, a];
 }
 function duzenSec(n, W, H, ara) {
