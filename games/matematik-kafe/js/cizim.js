@@ -11,7 +11,7 @@
   const BOY = { boy: 1.35, m: { pizza: 0.92, meyve: 0.95 } };
   const sikis = (v, a, b) => Math.max(a, Math.min(b, v)), { sin, abs, PI, exp, ceil, floor, round, min, max } = Math;
   const V = { w: 0, h: 0, o: 1, mod: 'dar', sw: 0, sh: 0, y0: 0, yuva: [], kapi: {}, zip: {}, tepsi: {}, kavanoz: {}, makine: {}, sus: {}, dk: 1, dx: 0, tk: 1 };
-  let cv, c, arka = null;
+  let cv, c, arka = null, masa = null;
   let M = [], T = [], U = [], P = [], B = [], Z = { ad: 'dur', t: 0 }, para = null, doluluk = 0, kavT = 9, susler = [0, 0, 0, 0, 0], susT = [9, 9, 9, 9, 9], t = 0, sonra = [];
 
   /* ── Yerleşim ── */
@@ -26,7 +26,8 @@
   function yerlestir(tuval, W, H, panoAlt, menu) {
     cv = tuval; c = cv.getContext('2d');
     Object.assign(V, { menu: false }, olcu(W, H, menu), { w: W, h: H, o: min(2, kok.devicePixelRatio || 1) });
-    cv.width = round(V.w * V.o); cv.height = round(V.h * V.o); cv.style.width = V.w + 'px'; cv.style.height = V.h + 'px';
+    // Tuval yalnız sahne kadar: kasanın altına uzanırsa tarayıcı her karede kasayı da yeniden boyar
+    cv.width = round(V.sw * V.o); cv.height = round(V.sh * V.o); cv.style.width = V.sw + 'px'; cv.style.height = V.sh + 'px';
     const { sw, sh } = V, genis = V.mod === 'genis';
     const ch = genis ? sikis(sh * 0.225, 104, 200) : sh < 290 ? 30 : sikis(sh * 0.17, 40, 120);
     const y0 = V.y0 = sh - ch;
@@ -65,7 +66,7 @@
       for (const a of A) V.sus[a.ad] = { x: a.x, y: y0 + ch * 0.4, k: q * 0.6 };
       V.balon = { x: x + 46 * k, alt: V.h - y0 + 4, w: min(420, sw - (x + 46 * k) - 8), ust: panoAlt + 14 };
     }
-    arka = null;
+    arka = masa = null;
     for (const m of M) { const y = yuvaOf(m); m.x = m.hx = y.x; m.k = m.hk = y.k; }
     return V;
   }
@@ -155,6 +156,15 @@
   }
 
   /* ── Çiz ── */
+  /** Tezgâh bir kez ekran boyunda çizilir; her karede büyük resmi yeniden ölçeklemek zayıf tablette pahalı. */
+  function masaKur() {
+    const r = GOR.resim('tezgah'), k = V.tk;
+    if (!r) return;
+    masa = document.createElement('canvas'); masa.width = round(V.sw * V.o); masa.height = ceil(190 * k * V.o);
+    const m = masa.getContext('2d'); m.scale(V.o, V.o); m.imageSmoothingQuality = 'high';
+    for (let x = -20 * k; x < V.sw; x += 1500 * k) m.drawImage(r, x, 0, 1536 * k, 190 * k);
+    m.fillStyle = 'rgba(74,44,23,.10)'; m.fillRect(0, 6 * k, V.sw, 5 * k);
+  }
   function arkaKur() {                                               // duvar bir kez ölçeklenir
     const r = GOR.resim('duvar'); if (!r) return;
     arka = document.createElement('canvas'); arka.width = round(V.sw * V.o); arka.height = round((V.y0 + 6) * V.o);
@@ -186,15 +196,14 @@
   }
   function ciz() {
     c.setTransform(V.o, 0, 0, V.o, 0, 0); c.imageSmoothingQuality = 'high';
-    c.clearRect(0, 0, V.w, V.h);
+    c.clearRect(0, 0, V.sw, V.sh);
     c.save(); c.beginPath(); c.rect(0, 0, V.sw, V.sh); c.clip();
     if (!arka) arkaKur();
     if (arka) c.drawImage(arka, 0, 0, V.sw, V.y0 + 6); else { c.fillStyle = '#fbe6cd'; c.fillRect(0, 0, V.sw, V.sh); }
     if (susler[1]) { const { y, k } = V.sus.lamba, a = DURGUN.matches ? 1 : min(1, susT[1] * 2); for (let x = 96 * k; x < V.sw + 200 * k; x += 200 * k) GOR.ciz(c, 'sus_lamba', x, y, k, { alfa: a }); }
     for (const m of M.slice().sort((a, b) => (b.yer < 0 ? 0.5 : b.yer) - (a.yer < 0 ? 0.5 : a.yer))) musteriCiz(m);
-    const r = GOR.resim('tezgah'), k = V.tk;
-    if (r) for (let x = -20 * k; x < V.sw; x += 1500 * k) c.drawImage(r, x, V.y0 - 6 * k, 1536 * k, 190 * k);
-    c.fillStyle = 'rgba(74,44,23,.10)'; c.fillRect(0, V.y0, V.sw, 5 * k);
+    if (!masa) masaKur();
+    if (masa) c.drawImage(masa, 0, V.y0 - 6 * V.tk, V.sw, masa.height / V.o);
     susCiz(3, 'balon');
     if (V.makine) {
       golge(V.makine.x, V.makine.y, 54 * V.makine.k, 9 * V.makine.k, 0.25); GOR.ciz(c, 'makine', V.makine.x, V.makine.y, V.makine.k);

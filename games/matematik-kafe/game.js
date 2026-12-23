@@ -397,14 +397,14 @@ EduKit.onHidden(() => mola(true));
 
 /* ── Döngü ── */
 function dongu(ts) {
-  const dt = clamp((ts - G.son) / 1000, 0, 0.05); G.son = ts;
+  const dt = clamp((ts - G.son) / 1000, 0, 0.25); G.son = ts;          // yavaş tablette de oyun saati gerçek zamanla aynı; sahne küçük adımlarla ilerler
   if (!G.dur) {
     if (G.evre === 'soru') { G.gecen += dt; kalpYaz(); }
     if (G.evre === 'cozum') { G.cozumT += dt; if (G.cozumT > COZUM_SN + G.sip.adim.length * 0.8) cozumTamam(); }
     const L = G.isler; G.isler = [];
     for (const x of L) { x.t -= dt; if (x.t > 0) G.isler.push(x); }
     for (const x of L) if (x.t <= 0) x.f();
-    S.ilerle(dt);
+    for (let k = dt; k > 0; k -= 0.05) S.ilerle(Math.min(k, 0.05));
   }
   S.ciz();
   G.raf = requestAnimationFrame(dongu);
