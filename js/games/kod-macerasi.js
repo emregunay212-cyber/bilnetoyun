@@ -4,7 +4,7 @@
    Çocuk blokları dizer, "Başlat"a basar; Köpük kumda adım adım yürür, incileri alır, sandığı açar.
    6 dünya x 5 bölüm: oklar → inci → Tekrarla → akıntı → istiridye kapısı → Paket. Hub seviyesi = dünya.
    Kurallar: kod-macerasi-motor.js · bölümler: kod-macerasi-bolumler.js · sahne: kod-macerasi-cizim.js
-   Kayıt: kodmacerasi_ilerleme = { v:1, bolum:{ '1-1':3, … } } (0: "sonra yaparım") + hub yıldızı (dünya ortalaması)
+   Kayıt: kodmacerasi_ilerleme = { v:1, bolum:{ '1-1':3, … }, hub:{ 1:1 } } (0: "sonra yaparım"; hub: yıldızı yazılan dünya) + hub yıldızı (dünya ortalaması)
    Klavye: oklar · T Tekrarla · 2-5 kaç kez · K Paket · Boşluk ya da Escape kutudan/paketten çık · Sil · Enter Başlat · S Adım · P Dur
    Zaman: her şey tek rAF döngüsünde, dt ile akar; sekme gizlenince durur. Online sürüm ayrı dosyalardadır (kod-macerasi-mp.js).
    ============================================ */
@@ -28,6 +28,7 @@ const KodMacerasi = (() => {
     const TUS = { ArrowUp: 'U', ArrowRight: 'R', ArrowDown: 'D', ArrowLeft: 'L' };
     const OK_ACI = { U: 0, R: 90, D: 180, L: 270 };
     const CIKIS = 'Kutudan çıkmak için Boşluk tuşuna bas.';
+    const BEKLE = 3000;          // ms: resimler bu kadar gecikirse oyun düz şekillerle başlar (inince yerlerine gelirler)
     const CIFT = 500;            // ms: Başlat/Dur düğmesine bundan hızlı ikinci dokunuş çift dokunmadır, tersini yapmaz
     const KISA = '(orientation: portrait) and (max-width: 599px), (orientation: landscape) and (max-height: 520px)';      // telefon: yardım düğmeleri Program satırına geçer
 
@@ -35,8 +36,10 @@ const KodMacerasi = (() => {
     let dunya = 1, no = 0, B = null, H = null, hedef = 0, hazirMi = false;
     let program = [], paket = [], imlec = { yer: 'ana', i: 0 }, delik = 0;
     let durum = 'bos';           // bos | kart | bekle | calis | adim (bloklar arasında bekler) | hata | donus | kutla
-    let kos = null, hiz = 1, deneme = 0, vurgu = null, hatali = null, islendi = false, silTekrar = 0;
+    let kos = null, hiz = 1, deneme = 0, vurgu = null, hatali = null, silTekrar = 0, silParmak = 0, kalkti = -1000, hazirSaati = 0;
+    const basili = new Map();    // parmak kalkınca iş görecek basışlar: pointerId → { e, f }
     let gecisAn = -CIFT, odakKutu = -1, boslukSoylendi = false;
+    let fareDugme = null;        // son basılan düğme (fare, parmak): üst çubuktaki düğme basınca odakta kalır ama Enter ve Boşluk oyunundur
     let kayit = { v: 1, bolum: {} };
 
     // ---------------------------------------------------------------- küçük yardımcılar
@@ -48,21 +51,38 @@ const KodMacerasi = (() => {
             if (k === 'class') e.className = v;
             else if (k === 'text') e.textContent = v;
             else if (k === 'bas') basinca(e, v);
+            else if (k === 'birak') birakinca(e, v);
             else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
             else e.setAttribute(k, v);
         }
         cocuk.flat().forEach((c) => { if (c !== null && c !== undefined && c !== false) e.append(c); });
         return e;
     }
-    /** Parmak değer değmez çalışır; klavyeyle (Tab + Enter) gelen tıklama da çalışır, aynı basışın tıklaması iki kez sayılmaz (islendi). */
+    /* Parmakla basış işaretçi olaylarıyla görülür: ekranda duran başka bir parmak varken tarayıcı tıklama üretmez. Tıklama yalnız klavye ve
+       ekran okuyucu içindir; parmağın ardından gelen tıklama kapta yutulur (tiklamaYut), böylece hiçbir basış iki kez sayılmaz. */
+    /** Parmak değer değmez çalışır. */
     function basinca(e, f) {
-        // Şeritlerdeki blok parmak kalkınca seçilir: kaydırmak ya da sürüklemek isterken blok silinmesin
-        const seritte = () => el.serit.contains(e) || el.paketSerit.contains(e);
-        e.addEventListener('pointerdown', (o) => { if (o.button || seritte()) return; o.preventDefault(); islendi = true; f(o); });
-        e.addEventListener('click', (o) => { if (!o.detail || !islendi) f(o); });          // detail 0: klavye ya da ekran okuyucu
+        e.addEventListener('pointerdown', (o) => { if (o.button) return; o.preventDefault(); f(o); });
+        e.addEventListener('click', f);
     }
-    const ikon = (ad, sinif) => h('img', { src: OyunGorsel.yol('ortak', ad), alt: '', class: sinif, draggable: 'false' });
-    const resim = (ad, sinif) => h('img', { src: OyunGorsel.yol('kod-macerasi', ad), alt: '', class: sinif, draggable: 'false' });
+    /** Parmak aynı ögenin üstünde kalkınca çalışır (şeritteki blok, kart, harita): kaydırmak ya da sürüklemek isterken seçilmesin. */
+    function birakinca(e, f, uygun) {
+        e.addEventListener('pointerdown', (o) => { if (!o.button && (!uygun || uygun(o))) basili.set(o.pointerId, { e, f }); });
+        e.addEventListener('click', (o) => { if (!uygun || uygun(o)) f(o); });
+    }
+    function parmakKalkti(o) {
+        const b = basili.get(o.pointerId);
+        kalkti = performance.now();
+        parmakGitti(o);
+        if (!b || b.e.disabled || !b.e.isConnected || b.e.closest('[inert]')) return;       // işaretçi olayları kapalı düğmeye de gelir: kilitli bölüm açılmasın
+        const k = b.e.getBoundingClientRect();
+        if (o.clientX >= k.left && o.clientX <= k.right && o.clientY >= k.top && o.clientY <= k.bottom) b.f(o);
+    }
+    function parmakGitti(o) { basili.delete(o.pointerId); if (o.pointerId === silParmak) silTekrar = 0; }
+    function tiklamaYut(o) { if (o.detail && performance.now() - kalkti < 700) o.stopPropagation(); }
+    const kirik = (e) => e.target.classList.add('kms-kirik');      // inmeyen resmin yerinde kırık resim simgesi durmasın
+    const ikon = (ad, sinif) => h('img', { onerror: kirik, src: OyunGorsel.yol('ortak', ad), alt: '', class: sinif, draggable: 'false' });
+    const resim = (ad, sinif) => h('img', { onerror: kirik, src: OyunGorsel.yol('kod-macerasi', ad), alt: '', class: sinif, draggable: 'false' });
     function okSimge(yon) {
         const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path');
         s.setAttribute('viewBox', '0 0 48 48'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'kms-ok');
@@ -87,10 +107,24 @@ const KodMacerasi = (() => {
             const v = JSON.parse(localStorage.getItem(KAYIT) || 'null');
             if (v && typeof v === 'object' && v.bolum && typeof v.bolum === 'object') {
                 for (const k in v.bolum) if (/^[1-6]-[1-5]$/.test(k)) kayit.bolum[k] = Math.max(0, Math.min(3, Math.floor(v.bolum[k]) || 0));
+                if (v.hub && typeof v.hub === 'object') kayit.hub = v.hub;
             }
         } catch (e) { /* bozuk kayıt: baştan */ }
     }
     function yazKayit() { try { localStorage.setItem(KAYIT, JSON.stringify(kayit)); } catch (e) { /* depolama kapalı */ } }
+    /** Son bölümü geçilmiş dünyanın hub yıldızı: beş bölümün ortalaması. */
+    const dunyaYildizi = (d) => Math.max(1, Math.min(3, Math.round([0, 1, 2, 3, 4].reduce((a, i) => a + (kayit.bolum[bolumAdi(d, i)] || 0), 0) / BOLUM)));
+    /** Biten dünyanın yıldızı hemen yazılır: kutlama sürerken çıkan çocuk onu kaybetmesin. Açılışta yıldızı yazılmamış eski kayıt bir kez
+        tamamlanır; yazılan dünya kayit.hub'da durur, yoksa yöneticinin sıfırladığı yıldız her açılışta geri gelirdi. */
+    function yildizYaz(L) {
+        L = L.filter((d) => kayit.bolum[bolumAdi(d, BOLUM - 1)] !== undefined);
+        if (!L.length) return;
+        try {
+            L.forEach((d) => { Progress.setLevelStars(id, d, dunyaYildizi(d)); kayit.hub = { ...kayit.hub, [d]: 1 }; });
+            App.updateStarCounter();
+        } catch (e) { return; }
+        yazKayit();
+    }
     const sira = (ad) => (ad[0] - 1) * BOLUM + (ad[2] - 1);
     const siradan = (n) => bolumAdi(Math.floor(n / BOLUM) + 1, n % BOLUM);
     /** Açık olan en ileri bölüm (geçilen ya da "sonra yaparım" denenin bir sonrası). */
@@ -111,15 +145,19 @@ const KodMacerasi = (() => {
         dunya = seviye; no = 0; gecisAn = -CIFT;
         if (!geriler.otomatik) hiz = 1;                             // kendiliğinden gelen dünyada seçilen hız sürer
         oku();
+        yildizYaz([1, 2, 3, 4, 5, 6].filter((d) => !(kayit.hub && kayit.hub[d])));
         document.addEventListener('keydown', tusla);
-        document.addEventListener('pointerup', silBirak);
-        document.addEventListener('pointercancel', silBirak);
+        document.addEventListener('pointerdown', dugmeyeBasildi, true);
+        document.addEventListener('pointerup', parmakKalkti);
+        document.addEventListener('pointercancel', parmakGitti);
         kur();
         sahne = KmCizim.kur(el.tuval);
         GameEngine.setTotal(BOLUM);
         ac(dunya, 0);
         const benim = sahne;
-        benim.hazir.then(() => { if (sahne === benim) { hazirMi = true; el.kok.classList.add('hazir'); } });
+        const basla = () => { if (sahne === benim) { hazirMi = true; el.kok.classList.add('hazir'); } };
+        benim.hazir.then(basla);
+        hazirSaati = setTimeout(basla, BEKLE);
         if (seviye === 1 && !geriler.otomatik && Object.keys(kayit.bolum).length) kartAc();
         sonAn = performance.now();
         raf = requestAnimationFrame(dongu);
@@ -127,10 +165,13 @@ const KodMacerasi = (() => {
 
     function destroy() {
         cancelAnimationFrame(raf);
+        clearTimeout(hazirSaati);
+        basili.clear();
         raf = 0; bekleyen = []; kos = null; durum = 'bos'; hazirMi = false; silTekrar = 0;
         document.removeEventListener('keydown', tusla);
-        document.removeEventListener('pointerup', silBirak);
-        document.removeEventListener('pointercancel', silBirak);
+        document.removeEventListener('pointerdown', dugmeyeBasildi, true);
+        document.removeEventListener('pointerup', parmakKalkti);
+        document.removeEventListener('pointercancel', parmakGitti);
         if (sahne) { sahne.kapat(); sahne = null; }
         if (el.gozcu) el.gozcu.disconnect();
         if (kap) kap.replaceChildren();
@@ -156,7 +197,7 @@ const KodMacerasi = (() => {
         el.serit = h('div', { class: 'kms-serit', role: 'list', 'aria-label': 'Program' });
         el.serit.addEventListener('scroll', () => el.serit.classList.toggle('kaymis', el.serit.scrollTop > 1));        // kayan bloklar başlık yazısının altına girmesin
         el.program = h('div', { class: 'kms-kutu kms-program' }, el.baslik = h('div', { class: 'kms-baslik' }, h('span', { class: 'kms-baslik-ad', text: 'Program' }), el.sayac), el.serit);
-        el.program.addEventListener('click', (e) => { if ([el.program, el.serit, el.baslik].includes(e.target)) disari(); });        // panonun boş yerine dokunmak kutudan çıkarır: küçük ekranda dıştaki yuva altta kalabiliyor
+        birakinca(el.program, disari, (e) => [el.program, el.serit, el.baslik].includes(e.target));        // panonun boş yerine dokunmak kutudan çıkarır: küçük ekranda dıştaki yuva altta kalabiliyor
         el.paketSerit = h('div', { class: 'kms-serit', role: 'list', 'aria-label': 'Paketin içi' });
         el.paketKutu = h('div', { class: 'kms-kutu kms-paket', hidden: '' }, h('div', { class: 'kms-baslik' }, resim('i_paket'), h('span', { text: 'Paketin içi' })), el.paketSerit);
         el.palet = h('div', { class: 'kms-palet', role: 'group', 'aria-label': 'Bloklar' });
@@ -172,7 +213,8 @@ const KodMacerasi = (() => {
         el.rafKutu = h('div', { class: 'kms-kutu kms-hazinelik' }, el.rafAd = h('div', { class: 'kms-baslik' }), el.raf);
         el.panel = h('div', { class: 'kms-panel' }, el.rafKutu, el.paketKutu, el.program, el.palet, h('div', { class: 'kms-islem' }, el.sil, el.adim, el.basla, el.hiz));
         el.kok = h('div', { class: 'kms-wrap' }, el.sahne, el.panel);
-        el.kok.addEventListener('pointerdown', () => { islendi = false; }, true);
+        el.kok.addEventListener('click', tiklamaYut, true);
+        el.kok.addEventListener('contextmenu', (e) => e.preventDefault());      // uzun basınca tarayıcı menüsü açılmasın
         kap.append(el.kok);
         // Sahnenin üstündeki yazılar haritayı örtmesin: kapladıkları yer sahneye bildirilir
         el.gozcu = window.ResizeObserver ? new ResizeObserver(payla) : null;
@@ -353,16 +395,15 @@ const KodMacerasi = (() => {
         ses('pop');
         ciz();
     }
-    function silBas() { sil(); silTekrar = 0.45; }
-    function silBirak() { silTekrar = 0; }
+    function silBas(o) { if (el.sil.disabled) return; sil(); if (o.type === 'pointerdown') { silTekrar = 0.45; silParmak = o.pointerId; } }       // klavyeyle basış bir blok siler: kalkışı yoktur
     function titre(e) { e.classList.remove('kms-titre'); void e.offsetWidth; e.classList.add('kms-titre'); }
 
     // ---------------------------------------------------------------- program çizimi (DOM)
     function blokOge(b, sinif, etiket, bas, sayi) {
-        return h('button', { type: 'button', role: 'listitem', class: `kms-blok kms-${b} ${sinif || ''}`, 'aria-label': etiket, bas },
+        return h('button', { type: 'button', role: 'listitem', class: `kms-blok kms-${b} ${sinif || ''}`, 'aria-label': etiket, birak: bas },
             b === 'P' ? resim('i_paket') : okSimge(b), sayi ? h('small', { text: sayi }) : null);
     }
-    const bosYuva = (etkin, bas, etiket) => h('button', { type: 'button', role: 'listitem', class: 'kms-yuva' + (etkin ? ' etkin' : ''), 'aria-label': etiket || 'Boş yuva', tabindex: etkin ? null : '-1', bas });
+    const bosYuva = (etkin, bas, etiket) => h('button', { type: 'button', role: 'listitem', class: 'kms-yuva' + (etkin ? ' etkin' : ''), 'aria-label': etiket || 'Boş yuva', tabindex: etkin ? null : '-1', birak: bas });
     const ayni = (v, i, j, p) => !!v && v.i === i && v.j === j && (p === undefined || v.p === p);
 
     function ciz(yeni) {
@@ -381,7 +422,7 @@ const KodMacerasi = (() => {
             if (b.ic.length < KmMotor.IC_EN_COK && (kalan > 0 || !b.ic.length) && (!icte || imlec.j === b.ic.length)) ic.push(bosYuva(icte, () => sec('tekrar', i, b.ic.length), 'Kutunun içine blok koy'));
             const don = vurgu && vurgu.i === i && vurgu.j >= 0;
             L.push(h('div', { class: 'kms-tekrar' + (icte ? ' icte' : '') + (don ? ' donuyor' : ''), role: 'listitem' },
-                h('button', { type: 'button', class: 'kms-sayi', 'aria-label': `${b.n} kez tekrarla. Sayıyı değiştirmek için bas`, bas: () => sayiCevir(i) }, ikon('tekrar'), h('b', { text: don ? `${vurgu.tur + 1}/${b.n}` : b.n + '×' })), ...ic));
+                h('button', { type: 'button', class: 'kms-sayi', 'aria-label': `${b.n} kez tekrarla. Sayıyı değiştirmek için bas`, birak: () => sayiCevir(i) }, ikon('tekrar'), h('b', { text: don ? `${vurgu.tur + 1}/${b.n}` : b.n + '×' })), ...ic));
         });
         for (let n = 0; n < kalan; n++) L.push(bosYuva(n === 0 && imlec.yer === 'ana' && imlec.i >= program.length, () => sec('ana', program.length)));
         el.serit.replaceChildren(...L);
@@ -614,6 +655,7 @@ const KodMacerasi = (() => {
         kos = null;
         kayit.bolum[ad] = Math.max(kayit.bolum[ad] || 0, y);
         yazKayit();
+        yildizYaz([dunya]);
         vurgu = null;
         durumKoy('kutla');
         ciz();
@@ -621,7 +663,7 @@ const KodMacerasi = (() => {
         sahne.sandikAc(`${dunya - 1}${no}`);
         cb.onCorrect();
         soyle(y === 3 ? 'Süper! En kısa program bu.' : `Sandık açıldı! ${hedef} blokla da olur.`, 'iyi');
-        el.kutlama.replaceChildren(...[1, 2, 3].map((i) => h('img', { src: OyunGorsel.yol('ortak', 'yildiz'), alt: '', class: i <= y ? 'dolu' : 'sonuk', style: `--g:${i}` })));
+        el.kutlama.replaceChildren(...[1, 2, 3].map((i) => h('img', { onerror: kirik, src: OyunGorsel.yol('ortak', 'yildiz'), alt: '', class: i <= y ? 'dolu' : 'sonuk', style: `--g:${i}` })));
         el.kutlama.hidden = false;
         yardimKoy(0, 0);
         el.noktalar.children[no].className = 'simdi bitti';
@@ -629,10 +671,7 @@ const KodMacerasi = (() => {
         if (no < BOLUM - 1) sonra(() => ac(dunya, no + 1), 2.3);
         else sonra(dunyaBitti, 1.2);                                // geçişi hub yapar (yazı + sıradaki dünya)
     }
-    function dunyaBitti() {
-        const Y = [0, 1, 2, 3, 4].map((i) => kayit.bolum[bolumAdi(dunya, i)] || 0);
-        cb.onComplete(Math.max(1, Math.min(3, Math.round(Y.reduce((a, b) => a + b, 0) / BOLUM))));
-    }
+    function dunyaBitti() { cb.onComplete(dunyaYildizi(dunya)); }
 
     // ---------------------------------------------------------------- yardım
     function ipucuVer() {
@@ -649,6 +688,7 @@ const KodMacerasi = (() => {
         const ad = bolumAdi(dunya, no);
         if (kayit.bolum[ad] === undefined) kayit.bolum[ad] = 0;
         yazKayit();
+        yildizYaz([dunya]);
         ses('tap');
         if (no < BOLUM - 1) ac(dunya, no + 1);
         else { durumKoy('kutla'); dunyaBitti(); }
@@ -664,8 +704,8 @@ const KodMacerasi = (() => {
             h('div', { class: 'kms-kart-kopuk' }, resim('kopuk_portre')),
             h('h2', { text: 'Köpük seni bekliyor!' }),
             h('p', { text: bitti ? `30 deniz hazinesinin ${bitti} tanesi sende.` : 'Deniz dibinde 30 sandık var.' }),
-            h('button', { type: 'button', class: 'kms-dugme kms-basla kms-devam', onclick: () => git(y) }, ikon('oynat'), h('span', { text: `Devam et: ${y[0]}. dünya, ${y[2]}. bölüm` })),
-            h('button', { type: 'button', class: 'kms-dugme kms-ikinci', onclick: () => { kartKapat(); haritaAc(); } }, resim('i_harita'), h('span', { text: 'Harita' }))));
+            h('button', { type: 'button', class: 'kms-dugme kms-basla kms-devam', birak: () => git(y) }, ikon('oynat'), h('span', { text: `Devam et: ${y[0]}. dünya, ${y[2]}. bölüm` })),
+            h('button', { type: 'button', class: 'kms-dugme kms-ikinci', birak: () => { kartKapat(); haritaAc(); } }, resim('i_harita'), h('span', { text: 'Harita' }))));
         el.kok.append(el.kart);
         perde(true);
         el.kart.querySelector('.kms-devam').focus({ preventScroll: true });
@@ -679,10 +719,10 @@ const KodMacerasi = (() => {
         const ileri = enIleri(), simdi = bolumAdi(dunya, no);
         el.harita = h('div', { class: 'kms-perde kms-harita', role: 'dialog', 'aria-label': 'Deniz haritası' },
             h('div', { class: 'kms-harita-ust' }, h('h2', { text: 'Deniz Haritası' }), h('span', { class: 'kms-cip', text: `${hazineSay()}/30 hazine` }),
-                h('button', { type: 'button', class: 'kms-yuvarlak', 'aria-label': 'Haritayı kapat', onclick: haritaKapat }, ikon('carpi'))),
+                h('button', { type: 'button', class: 'kms-yuvarlak', 'aria-label': 'Haritayı kapat', birak: haritaKapat }, ikon('carpi'))),
             h('div', { class: 'kms-dunyalar' }, KmBolumler.map((D, d) => h('section', { class: 'kms-ada kms-ada-' + (d + 1) }, h('h3', { text: `${d + 1}. ${D.ad}` }), h('div', { class: 'kms-raf' }, D.bolumler.map((_, n) => {
                 const ad = bolumAdi(d + 1, n), y = kayit.bolum[ad], acik = sira(ad) <= ileri;
-                return h('button', { type: 'button', class: 'kms-goz' + (y ? ' var' : '') + (ad === simdi ? ' simdi' : ''), disabled: acik ? null : '', 'aria-label': `${d + 1}. dünya ${n + 1}. bölüm` + (y ? `, ${y} yıldız` : acik ? '' : ', kilitli'), onclick: () => git(ad) },
+                return h('button', { type: 'button', class: 'kms-goz' + (y ? ' var' : '') + (ad === simdi ? ' simdi' : ''), disabled: acik ? null : '', 'aria-label': `${d + 1}. dünya ${n + 1}. bölüm` + (y ? `, ${y} yıldız` : acik ? '' : ', kilitli'), birak: () => git(ad) },
                     y ? sahne.hazineResmi(`${d}${n}`, 84) : acik ? h('b', { text: n + 1 }) : ikon('kilit'),
                     y ? h('span', { class: 'kms-goz-yildiz' }, [1, 2, 3].map((i) => ikon('yildiz', i <= y ? '' : 'sonuk'))) : null);
             }))))));
@@ -703,23 +743,31 @@ const KodMacerasi = (() => {
     }
 
     // ---------------------------------------------------------------- klavye
+    function dugmeyeBasildi(e) { fareDugme = e.target.closest ? e.target.closest('button') : null; }
     function tusla(e) {
+        if (e.key === 'Tab') fareDugme = null;
         if (!el.kok || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-        const hedefDugme = e.target.closest && e.target.closest('button'), icerde = hedefDugme && el.kok.contains(hedefDugme);
-        if (el.harita || el.kart) { if ((e.key === 'Backspace' || e.key === 'Escape') && el.harita) { e.preventDefault(); haritaKapat(); } return; }
+        // Enter ve Boşluk, klavyeyle seçilmiş düğmenindir (oyunun düğmeleri, üst çubuktaki Ana sayfa ve Tam ekran); düğme yoksa oyunun
+        const hedefDugme = e.target.closest && e.target.closest('button'), dugmenin = hedefDugme && (el.kok.contains(hedefDugme) || hedefDugme !== fareDugme);
+        if (el.harita || el.kart) {
+            if ((e.key === 'Backspace' || e.key === 'Escape') && el.harita) { e.preventDefault(); haritaKapat(); }
+            else if (e.key === 'Enter' && !dugmenin) { e.preventDefault(); if (!e.repeat) (el.harita || el.kart).querySelector('.simdi, .kms-devam').click(); }       // boşa dokununca odak düğmeden kalkıyor
+            return;
+        }
         if (e.target.matches && e.target.matches('input, textarea, select')) return;
         const k = e.key.length === 1 ? e.key.toLocaleLowerCase('tr') : e.key;
+        if (hedefDugme && !el.kok.contains(hedefDugme) && (TUS[e.key] || /^[tk2-5]$/.test(k))) hedefDugme.blur();       // blok dizmeye dönen çocuğun Enter'ı yine Başlat'tır
         if (TUS[e.key]) { e.preventDefault(); if (!e.repeat) ekle(TUS[e.key]); }
         else if (k === 't' && tekrarVar()) {
             ekle('T');
             if (!boslukSoylendi && imlec.yer === 'tekrar' && !program[imlec.i].ic.length) { boslukSoylendi = true; soyle(CIKIS); }
-        } else if ((e.key === ' ' && !icerde) || e.key === 'Escape') { e.preventDefault(); disari(); }
+        } else if ((e.key === ' ' && !dugmenin) || e.key === 'Escape') { e.preventDefault(); disari(); }
         else if (k === 'k' && paketVar()) ekle('P');
         else if (/^[2-5]$/.test(k) && tekrarVar()) {
             const i = imlec.yer === 'tekrar' ? imlec.i : program.map((b) => typeof b !== 'string').lastIndexOf(true);
             if (i >= 0) sayiCevir(i, +k);
         } else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); sil(); }
-        else if (e.key === 'Enter' && !icerde) { e.preventDefault(); if (!e.repeat) baslat(false); }
+        else if (e.key === 'Enter' && !dugmenin) { e.preventDefault(); if (!e.repeat) baslat(false); }
         else if (k === 's' && !e.repeat) baslat(true);
         else if (k === 'p' && !e.repeat) dur();
     }

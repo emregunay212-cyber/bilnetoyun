@@ -31,6 +31,7 @@ const LegoMacerasi = (() => {
     let proje = 1, no = 1, is = null, program = [], imlec = { ust: 0, ic: null };
     let durum = 'kur';                                          // kur | calis | adim | hata | kutla | gosteri | menu
     let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, ipucuNo = 0, basAn = 0, tekrarAn = -CIFT, kapaAn = -CIFT, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
+    let fareDugme = null;                                       // son basılan düğme (fare, parmak): üst çubuktaki düğme basınca odakta kalır ama Enter ve Boşluk oyunundur
 
     /* ---------- küçük araçlar ---------- */
     function h(tur, ozellik, ...cocuk) {
@@ -53,7 +54,7 @@ const LegoMacerasi = (() => {
     function oku() {
         try {
             const k = JSON.parse(localStorage.getItem(ANAHTAR) || 'null');
-            if (k && k.v === 1 && k.is && typeof k.is === 'object') return { v: 1, is: k.is, son: typeof k.son === 'string' ? k.son : '' };
+            if (k && k.v === 1 && k.is && typeof k.is === 'object') return { v: 1, is: k.is, son: typeof k.son === 'string' ? k.son : '', hub: k.hub && typeof k.hub === 'object' ? k.hub : undefined };
         } catch (e) { /* bozuk kayıt: baştan */ }
         return { v: 1, is: {}, son: '' };
     }
@@ -66,6 +67,21 @@ const LegoMacerasi = (() => {
     const projeBitti = (k, p) => [1, 2, 3, 4].every((n) => yapildi(k, p, n));
     const bitenler = () => { const k = oku(); return [1, 2, 3, 4, 5, 6].filter((p) => projeBitti(k, p)); };
     const ilkEksik = (k, p) => [1, 2, 3, 4].find((n) => !yapildi(k, p, n)) || 1;
+    /** Biten projenin hub yıldızı hemen yazılır: kutlama sürerken çıkan çocuk onu kaybetmesin. Açılışta (eskiler) yıldızı yazılmamış eski kayıt
+        bir kez tamamlanır; yazılan proje k.hub'da durur, yoksa yöneticinin sıfırladığı yıldız her açılışta geri gelirdi. */
+    function yildizYaz(eskiler) {
+        const k = oku(), hub = k.hub || {}, yeni = (eskiler ? [1, 2, 3, 4, 5, 6].filter((p) => !hub[p]) : [proje]).filter((p) => projeBitti(k, p));
+        if (!yeni.length) return;
+        try {
+            for (const p of yeni) {
+                const t = [1, 2, 3, 4].reduce((a, n) => a + k.is[p + '-' + n], 0);
+                Progress.setLevelStars(id, p, Math.max(1, Math.min(3, Math.round(t / 4))));
+                hub[p] = 1;
+            }
+            App.updateStarCounter();
+        } catch (e) { return; }
+        yazKayit((q) => { q.hub = hub; });
+    }
     const acik = (k, p) => p === 1 || projeBitti(k, p - 1) || [1, 2, 3, 4].some((n) => yapildi(k, p, n));
 
     /* ---------- kuruluş ---------- */
@@ -79,6 +95,7 @@ const LegoMacerasi = (() => {
         sahne = VincSahne.kur(E.tuval, { biten: bitenler, ses, ust: () => (E.ust.offsetLeft > 60 ? 6 : 48), yanlis: () => geri.onWrong() });
         sahne.hazir.then(() => { if (benim === oturum) kok.classList.add('hazir'); });
         if (geri.onLevelPick === undefined) geri.onLevelPick = () => {};
+        yildizYaz(true);
         const k = oku();
         projeAc(proje, ilkEksik(k, proje));
         if (!cb.otomatik && proje === 1 && Object.keys(k.is).length) menuAc();
@@ -90,6 +107,7 @@ const LegoMacerasi = (() => {
         if (sahne) { sahne.kapat(); sahne = null; }
         if (tablo) { tablo.kapat(); tablo = null; }
         if (tusRef) document.removeEventListener('keydown', tusRef);
+        document.removeEventListener('pointerdown', dugmeyeBasildi, true);
         if (sekmeRef) document.removeEventListener('visibilitychange', sekmeRef);
         tusRef = sekmeRef = null;
         surukleBitir();
@@ -142,6 +160,7 @@ const LegoMacerasi = (() => {
         });
         tusRef = tus;
         document.addEventListener('keydown', tusRef);
+        document.addEventListener('pointerdown', dugmeyeBasildi, true);
         sekmeRef = () => { if (document.hidden && (durum === 'calis' || durum === 'gosteri') && !duraklat) duraklatBas(); };
         document.addEventListener('visibilitychange', sekmeRef);
     }
@@ -542,6 +561,7 @@ const LegoMacerasi = (() => {
         durum = 'kutla';
         yildizlar[no - 1] = y;
         yazKayit((k) => { const a = proje + '-' + no; k.is[a] = Math.max(k.is[a] || 0, y); });
+        yildizYaz();
         geri.onCorrect();
         const bitti = no === 4, ms = sahne.kutla(bitti);
         E.kutla.replaceChildren(h('b', { text: bitti ? is.ad + ' hazır!' : gosterildi ? 'Böyle yapılır!' : y === 3 ? 'Harika!' : y === 2 ? 'Çok iyi!' : 'Oldu!' }),
@@ -625,18 +645,21 @@ const LegoMacerasi = (() => {
     function sallat(el) { el.classList.remove('salla'); void el.offsetWidth; el.classList.add('salla'); }
 
     /* ---------- klavye ---------- */
+    function dugmeyeBasildi(e) { fareDugme = e.target.closest ? e.target.closest('button') : null; }
     function tus(e) {
+        if (e.key === 'Tab') fareDugme = null;
         if (!kok || !kok.isConnected || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-        const k = e.key;
+        const k = e.key, ust = document.activeElement && document.activeElement.closest('button'), ustte = ust && !kok.contains(ust);      // ustte: üst çubuktaki Ana sayfa ya da Tam ekran odakta
         if (!E.menu.hidden) {
-            if (k === 'Enter' && !e.repeat && !(document.activeElement && E.menu.contains(document.activeElement))) { e.preventDefault(); E.menu.querySelector('.vu-ana').click(); }
+            if (k === 'Enter' && !e.repeat && !(ustte && ust !== fareDugme) && !(document.activeElement && E.menu.contains(document.activeElement))) { e.preventDefault(); E.menu.querySelector('.vu-ana').click(); }
             return;
         }
         if (k === 'p' || k === 'P') { e.preventDefault(); duraklatBas(); return; }
         if (duraklat) return;
-        const odakta = document.activeElement && document.activeElement.matches('button, a, input') && kok.contains(document.activeElement);
+        const odakta = ustte ? ust !== fareDugme : document.activeElement && document.activeElement.matches('button, a, input') && kok.contains(document.activeElement);
         if ((k === 'Enter' || k === ' ') && odakta) return;     // Sekme tuşuyla seçilen düğme kendi işini yapsın
         const t = { ArrowLeft: 'L', ArrowRight: 'R', a: 'A', A: 'A', b: 'B', B: 'B', t: 'T', T: 'T' }[k];
+        if (ustte && (t || (k >= '2' && k <= '5'))) ust.blur();  // blok dizmeye dönen çocuğun Enter'ı yine Çalıştır'dır
         if (t) { e.preventDefault(); if (!e.repeat) blokEkle(t); return; }
         if (k >= '2' && k <= '5') {                             // en yakın Tekrarla'nın sayısı
             const i = ic() ? imlec.ust : program[imlec.ust - 1] && program[imlec.ust - 1].t === 'T' ? imlec.ust - 1 : -1;

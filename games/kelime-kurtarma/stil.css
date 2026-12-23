@@ -164,6 +164,7 @@ button:disabled { cursor: default; }
 .haritaBulut { position: absolute; pointer-events: none; }
 #screen-harita.show, #screen-album.show { display: flex; flex-direction: column; background: #e6d8f8; }
 .ustSerit { position: relative; z-index: 3; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; background: var(--pano); box-shadow: 0 3px 12px rgba(75, 46, 131, 0.22); }
+.ustSerit .oy-yuvarlak { flex: none; }      /* uzun başlık düğmeyi ezmesin */
 .ustSerit h2 { font-weight: 700; font-size: clamp(20px, 5.4vw, 30px); line-height: 1.05; color: var(--mor-koyu); text-align: center; text-wrap: balance; }
 #yol, #albumKutu { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; outline: none; }
 .rota { position: relative; height: var(--rota-boy, 236px); }

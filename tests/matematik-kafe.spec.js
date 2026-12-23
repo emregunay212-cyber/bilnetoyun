@@ -395,3 +395,83 @@ test('matematik-kafe: ekran yan dönünce oyun sürer, sahne ve düğmeler yenid
     const r = await page.locator('#pVer').boundingBox();
     expect(r.x + r.width).toBeLessThanOrEqual(828); expect(r.y + r.height).toBeLessThanOrEqual(328);
 });
+
+test('matematik-kafe: son müşteri doyar doymaz gün kaydolur, gün sonunda ikinci kez sayılmaz; yeni süs yine kutlanır', async ({ page }) => {
+    await ac(page, { gun: { '1-1': 3, '1-2': 3, '1-3': 3 } });
+    await gun(page, 3);
+    const oku = () => page.evaluate(() => ({ s: JSON.parse(localStorage.getItem('matkafe_stats')), q: JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]') }));
+    await page.evaluate(() => { G.gun.siparis.splice(2); G.i = 0; });
+    const cevapla = async () => { const a = await yanitNe(page); await page.evaluate((x) => { if (G.sip.giris === 'para') { G.tabak = M.enAz(x); girisYaz(); } else { G.giris = String(x); girisYaz(); } }, a); await page.keyboard.press('Enter'); if (await page.evaluate(() => G.evre) === 'soru') await page.evaluate(() => document.getElementById('pVer').click()); };
+    await cevapla();
+    expect((await oku()).s.gun['1-4'], 'sondan önceki müşteride gün bitmiş sayılmaz').toBeUndefined();
+    await soruda(page, 1);
+    await cevapla();
+    expect(await page.evaluate(() => G.evre), 'son müşteri henüz karşıda').toBe('dogru');
+    const k = await oku();
+    expect(k.s).toMatchObject({ plays: 1, served: 2, gun: { '1-4': 3 } });
+    expect(k.q).toHaveLength(1);
+    expect(k.q[0]).toMatchObject({ gameId: 'matematik-kafe', tier: 1, stats: { served: 2, wrongTries: 0 } });
+    await expect(page.locator('#afis')).toContainText('Kafeye yeni süs geldi', { timeout: 9000 });
+    const s = await oku();
+    expect([s.s.plays, s.s.served, s.q.length]).toEqual([1, 2, 1]);
+});
+
+test('matematik-kafe: son müşteride çözüme bakılınca da gün hemen kaydolur', async ({ page }) => {
+    await ac(page);
+    await gun(page, 0);
+    await page.evaluate(() => { G.gun.siparis.splice(1); G.gun.ek = M.EK_SINIRI; yanlis(); yanlis(); G.cozumT = 9; cozumTamam(); });
+    const s = await page.evaluate(() => JSON.parse(localStorage.getItem('matkafe_stats')));
+    expect(s).toMatchObject({ plays: 1, served: 1 }); expect(s.gun['1-1']).toBeGreaterThan(0);
+});
+
+test('matematik-kafe: takvimde Enter sıradaki günü açar (Tab gerekmez)', async ({ page }) => {
+    await ac(page, { gun: { '1-1': 3 } });
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#hud')).toBeVisible();
+    expect(await page.evaluate(() => [G.durum, G.no])).toEqual(['oyun', 1]);
+});
+
+test('matematik-kafe: mola penceresi öteki oyunlarla aynı sözleri kullanır', async ({ page }) => {
+    await ac(page);
+    await gun(page, 0);
+    await expect(page.getByRole('button', { name: 'Duraklat' })).toBeVisible();
+    await page.keyboard.press('p');
+    await expect(page.locator('#molaBas')).toHaveText('Mola');
+    await expect(page.locator('#mDevam')).toHaveText('Devam et');
+});
+
+test('matematik-kafe: indirim ve adet etiketinin küçük yazısı zeminden ayrılır (karşıtlık ≥ 4,5)', async ({ page }) => {
+    await ac(page);
+    const no = await page.evaluate(() => M.GUN.findIndex((_, i) => M.kur(i, 7).pano.some((p) => p.ind)));
+    const olc = (s) => page.locator(s).first().evaluate((e) => {
+        const isik = (r) => { const [a, b, c] = r.match(/\d+/g).slice(0, 3).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * a + 0.7152 * b + 0.0722 * c; }, s = getComputedStyle(e), a = isik(s.color), b = isik(s.backgroundColor);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    await gun(page, no);
+    expect(await olc('#fiyat .ind:not(.yok)')).toBeGreaterThanOrEqual(4.5);
+    await gun(page, 5);
+    await page.evaluate(() => { G.tabak = { 5: 3 }; girisYaz(); });
+    expect(await olc('#tabak .para u')).toBeGreaterThanOrEqual(4.5);
+});
+
+for (const [w, h] of [[328, 548], [1248, 628]]) {
+    test(`matematik-kafe: ${w}x${h} çerçevede ürün resimleri inmezse adları yazar, soru çözülebilir ve sığar`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await page.route(/assets\/images\/oyun\/matematik-kafe\/urun/, (r) => r.abort());
+        await page.goto('/games/matematik-kafe/index.html');
+        for (const no of [0, 6, 13]) {
+            await gun(page, no);
+            expect(await page.locator('#cekmece .para b').first().evaluate((e) => getComputedStyle(e).color), 'para resmi yokken rakam koyu çekmecede okunur').toBe('rgb(255, 233, 194)');
+            const r = await page.evaluate(() => {
+                const gor = (e) => e && e.checkVisibility() && e.getBoundingClientRect().width > 4, k = G.sip.kalem[0].u, b = document.getElementById('balon').getBoundingClientRect(), H = [];
+                for (const e of document.querySelectorAll('#fiyat .satir')) { const s = e.getBoundingClientRect(), q = document.createRange(); q.selectNodeContents(e); for (const c of q.getClientRects()) if (c.width && (c.left < s.left - 1.5 || c.right > s.right + 1.5 || c.top < s.top - 3 || c.bottom > s.bottom + 3)) { H.push(e.textContent); break; } }
+                const y = document.querySelector('#kalem .urunAd');
+                return { ad: gor(y) && y.textContent, beklenen: M.URUN[k].ad, pano: [...document.querySelectorAll('#fiyat .satir')].filter((e) => gor(e.querySelector('.ad'))).map((e) => e.dataset.u), hepsi: G.gun.pano.map((p) => p.u), tarif: G.sip.tur === 'tarif', tasan: H, balon: b.left >= -1 && b.right <= innerWidth + 1 && b.top >= -1 };
+            });
+            expect(r.ad, `${no + 1}. gün balon`).toBe(r.beklenen);
+            if (!r.tarif) expect(r.pano, `${no + 1}. gün pano`).toEqual(r.hepsi);
+            expect(r.tasan, `${no + 1}. gün pano yazıları`).toEqual([]); expect(r.balon).toBe(true);
+        }
+    });
+}

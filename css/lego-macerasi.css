@@ -333,6 +333,14 @@
     .vu-program { padding-inline: 5px; }
     .vu-ust { right: 6px; width: 318px; }
 }
+/* Deniz Feneri'nin uzun adıyla üst satır dolar, Kasabam düğmesi ekrandan taşıyordu: dar ekranda hedefte tek yıldız yeter */
+@media (max-width: 375px) and (orientation: portrait), (max-height: 500px) and (max-width: 840px) and (orientation: landscape) {
+    .vu-cip-hedef img:nth-of-type(n + 2) { display: none; }
+}
+@media (max-width: 345px) and (orientation: portrait) {
+    .vu-ust .vu-cip { padding-inline: 6px; gap: 4px; }
+    .vu-noktalar { gap: 2px; }
+}
 /* Çok alçak yan ekran (320 px): panel kendi içinde kayar, sahne yerinde kalır */
 @media (max-height: 340px) and (orientation: landscape) {
     .vu-panel { overflow-y: auto; align-content: start; }

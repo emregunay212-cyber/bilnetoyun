@@ -307,3 +307,35 @@ test.describe('az hareket', () => {
         expect(hatalar).toEqual([]);
     });
 });
+
+test('her kelime yalnız kendi puanını yollar; paraşütle inen kelime puan getirmez', async ({ page }) => {
+    await ac(page);
+    await page.locator('#bPlay').click();
+    const P = [];
+    for (let n = 0; n < 2; n++) { const once = await page.evaluate(() => G.score); await page.evaluate(() => winWord()); P.push(await page.evaluate((o) => G.score - o, once)); await sar(page, 3); await oyunda(page); }
+    for (const h of (await yanlisHarfler(page)).slice(0, 6)) await page.evaluate((x) => harfBas(x), h);
+    expect(await page.evaluate(() => [G.state, D.parasut])).toEqual(['result', 1]);
+    const q = await page.evaluate(() => JSON.parse(localStorage.getItem('bilnet_score_queue')));
+    expect(q.map((k) => [k.score, k.stats.win])).toEqual([[P[0], true], [P[1], true], [0, false]]);
+    expect(await page.evaluate(() => STATS.best[1]), 'rekor durağın toplam puanıdır').toBe(P[0] + P[1]);
+});
+
+test('resme, kutulara ve panoya uzun basınca tarayıcı menüsü açılmaz', async ({ page }) => {
+    await ac(page);
+    await page.locator('#bPlay').click();
+    const M_ = await page.evaluate(() => ['#cv', '#pano', '#resim', '#hintBox', '#wordRow .slot', '.key'].filter((s) => document.querySelector(s).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))));
+    expect(M_, 'menüsü engellenmeyen yerler').toEqual([]);
+});
+
+for (const [w, h] of [[308, 490], [348, 562]]) {
+    test(`${w}x${h}: harita ve albümün geri düğmesi ezilmez`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await ac(page);
+        const boy = (s) => page.locator(s).evaluate((e) => [e.offsetWidth, e.offsetHeight]);
+        await page.evaluate(() => haritaAc());
+        const harita = await page.locator('#screen-harita .ustSerit .oy-yuvarlak').evaluateAll((L) => L.map((e) => [e.offsetWidth, e.offsetHeight]));
+        await page.evaluate(() => albumAc(menuAc));
+        const album = await boy('#aGeri');
+        for (const b of [...harita, album]) expect(b).toEqual([48, 48]);
+    });
+}

@@ -252,7 +252,8 @@ function puanla(win) {
   if (win) { G.score += M.puan(D); STATS.saved++; }
   if (G.score > (STATS.best[G.tier] || 0)) STATS.best[G.tier] = G.score;
   puanYaz();
-  BilnetBridge.submitScore({ gameId: 'kelime-kurtarma', score: G.score, tier: G.tier, stats: { words: STATS.saved, lastWord: D.kelime.w, win } });
+  // Kayıt kelime başınadır: durağın toplamı değil o kelimenin puanı gider (toplam gidince aynı puan her kelimede yeniden jeton oluyordu)
+  BilnetBridge.submitScore({ gameId: 'kelime-kurtarma', score: win ? M.puan(D) : 0, tier: G.tier, stats: { words: STATS.saved, lastWord: D.kelime.w, win } });
 }
 const bildir = (metin, ms, altta) => { document.body.classList.toggle('bildirimAlt', !!altta); EduKit.toast(metin, ms); };
 const OVGU = ['Harika!', 'Aferin!', 'Süper!', 'Çok güzel!', 'Bravo!'];
@@ -420,7 +421,7 @@ addEventListener('keydown', (e) => {
   const h = rota().dil === 'tr' ? e.key.toLocaleUpperCase('tr') : e.key.toUpperCase().replace('İ', 'I');
   if (M.HARFLER[rota().dil].includes(h)) { Ses.init(); harfBas(h); }           // P de harftir: duraklatma tuşu yok
 });
-document.addEventListener('contextmenu', (e) => { if (e.target.closest('.key, #cv')) e.preventDefault(); });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('#pano, #cv')) e.preventDefault(); });
 
 /* ── Döngü ── */
 function zaman(dt) {

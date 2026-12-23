@@ -73,9 +73,17 @@ window.KmCizim = (() => {
         return (huzmeResmi = c);
     }
 
+    /** Resim kapısı: inemeyen sayfa her karede değil 4 saniyede bir yeniden istenir, o arada düz şekil çizilir. inince: sayfa gelince çağrılır. */
+    function ac(once, inince) {
+        const g = OyunGorsel.ac('kod-macerasi', { once }), K = window.OYUN_GORSEL['kod-macerasi'].kare, sonra = {};
+        const iste = (s) => { if (!g.resim(s) && !(performance.now() < sonra[s])) { sonra[s] = performance.now() + 4000; g.yukle(s).then(inince, () => {}); } };
+        const var_ = (ad) => { const s = K[ad] && K[ad][0]; if (s) iste(s); return !!s && !!g.resim(s); };
+        return { ...g, var: var_, tazele: () => once.forEach(iste), ciz: (c, ad, x, y, q, a) => var_(ad) && g.ciz(c, ad, x, y, q, a) };
+    }
+
     function kur(tuval) {
         const ctx = tuval.getContext('2d');
-        const G = OyunGorsel.ac('kod-macerasi', { once: ['kopuk', 'kum', 'deniz', 'arka'] });
+        const G = ac(['kopuk', 'kum', 'deniz', 'arka'], () => { kirli = true; });       // geç inen resimle deniz dibi de yeniden çizilir
         const az = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
         const sabit = document.createElement('canvas'), sx = sabit.getContext('2d'), isik = document.createElement('canvas'), ix = isik.getContext('2d');
         sabit.className = isik.className = tuval.className;
@@ -123,13 +131,13 @@ window.KmCizim = (() => {
             const h = hazirOlcek || q, anahtar = ad + '@' + Math.round(h * 1000);
             let p = onbellek.get(anahtar);
             if (!p) {
-                const o = G.olcu(ad);
-                if (!o) return false;
+                const o = G.var(ad) && G.olcu(ad);
+                if (!o) return false;                               // resim henüz inmedi
                 const c = document.createElement('canvas'), cx = c.getContext('2d'), b = 1 / dpr;
                 c.width = Math.max(1, Math.ceil(o.w * h * dpr) + 2); c.height = Math.max(1, Math.ceil(o.h * h * dpr) + 2);
                 cx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 cx.imageSmoothingQuality = 'high';
-                if (!G.ciz(cx, ad, b - o.x * h, b - o.y * h, h)) return false;       // resim henüz inmedi
+                G.ciz(cx, ad, b - o.x * h, b - o.y * h, h);
                 p = { c, x: o.x * h - b, y: o.y * h - b, w: c.width / dpr, h: c.height / dpr };
                 onbellek.set(anahtar, p);
             }
@@ -454,6 +462,7 @@ window.KmCizim = (() => {
                 }
             }
             t += g; robot.t += g; kareNo++;
+            G.tazele();
             if (kirli || sabit.width !== tuval.width || sabit.height !== tuval.height) sabitCiz();
             if (!isikCizildi || (!az && kareNo % isikAra === 0)) { isikCizildi = true; isikCiz(); }
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
