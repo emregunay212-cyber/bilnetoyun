@@ -477,25 +477,27 @@ test.describe('Balon Labirenti — denetim 1', () => {
             await openGame(page);
             // Yayın kırmızı pikselleri: 1° ile 359° neredeyse aynı kalmalı
             const kirmizi = async (dy) => {
-                const f = await firlatici(page), uz = 0.5 * 140 * f.o;
-                await page.mouse.move(f.x, f.y);
+                // Tam piksel: WebKit fare konumunu yuvarlar, kesirli çekiş 1° yerine 2° okunabilir
+                const f = await firlatici(page), x = Math.round(f.x), y = Math.round(f.y), uz = Math.round(0.5 * 140 * f.o);
+                await page.mouse.move(x, y);
                 await page.mouse.down();
-                await page.mouse.move(f.x - uz, f.y + dy * f.o, { steps: 4 });
+                await page.mouse.move(x - uz, y + dy, { steps: 4 });
                 await expect(okuma(page)).toHaveClass(/is-acik/);
-                await page.waitForTimeout(120);
-                const n = await page.evaluate(() => {
+                const say = () => page.evaluate(() => {
                     const c = document.querySelector(BalonLabirenti.durum().yer.yastik ? '.bl-yastik' : '.bl-hareket');
                     const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
                     let t = 0;
                     for (let i = 0; i < p.length; i += 4) if (p[i] === 229 && p[i + 1] === 83 && p[i + 2] === 61 && p[i + 3] === 255) t++;
                     return t;
                 });
-                const yazi = await okuma(page).textContent();
+                await expect.poll(say).toBeGreaterThan(100);            // ok ucu çizilene dek bekle (WebKit'te ilk kare gecikebilir)
+                await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+                const n = await say(), yazi = await okuma(page).textContent();
                 await page.evaluate(() => document.querySelector('.bl-sahne').dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })));
                 await page.mouse.up();
                 return { n, yazi };
             };
-            const ust = await kirmizi(1.3), alt = await kirmizi(-1.3);
+            const ust = await kirmizi(1), alt = await kirmizi(-1);
             expect(ust.yazi).toMatch(/^açı 1°/);
             expect(alt.yazi).toMatch(/^aşağı 1°/);
             expect(alt.n).toBeLessThan(ust.n * 1.4 + 40);
@@ -586,6 +588,27 @@ test.describe('Balon Labirenti — denetim 1', () => {
         await cek(page);
         await expect(wrap(page)).toHaveAttribute('data-durum', 'ucus');
         await expect(dugme).toBeVisible();
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
+        expect((await kayit(page)).lab['b1-1']).toBe(3);
+        // Kutlama sürerken basılacak bir iş yok: düğme durum değişmeden gizlenmiş olmalı
+        expect(await page.evaluate(() => [document.querySelector('.bl-wrap').dataset.durum, getComputedStyle(document.querySelector('.bl-yeniden')).visibility])).toEqual(['temizlendi', 'hidden']);
+        errors.assertClean();
+    });
+
+    test('"Yeniden" ıska yazısı dururken de çalışır, boşa basılmaz', async ({ page, errors }) => {
+        await openGame(page);
+        await cek(page, { aci: 100, kuvvet: 30 });
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'kacirdi', { timeout: 15000 });
+        const sonuc = await page.evaluate(() => {
+            const w = document.querySelector('.bl-wrap'), once = w.dataset.durum;
+            document.querySelector('.bl-yeniden').click();
+            return [once, w.dataset.durum, BalonLabirenti.durum().atis];
+        });
+        expect(sonuc).toEqual(['kacirdi', 'nisan', 0]);
+        await expect(page.locator('.bl-yeniden')).toBeHidden();
+        await page.waitForTimeout(1500);                                // iptal edilen bekleme sonradan araya girmez
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan');
+        await cek(page);
         await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
         expect((await kayit(page)).lab['b1-1']).toBe(3);
         errors.assertClean();

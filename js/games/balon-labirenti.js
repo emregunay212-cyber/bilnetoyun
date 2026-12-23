@@ -285,6 +285,7 @@ const BalonLabirenti = (() => {
             yuzYap('sevinc', 99);
             tost('basari', 99, h('span', null, y === 3 ? 'Harika atış!' : 'Hepsi patladı!'), yildizlar(y));
             duyur('Labirent temizlendi. ' + y + ' yıldız.');
+            okumaGuncelle(null);                                   // kutlamada "Yeniden" gizlenir
             bekle = { t: TEMIZ_S, is: sonraki };
         } else {
             const kalan = shot.kalan, patlayan = shot.patlayan.length;
@@ -333,8 +334,8 @@ const BalonLabirenti = (() => {
     function yeniden() {
         if (panel) return;
         if (state === 'ucus') { shot.sonuc = 'iptal'; atisBitti('iptal'); }        // uçuşu kes: ıska sayılır
-        else if (state === 'hazir' && atis > 0) {                                 // baştan: atış sayısı ve iz silinir, yardım kalır
-            atis = 0; sonAtis = null; sonYon = 45;
+        else if ((state === 'hazir' || state === 'iska') && atis > 0) {           // baştan: atış sayısı ve iz silinir, yardım kalır
+            bekle = null; atis = 0; sonAtis = null; sonYon = 45;
             tostKapat();
             sahne.kur(labirent, saat);
             hazirla();
