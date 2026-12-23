@@ -144,9 +144,10 @@
     }
 
     /* ── Bölüm ── */
-    function kur(bolum, tohum = 1) {
+    /** yaris: 60 saniye yarışı — kova dolmaz, alev sönmez; süreyi game.js sayar, bitince bitir(O) */
+    function kur(bolum, tohum = 1, yaris = false) {
         const O = {
-            bolum, N: bolum.n, R: rastgele(tohum), sayac: 0, tahta: [], hedef: null, zincir: [], alev: ALEV, seri: 0, kova: 0, gerek: bolum.kova,
+            bolum, N: bolum.n, R: rastgele(tohum), sayac: 0, tahta: [], hedef: null, zincir: [], alev: ALEV, seri: 0, kova: 0, gerek: yaris ? Infinity : bolum.kova, yaris,
             puan: 0, dogru: 0, yanlis: 0, tane: 0, enUzun: 0, say: 0, hedefYanlis: 0, bitti: '', ipucuYolu: null,
             topAgirlik: Object.values(bolum.tane).reduce((a, b) => a + b, 0),
         };
@@ -188,7 +189,7 @@
     function yanlis(O, L) {
         const yol = O.zincir;
         L.push({ tip: 'yanlis', neden: neden(O.hedef, degerler(O)), yol });
-        O.zincir = []; O.alev--; O.seri = 0; O.yanlis++; O.hedefYanlis++;
+        O.zincir = []; O.seri = 0; if (!O.yaris) O.alev--; O.yanlis++; O.hedefYanlis++;
         if (O.alev <= 0) { O.bitti = 'sondu'; L.push({ tip: 'sondu' }); }
     }
     function patlat(O, L) {
@@ -218,6 +219,7 @@
         if (D.hedefDegisti) O.hedefYanlis = 0;
         if (D.nereden) L.push({ tip: 'sallandi', nereden: D.nereden });
     }
+    function bitir(O) { O.zincir = []; O.bitti = 'gecti'; }
     const yildiz = (O) => (O.yanlis <= 1 ? 3 : O.yanlis <= 3 ? 2 : 1);
     /** İpucu: en kısa çözümlerden biri; aynı tahta ve hedefte hep aynısı */
     function ipucu(O) {
@@ -250,5 +252,5 @@
         return S.son || '1-1';
     }
 
-    return { ALEV, HEDEF_SURE, ISARET, EN_UZUN, rastgele, yonelme, komsu, sonuc, yargi, islem, neden, cozumler, saglamla, salla, yerlestir, hepsi, kur, degerler, dene, ekle, geri, birak, yildiz, ipucu, kayitOku, acikMi, siradaki };
+    return { ALEV, HEDEF_SURE, ISARET, EN_UZUN, rastgele, yonelme, komsu, sonuc, yargi, islem, neden, cozumler, saglamla, salla, yerlestir, hepsi, kur, degerler, dene, ekle, geri, birak, bitir, yildiz, ipucu, kayitOku, acikMi, siradaki };
 }));

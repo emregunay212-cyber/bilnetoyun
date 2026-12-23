@@ -226,6 +226,20 @@ test(`denge: karalayan robot geçemez, %75 doğru yapan çocuk geçer (${ROBOT} 
     console.log('        ' + S.join('\n        '));
 });
 
+test('60 saniye yarışı: kova dolmaz, alev sönmez; karalayan parmak bilen çocuğun yarısını toplayamaz', () => {
+    // zaman: her tane 0,25 sn, çocuk her zincirde 3 sn düşünür, yanlış zincir 5 sn götürür (game.js YARIS_CEZA)
+    const S = [];
+    for (let b = 1; b <= 4; b++) {
+        const oyna = (f) => { let p = 0; for (let t = 1; t <= 60; t++) { const O = M.kur(bul(b + '-6'), t, true); O.r2 = M.rastgele(t * 31 + 5); let sn = 60; while (sn > 0) { const y = O.yanlis; f(O); sn -= (O.yanlis - y) * 5 + O.gecen; } assert.equal(O.bitti, ''); assert.equal(O.alev, M.ALEV); p += O.puan; } return p / 60; };
+        const cocukP = oyna((O) => { O.gecen = 4; if (O.r2() < 0.75) { const L = M.cozumler(O, 40).sort((x, y) => x.length - y.length); uygula(O, L[Math.min(L.length - 1, RAST(O, 0, 6))]); } else karala(O, 9, true); });
+        const kara = [2, 3, 7].map((u) => oyna((O) => { O.gecen = 0.25 * u + 0.3; karala(O, u); }));
+        S.push(`bölge ${b}: çocuk ${cocukP.toFixed(0)}, karalama ${kara.map((v) => v.toFixed(0)).join(' ')}`);
+        for (const v of kara) assert.ok(v < cocukP / 2, S.join('\n'));
+    }
+    const O = M.kur(bul('1-6'), 3, true); M.ekle(O, 0); M.bitir(O); assert.deepEqual([O.zincir.length, O.bitti, M.ekle(O, 1).length], [0, 'gecti', 0]);
+    console.log('        ' + S.join('\n        '));
+});
+
 test('kayıt: eski kayıt bozulmadan okunur, bozuk kayıt baştan başlar, açılma sırası doğru', () => {
     const S = M.kayitOku(JSON.stringify({ plays: 7, chains: 40, tiles: 120, longest: 6, best: { 1: 1200, 2: 300, 3: 0, 4: 90 } }));
     assert.deepEqual([S.plays, S.chains, S.tiles, S.longest, S.best[1], S.best[4], S.bolum], [7, 40, 120, 6, 1200, 90, {}]);

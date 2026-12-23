@@ -78,7 +78,7 @@
             V.dar = rahat < Math.min(en, 62);
             hu = V.dar ? Math.min(en, sig(62, 0)) : rahat;
             hu = Math.min(hu, EN);
-            const T = N * hu + 2 * pay, kalan = h - ust - tabH - T - 6, tente = V.dar ? clamp(kalan - 66, 0, 18) : clamp(kalan - 152 * S, 12, 42 * S);
+            const T = N * hu + 2 * pay, kalan = h - ust - tabH - T - 6, tente = V.dar ? clamp(kalan - 66, 0, 18) : clamp(kalan - 152 * S, 12, 58 * S);
             V.pano = { x: Math.round(cx - T / 2), y: Math.round(ust + tente + tabH + 4), w: T, h: T };
             const altY = V.pano.y + T, kovaEn = V.dar ? 78 : 0, tw = Math.min(w - 12, T + 8);
             V.tabela = { x: Math.round(cx - tw / 2), y: ust + tente, w: tw - kovaEn, h: tabH };
@@ -90,7 +90,7 @@
                 V.top = { x: w - 40, y: yer, k: clamp(alt / 56, 1, 1.5), ayna: true };
             } else {
                 const bos = alt - 68 * V.tabanK / 0.56 * 0.9;             // tabanın altındaki yer: kova ve Top alevleri örtmez
-                const k = clamp(bos / 88, 0.72, 1.9);
+                const k = clamp(bos / 88, 0.72, Math.min(1.9, (w - 165) / 208));           // solda söz balonuna yer kalır
                 V.kova = { x: w - 162 * k, y: yer - 2, k: k * 0.92 }; V.top = { x: w - 56 * k, y: yer, k: k * 1.72, ayna: true };
             }
             V.balon = V.dar ? { x: 6, y: altY + 3, w: V.top.x - 34 * V.top.k - 12, h: alt - 8, yon: 'sag' } : { x: 8, y: altY + 64 * V.tabanK / 0.56, w: V.kova.x - 50 * V.kova.k - 22, h: yer - altY - 64 * V.tabanK / 0.56, yon: 'sag' };
@@ -365,7 +365,7 @@ if (var_('zemin')) zeminCiz(c, y);
         }, 1);
         c.restore();
         if (!gerek) return;
-        const p = Math.max(15, 15.5 * K.k), s = `${Math.min(dolu, gerek)}/${gerek}`;
+        const p = Math.max(15, 15.5 * K.k), s = gerek === Infinity ? String(dolu) : `${Math.min(dolu, gerek)}/${gerek}`;
         c.font = `700 ${p}px ${YAZI}`; c.textAlign = 'center'; c.textBaseline = 'middle';
         const w = c.measureText(s).width + p * 1.1, y = K.y - 7 * K.k - p * 0.25;
         kutu(c, K.x - w / 2 - 1.5, y - p * 0.75 - 1.5, w + 3, p * 1.5 + 3, 99, '#1e4e79'); kutu(c, K.x - w / 2, y - p * 0.75, w, p * 1.5, 99, '#fff7e3');
@@ -374,7 +374,7 @@ if (var_('zemin')) zeminCiz(c, y);
 
     /* ── Uçan mısırlar, parçacıklar, yazılar ── */
     /** Patlama olayı → tane kabarır, mısır olur, yay çizip kovaya uçar. ilk: kovadaki sıra */
-    function patlat(olay, ilk) {
+    function patlat(olay, ilk, islem) {
         const D = DURGUN.matches; let s = ilk, x = 0, y = 0;
         olay.yol.forEach((p, n) => {
             const [a, b] = orta(p.i); x += a; y += b;
@@ -384,9 +384,11 @@ if (var_('zemin')) zeminCiz(c, y);
             kivilcim(a, b, D ? 1 : p.altin ? 7 : 4, D ? 0 : n * 0.055);
         });
         x /= olay.yol.length; y /= olay.yol.length;
-        EFEKT.yazi.push({ s: '+' + olay.puan, x, y, t: 0 });
+        yazi('+' + olay.puan, x, y);
+        if (islem) yazi(islem, x, y - V.hucre * 0.62, 0.8);
         EFEKT.parla = 1.1;
     }
+    function yazi(s, x, y, boy = 1) { EFEKT.yazi.push({ s, x, y, t: 0, boy }); }
     function kivilcim(x, y, n, gec = 0, guc = 1) { for (let i = 0; i < n; i++) { const a = rand(0, PI2), v = rand(60, 190) * guc * V.S; EFEKT.parca.push({ ad: 'parilti_' + (i % 3), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 160, t: -gec, son: rand(0.35, 0.65), k: rand(0.35, 0.7) * V.hucre / 60, don: rand(-4, 4), sol: true }); } }
     function konfeti(n) {
         const K = V.kova;
@@ -415,9 +417,9 @@ if (var_('zemin')) zeminCiz(c, y);
         }
         for (const p of EFEKT.parca) if (p.t > 0) { const u = p.t / p.son; ciz(c, p.ad, p.x, p.y, p.k * (p.sol ? 1 - 0.7 * u : 1), { don: p.don * p.t, alfa: p.sol ? 1 - u : clamp((1 - u) * 4, 0, 1) }); }
         for (const y of EFEKT.yazi) {
-            const p = clamp(h * 0.5, 24, 54) * Math.min(1, 0.6 + y.t * 4);
+            const p = clamp(h * 0.5, 24, 54) * y.boy * Math.min(1, 0.6 + y.t * 4);
             c.save(); c.globalAlpha *= clamp((1 - y.t) / 0.3, 0, 1); c.font = `700 ${p}px ${YAZI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-            c.lineWidth = p * 0.24; c.strokeStyle = KAHVE; const Y = y.y - y.t * h * 0.9; c.strokeText(y.s, y.x, Y); c.fillStyle = '#ffffff'; c.fillText(y.s, y.x, Y); c.restore();
+            c.lineWidth = p * 0.24; c.strokeStyle = KAHVE; const Y = Math.max(V.pano.y + p * 0.6, y.y) - y.t * h * 0.9, e = c.measureText(y.s).width / 2 + 6, X = clamp(y.x, Math.min(V.w / 2, e), Math.max(V.w / 2, V.w - e)); c.strokeText(y.s, X, Y); c.fillStyle = '#ffffff'; c.fillText(y.s, X, Y); c.restore();
         }
     }
 
@@ -496,7 +498,7 @@ if (var_('zemin')) zeminCiz(c, y);
     }
 
     kok.PatlatmaCizim = {
-        V, TOP, EFEKT, DURUM, DURGUN, GORSEL, hazir, yerlesim, bolgeYukle, orta, hucre, sahne, tahtaKur, dusur, tanelerEsitle, taneAdim, patlat, kivilcim, konfeti, efektAdim, alevAyar, topHis, topCiz, kovaYerleri, ALEVLER: ALEV,
+        V, TOP, EFEKT, DURUM, DURGUN, GORSEL, hazir, yerlesim, bolgeYukle, orta, hucre, sahne, tahtaKur, dusur, tanelerEsitle, taneAdim, patlat, yazi, kivilcim, konfeti, efektAdim, alevAyar, topHis, topCiz, kovaYerleri, ALEVLER: ALEV,
         silkele: (O, yol) => { EFEKT.silkele = { t: 0, kim: new Set(yol.map((i) => O.tahta[i].id)) }; },
         durgun: () => [...TANE.values()].every((q) => !q.v && q.gec <= 0) && !EFEKT.ucan.length,
         taneYeri: (id) => TANE.get(id),

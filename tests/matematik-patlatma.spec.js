@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
-/* global G, M, V, STATS, PatlatmaCizim, basla, tabelaYaz, el, $ */
+/* global G, M, V, STATS, PatlatmaCizim, PatlatmaBolumler, basla, tabelaYaz, balon, el, $ */
 // İlk altısı ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
 const EKRANLAR = [[1366, 768], [1280, 720], [390, 780], [360, 640], [320, 568], [844, 390], [390, 724], [360, 584], [320, 512], [844, 344], [568, 274], [1334, 533], [768, 968], [1024, 708], [2528, 1208]];
 async function ac(page) {
@@ -181,6 +181,36 @@ test('son bölüm: kutlama penceresi, menüye dönüş', async ({ page }) => {
     await expect(page.locator('#screen-menu')).toHaveClass(/show/);
 });
 
+test('60 saniye yarışı: üçüncü bölümden sonra açılır, süre ilk tanede başlar, bitince puan bir kez yazılır', async ({ page }) => {
+    const hatalar = await ac(page);
+    await expect(page.locator('.yarisD'), 'yeni oyuncunun menüsü yalın').toHaveCount(0);
+    await page.evaluate(() => window.storage.set('matpatlatma_stats', JSON.stringify({ best: { 1: 10 }, bolum: { '1-1': 3, '1-2': 3, '1-3': 2 }, son: '1-3' })));
+    await page.reload();
+    await page.locator('.yarisD[data-bolge="1"]').click();
+    await expect(page.locator('#bolumNo')).toHaveText('60');
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => G.sure), 'süre kendiliğinden başlamaz').toBe(60);
+    await surukle(page, await cozum(page));
+    await expect.poll(() => page.evaluate(() => G.sure)).toBeLessThan(60);
+    await ac_(page, '1-6', null, null);                       // bölüm olarak: süre yok, alev var
+    expect(await page.evaluate(() => [G.yaris, $('bolumNo').textContent])).toEqual([false, '1-6']);
+    await page.evaluate(() => { basla('1-6', true); G.O.tahta[0].v = 6; G.O.tahta[1].v = 6; G.O.hedef = { mod: 't', sayi: 8, enAz: 2 }; });
+    await surukle(page, [0, 1]);
+    expect(await page.evaluate(() => [G.O.alev, G.sure < 55.1, G.durum])).toEqual([5, true, 'oyun']);
+    await surukle(page, await cozum(page));
+    await page.evaluate(() => { G.sure = 0.05; });
+    await expect.poll(() => page.evaluate(() => G.durum)).not.toBe('oyun');
+    const p = await page.evaluate(() => G.O.puan), q = await kuyruk(page);
+    expect(q).toHaveLength(1);
+    expect(q[0]).toMatchObject({ gameId: 'matematik-patlatma', tier: 1, score: Math.min(300, p) });
+    expect(await page.evaluate(() => [STATS.best[1], STATS.son])).toEqual([p, '1-6']);
+    await expect(page.locator('#sonBas')).toHaveText('Yeni rekor!', { timeout: 20000 });
+    await page.locator('#bTekrar').click();
+    expect(await page.evaluate(() => [G.yaris, G.sure, G.durum])).toEqual([true, 60, 'oyun']);
+    expect(await kuyruk(page)).toHaveLength(1);
+    expect(hatalar).toEqual([]);
+});
+
 test('eski kayıt korunur, bozuk kayıt oyunu açtırır', async ({ page }) => {
     await ac(page);
     await page.evaluate(() => window.storage.set('matpatlatma_stats', JSON.stringify({ plays: 7, chains: 90, tiles: 300, longest: 8, best: { 1: 900, 2: 400, 3: 0 } })));
@@ -257,7 +287,17 @@ test('her ekranda tahta, tabela, kova ve düğmeler ekranda; hedefler ve yazıla
             expect(s.sayi, `${N} hedef sayısı`).toBeGreaterThanOrEqual(34);
             expect(s.islem, `${N} işlem`).toBeGreaterThanOrEqual(18);
         }
-        await page.evaluate(() => document.getElementById('bEv').click());
+        // Top'un sözleri: hiçbiri ekrandan ya da tahtanın üstüne taşmaz
+        expect(await page.evaluate(() => {
+            const kotu = [], P = V.pano;
+            for (const s of [...PatlatmaBolumler.BOLUMLER.map((b) => b.yeni).filter(Boolean), 'Süre ilk tanede başlar. Yanlış zincir: −5 saniye.']) {
+                balon(s, 1); const e = $('balon'), R = document.createRange(), x = e.offsetLeft, y = e.offsetTop, r = x + e.offsetWidth, a = y + e.offsetHeight;
+                if (x < 0 || y < 0 || r > innerWidth || a > innerHeight || (R.selectNodeContents(e), R.getBoundingClientRect().width > e.getBoundingClientRect().width) || (r > P.x + 1 && x < P.x + P.w - 1 && a > P.y && y < P.y + P.h - 1)) kotu.push([s, x, y, r, a].join());
+            }
+            return kotu;
+        }), `${ad} balon`).toEqual([]);
+        await page.evaluate(() => { STATS.bolum = { '1-3': 3, '2-3': 3, '3-3': 3, '4-3': 3 }; document.getElementById('bEv').click(); });
+        expect(await page.evaluate(() => [...document.querySelectorAll('.yarisD')].filter((y) => { const k = y.parentElement.querySelector('.bolgeKonu').getBoundingClientRect(), s = y.firstChild.getBoundingClientRect(), b = y.getBoundingClientRect(); return k.right > s.left || b.width < 43.5 || b.height < 43.5; }).length), `${ad} yarış düğmesi`).toBe(0);
         const m = await page.evaluate(() => { const K = $('menuPano'), o = $('bOyna').getBoundingClientRect(), L = [...document.querySelectorAll('.bolumD')].map((e) => e.getBoundingClientRect()); return { yatay: K.scrollWidth - K.clientWidth, oyna: o.top >= 0 && o.bottom <= innerHeight && o.left >= 0 && o.right <= innerWidth, tas: L.filter((b) => b.left < -0.5 || b.right > innerWidth + 0.5).length, boy: Math.min(...L.map((b) => Math.min(b.width, b.height))) }; });
         expect(m.yatay, `${ad} menü yana kaymaz`).toBeLessThanOrEqual(1);
         expect(m.oyna, `${ad} Oyna düğmesi kaydırmadan görünür`).toBe(true);

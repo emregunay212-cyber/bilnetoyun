@@ -3,6 +3,7 @@
 /* global PatlatmaMotor, PatlatmaBolumler, PatlatmaCizim, OyunGorsel */
 const M = PatlatmaMotor, C = PatlatmaCizim, { V } = C, { BOLGELER, BOLUMLER, bul } = PatlatmaBolumler;
 const GECIS = 2.9, IPUCU = [8, 13], IPUCU_KOLAY = [4, 7];          // saniye: bölüm sonu kutlaması; ilk tane kıpırdar, çözüm parlar
+const YARIS = 60, YARIS_CEZA = 5, YARIS_ACAN = 3;                   // saniye; yanlış zincir kaç saniye götürür; bölgenin kaçıncı bölümü geçilince açılır
 const SOZ = { t: ['+', 'Toplamı', 'yap'], f: ['−', 'Farkı', 'olsun'], c: ['×', 'Çarpımı', 'yap'] };
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), c2 = cv.getContext('2d');
@@ -20,6 +21,7 @@ const Ses = (() => {
     yanlis: () => { tone(233, 0.16, 'sine', 0.07); tone(185, 0.22, 'sine', 0.06, 0.11); },
     alev: () => tone(880, 0.14, 'sine', 0.04, 0.25),
     hedef: () => { tone(520, 0.09, 'triangle', 0.045, 0.32); tone(700, 0.12, 'triangle', 0.045, 0.41); },
+    tik: () => tone(1250, 0.035, 'sine', 0.035),
     salla: () => { for (let i = 0; i < 6; i++) tone(180 + (i % 2) * 60, 0.05, 'triangle', 0.05, i * 0.08); },
     bitti: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.08, i * 0.13)),
     sondu: () => [392, 330, 262].forEach((f, i) => tone(f, 0.2, 'sine', 0.06, i * 0.16)),
@@ -49,7 +51,7 @@ function saveStats() { try { window.storage.set(STATS_KEY, JSON.stringify(STATS)
 /* ── Durum ── durum: menu | oyun | gecis (bölüm bitti, sıradaki geliyor) | sondu | son (pencere açık) */
 const G = {
   durum: 'menu', no: '1-1', O: null, t: 0, sonTs: 0, durakli: false, kovada: 0, atanan: 0, parmak: null, imlec: -1, klavye: false,
-  ipucu: null, ipT: 0, elT: 0, sayac: 0, kutlandi: false, notT: 0, balonT: 0, kalma: {}, w: 0, h: 0,       // kalma: bölüm → art arda kaç kez geçilemedi (yalnız bellekte)
+  ipucu: null, ipT: 0, elT: 0, sayac: 0, kutlandi: false, notT: 0, balonT: 0, kalma: {}, yaris: false, sure: 0, w: 0, h: 0,       // kalma: bölüm → art arda kaç kez geçilemedi (yalnız bellekte)
 };
 const bolge = () => +G.no[0];
 const oge = (etiket, sinif, ...ic) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; e.append(...ic); return e; };
@@ -71,12 +73,19 @@ function menuCiz() {
       d.addEventListener('click', () => { Ses.init(); basla(b.no); });
       D.append(d);
     });
-    K.append(oge('div', 'bolge', oge('div', 'bolgeUst', oge('span', 'bolgeAd', B.ad), oge('span', 'bolgeKonu', B.konu)), D));
+    const kart = oge('div', 'bolge', oge('div', 'bolgeUst', oge('span', 'bolgeAd', B.ad), oge('span', 'bolgeKonu', B.konu)), D);
+    if (STATS.bolum[`${i + 1}-${YARIS_ACAN}`]) {
+      const y = oge('button', 'yarisD', oge('span', '', ikon('saat'), String(YARIS)));
+      y.type = 'button'; y.dataset.bolge = i + 1; y.setAttribute('aria-label', `${B.ad}: ${YARIS} saniye yarışı`);
+      y.addEventListener('click', () => { Ses.init(); basla(`${i + 1}-6`, true); });
+      kart.append(y);
+    }
+    K.append(kart);
   });
   $('oynaYazi').textContent = `Oyna: ${G.no}`;
 }
 function menuye() {
-  G.durum = 'menu'; G.no = M.siradaki(STATS); G.durakli = false; G.parmak = null; G.ipucu = null; G.imlec = -1;
+  G.durum = 'menu'; G.no = M.siradaki(STATS); G.durakli = G.yaris = false; G.parmak = null; G.ipucu = null; G.imlec = -1;
   pencereKapat(); $('balon').classList.remove('show'); $('kutla').classList.remove('show');
   G.O = M.kur(bul('1-1'), 12); G.kovada = 24;
   boyut(true); C.tahtaKur(G.O, false); C.alevAyar(M.ALEV, true); C.topHis('');
@@ -85,19 +94,28 @@ function menuye() {
 }
 
 /* ── Bölüm ── */
-function basla(no) {
-  const b = bul(no), O = M.kur(b, Math.floor(Math.random() * 2 ** 31));
-  Object.assign(G, { durum: 'oyun', no, O, durakli: false, kovada: 0, atanan: 0, parmak: null, imlec: -1, klavye: false, ipucu: null, ipT: 0, elT: -0.7, sayac: 0, kutlandi: false, notT: 0, balonT: 0 });
-  STATS.son = no; saveStats();
+function basla(no, yaris = false) {
+  const b = bul(no), O = M.kur(b, Math.floor(Math.random() * 2 ** 31), yaris);
+  Object.assign(G, { durum: 'oyun', no, O, yaris, sure: YARIS, durakli: false, kovada: 0, atanan: 0, parmak: null, imlec: -1, klavye: false, ipucu: null, ipT: 0, elT: -0.7, sayac: 0, kutlandi: false, notT: 0, balonT: 0 });
+  if (!yaris) { STATS.son = no; saveStats(); }
   pencereKapat(); $('kutla').classList.remove('show'); $('balon').classList.remove('show');
   ekran('screen-game');
-  C.V.gerek = O.gerek; boyut(true); C.tahtaKur(O, true); C.alevAyar(M.ALEV, true); C.topHis('');
+  C.V.gerek = yaris ? 40 : O.gerek; boyut(true); C.tahtaKur(O, true); C.alevAyar(M.ALEV, true); C.topHis('');
   C.bolgeYukle(bolge()); if (b.sira === 6 && bolge() < 4) C.bolgeYukle(bolge() + 1);
-  $('bolumNo').textContent = no;
+  $('screen-game').classList.toggle('yaris', yaris); sureYaz(true);
   tabelaYaz(true); gosterge();
-  if (b.yeni) balon(b.yeni, 3.2);
+  if (yaris) balon(`Süre ilk tanede başlar. Yanlış zincir: −${YARIS_CEZA} saniye.`, 4); else if (b.yeni) balon(b.yeni, 3.2);
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (document.hidden) duraklat();
+}
+/** Yarışta süre: çipte saniye, ocakta her alev 12 saniye */
+function sureYaz(ilk) {
+  const s = Math.max(0, Math.ceil(G.sure)), e = $('bolumNo');
+  if (!G.yaris) { e.textContent = G.no; return; }
+  if (!ilk && e.textContent === String(s)) return;
+  e.textContent = s; $('screen-game').classList.toggle('az', s <= 10);
+  C.alevAyar(Math.ceil(s / (YARIS / M.ALEV)), ilk);
+  if (!ilk && s <= 10 && s) Ses.tik();
 }
 function gosterge() {
   const O = G.O, y = M.yildiz(O), R = $('yildizlar');
@@ -130,7 +148,7 @@ function balonYer() {
   const b = $('balon'), B = V.balon;
   b.classList.toggle('sag', B.yon === 'sag'); b.classList.toggle('alt', B.yon === 'alt');
   Object.assign(b.style, { left: B.x + 'px', top: B.y + 'px', width: B.w + 'px', fontSize: V.duzen === 'dik' ? Math.round(EduKit.clamp(16 * V.S, 16, 26)) + 'px' : Math.round(EduKit.clamp(17 * V.S, 16, 30)) + 'px' });
-  if (B.yon === 'alt') b.style.top = Math.max(52, B.y + B.h - b.offsetHeight) + 'px'; else { b.style.top = B.y + Math.max(0, (B.h - b.offsetHeight) / 2) + 'px'; }
+  if (B.yon === 'alt') b.style.top = Math.max(52, B.y + B.h - b.offsetHeight) + 'px'; else b.style.top = Math.min(B.y + Math.max(0, (B.h - b.offsetHeight) / 2), G.h - b.offsetHeight - 4) + 'px';
 }
 
 /* ── Motorun olayları: ses, çizim, kayıt ── */
@@ -151,17 +169,18 @@ function olaylar(L) {
 }
 function patladi(o) {
   const O = G.O, H = o.yol.map((p) => p.v);
-  C.patlat(o, G.atanan); G.atanan += o.misir; C.dusur(O, o);
+  const metin = M.islem($('tabela').dataset.mod, H);
+  C.patlat(o, G.atanan, o.hedefDegisti ? metin : ''); G.atanan += o.misir; C.dusur(O, o);
   Ses.dogru(o.yol.length); C.topHis('sevinc');
   G.ipT = 0; G.ipucu = null; G.imlec = G.klavye ? G.imlec : -1;
-  islemYaz(M.islem($('tabela').dataset.mod, H), 'iyi', 0.9);
-  if (o.hedefDegisti) { tabelaYaz(true); Ses.hedef(); }
+  if (o.hedefDegisti) { G.notT = 0; tabelaYaz(true); Ses.hedef(); } else islemYaz(metin, 'iyi', 0.9);      // hedef değiştiyse işlem tahtanın üstünde yazar: yeni hedefin altında eski sonuç durmasın
   STATS.chains++; STATS.tiles += o.yol.length; STATS.longest = Math.max(STATS.longest, o.yol.length);
   saveStats(); gosterge();
 }
 function yanlis(o) {
   const O = G.O;
-  C.silkele(O, o.yol); C.alevAyar(O.alev); C.topHis('saskin'); Ses.yanlis();
+  C.silkele(O, o.yol);
+  if (G.yaris) { const [x, y] = C.orta(o.yol[o.yol.length - 1]); G.sure -= YARIS_CEZA; C.yazi(`−${YARIS_CEZA} sn`, x, y); sureYaz(); } else C.alevAyar(O.alev); C.topHis('saskin'); Ses.yanlis();
   islemYaz(o.neden, 'neden', 1.7); gosterge();
   if (O.hedefYanlis >= 2) { O.hedefYanlis = 0; G.bekleyenIpucu = 1.2; }       // aynı hedefte iki yanlış: çözüm bir kez parlar
 }
@@ -181,15 +200,24 @@ function kutla() {
   C.topHis('zafer'); C.konfeti(46); Ses.bitti(); C.EFEKT.parla = 2.6;
   $('kutlaYazi').replaceChildren(oge('b', '', 'Bölüm tamam!'), s ? `Sıradaki: ${s.sira === 1 ? BOLGELER[s.bolge - 1].ad : s.no}` : 'Bütün lunaparkı dolaştın!');
 }
+/** Yarış süresi doldu: puan o anda bir kez yazılır (en çok 300: jetonu bir bölümünki kadar kalsın) */
+function yarisBitti() {
+  const O = G.O, b = bolge();
+  M.bitir(O); G.durum = 'sondu'; G.sayac = 1.3; G.parmak = null; G.ipucu = null;
+  G.rekor = O.puan > (STATS.best[b] || 0);
+  STATS.plays++; STATS.best[b] = Math.max(STATS.best[b] || 0, O.puan); saveStats();
+  if (O.puan) BilnetBridge.submitScore({ gameId: 'matematik-patlatma', score: Math.min(300, O.puan), tier: b, stats: { chains: O.dogru, tilesCleared: O.tane, longestChain: O.enUzun } });
+  Ses.bitti(); C.topHis('zafer'); if (O.puan) C.konfeti(30);
+}
 function sondu() { G.durum = 'sondu'; G.sayac = 1.5; G.parmak = null; G.kalma[G.no] = (G.kalma[G.no] || 0) + 1; STATS.plays++; saveStats(); Ses.sondu(); }
 function sonPencere(gecti) {
-  const O = G.O, top = Object.values(STATS.bolum).reduce((a, v) => a + v, 0), eksik = BOLUMLER.length - Object.keys(STATS.bolum).length;
+  const O = G.O, Y = G.yaris, top = Object.values(STATS.bolum).reduce((a, v) => a + v, 0), eksik = BOLUMLER.length - Object.keys(STATS.bolum).length;
   G.durum = 'son';
-  $('sonVeil').classList.toggle('gecti', gecti); $('kutla').classList.remove('show');
-  $('sonBas').textContent = gecti ? 'Lunapark ışıl ışıl!' : 'Ocak söndü, yeniden yakalım!';
-  $('sonMetin').textContent = !gecti ? `Kovada ${O.kova} mısır var, ${O.gerek - O.kova} tane kalmıştı. Zinciri kurarken işlemi tabeladan izle.`
+  $('sonVeil').classList.toggle('gecti', gecti || (Y && O.puan > 0)); $('kutla').classList.remove('show');
+  $('sonBas').textContent = Y ? (G.rekor ? 'Yeni rekor!' : 'Süre doldu!') : gecti ? 'Lunapark ışıl ışıl!' : 'Ocak söndü, yeniden yakalım!';
+  $('sonMetin').textContent = Y ? `${O.puan} puan, kovada ${O.kova} mısır.${G.rekor ? '' : ` Bu bölgedeki en iyi puanın ${STATS.best[bolge()]}.`}` : !gecti ? `Kovada ${O.kova} mısır var, ${O.gerek - O.kova} tane kalmıştı. Zinciri kurarken işlemi tabeladan izle.`
     : eksik ? `Son bölümü geçtin! ${eksik} bölüm daha seni bekliyor.` : `24 bölümü bitirdin. 72 yıldızın ${top} tanesi senin.`;
-  $('bTekrarYazi').textContent = gecti ? 'Bir daha oyna' : 'Bir daha dene';
+  $('bTekrarYazi').textContent = gecti || Y ? 'Bir daha oyna' : 'Bir daha dene';
   $('sonVeil').classList.add('show'); $('bTekrar').focus({ preventScroll: true });
 }
 
@@ -197,7 +225,7 @@ function sonPencere(gecti) {
 function duraklat() {
   if (G.durakli || !['oyun', 'gecis', 'sondu'].includes(G.durum)) return;
   birak(); G.durakli = true;
-  $('durMetin').textContent = `Kova: ${G.O.kova}/${G.O.gerek}. Hazır olunca devam et.`;
+  $('durMetin').textContent = `${G.yaris ? `Kalan süre: ${Math.ceil(G.sure)} saniye` : `Kova: ${G.O.kova}/${G.O.gerek}`}. Hazır olunca devam et.`;
   $('durVeil').classList.add('show'); $('bDevam').focus({ preventScroll: true });
 }
 function devam() { G.durakli = false; $('durVeil').classList.remove('show'); G.sonTs = performance.now(); if (document.activeElement) document.activeElement.blur(); }
@@ -311,7 +339,10 @@ function adim(dt) {
   C.taneAdim(G.O, dt); C.efektAdim(dt, G.durum === 'menu' ? null : inen);
   if (G.notT > 0 && (G.notT -= dt) <= 0) { G.notT = 0; if (G.durum === 'oyun') islemYaz(); }
   if (G.balonT > 0 && (G.balonT -= dt) <= 0) $('balon').classList.remove('show');
-  if (G.durum === 'oyun') ipucuAdim(dt);
+  if (G.durum === 'oyun') {
+    ipucuAdim(dt);
+    if (G.yaris && (G.sure < YARIS || G.O.zincir.length || G.O.dogru)) { G.sure -= dt; if (G.sure <= 0) { G.sure = 0; sureYaz(); yarisBitti(); } else sureYaz(); }
+  }
   else if (G.durum === 'gecis') {
     G.sayac -= dt;
     if (!G.kutlandi && G.sayac < GECIS - 0.55) kutla();
@@ -327,7 +358,7 @@ function boyut(zorla) {
   G.w = w; G.h = h;
   C.yerlesim(cv, w, h, G.O ? G.O.N : 5, G.durum === 'menu');
   document.body.className = 'oy-govde ' + V.duzen + (V.dar ? ' dar' : '');
-  document.body.style.setProperty('--z', (V.duzen === 'dik' ? EduKit.clamp(Math.min(w / 480, h / 730), 1, 1.8) : EduKit.clamp(Math.min(V.S, w / 1250), 1, 1.8)).toFixed(2));
+  document.body.style.setProperty('--z', (V.duzen === 'dik' ? EduKit.clamp(Math.min(w / 390, h / 730), 1, 1.8) : EduKit.clamp(Math.min(V.S, w / 1250), 1, 1.8)).toFixed(2));
   if (!zorla && (yon || genislik)) birak();                       // ekran döndü: zincir temizlenir, alev düşmez
   const T = V.yuz, yan = V.duzen === 'yatay' || V.duzen === 'basik', iki = yan && T.w < 170, b = iki ? 36 : Math.max(34, Math.min(yan ? 48 : 92, T.h * (yan ? 0.42 : 0.57))), i = Math.max(18, Math.min(36, T.h * (yan ? 0.21 : 0.30)));
   Object.assign($('tabela').style, { left: T.x + 'px', top: T.y + 'px', width: T.w + 'px', height: T.h + 'px' });
@@ -339,8 +370,8 @@ addEventListener('resize', () => boyut(false));
 $('bOyna').addEventListener('click', () => { Ses.init(); basla(G.no); });
 $('bDur').addEventListener('click', duraklat);
 $('bDevam').addEventListener('click', devam);
-$('bBastan').addEventListener('click', () => basla(G.no));
-$('bTekrar').addEventListener('click', () => basla(G.no));
+$('bBastan').addEventListener('click', () => basla(G.no, G.yaris));
+$('bTekrar').addEventListener('click', () => basla(G.no, G.yaris));
 for (const i of ['bEv', 'bCik', 'bSonEv']) $(i).addEventListener('click', menuye);
 EduKit.onHidden(duraklat);
 menuye(); loadStats();

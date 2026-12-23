@@ -33,6 +33,12 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #bOyna{margin-top:8px;min-height:54px;white-space:nowrap}
 #bolgeler{display:grid;grid-template-columns:1fr;gap:10px;width:100%;max-width:470px}
 .bolge{padding:8px 10px 9px;border-radius:22px;background:rgba(255,253,246,.94);box-shadow:0 4px 12px rgba(31,58,77,.16)}
+.bolge{position:relative}
+.yarisD{position:absolute;right:2px;top:-6px;display:grid;place-items:center;min-width:52px;height:44px;padding:0;background:none}
+.yarisD span{display:flex;align-items:center;gap:4px;padding:2px 9px 2px 4px;border-radius:99px;background:#1e4e79;color:#fff;font:600 15px/1.5 Fredoka,Nunito,system-ui,sans-serif;white-space:nowrap}
+.yarisD img{width:21px;height:21px}
+.yarisD:active span{transform:translateY(2px)}
+.yatay .yarisD{top:-11px}
 .bolgeUst{display:flex;align-items:baseline;gap:8px;padding:0 4px 5px}
 .bolgeAd{font-size:18px;font-weight:600;color:#1e4e79}
 .bolgeKonu{font-size:15px;font-weight:800;color:#8a4a10}
@@ -62,8 +68,8 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 .yatay #bolgeler{gap:8px}
 .yatay .bolge{padding:5px 8px 6px;border-radius:18px}
 .yatay .bolgeUst{padding-bottom:2px}
-@media (max-width:350px){#menuPano{padding-left:4px;padding-right:4px}.bolge{padding:8px 6px 9px}.bolumler{gap:2px}#bOyna{padding:12px 22px}}
-@media (max-width:640px){.yatay .bolumler{gap:0}.yatay .bolge{padding:5px 3px 6px}.yatay #bolgeler{gap:5px}.yatay #menuPano{padding:4px;gap:5px}.yatay #menuBas{padding:3px 14px 7px}.yatay .bolumD{min-height:59px}.yatay .bolumD .y{margin-top:1px;height:14px}}
+@media (max-width:350px){#menuPano{padding-left:4px;padding-right:4px}.bolge{padding:8px 6px 9px}.bolumler{gap:2px}#bOyna,.oy-perde .oy-dugme{padding:12px 20px}}
+@media (max-width:640px){.yatay .bolumler{gap:0}.yatay .bolge{padding:5px 3px 6px}.yatay #bolgeler{gap:5px}.yatay .bolgeAd{font-size:17px}.yatay .bolgeKonu{font-size:14px}.yatay .bolgeUst{gap:6px}.yatay #menuPano{padding:4px;gap:5px}.yatay #menuBas{padding:3px 14px 7px}.yatay .bolumD{min-height:59px}.yatay .bolumD .y{margin-top:1px;height:14px}}
 /* büyük ekran ve tablet: pano ve göstergeler oyunla birlikte büyür */
 .genis #menuPano,.basik #menuPano,.dik #menuPano,.genis .oy-sira{zoom:var(--z,1)}
 
@@ -84,6 +90,11 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #yildizlar{display:flex;margin-left:2px}
 #yildizlar img{width:19px;height:19px;transition:filter 200ms,opacity 200ms}
 @media (max-width:640px){.yatay #yildizlar{display:none}}
+#saatIkon{display:none;width:26px;height:26px;margin-left:-4px}
+.yaris #saatIkon{display:block}
+.yaris #yildizlar{display:none}
+.yaris #bolumNo{min-width:1.4em;font-size:22px;text-align:center}
+.yaris.az #bolumNo{color:#a32414}
 @media (max-width:335px){#screen-game .oy-cip{padding-left:9px;padding-right:9px;font-size:16px}}
 #tabela{position:fixed;display:grid;grid-template-columns:100%;align-content:center;justify-items:center;color:#1e4e79;text-align:center;pointer-events:none;overflow:hidden}
 #hedef{width:max-content;display:flex;align-items:center;justify-content:center;gap:.28em;font-size:calc(var(--b) * .56);font-weight:600;line-height:1;white-space:nowrap}
@@ -106,6 +117,7 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #balon.alt::after{bottom:-10px;left:calc(50% + 20px);transform:rotate(45deg)}
 #balon.sag::after{right:-10px;top:calc(50% - 8px);transform:rotate(-45deg)}
 .dik #balon{padding:4px 10px}
+.dar #balon{padding:2px 8px;line-height:1.13}
 #kutla{position:fixed;left:0;right:0;top:26%;z-index:5;display:none;justify-items:center;gap:10px;pointer-events:none}
 #kutla.show{display:grid}
 #kutlaYildiz{display:flex;justify-content:center;gap:6px}
@@ -117,6 +129,7 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #kutla img:nth-child(2){animation-delay:140ms}#kutla img:nth-child(3){animation-delay:280ms}
 @keyframes yildizGel{from{opacity:0;transform:scale(.4) translateY(30px)}}
 #durVeil .oy-kart,#sonVeil .oy-kart{display:grid;justify-items:center;gap:10px}
+.oy-perde .oy-dugme{white-space:nowrap}
 #durVeil .oy-sessiz,#sonVeil .oy-sessiz{margin-top:0;color:#1e4e79}
 #sonVeil img.top{display:none;height:150px}
 #sonVeil.gecti img.top{display:block}
@@ -146,7 +159,7 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
   <div class="oy-ust">
     <div class="oy-sira">
       <button class="oy-yuvarlak" id="bEv" type="button" aria-label="Menü"><img class="oy-ikon" data-ikon="ev" alt=""></button>
-      <span class="oy-cip" id="bolumCip"><span id="bolumNo">1-1</span><span id="yildizlar" role="img" aria-label="3 yıldız"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span></span>
+      <span class="oy-cip" id="bolumCip"><img class="oy-ikon" id="saatIkon" data-ikon="saat" alt="Kalan saniye"><span id="bolumNo">1-1</span><span id="yildizlar" role="img" aria-label="3 yıldız"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span></span>
       <span class="bosluk"></span>
       <span class="oy-cip" id="puanCip"><img class="oy-ikon" data-ikon="kupa" alt="Puan"><span id="puan">0</span></span>
       <button class="oy-yuvarlak" id="bDur" type="button" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
