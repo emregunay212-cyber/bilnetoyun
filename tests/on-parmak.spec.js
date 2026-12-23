@@ -389,15 +389,14 @@ test.describe('ON_PARMAK_ICERIK — içerik kuralları (tarayıcısız)', () => 
     });
 
     test('her karakter dizilimde yazılabilir', () => {
-        for (const x of bolumler()) {
-            for (const ch of x.b.metin) expect(D.yazilabilir(ch), `${etiket(x)} "${ch}"`).toBe(true);
-        }
+        // Harf başına expect yok: her biri rapora ayrı adım yazar, binlercesi yarım dakika sürüyordu
+        const bozuk = bolumler().flatMap((x) => [...x.b.metin].filter((ch) => D.yazilabilir(ch) !== true).map((ch) => `${etiket(x)} "${ch}"`));
+        expect(bozuk).toEqual([]);
     });
 
     test('birikimli öğrenilmiş küme dışında karakter yok', () => {
-        for (const x of bolumler()) {
-            for (const ch of x.b.metin) expect(x.ogrenilen.has(ch), `${etiket(x)} "${ch}" henüz öğrenilmedi`).toBe(true);
-        }
+        const erken = bolumler().flatMap((x) => [...x.b.metin].filter((ch) => !x.ogrenilen.has(ch)).map((ch) => `${etiket(x)} "${ch}" henüz öğrenilmedi`));
+        expect(erken).toEqual([]);
     });
 
     test('kutu 21–35 karakter; satır ≥ 50 ve ≤ hedefHiz × 10 (kutuda hedef 8); oyun ≤ hedefHiz × 10', () => {

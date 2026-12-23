@@ -553,8 +553,35 @@ test.describe('4) Kart durumları korunur', () => {
         const dlg = page.getByRole('dialog', { name: 'Bu Oyun Kilitli' });
         await expect(dlg).toBeVisible();
         await expect(dlg).toContainText('Bu oyun şimdilik kapalı');
+        await expect(admin.locator('.card-lock-progress'), 'panelden kilitli oyun yıldızla açılmaz: "0 / 0" yazmaz').toHaveCount(0);
         await page.keyboard.press('Escape');
         await expect(dlg).toBeHidden();
+        errors.assertClean();
+    });
+
+    test('online kart: yıldız kilidi göstergesi kartın içinde, yaşla aynı satırda; Ateş & Buz yıldız istemez', async ({ page, errors }) => {
+        // Öğretmen izni tohumu bu iki oyun için geri alınır → yalnız yıldız eşiği konuşur
+        await page.addInitScript(() => {
+            const p = JSON.parse(localStorage.getItem('oyun_bahcesi_progress'));
+            delete p.settings.teacherUnlocks['mp:satranc'];
+            delete p.settings.teacherUnlocks['mp:ates-buz'];
+            localStorage.setItem('oyun_bahcesi_progress', JSON.stringify(p));
+        });
+        for (const [w, h] of [[1366, 768], [390, 780]]) {
+            await page.setViewportSize({ width: w, height: h });
+            await openHub(page);
+            await catChip(page, 'online').click();
+            const kart = page.locator('#hub-grid .game-card[data-game="satranc"]').filter({ hasText: '/ 55' }).first();
+            await expect(kart).toHaveClass(/\blocked\b/);
+            const o = await kart.evaluate((el) => {
+                const r = (e) => { const b = e.getBoundingClientRect(); return { x: b.left, r: b.right, b: b.bottom }; };
+                return { kart: r(el), ilerleme: r(el.querySelector('.card-lock-progress')), yas: r(el.querySelector('.card-meta')) };
+            });
+            expect(o.ilerleme.b, `${w} px: gösterge kartın altından taşmaz`).toBeLessThan(o.kart.b - 6);
+            expect(o.ilerleme.x, `${w} px: gösterge kartın solundan taşmaz`).toBeGreaterThan(o.kart.x + 6);
+            expect(o.ilerleme.r, `${w} px: gösterge yaşın üstüne binmez`).toBeLessThanOrEqual(o.yas.x + 1);
+            await expect(page.locator('#hub-grid .game-card[data-game="ates-buz"]').first(), 'yıldızı olmayan çocuk da oynar').not.toHaveClass(/\blocked\b/);
+        }
         errors.assertClean();
     });
 

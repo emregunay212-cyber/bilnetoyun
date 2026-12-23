@@ -286,7 +286,7 @@ test.describe('içerik (tarayıcısız)', () => {
         SEVIYELER.forEach((s, i) => {
             const ne = `bölüm ${i + 1} (${s.ad})`;
             const adaylar = I.adaylar(i + 1);
-            expect(s.ad, `${ne}: ad Fredoka ile yazılır, alt kümede ğ / ş yok`).toMatch(/^[^ğşĞŞ\s]{3,9}$/);
+            expect(s.ad, `${ne}: ad tek kelime, 3–9 harf`).toMatch(/^\S{3,9}$/);
             expect(s.enAz, `${ne}: uzunluk aralığı`).toBeLessThanOrEqual(s.enCok);
             expect(s.harfSn, `${ne}: harf başına süre`).toBeGreaterThanOrEqual(0.75);
             expect(s.harfSn).toBeLessThanOrEqual(2);

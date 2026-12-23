@@ -73,7 +73,7 @@
 
 .zip-soz {
     margin: 0;
-    font-family: var(--font-body);      /* Fredoka'da ğ ş İ yok; söz oyun türünü söyler ("Arkadaşınla oynanan…") */
+    font-family: var(--font-body);      /* konuşma balonu gövde yazısıyla; söz oyun türünü söyler ("Arkadaşınla oynanan…") */
     font-size: 1.55rem;
     font-weight: 900;
     line-height: 1.2;
