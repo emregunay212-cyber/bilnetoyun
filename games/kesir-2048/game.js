@@ -286,6 +286,8 @@ function pencere(gecti) {
   G.durum = 'pencere'; G.zaman = []; L.textContent = '';
   $('kutla').classList.remove('show');
   $('sonVeil').classList.toggle('gecti', gecti);
+  $('bTekrarYazi').textContent = gecti ? 'Bir daha oyna' : 'Bir daha dene';
+  $('sonVeil').classList.add('show');
   if (gecti) {
     const top = Object.values(STATS.bolum).reduce((s, v) => s + v, 0), kalan = BOLUM.length - Object.keys(STATS.bolum).length;
     $('sonBas').textContent = kalan ? 'Şenlik bitti!' : 'Bütün siparişler tamam!';
@@ -293,14 +295,17 @@ function pencere(gecti) {
   } else {
     $('sonBas').textContent = 'Zeytinler bitti!';
     $('sonMetin').textContent = 'Bunlar aynı büyüklükte değil:';
-    const gor = new Set();
-    S.hatalar.filter((h) => { const a = [h.verilen[0], h.istenen[0]].sort().join(); return !gor.has(a) && gor.add(a); }).slice(-2).forEach((h) => {
-      const f = ([v, p]) => { const e = oge('figure', '', C.kucukDilim(v, p, turOf({ v, payda: p }), V.ince && V.h < 340 ? 50 : V.bicim === 'yatik' ? 66 : V.w < 360 ? (V.h < 560 ? 58 : 74) : 92), oge('figcaption', '', kesir(M.yaz(v, p)))); return e; };
-      L.append(oge('div', 'cift', f(h.verilen), oge('span', 'esitdegil'), f(h.istenen)));
-    });
+    const gor = new Set(), H = S.hatalar.filter((h) => { const a = [h.verilen[0], h.istenen[0]].sort().join(); return !gor.has(a) && gor.add(a); }).slice(-2);
+    const ilk = V.ince && V.h < 340 ? 50 : V.bicim === 'yatik' ? 66 : V.w < 360 ? (V.h < 560 ? 58 : 74) : 92;
+    // kart sığana kadar dilimler küçülür, her boyda önce kesir altta sonra yanda (.sik); boy sınırı yazmak yerine ölçülür: aynı yazı her telefonda aynı yeri tutmaz
+    [ilk, 74, 66, 58, 50].filter((b) => b <= ilk).some((boy) => [false, true].some((sik) => {
+      const f = ([v, p]) => oge('figure', '', C.kucukDilim(v, p, turOf({ v, payda: p }), boy), oge('figcaption', '', kesir(M.yaz(v, p))));
+      $('sonVeil').classList.toggle('sik', sik); L.textContent = '';
+      L.append(...H.map((h) => oge('div', 'cift', f(h.verilen), oge('span', 'esitdegil'), f(h.istenen))));
+      return L.parentElement.offsetHeight <= innerHeight && L.scrollHeight <= L.clientHeight + 1 && L.scrollWidth <= L.clientWidth + 1;
+    }));
   }
-  $('bTekrarYazi').textContent = gecti ? 'Bir daha oyna' : 'Bir daha dene';
-  $('sonVeil').classList.add('show'); $('bTekrar').focus({ preventScroll: true });
+  $('bTekrar').focus({ preventScroll: true });
 }
 
 /* ── Mola ── */

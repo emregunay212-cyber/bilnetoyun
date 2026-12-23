@@ -188,6 +188,15 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 .ince #sonVeil .oy-kart{padding:10px 14px 12px}
 .ince .cift .kesir{font-size:16px}
 .ince #ciftler{gap:6px}
+/* kayıp penceresi ekrandan uzun olamaz: game.js dilimleri küçültür, yine sığmazsa yalnız dilimler kayar; başlık ve düğmeler hep görünür */
+#sonVeil{padding-top:6px;padding-bottom:6px}
+body:not(.yatik) #sonVeil .oy-kart{display:flex;flex-direction:column;align-items:center;max-height:100%}
+body:not(.yatik) #sonVeil .oy-kart>*{flex:none}
+body:not(.yatik) #sonVeil #ciftler,body:not(.yatik) #sonVeil img.zip{flex:0 1 auto;min-height:0;max-width:100%;object-fit:contain}
+body:not(.yatik) #sonVeil #ciftler{max-width:calc(100% + 12px);overflow:auto;touch-action:pan-y}
+.sik .cift figure{display:flex;gap:7px}
+.sik .cift{gap:12px;padding:8px 12px}
+@media (max-height:480px){.dik #sonVeil .oy-kart{gap:6px;padding-top:10px;padding-bottom:10px}.dik #ciftler{gap:6px}}
 /* tarayıcı çubuğu açıkken yatık telefonda ~235-290 px kalır: kesir dilimin altında değil yanında */
 @media (max-height:300px){.yatik .cift figure{display:flex;gap:7px}.yatik .cift{gap:12px}#durVeil .oy-kart{gap:4px;padding-top:6px;padding-bottom:6px}}
 @media (max-height:261px){.yatik #balonIc{padding:3px 12px}.yatik #sonVeil .oy-kart{gap:2px 18px;padding-top:6px;padding-bottom:6px}}

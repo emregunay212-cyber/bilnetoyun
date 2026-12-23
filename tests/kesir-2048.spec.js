@@ -6,7 +6,7 @@ const { seedGuest } = require('./helpers/guest-seed');
 /* global G, STATS, KesirCizim, KesirMotor, KesirBolumler, EduKit, basla, hamle, menuye, siparis, gosterge, serit, islemYaz, YAZILAR */
 const T = 24;
 // İlk sekizi ekranın kendisi, sonrakiler iframe'e kalan yer (hub çubuğu düşülmüş)
-const EKRANLAR = [[1366, 768], [1366, 625], [1920, 945], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390], [1334, 533], [768, 968], [390, 724], [320, 512], [844, 344], [667, 329], [568, 274], [992, 676], [992, 1274], [720, 445], [620, 560], [780, 314], [736, 368], [800, 234], [640, 234], [600, 440]];
+const EKRANLAR = [[1366, 768], [1366, 625], [1920, 945], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390], [1334, 533], [768, 968], [390, 724], [320, 512], [844, 344], [667, 329], [568, 274], [992, 676], [992, 1274], [720, 445], [620, 560], [780, 314], [736, 368], [800, 234], [640, 234], [600, 440], [375, 497], [360, 484], [360, 556], [320, 424]];
 /** Pencerenin kartı ekranda, içindeki her şey kartın içinde (ekranla karşılaştırmak yetmez: karttan taşan kutu ekranda kalabilir) */
 const karttaMi = (page, pencere) => page.evaluate((v) => {
     const kart = document.querySelector(v + ' .oy-kart'), k = kart.getBoundingClientRect(), K = [];
@@ -15,6 +15,8 @@ const karttaMi = (page, pencere) => page.evaluate((v) => {
         const r = e.getBoundingClientRect(), pay = Math.min(r.left - k.left, r.top - k.top, k.right - r.right, k.bottom - r.bottom);
         if (r.width && pay < 4) K.push(`${e.id || e.className || e.tagName} kartın kenarını ${Math.round(4 - pay)} px geçiyor`);
     });
+    const c = kart.querySelector('#ciftler');
+    if (c && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1)) K.push('dilimlerin bir kısmı görünmüyor, kaydırmak gerekiyor');
     return K;
 }, pencere);
 async function ac(page, resimsiz) {
@@ -136,6 +138,37 @@ test('kayıp penceresi açıkken telefon dönerse dilimler yeni boya uyar, kartt
         await expect(page.locator('.cift')).toHaveCount(2);
         await expect.poll(() => karttaMi(page, '#sonVeil'), { message: `${w}×${h}`, timeout: 15000 }).toEqual([]);
     }
+    await page.locator('#bTekrar').click();
+    expect(await ozet(page)).toMatchObject({ zeytin: 4, hamle: 0, durum: 'oyun' });
+    expect(hatalar).toEqual([]);
+});
+
+test('kayıp penceresi her telefon boyunda sığar, yazı %5 geniş çizilse de; sığmayacak kadar alçakta yalnız dilimler kayar', async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 375, height: 497 });
+    const hatalar = await ac(page);
+    await kur(page, '1-4', [6, 18, 12], [12, T]);                     // yarım isteyene bir çeyrek, bir dörtte üç: iki ayrı çift
+    for (let z = 3; z >= 0; z--) { await page.waitForFunction(() => performance.now() > G.kilit); await tikla(page, z % 2 ? 0 : 1); expect((await ozet(page)).zeytin).toBe(z); }
+    await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 20000 });
+    const boy = async (w, h) => { await page.setViewportSize({ width: w, height: h }); await page.waitForFunction(([a, b]) => KesirCizim.V.w === a && KesirCizim.V.h === b, [w, h]); await expect(page.locator('.cift')).toHaveCount(2); };
+    const kucuk = () => page.evaluate(() => [...document.querySelectorAll('#sonVeil button')].map((e) => e.offsetHeight).concat([...document.querySelectorAll('.cift canvas')].map((e) => e.offsetWidth - 6)).filter((x) => x < 44));
+    // önce telefonun bütün ekranı, sonra site çubuğu düşülmüşü
+    const BOY = [[320, 480], [320, 568], [360, 560], [375, 553], [390, 664], [568, 320], [640, 360], [844, 390], [320, 424], [320, 512], [360, 504], [375, 497], [390, 608], [568, 274], [640, 314], [844, 344], [320, 398], [360, 484], [412, 548], [590, 604]];
+    for (const em of [0, 0.02, 0.03]) {
+        await page.evaluate((e) => { const s = document.getElementById('genisYazi') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'genisYazi' })); s.textContent = e ? `body *{letter-spacing:${e}em!important}` : ''; }, em);
+        for (const [w, h] of BOY) {
+            await boy(w, h);
+            await expect.poll(() => karttaMi(page, '#sonVeil'), { message: `${w}×${h}, yazı +${em}em`, timeout: 15000 }).toEqual([]);
+            expect(await kucuk(), `${w}×${h}: düğme en az 44, dilim en az 50 px`).toEqual([]);
+        }
+    }
+    await boy(320, 300);
+    const gorunen = (s) => page.evaluate((q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3); return r.top >= 0 && r.bottom <= innerHeight && !!u && (u === e || e.contains(u)); }, s);
+    for (const s of ['#sonBas', '#bTekrar', '#bSonEv']) await expect.poll(() => gorunen(s), { message: s }).toBe(true);
+    expect(await gorunen('.cift:last-child'), 'bu boyda ikinci çift aşağıda kalır').toBe(false);
+    const k = await page.locator('#ciftler').boundingBox();
+    await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2); await page.mouse.wheel(0, 300);
+    await expect.poll(() => gorunen('.cift:last-child'), { message: 'kaydırınca görünür' }).toBe(true);
     await page.locator('#bTekrar').click();
     expect(await ozet(page)).toMatchObject({ zeytin: 4, hamle: 0, durum: 'oyun' });
     expect(hatalar).toEqual([]);
