@@ -22,23 +22,18 @@ window.SwSahne = (() => {
 
     function kur(tuval, ayar) {
         const c = tuval.getContext('2d'), G_ = OyunGorsel.ac(id, { once: ['menu'] }), azalt = !!(ayar && ayar.azalt);
-        let W = 1, H = 1, k = 1, G = 800, rx = 120, oran = 1, saat = 0;
+        let W = 1, H = 1, k = 1, G = 800, rx = 120, oran = 1, kalite = 1, dik = false, saat = 0;
         let iz = [], par = [], don = 0, sars = 0, mutlu = 0, saskin = 0, yanma = 0, kapiX = -1, gok = 'ay', eski = null, gecis = 1, parlak = {};
         G_.hazir.then(() => G_.yukle('ucus')).then(() => G_.yukle('sevinc')).catch(() => {});
 
         /* ---------- hazır dokular: yıldızlar ve ışıma ---------- */
-        function yildizDoku(n, enk, tohum) {
-            const t = document.createElement('canvas'), r = M.rasgele(tohum);
-            t.width = 1024; t.height = 840;
-            const x = t.getContext('2d');
-            for (let i = 0; i < n; i++) {
-                const a = 0.16 + r() * 0.34, b = enk * (0.5 + r() * 0.8);
-                x.fillStyle = (r() < 0.25 ? 'rgba(160,226,255,' : 'rgba(236,228,255,') + a + ')';
-                x.beginPath(); x.arc(r() * 1024, r() * 840, b, 0, 7); x.fill();
-            }
-            return t;
+        /** Yıldız karosu (512 birim): [x, y, yarıçap, renk]. Tek tek çizilir; ekran dolusu saydam resim bindirmekten ucuzdur. */
+        function yildizlar(n, enk, tohum) {
+            const r = M.rasgele(tohum), L = [];
+            for (let i = 0; i < n; i++) L.push([r() * 512, r() * M.YUK, enk * (0.5 + r() * 0.8), (r() < 0.25 ? 'rgba(160,226,255,' : 'rgba(236,228,255,') + (0.18 + r() * 0.36).toFixed(2) + ')']);
+            return L;
         }
-        const Y1 = yildizDoku(110, 1.5, 3), Y2 = yildizDoku(34, 2.6, 8);
+        const Y1 = yildizlar(80, 0.75, 3), Y2 = yildizlar(28, 1.3, 8);
         function isima(rgb) {
             if (!parlak[rgb]) {
                 const t = document.createElement('canvas'); t.width = t.height = 96;
@@ -52,13 +47,17 @@ window.SwSahne = (() => {
         const isik = (rgb, x, y, r, a) => { c.globalAlpha = a; c.drawImage(isima(rgb), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; };
 
         function boyut(en, boy, dikey) {
-            oran = Math.min(2, window.devicePixelRatio || 1);
-            W = Math.max(1, en); H = Math.max(1, boy);
+            W = Math.max(1, en); H = Math.max(1, boy); dik = dikey;
+            // Piksel sayısı sınırlı: büyük tahtada ve Retina ekranda kare hızı düşmesin
+            oran = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.6e6 / (W * H))) * kalite;
             tuval.width = Math.round(W * oran); tuval.height = Math.round(H * oran);
             tuval.style.width = W + 'px'; tuval.style.height = H + 'px';
             k = H / M.YUK; G = W / k;
             rx = M.kis(G * 0.2, dikey ? 92 : 84, 150);
         }
+
+        /** Kareler yetişmiyorsa tuval bir kademe seyreltilir (en çok iki kez). */
+        function sadelestir() { if (kalite < 0.6) return; kalite *= 0.75; boyut(W, H, dik); }
 
         function sifirla(gezegen) {
             iz = []; par = []; don = 0; sars = mutlu = saskin = yanma = 0; kapiX = -1;
@@ -114,9 +113,12 @@ window.SwSahne = (() => {
                     for (; x < G + 360; x += B) G_.ciz(c, ad, x, y, ol, { alfa: 0.34 });
                 }
             }
-            for (const [t, hiz, ol] of [[Y1, 0.06, 0.5], [Y2, 0.14, 0.5]]) {
-                const e = t.width * ol; let x = -((kay * hiz * d) % e); if (x > 0) x -= e;
-                for (; x < G; x += e) c.drawImage(t, x, 0, e, t.height * ol);
+            for (const [L, hiz] of [[Y1, 0.06], [Y2, 0.14]]) {
+                const x0 = -((kay * hiz * d) % 512);
+                for (const [sx, y, r, renk] of L) {
+                    c.fillStyle = renk;
+                    for (let x = x0 + sx; x < G + 2; x += 512) { if (x < -2) continue; if (L === Y1) c.fillRect(x - r, y - r, r * 2, r * 2); else { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
+                }
             }
         }
 
@@ -212,11 +214,12 @@ window.SwSahne = (() => {
             isik('255,154,77', -40, 2, 30 * itis, 0.5);
             if (!G_.ciz(c, a, -31, 6, 0.62 * itis)) { c.fillStyle = '#ffb54a'; c.beginPath(); c.moveTo(-28, -4); c.quadraticCurveTo(-52 * itis, 4, -28, 14); c.fill(); }
             const kirp = saat % 3.4 < 0.14;
-            const ad = saskin > 0 ? 'roket_saskin' : mutlu > 0 || d.mutlu ? 'roket_mutlu' : kirp ? 'roket_1' : 'roket_0';
+            const ad = d.bos ? 'roket_bos' : saskin > 0 ? 'roket_saskin' : mutlu > 0 || d.mutlu ? 'roket_mutlu' : kirp ? 'roket_1' : 'roket_0';
             if (!G_.ciz(c, ad, 0, 0, 0.72)) {
                 c.strokeStyle = KENAR_R; c.lineWidth = 2;
                 c.fillStyle = TUR; c.beginPath(); c.moveTo(-26, -4); c.lineTo(-38, -22); c.lineTo(-12, -10); c.lineTo(-12, 22); c.lineTo(-38, 30); c.lineTo(-26, 12); c.closePath(); c.fill(); c.stroke();
                 c.fillStyle = '#c9f6ff'; c.beginPath(); c.arc(0, -8, 14, 0, 7); c.fill(); c.stroke();
+                if (!d.bos) { c.fillStyle = TUR; c.beginPath(); c.arc(1, -7, 8, 0, 7); c.fill(); }
                 c.fillStyle = KREM; c.beginPath(); c.ellipse(0, 7, 30, 13, 0, 0, 7); c.fill(); c.stroke();
                 c.fillStyle = TUR; c.beginPath(); c.moveTo(22, -2); c.quadraticCurveTo(38, 7, 22, 15); c.closePath(); c.fill(); c.stroke();
             }
@@ -255,9 +258,10 @@ window.SwSahne = (() => {
             gokCiz(X, true);
             // Varış gezegeni uzakta, soluk; yaklaştıkça büyür. İniş yolunda yerini gerçek gezegen alır.
             if (u.mod === 'rota') {
+                const ol = u.r.g === 'saturn' ? 0.74 : 1;        // halkası gövdenin iki katı yer tutar
                 const q = Math.min(1, M.yolu(u) / (u.r.uzun * 5)), sol = u.k >= M.KAPI ? Math.max(0, 1 - u.x / 200) : 1;
-                if (sol > 0) gezegenCiz(u.r.g, G * 0.80 - q * G * 0.10, 128 + q * 20, 92 + q * 44, 0.36 * sol);
-                if (u.k >= M.KAPI) gezegenCiz(u.r.g, u.gecilen + M.INIS + 330 - kam, M.ORTA, 150, Math.min(1, u.x / 260));
+                if (sol > 0) gezegenCiz(u.r.g, G * 0.80 - q * G * 0.10, 128 + q * 20, (92 + q * 44) * ol, 0.36 * sol);
+                if (u.k >= M.KAPI) gezegenCiz(u.r.g, u.gecilen + M.INIS + 330 - kam, M.ORTA, 150 * ol, Math.min(1, u.x / 260));
             }
             const A = [];
             let bas = u.gecilen;
@@ -294,12 +298,12 @@ window.SwSahne = (() => {
         function inisCiz(d) {
             const g = d.gezegen, t = d.t, e = azalt ? 1 : yum(t / 1.1), X = 5000;
             gokCiz(X + e * 200, true);
-            const govde = g === 'saturn' ? 150 : 190, px = rx + 330 + (G * 0.5 - rx - 330) * e, py = M.ORTA + (252 + govde * 0.72 - M.ORTA) * e, r = 150 + (govde - 150) * e;
+            const govde = g === 'saturn' ? 150 : 190, r0 = g === 'saturn' ? 111 : 150, px = rx + 330 + (G * 0.5 - rx - 330) * e, py = M.ORTA + (252 + govde * 0.72 - M.ORTA) * e, r = r0 + (govde - r0) * e;
             isik(TURK, px, py, r * 1.5, 0.22);
             gezegenCiz(g, px, py, r);
             const dx = -r * 0.55, sy = py - Math.sqrt(Math.max(0, r * r - dx * dx));
             const kx = rx + (px + dx - rx) * e, ky = d.y0 + (sy - 20 - d.y0) * e - Math.sin(e * Math.PI) * 60;
-            roketCiz(kx, ky, -0.42 * e, 1, { dur: t > 1, mutlu: true });
+            roketCiz(kx, ky, -0.42 * e, 1, { dur: t > 1, mutlu: true, bos: t > 0.95 || azalt });
             if (t > 0.95 || azalt) {
                 const q = azalt ? 1 : zipla((t - 0.95) / 0.4), kare = azalt ? 1 : [0, 1, 1, 2, 3][Math.floor(t * 8) % 5], ol = 0.98 * q;
                 if (!G_.ciz(c, 'zip_sevinc_' + kare, px + r * 0.14, py - r + 6, ol)) { c.fillStyle = '#ff9a4d'; c.beginPath(); c.arc(px + r * 0.14, py - r - 26 * q, 22 * q, 0, 7); c.fill(); }
@@ -316,7 +320,7 @@ window.SwSahne = (() => {
             if (d.ekran === 'menu' || !d.u) menuCiz(); else if (d.ekran === 'kutla') inisCiz(d); else ucusCiz(d);
         }
 
-        return { boyut, sifirla, olay, adim, zaman, ciz, G: G_, gok: (g) => { if (g !== gok) { eski = gok; gok = g; gecis = azalt ? 1 : 0; } },
+        return { boyut, sadelestir, kalite: () => kalite, sifirla, olay, adim, zaman, ciz, G: G_, gok: (g) => { if (g !== gok) { eski = gok; gok = g; gecis = azalt ? 1 : 0; } },
             olcek: () => ({ k, G, rx, W, H }), parca: () => par.length, iz: () => iz.length };
     }
 

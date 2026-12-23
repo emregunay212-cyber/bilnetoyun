@@ -55,7 +55,11 @@ def roket(ad, goz='acik', agiz='gulus', kulak=-24, bas=(0, 3, 0)):
         a = bos('arma', g, (1.45, -1.74, -0.42), (0, 0, 14))
         D.torna('cer', [(0, 0), (0.60, 0), (0.56, 0.16), (0, 0.16)], TURK(), a, rot=(90, 0, 0), n=40)
         levha('yildiz', D.yildiz_p(0.44, 0.5), 0.14, KREM(), a, y=-0.18, pah=0.04)
-        pilot(goz, agiz, kulak, bas)
+        if goz:
+            pilot(goz, agiz, kulak, bas)
+        else:                                                     # inişte Zıp dışarıdadır: boş kokpit, yalnız minder
+            kure('minder', (0.0, 0, 0.52), (1.42, 1.26, 0.42), TURK(), C.KOK, seg=50, hal=30)
+            kure('sirt', (-1.05, 0, 1.05), (0.42, 1.0, 0.95), TURK(), C.KOK, seg=40, hal=26)
         # kokpit ağzı ve cam kubbe
         D.halka('agiz', 2.02, 0.26, TURUNCU(), C.KOK, yer=(0.0, 0, 0.46), rot=(90, 0, 0), rz=1.52, n=90)
         kure('kubbe', (0.0, 0, 0.66), (2.10, 1.86, 2.86), D.cam('swkubbe', '#c9f6ff', 0.05, 0.62), C.KOK, sekil=lambda x, y, z: (x, y, max(z, -0.10)), seg=80, hal=60)
@@ -362,7 +366,7 @@ def bulutsu(i):
 
 
 _sev = K.kareler()
-ISLER = [roket('roket_0'), roket('roket_1', goz='kirp'), roket('roket_mutlu', goz='mutlu', agiz='acik', bas=(0, 8, 0)), roket('roket_saskin', agiz='acik', kulak=6, bas=(0, 10, 0))]
+ISLER = [roket('roket_0'), roket('roket_1', goz='kirp'), roket('roket_mutlu', goz='mutlu', agiz='acik', bas=(0, 8, 0)), roket('roket_saskin', agiz='acik', kulak=6, bas=(0, 10, 0)), roket('roket_bos', goz=None)]
 ISLER += [alev(i) for i in range(3)]
 ISLER += [astronot('zip_el', K.poz(el_l=(0.60, 2.40, 3.35), el_r=(0.62, 1.10, 1.05), bas=(-5, 4, 0), kuyruk=0.4, agiz='acik'))]
 ISLER += [astronot(f'zip_sevinc_{j}', _sev[f'sevinc_{i}']) for j, i in enumerate((0, 1, 3, 4))]

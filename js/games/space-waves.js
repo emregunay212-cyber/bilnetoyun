@@ -29,9 +29,11 @@ const SpaceWaves = (() => {
     let kok = null, geri = null, sahne = null, E = {}, oturum = 0, kare = 0, gozcu = null, dinle = [];
     let ekran = 'menu', mola = '', sayim = 0, dikey = false;     // ekran: menu | ucus | soru | kutla | sonuc ;  mola: '' | kart | say
     let u = null, rota = 1, sorular = [], q = null, gecmis = [], sorulan = [], ogren = [], isler = [], kutlaT = 0, hedefRota = 1;
-    let son = 0, birik = 0, saat = 0, soruAn = 0, X0 = 0, y0 = 210, sesAn = {}, kaydedildi = false, gosterge = '', yolYuzde = -1, basili = new Map();
+    let kareOrt = 17, yavas = 0, son = 0, birik = 0, saat = 0, soruAn = 0, X0 = 0, y0 = 210, sesAn = {}, kaydedildi = false, gosterge = '', yolYuzde = -1, basili = new Map();
 
     /* ---------- küçük araçlar ---------- */
+    /** İçini değiştirir; boş (null) çocuklar atlanır. */
+    const koy = (kap, ...cocuk) => kap.replaceChildren(...cocuk.flat().filter(Boolean));
     function h(tur, ozellik, ...cocuk) {
         const e = document.createElement(tur);
         for (const k in ozellik || {}) {
@@ -45,7 +47,7 @@ const SpaceWaves = (() => {
         for (const c of cocuk.flat()) if (c) e.append(c);
         return e;
     }
-    const resim = (oyun, ad, sinif) => h('img', { src: OyunGorsel.yol(oyun, ad), alt: '', draggable: 'false', class: sinif || null, onerror: (e) => e.target.classList.add('yok') });
+    const resim = (oyun, ad, sinif) => h('img', { src: OyunGorsel.yol(oyun, ad), alt: '', draggable: 'false', class: sinif || null, onerror: (e) => { e.target.classList.add('yok'); if (e.target.parentElement) e.target.parentElement.classList.add('resimsiz'); } });
     const parca = (ad, boy, sinif) => sahne.G.oge(ad, boy, sinif);
     /** Sesler hub'ın AudioManager'ından çıkar; sık çalanlar seyreltilir. */
     function ses(ad, ara) {
@@ -126,11 +128,10 @@ const SpaceWaves = (() => {
     }
 
     function kur(alan) {
-        const ik = (oyun, ad) => h('span', { class: 'uw-ik' }, resim(oyun, ad));
         E.tuval = h('canvas', { class: 'uw-tuval', 'aria-hidden': 'true' });
         E.sahne = h('div', { class: 'uw-sahne' }, E.tuval);
-        E.kalkan = h('span', { class: 'uw-sira', role: 'img' }, [0, 1, 2].map(() => ik(id, 'i_kalkan')));
-        E.yakit = h('span', { class: 'uw-sira', role: 'img' }, [0, 1, 2, 3, 4].map(() => ik(id, 'yakit_dolu')));
+        E.kalkan = h('span', { class: 'uw-sira', role: 'img' }, [0, 1, 2].map(() => h('span', { class: 'uw-ik uw-k' })));
+        E.yakit = h('span', { class: 'uw-sira', role: 'img' }, [0, 1, 2, 3, 4].map(() => h('span', { class: 'uw-ik' })));
         E.skor = h('b', { class: 'uw-skor' });
         E.skorKap = h('span', { class: 'uw-skorkap' }, resim('ortak', 'kupa'), E.skor);
         E.gosterge = h('div', { class: 'uw-gosterge' }, E.kalkan, h('i', { class: 'uw-ayrac' }), E.yakit, E.skorKap);
@@ -217,7 +218,7 @@ const SpaceWaves = (() => {
         const ana = dugme('uw-ana', () => { ses('tap'); rotaAc(hedefRota); }, resim('ortak', 'oynat'), h('span', { text: (s ? 'Uç: ' : 'Yeniden uç: ') + M.ROTA[hedefRota - 1].ad }));
         const sonsuz = dugme('uw-iki', () => { ses('tap'); sonsuzAc(); }, h('span', { text: 'Sonsuz Uçuş' }), k.eniyi ? h('small', { text: 'En iyi ' + k.eniyi }) : h('small', { text: 'Ne kadar uzağa?' }));
         E.harita = h('div', { class: 'uw-harita' });
-        E.menu.replaceChildren(
+        koy(E.menu,
             h('div', { class: 'uw-bas' }, h('h2', { text: 'Işık Rotası' }), h('p', { text: 'Dokun, dalga çiz. Kapılarda soruyu bil, gezegene in!' })),
             E.harita,
             h('div', { class: 'uw-alt' }, parca('zip_el', 116, 'uw-zip'), ana, sonsuz));
@@ -265,7 +266,7 @@ const SpaceWaves = (() => {
             d.style.setProperty('--b', boy + 'px');
             return d;
         }));
-        const p = P[hedefRota - 1], rk = parca('roket_0', boy * 0.86, 'uw-gezroket');
+        const p = P[hedefRota - 1], rk = parca(dikey || kok.classList.contains('basik') ? 'roket_0' : 'roket_bos', boy * 0.86, 'uw-gezroket');
         rk.style.left = (dikey ? p[0] + boy * (p[0] < W / 2 ? -0.94 : 0.94) : p[0]) + 'px'; rk.style.top = (dikey ? p[1] : p[1] - boy * 0.62) + 'px';
         E.harita.append(rk);
     }
@@ -432,7 +433,7 @@ const SpaceWaves = (() => {
         kutlaT = 0; y0 = u.y;
         kutlaYildiz = y;
         const s = r < 10 ? M.ROTA[r].ad : '';
-        E.kutla.replaceChildren(h('h2', { text: INDI[R.g] + ' indin!' }),
+        koy(E.kutla, h('h2', { text: INDI[R.g] + ' indin!' }),
             h('span', { class: 'uw-buyukyil', role: 'img', 'aria-label': y + ' yıldız' }, [1, 2, 3].map((n) => { const i = resim('ortak', 'yildiz', n <= y ? 'dolu' : 'bos'); i.style.setProperty('--n', n); return i; })),
             h('p', { text: BILGI[R.g] }), s ? h('small', { text: 'Sıradaki: ' + s }) : null);
         ses(r < 10 ? 'complete' : 'star');
@@ -458,7 +459,7 @@ const SpaceWaves = (() => {
         ekranAc('sonuc');
         ses('pop');
         E.kart.className = 'uw-kart uw-sonuc uw-kaydir';
-        E.kart.replaceChildren(h('h2', { text: yakitsiz ? 'Yakıt az kaldı' : 'Kalkanlar bitti' }),
+        koy(E.kart, h('h2', { text: yakitsiz ? 'Yakıt az kaldı' : 'Kalkanlar bitti' }),
             h('p', { class: 'uw-metin', text: yakitsiz ? 'İnmek için 4 yakıt gerek, ' + u.yakit + ' topladın. Bir tur daha!' : 'Işık toplarını izle, yolu gösterirler. Bir tur daha!' }),
             ogren.length ? h('ul', { class: 'uw-ogren' }, ogren.slice(-3).map((o) => h('li', {}, h('span', { text: o.s }), h('b', { text: o.d })))) : null,
             h('div', { class: 'uw-dugmeler' }, dugme('uw-ana', () => { ses('tap'); rotaAc(r); }, resim('ortak', 'tekrar'), h('span', { text: 'Bir daha dene' })), dugme('uw-iki', () => { ses('tap'); menuAc(); }, h('span', { text: 'Menü' }))));
@@ -475,7 +476,7 @@ const SpaceWaves = (() => {
         E.kayit = h('div', { class: 'uw-kayit' });
         E.liste = h('div', { class: 'uw-liste' });
         E.kaydet = skor > 0 ? dugme('uw-iki uw-kaydet', () => { ses('tap'); adSor(skor); }, resim('ortak', 'kupa'), h('span', { text: 'Skoru Kaydet' })) : null;
-        E.kart.replaceChildren(h('h2', { text: rekor && eski ? 'Yeni rekor!' : 'Güzel uçuş!' }),
+        koy(E.kart, h('h2', { text: rekor && eski ? 'Yeni rekor!' : 'Güzel uçuş!' }),
             h('div', { class: 'uw-skorlar' }, h('p', {}, h('span', { text: 'Skor' }), h('b', { text: String(skor) })), h('p', {}, h('span', { text: 'En iyi' }), h('b', { text: String(Math.max(eski, skor)) }))),
             h('div', { class: 'uw-dugmeler' }, dugme('uw-ana', () => { ses('tap'); sonsuzAc(); }, resim('ortak', 'tekrar'), h('span', { text: 'Bir daha dene' })), E.kaydet, dugme('uw-iki', () => { ses('tap'); menuAc(); }, h('span', { text: 'Menü' }))),
             E.kayit, E.liste);
@@ -521,7 +522,13 @@ const SpaceWaves = (() => {
             (await db.ref('leaderboards/space-waves').orderByChild('score').limitToLast(50).once('value')).forEach((c) => { const v = c.val() || {}; L.push({ key: c.key, name: v.name || 'Anonim', score: v.score || 0, t: v.timestamp || 0 }); });
             L.sort((a, b) => b.score - a.score || a.t - b.t);
             const yer = L.findIndex((x) => x.key === anahtar);
-            if (yer >= 0) { if (burada()) listeCiz(liste, L, anahtar, Math.floor(yer / 10)); return; }
+            if (yer >= 0) {
+                if (!burada()) return;
+                listeCiz(liste, L, anahtar, Math.floor(yer / 10));
+                const ben = liste.querySelector('.ben'), kart = E.kart;      // kendi satırı görünmüyorsa kart ona kayar
+                if (ben && ben.getBoundingClientRect().bottom > kart.getBoundingClientRect().bottom - 8) kart.scrollTop += ben.getBoundingClientRect().bottom - kart.getBoundingClientRect().bottom + 90;
+                return;
+            }
             let ust = 50;
             try { ust = 0; (await db.ref('leaderboards/space-waves').orderByChild('score').startAfter(skor).once('value')).forEach(() => { ust++; }); } catch (e) { ust = 50; }
             if (burada()) liste.replaceChildren(h('p', { class: 'uw-durum' }, h('span', { text: 'Sıralaman: ' }), h('b', { text: '#' + (ust + 1) })), h('p', { class: 'uw-durum', text: 'İlk 50 için biraz daha uzağa uç!' }));
@@ -608,6 +615,7 @@ const SpaceWaves = (() => {
         const o = oturum;
         kare = requestAnimationFrame(dongu);
         const dt = Math.max(0, Math.min(0.05, (an - son) / 1000));
+        if (ekran === 'ucus' && !mola && an - son < 400) { kareOrt += ((an - son) - kareOrt) * 0.03; if (kareOrt > 27 && ++yavas > 40) { yavas = 0; kareOrt = 17; sahne.sadelestir(); } }
         son = an;
         if (mola === 'say') {
             const once = Math.ceil(sayim);

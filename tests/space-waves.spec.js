@@ -75,6 +75,7 @@ const sigma = (page) => page.evaluate(() => {
         if (r.left < K.left - 1 || r.right > K.right + 1 || r.top < K.top - 1 || r.bottom > K.bottom + 1) D.push('taştı: ' + e.className + ' ' + e.textContent.slice(0, 20));
         if (e.tagName === 'BUTTON' && Math.min(r.width, r.height) < 43.5) D.push(`küçük: ${e.className} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
+    if (/null|undefined|NaN|\[object/.test(document.querySelector('.uw-kok').innerText)) D.push('bozuk yazı');
     for (const e of document.querySelectorAll('.uw-kok *')) if (gorunur(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13.9) D.push('küçük yazı: ' + e.className + ' ' + e.textContent);
     if (document.documentElement.scrollWidth > innerWidth) D.push('sayfa yana taştı');
     return D;
@@ -271,8 +272,8 @@ test('iniş: kayıt o anda bir kez yazılır, kutlamada çıkınca durur; sırad
     expect(await page.evaluate(() => Progress.getLevelStars('space-waves', 2))).toBe(3);
 });
 
-test('iniş kapısı kaçırılan soruyu yeniden sorar; yakıt yetmezse öğrenilenlerle bir tur daha', async ({ page }) => {
-    await ac(page, [1366, 768]);
+test('iniş kapısı kaçırılan soruyu yeniden sorar: iki yıldız', async ({ page }) => {
+    await ac(page, [844, 390]);
     await ana(page).click();
     await rotayiBitir(page, [true, false, true, true]);
     const kacan = (await oku(page)).yan[0];
@@ -284,7 +285,11 @@ test('iniş kapısı kaçırılan soruyu yeniden sorar; yakıt yetmezse öğreni
     await yanitla(page, true);
     await ekran(page, 'kutla');
     expect((await oku(page)).y['1']).toBe(2);
-    await expect.poll(async () => { const s = await d(page); return s.rota + s.durum; }, { timeout: 15000 }).toBe('2bekle');
+});
+
+test('yakıt yetmezse öğrenilenlerle bir tur daha: rota kaydedilmez, gizli kolaylık artar', async ({ page }) => {
+    await ac(page, [844, 390], kayit(1));
+    await ana(page).click();
     await rotayiBitir(page, [false, false, true, true, true]);
     await expect.poll(async () => { const s = await d(page); return s.k + s.durum; }, { timeout: 15000 }).toMatch(/^5(uc|duz)$/);
     await kapiya(page); await yanitla(page, false);
@@ -299,13 +304,14 @@ test('iniş kapısı kaçırılan soruyu yeniden sorar; yakıt yetmezse öğreni
 });
 
 test('son rotadan sonra hub penceresi açılır', async ({ page }) => {
-    await ac(page, [1366, 768], kayit(9));
+    await ac(page, [844, 390], kayit(9));
     await expect(ana(page)).toHaveText('Uç: Plüton');
     await ana(page).click();
     await rotayiBitir(page, [true, true, true, true, true]);
     await expect.poll(async () => { const s = await d(page); return s.k + s.durum; }, { timeout: 15000 }).toMatch(/^5(uc|duz)$/);
     await kapiyaAtla(page);
     await ekran(page, 'kutla');
+    expect(await page.locator('.uw-kutla').innerText()).not.toMatch(/null|undefined|NaN|Sıradaki/);
     await expect(page.locator('#level-complete')).toBeVisible({ timeout: 15000 });
     await page.locator('#btn-replay').click();
     await expect(page.locator('.uw-menu')).toBeVisible();
