@@ -898,7 +898,7 @@
       "gorunus": ["cizgi", "kare", "piksel", "pixel", "kendi resm", "kendim ciz", "firca", "bos sayfa", "cizm"],
       "teaches": "Piksel sanatı ve yaratıcılık",
       "short": "Kendi piksel resmini çiz, damgala, canlandır.",
-      "about": "Tuval gerçek bir piksel çizim atölyesidir: kalem, kova, şekiller, hazır resimler, katlar ve kare kare canlandırma. Resimler cihazda saklanır, bilgisayara ya da telefona indirilir. Ücretsiz, üyeliksiz.",
+      "about": "Tuval gerçek bir piksel çizim atölyesidir: kalem, kova, şekiller, hazır resimler, katlar ve kare kare canlandırma. Resimler bir sonraki girişe kadar bu cihazda durur; beğenilen resim bilgisayara ya da telefona indirilir. Ücretsiz, üyeliksiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,

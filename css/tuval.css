@@ -38,6 +38,7 @@
 .tv-ust { grid-area: ust; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
 .tv-ust-sol, .tv-ust-sag { display: flex; gap: 6px; }
 .tv-fikir-d .tv-zip-r { height: 40px; width: auto; }
+.tv-dugme.uyarili::after { content: '!'; position: absolute; right: -5px; top: -5px; width: 22px; height: 22px; border-radius: 50%; background: var(--yanlis); color: #fff; font: 700 16px/22px var(--font-display); text-align: center; box-shadow: 0 0 0 2px #fff; }   /* resim saklanamadı */
 
 /* ── Araçlar ── */
 .tv-arac { grid-area: arac; display: flex; min-width: 0; min-height: 0; }
@@ -152,6 +153,7 @@
 .tv[data-duzen="yatay"] .tv-kat-sec { padding: 4px 8px; }
 .tv[data-duzen="yatay"] .tv-kat-sec .tv-kucuk { width: 40px; height: 40px; }
 .tv[data-duzen="yatay"] .tv-katlar { gap: 5px; margin-bottom: 6px; }
+.tv-kat-sec.tv-kilitli { cursor: default; border-style: dotted; background: transparent; }
 .tv-kat.gizli .tv-kat-sec { opacity: 0.5; }
 
 /* ── Kareler ── */
@@ -180,8 +182,12 @@
 }
 .tv.dar .tv-tepsi .tv-grup, .tv[data-duzen="yatay"] .tv-tepsi .tv-grup { width: 46px; }
 .tv-tepsi .tv-panel-damga > .tv-alt-baslik { display: none; }
-.tv-tepsi .tv-kareler, .tv.iki-sira .tv-kareler { flex-wrap: wrap; justify-content: space-between; }
-.tv-tepsi .tv-kare-serit, .tv.iki-sira .tv-kare-serit { order: -1; flex: 1 0 100%; }
+.tv.iki-sira .tv-kareler { flex-wrap: wrap; justify-content: space-between; }
+.tv.iki-sira .tv-kare-serit { order: -1; flex: 1 0 100%; }
+.tv-tepsi .tv-kareler { display: grid; grid-template-columns: repeat(var(--kare-sutun, 8), minmax(0, 1fr)); gap: 6px; }
+.tv-tepsi .tv-kare-sol, .tv-tepsi .tv-kare-sag { display: contents; }
+.tv-tepsi .tv-kareler .tv-dugme { min-width: 0; padding: 0; }
+.tv-tepsi .tv-kare-serit { order: -1; grid-column: 1 / -1; }
 .tv-fikir { display: flex; align-items: center; gap: 14px; }
 .tv-fikir > div { flex: 1; min-width: 0; display: grid; gap: 12px; }
 .tv-fikir p { font: 600 22px/1.25 var(--font-display); }
@@ -201,6 +207,7 @@
 .tv[data-duzen="pc"] .tv-ust .tv-dugme { min-width: 52px; min-height: 52px; }
 .tv[data-duzen="pc"] .tv-secenek { grid-area: ust; justify-self: start; margin-left: 118px; width: var(--secen); align-self: center; pointer-events: none; }
 .tv[data-duzen="pc"] .tv-secenek > * { pointer-events: auto; }
+.tv[data-duzen="pc"] .tv-yan .tv-secenek { align-self: stretch; flex: none; width: auto; margin: 0 0 10px; }
 .tv-yan { grid-area: yan; display: flex; flex-direction: column; min-height: 0; padding: 12px !important; }
 .tv:not([data-duzen="pc"]) .tv-yan { display: none; }
 .tv-yan-panel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
@@ -253,6 +260,7 @@
 .tv[data-duzen="yatay"] { padding: 6px 8px; column-gap: 8px; row-gap: 5px; align-content: center; grid-template: "masa ust" var(--d) "masa arac" var(--d) "masa secenek" minmax(44px, var(--d)) "masa renk" auto / var(--kagit) minmax(0, 1fr); }
 .tv[data-duzen="yatay"] .tv-dugme { min-height: 44px; min-width: 44px; }
 .tv[data-duzen="yatay"] .tv-ust > div, .tv[data-duzen="yatay"] .tv-ust { gap: 5px; }
+.tv[data-duzen="yatay"] .tv-ust .tv-dugme { padding: 0 5px; }
 .tv[data-duzen="yatay"] .tv-usta span { display: none; }
 .tv[data-duzen="yatay"] .tv-arac { gap: 5px; }
 .tv[data-duzen="yatay"] .tv-arac-d { flex: 1; min-width: 0; height: 100%; }
@@ -278,7 +286,7 @@
 .tv-boy .tv-kucuk { width: 76px; height: 76px; box-shadow: 0 0 0 1px rgba(31, 58, 77, 0.25); }
 .tv-boy span:not(.tv-uyari) { font: 700 14px var(--font-body); color: var(--metin-2); }
 .tv-boy[aria-pressed="true"] span:not(.tv-uyari) { color: var(--murekkep); }
-.tv-album-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 12px; }
+.tv-album-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 12px; }
 .tv-album { display: grid; gap: 12px; align-content: start; }
 .tv-kart-yeni { flex-direction: column; min-height: 176px; font-size: 18px; gap: 8px; }
 .tv-kart-yeni .tv-ikon { width: 60px; height: 60px; }
@@ -290,9 +298,12 @@
 .tv-album-ac .tv-kucuk { width: 100%; height: 100%; }
 .tv-album-ac .tv-ikon { position: absolute; right: 4px; bottom: 4px; background: rgba(255, 255, 255, 0.9); border-radius: 8px; padding: 3px; }
 .tv-boyama .tv-kucuk { width: 108px; height: 108px; flex: none; object-fit: contain; }
+.tv-dugme.tv-sessiz { background: transparent; box-shadow: none; color: var(--metin-2); font-size: 15px; }
+.tv-dugme.tv-sessiz .tv-ikon { width: 22px; height: 22px; }
+.tv-misafir { display: flex; align-items: center; gap: 10px; font-size: 16px; }
 .tv-geri-serit { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--mavi-050); border-radius: 16px; padding: 8px 8px 8px 16px; }
 .tv-hazir { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
-.tv-hazir-sahne { display: flex; align-items: flex-end; gap: 14px; }
+.tv-hazir-sahne { display: flex; align-items: flex-end; justify-content: center; gap: 14px; min-width: 0; }
 .tv-hazir-resim { width: 200px; height: 200px; box-shadow: 0 0 0 5px #fff, 0 6px 18px rgba(70, 40, 10, 0.35); margin: 6px; }
 .tv-dugme.tv-gonder { background: #e3f1fa; box-shadow: 0 3px 0 #b5d2e4; min-height: 50px; }
 .tv-onay { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; cursor: pointer; }
@@ -305,11 +316,18 @@
     .tv-hazir .tv-sutun { width: 100%; }
     .tv-album-izgara { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
     .tv-boyama .tv-kucuk { width: 88px; height: 88px; }
+    .tv-album-kart > div { flex-wrap: wrap; }
+    .tv-album-kart > div .tv-indir { flex: 1 0 100%; }
 }
 @media (max-height: 500px) {
     .tv-kart { padding: 10px 14px 12px; }
     .tv-kart-ust { margin-bottom: 6px; }
     .tv-kart-yeni { min-height: 130px; }
     .tv-hazir-resim { width: 150px; height: 150px; }
+}
+@media (max-width: 359px) {
+    .tv-hazir-resim { width: 150px; height: 150px; }
+    .tv-hazir-sahne { gap: 6px; }
+    .tv-hazir-sahne .tv-zip-r { width: 80px !important; height: auto !important; }
 }
 @media (prefers-reduced-motion: reduce) { .tv *, .tv-yan.vurgu .tv-yan-panel { transition: none !important; animation: none !important; } }

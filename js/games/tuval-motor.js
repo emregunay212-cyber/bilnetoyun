@@ -2,12 +2,14 @@
    Tuval motoru — piksel çizim aracı, DOM'suz (tarayıcı ve node ortak)
    --------------------------------------------
    Renk: 0 = boş kare, değilse 0x1000000 | 0xRRGGBB. Katman = Uint32Array(n × n).
-   Belge: { n, kareler: [[kat0, kat1, kat2], …], goz: [1, 1, 1], hiz: 0-2, cizgi }   kat2 en üsttedir.
-     cizgi: hazır boyama resmi (çizgiler kat2'de durur, "Hepsini sil" onları silmez).
+   Belge: { n, kareler: [[kat0, kat1, kat2], …], goz: [1, 1, 1], hiz: 0-2, cizgi, yazi }   kat2 en üsttedir.
+     cizgi: hazır boyama resmi. Çizgiler kat2'de KİLİTLİ durur, çocuk yalnız alttaki iki kata boyar (T.boyaKati()); hiçbir araç çizgiye dokunmaz.
+     yazi: resme yazı ya da harf konmuş (gönderirken ad uyarısı için; cihazda kalır).
    T = Motor.ac(belge): bir çizim oturumu. Katman dizileri yazıldıktan sonra DEĞİŞMEZ; her adım yalnız dokunduğu katmanı kopyalar.
      Geçmiş bu yüzden ucuzdur: adım = dizilere işaret eden küçük bir liste (GECMIS adım saklanır).
-     v = T.vurus(arac, ayar, x, y) → v.nokta(x, y) … v.bitir() | v.iptal()      ayar: { renk, renk2, boy, ayna, dolu, koyu, akilli, rastgele }
+     v = T.vurus(arac, ayar, x, y) → v.nokta(x, y) … v.bitir() | v.iptal()      ayar: { renk, renk2, boy, ayna, dolu, koyu, tum, rastgele }
      T.kova / T.kenar / T.yapistir / T.temizle / T.boyutla / T.kare* / T.kat*    her biri tek adım
+     Kolay görünümde kat yoktur: T.kolayKat() çizmeden önce üstte görünen kata geçer, kova { akilli } her kareyi göründüğü katta boyar, silgi { tum } hepsinden siler
      P = T.parcaKes(x0, y0, x1, y1) | T.parcaBagli(x, y) → parça elde, adım AÇIK kalır; T.birak(izler) ya da T.vazgec() kapatır
    Parça: { en, boy, px }   (damga, yazı, kesilen seçim)
    Kayıt: Motor.paketle(belge) ↔ Motor.coz(kayıt); Motor.album(depo) cihazdaki çizimler. GIF: Motor.gif(…)
@@ -26,7 +28,7 @@
     const hex = (v) => '#' + (v & 0xffffff).toString(16).padStart(6, '0');
     const bosKat = (n) => new Uint32Array(n * n);
     const bosKare = (n) => Array.from({ length: KAT }, () => bosKat(n));
-    const yeni = (n) => ({ n: n || 32, kareler: [bosKare(n || 32)], goz: [1, 1, 1], hiz: 1, cizgi: false });
+    const yeni = (n) => ({ n: n || 32, kareler: [bosKare(n || 32)], goz: [1, 1, 1], hiz: 1, cizgi: false, yazi: false });
     const parca = (en, boy, px) => ({ en, boy, px: px || new Uint32Array(en * boy) });
     const bosMu = (d) => { for (let i = 0; i < d.length; i++) if (d[i]) return false; return true; };
 
@@ -120,20 +122,25 @@
 
     // ---- Yazı ----
     const sade = (h) => (VERI.HARF[h] ? h : h.normalize('NFD')[0]);
-    /** Metni piksel yazıya çevirir; enFazla genişliği aşarsa alt satıra geçer. Yazılabilir harf yoksa null. */
+    /** Metni piksel yazıya çevirir. enFazla genişliği aşan kelime alt satıra geçer; tek başına sığmayan kelime harften bölünür. Yazılabilir harf yoksa null. */
     function yazi(metin, v, enFazla) {
         const satirlar = [[]];
         let x = 0;
-        for (const ham of [...metin]) {
-            if (ham === '\n') { satirlar.push([]); x = 0; continue; }
-            if (ham === ' ') { if (x) x += 3; continue; }
-            const H = VERI.HARF[sade(ham)];
-            if (!H) continue;
-            const s = H[1].split('/'), en = s[0].length;
-            if (x && x + en > enFazla) { satirlar.push([]); x = 0; }
-            satirlar[satirlar.length - 1].push({ x, y: H[0], s, en });
-            x += en + 1;
-        }
+        const alta = () => { satirlar.push([]); x = 0; };
+        metin.split('\n').forEach((satir, no) => {
+            if (no) alta();
+            for (const kelime of satir.split(' ')) {
+                const L = [...kelime].map((h) => VERI.HARF[sade(h)]).filter(Boolean).map((H) => ({ y: H[0], s: H[1].split('/'), en: H[1].indexOf('/') < 0 ? H[1].length : H[1].indexOf('/') }));
+                const en = L.reduce((t, h) => t + h.en + 1, -1);
+                if (x && x + en > enFazla) alta();
+                for (const h of L) {
+                    if (x && x + h.en > enFazla) alta();
+                    satirlar[satirlar.length - 1].push(Object.assign(h, { x }));
+                    x += h.en + 1;
+                }
+                if (x) x += 3;
+            }
+        });
         const dolu = satirlar.filter((s) => s.length);
         if (!dolu.length) return null;
         const p = parca(Math.max(...dolu.map((s) => s[s.length - 1].x + s[s.length - 1].en)), dolu.length * 12 - 1);
@@ -148,9 +155,9 @@
         const T = { b: belge, kare: 0, kat: 0, surum: 0 };
         let gecmis = [], ileri = [], acik = null;         // acik: süren adımın öncesi
 
-        const anlik = () => ({ n: T.b.n, kareler: T.b.kareler.map((k) => k.slice()), goz: T.b.goz.slice(), hiz: T.b.hiz, cizgi: T.b.cizgi, kare: T.kare, kat: T.kat });
+        const anlik = () => ({ n: T.b.n, kareler: T.b.kareler.map((k) => k.slice()), goz: T.b.goz.slice(), hiz: T.b.hiz, cizgi: T.b.cizgi, yazi: T.b.yazi, kare: T.kare, kat: T.kat });
         function don(s) {
-            T.b.n = s.n; T.b.kareler = s.kareler.map((k) => k.slice()); T.b.goz = s.goz.slice(); T.b.hiz = s.hiz; T.b.cizgi = s.cizgi;
+            T.b.n = s.n; T.b.kareler = s.kareler.map((k) => k.slice()); T.b.goz = s.goz.slice(); T.b.hiz = s.hiz; T.b.cizgi = s.cizgi; T.b.yazi = s.yazi;
             T.kare = Math.min(s.kare, s.kareler.length - 1); T.kat = s.kat; T.surum++;
         }
         const ayni = (a, b) => a.n === b.n && a.kareler.length === b.kareler.length && a.goz.join() === b.goz.join()
@@ -170,7 +177,11 @@
         }
         const adim = (f) => { basla(); f(); return bitir(); };
         const katman = () => T.b.kareler[T.kare][T.kat];
-        function yazilir() { const k = T.b.kareler[T.kare]; k[T.kat] = k[T.kat].slice(); T.b.goz[T.kat] = 1; T.surum++; return k[T.kat]; }   // gizli katmana çizilmez: göz açılır
+        function yazilir(j) { const k = T.b.kareler[T.kare], i = j === undefined ? T.kat : j; k[i] = k[i].slice(); T.b.goz[i] = 1; T.surum++; return k[i]; }   // gizli katmana çizilmez: göz açılır
+        /** Çocuğun boyayabildiği kat sayısı: boyama resminde en üstteki çizgi katı kilitlidir */
+        const boyaKati = () => (T.b.cizgi ? KAT - 1 : KAT);
+        /** Kolay görünümde kat düğmesi yok: çizilen hep görünsün diye üstte görünen en üst dolu kata geçilir (hiçbiri yoksa en alta) */
+        function kolayKat() { const k = T.b.kareler[T.kare]; let j = boyaKati() - 1; while (j > 0 && (!T.b.goz[j] || bosMu(k[j]))) j--; T.kat = j; }
 
         /** Görünen kareler tek katmanda. ust: { izler } etkin katmanın hemen üstüne (yapışınca duracağı yere) çizilir. */
         function duz(kareNo, ust) {
@@ -181,8 +192,27 @@
             }
             return r;
         }
-        /** (x, y)'de görünen en üst katman; hepsi boşsa -1 */
-        function ustKat(x, y) { const k = T.b.kareler[T.kare], i = y * T.b.n + x; for (let j = KAT - 1; j >= 0; j--) if (T.b.goz[j] && k[j][i]) return j; return -1; }
+        /** i. karede görünen en üst boya katı; hepsi boşsa -1 */
+        function ustKat(i) { const k = T.b.kareler[T.kare]; for (let j = boyaKati() - 1; j >= 0; j--) if (T.b.goz[j] && k[j][i]) return j; return -1; }
+        /** Boyama resminin görünen çizgileri (yoksa null) */
+        const cizgiler = () => (T.b.cizgi && T.b.goz[KAT - 1] ? T.b.kareler[T.kare][KAT - 1] : null);
+        /** Kovanın ve geçişin boyayacağı bölge. Boyama çizgisi sınırdır; çizgiye denk gelen dokunuş yanındaki en küçük bölgeyi seçer (minik göz, düğme). Yer yoksa null. */
+        function bolge(x, y) {
+            const g = duz(), c = cizgiler(), n = T.b.n;
+            if (!c) return alan(x, y, g);
+            c.forEach((v, i) => { if (v) g[i] = 1; });     // 1: hiçbir boyanın rengi değildir
+            if (!c[y * n + x]) return alan(x, y, g);
+            for (let r = 1; r <= 2; r++) {
+                let iyi = null, az = Infinity;
+                for (let q = y - r; q <= y + r; q++) for (let p = x - r; p <= x + r; p++) {
+                    if (!iceride(p, q) || c[q * n + p] || (iyi && iyi[q * n + p])) continue;
+                    const m = alan(p, q, g), adet = m.reduce((t, v) => t + v, 0);
+                    if (adet < az) { az = adet; iyi = m; }
+                }
+                if (iyi) return iyi;
+            }
+            return null;
+        }
 
         /** (x, y) ile aynı renkteki bitişik alan (görünen resme göre). Maske döner. */
         function alan(x, y, g) {
@@ -207,12 +237,13 @@
             a = a || {};
             if (!iceride(x, y)) return false;
             return adim(() => {
-                const g = duz(), u = ustKat(x, y);
-                if (a.akilli && u >= 0) T.kat = u;         // Kolay görünümde katman yok: dokunulan parça boyanır
-                const m = new Uint8Array(g.length);
-                aynala(x, y, a.ayna || 0, (p, q) => { alan(p, q, g).forEach((b, i) => { if (b) m[i] = 1; }); });
-                const d = yazilir();
-                for (let i = 0; i < m.length; i++) if (m[i]) d[i] = v;
+                const m = new Uint8Array(T.b.n * T.b.n), D = [];
+                aynala(x, y, a.ayna || 0, (p, q) => { const b = bolge(p, q); if (b) b.forEach((v_, i) => { if (v_) m[i] = 1; }); });
+                for (let i = 0; i < m.length; i++) {
+                    if (!m[i]) continue;
+                    const j = a.akilli ? ustKat(i) : T.kat, k = j < 0 ? T.kat : j;   // akıllı: boya, göründüğü katta değişir; seçili kat yerinde kalır
+                    (D[k] = D[k] || yazilir(k))[i] = v;
+                }
             });
         }
 
@@ -244,14 +275,17 @@
             const n = T.b.n, taban = katman(), d = yazilir(), ayna = a.ayna || 0, b = a.boy || 1, kay = (b - 1) >> 1;
             const v = arac === 'silgi' ? 0 : a.renk, bx = x, by = y;
             let sx = x, sy = y, canli = true;
-            const koy = (px, py) => { if (iceride(px, py)) d[py * n + px] = v; };
+            const alt = [];                                // Kolay'da silgi, görünen bütün boya katlarından siler
+            if (arac === 'silgi' && a.tum) for (let j = 0; j < boyaKati(); j++) if (j !== T.kat && T.b.goz[j]) alt.push({ taban: T.b.kareler[T.kare][j], d: yazilir(j) });
+            const yaz = (i) => { d[i] = v; for (const q of alt) q.d[i] = 0; }, geriAl = (i) => { d[i] = taban[i]; for (const q of alt) q.d[i] = q.taban[i]; };
+            const koy = (px, py) => { if (iceride(px, py)) yaz(py * n + px); };
             const firca = (px, py, f) => { for (let q = 0; q < b; q++) for (let p = 0; p < b; p++) aynala(px - kay + p, py - kay + q, ayna, f); };
             let nokta;
 
             if (arac === 'kalem' || arac === 'silgi') {
                 const say = new Uint16Array(n * n), yol = [];   // piksel-kusursuz: merdiven basamağının ortası geri alınır (yalnız 1 karelik uçta)
                 let bekle = false;                         // düz çizgiden dönülen köşe: gerçek köşe mi basamak mı, sonraki karede belli olur
-                const at = (i) => { const [s] = yol.splice(i, 1); aynala(s[0], s[1], ayna, (p, q) => { if (iceride(p, q) && --say[q * n + p] === 0) d[q * n + p] = taban[q * n + p]; }); };
+                const at = (i) => { const [s] = yol.splice(i, 1); aynala(s[0], s[1], ayna, (p, q) => { if (iceride(p, q) && --say[q * n + p] === 0) geriAl(q * n + p); }); };
                 const bir = (px, py) => {
                     if (b > 1) { firca(px, py, koy); return; }
                     let s = yol[yol.length - 1];
@@ -263,7 +297,7 @@
                         if (!oo || (oo[0] + s[0] === 2 * o[0] && oo[1] + s[1] === 2 * o[1])) bekle = true; else at(yol.length - 1);
                     }
                     yol.push([px, py]);
-                    aynala(px, py, ayna, (p, q) => { if (iceride(p, q)) { say[q * n + p]++; d[q * n + p] = v; } });
+                    aynala(px, py, ayna, (p, q) => { if (iceride(p, q)) { say[q * n + p]++; yaz(q * n + p); } });
                 };
                 nokta = (px, py) => { cizgi(sx, sy, px, py, bir); sx = px; sy = py; };
             } else if (arac === 'dama') {
@@ -280,7 +314,7 @@
                     for (let i = 0; i < r + 1; i++) { const u = rast() * 6.2832, k = Math.sqrt(rast()) * r; aynala(Math.round(px + k * Math.cos(u)), Math.round(py + k * Math.sin(u)), ayna, koy); }
                 };
             } else {                                       // sürükleyince önizlemesi değişenler: her seferinde tabandan
-                const maske = arac === 'gecis' ? alan(x, y, duz()) : null;
+                const maske = arac === 'gecis' ? (iceride(x, y) && bolge(x, y)) || new Uint8Array(n * n) : null;
                 nokta = (px, py) => {
                     d.set(taban);
                     if (arac === 'gecis') { gecisCiz(d, maske, bx, by, px, py, a.renk, a.renk2); return; }
@@ -326,16 +360,29 @@
         /** Dokunulan parça: bitişik dolu kareler (görünen en üst katmandan) */
         function parcaBagli(x, y) {
             if (!iceride(x, y)) return null;
-            const u = ustKat(x, y);
+            const u = ustKat(y * T.b.n + x);
             if (u < 0) return null;
             T.kat = u;
             return kes(bagli(katman(), x, y), 0, 0, T.b.n, T.b.n);
         }
-        const yapistir = (L) => adim(() => bas(yazilir(), T.b.n, L));
-        function birak(L) { if (!acik) return yapistir(L); if (L && L.length) bas(yazilir(), T.b.n, L); return bitir(); }
+        /** yazili: yapışan şey yazı ya da harf */
+        const yapistir = (L, yazili) => adim(() => { bas(yazilir(), T.b.n, L); if (yazili) T.b.yazi = true; });
+        /** Elde tutulan parçayı bırakır (izler yoksa parça silinir). Elde parça yoksa ve iz verilmişse yapıştırır */
+        function birak(L) { if (!acik) return L ? yapistir(L) : false; if (L && L.length) bas(yazilir(), T.b.n, L); return bitir(); }
+        /** Elde tutulan parça yapışmış gibi belge (oturum değişmez): sayfa kapanırken saklanacak hâl */
+        function kutulu(L, yazili) {
+            const kareler = T.b.kareler.map((k) => k.slice()), k = kareler[T.kare];
+            k[T.kat] = k[T.kat].slice(); bas(k[T.kat], T.b.n, L);
+            return Object.assign({}, T.b, { kareler, yazi: T.b.yazi || !!yazili });
+        }
 
+        /** Karedeki bütün boyayı siler; boyama resminde çizgiler kalır */
         function temizle() {
-            return adim(() => { const k = T.b.kareler[T.kare]; for (let j = 0; j < KAT; j++) if (!(T.b.cizgi && j === KAT - 1)) k[j] = bosKat(T.b.n); });
+            return adim(() => {
+                const k = T.b.kareler[T.kare];
+                for (let j = 0; j < boyaKati(); j++) k[j] = bosKat(T.b.n);
+                if (T.b.kareler.every((q) => q.slice(0, boyaKati()).every(bosMu))) T.b.yazi = false;
+            });
         }
 
         // ---- Kâğıt boyu: çizim ortada kalır ----
@@ -362,24 +409,27 @@
 
         // ---- Kareler ve katlar ----
         const yer = () => T.b.kareler.length < EN_COK_KARE;
-        const kareEkle = () => yer() && adim(() => { T.b.kareler.splice(T.kare + 1, 0, bosKare(T.b.n)); T.kare++; });
+        const kareEkle = () => yer() && adim(() => {        // boyama resminde boş kare de çizgilerle gelir
+            const k = bosKare(T.b.n);
+            if (T.b.cizgi) k[KAT - 1] = T.b.kareler[T.kare][KAT - 1];
+            T.b.kareler.splice(T.kare + 1, 0, k); T.kare++;
+        });
         const kareKopyala = () => yer() && adim(() => { T.b.kareler.splice(T.kare + 1, 0, T.b.kareler[T.kare].slice()); T.kare++; });
         const kareSil = () => T.b.kareler.length > 1 && adim(() => { T.b.kareler.splice(T.kare, 1); T.kare = Math.min(T.kare, T.b.kareler.length - 1); });
         const kareTasi = (y) => T.kare + y >= 0 && T.kare + y < T.b.kareler.length && adim(() => { const k = T.b.kareler.splice(T.kare, 1)[0]; T.kare += y; T.b.kareler.splice(T.kare, 0, k); });
         const kareSec = (i) => { if (i >= 0 && i < T.b.kareler.length) { T.kare = i; T.surum++; } };
-        const katSec = (i) => { T.kat = i; T.surum++; };
+        const katSec = (i) => { if (i >= 0 && i < boyaKati()) { T.kat = i; T.surum++; } };
         const katGoz = (i) => { T.b.goz[i] = T.b.goz[i] ? 0 : 1; T.surum++; };
-        const katTasi = (y) => T.kat + y >= 0 && T.kat + y < KAT && adim(() => {
+        const katTasi = (y) => T.kat + y >= 0 && T.kat + y < boyaKati() && adim(() => {
             const a = T.kat, b = a + y;
             for (const k of T.b.kareler) [k[a], k[b]] = [k[b], k[a]];
             [T.b.goz[a], T.b.goz[b]] = [T.b.goz[b], T.b.goz[a]];
-            T.b.cizgi = false;
             T.kat = b;
         });
         const hizSec = (h) => { T.b.hiz = h; T.surum++; };
 
         return Object.assign(T, {
-            vurus, kova, kenar, parcaKes, parcaBagli, yapistir, birak, vazgec, temizle, boyutla, kesilen, duz, ustKat,
+            vurus, kova, kenar, parcaKes, parcaBagli, yapistir, birak, kutulu, vazgec, temizle, boyutla, kesilen, duz, boyaKati, kolayKat,
             kareEkle, kareKopyala, kareSil, kareTasi, kareSec, katSec, katGoz, katTasi, hizSec,
             geri() { if (acik) { vazgec(); return true; } if (!gecmis.length) return false; ileri.push(anlik()); don(gecmis.pop()); return true; },
             ileri() { if (acik || !ileri.length) return false; gecmis.push(anlik()); don(ileri.pop()); return true; },
@@ -393,11 +443,26 @@
         });
     }
 
-    /** Hazır çizgi resim: çizgiler üst katta durur, çocuk alt kata boyar */
+    /** Hazır çizgi resim. Çizgiler kilitli üst kata girer; resmin iç alanındaki opak beyaz GİRMEZ (alttaki boyayı örterdi) */
+    const BEYAZ = 0x1ffffff;
     function boyamadan(p) {
         const n = BOYLAR.find((b) => b >= Math.max(p.en, p.boy)) || 64, b = yeni(n);
-        bas(b.kareler[0][KAT - 1], n, [{ p, x: (n - p.en) >> 1, y: (n - p.boy) >> 1 }]);
+        bas(b.kareler[0][KAT - 1], n, [{ p: parca(p.en, p.boy, p.px.map((v) => (v === BEYAZ ? 0 : v))), x: (n - p.en) >> 1, y: (n - p.boy) >> 1 }]);
         b.cizgi = true;
+        return b;
+    }
+    /** İlk biçimdeki boyama kaydı (c: 1): beyaz iç alan ve kovayla boyananlar da çizgi katındaydı. Çocuğun gördüğü resim aynı kalır:
+        çizgi rengi dışındakiler alt kata iner, beyazların altı boşalır (beyazın altında kalan görünmüyordu). */
+    function eskiBoyama(b) {
+        const CIZGI = 0x13d2436;
+        for (const [a, o, u] of b.kareler) {
+            for (let i = 0; i < u.length; i++) {
+                if (!u[i] || u[i] === CIZGI) continue;
+                if (b.goz[KAT - 1]) { a[i] = u[i] === BEYAZ ? 0 : u[i]; o[i] = 0; }
+                u[i] = 0;
+            }
+        }
+        if (b.kareler.some((k) => !bosMu(k[0]))) b.goz[0] = 1;
         return b;
     }
 
@@ -455,7 +520,7 @@
     const metinden = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
     // ---- Kayıt ----
-    /** { v, n, k: kare sayısı, h: hız, g: gözler, c: boyama resmi, p: renkler, d: sıkıştırılmış dizin } — 255'ten çok renk varsa ikinci düzlem eklenir */
+    /** { v, n, k: kare sayısı, h: hız, g: gözler, c: boyama resmi (2; ilk biçimi 1), y: yazılı, p: renkler, d: sıkıştırılmış dizin } — 255'ten çok renk varsa ikinci düzlem eklenir */
     function paketle(b) {
         const boy = b.n * b.n, top = b.kareler.length * KAT * boy, no = new Map([[0, 0]]), p = [];
         let duzlem = new Uint8Array(top), ust = null, i = 0;
@@ -470,7 +535,7 @@
             }
         }
         if (ust) { const t = new Uint8Array(top * 2); t.set(duzlem); t.set(ust, top); duzlem = t; }
-        return { v: 1, n: b.n, k: b.kareler.length, h: b.hiz, g: b.goz.join(''), c: b.cizgi ? 1 : 0, p: p.join(''), d: metne(lzw(duzlem, 8)) };
+        return { v: 1, n: b.n, k: b.kareler.length, h: b.hiz, g: b.goz.join(''), c: b.cizgi ? 2 : 0, y: b.yazi ? 1 : 0, p: p.join(''), d: metne(lzw(duzlem, 8)) };
     }
     /** Bozuk ya da tanınmayan kayıtta null; hiç fırlatmaz */
     function coz(o) {
@@ -479,7 +544,7 @@
             const boy = o.n * o.n, top = o.k * KAT * boy, R = [0], v = lzwCoz(metinden(o.d), 8, top * 2);
             for (let i = 0; i < o.p.length; i += 6) R.push((0x1000000 | parseInt(o.p.substr(i, 6), 16)) >>> 0);
             if (!v || (v.length !== top && v.length !== top * 2)) return null;
-            const b = { n: o.n, kareler: [], goz: [0, 1, 2].map((i) => (String(o.g)[i] === '0' ? 0 : 1)), hiz: HIZLAR[o.h] ? o.h : 1, cizgi: !!o.c };
+            const b = { n: o.n, kareler: [], goz: [0, 1, 2].map((i) => (String(o.g)[i] === '0' ? 0 : 1)), hiz: HIZLAR[o.h] ? o.h : 1, cizgi: !!o.c, yazi: !!o.y };
             for (let q = 0, i = 0; q < o.k; q++) {
                 b.kareler.push([]);
                 for (let j = 0; j < KAT; j++) {
@@ -488,7 +553,7 @@
                     b.kareler[q].push(d);
                 }
             }
-            return b;
+            return o.c === 1 ? eskiBoyama(b) : b;
         } catch (e) { return null; }
     }
 
@@ -546,7 +611,7 @@
     // ---- Albüm: cihazdaki çizimler. Her işlem depoyu yeniden okur (iki sekme birbirinin çizimini silmesin) ----
     const ANAHTAR = 'tuval_cizimler', EN_COK = 24;
     function album(depo) {
-        let silinen = null;                                // son silinen, bir kez geri gelir
+        const silinen = [];                                // bu oturumda silinenler, sondan başa geri gelir
         function oku() {
             let o = null;
             try { o = JSON.parse(depo.getItem(ANAHTAR)); } catch (e) { /* bozuk ya da depo kapalı: boş albüm */ }
@@ -560,14 +625,14 @@
             aktif: () => { const o = oku(); return o.liste.find((c) => c.id === o.aktif) || null; },
             sec: (id) => { const o = oku(); o.aktif = id; yaz(o); },
             dolu: () => oku().liste.length >= EN_COK,
-            /** id yoksa yeni çizim. { id } ya da { hata: 'dolu' | 'yer' } */
+            /** id yoksa yeni çizim. { id } ya da { hata: 'dolu' (24 resim) | 'yer' (silmek yer açar) | 'kapali' (cihaz hiç saklamıyor) } */
             kaydet(id, belge) {
                 const o = oku(), i = o.liste.findIndex((c) => c.id === id);
                 if (i < 0 && o.liste.length >= EN_COK) return { hata: 'dolu' };
                 const c = Object.assign({ id: id || kimlik(), t: Date.now() }, paketle(belge));
                 if (i < 0) o.liste.push(c); else o.liste[i] = c;
                 o.aktif = c.id;
-                return yaz(o) ? { id: c.id } : { hata: 'yer' };
+                return yaz(o) ? { id: c.id } : { hata: oku().liste.length ? 'yer' : 'kapali' };
             },
             cogalt(id) {
                 const o = oku(), c = o.liste.find((q) => q.id === id);
@@ -583,16 +648,16 @@
                 const c = o.liste.splice(i, 1)[0];
                 if (o.aktif === id) o.aktif = null;
                 if (!yaz(o)) return false;
-                silinen = c;
+                silinen.push(c);
                 return true;
             },
-            silinenVar: () => !!silinen,
+            silinenVar: () => silinen.length > 0,
             geriKoy() {
                 const o = oku();
-                if (!silinen || o.liste.length >= EN_COK) return false;
-                o.liste.push(silinen);
+                if (!silinen.length || o.liste.length >= EN_COK) return false;
+                o.liste.push(silinen[silinen.length - 1]);
                 if (!yaz(o)) return false;
-                silinen = null;
+                silinen.pop();
                 return true;
             },
         };

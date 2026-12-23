@@ -6,16 +6,17 @@
    İki görünüm: Kolay (kalem, silgi, kova, damga) ve Usta (bütün araçlar, katlar, kareler). Yerleşim yerlestir() içinde hesaplanır:
      pc (sol araçlar, sağ panel) · dik (kâğıt tam en, altında renkler ve araçlar) · yatay (kâğıt solda, düğmeler sağda).
    Kayıt: tuval_cizimler (albüm, en çok 24 çizim), tuval_ayar (görünüm, renk, takım). Her değişiklik kendiliğinden saklanır.
+     Resimler yalnız bu cihazdadır ve ortak bilgisayar için yeni girişte silinir (js/auth.js cizimleriDevral). Saklanamayan resim sorulmadan atılmaz (birakinca).
    Dışarıdan resim yükleme, resim arama, paylaşma YOK. "Gönder" yalnız TuvalGonder varsa görünür (tuval-gonder.js).
    ============================================ */
 
-/* global TuvalMotor, TuvalVeri, TuvalKagit, TuvalDamgalar, OyunGorsel, Dialog */
+/* global TuvalMotor, TuvalVeri, TuvalKagit, TuvalDamgalar, OyunGorsel, Dialog, Auth */
 
 const Tuval = (() => {
     const id = 'tuval';
     const levels = [{}];
     const AYAR = 'tuval_ayar', IKON = 'assets/images/oyun/tuval/';
-    const KAYIT_MS = 500, SON_DAMGA = 8;
+    const KAYIT_MS = 500, SON_DAMGA = 8, SIL_BEKLE = 450;
 
     const ARACLAR = [   // sıra = Usta görünümünde sütun sırası. tus: klavye kısayolu
         { id: 'kalem', ad: 'Kalem', tus: 'k' }, { id: 'silgi', ad: 'Silgi', tus: 's' }, { id: 'kova', ad: 'Kova', tus: 'b' }, { id: 'damga', ad: 'Damga', tus: 'd' },
@@ -34,7 +35,7 @@ const Tuval = (() => {
 
     const M = TuvalMotor, BEYAZ = M.renk('#ffffff');
     let kok = null, K = null, T = null, D = null, album = null, el = {}, temizlik = [], zamanlar = {}, cizimId = null, kirli = false;
-    let duzen = '', acikPanel = null, oyna = null, onizle = null, damga = null, soruldu = {}, zip = null, dolduUyar = false, ipucu = null, sprey = null;
+    let duzen = '', acikPanel = null, oyna = null, onizle = null, damga = null, soruldu = {}, zip = null, saklanmadi = '', ipucu = null, sprey = null;
 
     // ---- Küçük yardımcılar ----
     function h(etiket, ozellik, ...cocuk) {
@@ -81,12 +82,38 @@ const Tuval = (() => {
     }
 
     // ---- Kayıt ----
+    const SAKLANMADI = {   // resim albüme giremedi: neden ve ne yapmalı
+        dolu: 'Albümün dolu. Bu resmi saklamak için eski bir resmi sil.', yer: 'Bu cihazda yer kalmadı. Eski bir resmi silersen bu da saklanır.',
+        kapali: 'Bu cihaz resimleri saklamıyor. Bitince resmini indir.',
+    };
+    /** Saklanamadıysa indir düğmesinde ünlem durur (bildirim bir kez çıkar, kaçırılabilir) */
+    function saklaDurumu(hata) { if (hata && hata !== saklanmadi) bildir(SAKLANMADI[hata]); saklanmadi = hata || ''; el.indirD.classList.toggle('uyarili', !!saklanmadi); }
     function kaydet() {
         clearTimeout(zamanlar.kayit);
-        if (!kirli || !T || T.acikMi() || (!cizimId && T.bos())) return;
+        if (!kirli || !T || T.acikMi()) return;
+        if (!cizimId && T.bos()) { saklaDurumu(''); return; }
         const r = album.kaydet(cizimId, T.b);
-        if (r.id) { cizimId = r.id; kirli = false; dolduUyar = false; return; }
-        if (!dolduUyar) { dolduUyar = true; bildir(r.hata === 'dolu' ? 'Albümün dolu. Bu resmi saklamak için eski bir resmi sil.' : 'Bu cihazda yer kalmadı. Eski bir resmi silersen bu da saklanır.'); }
+        if (r.id) { cizimId = r.id; kirli = false; }
+        saklaDurumu(r.hata);
+    }
+    /** Sayfa gizleniyor ya da kapanıyor: elde tutulan damga yapışmış gibi saklanır (yenilenince kaybolmasın), dönünce elde durur */
+    function yedekle() {
+        K.birakHepsi();
+        if (!K.kutu) { kaydet(); return; }
+        const r = album.kaydet(cizimId, T.kutulu(K.kutuIzleri(), K.kutu.yazi));
+        if (r.id) { cizimId = r.id; kirli = true; }        // asıl hâli kutu bırakılınca yazılır
+    }
+    /** Kâğıttaki resmin yerine başkası gelmeden önce: resim saklanamıyorsa sormadan atılmaz */
+    function birakinca(devam) {
+        kutuYapistir(); kaydet();
+        if (!kirli || T.bos()) { pencereKapat(); devam(); return; }
+        const c = kucukResim(T.duz()); c.className = 'tv-kucuk tv-hazir-resim';
+        zipOyna('dusun', 3000);
+        pencere('Bu resim saklanamadı', h('div', { class: 'tv-hazir tv-saklanmadi' }, h('div', { class: 'tv-hazir-sahne' }, c, zipResim('dusun_0', 104)), h('div', { class: 'tv-sutun' },
+            h('p', { text: 'Başka bir resim açarsan bu kaybolur. Önce indir!' }),
+            dugme('indir', 'İndir, sonra aç', () => { if (T.b.kareler.length > 1) indirGif(T, false); else indirPng(T, false); pencereKapat(); devam(); }, { yazi: 'İndir, sonra aç', sinif: 'tv-yesil tv-buyuk' }),
+            dugme('geri', 'Resmime dön', () => { ses('tap'); pencereKapat(); }, { yazi: 'Resmime dön' }),
+            dugme('sil', 'İndirmeden aç', () => { pencereKapat(); devam(); }, { yazi: 'İndirmeden aç', sinif: 'tv-sessiz' }))), { sinif: 'tv-kart-orta' });
     }
     /** Çizim değişti: ekran, düğmeler, küçük resimler; biraz sonra kayıt */
     function degisti(yapi) {
@@ -98,7 +125,7 @@ const Tuval = (() => {
     }
     function cizimAc(belge, kimlik) {
         kutuVazgec(); oynatDur(); ipucuBitir();
-        T = M.ac(belge); cizimId = kimlik || null; kirli = false; dolduUyar = false;
+        T = M.ac(belge); cizimId = kimlik || null; kirli = false; saklaDurumu('');
         if (belge.cizgi) { D.arac = 'kova'; }
         K.sigdir(); aracCiz(); secenekCiz(); dugmeDurumu(); kareCiz(); katCiz(); damgaIzgara();
     }
@@ -201,15 +228,16 @@ const Tuval = (() => {
         el.secenek.replaceChildren(...C);
     }
     function boslu(a, dolu) { const b = dugme(null, dolu ? 'İçi dolu' : 'İçi boş', () => { D.dolu = dolu; ses('tap'); secenekCiz(); }, { basili: D.dolu === dolu }); b.append(h('i', { class: 'tv-sekil ' + (a === 'daire' ? 'yuvarlak ' : '') + (dolu ? 'dolu' : '') })); return b; }
-    function temizle() { kutuVazgec(); if (T.temizle()) { ses('whoosh'); degisti(); bildir('Kâğıt temizlendi. Geri almak için geri okuna bas.'); } }
+    function temizle() { kutuVazgec(); if (T.temizle()) { ses('whoosh'); degisti(); bildir((T.b.cizgi ? 'Boyalar silindi.' : 'Kâğıt temizlendi.') + ' Geri almak için geri okuna bas.'); } }
 
     // ---- Kâğıda dokunma ----
-    const ayarlar = (e) => ({ renk: M.renk(D.renk), renk2: M.renk(D.renk2), boy: D.boy, ayna: D.usta ? D.ayna : 0, dolu: D.dolu, koyu: D.koyu, esit: e.esit });
+    const ayarlar = (e) => ({ renk: M.renk(D.renk), renk2: M.renk(D.renk2), boy: D.boy, ayna: D.usta ? D.ayna : 0, dolu: D.dolu, koyu: D.koyu, esit: e.esit, tum: !D.usta });
     const HAZIR = { git() {}, bitir() {} };
     function kagitaBas(x, y, e) {
         ipucuBitir();
         if (oyna) { oynatDur(); return null; }
         if (['renk', 'arac', 'damga', 'fikir'].includes(acikPanel)) panelKapat();
+        if (!D.usta) T.kolayKat();
         const a = e.sag && !['el', 'tasi'].includes(D.arac) ? 'silgi' : D.arac, ay = ayarlar(e);
         if (a === 'el') return 'kaydir';
         if (a === 'renkal') {
@@ -258,6 +286,8 @@ const Tuval = (() => {
 
     // ---- Tutamaçlı kutu: damga, yazı, seçilen parça ----
     function kutuAc(k) {
+        ipucuBitir();
+        if (!D.usta) T.kolayKat();
         K.kutuKoy(k);
         kok.dataset.kutu = k.tur;
         const secim = k.tur === 'secim', cevir = (f) => () => { ses('flip'); K.kutuDegisti(f); }, boy = (y) => () => { const q = K.kutu; if (q.parcalar[q.sira + y]) { ses('tap'); K.kutuDegisti((p) => { p.sira += y; }); } };
@@ -266,17 +296,17 @@ const Tuval = (() => {
         el.kutuPanel.replaceChildren(
             h('div', { class: 'tv-kutu-alet' }, kucuk, buyuk, dugme('ayna', 'Yana çevir', cevir((p) => { if (p.don % 2) p.dik = !p.dik; else p.yan = !p.yan; })),
                 dugme('ayna', 'Baş aşağı çevir', cevir((p) => { if (p.don % 2) p.yan = !p.yan; else p.dik = !p.dik; }), { sinif: 'tv-dik' }), dugme('dondur', 'Döndür', cevir((p) => { p.don = (p.don + 1) % 4; })),
-                secim && dugme('sil', 'Bu parçayı sil', () => { ses('whoosh'); T.birak(null); kutuKapat(); degisti(); })),
+                secim && dugme('sil', 'Bu parçayı sil', () => { ses('whoosh'); if (K.kutu.tur === 'secim') T.birak(null); kutuKapat(); degisti(); })),
             h('div', { class: 'tv-kutu-karar' }, dugme('kapat', 'Vazgeç', () => { ses('tap'); kutuVazgec(); }, { yazi: 'Vazgeç' }), dugme('damga', secim ? 'Çoğalt' : 'Bir daha', kutuBirDaha, { yazi: secim ? 'Çoğalt' : 'Bir daha' }),
                 dugme('tamam', 'Yapıştır', kutuYapistir, { yazi: 'Yapıştır', sinif: 'tv-yesil' })));
         boyDurum();
         dugmeDurumu();
     }
-    function kutuKapat() { K.kutuKapat(); delete kok.dataset.kutu; dugmeDurumu(); }
+    function kutuKapat() { K.kutuKapat(); delete kok.dataset.kutu; dugmeDurumu(); if (kirli) sonra('kayit', kaydet, KAYIT_MS); }
     function kutuVazgec() { if (!K || !K.kutu) return; const secim = K.kutu.tur === 'secim'; if (secim) T.vazgec(); kutuKapat(); }
     function kutuBas() {                                    // kâğıda yapışır; true = resim değişti
         const L = K.kutuIzleri();
-        return K.kutu.tur === 'secim' ? T.birak(L) : T.yapistir(L);
+        return K.kutu.tur === 'secim' ? T.birak(L) : T.yapistir(L, K.kutu.yazi);
     }
     function kutuYapistir() {
         if (!K || !K.kutu) return;
@@ -363,9 +393,8 @@ const Tuval = (() => {
     function sigmazPenceresi(d) {
         const b = M.BOYLAR.find((q) => q > damgaEni(d)) || M.BOYLAR[M.BOYLAR.length - 1], kucuk = enb(damgaBoylari(d)[0]) <= T.b.n;
         const buyuk = () => {
-            kaydet();
-            if (!T.bos() && (kirli || album.liste().length >= M.EN_COK)) { pencereKapat(); bildir('Albümün dolu. Büyük kâğıt için Resimlerim\'den bir resim sil.'); return; }
-            yeniBasla(M.yeni(b)); damgaSec(d);
+            if (album.dolu()) { pencereKapat(); bildir('Albümün dolu. Büyük kâğıt için Resimlerim\'den bir resim sil.'); return; }
+            yeniBasla(M.yeni(b), () => damgaSec(d));
         };
         ses('tap'); zipOyna('dusun', 3000);
         pencere(d.ad, h('div', { class: 'tv-sigmaz' }, h('div', { class: 'tv-hazir-sahne' }, zipResim('dusun_0', 104), damgaResim(d, 104)), h('div', { class: 'tv-sutun' },
@@ -399,7 +428,7 @@ const Tuval = (() => {
         D.damga = [d.id].concat(D.damga.filter((q) => q !== d.id)).slice(0, SON_DAMGA); ayarYaz();
         if (damga.grup !== 'son') damgaGrup();              // "son" açıkken sıra elin altında değişmesin
         if (duzen !== 'pc') panelKapat();
-        kutuAc({ tur: 'damga', parcalar: L, sira });
+        kutuAc({ tur: 'damga', parcalar: L, sira, yazi: d.grup === 'harf' });
         K.kutu.x0 = K.kutu.x; K.kutu.y0 = K.kutu.y;
     }
 
@@ -438,13 +467,17 @@ const Tuval = (() => {
     const kucukResim = (px) => TuvalKagit.resimle(px, T.b.n, T.b.n, BEYAZ);
     function katCiz() {
         if (!el.panelKat || !D.usta) return;
+        const tasi = (y) => () => { const k = T.kat; if (T.katTasi(y) || T.kat !== k) { ses('flip'); degisti(true); } };
+        const ust = dugme('yukari', 'Katı üste al', tasi(1)), alt = dugme('asagi', 'Katı alta al', tasi(-1));
+        ust.disabled = T.kat >= T.boyaKati() - 1; alt.disabled = T.kat === 0;
         el.panelKat.replaceChildren(h('div', { class: 'tv-katlar' }, [2, 1, 0].map((i) => {
-            const s = T.kat === i, gorunur = T.b.goz[i], c = TuvalKagit.resimle(T.b.kareler[T.kare][i], T.b.n, T.b.n, BEYAZ);
+            const s = T.kat === i, gorunur = T.b.goz[i], kilitli = i >= T.boyaKati(), c = TuvalKagit.resimle(T.b.kareler[T.kare][i], T.b.n, T.b.n, BEYAZ), ad = kilitli ? 'Çizgiler' : ['Alt kat', 'Orta kat', 'Üst kat'][i];
             c.className = 'tv-kucuk';
-            const b = h('button', { type: 'button', class: 'tv-kat-sec', 'aria-pressed': String(s), 'aria-label': (i + 1) + '. kat' + (s ? ', seçili' : ''), tik: () => { ses('tap'); T.katSec(i); katCiz(); } }, c, h('b', { text: ['Alt kat', 'Orta kat', 'Üst kat'][i] }));
+            const b = kilitli ? h('div', { class: 'tv-kat-sec tv-kilitli' }, c, h('b', { text: ad }))
+                : h('button', { type: 'button', class: 'tv-kat-sec', 'aria-pressed': String(s), 'aria-label': (i + 1) + '. kat' + (s ? ', seçili' : ''), tik: () => { ses('tap'); T.katSec(i); katCiz(); } }, c, h('b', { text: ad }));
             return h('div', { class: 'tv-kat' + (gorunur ? '' : ' gizli') }, b, dugme(gorunur ? 'goz' : 'gozkapali', gorunur ? 'Katı gizle' : 'Katı göster', () => { ses('tap'); T.katGoz(i); degisti(true); }));
-        })), h('div', { class: 'tv-kutu-alet' }, dugme('yukari', 'Katı üste al', () => { if (T.katTasi(1)) { ses('flip'); degisti(true); } }), dugme('asagi', 'Katı alta al', () => { if (T.katTasi(-1)) { ses('flip'); degisti(true); } })),
-        h('p', { class: 'tv-soluk', text: 'Seçili kata çizersin. Üstteki kat alttakini örter.' }));
+        })), h('div', { class: 'tv-kutu-alet' }, ust, alt),
+        h('p', { class: 'tv-soluk', text: T.b.cizgi ? 'Boyan hep çizgilerin altında kalır.' : 'Seçili kata çizersin. Üstteki kat alttakini örter.' }));
     }
 
     // ---- Kareler (canlandırma) ----
@@ -486,6 +519,7 @@ const Tuval = (() => {
         const baslik = h('h2', { id: 'tv-pencere-ad', text: ad }), d = h('dialog', { class: 'dialog tv-pencere', 'aria-labelledby': 'tv-pencere-ad' });
         d.append(h('div', { class: 'tv-kart ' + (o.sinif || '') }, h('div', { class: 'tv-kart-ust' }, baslik, dugme('kapat', 'Kapat', () => Dialog.close(d))), icerik));
         kutuYapistir(); oynatDur();
+        if (acikPanel === 'arac') panelKapat();            // Yazı ve Kâğıt'tan sonra "Yapıştır" panelin altında kalmasın
         if (el.pencere) pencereKapat();
         el.pencere = d; kok.append(d);
         Dialog.open(d, { initialFocus: o.odak || null, onClose: () => { d.remove(); if (el.pencere === d) el.pencere = null; if (o.kapaninca) o.kapaninca(); } });
@@ -504,7 +538,7 @@ const Tuval = (() => {
             pencereKapat();
             const L = [];
             for (let k = 1; k === 1 || (k <= 6 && Math.max(p.en, p.boy) * k <= T.b.n); k++) L.push({ p, k });
-            ses('pop'); kutuAc({ tur: 'yazi', parcalar: L });
+            ses('pop'); kutuAc({ tur: 'yazi', parcalar: L, yazi: true });
         };
         g.addEventListener('input', ciz);
         g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bitir(); } });
@@ -531,30 +565,35 @@ const Tuval = (() => {
     }
 
     // ---- Albüm ----
+    const misafirMi = () => { try { return Auth.isGuest(); } catch (e) { return false; } };
     function albumPenceresi() {
         kutuYapistir(); kaydet(); ses('tap');
         const ic = h('div', { class: 'tv-album' });
+        let silinen = { ms: -1e9, x: 0, y: 0 };            // Sil'e çift dokunuş, oraya kayan karttaki başka resmi açmasın ya da silmesin
+        ic.addEventListener('click', (e) => { if (performance.now() - silinen.ms < SIL_BEKLE && Math.hypot(e.clientX - silinen.x, e.clientY - silinen.y) < 40) { e.stopPropagation(); e.preventDefault(); } }, true);
         const ciz = () => {
             const L = album.liste(), dolu = L.length >= M.EN_COK;
             const yeni_ = (ik, ad, tik) => { const b = dugme(ik, ad, tik, { yazi: ad, sinif: 'tv-kart-yeni' }); b.disabled = dolu; return b; };
             ic.replaceChildren(...[
-                dolu ? h('p', { class: 'tv-uyari', text: 'Albümün dolu: 24 resim. Yeni resim için birini sil.' }) : null,
-                album.silinenVar() ? h('div', { class: 'tv-geri-serit' }, h('span', { text: 'Resim silindi.' }), dugme('geri', 'Geri getir', () => { if (album.geriKoy()) { ses('pop'); ciz(); } }, { yazi: 'Geri getir' })) : null,
+                saklanmadi ? h('div', { class: 'tv-geri-serit tv-uyari' }, h('span', { text: 'Şimdiki resmin albümde değil. ' + (saklanmadi === 'kapali' ? 'Bu cihaz resim saklamıyor.' : 'Bir resim sil ya da bunu indir.') }), dugme('indir', 'Şimdikini indir', () => indirPenceresi(), { yazi: 'İndir' }))
+                    : dolu ? h('p', { class: 'tv-uyari', text: 'Albümün dolu: 24 resim. Yeni resim için birini sil.' }) : null,
+                misafirMi() && L.length ? h('p', { class: 'tv-misafir' }, ikon('indir'), h('span', { text: 'Yeniden girince resimlerin silinir. Beğendiğini indir!' })) : null,
+                album.silinenVar() ? h('div', { class: 'tv-geri-serit' }, h('span', { text: 'Resim silindi.' }), dugme('geri', 'Geri getir', () => { if (album.geriKoy()) { ses('pop'); ciz(); } else bildir('Albümün dolu. Önce başka bir resim sil.'); }, { yazi: 'Geri getir' })) : null,
                 h('div', { class: 'tv-album-izgara' }, yeni_('yeni', 'Boş kâğıt', yeniPenceresi), yeni_('boyama', 'Boyama', boyamaPenceresi), L.map((k) => {
-                    const b = M.coz(k), acik = k.id === cizimId;
+                    const b = M.coz(k), acik = k.id === cizimId, kopya = dugme('kopya', 'Çoğalt', () => { if (album.cogalt(k.id).id) { ses('pop'); ciz(); } });
                     let c = h('span', { class: 'tv-soluk', text: 'Açılmıyor' });
                     if (b) { c = TuvalKagit.resimle(M.ac(b).duz(0), b.n, b.n, BEYAZ); c.className = 'tv-kucuk'; }
+                    kopya.disabled = dolu;
                     return h('div', { class: 'tv-album-kart' + (acik ? ' acik' : '') },
-                        h('button', { type: 'button', class: 'tv-album-ac', 'aria-label': acik ? 'Şimdiki resim' : 'Resmi aç', disabled: !b, tik: () => { ses('pop'); pencereKapat(); if (!acik) { album.sec(k.id); cizimAc(b, k.id); } } }, c, b && b.kareler.length > 1 && ikon('kareler')),
-                        h('div', {}, dugme('kopya', 'Çoğalt', () => { if (album.cogalt(k.id).id) { ses('pop'); ciz(); } }), dugme('sil', 'Sil', () => { if (album.sil(k.id)) { ses('whoosh'); if (acik) cizimAc(M.yeni(T.b.n)); ciz(); } })),
+                        h('button', { type: 'button', class: 'tv-album-ac', 'aria-label': acik ? 'Şimdiki resim' : 'Resmi aç', disabled: !b, tik: () => { ses('pop'); if (acik) pencereKapat(); else birakinca(() => { album.sec(k.id); cizimAc(b, k.id); }); } }, c, b && b.kareler.length > 1 && ikon('kareler')),
+                        h('div', {}, b && dugme('indir', 'İndir', () => (acik ? indirPenceresi() : indirPenceresi(b, k.id)), { sinif: 'tv-indir' }), kopya, dugme('sil', 'Sil', (e) => { if (album.sil(k.id)) { silinen = { ms: performance.now(), x: e.clientX, y: e.clientY }; ses('whoosh'); if (acik) cizimAc(M.yeni(T.b.n)); else if (saklanmadi) kaydet(); ciz(); } })),
                         b && gonderVar() && dugme('gonder', 'Bilnet\'e gönder', () => gonder(false, b, k.id), { yazi: 'Gönder', sinif: 'tv-gonder' }));
                 }))].filter(Boolean));
-            ic.querySelectorAll('.tv-album-kart > div button:first-child').forEach((b) => { b.disabled = dolu; });
         };
         ciz();
         pencere('Resimlerim', ic, { sinif: 'tv-kart-genis' });
     }
-    function yeniBasla(b) { pencereKapat(); ses('whoosh'); album.sec(null); cizimAc(b); }
+    function yeniBasla(b, sonrasi) { birakinca(() => { ses('whoosh'); album.sec(null); cizimAc(b); if (sonrasi) sonrasi(); }); }
     function yeniPenceresi() {
         ses('tap');
         pencere('Boş kâğıt', h('div', { class: 'tv-sutun' }, h('p', { class: 'tv-soluk', text: 'Kareler ne kadar büyük olsun?' }), h('div', { class: 'tv-secim-izgara' }, M.BOYLAR.map((b) =>
@@ -578,16 +617,16 @@ const Tuval = (() => {
         setTimeout(() => URL.revokeObjectURL(u), 20000);
     }
     const dosyaAdi = (uz) => { const t = new Date(), i = (v) => String(v).padStart(2, '0'); return `resmim-${t.getFullYear()}-${i(t.getMonth() + 1)}-${i(t.getDate())}-${i(t.getHours())}${i(t.getMinutes())}.${uz}`; };
-    /** Keskin kareli büyük resim: kenarı en az enAz piksel */
-    function buyukResim(enAz, saydam) {
-        const n = T.b.n, k = Math.ceil(enAz / n), c = h('canvas', { width: n * k, height: n * k }), x = c.getContext('2d');
+    /** Keskin kareli büyük resim: kenarı en az enAz piksel. t: indirilecek oturum (kâğıttaki ya da albümdeki) */
+    function buyukResim(t, enAz, saydam) {
+        const n = t.b.n, k = Math.ceil(enAz / n), c = h('canvas', { width: n * k, height: n * k }), x = c.getContext('2d');
         x.imageSmoothingEnabled = false;
-        x.drawImage(TuvalKagit.resimle(T.duz(), n, n, saydam ? 0 : BEYAZ), 0, 0, n * k, n * k);
+        x.drawImage(TuvalKagit.resimle(t.duz(), n, n, saydam ? 0 : BEYAZ), 0, 0, n * k, n * k);
         return c;
     }
-    function indirPng(saydam) { buyukResim(1024, saydam).toBlob((b) => { if (!b) { bildir('Resim hazırlanamadı. Yine dene.'); return; } dosya(b, dosyaAdi('png')); indirildi(); }, 'image/png'); }
-    function indirGif(saydam) {
-        const n = T.b.n, g = M.gif(T.b.kareler.map((_, i) => T.duz(i)), n, Math.max(1, Math.round(512 / n)), M.HIZLAR[T.b.hiz], saydam ? 0 : BEYAZ);
+    function indirPng(t, saydam) { buyukResim(t, 1024, saydam).toBlob((b) => { if (!b) { bildir('Resim hazırlanamadı. Yine dene.'); return; } dosya(b, dosyaAdi('png')); if (kok) indirildi(); }, 'image/png'); }
+    function indirGif(t, saydam) {
+        const n = t.b.n, g = M.gif(t.b.kareler.map((_, i) => t.duz(i)), n, Math.max(1, Math.round(512 / n)), M.HIZLAR[t.b.hiz], saydam ? 0 : BEYAZ);
         dosya(new Blob([g], { type: 'image/gif' }), dosyaAdi('gif')); indirildi();
     }
     let indi = false;                                      // bu pencerede indirildi: kapanınca "gönderelim mi" bir kez sorulur
@@ -600,20 +639,22 @@ const Tuval = (() => {
         if (kendiliginden && (soruldu[no] || el.pencere || (G.uygun && G.uygun(kayit) !== 'tamam'))) return;
         soruldu[no] = true;
         pencereKapat();
-        Promise.resolve(G.sor({ kap: kok, kayit })).then((r) => { if (r === 'gonderildi') zipOyna('alkis', 2600); }, () => { /* pencere kendi hatasını söyler */ });
+        Promise.resolve(G.sor({ kap: kok, kayit, yazili: (belge || T.b).yazi })).then((r) => { if (r === 'gonderildi') zipOyna('alkis', 2600); }, () => { /* pencere kendi hatasını söyler */ });
     }
-    function indirPenceresi() {
+    /** belge verilmezse kâğıttaki resim; verilirse albümdeki (kâğıttaki yerinde durur) */
+    function indirPenceresi(belge, kimlik) {
         kutuYapistir(); kaydet();
-        if (T.bos()) { bildir('Önce bir şeyler çiz, sonra indir.'); return; }
+        const t = belge ? M.ac(belge) : T, n = t.b.n, adet = t.b.kareler.length, cok = adet > 1;
+        if (t.bos()) { bildir('Önce bir şeyler çiz, sonra indir.'); return; }
         ses('success'); zipOyna('alkis', 2600); indi = false;
-        const cok = T.b.kareler.length > 1, c = kucukResim(T.duz(0)), saydam = h('input', { type: 'checkbox' });
+        const c = TuvalKagit.resimle(t.duz(cok ? 0 : undefined), n, n, BEYAZ), saydam = h('input', { type: 'checkbox' });
         c.className = 'tv-kucuk tv-hazir-resim';
         let i = 0;
-        const z = cok ? setInterval(() => { i = (i + 1) % T.b.kareler.length; TuvalKagit.resimle(T.duz(i), T.b.n, T.b.n, BEYAZ, c); }, M.HIZLAR[T.b.hiz]) : 0;
+        const z = cok ? setInterval(() => { i = (i + 1) % adet; TuvalKagit.resimle(t.duz(i), n, n, BEYAZ, c); }, M.HIZLAR[t.b.hiz]) : 0;
         pencere('Resmin hazır!', h('div', { class: 'tv-hazir' }, h('div', { class: 'tv-hazir-sahne' }, c, zipResim('alkis_1', 118)), h('div', { class: 'tv-sutun' },
-            dugme('indir', 'Resmi indir', () => indirPng(saydam.checked), { yazi: 'Resmi indir', sinif: 'tv-yesil tv-buyuk' }), cok && dugme('kareler', 'Hareketli indir', () => indirGif(saydam.checked), { yazi: 'Hareketli indir', sinif: 'tv-buyuk' }),
+            dugme('indir', 'Resmi indir', () => indirPng(t, saydam.checked), { yazi: 'Resmi indir', sinif: 'tv-yesil tv-buyuk' }), cok && dugme('kareler', 'Hareketli indir', () => indirGif(t, saydam.checked), { yazi: 'Hareketli indir', sinif: 'tv-buyuk' }),
             h('label', { class: 'tv-onay' }, saydam, h('span', { text: 'Arkası boş olsun (çıkartma gibi)' })),
-            gonderVar() && dugme('gonder', 'Bilnet\'e gönder', () => gonder(false), { yazi: 'Bilnet\'e gönder', sinif: 'tv-gonder' }))), { sinif: 'tv-kart-orta', kapaninca: () => { clearInterval(z); if (indi) sonra('gonder', () => gonder(true), 300); } });
+            gonderVar() && dugme('gonder', 'Bilnet\'e gönder', () => gonder(false, belge, kimlik), { yazi: 'Bilnet\'e gönder', sinif: 'tv-gonder' }))), { sinif: 'tv-kart-orta', kapaninca: () => { clearInterval(z); if (indi) sonra('gonder', () => gonder(true, belge, kimlik), 300); } });
     }
 
     // ---- Zıp ve fikir kartı ----
@@ -685,7 +726,7 @@ const Tuval = (() => {
     function ustaDegis() {
         kutuYapistir(); oynatDur(); panelKapat();
         D.usta = !D.usta;
-        if (!D.usta) { D.ayna = 0; }
+        if (!D.usta) { D.ayna = 0; T.kolayKat(); }          // Kolay'da kat düğmesi yok: görünen kata dönülür
         ses('whoosh'); ayarYaz(); duzen = ''; yerlestir();
     }
 
@@ -695,7 +736,7 @@ const Tuval = (() => {
         const W = kok.clientWidth, H = kok.clientHeight;
         if (!W || !H) return;
         const yeniD = W >= 960 && H >= 480 ? 'pc' : W > H * 1.15 ? 'yatay' : 'dik', V = {};
-        let kagit, sutun = 7, satir = 2;
+        let kagit, sutun = 7, satir = 2, yanda = false;
         el.aracYazili = false;
         if (yeniD === 'pc') {
             const P = 12, yan = W >= 1700 ? 384 : W >= 1280 ? 356 : 320, d = D.usta ? Math.min(74, Math.floor((H - 2 * P - 16 - 7 * 6) / 8)) : Math.min(104, Math.floor((H - 2 * P - 16 - 3 * 10) / 4));
@@ -708,6 +749,8 @@ const Tuval = (() => {
             el.zip.hidden = !zipEn; el.fikirD.hidden = !!zipEn;
             el.damgaBoy = Math.floor((yan - 24 - 3 * 8 - 14) / 4) - 8;
             el.secenekEn = masa - 118 - (zipEn ? 2 : 3) * 58 - 104;   // geri/ileri ile sağdaki düğmelerin arası
+            yanda = el.secenekEn < (D.usta ? 262 : 206);        // en geniş ayar (Silgi: kalınlık, Hepsini sil, ayna) sığmıyorsa sağ sütunun başına
+            if (yanda) el.secenekEn = yan - 24;
             V['--secen'] = el.secenekEn + 'px';
             if (zipEn) { const boy = Math.min(196, zipEn * 1.12), o = Math.min(2, window.devicePixelRatio || 1); el.zipC.width = Math.round(boy * 0.9 * o); el.zipC.height = Math.round(boy * o); el.zipC.style.width = boy * 0.9 + 'px'; el.zipC.style.height = boy + 'px'; if (zip) { zip.ad = ''; zipAdim(); } }
         } else if (yeniD === 'dik') {
@@ -731,7 +774,7 @@ const Tuval = (() => {
             el.damgaBoy = W >= 600 ? 76 : 48;
         } else {
             const P = 6, A = 5;
-            kagit = Math.floor(Math.min(H - 2 * P, W * 0.62));
+            kagit = Math.floor(Math.min(H - 2 * P, W * 0.62, W - 3 * 8 - (6 * 44 + 5 * A + 2)));   // sağda altı üst düğme yan yana sığar
             const sag = W - kagit - 3 * 8, d = Math.min(62, Math.max(44, (H - 2 * P - 4 * A) / 5));
             sutun = Math.min(7, Math.floor((sag + A) / (44 + A)));
             el.aracYazili = false;
@@ -740,6 +783,7 @@ const Tuval = (() => {
         }
         kok.classList.toggle('dar', yeniD === 'dik' && W < 380);
         V['--damga'] = el.damgaBoy + 'px';
+        V['--kare-sutun'] = (yeniD === 'yatay' ? W - kagit - 12 : W) - 34 >= 8 * 44 + 7 * 6 ? 8 : 4;   // Canlandır tepsisi: sekiz düğme tek ya da iki sıra
         V['--sutun'] = sutun; V['--satir'] = satir; V['--kagit'] = kagit + 'px';
         el.renkAdet = (sutun - 1) * satir;
         for (const k in V) kok.style.setProperty(k, V[k]);
@@ -757,6 +801,7 @@ const Tuval = (() => {
             sekmeCiz();
             if (pc) damgaYukle();
         }
+        if (duzen === 'pc') { if (yanda) el.yan.prepend(el.secenek); else if (el.secenek.parentNode === el.yan) el.masa.after(el.secenek); }
         aracCiz(); renkCiz(); secenekCiz(); kareCiz(); katCiz(); damgaGrup(); damgaIzgara();
         K.boyutla(kagit);
         dugmeDurumu();
@@ -789,13 +834,13 @@ const Tuval = (() => {
     function init(alan) {
         D = ayarOku();
         album = M.album({ getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) });
-        temizlik = []; zamanlar = {}; duzen = ''; acikPanel = null; oyna = null; onizle = null; soruldu = {}; zip = null; ipucu = null; damga = null; fikirNo = -1;
+        temizlik = []; zamanlar = {}; duzen = ''; acikPanel = null; oyna = null; onizle = null; soruldu = {}; zip = null; ipucu = null; damga = null; fikirNo = -1; saklanmadi = '';
         const kayit = album.aktif(), belge = kayit && M.coz(kayit);
         T = M.ac(belge || M.yeni(32)); cizimId = belge ? kayit.id : null; kirli = false;
 
         el = { sekme: 'damga' };
         el.ust = h('div', { class: 'tv-ust' }, h('div', { class: 'tv-ust-sol' }, el.geri = dugme('geri', 'Geri al', geri), el.ileri = dugme('ileri', 'İleri al', ileri)),
-            h('div', { class: 'tv-ust-sag' }, el.fikirD = dugme('fikir', 'Bugün ne çizsem?', () => { if (acikPanel !== 'fikir') { fikirDegis(); if (duzen === 'pc') { bildir(TuvalVeri.FIKIRLER[fikirNo]); return; } } panelAc('fikir'); }, { sinif: 'tv-fikir-d' }), dugme('resimler', 'Resimlerim', albumPenceresi), dugme('indir', 'Kaydet, indir', indirPenceresi),
+            h('div', { class: 'tv-ust-sag' }, el.fikirD = dugme('fikir', 'Bugün ne çizsem?', () => { if (acikPanel !== 'fikir') { fikirDegis(); if (duzen === 'pc') { bildir(TuvalVeri.FIKIRLER[fikirNo]); return; } } panelAc('fikir'); }, { sinif: 'tv-fikir-d' }), dugme('resimler', 'Resimlerim', albumPenceresi), el.indirD = dugme('indir', 'Kaydet, indir', () => indirPenceresi()),
                 el.usta = dugme('usta', 'Usta görünümü', ustaDegis, { yazi: 'Usta', sinif: 'tv-usta', basili: D.usta })));
         el.arac = h('div', { class: 'tv-arac', role: 'group', 'aria-label': 'Araçlar' });
         el.secenek = h('div', { class: 'tv-secenek', role: 'group', 'aria-label': 'Araç ayarları' });
@@ -825,12 +870,12 @@ const Tuval = (() => {
         fikirCiz(); yerlestir(); zipKur();
         ipucuBasla();
 
-        const g = new ResizeObserver(() => yerlestir());
-        g.observe(kok); temizlik.push(() => g.disconnect());
+        let sira = 0;                                      // yerleşim boyu değiştirir: gözcünün içinde yapılırsa tarayıcı "ResizeObserver loop" hatası verir
+        const g = new ResizeObserver(() => { cancelAnimationFrame(sira); sira = requestAnimationFrame(() => yerlestir()); });
+        g.observe(kok); temizlik.push(() => { g.disconnect(); cancelAnimationFrame(sira); });
         dinle(document, 'keydown', tus);
-        const sakla = () => { if (document.visibilityState === 'hidden') { K.birakHepsi(); kaydet(); } };
-        dinle(document, 'visibilitychange', sakla);
-        dinle(window, 'pagehide', () => { K.birakHepsi(); kaydet(); });
+        dinle(document, 'visibilitychange', () => { if (document.visibilityState === 'hidden') yedekle(); });
+        dinle(window, 'pagehide', yedekle);
     }
 
     function destroy() {

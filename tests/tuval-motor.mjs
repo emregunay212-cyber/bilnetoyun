@@ -14,6 +14,8 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { yaprakOku } from './helpers/tuval-yaprak.mjs';
 const gerek = createRequire(import.meta.url);
 const M = gerek('../js/games/tuval-motor.js'), V = gerek('../js/games/tuval-veri.js');
 const kokten = (y) => new URL('../' + y, import.meta.url);
@@ -76,14 +78,72 @@ T = ac(16); cek(T, 'dikdortgen', { renk: S }, [3, 3], [10, 10]); T.kova(5, 5, K)
 bak(al(T, 4, 4) === K && al(T, 9, 9) === K && al(T, 3, 3) === S && !al(T, 2, 2) && !al(T, 11, 11), 'kova sınırda durur');
 T.kova(0, 0, B); bak(al(T, 15, 15) === B && al(T, 5, 5) === K, 'kova dışarıyı boyar');
 bak(T.kova(0, 0, B) === false, 'aynı renge kova: adım sayılmaz');
-{   // akıllı kat: boyama resminde çizgiye dokununca çizgi, boşluğa dokununca altı boyanır
-    const p = M.parca(8, 8); for (let i = 0; i < 8; i++) for (const [x, y] of [[i, 0], [i, 7], [0, i], [7, i]]) p.px[y * 8 + x] = S;
-    const C = M.ac(M.boyamadan(p));
-    bak(C.b.n === 16 && C.b.cizgi, 'boyama resmi en küçük uygun kâğıda oturur');
-    C.kova(8, 8, K, { akilli: true });
-    bak(C.b.kareler[0][0][8 * 16 + 8] === K && al(C, 4, 4) === S && !al(C, 0, 0), 'boyama: çizgi sınırdır, çizginin kendisi bozulmaz');
-    C.kova(4, 4, B, { akilli: true }); bak(al(C, 4, 4) === B && C.kat === 2, 'çizgiye dokununca çizgi boyanır');
-    C.temizle(); bak(al(C, 4, 4) === B && !al(C, 8, 8), '"Hepsini sil" boyama çizgisini silmez');
+{   // Kolay görünümde katman yok: kova her kareyi üstte göründüğü katta boyar, seçili kat yerinde kalır
+    T = ac(16); cek(T, 'dikdortgen', { dolu: true }, [2, 2], [9, 5]); T.katSec(1); cek(T, 'dikdortgen', { dolu: true }, [2, 6], [9, 9]); T.katSec(0);
+    T.kova(3, 3, B, { akilli: true }); bak(al(T, 3, 3) === B && al(T, 3, 8) === B && dolu(T) === 64 && T.kat === 0, 'akıllı kova: iki kattaki aynı renk birden boyanır, kat değişmez');
+}
+
+/* ── 3b) Boyama: GERÇEK resimlerin hepsi. Yapay resimle sınanınca iç alanın opak beyazı gözden kaçmıştı ── */
+{
+    const { D, parca } = yaprakOku(fileURLToPath(new URL('..', import.meta.url))), BEYAZ = M.renk('#ffffff');
+    bak(D.cizgiler.length >= 27, 'boyama resmi sayısı ' + D.cizgiler.length);
+    for (const q of D.cizgiler) {
+        const p = parca(q.b[32] || q.b[16]), C = M.ac(M.boyamadan(p)), n = C.b.n, x0 = (n - p.en) >> 1, y0 = (n - p.boy) >> 1, ad = 'boyama ' + q.id + ': ';
+        const tur = new Uint8Array(n * n);                 // 0 dışarısı, 1 içi, 2 çizgi
+        p.px.forEach((v, i) => { tur[(Math.floor(i / p.en) + y0) * n + i % p.en + x0] = !v ? 0 : v === BEYAZ ? 1 : 2; });
+        const ic = [...tur.keys()].filter((i) => tur[i] === 1), cizgi = [...tur.keys()].filter((i) => tur[i] === 2), ilk = C.duz();
+        const saglam = () => { const g = C.duz(); return cizgi.every((i) => g[i] === ilk[i]); };
+        bak(ic.length > 100 && cizgi.length > 60, ad + `iç ${ic.length}, çizgi ${cizgi.length}`);
+        bak(ilk.every((v, i) => (tur[i] === 2) === !!v), ad + 'yalnız çizgiler görünür, içi boştur');
+
+        const [ox, oy] = [ic[ic.length >> 1] % n, Math.floor(ic[ic.length >> 1] / n)];
+        cek(C, 'kalem', {}, [0, oy], [n - 1, oy]);
+        bak(C.duz().every((v, i) => (Math.floor(i / n) === oy && tur[i] !== 2 ? v === K : v === ilk[i])), ad + 'kalem çizginin altından görünür');
+        cek(C, 'silgi', { boy: 4 }, [0, oy], [n - 1, oy]); bak(esit(C.duz(), ilk), ad + 'silgi yalnız boyayı siler');
+        C.yapistir([{ p: M.parca(9, 9, new Uint32Array(81).fill(B)), x: ox - 4, y: oy - 4 }]);
+        bak(al(C, ox, oy) === B && saglam(), ad + 'damga çizginin altında görünür'); C.geri();
+
+        let sizan = 0, kat = 0, bozuk = 0;                 // her bölge ayrı ayrı: kova dışarı sızmaz
+        const gorulen = new Uint8Array(n * n);
+        for (const i of ic) {
+            if (gorulen[i]) continue;
+            C.kova(i % n, Math.floor(i / n), K, { akilli: true });
+            C.duz().forEach((v, j) => { if (v === K) { gorulen[j] = 1; if (tur[j] !== 1) sizan++; } });
+            if (C.kat) kat++;
+            if (!saglam()) bozuk++;
+        }
+        bak(!sizan, ad + `kova ${sizan} kare dışarı sızdı`); bak(!kat, ad + 'kovadan sonra seçili kat boya katıdır'); bak(!bozuk, ad + 'kova çizgiyi bozmaz');
+        C.kova(0, 0, B, { akilli: true }); bak(ic.every((i) => C.duz()[i] === K) && al(C, 0, 0) === B && saglam(), ad + 'dışarısı boyanınca içi değişmez');
+        cek(C, 'kalem', { boy: 4 }, [0, oy], [n - 1, oy]); bak(saglam(), ad + 'kovadan sonra kalem çizgiyi boyamaz');
+        const kc = cizgi[cizgi.length >> 1], once = C.duz();
+        C.kova(kc % n, Math.floor(kc / n), S, { akilli: true }); bak(saglam() && !esit(C.duz(), once), ad + 'çizgiye denk gelen dokunuş yanındaki yeri boyar');
+        const boyali = C.duz();
+        bak(C.temizle() && esit(C.duz(), ilk), ad + '"Hepsini sil" resmi ilk hâline getirir'); C.geri(); bak(esit(C.duz(), boyali), ad + '"Hepsini sil" geri alınır');
+        const o = JSON.parse(JSON.stringify(M.paketle(C.b))), g = M.ac(M.coz(o)); bak(g.b.cizgi && esit(g.duz(), boyali), ad + 'kayıt gidip gelince aynı');
+        g.katSec(2); g.temizle(); bak(esit(g.duz(), ilk), ad + 'çizgi katı seçilemez'); cek(g, 'kalem', { boy: 4 }, [0, oy], [n - 1, oy]); bak(cizgi.every((i) => g.duz()[i] === ilk[i]), ad + 'yeniden açılınca da çizgi bozulmaz');
+
+        // Eski biçimli kayıt (c: 1): beyaz da çizgiyle birlikte üst kattaydı. Çocuk aynı resmi görür, artık içine de çizebilir
+        const e = M.yeni(n), ust = e.kareler[0][2]; e.kareler[0][0].fill(B); p.px.forEach((v, i) => { ust[(Math.floor(i / p.en) + y0) * n + i % p.en + x0] = v; }); ust[ic[0]] = K;
+        const E = M.ac(M.coz(Object.assign(JSON.parse(JSON.stringify(M.paketle(e))), { c: 1 })));
+        bak(E.b.cizgi && E.duz().every((v, i) => v === (tur[i] === 2 ? ilk[i] : i === ic[0] ? K : tur[i] === 1 ? 0 : B)), ad + 'eski kayıt aynı görünür');
+        cek(E, 'kalem', { boy: 4 }, [0, oy], [n - 1, oy]); bak(al(E, ox, oy) === K && cizgi.every((i) => E.duz()[i] === ilk[i]), ad + 'eski kayda çizilir');
+        E.temizle(); bak(esit(E.duz(), ilk), ad + 'eski kayıt da ilk hâline döner');
+    }
+    // Katlar ve kareler: çizgi katı kilitli, boş kare de çizgilerle gelir
+    const C = M.ac(M.boyamadan(parca(D.cizgiler[0].b[32]))), ilk = C.duz();
+    cek(C, 'kalem', {}, [0, 0]); C.katTasi(1); bak(C.kat === 1 && C.katTasi(1) === false && C.b.cizgi && al(C, 0, 0) === K, 'boyama: boya katı çizgi katının üstüne çıkmaz'); C.temizle();
+    C.kareEkle(); bak(C.b.kareler.length === 2 && esit(C.duz(), ilk), 'boyama: boş kare çizgilerle gelir');
+    C.boyutla(48); C.boyutla(32); C.temizle(); bak(esit(C.duz(), ilk), 'boyama: kâğıt boyu değişince de çizgiler durur');
+    bak(C.parcaBagli(ilk.findIndex((v) => v) % 32, Math.floor(ilk.findIndex((v) => v) / 32)) === null, 'boyama: Taşı çizgiyi koparmaz');
+}
+
+/* ── 3c) Kolay görünümün katı ── */
+{
+    T = ac(16); T.katSec(1); cek(T, 'dikdortgen', { dolu: true }, [2, 2], [9, 9]); T.katSec(0);
+    T.kolayKat(); bak(T.kat === 1, 'Kolay: üstteki dolu kata çizilir'); cek(T, 'kalem', { renk: B }, [4, 4]); bak(al(T, 4, 4) === B, 'Kolay: çizilen görünür');
+    T.katSec(0); cek(T, 'dikdortgen', { dolu: true, renk: S }, [2, 2], [9, 9]); T.kolayKat(); cek(T, 'silgi', { boy: 4, tum: true }, [5, 5]); bak(!al(T, 5, 5), 'Kolay: silgi altta kalanı da siler');
+    T.geri(); bak(al(T, 5, 5) === K, 'Kolay silgi tek adımda geri alınır'); T.katGoz(1); T.kolayKat(); bak(T.kat === 0, 'gizli kat seçilmez');
+    T = ac(16); T.katSec(2); T.kolayKat(); bak(T.kat === 0, 'boş resimde alt kat');
 }
 
 /* ── 4) Öteki fırçalar ── */
@@ -212,11 +272,35 @@ for (const [ad, n, f, m] of [['boş', 0, () => 0, 8], ['tek renk', 50000, () => 
     bak(A.liste().length === 24 && A.kaydet(null, T.b).hata === 'dolu' && A.cogalt(r.id).hata === 'dolu' && A.kaydet(r.id, T.b).id === r.id, '24 çizimde dolar, var olan yine saklanır');
     kutu[M.ANAHTAR] = '{"v":1,"liste":[{"id":5},null,{"id":"a","n":16,"k":1,"p":"","d":"!"}]'; bak(A.liste().length === 0, 'yarım JSON: boş albüm, çökme yok');
     kutu[M.ANAHTAR] = '{"v":1,"liste":[{"id":5},null,{"id":"a","n":16,"k":1,"p":"","d":"!"}]}'; bak(A.liste().length === 1 && M.coz(A.liste()[0]) === null, 'bozuk tek kayıt ötekileri düşürmez');
-    bak(M.album({ getItem() { throw new Error('kapalı'); }, setItem() { throw new Error('kapalı'); } }).kaydet(null, T.b).hata === 'yer', 'depo kapalıyken çökmez');
+    bak(M.album({ getItem() { throw new Error('kapalı'); }, setItem() { throw new Error('kapalı'); } }).kaydet(null, T.b).hata === 'kapali', 'depo kapalıyken çökmez, "yer kalmadı" demez');
+    const L = M.album(depo); delete kutu[M.ANAHTAR];
+    const [a1, b1, c1] = [1, 2, 3].map(() => L.kaydet(null, T.b).id); L.sil(a1); L.sil(c1); L.sil(b1);
+    bak(L.geriKoy() && L.liste()[0].id === b1 && L.geriKoy() && L.geriKoy() && !L.geriKoy() && !L.silinenVar() && L.liste().length === 3, 'art arda silinenlerin hepsi sondan başa geri gelir');
 }
 {   // tipik bir çizim ne kadar yer tutar: 24 tanesi 5 MB kotaya rahat sığmalı
     T = ac(64); for (let i = 0; i < 11; i++) { cek(T, 'daire', { dolu: true, renk: [K, S, B][i % 3] }, [4 + i, 4], [40 + i, 40]); cek(T, 'gecis', { renk2: B }, [60, 60]); T.kareKopyala(); }
     const kb = JSON.stringify(M.paketle(T.b)).length / 1024; bak(kb * 24 < 2500, `12 kareli 64'lük çizim ${kb.toFixed(1)} KB`);
+}
+
+/* ── 11) Yazı kelimeden bölünür ── */
+{
+    const sat = (m, n) => M.yazi(m, K, n), W = (m) => sat(m, 999).en;
+    for (const [a, b, n] of [['Ayşe', 'Yılmaz', 32], ['ağaç', 'ev', 24], ['kar', 'tanesi', 32]]) {
+        const p = sat(a + ' ' + b, n);
+        bak(p.en <= n && p.boy > 12 && p.en === Math.max(W(a), W(b)), `"${a} ${b}" ${n} karede iki satır, kelime bölünmez (${p.en}×${p.boy})`);
+    }
+    bak(sat('Kardanadamlar', 24).en <= 24, 'sığmayan tek kelime harften bölünür'); bak(sat('a b', 99).boy < 12 && sat('  a  ', 99).en === W('a'), 'boşluklar'); bak(sat('...', 9) === null || sat('...', 9).en > 0, 'noktalama çökmez');
+}
+
+/* ── 11a) Yazı işareti, elde tutulan parça ── */
+{
+    T = ac(32); const p = M.yazi('Kuş', K, 32);
+    T.yapistir([{ p, x: 2, y: 2 }], true); bak(T.b.yazi && M.coz(M.paketle(T.b)).yazi, 'yazı işareti kayıtta durur'); bak(!('y' in M.duzYaz(T)) && !('yazi' in M.duzYaz(T)), 'işaret gönderilen kayda girmez');
+    T.geri(); bak(!T.b.yazi, 'yazı geri alınınca işaret kalkar'); T.ileri(); bak(T.b.yazi, 'ileri alınınca döner'); T.temizle(); bak(!T.b.yazi, 'her şey silinince işaret kalkar');
+    cek(T, 'kalem', {}, [0, 0], [5, 0]); const g = T.kutulu([{ p, x: 2, y: 9 }], true);
+    bak(g.yazi && !T.b.yazi && dolu(T) === 6 && M.ac(g).duz().filter(Boolean).length === 6 + p.px.filter(Boolean).length, 'kutulu(): elde tutulan parça yalnız saklanan kopyaya girer');
+    const q = T.parcaBagli(2, 0); bak(T.acikMi() && M.ac(T.kutulu([{ p: q.parca, x: 10, y: 10 }])).duz().filter(Boolean).length === 6, 'kutulu(): kesilen parça yeni yeriyle saklanır');
+    bak(T.birak(null) && !dolu(T) && T.birak(null) === false && !T.acikMi(), 'birak(null): elde parça yokken hiçbir şey yapmaz');
 }
 
 /* ── 11b) Çizim Kutusu biçimi ── */

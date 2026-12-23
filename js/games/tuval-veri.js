@@ -31,7 +31,7 @@
         'Müzik çalan bir kurbağa çiz', 'Kumdan bir kale çiz', 'Üç gözlü sevimli bir uzaylı çiz', 'Karlı bir dağ çiz', 'Rengârenk bir balon demeti çiz',
         'Kendi bayramlığını tasarla', 'Yavrularıyla bir tavuk çiz', 'Sihirli bir ayakkabı çiz', 'Papatyadan bir taç çiz', 'Bir köpek ve kulübesini çiz',
         'Üzgün değil, gülen bir bulut çiz', 'Kitap okuyan bir ayı çiz', 'Yeşil bir dinozor yavrusu çiz', 'Sabah kahvaltını çiz', 'Işık saçan bir deniz feneri çiz',
-        'Rengârenk düğmeler çiz', 'Bisiklete binen bir zebra çiz', 'Kendi oyuncağını icat et', 'Adının ilk harfini süsle', 'Aynayı aç, bir kar tanesi çiz',
+        'Rengârenk düğmeler çiz', 'Bisiklete binen bir zebra çiz', 'Kendi oyuncağını icat et', 'Benekli bir fincan çiz', 'Aynayı aç, bir kar tanesi çiz',
     ];
 
     const SAPKA = '#..#/..../', HARF = {};

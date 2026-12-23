@@ -9,6 +9,7 @@
    K.kirlet()  bir sonraki karede yeniden çiz      K.boyutla(px)  kâğıdın ekrandaki kenarı      K.sigdir() / K.yakinlas(k)
    K.kutu      { parcalar: [{ p, k }], sira, yan, dik, don, x, y } | null   (K.kutuKoy / K.kutuDegisti)
    Bir parmak çizer, iki parmak yalnız yakınlaştırır ve gezdirir: ikinci parmak gelince yeni başlamış vuruş geri alınır.
+   Sistem dokunmayı keserse (bildirim, arama) çizilen yer durur; yalnız yeni başlamış dokunuş geri alınır.
    ============================================ */
 /* global TuvalMotor */
 window.TuvalKagit = (() => {
@@ -170,13 +171,14 @@ window.TuvalKagit = (() => {
         function yer(e) { const r = kap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
         const kareye = (px, py) => [Math.floor(px / hucre() + ox), Math.floor(py / hucre() + oy)];
 
+        const yeni_ = (r) => r.bekler || performance.now() - r.t0 < TIK_MS;   // iz bırakmadan bırakılabilir mi
         function kutuIsi(e, px, py) {
             const k = K.kutu, h = hucre(), p = kutuParca(), t = e.target;
             if (t === topuz) {
                 const [cx, cy] = ekrana(k.x + p.en / 2, k.y + p.boy / 2), d0 = k.don;
                 let oynadi = false;
                 return {
-                    git(qx, qy) { if (!oynadi && Math.hypot(qx - px, qy - py) < 12) return; oynadi = true; const a = Math.round((Math.atan2(qx - cx, cy - qy)) / (Math.PI / 2)), yeni_ = ((d0 + a) % 4 + 4) % 4; if (yeni_ !== K.kutu.don) kutuDegisti((q) => { q.don = yeni_; }); },
+                    git(qx, qy) { if (!oynadi && Math.hypot(qx - px, qy - py) < 12) return; oynadi = true; const a = Math.round((Math.atan2(qx - cx, cy - qy)) / (Math.PI / 2)), y_ = ((d0 + a) % 4 + 4) % 4; if (y_ !== K.kutu.don) kutuDegisti((q) => { q.don = y_; }); },
                     bitir() { if (!oynadi) kutuDegisti((q) => { q.don = (q.don + 1) % 4; }); }, iptal() {},
                 };
             }
@@ -209,7 +211,7 @@ window.TuvalKagit = (() => {
             parmak.set(e.pointerId, [px, py]);
             try { kap.setPointerCapture(e.pointerId); } catch (h) { /* işaretçi çoktan kalkmış */ }
             if (parmak.size === 2) {
-                if (is_) { if (performance.now() - is_.t0 < TIK_MS) is_.iptal(); else is_.bitir(); is_ = null; }
+                if (is_) { if (yeni_(is_)) is_.iptal(); else is_.bitir(); is_ = null; }
                 const [a, b] = [...parmak.values()];
                 cimdik = { ara: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
                 kirlet();
@@ -218,7 +220,8 @@ window.TuvalKagit = (() => {
             if (parmak.size > 2 || cimdik) return;
             let r = null;
             if (e.button === 1) r = kaydirIsi(px, py);
-            else if (K.kutu) { r = kutuIsi(e, px, py); if (!r) { is.kutuBirak(); return; } } else {
+            else if (K.kutu) r = kutuIsi(e, px, py) || { git() {}, bitir: is.kutuBirak, iptal() {}, bekler: true };   // dışına dokunmak yapıştırır; parmak kalkınca, çünkü ikinci parmak gelebilir
+            else {
                 const [x, y] = kareye(px, py), g = is.bas(x, y, { sag: e.button === 2, esit: e.shiftKey });
                 if (g === 'kaydir') r = kaydirIsi(px, py);
                 else if (g) r = { git(qx, qy) { g.git(...kareye(qx, qy)); }, bitir: g.bitir, iptal: g.iptal };
@@ -245,7 +248,7 @@ window.TuvalKagit = (() => {
         }
         function birak(e) {
             if (!parmak.delete(e.pointerId)) return;
-            if (is_ && is_.id === e.pointerId) { const r = is_; is_ = null; if (e.type === 'pointercancel') r.iptal(); else r.bitir(); kirlet(); }
+            if (is_ && is_.id === e.pointerId) { const r = is_; is_ = null; if (e.type === 'pointercancel' && yeni_(r)) r.iptal(); else r.bitir(); kirlet(); }
             if (!parmak.size) cimdik = null;
         }
         function teker(e) {

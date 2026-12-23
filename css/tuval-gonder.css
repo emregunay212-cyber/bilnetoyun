@@ -42,6 +42,14 @@
 .tg-dugme:focus-visible { outline: 3px solid var(--murekkep); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .tg-dugme:hover { background: var(--beyaz); } }
 
+/* "Adın yazıyor mu?": iki büyük resimli düğme */
+.tg-ornek { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%; width: min(128px, 100%); aspect-ratio: 1; margin-bottom: var(--ara-2); background: var(--beyaz); border-radius: 8px; box-shadow: 0 0 0 2px var(--cizgi); }
+.tg-ornek canvas { display: block; width: 66%; image-rendering: pixelated; }
+.tg-cicek { width: 72%; height: 72%; pointer-events: none; }
+.tg-ornek.yazili .tg-cicek { width: 52%; height: 52%; }
+.tg-isaret { position: absolute; right: -10px; bottom: -8px; width: 48px; height: 48px; padding: 5px; border-radius: 50%; background: var(--beyaz); box-shadow: 0 0 0 2px var(--cizgi); pointer-events: none; }
+.tg-pencere[data-ekran="ad"] .tg-yazi { font-size: 1.2rem; font-weight: 800; color: var(--yanlis); }
+
 /* Küçük dik telefon */
 @media (max-width: 359px), (max-height: 600px) {
     .tg-kart { padding: var(--ara-4) var(--ara-3); }

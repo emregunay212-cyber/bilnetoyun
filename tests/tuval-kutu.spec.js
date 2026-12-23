@@ -8,6 +8,8 @@
    ============================================ */
 'use strict';
 
+/* global TuvalGonder, db, firebase */
+
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -76,7 +78,7 @@ test.describe('Gönderme penceresi', () => {
         const kayit = cizim();
         await sor(page, { ...kayit, ad: 'Ayşe Yılmaz', uid: 'uye-1', cihaz: 'abc' });
         await expect(pencere(page).getByRole('heading')).toHaveText('Resmini Bilnet\'e göndereyim mi?');
-        await expect(pencere(page)).toContainText('Öğretmenler bakacak. Beğenilen parçalar buradaki hazır resimlere eklenebilir.');
+        await expect(pencere(page)).toContainText('Bilnet\'teki görevliler bakacak. Beğenilen parçalar buradaki hazır resimlere eklenebilir.');
         await expect(pencere(page)).toContainText('Resme adını yazma.');
         expect(yazilan(S), 'sormadan bir şey gitmemeli').toHaveLength(0);
         await bas(page, 'Gönder');

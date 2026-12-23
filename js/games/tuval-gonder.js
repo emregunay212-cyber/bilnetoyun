@@ -8,8 +8,10 @@
 
      TuvalGonder.hazir()        → bool. false ise düğme gösterilmez (Firebase yok, çevrimdışı, sahte veritabanı)
      TuvalGonder.uygun(kayit)   → 'tamam' | 'bos' | 'ayni' | 'sinir' | 'bozuk'. Kendiliğinden sorulacaksa önce buna bakılır
-     TuvalGonder.sor({ kap, kayit }) → Promise<'gonderildi' | 'vazgecti' | 'sinir' | 'hata'>   hiç reddetmez
+     TuvalGonder.sor({ kap, kayit, yazili }) → Promise<'gonderildi' | 'vazgecti' | 'sinir' | 'hata'>   hiç reddetmez
         kayit: TuvalMotor.duzYaz(cizim). Önizleme de bu kayıttan çizilir: çocuk tam olarak giden resmi görür
+        yazili: resme yazı ya da harf konmuş → önce "Adın yazıyor mu?" sorulur (okumayan çocuk için iki resimle). Bu bilgi GİTMEZ.
+   Sistem resme ad eklemez; ama resmin üstüne yazılan ad görünür. Bu yüzden uyarı vardır.
      TuvalGonder.kapat()        → açık pencereyi kapatır (oyunun destroy'u çağırır)
 
    Cihazda kalan (hiçbir yere gitmez): `tuval_gonderilen` = { g: gün, n: bugün giden, o: [gönderilen resimlerin özeti] }
@@ -21,7 +23,7 @@
 
     const GUNLUK = 10, SURE = 10000, BOS_PAY = 0.03, OZET_SAYISI = 200, ANAHTAR = 'tuval_gonderilen';
     const RESIM = '/assets/images/oyun/';
-    const IKON = { gonder: 'kelime-kurtarma/kelime/ucak.svg', kalsin: 'kelime-kurtarma/kelime/ev.svg' };
+    const IKON = { gonder: 'kelime-kurtarma/kelime/ucak.svg', kalsin: 'kelime-kurtarma/kelime/ev.svg', cicek: 'kelime-kurtarma/kelime/cicek.svg', carpi: 'tuval/kapat.svg', tik: 'tuval/tamam.svg' };
 
     // ── Nereye ──
     /** Gönderme adresi ya da null. Adres SDK'nın kendi bağlantısından okunur: sahte veritabanında adres yoktur, istek çıkmaz. */
@@ -90,7 +92,8 @@
 
     // ── Pencere ──
     const METIN = {
-        soru: { b: 'Resmini Bilnet\'e göndereyim mi?', y: 'Öğretmenler bakacak. Beğenilen parçalar buradaki hazır resimlere eklenebilir.', u: 'Resme adını yazma. Yazdıysan önce sil.' },
+        ad: { b: 'Resminde adın yazıyor mu?', y: 'Adını gönderme! Yazdıysan önce sil.' },
+        soru: { b: 'Resmini Bilnet\'e göndereyim mi?', y: 'Bilnet\'teki görevliler bakacak. Beğenilen parçalar buradaki hazır resimlere eklenebilir.', u: 'Resme adını yazma. Yazdıysan önce sil.' },
         gidiyor: { b: 'Gönderiyorum…', y: 'Birazdan bitecek.' },
         gitti: { b: 'Resmin gitti!', y: 'Teşekkür ederim. Resmin sende de duruyor.' },
         hata: { b: 'Şu an gönderemedim', y: 'İnternet yavaş ya da kapalı olabilir. Resmin sende duruyor.' },
@@ -167,6 +170,19 @@
             return b;
         };
         const kapan = () => Dialog.close(d);
+        /** Büyük resimli düğme: birinin üstünde "ADIM" yazar ve çarpı vardır, ötekinde yalnız resim ve tik */
+        const adKarti = (metin, yazili, is) => {
+            const b = dugme(metin, null, is), s = yap('span', 'tg-ornek' + (yazili ? ' yazili' : ''));
+            if (yazili) {
+                const p = TuvalMotor.yazi('ADIM', TuvalMotor.renk('#1f1f2b'), 99), t = yap('canvas'), x = t.getContext('2d');
+                t.width = p.en; t.height = p.boy;
+                p.px.forEach((v, i) => { if (v) x.fillRect(i % p.en, Math.floor(i / p.en), 1, 1); });
+                s.append(t);
+            }
+            s.append(resimle(IKON.cicek, 'tg-cicek'), resimle(yazili ? IKON.carpi : IKON.tik, 'tg-isaret'));
+            b.prepend(s);
+            return b;
+        };
         function ekran(ad) {
             const m = METIN[ad];
             d.dataset.ekran = ad;
@@ -175,7 +191,9 @@
             yazi.append(yap('p', '', m.y));
             if (m.u) yazi.append(yap('p', 'tg-uyari', m.u));
             dugmeler.textContent = '';
-            if (ad === 'soru') dugmeler.append(dugme('Bende kalsın', IKON.kalsin, kapan), dugme('Gönder', IKON.gonder, gonder));
+            dugmeler.classList.toggle('tg-kartlar', ad === 'ad');
+            if (ad === 'ad') dugmeler.append(adKarti('Adım var, sileyim', true, kapan), adKarti('Adım yok', false, () => ekran('soru')));
+            else if (ad === 'soru') dugmeler.append(dugme('Bende kalsın', IKON.kalsin, kapan), dugme('Gönder', IKON.gonder, gonder));
             else if (ad === 'hata' && c) dugmeler.append(dugme('Bende kalsın', IKON.kalsin, kapan), dugme('Tekrar dene', IKON.gonder, gonder));
             else dugmeler.append(dugme(ad === 'gidiyor' ? 'Vazgeç' : 'Tamam', null, kapan));
             if (Dialog.isOpen(d)) baslik.focus({ preventScroll: true });
@@ -207,7 +225,7 @@
         const ilk = !c || !hazir() ? 'hata' : durum === 'tamam' ? 'soru' : durum;
         if (ilk === 'hata') sonuc = 'hata';
         else if (ilk === 'ayni' || ilk === 'sinir') sonuc = 'sinir';
-        ekran(ilk);
+        ekran(ilk === 'soru' && ayar.yazili ? 'ad' : ilk);
 
         const soz = new Promise((tamam) => {
             document.body.append(d);
