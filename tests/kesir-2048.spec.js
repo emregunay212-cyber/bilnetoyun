@@ -6,7 +6,17 @@ const { seedGuest } = require('./helpers/guest-seed');
 /* global G, STATS, KesirCizim, KesirMotor, KesirBolumler, EduKit, basla, hamle, menuye, siparis, gosterge, serit, islemYaz, YAZILAR */
 const T = 24;
 // İlk sekizi ekranın kendisi, sonrakiler iframe'e kalan yer (hub çubuğu düşülmüş)
-const EKRANLAR = [[1366, 768], [1366, 625], [1920, 945], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390], [1334, 533], [768, 968], [390, 724], [320, 512], [844, 344], [667, 329], [568, 274], [992, 676], [992, 1274], [720, 445], [620, 560]];
+const EKRANLAR = [[1366, 768], [1366, 625], [1920, 945], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390], [1334, 533], [768, 968], [390, 724], [320, 512], [844, 344], [667, 329], [568, 274], [992, 676], [992, 1274], [720, 445], [620, 560], [780, 314], [736, 368], [800, 234], [640, 234], [600, 440]];
+/** Pencerenin kartı ekranda, içindeki her şey kartın içinde (ekranla karşılaştırmak yetmez: karttan taşan kutu ekranda kalabilir) */
+const karttaMi = (page, pencere) => page.evaluate((v) => {
+    const kart = document.querySelector(v + ' .oy-kart'), k = kart.getBoundingClientRect(), K = [];
+    if (k.left < -0.6 || k.top < -0.6 || k.right > innerWidth + 0.6 || k.bottom > innerHeight + 0.6) K.push(`kart ekrandan taşıyor ${[k.left, k.top, k.right, k.bottom].map(Math.round)}`);
+    kart.querySelectorAll('*').forEach((e) => {
+        const r = e.getBoundingClientRect(), pay = Math.min(r.left - k.left, r.top - k.top, k.right - r.right, k.bottom - r.bottom);
+        if (r.width && pay < 4) K.push(`${e.id || e.className || e.tagName} kartın kenarını ${Math.round(4 - pay)} px geçiyor`);
+    });
+    return K;
+}, pencere);
 async function ac(page, resimsiz) {
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
@@ -111,6 +121,23 @@ test('yanlış dilim: bir zeytin gider, iki kesir yazar, balonda resim açılır
     await page.keyboard.press('Enter');
     expect(await ozet(page)).toMatchObject({ zeytin: 4, hamle: 0, durum: 'oyun' });
     expect(await page.evaluate(() => G.B.ad)).toBe('2-5');
+    expect(hatalar).toEqual([]);
+});
+
+test('kayıp penceresi açıkken telefon dönerse dilimler yeni boya uyar, karttan taşmaz', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 724 });
+    const hatalar = await ac(page);
+    await kur(page, '1-4', [6, 18, 12], [12, T]);
+    for (let z = 3; z >= 0; z--) { await page.waitForFunction(() => performance.now() > G.kilit); await tikla(page, z % 2 ? 0 : 1); expect((await ozet(page)).zeytin).toBe(z); }
+    await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 20000 });
+    for (const [w, h] of [[360, 724], [780, 314], [800, 234], [360, 724]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForFunction(([a, b]) => KesirCizim.V.w === a && KesirCizim.V.h === b, [w, h]);
+        await expect(page.locator('.cift')).toHaveCount(2);
+        await expect.poll(() => karttaMi(page, '#sonVeil'), { message: `${w}×${h}`, timeout: 15000 }).toEqual([]);
+    }
+    await page.locator('#bTekrar').click();
+    expect(await ozet(page)).toMatchObject({ zeytin: 4, hamle: 0, durum: 'oyun' });
     expect(hatalar).toEqual([]);
 });
 
@@ -447,14 +474,14 @@ for (const [w, h] of EKRANLAR) {
         for (const k of [15, 0, 15]) { await page.waitForFunction(() => performance.now() > G.kilit); await tikla(page, k); }
         await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 20000 });
         await expect(page.locator('.cift')).toHaveCount(2);
-        await expect.poll(() => bak('#sonVeil .oy-kart, #sonVeil .oy-kart > *'), { timeout: 15000 }).toEqual([]); await expect.poll(() => bak('#sonVeil button', 43.5), { timeout: 15000 }).toEqual([]); expect(await yazilar()).toEqual([]);
+        await expect.poll(() => karttaMi(page, '#sonVeil'), { timeout: 15000 }).toEqual([]); await expect.poll(() => bak('#sonVeil button', 43.5), { timeout: 15000 }).toEqual([]); expect(await yazilar()).toEqual([]);
         await kur(page, '4-6', [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [12]);
         await page.keyboard.press('p');
-        await expect.poll(() => bak('#durVeil .oy-kart, #durVeil .oy-kart > *'), { timeout: 15000 }).toEqual([]); await expect.poll(() => bak('#durVeil button', 43.5), { timeout: 15000 }).toEqual([]);
+        await expect.poll(() => karttaMi(page, '#durVeil'), { timeout: 15000 }).toEqual([]); await expect.poll(() => bak('#durVeil button', 43.5), { timeout: 15000 }).toEqual([]);
         await page.keyboard.press('p'); await tikla(page, 0);
         await page.waitForFunction(() => G.kaz > 0); await expect.poll(() => bak('#kutlaY, .edu-toast'), { timeout: 15000 }).toEqual([]);
         await expect(page.locator('#sonVeil')).toHaveClass(/gecti/, { timeout: 20000 });
-        await expect.poll(() => bak('#sonVeil .oy-kart, #sonVeil .oy-kart > *'), { timeout: 15000 }).toEqual([]);
+        await expect.poll(() => karttaMi(page, '#sonVeil'), { timeout: 15000 }).toEqual([]);
         expect(hatalar).toEqual([]);
     });
 }

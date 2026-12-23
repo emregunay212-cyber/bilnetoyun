@@ -89,8 +89,7 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 .dik #bGeri .ad,.yatik #bGeri .ad,.darYan #bGeri .ad{display:none}
 @media (max-width:420px){.hud{gap:6px}#zeytinler{padding:3px 8px;gap:2px}#zeytinler img{width:24px;height:24px}#bolumCip{padding:3px 9px}#sayac{gap:2px}#sayac i{width:5px;height:5px}#sayac i.simdi{box-shadow:0 0 0 1.5px var(--kiremit)}}
 @media (max-width:350px){.hud{gap:5px}#hudSol{left:6px}#hudSag{right:6px}#zeytinler{padding:3px 6px;gap:1px}#zeytinler img{width:22px;height:22px}#hudSag #bGeri{padding:3px 10px 3px 7px}.hud .oy-yuvarlak{width:44px;height:44px}body #screen-menu .oy-kart{padding-left:8px;padding-right:8px}#screen-menu #dizi{gap:3px}}
-@media (min-width:760px) and (max-height:660px){#sonVeil .oy-kart{width:min(100%,680px)}#ciftler{grid-auto-flow:column}}
-@media (min-width:600px) and (max-height:660px){body:not(.yatik) #sonVeil .oy-kart{width:min(100%,680px)}body:not(.yatik) #ciftler{grid-auto-flow:column}}
+@media (min-width:600px) and (max-height:660px){body:not(.yatik) #sonVeil .oy-kart{width:min(100%,680px)}body:not(.yatik) #ciftler{grid-auto-flow:column}body:not(.yatik) .cift{gap:12px;padding:10px 12px}}
 .yatik #zeytinler img{width:23px;height:23px}
 .ince #hudSag{flex-direction:column;align-items:flex-end;gap:5px}
 .ince #hudSol{gap:4px;left:5px}
@@ -113,6 +112,7 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 .yatik:not(.ince) #serit{white-space:pre-line}
 .yatik #serit .kesir{line-height:.88}
 .ince #serit{padding:2px 4px}
+@media (max-width:719px){.darYan #serit{white-space:normal;text-wrap:balance}}
 
 #balon{position:fixed;z-index:3;display:flex;pointer-events:none}
 #balonIc{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;border-radius:22px;background:var(--un);box-shadow:0 4px 0 rgba(90,40,16,.24),0 0 0 3px #fff;color:var(--yazi);font-weight:700}
@@ -125,6 +125,7 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 #balon .soz{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;text-align:center;max-width:7.5em}
 #sirada{position:fixed;z-index:3;display:flex;align-items:center;gap:2px;padding:2px 9px;border-radius:14px;background:rgba(255,248,236,.94);box-shadow:0 2px 0 rgba(90,40,16,.24);font-size:15px;font-weight:800;color:var(--yazi-orta);white-space:nowrap}
 #balon.yan #sirada{position:static;margin-left:-8px;padding:2px 7px;font-size:14px}
+@media (max-height:508px){#balon.yan{gap:3px}#balon.yan #balonIc{padding:4px 12px}#balon.yan #sirada{padding:0 7px}}
 #sirada.iki{width:min-content;white-space:normal;line-height:1.1;text-align:center}
 #sirada[hidden]{display:none}
 
@@ -179,7 +180,7 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 .ince .bolumDugme{min-height:58px}
 .ince #bOyna{padding:10px 24px;min-height:50px}
 .yatik #sonVeil .oy-kart{width:min(100%,620px);grid-template-columns:1fr 1fr;gap:4px 18px;padding:14px 20px}
-.yatik #sonVeil .oy-kart>*{grid-column:1}
+.yatik #sonVeil .oy-kart>*{grid-column:1;align-self:center}
 .yatik #sonVeil #ciftler,.yatik #sonVeil.gecti img.zip{grid-column:2;grid-row:1/5;align-self:center}
 .yatik #sonVeil.gecti #ciftler{display:none}
 .yatik .cift{padding:6px 14px}
@@ -187,6 +188,9 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 .ince #sonVeil .oy-kart{padding:10px 14px 12px}
 .ince .cift .kesir{font-size:16px}
 .ince #ciftler{gap:6px}
+/* tarayıcı çubuğu açıkken yatık telefonda ~235-290 px kalır: kesir dilimin altında değil yanında */
+@media (max-height:300px){.yatik .cift figure{display:flex;gap:7px}.yatik .cift{gap:12px}#durVeil .oy-kart{gap:4px;padding-top:6px;padding-bottom:6px}}
+@media (max-height:261px){.yatik #balonIc{padding:3px 12px}.yatik #sonVeil .oy-kart{gap:2px 18px;padding-top:6px;padding-bottom:6px}}
 @media (prefers-reduced-motion:reduce){#balonIc.vur,#serit.vur,#zeytinler.azaldi,#kutlaY img{animation:none}}
 </style>
 </head>

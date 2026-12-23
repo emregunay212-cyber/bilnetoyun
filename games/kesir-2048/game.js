@@ -154,11 +154,11 @@ function siparis(sessiz) {
   const boy = Math.round(EduKit.clamp(Math.min(bh - (dar ? 24 : 40), bw * 0.40), 40, 128)), yb = EduKit.clamp(boy * (dar ? 0.40 : 0.36), 18, 42);
   k.textContent = '';
   if (g === 'resim') k.append(C.kucukDilim(s.v, s.payda, tur, boy));
-  if (g === 'yazi' && s.v !== M.TAM) { const y = oge('span', 'soz', M.soz(s.v)); y.style.fontSize = EduKit.clamp(bw / 7.4, 18, 34) + 'px'; k.append(y); } else if (s.v === M.TAM) { const y = oge('span', 'soz', g === 'yazi' ? 'bütün pizza' : '1 tam'); y.style.fontSize = EduKit.clamp(g === 'resim' ? boy * 0.30 : bw / 7, 18, 32) + 'px'; k.append(y); } else { const e = kesir(kes); e.style.fontSize = (V.ince ? 18 : g === 'sayi' ? yb * 1.25 : yb) + 'px'; k.append(e); }
+  if (g === 'yazi' && s.v !== M.TAM) { const y = oge('span', 'soz', M.soz(s.v)); y.style.fontSize = EduKit.clamp(bw / 7.4, 18, 34) + 'px'; k.append(y); } else if (s.v === M.TAM) { const y = oge('span', 'soz', g === 'yazi' ? 'bütün pizza' : '1 tam'); y.style.fontSize = EduKit.clamp(g === 'resim' ? boy * 0.30 : bw / 7, 18, 32) + 'px'; k.append(y); } else { const e = kesir(kes); e.style.fontSize = (V.ince || V.alcak ? 18 : g === 'sayi' ? yb * 1.25 : yb) + 'px'; k.append(e); }
   k.setAttribute('aria-label', 'Sipariş: ' + (s.v === M.TAM ? 'bir tam pizza' : M.okunus(kes[0], kes[1])));
   if (!sessiz) { k.classList.remove('vur'); void k.offsetWidth; k.classList.add('vur'); }
   const n = S.sip[1], r = $('sirada');                               // 2. dükkânın 2. bölümünden sonra sıradaki sipariş de görünür
-  r.hidden = !n || ADLAR.indexOf(G.B.ad) < ADLAR.indexOf('2-2');
+  r.hidden = !n || (V.ince && V.alcak) || ADLAR.indexOf(G.B.ad) < ADLAR.indexOf('2-2');
   if (!r.hidden) { r.textContent = ''; r.append(...(n.v === M.TAM ? ['Sonra 1\u00a0tam'] : ['Sonra', kesir(M.yaz(n.v, n.payda))])); 
     const [sx, sy, sk] = V.mus.sira || [];                          // sıradaki müşterinin başının hemen üstünde, balonun altında; öndeki müşteriye değecekse iki satır
     r.classList.remove('iki'); r.classList.toggle('iki', !V.S.dar && !V.ince && n.v === M.TAM && Math.max(6, sx - r.offsetWidth / 2) + r.offsetWidth > V.mus.x - 26 * V.mus.k);
@@ -295,7 +295,7 @@ function pencere(gecti) {
     $('sonMetin').textContent = 'Bunlar aynı büyüklükte değil:';
     const gor = new Set();
     S.hatalar.filter((h) => { const a = [h.verilen[0], h.istenen[0]].sort().join(); return !gor.has(a) && gor.add(a); }).slice(-2).forEach((h) => {
-      const f = ([v, p]) => { const e = oge('figure', '', C.kucukDilim(v, p, turOf({ v, payda: p }), V.ince ? 50 : V.bicim === 'yatik' ? 66 : V.w < 360 ? (V.h < 560 ? 58 : 74) : 92), oge('figcaption', '', kesir(M.yaz(v, p)))); return e; };
+      const f = ([v, p]) => { const e = oge('figure', '', C.kucukDilim(v, p, turOf({ v, payda: p }), V.ince && V.h < 340 ? 50 : V.bicim === 'yatik' ? 66 : V.w < 360 ? (V.h < 560 ? 58 : 74) : 92), oge('figcaption', '', kesir(M.yaz(v, p)))); return e; };
       L.append(oge('div', 'cift', f(h.verilen), oge('span', 'esitdegil'), f(h.istenen)));
     });
   }
@@ -415,6 +415,7 @@ addEventListener('resize', () => {
   G.dik = dik;
   C.anBitir(); boyut();
   if (G.S) { seritSigdir(); siparis(true); gosterge(); if (G.durum === 'oyun') ipucu(); }
+  if (G.durum === 'pencere') pencere($('sonVeil').classList.contains('gecti'));      // dilimler yeni boya göre
   if (dondu && G.durum === 'sonuc') duraklat();                      // sıradaki bölüme geçerken ekran döndü
 });
 G.dik = innerHeight > innerWidth;

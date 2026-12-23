@@ -33,15 +33,17 @@
   /* ── yerleşim ── */
   const V = { w: 0, h: 0, dpr: 1, bicim: 'genis', B: 0, bx: 0, by: 0, hs: 0, n: 4, zemin: null, an: null, ucan: [], toz: [], kagit: [], imlec: -1, vurgu: -1, el: null, yanlis: null, t: 0, musteri: [], zip: { hal: 'dur', t: 0 }, isik: 0, vitrin: 0 };
   function yerlesim(w, h, n, menu) {
-    const yatik = h <= 430 && w > h, genisB = Math.min(h - (h < 560 ? 74 : 82), 1080, w - 430), dikB = Math.min(w - 12, h - (h < 560 ? 110 : 118) - Math.max(104, h * 0.22), 900);
-    const dik = !yatik && (w < h * 1.05 || genisB < dikB), ince = yatik && w < 720;      // ince: en küçük telefon yan yatınca
-    V.ince = ince; V.w = w; V.h = h; V.n = n; V.bicim = yatik ? 'yatik' : dik ? 'dik' : 'genis';
+    const genisB = Math.min(h - (h < 560 ? 74 : 82), 1080, w - 430), dikB = Math.min(w - 12, h - (h < 560 ? 110 : 118) - Math.max(112, h * 0.22), 900), yatikB = Math.min(h - 12, w - 306);
+    const yatik = h <= 430 && w > h && yatikB > dikB, dik = !yatik && (w < h * 1.05 || genisB < dikB);
+    const ince = yatik && (menu ? w < 720 || h < 292 : w - yatikB < 424);      // ince: tezgâhın yanında dar yer kalan yatık telefon (menüde: dar ya da çok alçak ekran)
+    const alcak = yatik && h < 262;      // tarayıcı çubuğu açık küçük telefon: balon kısalır, dar yanda "Sonra" yazısı gizlenir
+    V.ince = ince; V.alcak = alcak; V.w = w; V.h = h; V.n = n; V.bicim = yatik ? 'yatik' : dik ? 'dik' : 'genis';
     let B, S = {};
     if (yatik) {
-      B = h - 12;
+      B = yatikB;
       const yan = (w - B) / 2;
-      V.by = 6;
-      S = ince ? { sol: [0, 93, yan - 4, h], sag: [w - yan + 4, 102, w, h], serit: [5, h - 60, yan - 12, 55], ust: 52 } : { sol: [0, 52, yan - 6, h], sag: [w - yan + 6, 52, w, h], serit: [8, h - 60, yan - 20, 55], ust: 52 };
+      V.by = (h - B) / 2;
+      S = ince ? { sol: [0, alcak ? 52 : 93, yan - 4, h], sag: [w - yan + 4, 102, w, h], serit: [5, h - 60, yan - 12, 55], ust: 52 } : { sol: [0, 52, yan - 6, h], sag: [w - yan + 6, 52, w, h], serit: [8, h - 60, yan - 20, 55], ust: 52 };
       S.dar = false;
     } else if (dik) {
       const ser = h < 560 ? 40 : 48, ust = 52;
@@ -76,7 +78,7 @@
       S.balon = [14 + 74 * k, y0 + 2, Math.min(w * 0.62, 14 + 74 * k + 124) - 14 - 74 * k, sh - 6];
     } else {
       const altPay = yatik ? 66 : dik ? 4 : Math.max(16, h * 0.035), bk = Math.min((sw - 4) / 250, Math.max(1.75, h / 560)), ay = y1 - altPay;
-      const by = ay - (ince ? 9 : yatik ? 20 : dik ? Math.min(66 * bk, sh * 0.20) : 92 * bk), k = kis(Math.min(sw / 132, ince ? (by - y0 - 69) / 51 : (by - y0 - (yatik || dik ? 78 : 120)) / 56), 0.7, 4), ox = dik ? 0.55 : 0.52;
+      const by = ay - (ince || alcak ? 9 : yatik ? 20 : dik ? Math.min(66 * bk, sh * 0.20) : 92 * bk), k = kis(Math.min(sw / 132, ince && !alcak ? (by - y0 - 69) / 51 : (by - y0 - (yatik || dik ? 78 : 120)) / 56), 0.7, 4), ox = dik ? 0.55 : 0.52;
       V.mus = { k, x: x0 + sw * ox, y: by + 7 * k, sira: [x0 + sw * 0.17, by + 5 * k, k * 0.70], paket: [x0 + sw * 0.86, by + 7 * k, k * 0.86] };
       V.banko = { k: bk, x: x0 + sw / 2, y: by };
       const bustu = V.mus.y - 58 * k - 12;
