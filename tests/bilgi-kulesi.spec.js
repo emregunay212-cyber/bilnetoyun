@@ -342,6 +342,47 @@ test('kule yere oturur: duvar taş kaidenin altından sarkmaz, en altta yalnız 
     expect(alt[0], 'en altta basamak').toBeGreaterThan(Math.max(...yan.map(([, y]) => y)));
 });
 
+test('kule havada durmaz: her boyda, her katta, sıçrarken, süzülürken ve çan çalarken duvar görünen yerin dibine dek iner', async ({ page }) => {
+    test.slow();                                    // 22 boyda yüzlerce kare: Windows WebKit'te yarım dakika sürer
+    const hatalar = await ac(page);
+    await page.keyboard.press('Enter');
+    await hazir(page);
+    const kotu = [];
+    let olculen = 0;
+    for (const [w, h] of [[828, 328], [916, 368], [724, 298], [651, 313], [624, 298], [552, 258], [568, 320], [640, 360], [844, 390], [1000, 690], [1334, 676], [1334, 533], [1888, 853], [308, 412], [320, 480], [320, 568], [348, 492], [363, 485], [378, 596], [378, 712], [390, 664], [752, 940]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const r = await page.evaluate((boy) => {
+            yerlesim();
+            const D = Sahne.S, V = Sahne.V, tuval = document.getElementById('cv'), g = tuval.getContext('2d'), asil = Sahne.GORSEL.ciz, W = innerWidth, H = innerHeight, kotu = [];
+            const pano = document.getElementById('pano').getBoundingClientRect(), k = Math.min(V.k, H / 740, W / 380), o = V.o;
+            let n = 0;
+            // Aynı an bir kuleyle, bir kulesiz çizilir (önünden geçen Zıp ve Top ikisinde de yok); farkı kulenin boyadığı yerdir. Görünen yerin alt %30'unda her sıra duvar eni kadar dolu olmalı
+            const cizdir = (yok) => { Sahne.GORSEL.ciz = function (c, ad) { return yok.test(ad) || asil.apply(this, arguments); }; Sahne.ciz(); Sahne.GORSEL.ciz = asil; };
+            const bak = (ne) => {
+                const acik = D.kam.final > 0 || D.tam > 0, gorunen = V.dik && !acik ? pano.top + 4 : H, dip = D.kam.final > 0 ? H : Math.min(gorunen, V.taban + D.kam.y * V.k - 2);
+                const ust = Math.floor(gorunen * 0.7 * o), boyu = Math.floor(dip * o) - ust, oku = (yok) => { cizdir(yok); return new Uint32Array(g.getImageData(0, ust, tuval.width, boyu).data.buffer); };
+                const a = oku(/^(zip|top)_/), b = oku(/^(zip_|top_|kat_|saat_kat|can_kat|kubbe|balkon|pervaz)/);
+                let bos = 0;
+                for (let y = 0; y < boyu; y++) { let en = 0; for (let i = y * tuval.width, son = i + tuval.width; i < son; i++) if (a[i] !== b[i]) en++; if (en < 190 * k * o) bos++; }
+                if (bos) kotu.push(`${boy} ${ne}: ${Math.round(bos / o)} px boş`);
+                n++;
+            };
+            const ilerle = (kare, ne, bitti) => { for (let i = 1; i <= 60 && !bitti(); i++) { Sahne.adim(1 / 30); if (i % kare === 0) bak(ne + ' ' + i); } };
+            for (const kat of [0, 1, 2, 3, 4, 7, 11]) { Sahne.basla(kat); if (kat % 3 === 0) bak(kat + '. katta açılış'); D.tam = 0; bak(kat + '. kat'); }
+            Sahne.basla(0); D.tam = 0;
+            for (const kat of [1, 2, 3]) { Sahne.zipla(kat); ilerle(5, kat + '. kata sıçrarken', () => !D.hareket); }
+            Sahne.suzul(0); ilerle(8, 'yere süzülürken', () => !D.hareket);
+            Sahne.basla(12); D.tam = 0; Sahne.canCal(); ilerle(3, 'çan çalarken', () => D.kam.final > 0.9);
+            Sahne.basla(0);
+            return { kotu, n };
+        }, `${w}x${h}`);
+        kotu.push(...r.kotu); olculen += r.n;
+    }
+    expect(kotu).toEqual([]);
+    expect(olculen).toBeGreaterThan(600);
+    expect(hatalar).toEqual([]);
+});
+
 for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378, 712], [378, 596], [363, 485], [348, 572], [348, 492], [308, 500], [308, 412], [828, 328], [630, 298], [558, 258], [768, 900]]) test(`${w}x${h} boyunda sığar: 201 sorunun hepsi, yanıt kartları, menü ve mola, geniş yazıyla da; yazı ≥ 14 px, düğme ≥ 44 px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await ac(page, { plays: 9, peaks: 8, can: { 1: 3, 2: 2, 3: 1, 4: 3, 5: 3, 6: 2, 7: 3, 8: 1 }, yerler: { 2: { b: 3 }, 8: { b: 9 } } });      // sekiz çanlı, en kalabalık menü
