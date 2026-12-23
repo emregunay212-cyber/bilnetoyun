@@ -10,7 +10,7 @@
     'use strict';
 
     const node = typeof module !== 'undefined' && module.exports;
-    const motor = () => (node ? require('./games/tuval-motor.js') : kok.TuvalMotor);
+    const motor = () => (node ? require('./games/tuval-motor') : kok.TuvalMotor);
     const AD_EN_COK = 40;
     // Kimlikler damga listesinin grupları (plan/tuval.md "Grup kimlikleri"); database.rules.json aynı listeyi denetler
     const GRUPLAR = [

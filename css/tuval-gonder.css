@@ -9,13 +9,14 @@
     text-align: center;
 }
 .tg-ust { display: flex; justify-content: center; align-items: flex-end; }
-.tg-zip { width: auto; height: 150px; margin-right: -14px; object-fit: contain; pointer-events: none; }
-.tg-pencere[data-ekran="gitti"] .tg-zip { margin-right: 6px; }
-/* Resim yoksa (ağ, bozuk dosya) yeri boş kalmasın */
+/* Zıp'ın hazır resmi 434 × 462, çevresi boş: sincabın kendisi (221 × 328) görünecek kadar büyütülüp kaydırılır */
+.tg-zip { flex: none; height: 148px; aspect-ratio: 221 / 328; margin-right: 8px; background: url("../assets/images/oyun/ana-sayfa/dur_0.webp") 54% 84% / 196.4% auto no-repeat; }
+.tg-pencere[data-ekran="gitti"] .tg-zip { aspect-ratio: 212 / 300; background: url("../assets/images/oyun/zipla-topla/zip-sevinc.webp") center / contain no-repeat; }
 .tg-resim {
     width: 168px; max-width: 55%; height: auto;
     background: var(--beyaz); image-rendering: pixelated;
-    border: 6px solid var(--mavi-050); border-radius: var(--r-giris); box-shadow: 0 0 0 2px var(--cizgi), var(--golge-1);
+    border: 6px solid var(--mavi-050); border-radius: 8px;     /* küçük köşe: resmin köşesi kesilmesin */
+    box-shadow: 0 0 0 2px var(--cizgi), var(--golge-1);
 }
 .tg-baslik {
     margin: 0; color: var(--murekkep); text-wrap: balance;
@@ -44,7 +45,7 @@
 /* Küçük dik telefon */
 @media (max-width: 359px), (max-height: 600px) {
     .tg-kart { padding: var(--ara-4) var(--ara-3); }
-    .tg-zip { height: 112px; }
+    .tg-zip { height: 116px; }
     .tg-resim { width: 128px; }
     .tg-baslik { font-size: 22px; }
 }
@@ -52,11 +53,17 @@
 @media (max-height: 480px) and (orientation: landscape) {
     .tg-pencere { padding: var(--ara-2); }
     .tg-kart { max-width: 680px; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: var(--ara-3) var(--ara-4); }
-    .tg-ust { width: 200px; }
-    .tg-zip { height: 96px; margin-right: -10px; }
-    .tg-resim { width: 124px; max-width: 62%; }
+    .tg-zip { height: 104px; }
+    .tg-resim { width: 124px; max-width: none; }
     .tg-yazi { margin: var(--ara-1) 0 var(--ara-3); }
     .tg-dugme { flex-direction: row; gap: var(--ara-2); }
     .tg-ikon { width: 32px; height: 32px; }
+}
+@media (max-height: 480px) and (max-width: 620px) and (orientation: landscape) {
+    .tg-kart { padding: var(--ara-3); }
+    .tg-zip { height: 84px; }
+    .tg-resim { width: 108px; }
+    .tg-dugme { font-size: 16px; gap: 6px; padding: var(--ara-1); }
+    .tg-ikon { width: 28px; height: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .tg-dugme { transition: none; } }

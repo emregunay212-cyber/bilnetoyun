@@ -129,7 +129,7 @@ h1, h2 { font-family: var(--font-display); }
 .ciz-dizi { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .ciz-suzgec { justify-content: space-between; margin-bottom: 12px; }
 .ciz-suzgec .seg button { min-height: 44px; padding: 6px 16px; }
-#cizim-kart .btn-sm, #parca-kart .btn-sm, .ciz-pencere .btn-sm { min-height: 44px; }
+#cizim-kart .btn-sm, #parca-kart .btn-sm, .ciz-pencere .btn-sm { min-height: 44px; min-width: 64px; }
 .ciz-durum { font-size: 0.85rem; font-weight: 700; margin-bottom: 10px; }
 #ciz-temizlik { margin-bottom: 10px; }
 #ciz-temizlik:empty { display: none; }
@@ -145,7 +145,7 @@ h1, h2 { font-family: var(--font-display); }
 .ciz-kart canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .ciz-etiket {
     position: absolute; right: 6px; bottom: 6px; padding: 1px 8px;
-    background: var(--murekkep); color: var(--beyaz); border-radius: var(--r-hap); font-family: inherit; font-size: 0.72rem; font-weight: 700;
+    background: var(--murekkep); color: var(--beyaz); border-radius: var(--r-hap); font-family: var(--font-body); font-size: 0.72rem; font-weight: 700;
 }
 .ciz-bozuk { color: var(--murekkep-orta); font-family: var(--font-body); font-size: 0.78rem; text-align: center; }
 
@@ -157,7 +157,8 @@ h1, h2 { font-family: var(--font-display); }
 }
 .ciz-pencere[open] { display: flex; }
 .ciz-pencere::backdrop { background: transparent; }
-.ciz-govde { width: 100%; max-width: 640px; margin: auto; padding: 18px; background: var(--yuzey); border-radius: var(--r-giris); }
+/* Üste yaslı: ortalansaydı parça formu açılınca çizim, sürüklerken imlecin altından kayardı */
+.ciz-govde { width: 100%; max-width: 640px; margin: 0 auto auto; padding: 18px; background: var(--yuzey); border-radius: var(--r-giris); }
 .ciz-ust { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .ciz-ust h2 { font-size: 1.1rem; }
 .ciz-ust h2:focus { outline: none; }
@@ -184,6 +185,13 @@ h1, h2 { font-family: var(--font-display); }
 .ciz-parca .field input { font-size: 1rem; }
 .ciz-duzen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
 .ciz-parca-sol { display: grid; gap: 10px; justify-items: center; }
+/* Geniş ekran: çizim solda, parça ayırma sağda; seçerken aşağı kaydırmak gerekmez */
+@media (min-width: 900px) {
+    .ciz-govde { max-width: 960px; }
+    .ciz-iki { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .ciz-parca { margin-top: 0; padding-top: 0; border-top: 0; }
+    .ciz-duzen { grid-template-columns: minmax(0, 1fr); }
+}
 /* Damalı zemin = boş kare */
 .ciz-parca-tuval, .parca canvas {
     image-rendering: pixelated;
