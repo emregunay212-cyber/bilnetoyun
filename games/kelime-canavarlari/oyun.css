@@ -71,12 +71,14 @@ body { color: var(--yazi); }
 #kartlar.kelimeli { grid-template-columns: repeat(var(--kn, 2), minmax(0, 1fr)); }
 .kart { position: relative; display: grid; place-items: center; align-content: center; gap: 2px; min-width: 0; min-height: var(--kb, 96px); padding: 6px; border-radius: 24px; background: #fff; color: var(--yazi); box-shadow: 0 0 0 3px #eadcf5, 0 6px 0 3px #c2a9da; font-size: clamp(21px, 2.6vw, 32px); font-weight: 900; line-height: 1.1; touch-action: none !important; transition: transform 260ms cubic-bezier(.3, 1.3, .5, 1), opacity 220ms, box-shadow 160ms; will-change: transform; }
 .kart.suruk { z-index: 30; transition: none; cursor: grabbing; box-shadow: 0 0 0 3px #ffd36b, 0 18px 26px rgba(70, 40, 90, .36); }
-.kart.ucuyor { z-index: 30; transition: transform 340ms cubic-bezier(.5, -.1, .7, 1), opacity 160ms 230ms; }
-.kart.yendi { opacity: 0; }
+.kart.yendi { opacity: 0 !important; }
 .kart.kapali { background: #efe8f4; color: #6a5880; box-shadow: 0 0 0 3px #ddd0e8; font-size: clamp(14px, 1.7vw, 19px); cursor: default; }
 .kart.kapali .resim { opacity: .45; height: calc(var(--kr, 76px) * .62); }
 .kart.kapali .anlam { font-size: 14px; line-height: 1.15; }
 .kart.parlak { box-shadow: 0 0 0 5px #35a853, 0 6px 0 5px #1c7a38; }
+.kart.ucuyor { z-index: 30; background: transparent; box-shadow: none; transition: transform 320ms cubic-bezier(.5, -.1, .7, 1), opacity 130ms, background 200ms, box-shadow 260ms; }
+.kart.ucuyor.resimsiz { background: #fff; box-shadow: 0 0 0 5px #35a853; }
+.kart.ucuyor b.tus { display: none; }
 .kart b.tus { position: absolute; left: 9px; top: 6px; font-size: 14px; font-weight: 800; color: #8a78a0; }
 @media (hover: none) { .kart b.tus { display: none; } }
 @media (hover: hover) and (pointer: fine) { .kart:not(.kapali, .suruk, .ucuyor):hover { transform: translateY(-4px); } .kart { cursor: grab; } }
@@ -92,6 +94,7 @@ body { color: var(--yazi); }
 #tanit { background: rgba(58, 38, 88, .40); z-index: 19; }
 #tanitKart { display: grid; justify-items: center; gap: 4px; width: min(84vw, 320px); padding: 18px 22px 22px; border-radius: 36px; background: #fffdf8; color: var(--yazi); box-shadow: 0 0 0 5px #ffd36b, 0 10px 0 5px #e39a2e, 0 26px 50px rgba(50, 26, 80, .4); animation: cevir 460ms cubic-bezier(.3, 1.3, .5, 1); }
 #tanitKart small { padding: 3px 14px; border-radius: 99px; background: #7a4b8c; color: #fff; font-size: 15px; font-weight: 800; }
+.genis #tanit { padding-left: 34%; }
 #tanitResim { display: block; width: 100%; } #tanitResim .resim { height: min(20vh, 140px); }
 .dik #tanit { padding-top: calc(var(--panel, 47%) - 14px); background: linear-gradient(180deg, rgba(58, 38, 88, .10) 30%, rgba(58, 38, 88, .46) 56%); }
 #tanitEn { font-size: clamp(34px, 9vw, 46px); font-weight: 900; line-height: 1.1; }
@@ -131,6 +134,7 @@ body { color: var(--yazi); }
 .edu-toast { z-index: 60; }
 
 @media (max-width: 620px) {
+  #buyumeAd { font-size: 14px; }
   #albumListe { grid-template-columns: repeat(3, 1fr); } #davetListe { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .oy-kart.genis { padding: 18px 14px 12px; }
 }
@@ -138,6 +142,7 @@ body { color: var(--yazi); }
   .oy-kart.genis { padding: 12px 16px 8px; } #davet .oy-metin { display: none; }
   #balon { padding: 6px 22px 8px; border-radius: 26px; gap: 0; } #soru { min-height: 44px; font-size: 32px; } #soru.uzun { font-size: 25px; } #istek { font-size: 14px; }
   .genis #masa { top: 58px; bottom: 8px; gap: 8px; } #tepsi { padding: 10px 12px 14px; border-radius: 26px; } #noktalar { margin-bottom: 8px; } #noktalar i { width: 13px; height: 13px; }
+  .odaKapi.isaret::after { left: 25%; top: 5%; padding: 2px 9px; font-size: 14px; } #duyuru { top: 5px; padding: 7px 26px 9px; } #duyuru b { font-size: 26px; }
   #baslik { font-size: 22px; } #tanitKart { grid-template-columns: auto auto; column-gap: 20px; width: auto; min-width: 380px; padding: 14px 22px; } #tanitKart small { grid-column: 1 / 3; } #tanitResim { grid-row: 2 / 4; width: 130px; } #tanitResim .resim { height: 110px; } #tanitEn { align-self: end; } #tanitTr { align-self: start; }
   #son .kupa { display: none; }
 }

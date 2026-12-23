@@ -401,13 +401,16 @@ function ye(b, q, r, m) {
   const k = K[q.id], O = G.O, yemek = k.kat === 'food' || (O.tur === 'ogun' && G.kat === 'food'), a = agizYer(m);
   m.yuz = yemek ? 'ac' : null; m.kolH = 1.3;
   b.classList.add('parlak'); $('kartlar').querySelectorAll('.kart').forEach((x) => { if (x !== b) { x.classList.add('kapali'); x.style.opacity = 0.35; } });
-  ucur(b, a.x, a.y + (yemek ? 0 : 26 * m.k), 0.42);
+  if (k.resimli && q.bicim !== 'resim') { b.style.setProperty('--kr', Math.max(64, Math.min(150, b.offsetHeight)) + 'px'); b.replaceChildren(kelimeResim(q.id, 130)); }   // yazıyı değil, yiyeceğin kendisini yer
+  if (!k.resimli) b.classList.add('resimsiz');
+  ucur(b, a.x, yemek ? a.y + 3 * m.k : m.y - Math.max(9, (m.y - a.y) / m.k * 0.5) * m.k, k.resimli ? 0.62 : 0.5);
   const s = $('soru'); s.textContent = '';
   const y = oge('span', 'dogru'), en = oge('span', '', k.en); en.lang = 'en'; y.append(en, ' = ' + k.tr); s.appendChild(y); s.classList.toggle('uzun', y.textContent.length > 11);
   $('istek').textContent = r.ilk ? ['Nam nam!', 'Yaşasın!', 'Bayıldım!', 'Çok güzel!'][O.gecen % 4] : 'Oh, işte bu!';
   $('oku').hidden = !ingilizSes(); $('oku').dataset.en = k.en; oku(k.en);
   sonra(0.30, () => {
-    b.classList.add('yendi'); m.yuz = null; m.kolH = 0.35;
+    if (yemek) b.classList.add('yendi'); else sonra(0.55, () => b.classList.add('yendi'));   // yiyeceği çiğner, ötekine sarılır
+    m.yuz = null; m.kolH = 0.35;
     if (yemek) { m.cigne = 0.62; Ses.kitir(); Ciz.sac('kirinti', a.x, a.y, 14, { renk: ['#ffb46a', '#ff8a8a', '#ffe08a', '#fff3d6'], hiz: 150, boy: 8 }); }
     else { m.saril = m.e ? 0.62 : 0; if (!m.e) m.mutlu = 0.6; Ciz.sac('kalp', a.x, a.y - 10, 7, { renk: ['#ff5f8c', '#ff9cc0', '#ffd36b'], hiz: 130, g: -60, boy: 9 }); }
     if (!m.e) m.catlak = S.counts[m.kat] / 5;
@@ -442,7 +445,8 @@ function buyumeYaz() {
     sonraki(A.resim + '_2', !S.hybrids.includes(G.parti)); return;
   }
   const kat = G.kat, t = Motor.TUR[kat], p = Motor.ilerleme(S, kat), e = G.odaEvre, atladi = p.evre > e;
-  $('buyumeAd').textContent = e ? `${t.ad} · ${Motor.EVRE_AD[e]}` : `${t.oda} yumurtası`;
+  const dar = W < 360;                                             // en dar telefonda yalnız ad sığar
+  $('buyumeAd').textContent = e ? t.ad + (dar ? '' : ` · ${Motor.EVRE_AD[e]}`) : t.oda + (dar ? '' : ' yumurtası');
   $('buyumeDolu').style.width = atladi ? '100%' : Math.round(Math.max(0.04, p.oran) * 100) + '%';
   sonraki(`${t.resim}_${Math.min(2, e)}`, e < 3);
 }

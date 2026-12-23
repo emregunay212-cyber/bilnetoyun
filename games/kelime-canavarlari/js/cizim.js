@@ -102,7 +102,7 @@ const Ciz = (() => {
       const yuz = d.yuz || (d.kirp ? 'uyu' : null);
       if (yuz) tek(c, `${ad}_${yuz}`, 0, 0, k);
       if (d.catlak > 0) {                                         // büyüdükçe uzayan çatlak
-        const n = Math.max(2, Math.min(6, Math.round(1 + d.catlak * 5)));
+        const n = Math.min(6, Math.round(2 + d.catlak * 4));
         for (const [w, r] of [[3.0, 'rgba(84,48,44,.80)'], [1.2, 'rgba(255,250,235,.95)']]) {
           c.strokeStyle = r; c.lineWidth = w * k; c.lineCap = c.lineJoin = 'round'; c.beginPath();
           for (const kol of CATLAK) kol.slice(0, n).forEach((p, i) => { if (i) c.lineTo(p[0] * k, -p[1] * k); else c.moveTo(p[0] * k, -p[1] * k); });

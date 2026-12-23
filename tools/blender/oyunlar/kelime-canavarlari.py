@@ -1150,7 +1150,7 @@ def pencere(ad, x0, x1, z0, z1, kat=3, tuy=0, egim=EG):
 
 
 def canavar(tur, e, poz_):
-    """poz: '' tam gövde (kolsuz) · ac: açık ağız yaması · mutlu: gülen yüz yaması · kol: sol kol · kucuk: kollu küçük resim (albüm)"""
+    """poz: '' tam gövde (kolsuz) · ac: açık ağız yaması · mutlu: gülen yüz yaması · kol: sol kol · kucuk: kollu tek resim (oyunda kullanılmaz, albümü kod birleştirir; kart ve afiş için)"""
     ad = f'kucuk_{tur}_{e}' if poz_ == 'kucuk' else f'{tur}_{e}' + (f'_{poz_}' if poz_ else '')
     kur = {**TUR, **ARK}[tur]
 
