@@ -63,6 +63,18 @@ const Auth = (() => {
         const fail = cloudFail('Oyun kayıtları buluta yazılamadı');
         try { gameSavesRef(currentUser.uid).update(updates).catch(fail); } catch (e) { fail(e); }
     }
+    // Tuval'in resimleri buluta gitmez, yalnız bu cihazda durur. Ortak bilgisayarda sonraki çocuğa kalmasın diye
+    // GİRİŞTE silinir (sahip kararı, 23 Ara 2026): misafirde her girişte, Google'da başka bir hesap girince.
+    // Sayfa yenilemek giriş sayılmaz (resumeGuest); çıkışta silinmez, aynı hesap geri dönünce resimlerini bulur.
+    const CIZIM_KEYS = ['tuval_cizimler', 'tuval_ayar', 'tuval_gonderilen'];
+    const CIZIM_SAHIP = 'tuval_sahip';
+    function cizimleriDevral(sahip) {
+        try {
+            if (sahip && localStorage.getItem(CIZIM_SAHIP) === sahip) return;
+            for (const k of CIZIM_KEYS) localStorage.removeItem(k);
+            if (sahip) localStorage.setItem(CIZIM_SAHIP, sahip); else localStorage.removeItem(CIZIM_SAHIP);
+        } catch (e) { /* depolama kapalı: saklanan resim de yoktur */ }
+    }
     function scheduleGameSavePush() { clearTimeout(gsTimer); gsTimer = setTimeout(pushGameSaves, 1000); }
 
     // Çıkış/misafir: yerel oyun kayıtlarını temizle (paylaşımlı cihazda başkasının kaydı görünmesin)
@@ -140,6 +152,7 @@ const Auth = (() => {
     function applyGoogle(user) {
         mode = 'google';
         currentUser = user;
+        cizimleriDevral(user.uid);
         hideLoginScreen();
         loadCloudIntoLocal(user.uid).then(() => {
             renderUserChip(user);
@@ -156,6 +169,7 @@ const Auth = (() => {
         Progress.setSyncHook(null);
         Progress.resetAll();                // her misafir girişinde 0 yıldız
         clearGameSaves();                   // misafir: oyun kayıtları da efemer
+        cizimleriDevral(null);              // önceki çocuğun resimleri görünmesin
         try { sessionStorage.setItem(GUEST_KEY, '1'); } catch (e) {}
         hideLoginScreen();
         renderUserChip(null);
