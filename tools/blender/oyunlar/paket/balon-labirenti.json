@@ -1,7 +1,7 @@
 {
  "_not": "duvar<bölüm>, s_* ve eskiz_* yalnız o bölüm açılınca iner; oyun sayfası her bölümde kullanılır",
  "sayfa": {
-  "oyun": ["top_*", "firlatici_*", "balon_*", "pat", "konfeti_*", "el", "kapak_*", "pervane_*", "kurdele_*"],
+  "oyun": ["top_*", "firlatici_*", "balon_*", "pat", "konfeti_*", "el", "kapak_*", "pervane_*", "kurdele_*", "civi"],
   "duvar1": ["y1", "d1", "b1"],
   "duvar2": ["y2", "d2", "b2"],
   "duvar3": ["y3", "d3", "b3"],
@@ -20,6 +20,7 @@
   "el": [1.1, "#22384a"],
   "kapak_*": [0.7, "#9c3208"],
   "pervane_*": [0.6, "#2c4054"],
+  "civi": [0.7, "#22384a"],
   "firlatici_kase": [0.7, "#8f3008"],
   "firlatici_taban": [0.6, "#0f6f7c"],
   "?1": [0.6, "#6b3f17"],

@@ -7,10 +7,14 @@
       duvar yarı kalınlığının altında.
    3) Seviye yapısı: 6 bölüm × 5 labirent, geometri kuralları (kenar payı, duvar içi balon yok, süpürme
       kesişmez, bölüm-mekanik kapıları).
+   4) Canlı akış: çekiş, ıska, ipucu, klavye, hub'a dönüş. 5) Yenilenen kısım: kayıt ve "Devam et", harita, yardım
+      kademeleri, duraklatma, bölümün kendiliğinden geçişi, üç dik telefonda gerçek dokunuşla çözüm, masaüstü genişliği.
+   Zorluk tablosu ve kurallar tarayıcısız: tests/balon-labirenti-motor.mjs.
    Saf dosyalar `vm.runInNewContext` ile `{ window: {} }` içinde koşar: document/performance yok →
    DOM'a dokunan kod burada fırlatır (saflık kontrolü). Canlı akış testleri (4-5) tarayıcıda koşar.
    Çalıştırma: npm run test:balon (PORT=8765 ile başka port; SITE_ROOT=.build-check hash'li çıktı)
    ============================================ */
+/* global GameEngine, BalonLabirenti, AudioManager, Progress */
 'use strict';
 
 const fs = require('fs');
@@ -298,4 +302,198 @@ test.describe('Balon Labirenti — canlı akış', () => {
         expect(pop).toBeLessThanOrEqual(balon);
         errors.assertClean();
     });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Kayıt, harita, yardım, duraklatma, telefon
+const KAYIT = 'balonlabirenti_ilerleme';
+const kayitKoy = (context, il) => context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KAYIT, JSON.stringify(il)]);
+const kayit = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KAYIT);
+// Fırlatıcının sayfadaki yeri: dik telefonda nişan yastığı, ötekilerde sahnedeki kendisi. o: 1 dünya biriminin pikseli
+const firlatici = (page) => page.evaluate(() => {
+    const d = BalonLabirenti.durum(), g = d.yer, r = document.querySelector('.bl-sahne').getBoundingClientRect();
+    const m = window.BALON_LABIRENTI_LEVELS.find((x) => x.bolum === d.bolum && x.sira === d.labirentIdx + 1);
+    return Object.assign({ cozum: m.cozum }, g.yastik ? { x: r.left + g.yastik.cx, y: r.top + g.yastik.y + g.yastik.cy, o: g.yastik.olcek }
+        : { x: r.left + g.ox + (m.baslangic.x - g.x0) * g.s, y: r.top + g.oy + m.baslangic.y * g.s, o: g.s });
+});
+async function cek(page, atis) {
+    const f = await firlatici(page), a = atis || f.cozum, rad = a.aci * Math.PI / 180, uz = a.kuvvet * 1.4 * f.o;
+    await page.mouse.move(f.x, f.y);
+    await page.mouse.down();
+    await page.mouse.move(f.x - Math.cos(rad) * uz, f.y + Math.sin(rad) * uz, { steps: 8 });
+    await page.mouse.up();
+}
+async function iskala(page) {
+    await cek(page, { aci: 200, kuvvet: 40 });
+    await expect(wrap(page)).toHaveAttribute('data-durum', 'kacirdi', { timeout: 15000 });
+    await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan', { timeout: 5000 });
+}
+
+test.describe('Balon Labirenti — kayıt, harita ve yardım', () => {
+    test('yarıda bırakıp dönünce aynı labirentten sürer; haritada yıldızlar doğru', async ({ page, errors }) => {
+        await openGame(page);
+        await cek(page);
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5', { timeout: 15000 });
+        expect(await kayit(page)).toEqual({ v: 1, lab: { 'b1-1': 3 }, son: 'b1-2' });
+        await page.locator('#game-home').click();
+        await expect(wrap(page)).toHaveCount(0);
+        await page.locator(`#hub-grid .game-card[data-game="${SLUG}"]`).first().click();
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5');
+        await expect(page.locator('.bl-panel')).toHaveCount(0);          // 1. bölümde soru sorulmaz
+        await page.locator('.bl-harita-ac').click();
+        await expect(page.locator('.bl-kare')).toHaveCount(30);
+        await expect(page.locator('.bl-kare:not(:disabled)')).toHaveCount(2);
+        await expect(page.locator('[data-lab="b1-1"] img:not(.is-bos)')).toHaveCount(3);
+        await page.locator('[data-lab="b1-1"]').click();
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '1/5');
+        expect((await kayit(page)).son).toBe('b1-2');                    // geri dönmek kalınan yeri bozmaz
+        errors.assertClean();
+    });
+
+    test('ileride bırakılan oyun "Devam et" kartıyla açılır; Baştan 1. bölümü başlatır', async ({ context, page, errors }) => {
+        await kayitKoy(context, { v: 1, lab: { 'b1-1': 3, 'b3-1': 2 }, son: 'b3-2' });
+        await openGame(page);
+        await expect(page.locator('.bl-panel')).toContainText('Devam et: 3. bölüm');
+        await page.getByRole('button', { name: 'Baştan' }).click();
+        await expect(page.locator('.bl-panel')).toHaveCount(0);
+        await expect(wrap(page)).toHaveAttribute('data-bolum', '1');
+        await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 1));
+        await page.getByRole('button', { name: 'Devam et: 3. bölüm' }).click();
+        await expect(wrap(page)).toHaveAttribute('data-bolum', '3');
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5');
+        await expect(page.locator('.bl-panel')).toHaveCount(0);
+        expect(await page.evaluate(() => GameEngine.getCurrentLevel())).toBe(3);
+        errors.assertClean();
+    });
+
+    test('ıskaladıkça yardım artar; altıncıda "Bunu sonra çözeyim" labirenti yıldızsız geçer', async ({ page, errors }) => {
+        test.setTimeout(90000);
+        await openGame(page);
+        const kademeler = [];
+        for (let i = 0; i < 6; i++) { await iskala(page); kademeler.push(await wrap(page).getAttribute('data-kademe')); }
+        expect(kademeler).toEqual([null, '1', '1', '2', '2', '3']);
+        await page.locator('.bl-sonra').click();
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5');
+        await expect(page.locator('.bl-sonra')).toBeHidden();
+        expect(await kayit(page)).toEqual({ v: 1, lab: { 'b1-1': 0 }, son: 'b1-2' });
+        errors.assertClean();
+    });
+
+    test('P duraklatır: top havada durur, sürdürünce uçuş biter; düğme de aynı işi yapar', async ({ page, errors }) => {
+        await openGame(page);
+        await cek(page, { aci: 75, kuvvet: 80 });
+        await page.waitForTimeout(300);
+        await page.keyboard.press('p');
+        await expect(page.locator('.bl-panel')).toContainText('Mola');
+        await page.waitForTimeout(2500);
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'ucus');
+        await page.keyboard.press('p');
+        await expect(page.locator('.bl-panel')).toHaveCount(0);
+        await expect(wrap(page)).toHaveAttribute('data-durum', /kacirdi|temizlendi/, { timeout: 15000 });
+        await page.locator('.bl-dur').click();
+        await page.getByRole('button', { name: 'Devam et' }).click();
+        await expect(page.locator('.bl-panel')).toHaveCount(0);
+        errors.assertClean();
+    });
+
+    test('birinci bölüm baştan sona: beş labirent, pencere açılmadan ikinci bölüm', async ({ page, errors }) => {
+        test.setTimeout(120000);
+        await openGame(page);
+        for (let i = 1; i <= 5; i++) {
+            await expect(wrap(page)).toHaveAttribute('data-labirent', i + '/5', { timeout: 15000 });
+            await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan');
+            await expect(page.locator('.bl-panel, dialog[open]')).toHaveCount(0);
+            await cek(page);
+            await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
+        }
+        await expect(wrap(page)).toHaveAttribute('data-bolum', '2', { timeout: 10000 });
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '1/5');
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+        expect(await page.evaluate((s) => Progress.getLevelStars(s, 1), SLUG)).toBe(3);
+        expect((await kayit(page)).son).toBe('b2-1');
+        errors.assertClean();
+    });
+});
+
+test.describe('Balon Labirenti — ekranlar', () => {
+    test('çizimler inmezse düz çizimle oynanır', async ({ page }) => {
+        const patlak = [];
+        page.on('pageerror', (e) => patlak.push(e.message));
+        await page.route(/assets\/images\/oyun\/balon-labirenti\//, (route) => route.abort());
+        await openGame(page);
+        // Sahne boş kalmasın: hareketli tuvalde fırlatıcı ve balonlar, sabit tuvalde duvarlar boyanmış olmalı
+        for (const k of ['.bl-canvas', '.bl-hareket']) {
+            const dolu = await page.locator(k).evaluate((c) => {
+                const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+                let n = 0;
+                for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++;
+                return n / (d.length / 4);
+            });
+            expect(dolu, k).toBeGreaterThan(0.004);
+        }
+        if (process.env.YEDEK_RESIM) await page.screenshot({ path: process.env.YEDEK_RESIM });
+        await cek(page);
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5', { timeout: 15000 });
+        expect(patlak).toEqual([]);
+    });
+
+    test('sekme gizlenince oyun kendini duraklatır', async ({ page, errors }) => {
+        await openGame(page);
+        await cek(page, { aci: 75, kuvvet: 80 });
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await expect(page.locator('.bl-panel')).toContainText('Mola');
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'ucus');
+        errors.assertClean();
+    });
+
+    test('1366×768: sahne en az 1000 px, göstergeler sahnenin dışında', async ({ page }) => {
+        await page.setViewportSize({ width: 1366, height: 768 });
+        await openGame(page);
+        const s = await wrap(page).boundingBox();
+        expect(s.width).toBeGreaterThanOrEqual(1000);
+        for (const k of ['.bl-sol', '.bl-sag']) {
+            const b = await page.locator(k).boundingBox();
+            expect(b.x + b.width <= s.x + 2 || b.x >= s.x + s.width - 2, k).toBe(true);
+        }
+    });
+
+    for (const [w, h] of [[390, 780], [360, 640], [320, 568]]) {
+        test(`${w}×${h} dik telefon: hiçbir şey yan yatmaz, labirent dokunuşla çözülür`, async ({ browser, browserName, baseURL }) => {
+            const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, baseURL });
+            await seedGuest(c, allLockKeys);
+            await c.route(/https:\/\/www\.gstatic\.com\/firebasejs\//, (route) => route.abort());
+            await c.addInitScript(FIREBASE_STUB);
+            const page = await c.newPage();
+            await openGame(page);
+            const b = await wrap(page).boundingBox();
+            expect(await wrap(page).evaluate((e) => getComputedStyle(e).transform)).toBe('none');
+            expect(b.width).toBeGreaterThan(b.height);
+            expect(b.x).toBeGreaterThanOrEqual(-1);
+            expect(b.x + b.width).toBeLessThanOrEqual(w + 1);
+            await expect(page.locator('.bl-yastik')).toBeVisible();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+            for (const d of await page.locator('.bl-sag button').all()) {
+                const k = await d.boundingBox();
+                expect(Math.min(k.width, k.height)).toBeGreaterThanOrEqual(44);
+                expect(k.x + k.width).toBeLessThanOrEqual(w);
+            }
+            const sol = await page.locator('.bl-sol').boundingBox(), sag = await page.locator('.bl-sag').boundingBox();
+            expect(sol.x + sol.width).toBeLessThanOrEqual(sag.x);
+            if (browserName === 'chromium') {                            // gerçek parmak: CDP dokunma olayları
+                const f = await firlatici(page), rad = f.cozum.aci * Math.PI / 180, uz = f.cozum.kuvvet * 1.4 * f.o, cdp = await c.newCDPSession(page);
+                const nokta = (k) => [{ x: f.x - Math.cos(rad) * uz * k, y: f.y + Math.sin(rad) * uz * k }];
+                await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: nokta(0) });
+                for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: nokta(i / 8) });
+                await expect(page.locator('.bl-okuma')).toContainText('kuvvet');
+                await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            } else await cek(page);
+            await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
+            await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5', { timeout: 5000 });
+            await c.close();
+        });
+    }
 });

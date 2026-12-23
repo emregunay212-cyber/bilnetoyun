@@ -487,7 +487,12 @@ const BalonLabirenti = (() => {
         lastTime = now;
         if (!panel) {
             accum += dt;
-            while (accum >= S.ADIM) { accum -= S.ADIM; for (let n = hizli(); n > 0; n--) adim(); }
+            while (accum >= S.ADIM) {
+                accum -= S.ADIM;
+                const p = shot && { x: shot.x, y: shot.y, spin: shot.spin }, s = shot;
+                for (let n = hizli(); n > 0; n--) adim();
+                if (p && s === shot) onceki = p;             // ara doldurma bütün adımı kapsasın
+            }
             zaman(dt);
         }
         if (!document.hidden && dom) ciz();
@@ -496,14 +501,13 @@ const BalonLabirenti = (() => {
 
     // Top yavaş yavaş yuvarlanırken beklenmesin: aynı adımlar daha sık atılır (yol ve sonuç değişmez)
     function hizli() {
-        if (state !== 'ucus' || shot.t < 3) return 1;
+        if (state !== 'ucus' || shot.t < 3 || (labirent.hareketli || []).length) return 1;       // kayan kapak varsa hız değişmez
         const v = Math.hypot(shot.vx, shot.vy);
         return v < 60 ? 3 : v < 160 ? 2 : 1;
     }
 
     function adim() {
         if (!shot || !(state === 'ucus' || (state === 'temizlendi' && gorselKalan > 0))) return;
-        onceki = { x: shot.x, y: shot.y, spin: shot.spin };
         const sonuc = F.tick(shot, labirent, state === 'temizlendi');
         const now = performance.now();
         for (const o of shot.olaylar) {

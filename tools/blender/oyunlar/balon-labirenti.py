@@ -245,6 +245,14 @@ def blok(i):
 KAPAKLAR = ((80, 20), (100, 24), (40, 20), (20, 24), (20, 60))
 
 
+def civi():
+    """20×20'lik çivi: köşeli somun ve ortasında yuvarlak başlık (3. ve 6. bölümün çivili tahtaları)."""
+    levha('somun', yuvarlak(0, 2, -2, 0, 0.45), 1.6, malzeme('somun', '#7f97aa', 0.3, kaplama=0.7, r2='#a9bdcc', aralik=(-2, 0)), pah=0.16)
+    kure('bas', (1, -0.85, -1), (0.66, 0.42, 0.66), CELIK(), C.KOK, seg=36, hal=22)
+    kutu('yarik', (1, -1.24, -1), (0.86, 0.12, 0.17), LACI(), C.KOK, pah=0.03, rot=(0, 35, 0))
+    cekim('civi', 28, 30, 4, 5, 4, EG)
+
+
 def kapak(w, h):
     def f():
         W, H = w / 10, h / 10
@@ -412,7 +420,9 @@ def pervane(i):
         for x in (-W / 2 + 0.3, W / 2 - 0.3):
             kutu('yan', (x, 0, -H / 2), (0.6, 2.2, H), G_, pah=0.14)
         K_ = malzeme('kanat', '#ff6a1f', 0.35, kaplama=0.5, isima=0.15)
-        k = bos('rotor', bos('egik', C.KOK, (0, 0, -1.16), (17, 0, 0)), (0, 0, 0), (0, 0, 22.5 * i))
+        eg = bos('egik', C.KOK, (0, 0, -1.16), (11, 0, 0))
+        eg.scale = (1, 0.6, 0.86)                              # öne gelen kanat gövdenin altından taşmasın
+        k = bos('rotor', eg, (0, 0, 0), (0, 0, 22.5 * i))
         for j in range(4):
             d = bos('d', k, (0, 0, 0), (0, 0, 90 * j))
             kure('kanat', (1.72, 0, 0), (1.52, 0.80, 0.15), K_, d, rot=(38, 0, 0), seg=36, hal=14)
@@ -743,7 +753,7 @@ def sus(ad, f, gen, yuk):
 isler = [(f'y{i + 1}', duvar(i, False)) for i in range(6)] + [(f'd{i + 1}', duvar(i, True)) for i in range(6)] + [(f'b{i + 1}', blok(i)) for i in range(6)]
 isler += [(f'kapak_{w}x{h}', kapak(w, h)) for w, h in KAPAKLAR] + [(f'balon_{i}', balon(i)) for i in range(5)]
 isler += [('top_govde', top_govde)] + [(f'top_yuz_{h}', top_yuz(h)) for h in ('bak', 'heyecan', 'sevinc', 'saskin')]
-isler += [('firlatici_taban', firlatici_taban), ('firlatici_kase', firlatici_kase), ('el', el), ('pat', pat)]
+isler += [('firlatici_taban', firlatici_taban), ('firlatici_kase', firlatici_kase), ('el', el), ('pat', pat), ('civi', civi)]
 isler += [(f'pervane_{i}', pervane(i)) for i in range(4)] + [(f'kurdele_{i}', kurdele(i)) for i in range(3)] + [(f'konfeti_{i}', konfeti(i)) for i in range(6)]
 isler += [(f'eskiz_{i + 1}', eskiz(i)) for i in range(6)] + [('masa', masa)] + [sus(*s) for s in SUSLER]
 calistir(isler)

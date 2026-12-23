@@ -54,6 +54,7 @@ window.BalonSahne = (() => {
     // t: { kok, wrap, arka, duvar, hareket, yastik } · K: kurallar · F: fizik
     function ac(t, F, K) {
         const G = window.OyunGorsel && (window.OYUN_GORSEL || {})['balon-labirenti'] ? OyunGorsel.ac('balon-labirenti', { once: ['oyun', 'masa'] }) : null;
+        if (G) G.hazir.catch(() => {});                 // resim gelmezse düz çizimle oynanır; söz yakalanmazsa site "işlem tamamlanamadı" der
         const tablo = G ? window.OYUN_GORSEL['balon-labirenti'] : null;
         const A = t.arka.getContext('2d'), D = t.duvar.getContext('2d'), C = t.hareket.getContext('2d'), Y = t.yastik.getContext('2d');
         let g = null, dpr = 1, lab = null, bolum = 1, kapandi = false, dogum = 0;
@@ -175,7 +176,7 @@ window.BalonSahne = (() => {
             if (g.duzen !== 'yan') return;
             b.sus.forEach((ad, i) => {                  // kenarlardaki eşyalar: gösterge sütununun altında
                 const o = tablo && tablo.tek[ad];
-                if (!o) return;
+                if (!o || !G.resim(ad)) return;         // resmi inmeyen eşyanın gölgesi de çizilmesin
                 const kk = Math.min(1.12 * s, g.sahne.x * 0.84 / o[2]), x = i ? w - g.sahne.x * 0.5 : g.sahne.x * 0.5;
                 const gr = A.createRadialGradient(x, y + 12 * k, 2, x, y + 12 * k, o[2] * kk * 0.52);
                 gr.addColorStop(0, 'rgba(70,40,12,.42)'); gr.addColorStop(1, 'rgba(70,40,12,0)');
@@ -204,6 +205,7 @@ window.BalonSahne = (() => {
                 c.fillStyle = b.duvar; kutuYol(c, d.x + 1.5, d.y + 1.5, d.w - 3, d.h - 4, 4); c.fill();
                 return;
             }
+            if (d.w <= 24 && d.h <= 24 && ciz(c, 'civi', d.x, d.y, d.w / 20)) return;
             const yatay = d.w >= d.h, uzun = Math.max(d.w, d.h), ince = Math.min(d.w, d.h);
             if (ince > 26 || uzun <= 40) return blokCiz(c, d);
             // Çerçeve payı: resim kutudan her yana 4 px taşar (gölge kenarı, pah)
@@ -365,8 +367,8 @@ window.BalonSahne = (() => {
                     }
                 }
                 C.restore();
-                const k = Math.min(1.15, z.w / 82), y = Math.min(alt, H - 27 * k);
-                if (!ciz(C, 'pervane_' + (d.az ? 0 : Math.floor(d.t * 16) % 4), z.x + z.w / 2, y, k)) { C.fillStyle = '#54708A'; C.fillRect(z.x + 2, y, z.w - 4, 22); }
+                const k = Math.min(1.15, z.w / 82), y = Math.min(alt, H - 27 * k);      // geniş sütunda yalnız enine büyür: duvarın altından taşmasın
+                if (!ciz(C, 'pervane_' + (d.az ? 0 : Math.floor(d.t * 16) % 4), z.x + z.w / 2, y, 1, { ex: k, ey: Math.min(k, 1) })) { C.fillStyle = '#54708A'; C.fillRect(z.x + 2, y, z.w - 4, 22); }
             }
         }
 

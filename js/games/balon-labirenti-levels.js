@@ -177,7 +177,7 @@ window.BALON_LABIRENTI_LEVELS = [
         ],
         balonlar: [{ x: 420, y: 412 }, { x: 500, y: 412 }, { x: 580, y: 412 }, { x: 660, y: 412 }],
         cozum: { aci: 43, kuvvet: 58 },
-        ipucu: 'Kutuların arasından süzül, zeminde yuvarlan.',
+        ipucu: 'Kitapların arasından süzül, zeminde yuvarlan.',
     },
     {
         id: 'b3-3', bolum: 3, sira: 3, ad: 'Çatı',
