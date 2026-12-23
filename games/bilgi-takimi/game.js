@@ -124,12 +124,12 @@ function yerlesim() {
     o = clamp(Math.min(W / 390, H / 712), 0.8, 1.6);
     const h = 298 * o, td = H < 540 ? 88 * o : 112 * o;
     P = { x: 0, y: H - h, w: W, h };
-    const yerN = takimVar ? 3.75 : 3, en = Math.min(112 * o, (W - 16) / yerN);
+    const btEn = 78 * Math.max(1, o * 0.94), en = Math.min(112 * o, (takimVar ? W - 12 - btEn : W - 16) / 3);      // Takım düğmesinin yeri ayrılır: 320 px'te arkadaşın üstüne binmesin
     takim = { x: takimVar ? 8 : Math.max(8, (W - n * en) / 2), en, ara: 0, boy: td + 14 * o, alt: P.y - 6 * o };
     const taban = P.y - td - 10 * o, k = clamp(Math.min((taban - (boy > 240 ? 48 : 30)) / boy, W / 392), 0.5, 1.5);
     Object.assign(Y, { taban, k, ex: W / 2 + 6 * k, sahneEn: W });
-    px('--bt-x', W - 78 * Math.max(1, o * 0.94)); px('--bt-y', takim.alt - td * 0.62);
-    px('--on-x', 10); px('--on-y', taban - 18 * o); px('--on-en', W - 20);
+    px('--bt-x', W - btEn); px('--bt-y', takim.alt - td * 0.62);
+    px('--on-x', 10); px('--on-y', taban - 54 * o); px('--on-en', W - 20);
     px('--balon-x', W / 2); px('--balon-y', 56 * Math.max(1, o)); px('--balon-en', W - 20);
   } else {
     o = clamp(Math.min(H / 328, W / 760), 0.84, 1.35);
@@ -140,7 +140,7 @@ function yerlesim() {
     const taban = H - 92 * o, k = clamp(Math.min((taban - (boy > 240 ? 50 : 30)) / boy, P.x / 372), 0.48, 1.4);
     Object.assign(Y, { taban, k, ex: P.x / 2, sahneEn: P.x });
     px('--bt-x', P.x - 78); px('--bt-y', H - 52);
-    px('--on-x', 8); px('--on-y', taban - 26); px('--on-en', P.x - 16);
+    px('--on-x', 8); px('--on-y', H - 98 * o - 46); px('--on-en', P.x - 16);
     px('--balon-x', P.x / 2); px('--balon-y', 54); px('--balon-en', P.x - 14);
   }
   s.setProperty('--o', o);
@@ -176,7 +176,7 @@ function sigdir() {
 /* ── Menü: kampın kendisi ── */
 const bolgeNo = (no) => (no > 5 ? 2 : 1);
 function yapilarYaz() {
-  const tire = { 'Basamaklar': 'Basa\u00ADmaklar' };
+  const tire = { 'Basamaklar': 'Basa\u00ADmaklar', 'Flamalar': 'Flama\u00ADlar', 'Fenerler': 'Fener\u00ADler', 'Çadırlar': 'Çadır\u00ADlar' };
   $('yapilar').replaceChildren(...BOLUMLER.filter((q) => q.bolge === G.bolge).map((q) => {
     const y = S.kamp.yildiz[q.no] || 0, acik = M.acik(S, q.no), d = el('button', 'yapi' + (acik ? '' : ' kapali') + (q.no === G.secili ? ' secili' : ''));
     d.type = 'button'; d.dataset.no = q.no;

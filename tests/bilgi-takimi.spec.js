@@ -48,7 +48,7 @@ const parca = (page) => page.locator('#parcaYazi').textContent();
 const tus = (page) => (i) => page.keyboard.press(String(i + 1));
 async function bil(page, bas = tus(page)) { await hazir(page); const b = await bak(page); await bas(b.dogru); return b; }
 async function bilme(page, bas = tus(page)) { await hazir(page); const b = await bak(page); await bas(b.yanlis); await sar(page, 1.1); return b; }
-const kalan = (page) => page.evaluate(() => (G.state === 'son' || T.durum === 'bitti' ? 0 : T.b.parca - T.ok));
+const kalan = (page) => page.evaluate(() => T.durum !== 'bitti');                // parçalar tamamken dönen soru bekliyor olabilir
 /** Açık yapıyı doğru yanıtlarla bitirir (kutlama başlamadan durur) */
 async function kur(page, bas) { for (let n = 0; n < 60 && await kalan(page); n++) await bil(page, bas); }
 
@@ -130,6 +130,26 @@ test('fareyle: yanlışta doğrusu ve nedeni yazar, 0,8 sn geçilmez, ip gider, 
     await hazir(page);
     expect(await parca(page)).toBe('0/9');
     await expect(page.locator('#ipler img:not(.bitti)')).toHaveCount(3);
+    expect(hatalar).toEqual([]);
+});
+
+test('son kontrol: parçalar tamamken dönen soru varsa önce o sorulur, parça eklemez, doğru yapılınca yapı biter', async ({ page }) => {
+    const hatalar = await ac(page, kampli(1, ['asli', 'defne']));
+    await page.keyboard.press('Enter');
+    while (await page.evaluate(() => T.b.parca - T.ok > 1)) await bil(page);
+    // Son parçadan hemen önce yanlış: soru en erken iki soru sonra döner, parçalar o arada tamamlanır
+    const b = await bilme(page);
+    await sar(page, 0.9); await page.keyboard.press('Enter');
+    let gordu = false, n = 0;
+    for (; n < 12 && await kalan(page); n++) {
+        await hazir(page);
+        if (await page.evaluate(() => T.ok >= T.b.parca)) { if (!gordu) await expect(page.locator('#balon')).toHaveText('Son kontrol: ipleri sıkıştıralım.'); gordu = true; expect((await bak(page)).kim).toBe(b.kim); expect(await parca(page)).toBe('9/9'); }
+        await bil(page);
+    }
+    expect(gordu, 'son kontrol yaşandı').toBe(true);
+    await sar(page, 1.6);
+    await expect(page.locator('#seritBas')).toHaveText('Köprü hazır!');
+    await expect(page.locator('#seritYildiz img:not(.bosY)')).toHaveCount(3);          // 3 yıldız: en çok 1 yanlış
     expect(hatalar).toEqual([]);
 });
 
@@ -401,9 +421,14 @@ for (const [en, boy] of BOYLAR) {
             await sar(page, 0.4);
             expect(await tasanlar(page, '#screen-game'), 'oyun ' + aralik).toEqual([]);
             for (const [id, ac_] of [['takimKart', () => { G.takimAcik = true; kisilerYaz(); document.getElementById('takimKart').classList.add('show'); }], ['mola', () => document.getElementById('mola').classList.add('show')], ['ipBitti', () => document.getElementById('ipBitti').classList.add('show')]]) {
+                await page.evaluate(() => { for (const e of document.querySelectorAll('.oy-perde')) e.classList.remove('show'); G.takimAcik = false; });
                 await page.evaluate(ac_);
                 expect(await tasanlar(page, '#' + id), id + aralik).toEqual([]);
-                await page.evaluate((k) => { document.getElementById(k).classList.remove('show'); G.takimAcik = false; }, id);
+                if (id !== 'takimKart') continue;
+                const k = await page.locator('#takimTamam').boundingBox();
+                expect(k.y + k.height, 'Tamam kaydırmadan görünür').toBeLessThanOrEqual(boy);
+                // Tamam yapışkandır, liste altından kayar: her kişi odaklanınca Tamam'ın altından çıkar ve dokunulabilir
+                expect(await page.evaluate(() => [...document.querySelectorAll('.kisi')].filter((e) => { e.focus(); const r = e.getBoundingClientRect(), t = document.getElementById('takimTamam').getBoundingClientRect(); return r.bottom > t.top + 2 && r.top < t.bottom && r.right > t.left && r.left < t.right || document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('.kisi') !== e; }).map((e) => e.textContent)), 'ulaşılamayan kişi').toEqual([]);
             }
         }
         expect(hatalar).toEqual([]);
@@ -420,7 +445,7 @@ function tasanlar(page, kok) {
             if (r.left < -0.5 || r.right > innerWidth + 0.5 || (!kayan && (r.top < -0.5 || r.bottom > innerHeight + 0.5))) kotu.push('ekran dışı: ' + ad);
             if (e.scrollWidth > e.clientWidth + 1 && !e.classList.contains('dost')) kotu.push('yazı taşıyor: ' + ad);
         }
-        D.forEach(([a, r], i) => D.slice(i + 1).forEach(([b, q]) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 2 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 2) kotu.push(`üst üste: ${a.id || a.className} / ${b.id || b.className}`); }));
+        D.forEach(([a, r], i) => D.slice(i + 1).forEach(([b, q]) => { if (b.id !== 'takimTamam' && Math.min(r.right, q.right) - Math.max(r.left, q.left) > 2 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 2) kotu.push(`üst üste: ${a.id || a.className} / ${b.id || b.className}`); }));
         for (const e of K.querySelectorAll('*')) if (gorunur(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14) kotu.push(`küçük yazı: ${e.id || e.className} ${getComputedStyle(e).fontSize}`);
         const u = K.querySelector('#ust'); if (u && (u.scrollWidth > u.clientWidth + 1)) kotu.push('üst sıra taşıyor');
         if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight) kotu.push('sayfa kayıyor');

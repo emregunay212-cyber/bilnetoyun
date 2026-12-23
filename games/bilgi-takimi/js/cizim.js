@@ -59,7 +59,7 @@ const Sahne = (() => {
     },
     (x) => {                                                  // 2 Köprü
       const p = [...Array(9)].map((_, i) => { const d = -112 + 28 * i; return { r: [['kopru_tahta', d, kemerY(d) - GY, 1.04, { don: Math.atan(0.00378 * d) }]], m: [d, kemerY(d) - GY - 6, 22] }; });
-      return { on: [['kopru_kemer', 0, 16, 1]], parca: p, son: [['kopru_korkuluk', 0, 16, 1]], zip: (i) => (i ? [p[i].m[0] - 34, kemerY(p[i].m[0] - 34) - GY + 2] : [-150, 22]), dost: [-164, 36], dostSabit: true };
+      return { on: [['kopru_kemer', 0, 16, 1]], parca: p, son: [['kopru_korkuluk', 0, 16, 1]], zip: (i) => (i ? [p[i].m[0] - 34, kemerY(p[i].m[0] - 34) - GY + 2] : [-150, 22]), dost: [-164, 36], dostSabit: true, gelX: 146 };
     },
     (x) => {                                                  // 3 Çadırlar
       const p = [];
@@ -294,9 +294,11 @@ const Sahne = (() => {
     dostCiz(t.id, x, y, k, { mutlu: t.t < D0, tahta: t.t < V1 + 0.02 && !t.bos, zip: DURGUN.matches ? 0 : yurur ? Math.abs(Math.sin(t.t * 20)) * 11 : 0, don: yurur && !DURGUN.matches ? 0.05 * Math.sin(t.t * 20) : 0 });
   }
   function kamptakiler() {                                    // menüde ve kutlamada kampta gezinen arkadaşlar
-    const n = S.kampta.length;
+    // Kuru yerler: göl kıyısında dere (x 330-600) atlanır, sal koyunda öne basılır
+    const n = S.kampta.length, kuru = V.bolge === 1 ? [[70, 320], [610, 1530]] : [[70, 1530]], tum = kuru.reduce((t, [a, b]) => t + b - a, 0);
+    const yerX = (s) => { for (const [a, b] of kuru) { if (s <= b - a) return a + s; s -= b - a; } return 1530; };
     S.kampta.forEach((id, i) => {
-      const x0 = 70 + (i + 0.5) * (EN - 120) / Math.max(4, n) + (i % 2) * 22, w = DURGUN.matches ? 0 : Math.sin(S.zaman * 0.32 + i * 2.1), x = x0 + w * 26, p = dunya(x, GY + 62 + (i % 3) * 20), q = (S.zaman * 0.5 + i * 0.37) % 4;
+      const x0 = yerX((i + 0.5) * tum / Math.max(4, n)), w = DURGUN.matches ? 0 : Math.sin(S.zaman * 0.32 + i * 2.1), x = x0 + w * 26, p = dunya(x, GY + 62 + (V.bolge === 1 && x0 > 1240 ? 1 + i % 2 : i % 3) * 20), q = (S.zaman * 0.5 + i * 0.37) % 4;
       dostCiz(id, p[0], p[1], DK * V.k * 1.06, { mutlu: q < 0.7, zip: q < 0.7 && !DURGUN.matches ? Math.abs(Math.sin(q / 0.7 * Math.PI)) * 16 : 0 });
     });
   }
@@ -316,9 +318,9 @@ const Sahne = (() => {
     if (S.mod === 'oyun' || S.zipVar) zipCiz();
     if (S.mod === 'oyun') takimCiz();
     if (S.gelen) {                                            // yeni arkadaş yandan zıplayarak gelir
-      const g = S.gelen, Y = YAPI[S.no], q = DURGUN.matches ? 1 : clamp(g.t / 0.9, 0, 1), bas_ = V.w + 60, hd = dunya(Y.x + 20, GY + 52), x = bas_ + (hd[0] - bas_) * yumusak(q);
+      const g = S.gelen, Y = YAPI[S.no], q = DURGUN.matches ? 1 : clamp(g.t / 0.9, 0, 1), bas_ = V.w + 60, gx = Y.x + (Y.gelX || 20), hd = dunya(gx, GY + 52), x = bas_ + (hd[0] - bas_) * yumusak(q);
       dostCiz(g.id, x, hd[1], DK * V.k * 1.2, { mutlu: true, zip: DURGUN.matches ? 0 : Math.abs(Math.sin(g.t * 6.5)) * (q < 1 ? 26 : 15) });
-      if (q === 1 && !g.vardi) { g.vardi = true; parilti(Y.x + 20, GY - 30, 14, 160); }
+      if (q === 1 && !g.vardi) { g.vardi = true; parilti(gx, GY - 30, 14, 160); }
     }
     efektCiz(dt);
     if (S.perde > 0) { c.fillStyle = `rgba(247, 236, 208, ${S.perde})`; c.fillRect(0, 0, V.w, V.h); }
