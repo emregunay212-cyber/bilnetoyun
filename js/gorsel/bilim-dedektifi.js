@@ -2,7 +2,7 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['bilim-dedektifi'] = {
-    surum: 'cece5ff9c5',
+    surum: '24f3aef1a3',
     sayfalar: ["deniz", "elektrik", "geridonusum", "hava", "mutfak", "muze", "orman", "ortak", "uzay", "vucut"],
     tek: {"sahne_deniz": [1440, 900, 1440, 900, 0, 0], "sahne_elektrik": [1440, 900, 1440, 900, 0, 0], "sahne_geridonusum": [1440, 900, 1440, 900, 0, 0], "sahne_hava": [1440, 900, 1440, 900, 0, 0], "sahne_mutfak": [1440, 900, 1440, 900, 0, 0], "sahne_orman": [1440, 900, 1440, 900, 0, 0], "sahne_uzay": [1440, 900, 1440, 900, 0, 0], "sahne_vucut": [1440, 900, 1440, 900, 0, 0]},
     kare: {

@@ -2444,27 +2444,32 @@ def duvar():
     cekim('duvar', 240, 240, 120, 120, 1, 0)
 
 
-KAPI = {   # renk, zemin, salonun simgesi: (işlev, boy, y kayması)
-    'orman': ('#dce8c0', '#9cc470', lambda: tilki, 6.4), 'mutfak': ('#ffe6c7', '#d9a878', lambda: ocak, 6.0),
-    'geridonusum': ('#cfe9de', '#8fb3a6', lambda: teneke, 6.0), 'uzay': ('#5a5fb0', '#a4a8dc', lambda: saturn, 6.8),
-    'vucut': ('#f8d3da', '#e9a9b4', lambda: kalp, 6.6), 'deniz': ('#9fdcea', '#ead9ac', lambda: yunus, 7.0),
-    'hava': ('#c3defa', '#d9c5a0', lambda: yagmur, 6.8), 'elektrik': ('#f8e8ae', '#cfa06a', lambda: lamba, 6.2),
+KAPI = {   # renk, zemin, salonun simgeleri: (işlev, boy, x, z, y). Kapı salonun iki vakasında da görünür:
+    # simge ikisinde de tarafsız olsun ya da iki vakadan birer örnek taşısın (yunus "Suda soluyanlar"da yanıltırdı).
+    'orman': ('#dce8c0', '#9cc470', [(lambda: mantar, 6.4, 0, 0, 0)]),
+    'mutfak': ('#ffe6c7', '#d9a878', [(lambda: elma, 5.4, 0, 0, 0)]),
+    'geridonusum': ('#cfe9de', '#8fb3a6', [(lambda: teneke, 5.6, -1.75, 0, 0.4), (lambda: elmakocani, 4.4, 1.95, 0, -0.5)]),
+    'uzay': ('#5a5fb0', '#a4a8dc', [(lambda: saturn, 5.6, -0.9, 7.6, 0.5), (lambda: roket, 5.2, 1.9, 3.9, -0.8)]),
+    'vucut': ('#f8d3da', '#e9a9b4', [(lambda: stetoskop, 6.8, 0, 0, 0)]),
+    'deniz': ('#9fdcea', '#ead9ac', [(lambda: kabuk, 6.2, 0, 0, 0)]),
+    'hava': ('#c3defa', '#d9c5a0', [(lambda: ucurtma, 8.2, 0, 5.9, 0)]),
+    'elektrik': ('#f8e8ae', '#cfa06a', [(lambda: lamba, 5.8, -0.9, 0, 0.6), (lambda: bakirtel, 3.7, 2.0, 0, -0.9)]),
 }
 
 
 def kapi(salon):
     """Müze kapısı: kemerli pirinç çerçeve, içinde salonun rengi ve simgesi."""
     def f():
-        ar, ze, is_, boy = KAPI[salon]
+        ar, ze, L = KAPI[salon]
         kok = C.KOK
-        C.KOK = ic = bos('simge', None)
-        KUR['boy'] = boy
-        is_()()
-        KUR['boy'] = 0
-        C.KOK = kok
-        ic.parent = kok
-        asili = salon in ('uzay', 'deniz', 'hava')
-        ic.location = (-KUR['ox'], -0.6, (6.2 - KUR['oz']) if asili else (1.15 - KUR['alt']))
+        for is_, boy, x, z, y in L:                                # z = 0: zeminde durur; değilse ortası o yükseklikte
+            C.KOK = ic = bos('simge', None)
+            KUR['boy'] = boy
+            is_()()
+            KUR['boy'] = 0
+            C.KOK = kok
+            ic.parent = kok
+            ic.location = (x - KUR['ox'], y - 0.6, (z - KUR['oz']) if z else (1.15 - KUR['alt']))
         kemer = lambda g, h: [(-g, 0.0), (g, 0.0)] + [(g * COS(math.radians(t)), h + g * S(math.radians(t))) for t in range(0, 181, 6)]
         TS, TS2, P = m_('kts', '#e8dcc6', 0.6, r2='#fff7e6', aralik=(0, 12)), m_('kts2', '#cdbd9f', 0.7), PIRINC()
         o = levha('dis', kemer(5.35, 6.3), 1.6, TS, C.KOK, y=1.7, pah=0.32)

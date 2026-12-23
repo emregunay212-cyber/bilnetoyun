@@ -77,6 +77,19 @@ test('bilim-dedektifi: ilk vaka baştan sona (fare): büyüteç adı, örtü, ya
     expect(hatalar).toEqual([]);
 });
 
+test('bilim-dedektifi: yavaş cihazda (saniyede ~7 kare) bekleyişler uzamaz', async ({ page }) => {
+    await page.addInitScript(() => { window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 140); });
+    await ac(page);
+    await vakayaGir(page, 0);
+    const sure = await page.evaluate(() => new Promise((r) => {
+        finishCase();
+        const t0 = performance.now(), k = setInterval(() => { if (SCENES.indexOf(G.scene) === 1) { clearInterval(k); r((performance.now() - t0) / 1000); } }, 20);
+        setTimeout(() => r(99), 12000);
+    }));
+    expect(sure).toBeGreaterThan(1.8);
+    expect(sure).toBeLessThan(4);
+});
+
 test('bilim-dedektifi: son nesneden hemen sonra duraklatınca devamında sınav açılır', async ({ page }) => {
     const hatalar = await ac(page);
     await vakayaGir(page, 0);

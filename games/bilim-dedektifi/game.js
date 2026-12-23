@@ -394,7 +394,7 @@ function okla(dx, dy) {
 }
 
 let etiketYazi = '';
-function mercekCiz(dt) {
+function mercekCiz(dt, gecen) {
   const el = $('mercek'), et = $('etiket'), t = cv.getBoundingClientRect(), R = C.S.R;
   if (G.tanit > 0 && oynanir()) {                          // ilk vaka: mercek kendiliğinden bir örtünün üstünden geçer
     G.tanit -= dt;
@@ -405,7 +405,7 @@ function mercekCiz(dt) {
   }
   if (!B.acik || !oynanir()) { el.classList.remove('show'); et.classList.remove('show'); return; }
   if (B.tur === 'tus') { const h = SADE.matches ? 1 : 1 - Math.exp(-dt * 16); B.x += (B.gx - B.x) * h; B.y += (B.gy - B.y) * h; }
-  if (B.hedef) B.sure += dt;
+  if (B.hedef) B.sure += gecen;
   let cx, cy, aci = -42;                                     // fare: cam imlecin üstünde, sap sağ altta
   if (B.tur === 'parmak') {
     cx = B.px; cy = B.py - R - 52;
@@ -551,21 +551,22 @@ addEventListener('keydown', (e) => {
 let son = 0;
 function kare(t) {
   requestAnimationFrame(kare);
-  const dt = son ? Math.min(0.05, (t - son) / 1000) : 0;
+  // bekleyişler gerçek saatle akar (yavaş cihazda 2,4 sn uzayıp 8 sn olmasın); canlandırma ve mercek küçük adımla
+  const gecen = son ? Math.min(0.25, (t - son) / 1000) : 0, dt = Math.min(0.05, gecen);
   son = t;
   if (G.state !== 'playing' && G.state !== 'quiz' && G.state !== 'result') return;
   if (G.sonra) {
-    G.sonra.kalan -= dt;
+    G.sonra.kalan -= gecen;
     if (G.sonra.kalan <= 0) { const q = G.sonra.is; G.sonra = null; q(); }
   }
   if (G.state === 'playing' && !G.hazir) {
-    G.yedekKalan -= dt;
+    G.yedekKalan -= gecen;
     if (G.yedekKalan <= 0) { C.S.yedek = true; C.S.t = 0; G.hazir = true; }
   }
   if (!G.vaka || G.state === 'result') { if (G.vaka) { C.ilerle(dt); C.ciz(); } return; }
   if (G.state === 'quiz') G.cevapT = (G.cevapT || 0) + dt;
   if (G.hazir) {
-    for (const o of G.vaka.ilerle(dt)) {
+    for (const o of G.vaka.ilerle(gecen)) {
       if (o.tur === 'soru') showQuizQ();
       else if (o.tur === 'bitti') { finishCase(); return; }
       else if (o.tur === 'kipir') {
@@ -576,9 +577,9 @@ function kare(t) {
     }
     C.ilerle(dt);
   }
-  if (G.bilgiKalan > 0) { G.bilgiKalan -= dt; if (G.bilgiKalan <= 0 && G.state === 'playing') gorevYaz(); }
-  if (G.zipKalan > 0) { G.zipKalan -= dt; if (G.zipKalan <= 0) zipKoy('zip_dur_0'); }
-  if (G.state === 'playing') { C.ciz(); mercekCiz(dt); }
+  if (G.bilgiKalan > 0) { G.bilgiKalan -= gecen; if (G.bilgiKalan <= 0 && G.state === 'playing') gorevYaz(); }
+  if (G.zipKalan > 0) { G.zipKalan -= gecen; if (G.zipKalan <= 0) zipKoy('zip_dur_0'); }
+  if (G.state === 'playing') { C.ciz(); mercekCiz(dt, gecen); }
 }
 
 /* ================= Başlat ================= */
