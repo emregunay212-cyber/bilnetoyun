@@ -21,12 +21,15 @@ html,body{height:100%;overflow:hidden;background:#8fd0f4;touch-action:none}
 #screen-game{pointer-events:none}
 #screen-menu .oy-kart{margin-top:clamp(70px,20vh,170px)}
 .zip{position:absolute;left:50%;bottom:calc(100% - 12px);height:clamp(120px,30vh,250px);transform:translateX(-50%);pointer-events:none}
-.tuslar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 18px}
-.tuslar span{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:800}
-.tuslar b{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#fff;box-shadow:0 3px 0 #c9d6df,0 0 0 1px #dbe5ec}
-.tuslar svg{width:18px;height:18px;fill:none;stroke:var(--mavi-800);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.engeller{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
+.engeller span{display:grid;justify-items:center;align-content:end;gap:5px;padding:8px 4px 9px;border-radius:16px;font-size:14px;line-height:1.15;font-weight:900;color:var(--r);background:color-mix(in srgb,var(--r) 11%,#fff)}
+.engeller .zipla{--r:#12762c}.engeller .kay{--r:#165fb0}.engeller .kac{--r:#b81d2f}
+.engeller img{height:58px;max-width:100%;object-fit:contain;object-position:50% 100%}
+.engeller b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--r)}
+.engeller svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.ipucu{margin:0 0 14px}
 #eduLine{margin-bottom:16px;font-weight:700;color:var(--murekkep-orta)}
-@media (max-height:480px){#screen-menu .oy-kart{margin-top:0}.zip{left:auto;right:calc(100% - 8px);bottom:0;height:200px;transform:none}.tuslar{margin:8px 0 10px}}
+@media (max-height:480px){#screen-menu .oy-kart{margin-top:0}.zip{left:auto;right:calc(100% - 8px);bottom:0;height:200px;transform:none}.engeller{margin:8px 0 6px}.engeller img{height:34px}.engeller span{padding:5px 4px 6px}.ipucu{margin-bottom:8px}}
 @media (max-height:480px) and (max-width:760px){.zip{display:none}}
 </style>
 </head>
@@ -39,11 +42,12 @@ html,body{height:100%;overflow:hidden;background:#8fd0f4;touch-action:none}
     <img class="zip" data-gorsel="cevap-kosusu/zip" alt="Koşan sincap Zıp">
     <h1 class="oy-baslik">Cevap Koşusu</h1>
     <p class="oy-metin" style="margin-bottom:0">Zıp ile koş, altınları topla. Soru çıkınca doğru cevabın yazdığı kapıdan geç!</p>
-    <div class="tuslar">
-      <span><b><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></b><b><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></b> Şerit değiştir</span>
-      <span><b><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></b> Zıpla</span>
-      <span><b><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></b> Kay</span>
+    <div class="engeller">
+      <span class="zipla"><img data-gorsel="cevap-kosusu/kutuk" alt="Kütük"><b><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></b>Üstünden zıpla</span>
+      <span class="kay"><img data-gorsel="cevap-kosusu/dal" alt="Çalı kapısı"><b><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></b>Altından kay</span>
+      <span class="kac"><img data-gorsel="cevap-kosusu/kaya" alt="Kaya"><b><svg viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></b>Yana kaç</span>
     </div>
+    <p class="oy-kucuk ipucu">Parmağını kaydır ya da ok tuşlarına bas</p>
     <button class="oy-dugme" id="bPlay"><img class="oy-ikon" data-ikon="oynat" alt=""> Koş</button>
     <div class="oy-kucuk" id="bestLine"></div>
   </div>

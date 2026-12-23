@@ -1,93 +1,75 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="noindex, follow">
-    <link rel="canonical" href="https://bilnetoyun.com/oyunlar/ates-buz/">
-    <title>Ateş & Buz</title>
-    <link rel="stylesheet" href="./css/style.css" />
-    <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        background: #1a1a2e;
-        overflow: hidden;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #canvas {
-        max-width: 100%;
-        max-height: 100vh;
-        height: auto;
-        width: auto;
-        display: block;
-      }
-      /* Mobil dokunmatik kontroller — yalnızca dokunmatik (coarse pointer) cihazlarda görünür */
-      .ab-touch {
-        position: fixed; left: 0; right: 0; bottom: 0;
-        display: none; justify-content: space-between;
-        padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-        pointer-events: none; z-index: 10;
-      }
-      .ab-touch-side { display: flex; gap: 14px; pointer-events: none; }
-      .ab-touch-btn {
-        pointer-events: auto; width: 66px; height: 66px; border-radius: 50%;
-        border: 2px solid rgba(255,255,255,0.55); background: rgba(20,24,40,0.45);
-        color: #fff; font-size: 28px; line-height: 1;
-        display: flex; align-items: center; justify-content: center;
-        touch-action: none; user-select: none; -webkit-user-select: none;
-        -webkit-tap-highlight-color: transparent;
-      }
-      .ab-touch-btn.active { background: rgba(80,120,220,0.7); }
-      @media (pointer: coarse) { .ab-touch { display: flex; } }
-      /* Karakter takası (yalnız online; js/takas.js kurar) */
-      .ab-takas {
-        position: fixed; top: 8px; left: 8px; z-index: 20;
-        display: flex; align-items: center; gap: 8px;
-        font: 600 14px/1.2 system-ui, sans-serif; color: #fff;
-      }
-      .ab-takas-ben {
-        padding: 6px 10px; border-radius: 999px;
-        background: rgba(20,24,40,0.78); border: 2px solid rgba(255,255,255,0.55);
-      }
-      .ab-takas-ben[data-el="fire"] { border-color: #ff7a3d; }
-      .ab-takas-ben[data-el="water"] { border-color: #4fb8ff; }
-      .ab-takas-btn, .ab-takas-evet, .ab-takas-hayir {
-        min-height: 36px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
-        font: inherit; color: #fff; background: rgba(20,24,40,0.78);
-        border: 2px solid rgba(255,255,255,0.55);
-        touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-      }
-      .ab-takas-btn:hover:not(:disabled), .ab-takas-hayir:hover { background: rgba(60,70,110,0.9); }
-      .ab-takas-btn:disabled { opacity: 0.6; cursor: default; }
-      .ab-takas-btn:focus-visible, .ab-takas-evet:focus-visible, .ab-takas-hayir:focus-visible {
-        outline: 3px solid #ffd54a; outline-offset: 2px;
-      }
-      .ab-takas-soru, .ab-takas-bildirim {
-        position: fixed; left: 50%; transform: translateX(-50%); z-index: 30;
-        max-width: min(92vw, 460px); box-sizing: border-box; text-align: center;
-        font: 600 16px/1.35 system-ui, sans-serif; color: #fff;
-        background: rgba(20,24,40,0.94); border: 2px solid rgba(255,255,255,0.6);
-        border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-      }
-      .ab-takas-soru { top: 56px; padding: 14px 18px; }
-      .ab-takas-soru-metin { margin: 0 0 12px; }
-      .ab-takas-soru-dugmeler { display: flex; justify-content: center; gap: 12px; }
-      .ab-takas-evet, .ab-takas-hayir { min-width: 96px; min-height: 44px; font-size: 16px; }
-      .ab-takas-evet { background: #1f8a4c; border-color: #9af0bd; }
-      .ab-takas-evet:hover { background: #26a35b; }
-      .ab-takas-bildirim { top: 56px; padding: 10px 16px; pointer-events: none; }
-      .ab-takas-soru[hidden], .ab-takas-bildirim[hidden] { display: none; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://bilnetoyun.com/oyunlar/ates-buz/">
+<title>Ateş & Buz</title>
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-    <canvas id="canvas"></canvas>
-    <script type="module">
-      import { start } from './js/main.js?v=6';
-      start().catch(err => console.error('Ateş & Buz başlatılamadı:', err));
-    </script>
+<body data-mod="yukleniyor" data-dunya="tapinak">
+<canvas id="canvas" aria-label="Oyun alanı"></canvas>
+<p id="ab-yukle" class="ab-orta">Yükleniyor…</p>
+
+<div id="ab-cubuk">
+  <span id="ab-ad"></span>
+  <span id="ab-tas" role="group"></span>
+  <button type="button" class="ab-yuvarlak ab-ses" aria-label="Sesi kapat"><img class="acik" src="../../assets/images/ui/ses-acik.svg" alt=""><img class="kapali" src="../../assets/images/ui/ses-kapali.svg" alt=""></button>
+  <button type="button" class="ab-yuvarlak" id="ab-duraklat" aria-label="Duraklat (P)"><img data-ikon="duraklat" alt=""></button>
+</div>
+<p id="ab-ipucu" role="status" hidden></p>
+<div id="ab-kutlama" role="status" hidden></div>
+<p id="ab-bekle" class="ab-orta" role="status" hidden></p>
+
+<div id="ab-dokun">
+  <div class="ab-dokun-yan">
+    <button type="button" data-tus="t-sol" tabindex="-1" aria-label="Sola yürü"><img src="../../assets/images/oyun/ates-buz/ikon/sol.svg" alt=""></button>
+    <button type="button" data-tus="t-sag" tabindex="-1" aria-label="Sağa yürü"><img src="../../assets/images/oyun/ates-buz/ikon/sag.svg" alt=""></button>
+  </div>
+  <div class="ab-dokun-yan">
+    <button type="button" id="ab-degis" tabindex="-1">Ateş</button>
+    <button type="button" data-tus="t-zipla" tabindex="-1" aria-label="Zıpla"><img class="yukari" src="../../assets/images/oyun/ates-buz/ikon/sag.svg" alt=""></button>
+  </div>
+</div>
+
+<main id="ab-menu" class="ab-perde" hidden>
+  <header>
+    <img data-gorsel="ates-buz/p_ates" alt="" class="ab-portre">
+    <div><h1>Ateş & Buz</h1><p id="ab-menu-not" role="status"></p></div>
+    <img data-gorsel="ates-buz/p_buz" alt="" class="ab-portre">
+  </header>
+  <div id="ab-dunyalar"></div>
+</main>
+
+<section id="ab-panel" class="ab-perde ab-ince" role="dialog" aria-modal="true" aria-labelledby="ab-panel-baslik" hidden>
+  <div class="ab-kart">
+    <h2 id="ab-panel-baslik">Duraklatıldı</h2>
+    <p id="ab-panel-ad"></p>
+    <p id="ab-panel-ipucu"></p>
+    <button type="button" class="ab-dugme ana" id="ab-devam"><img data-ikon="oynat" alt="">Devam et</button>
+    <button type="button" class="ab-dugme" id="ab-bastan"><img src="../../assets/images/oyun/ates-buz/ikon/bastan.svg" alt="">Bölümü baştan başlat</button>
+    <button type="button" class="ab-dugme" id="ab-bolumlere"><img src="../../assets/images/oyun/ates-buz/ikon/bolumler.svg" alt="">Bölümler</button>
+  </div>
+</section>
+
+<section id="ab-son" class="ab-perde" aria-labelledby="ab-son-baslik" hidden>
+  <div class="ab-kart">
+    <div class="ab-son-ikili"><img data-gorsel="ates-buz/p_ates" alt=""><img data-ikon="kupa" alt="" class="ab-kupa"><img data-gorsel="ates-buz/p_buz" alt=""></div>
+    <h2 id="ab-son-baslik">Bütün kapıları açtınız!</h2>
+    <p id="ab-son-yildiz"></p>
+    <div id="ab-son-dugmeler">
+      <button type="button" class="ab-dugme ana" id="ab-son-tekrar"><img src="../../assets/images/oyun/ates-buz/ikon/bastan.svg" alt="">Tekrar Oyna</button>
+      <button type="button" class="ab-dugme" id="ab-son-bolumler"><img src="../../assets/images/oyun/ates-buz/ikon/bolumler.svg" alt="">Bölümler</button>
+    </div>
+  </div>
+</section>
+
+<script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/ates-buz.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
+<script type="module" src="js/baslat.js"></script>
 </body>
 </html>

@@ -241,39 +241,30 @@ const ModulAdi = (() => {
 - Tür araştırmasından (yalnız ortak mekanikler, başka oyunun içeriği değil): sığmayan nesneye ilk temasta `carp` olayı → "tonk" sesi + belirgin sallanma; 3+ zincirde görünür "Kombo ×n" (puan bonusu YOK — yıldız dengesi bozulmasın); yutma sesi delik büyüdükçe kalınlaşır; harita tamamen yutulursa tur erken biter (`s.temiz`, "Şehir tertemiz!" kutlaması). `__ob.dongu(n, dt)` kare döngüsünü elle ilerletir (gizli panelde rAF durur).
 - Yetenekler (yalnız oyuncu; botlar kullanmaz — kimse oyuncuyu cezalandırmasın): **Atıl** (Boşluk/⚡) 1,2 sn ×1,6 hız, 5 sn bekleme. **Acı biber** (E/🌶️; rakipsiz bölümde gizli) puanın %10'u bedel, ileri fırlatılır, 14 sn yerde durur; değen rakip "Hapşu!": 0,9 sn neredeyse durur, puanının %25'i en çok 14 eşya olarak etrafa püskürür (`C.SACILAN` türleri; game.js her tür için 30 yedek örnek yuvası ayırır, düşünce yuva geri döner). Botlar biberi %50 fark eder: fark ederse kaçmaya çalışır, etmezse yoluna devam eder — **bot asla bibere yönelmez** (kullanıcı hata saydı). Nişan: biber nişan çizgisine, hedefin uzaklığına düşer; yardım sapmanın yalnız yarısını düzeltir → **tam ortadan nişan alan kesin vurur**, kenardan vurulan kaçabilir. Rakipler de seyrek atar (ilk en erken 12 sn, sonra 14–24 sn'de bir, yalnız önünde biri varken, eli titreyerek); oyuncu hapşırırsa %18 kaybeder (bot %25). Havadaki biberin iniş noktası parlar (kaçma şansı). Ölçüm (`node` 8 tohum, çocuk pilotu hiç kaçmaz): oyun başına ~0,6 rakip atışı, her bölümde ≥1★. Şiddet yok: patlama değil hapşırık.
 
-### Ateş & Buz fizik sözleşmesi (`games/ates-buz/js/`, 30 Eyl 2026 düzeltmesi — `docs/ates-buz-fizik-2026-09-30.md`)
+### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
-- Elle yazılmış dikdörtgen çarpışma (`player.js`/`ingameAssets/cube.js`/`ball.js`) **hıza ve veriye duyarlıdır**:
-  `game.js MOVE_SPEED` (orijinal 2.0 → şimdi 3.0) ya da `collisionBlocks.js`/`data/*.json` değişince **`npm run test:ates-buz`** koşulur;
-  kırmızıysa oyun yeniden açılmaz. Sayılar değil **değişmezler** denetlenir: gövde blokta gömülü kalmaz, tek karede ışınlanma yok,
-  duvar "tünellemesi" yok, parça/oyuncu/elmas katı blokta doğmaz, seviye görseli ↔ çarpışma ızgarası birebir.
-- Kurallar (kırmızıyı bozmadan değiştirme): (1) yatay itme yönü **hız işaretiyle değil bloğa göre en az bindirmeyle** seçilir
-  (kare/rampa/küp, üçgen kafa-çarpışması, küp, top; yatay bindirme dikeyden büyükse dikey çözüme bırakılır);
-  (2) dikey düzeltme "iniş ≤ 16 px / tavan ≤ 12 px" (küp/top 30/12), eğim yüzeyine çekme ≤ 36 px (hücre yüksekliği) — daha derini
-  yan gömülmedir, "üstüne/altına/yüzeye ışınlama" yapılmaz, girdiği yüzden itilir;
-  (3) `sliding` bayrağı açıkken **ve oyuncu bir KARE bloğa yaslıyken** bloğa doğru yürüme o kare iptal (kayma her hızda yürümeyi yener;
-  eğimde kayarken iptal YOK — eğim inişini/tırmanışını bozar); (4) `checkStuck()` bekçisi: gövde ≥8 px gömülü 30 kare → son serbest
-  konum (`lastSafe`; yeniden doğuşta `game.js` sıfırlar; `unstuckCount` ölçer).
-- Test kapsamı: `tests/ates-buz-fizik.mjs` hız/zıplama sabitlerini `game.js`'ten okur; `SEEDS=10 FRAMES=6000 node tests/ates-buz-fizik.mjs`
-  geniş tarama (1,8 M kare, ~2 dk; CI'da yok). Korumalar mutasyonla sınandı (bir korumayı bozunca ilgili S-senaryosu kırmızı olmalı;
-  istisna: eğim çekme sınırı yalnız varsayılan taramayla yakalanır).
-- Seviye 1–6 elle, 7–10 `tools/build_levels.py` ile üretilir (yalnız `GENERATED LEVELS 7-10` bloğu); seviye dizisi değişince
-  görsel eşitliği testi (`tests/ates-buz-veri.spec.js`) kırar — ızgara görselden türetilir, tersi değil.
-- Bilinen kusurlar (özgün kodda var, bilerek dokunulmadı): seviye 4 kol #0 ve #1 rampaları ara konumdayken bir eğim/blok köşesiyle ~16 px'lik
-  dar aralık → oyuncu ~0,5 sn takılır, bekçi çözer (rampalar oyuncuyu itmez/taşımaz); seviye 4/6'da eğim kenarlarında 14–24 px'lik
-  tek karelik sıçrama/titreme; iki oyuncu küpü ters yönlerde iterken küpün ~40 px sıçraması. Oyun hub'da AÇIK (1 Eki 2026: sahip bağımsız sayfada elle test etti, öğrencilere açıldı);
-  sahada sorun bildirilirse önce bu belgedeki bilinen kusurlara bak.
+- **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.
+  Yazı haritası `js/bolumler.js` (**üretilen/ölçülü veri**; işaretler dosyanın başında) → `js/bolum-kur.js` → motor. Çizim `js/cizim.js`, akış + çevrim içi `js/oyun.js`.
+  `js/package.json` (`"type": "module"`) Node testleri içindir, silinmez.
+- **Bölüm değişince:** `node tools/ates-buz-cozucu.mjs --bolum N --yaz` (gerçek motorla iki karakteri oynatır: çözüm, toplanamayan taş, geri dönülmez kilit,
+  tek başına biter mi) → `tests/ates-buz-cozumler.json`. Harita özeti tutmazsa test kırmızı olur; JSON elle düzenlenmez.
+  20. bölümün tam taraması çok uzun sürer: kilit denetimi taşlar ve (bir kez itilince yerinden çıkamayan) küp çıkarılmış haritada yapıldı (23 Ara: 389 durum, kilit 0).
+- Bölüm kuralları: tam zıplama 122 px → basamak en çok 3 hücre; alçak tavan altında havuz en çok 2–3 hücre; ilk bölüm dışında **tek başına bitmez**; taş, düğme ya da kapı
+  bir şeyin arkasında kalmaz; düşen karakter güvenli yerde belirir, bölüm baştan başlamaz, taş kaybolmaz.
+- Yıldız: bitir 1 + bütün kırmızı/mavi taşlar 1 + yıldız taşı 1; kayıt `atesbuz_ilerleme` (`{y:[20], ses}`, `js/auth.js` GAME_SAVE_KEYS). Bölüm bitince sıradaki
+  kendiliğinden başlar, düğmeli ekran yalnız 20. bölümden sonra. Esc tam ekrandan çıkarır, duraklatma **P**.
+- **Çevrim içi model:** her oyuncu KENDİ karakterinin sahibidir (gecikme hissedilmez), dünyayı (makine, küp, düğme, taş, bölüm) kurucu yürütür.
+  `lobbies/<KOD>/ab/hostState = {b: bölüm (0 menü, −1 bitti), r: tur, t, fire, water, w: dünya}`, `ab/guestInput = {r, el, t, x, y, vx, vy, f, k?: "no,x,y"}`;
+  misafir ittiği küpün yerini `k` ile bildirir (yoksa iki ekranda küp ayrışır). Karşı taraf ~6 kare gecikmeli ara değerle çizilir (`Akis`). Kural değişikliği gerekmez.
+- Test kancası `window.__ab` (`basla(n)`, `oynat(kareler)`, `ilerlet(n, ciz)`, `d`, `mod`, `no`). **Test:** `npm run test:ates-buz` (motor + akış/iki oyuncu + takas).
 
-### Ateş & Buz onaylı karakter takası (`games/ates-buz/js/takas.js` + `network.js`, 4 Ara 2026)
+#### Onaylı karakter takası (`js/takas.js` + `js/network.js`, 4 Ara 2026)
 
 - Başlangıç: kurucu = Ateş, misafir = Buz. Bir taraf "Karakter değiştir" der → karşı tarafa soru gider → **Evet** derse
   karakterler yer değiştirir; Hayır / 20 sn yanıtsızlık → değişmez (ret sonrası 5 sn yeniden istenemez). Tek taraflı takas YOK.
 - Tek doğruluk kaynağı RTDB: `lobbies/<KOD>/ab/guestEl` (`'water'` varsayılan | `'fire'` = misafirin yönettiği karakter; kurucu diğerini
-  yönetir) ve `ab/swapReq { by: 'host'|'guest', st: 'ask'|'no', t }`. Onay `update({ guestEl, swapReq: null })` TEK yazımdır. Kural değişikliği gerekmez.
-- Fizik yine host-otoriter; değişen yalnız "hangi oyuncunun tuşu hangi karaktere gider" (`game.js isMyPlayer` + `getGuestElement()`).
-  Takas anında iki tarafta tüm basılı tuşlar ve kurucudaki son misafir girdisi sıfırlanır (yoksa eski karakter kendi kendine yürür).
-- Arayüz DOM'dur (canvas değil), oyunu durdurmaz; stil `games/ates-buz/index.html` `<style>` içinde (`.ab-takas*`).
-- Test: `tests/ates-buz-takas.spec.js` (`npm run test:ates-buz` içinde; sahte RTDB, tek sayfada iki iframe).
+  yönetir) ve `ab/swapReq { by: 'host'|'guest', st: 'ask'|'no', t }`. Onay `update({ guestEl, swapReq: null })` TEK yazımdır.
+- Takas anında iki tarafta tüm basılı tuşlar sıfırlanır (yoksa eski karakter kendi kendine yürür). Arayüz DOM'dur, oyunu durdurmaz.
 
 ### Klavye Kâşifi (kesintisiz akış — `js/games/klavye-kasifi.js` + `klavye-kasifi-icerik.js`, 13 Eki 2026)
 
@@ -547,11 +538,13 @@ const ModulAdi = (() => {
 - Tuval ekranda göründüğü boyda çizilir (`MobileUtils.attachResponsiveCanvas`, üst sınır 3 kat). Fizik, çarpışma kutuları ve online durum biçimi görsellerden bağımsızdır (kutu 26×36, Pıtpıt 28×26).
 - Ağaç ev `door`'un altındaki ilk yüzeyde durur (`kapiTabani`); eve yürüyerek girilir. **Test:** `npm run test:zipla-topla`.
 
-### Blender çizimli oyunlar (Cevap Koşusu, Bilgi Çiftliği, Bilgi Savunması, Bilgi Madencisi, Penaltı, LEGO World, Buz Kulesi)
+### Blender çizimli oyunlar (Cevap Koşusu, Bilgi Çiftliği, Bilgi Savunması, Bilgi Madencisi, Penaltı, LEGO World, Zindan Okçusu, Buz Kulesi, Ateş & Buz)
 - Aynı dünya: Zıpla Topla'nın sincabı **Zıp** (turuncu) ve **Top** (mavi), sıcak ahşap, aynı ışık. Çizimler elle düzenlenmez: `tools/blender/oyunlar/<oyun>.py` (`-- --cikis <klasör> --parca a,b* --ornek 36 --is 4`; ortak parçalar `arac.py`, arayüz ikonları `ortak-ikon.py`) → `python -X utf8 tools/blender/oyunlar/paketle.py <oyun> <klasör> …` → `assets/images/oyun/<oyun>/*.webp` + `js/gorsel/<oyun>.js` (**üretilen dosya**; hangi parça hangi sayfaya, `paket.json`). 1 Blender birimi = 10 çizim pikseli.
 - Çizici `js/oyun-gorsel.js` (`OyunGorsel.ac('<oyun>')` → `ciz(ctx, ad, x, y, ölçek)`; HTML'de `<img data-ikon="yildiz">` ortak ikon, `<img data-gorsel="bilgi-ciftligi/zip">` oyun resmi). Kart, düğme, çip, seçenek stilleri `games/_shared/oyun-yuz.css` (`.oy-*`). Bu oyunlarda emoji ikon yok.
 - Bilgi Savunması'nda kimse vurulmaz: canavarcıklar acıkmıştır, doyunca gülümseyip gider. Bilgi Madencisi'nde patlayıcı yok, yanlış taşı **kazma** kırar (kodda alan adı `dynamite` kaldı). Taşların hepsi aynı görünür (ipucu olmasın); doğru taş yerleşimde hep açıktadır (`dogruAcik`).
 - Oyun kuralları (hız, süre, puan, kayıt anahtarları) görünümden bağımsızdır; alan ölçüsü değiştiyse hız oranla düzeltilir (`G.hiz`). Cevap Koşusu yavaş cihazda tuval çözünürlüğünü kendisi düşürür (`kaliteOlc`). **Test:** `npm run test:blender-oyunlar`.
+- Cevap Koşusu'nda hareket parmak **kayar kaymaz** olur (`pointermove`; parmağın kalkması beklenmez) ve hiçbir hareket ötekini beklemez: havada ↓ dalıp yuvarlanır, kayarken ↑ zıplar, inmeden az önce basılan ↑ hatırlanır. Zıplayış `HAREKET` sayılarından hesaplanır (`UCUS`); yoldaki yeşil/mavi/kırmızı şeritler (`isaretYeri`), iniş halkası ve altın yayı aynı hesabı kullanır, sayı değişince hepsi birlikte değişir. Kütük = yalnız zıpla, çalı kapısı = yalnız kay, kaya = yalnız yana kaç; engelin boyu ve rengi bunu söyler.
+- Zindan Okçusu'nda zemin soluk ve düz, süsler yalnız kenar şeridinde; yaratık, Zıp, engel ve fıçılar koyu kenar çizgilidir (`paket.json` `kontur`). Zemine canlı renk ya da iri desen eklenmez: karakterler zemine karışıyordu.
 - Penaltı (hub modülü, iframe değil): tek kişilik ve online oyun **aynı sahneyi** kullanır: `js/games/penalti-sahne.js` (`PenaltiSahne.kur(kap, { atan, kaleci, sec, pay })` → `oyna(şut, kaleci, gol)`, `sifirla`, `kilitle`, `yaz`). Kural/puan `penalti.js` ve `penalti-mp.js`'te; sahnenin zamanları (`Z`) sonuç yazısının 700 ms'sine göre ayarlı, biri değişirse öteki de değişir. Online'da oyuncu hep Zıp, rakip hep Top. Yazı tipi Nunito: Fredoka'da ğ, ş, İ yok.
 - Buz Kulesi (hub modülü): kural, fizik ve kayıt `js/games/buz-kulesi.js`, çizim `js/games/buz-kulesi-sahne.js` (`BuzSahne.kur(tuval, { G_EN, G_BOY })` → `ciz(durum, geçen)`, `indi`, `sifirla`, `ustPay`). Kule 400 birim geniş ve ortada, geniş ekranda iki yanı manzara. Basamağın görünüşü sırasına bağlı (`KUSAK`: 0 karlı ahşap, 20 buz, 45 bulut, 75 gece), gökyüzü yüksekliğe (`GOK`); süs ve tabela `zar(sıra)` ile hep aynı yerde. Basamak genişliği en yakın çizimden (`GENLER`) esnetilir. Resimler inmezse düz şekillerle oynanır.
 - LEGO World (3B, three.js r128 `js/lib/`): kural ve rastgele yerleşim `js/games/lego-world.js` (`kasabaPlani`, saf: yalnız `Math.random`), sahne `js/games/lego-world-sahne.js` (`LegoSahne.kur(kap, plan)`). Modeller `tools/blender/oyunlar/lego-world.py` (+ `blok3b.py`): `--parca model,zip` → `kasaba.glb` + `zip.glb`, elle `assets/models/lego-world/`'e kopyalanır ve `lego-world-sahne.js`'deki `SURUM` artırılır; arayüz resimleri öteki oyunlar gibi `paketle.py` ile. Bina katmanları `<ad>_0…` tamirde sırayla iner. Malzeme r128'de tekil / çoğaltılmış / boyanmış çoğaltılmış modeller arasında **paylaşılmaz** (renkler kaybolur). Ekran kartı yoksa yalın malzemeyle açılır, kare hızı düşerse kademe kademe hafifler (`KADEME`). Bina ölçüleri (`BUILDING_DEFS` w/d/h) modelle birlikte değişir. **Test:** `npm run test:lego-world`.

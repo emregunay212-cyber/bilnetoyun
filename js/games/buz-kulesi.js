@@ -72,6 +72,7 @@ const BuzKulesi = (() => {
     let player;
     let platforms;
     let cameraY;
+    let zipladi;              // ilk zıplamaya dek kule kaymaz: başlangıçta sincap ekrandan batmasın
     let idxCount;
     let combo;
     let lastLandedIdx;
@@ -147,6 +148,7 @@ const BuzKulesi = (() => {
         gameOver = false; gameOverShown = false;
         keys = {};
         cameraY = 0;
+        zipladi = false;
         idxCount = 0;
         combo = 1;
         lastLandedIdx = 0;
@@ -344,6 +346,7 @@ const BuzKulesi = (() => {
             if (p.onGround || p.coyote > 0) {
                 const boost = 1 + Math.min(combo * COMBO_JUMP_BOOST, COMBO_JUMP_MAX);
                 p.dy = -JUMP_VELOCITY * boost;
+                zipladi = true;
                 p.onGround = false;
                 p.coyote = 0;
                 p.jumpBuffer = 0;
@@ -398,9 +401,9 @@ const BuzKulesi = (() => {
             const maxDelta = SCROLL_CATCHUP_RATE * dt;
             cameraY = Math.max(cameraTargetY, cameraY - maxDelta);
         }
-        // Auto-scroll: baştan sabit kayma + platform sayısıyla kademeli ivme (tavanlı)
+        // Auto-scroll: ilk zıplamadan sonra sabit kayma + platform sayısıyla kademeli ivme (tavanlı)
         const forceSpeed = Math.min(SCROLL_MAX, SCROLL_BASE + idxCount * SCROLL_RAMP_PER_PLATFORM);
-        cameraY -= forceSpeed * dt;
+        if (zipladi) cameraY -= forceSpeed * dt;
 
         // Yukarıda yeterli platform var mı? (her döngüde güncel topPlat'i oku — sonsuz döngü kapısı kapanır)
         let spawnSafety = 0;

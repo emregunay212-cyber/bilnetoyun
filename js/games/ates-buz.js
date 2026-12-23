@@ -1,9 +1,7 @@
 /* ============================================
-   OYUN: Ateş & Buz - Online 2 Kişilik Platform
-   Temel: pavel-skala/Fireboy-and-Watergirl
-   Bilnetoyun entegrasyonu: iframe + Firebase senkron
-   Host = Fireboy (kırmızı, ok tuşları)
-   Guest = Watergirl (mavi, ok tuşları)
+   OYUN: Ateş & Buz — çevrim içi iki kişilik platform (iframe: games/ates-buz/)
+   Başlangıçta kurucu = Ateş, misafir = Buz; oyunun içinde karşılıklı onayla değişir.
+   Bu dosya yalnız iframe'i açar, klavyeyi ona iletir, çıkışta lobideki `ab` verisini siler.
    ============================================ */
 
 const AtesBuz = (() => {
@@ -17,7 +15,7 @@ const AtesBuz = (() => {
   let parentKeyUpHandler = null;
 
   const FORWARDED_KEYS = new Set([
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', 'p', 'P'
   ]);
 
   function forwardKeyEvent(eventType, event) {

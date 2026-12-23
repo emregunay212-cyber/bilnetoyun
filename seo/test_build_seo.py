@@ -282,7 +282,9 @@ class GamePageContentTests(unittest.TestCase):
     def test_screenshot_files_match_catalog(self):
         folder = os.path.join(b.ROOT, *b.EKRAN_DIR.split("/"))
         files = sorted(f for f in os.listdir(folder) if not f.startswith("."))
-        solo = sorted(g["slug"] + ".jpg" for g in b.GAMES if b.is_active(g) and g.get("module"))
+        # Yalniz-online ama lobisiz acilan kendi sayfasi olan oyunlar (tools/oyun-goruntuleri.js ADIMLAR'da `sayfa`)
+        kendi_sayfasi = {"ates-buz"}
+        solo = sorted(g["slug"] + ".jpg" for g in b.GAMES if b.is_active(g) and (g.get("module") or g["slug"] in kendi_sayfasi))
         # Solo surumu olan her aktif oyunun goruntusu vardir; fazlasi (silinen / kapanan oyun) yoktur.
         # Yeni oyun eklendiyse: npm run goruntuler  (tools/oyun-goruntuleri.js), sonra python seo/build_seo.py
         self.assertEqual(files, solo)

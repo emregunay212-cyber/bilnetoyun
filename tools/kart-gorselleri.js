@@ -32,6 +32,7 @@ const KALITE = 0.8;
 
 // Kırpma penceresi (varsayılan { x: 0.5, y: 0.5, olcek: 1 }). Oyun alanı ortada değilse ya da küçük kalıyorsa.
 const ODAK = {
+    'ates-buz': { x: 0.094, y: 1, olcek: 0.3 },               // Ateş ve Buz yan yana
     'space-waves': { x: 0 },                                   // gemi solda
     'ritim-kosusu': { x: 0.3 },                                // küp + engel
     'sayi-ninja': { x: 0.7 },                                  // sayı topları + "ÇİFT sayıları kes!"

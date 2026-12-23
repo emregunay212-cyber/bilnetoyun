@@ -95,3 +95,5 @@ Zindan Okçusu motorundan türetilmiş, 446 soru/dil gömülü roguelite. `fabri
 | GameMonetize | ChildsPlayLogic · GameId fwyj1279nhd4ueyg698gs45hyvctntxy |
 | GM destek | mentolatux@gamemonetize.com · info@gamemonetize.com |
 | Canlı hub | bilnetoyun.com (Vercel, push=otomatik) · childsplaylogic.web.app (Firebase, manuel) |
+
+> **23 Ara 2026:** `games/ates-buz` baştan yazıldı. `fabrika/src/ates-buz/config.json` eski dosyaları (`img/`, `data/`, eski `js/`) beklediği için bu oyun fabrikada yeniden derlenemez; `dist/ates-buz` eski sürümün hazır çıktısıdır.
