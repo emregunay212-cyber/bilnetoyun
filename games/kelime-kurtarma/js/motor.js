@@ -5,7 +5,7 @@
             Motor.bas(D, 'A')   → { tip: 'dogru'|'yanlis'|'yok', kutular: [i…], bitti: null|'kazandi'|'kaybetti' }
             Motor.ampul(D)      → açılan harf ya da null
             Motor.ileri(D)      → sıradaki kelimeye geçer; durak bittiyse false
-            Motor.yildiz(D)     → 1-3
+            Motor.yildiz(D)     → 1-3 · Motor.eksikYildiz(D) → üçüncü yıldız için yapılacaklar
    Kayıt:   Motor.kayit(ham)    → eksik alanları tamamlanmış kayıt (eski kayıt bozulmaz)
             Motor.acik(S, i) · Motor.kaldigi(S) · Motor.durakBitti(S, i, yildiz)
    Durak numarası i: 0-17 (rota × 3 + durak). Kayıt anahtarı '1-1'…'6-3'.
@@ -31,9 +31,9 @@
         return a;
     };
 
-    function havuz(kelime, dil, celdirici, rnd) {
-        const benzersiz = [...new Set(kelime)], var_ = new Set(benzersiz), cel = [];
-        const ekle = (h) => { if (cel.length < celdirici && !var_.has(h)) { var_.add(h); cel.push(h); } };
+    function havuz(kelime, dil, celdirici, rnd, es) {        // es: harfleri çeldirici olmayacak öteki yanıt (kelimeler.js ESLER)
+        const benzersiz = [...new Set(kelime)], var_ = new Set(benzersiz), cel = [], olmaz = es || '';
+        const ekle = (h) => { if (cel.length < celdirici && !var_.has(h) && !olmaz.includes(h)) { var_.add(h); cel.push(h); } };
         for (const cift of karistir(BENZER[dil], rnd)) {
             for (const [a, b] of [[cift[0], cift[1]], [cift[1], cift[0]]]) if (kelime.includes(a)) ekle(b);
         }
@@ -56,7 +56,7 @@
         D.basilan = new Set();
         D.acilan = null;                                               // ampulün açtığı harf
         D.balon = R.balon;
-        D.havuz = havuz(k.w, R.dil, R.celdirici, D.rnd);
+        D.havuz = havuz(k.w, R.dil, R.celdirici, D.rnd, k.es);
         D.durum = 'oyun';
     }
 
@@ -120,6 +120,7 @@
         if (!D.parasut && !D.ampul && D.yanlis <= YANLIS_SINIR) return 3;
         return D.parasut <= 1 ? 2 : 1;
     }
+    const eksikYildiz = (D) => [D.ampul && 'ampulsüz', D.yanlis > YANLIS_SINIR && `en çok ${YANLIS_SINIR} yanlış`].filter(Boolean);      // paraşüt zaten 5+ yanlış demek
 
     /* ── Kayıt ── */
     const anahtar = (i) => `${Math.floor(i / 3) + 1}-${i % 3 + 1}`;
@@ -161,7 +162,7 @@
 
     const API = {
         KELIME_SAYISI, DURAK_SAYISI, HARFLER, BENZER, YANLIS_SINIR, ONCESI,
-        havuz, kur, yarim, bas, ampul, ampulVar, eksik, kazan, kaybet, puan, bitti, ileri, yildiz,
+        havuz, kur, yarim, bas, ampul, ampulVar, eksik, kazan, kaybet, puan, bitti, ileri, yildiz, eksikYildiz,
         anahtar, kayit, yildizi, rotaAcik, acik, kaldigi, durakBitti, tamam,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = API;

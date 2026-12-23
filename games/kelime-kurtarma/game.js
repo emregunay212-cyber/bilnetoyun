@@ -5,7 +5,7 @@
 const M = KKMotor, { ROTALAR, YAVRULAR } = KKKelimeler, { GORSEL } = Sahne, { clamp } = EduKit;
 const $ = (id) => document.getElementById(id), resimImg = $('resimImg');
 const DURGUN = matchMedia('(prefers-reduced-motion: reduce)');
-const SURE = { resim: 2.2, tanim: 2.4, ingilizce: 2.8, atasozu: 4.2, kacti: 3.4, binis: 1.75, durak: 2.6 };     // saniye
+const SURE = { resim: 2.2, tanim: 2.4, ingilizce: 2.8, atasozu: 4.2, kacti: 3.4, anlam: 1.8, neden: 1.4, binis: 1.75, durak: 2.6 };     // saniye; anlam: atasözünün anlamı okunsun, neden: eksik yıldızın yazısı okunsun
 const GOREV = { resim: 'Resimdeki ne?', tanim: 'Hangi kelime?', ingilizce: 'İngilizcesi ne?', atasozu: 'Atasözünde hangi kelime eksik?' };
 
 /* ── Kayıt ── */
@@ -47,7 +47,7 @@ let D = null;                         // süren durak (js/motor.js)
 let isler = [];                       // oyun saatiyle bekleyen işler: sekme gizliyken durur
 const bekle = (sn, is) => isler.push({ sn, is });
 const G = {
-  state: 'menu', i: 0, score: 0, tier: 1, bosta: 0, ilk: false, sutun: 6,
+  state: 'menu', i: 0, score: 0, rekor: 0, tier: 1, bosta: 0, ilk: false, sutun: 6,
   get word() { return D && D.kelime; },
   get balloons() { return D ? D.balon : 0; },
   set balloons(n) { if (D) D.balon = n; },
@@ -80,7 +80,8 @@ function yerlesim() {
     return iyi;
   };
   let P, bolge, T, resim, kutu;
-  const ara = W < 360 ? 6 : 7;
+  const buyut = yatay || dik ? 1 : clamp(Math.min(W / 1334, H / 680), 1, 2);      // akıllı tahtada pano da büyür
+  const ara = W < 360 ? 6 : Math.round(7 * buyut);
   let bildirim;
   if (yatay) {
     bildirim = [54, H - 50];
@@ -89,7 +90,7 @@ function yerlesim() {
     kutu = Math.min(clamp(H * 0.135, 32, 44), (en - pay * 2 - 5 * (o.harf - 1)) / o.harf);
     resim = clamp(H - 12 - pay * 2 - T.h - kutu * 1.16 - 14, 46, 96);
     P = { x: W - en - 6, y: 6, w: en, h: H - 12, pay };
-    bolge = { x: 0, y: 48, w: W - en - 8, h: H - 50 };
+    bolge = { x: 0, y: 48, w: W - en - 8, h: H - 50, konma: 12 };      // altta pano yok: paraşüt alçağa konabilir
   } else if (dik) {
     const pay = W < 360 ? 7 : 12;
     T = sirala(W - pay * 2, H * 0.36, ara, clamp(H * 0.09, 44.5, 64));
@@ -100,20 +101,23 @@ function yerlesim() {
     bolge = { x: 0, y: 52, w: W, h: H - h - 52 - 14 };
     bildirim = [P.y - 42, P.y - 42];
   } else {
-    const en = Math.min(W - 40, 1180), pay = 20;
-    T = sirala(Math.min(440, en * 0.44), clamp(H * 0.31, 150, 214), 8, 62, 7);      // geniş ekranda üçüncü sıra taşı küçültmekten iyi
-    const h = Math.max(T.h, 168) + pay * 2;
-    resim = Math.min(h - pay * 2, 176);
-    const sol = en - pay * 2 - (T.sutun * T.tas + (T.sutun - 1) * 8) - 26 - (o.resimli ? resim + 24 : 84);
-    kutu = Math.min(58, (sol - 7 * (o.harf - 1)) / o.harf);
-    bildirim = [10, 10];
+    const B = buyut, en = Math.min(W - 40, 1180 * B), pay = 20 * B;
+    T = sirala(Math.min(440 * B, en * 0.44), clamp(H * 0.31, 150, 214 * B), ara + 1, 62 * B, 7 * B);      // geniş ekranda üçüncü sıra taşı küçültmekten iyi
+    const h = Math.max(T.h, 168 * B) + pay * 2;
+    resim = Math.min(h - pay * 2, 176 * B);
+    const sol = en - pay * 2 - (T.sutun * T.tas + (T.sutun - 1) * (ara + 1)) - 26 * B - (o.resimli ? resim + 24 * B : 84 * B);
+    kutu = Math.min(58 * B, (sol - 7 * (o.harf - 1)) / o.harf);
+    bildirim = [10 * B, 10 * B];
     P = { x: (W - en) / 2, y: H - h - 16, w: en, h, pay };
-    bolge = { x: 0, y: 56, w: W, h: H - h - 16 - 56 - 22 };
+    bolge = { x: 0, y: 56 * B, w: W, h: H - h - 16 - 56 * B - 22 };
   }
+  s.setProperty('--b', buyut);
+  const ust = yatay ? bolge.w : W;                // üst göstergenin eni
+  b.classList.toggle('darUst', ust < (yatay ? 345 : 381)); b.classList.toggle('rekorsuz', ust < 300);
   px('--pano-x', P.x); px('--pano-y', P.y); px('--pano-en', P.w); px('--pano-boy', P.h); px('--pano-pay', P.pay);
   px('--tas', Math.floor(T.tas)); px('--resim', resim); px('--kutu', Math.floor(kutu)); px('--tas-ara', ara); px('--kutu-ara', o.harf > 7 ? 5 : 7);
   G.sutun = T.sutun; sutunYaz();
-  px('--ipucu-yazi', b.classList.contains('genis') ? 24 : clamp(Math.min(P.w / 19, resim / (o.uzun > 60 ? 4.6 : 3.4)), 15.5, o.uzun > 60 ? 21 : 24));
+  px('--ipucu-yazi', b.classList.contains('genis') ? 24 * buyut : clamp(Math.min(P.w / 19, resim / (o.uzun > 60 ? 4.6 : 3.4)), 15.5, o.uzun > 60 ? 21 : 24));
   px('--bildirim', bildirim[0]); px('--bildirim-alt', bildirim[1]); px('--sahne-orta', bolge.x + bolge.w / 2); px('--sahne-en', bolge.w - 16); px('--sahne-w', yatay ? bolge.w : W);
   if (acikEkran() === 'menu') {
     const ad = $('ad').getBoundingClientRect(), alt = $('menuAlt').getBoundingClientRect();
@@ -141,14 +145,15 @@ function menuAc() {
 
 /* ── Durak ve kelime ── */
 function durakAc(i, puaniTut) {
-  const t = ROTALAR[Math.floor(i / 3)].tier;
-  if (!puaniTut || t !== G.tier) G.score = 0;
+  const t = ROTALAR[Math.floor(i / 3)].tier, yarim = STATS.yarim && STATS.yarim.i === i && STATS.yarim.no > 0 ? STATS.yarim : null;
+  if (yarim) { G.score = Math.max(0, +yarim.skor || 0); G.rekor = Math.max(0, +(yarim.rekor ?? STATS.best[t]) || 0); }      // yarım durak puanıyla sürer
+  else if (!puaniTut || t !== G.tier) { G.score = 0; G.rekor = STATS.best[t] || 0; }
   G.i = i; G.tier = t; isler = [];
   G.ilk = STATS.plays === 0;
-  D = M.kur(rota(), i % 3, { gorulen: STATS.gorulen, yarim: STATS.yarim && STATS.yarim.i === i ? STATS.yarim : null });
+  D = M.kur(rota(), i % 3, { gorulen: STATS.gorulen, yarim });
   $('endVeil').classList.remove('show');
   ekran('game');
-  $('scoreChip').textContent = G.score;
+  puanYaz();
   $('yolYavru').replaceChildren(yavruResmi(i, 42));
   document.body.classList.toggle('resimsiz', !['resim', 'ingilizce'].includes(rota().tur));
   yerlesim();
@@ -176,7 +181,7 @@ function kelimeGoster() {
   G.state = 'playing'; G.bosta = 0;
   STATS.gorulen = [...D.gorulen];
   const p = $('pano');
-  p.classList.remove('kazandi', 'cozuldu', 'pano-gel'); void p.offsetWidth; p.classList.add('pano-gel');
+  p.classList.remove('kazandi', 'cozuldu', 'durakSonu', 'pano-gel'); void p.offsetWidth; p.classList.add('pano-gel');
   $('resim').hidden = !k.resim;
   $('resim').replaceChildren(resimImg);
   if (k.resim) { resimImg.src = `../../assets/images/oyun/kelime-kurtarma/kelime/${k.resim}.svg`; resimImg.alt = 'Bulunacak kelimenin resmi'; }
@@ -236,11 +241,17 @@ function ampulBas() {
   Ses.ampul(); ampulYaz();
 }
 
+function puanYaz() {                  // rekor: bu uçuş başlamadan önceki en iyi puan (STATS.best oynarken de yükselir)
+  $('scoreChip').textContent = G.score;
+  $('rekor').textContent = !G.rekor ? '' : G.score > G.rekor ? 'Yeni rekor!' : `Rekor ${G.rekor}`;
+  $('puanCip').classList.toggle('yeniRekor', G.rekor > 0 && G.score > G.rekor);
+}
+const yarimKaydi = () => ({ i: G.i, skor: G.score, rekor: G.rekor, ...M.yarim(D) });
 function puanla(win) {
   STATS.plays++;
   if (win) { G.score += M.puan(D); STATS.saved++; }
   if (G.score > (STATS.best[G.tier] || 0)) STATS.best[G.tier] = G.score;
-  $('scoreChip').textContent = G.score;
+  puanYaz();
   BilnetBridge.submitScore({ gameId: 'kelime-kurtarma', score: G.score, tier: G.tier, stats: { words: STATS.saved, lastWord: D.kelime.w, win } });
 }
 const bildir = (metin, ms, altta) => { document.body.classList.toggle('bildirimAlt', !!altta); EduKit.toast(metin, ms); };
@@ -257,7 +268,7 @@ function winWord() {                  // kelime bulundu: sepet yükselir, sırad
   Sahne.yuksel(D.no);
   bildir(`${k.w}! ${EduKit.pick(OVGU)}`, 1800, true);
   if (son) { durakTamam(); return; }
-  STATS.yarim = { i: G.i, ...M.yarim(D) };
+  STATS.yarim = yarimKaydi();
   kaydet();
   bekle(SURE[rota().tur], sonrakiKelime);
 }
@@ -269,19 +280,20 @@ function loseWord() {                 // balon kalmadı: paraşüt açılır, do
   [...$('wordRow').children].forEach((e, n) => { if (!e.classList.contains('dolu')) kutuYaz([n], 'kacti'); });
   $('pano').classList.add('cozuldu');
   puanla(false); ipucuYaz(true); yolCiz(); ampulYaz();
-  STATS.yarim = { i: G.i, ...M.yarim(D) };
+  STATS.yarim = yarimKaydi();
   kaydet();
   Ses.parasut(); Sahne.parasut();
-  bildir(`Kelime ${k.w} idi. Olsun!`, 3000);
-  bekle(SURE.kacti, () => { Sahne.don(); sonrakiKelime(); });
+  bildir(`Kelime ${k.w} idi. Olsun!`, document.body.classList.contains('yatay') ? 2000 : 3000);
+  bekle(SURE.kacti + anlamSuresi(), () => { Sahne.don(); sonrakiKelime(); });
 }
+const anlamSuresi = () => (rota().tur === 'atasozu' ? SURE.anlam : 0);
 function sonrakiKelime() { if (M.ileri(D)) kelimeGoster(); }
 
 function durakTamam() {
   const i = G.i, y = M.yildiz(D), onceTamam = M.tamam(STATS), yeni = M.durakBitti(STATS, i, y), hepsi = M.tamam(STATS);
   const bitis = hepsi && (!onceTamam || i === M.DURAK_SAYISI - 1);
   kaydet();
-  bekle(SURE.binis + (rota().tur === 'atasozu' ? 1.8 : 0), () => {
+  bekle(SURE.binis + anlamSuresi(), () => {
     Ses.yavru();
     Sahne.bin(() => {
       Ses.durak();
@@ -289,11 +301,14 @@ function durakTamam() {
       for (let n = 0; n < 3; n++) s.append(ikon('yildiz', n < y ? '' : 'bosY'));
       s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${y} yıldız`);
       $('gorev').textContent = `${M.anahtar(i)} tamam`;
+      $('pano').classList.add('durakSonu');
       $('resim').hidden = false; $('resim').replaceChildren(yavruResmi(i, 120, true));
       $('hintBox').replaceChildren(yeni ? `${YAVRULAR[i].ad} kurtuldu!` : `${YAVRULAR[i].ad} çok sevindi!`, s);
+      const eksik = M.eksikYildiz(D);
+      if (eksik.length) { $('gorev').textContent = ''; $('hintBox').append(el('span', 'anlam', `3 yıldız için: ${eksik.join(', ')}.`)); }
       const sonraki = bitis ? -1 : M.acik(STATS, i + 1) ? i + 1 : M.kaldigi(STATS);
       bildir(bitis ? `${YAVRULAR[i].ad} sepette!` : `${YAVRULAR[i].ad} sepette! Sıradaki: ${M.anahtar(sonraki)}`, 2400);
-      bekle(SURE.durak, () => { if (bitis) son(); else Sahne.gecis(() => durakAc(sonraki, true)); });
+      bekle(SURE.durak + (eksik.length ? SURE.neden : 0), () => { if (bitis) son(); else Sahne.gecis(() => durakAc(sonraki, true)); });
     });
   });
 }
@@ -306,7 +321,7 @@ function son() {                      // yalnız yolculuğun sonunda pencere
   $('endAlbum').focus({ preventScroll: true });
 }
 function birak() {                    // haritaya dönerken durak kaldığı kelimeden saklanır
-  if (D && D.no > 0 && !M.bitti(D)) { STATS.yarim = { i: G.i, ...M.yarim(D) }; }
+  if (D && D.no > 0 && !M.bitti(D)) STATS.yarim = yarimKaydi();
   kaydet();
   $('endVeil').classList.remove('show');
   haritaAc();

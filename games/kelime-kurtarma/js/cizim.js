@@ -117,7 +117,11 @@ const Sahne = (function () {
     poz('saskin'); S.topSure = 1.2;
     for (const b of S.balonlar) if (b.var_) { b.var_ = false; b.boy = 0; }
     gecir(0.4, (q) => { S.parasut = Math.max(0.001, sicra(q)); });
-    gecir(1.5, (q) => { S.konus = yum(q); }, null, 0.2);
+    gecir(1.1, (q) => { S.konus = yum(q); }, null, 0.5);
+    // Paraşüt açılınca sepet yukarı çekilir, sonra panonun üstünde bekleyen buluta yavaşça konar
+    const yer = -(R.konma || 28);
+    S.alcalH = yer - 16;
+    gecir(1.3, (q) => { S.alcalH = yer - 16 * (1 - yum(q)); }, null, 0.45);
   }
   function don() {                       // buluttan yeniden havalanır
     doldur(0);

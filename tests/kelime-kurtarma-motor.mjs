@@ -3,6 +3,7 @@
    --------------------------------------------
      • banka: en az 120 kelime, hepsi ayrı, harfleri geçerli, uzunlukları rotanın sözüne uyar, resim dosyası var
      • ipucu / tanım / cümle yanıtı söylemez; atasözünde tek boşluk var, anlamı yazılı
+     • aynı harf sayısında ikinci doğru yanıtı olan kelimede ipucu ayırt eder, öteki yanıtın harfleri havuza girmez
      • harf havuzu: kelimenin bütün harfleri var, çeldirici kelimede yok, tekrar yok, en çok 18 taş
      • rastgele oynayan bot 18 durağı bitirir; aynı durakta kelime tekrar gelmez; yol geri gitmez
      • yıldız, puan, ampul kuralları; kilitler; eski kayıt bozulmadan açılır
@@ -47,6 +48,18 @@ for (const { r, k } of hepsi) {
         bak(k.anlam && k.anlam.length <= 60 && k.anlam.endsWith('.'), `${ad}: anlamı yok ya da uzun`);
     }
 }
+/* İki yanıtlı kelimeler: ipucu ayırt edici sözü taşımalı (metin değişirse bu söz de bilerek değişsin). Resimsiz tanımda zorunlu;
+   atasözünde cümlenin kendisi, resimli rotada resim ayırt eder. */
+const AYIRT = {
+    'ZİL': /ders/, 'ATEŞ': /ısınırız/, 'KUPA': /kulplu/, 'KİRAZ': /tatlı.*küpe/, 'KOLTUK': /tek kişi/, 'LAMBA': /masada/,
+    'SABAH': /kahvaltı/, 'KÖPRÜ': /üzerinden yürüyüp/, 'BAHÇE': /salıncağı/, 'MÜZİK': /dersi/, 'TAKVİM': /duvarda/, 'TERAZİ': /iki kefesi/, 'ASTRONOT': /ay'da/,
+};
+const esli = hepsi.filter((x) => x.k.es);
+bak(esli.length >= 20 && Object.keys(AYIRT).every((w) => esli.some((x) => x.k.w === w)), 'AYIRT kelimelerinin öteki yanıtı ESLER içinde yazmalı');
+for (const { r, k } of esli) {
+    bak(k.es.length === k.w.length && k.es !== k.w, `${k.w} ↔ ${k.es}: harf sayısı aynı olmalı`);
+    if (AYIRT[k.w] || r.tur === 'tanim') bak(AYIRT[k.w] && AYIRT[k.w].test(kucuk(k.ipucu)), `${k.w}: ipucu ${k.es} yanıtını dışarıda bırakmıyor ("${k.ipucu}")`);
+}
 const kullanilan = new Set(hepsi.map((x) => x.k.resim).filter(Boolean));
 for (const f of fs.readdirSync(kokten(KLASOR))) bak(kullanilan.has(f.replace('.svg', '')), `kullanılmayan resim: ${f}`);
 for (const r of ROTALAR) for (const [i, d] of r.duraklar.entries()) bak(d.length >= 8, `${r.no}-${i + 1}: yalnız ${d.length} kelime (kaçan kelimenin yerine yenisi gelebilmeli)`);
@@ -56,8 +69,8 @@ for (let i = 0; i < 18; i += 3) bak(new Set(YAVRULAR.slice(i, i + 3).map((y) => 
 /* ── 2) Harf havuzu ── */
 const rnd = tohumlu(7);
 for (const { r, k } of hepsi) for (let n = 0; n < 30; n++) {
-    const H = M.havuz(k.w, r.dil, r.celdirici, rnd), kendi = new Set(k.w), cel = H.filter((h) => !kendi.has(h));
-    const tamam = [...kendi].every((h) => H.includes(h)) && new Set(H).size === H.length && cel.length === r.celdirici && H.length <= 18 && H.every((h) => M.HARFLER[r.dil].includes(h));
+    const H = M.havuz(k.w, r.dil, r.celdirici, rnd, k.es), kendi = new Set(k.w), cel = H.filter((h) => !kendi.has(h));
+    const tamam = [...kendi].every((h) => H.includes(h)) && new Set(H).size === H.length && cel.length === r.celdirici && H.length <= 18 && H.every((h) => M.HARFLER[r.dil].includes(h)) && !cel.some((h) => k.es.includes(h));
     if (!tamam || n === 0) bak(tamam, `${k.w}: havuz bozuk ${H.join('')}`);
     if (n === 0) {
         const benzer = M.BENZER[r.dil].flatMap(([a, b]) => [[a, b], [b, a]]).filter(([a, b]) => kendi.has(a) && !kendi.has(b));
@@ -124,6 +137,8 @@ const kur = (w, i = 0) => { const D = M.kur(ROTALAR[i], 0, { rnd: tohumlu(5) }),
     const D = kur('ELMA');
     const y = (o) => M.yildiz(Object.assign({ parasut: 0, yanlis: 0, ampul: 0 }, o));
     bak([y({}), y({ yanlis: 4 }), y({ yanlis: 5 }), y({ parasut: 1, yanlis: 6 }), y({ parasut: 2, yanlis: 12 }), y({ ampul: 1 })].join() === '3,3,2,2,1,2', 'yıldız ölçüsü');
+    const e = (o) => M.eksikYildiz(Object.assign({ parasut: 0, yanlis: 0, ampul: 0 }, o)).join('+');
+    bak([e({}), e({ yanlis: 4 }), e({ ampul: 1 }), e({ yanlis: 5 }), e({ ampul: 2, yanlis: 9, parasut: 1 })].join('|') === '||ampulsüz|en çok 4 yanlış|ampulsüz+en çok 4 yanlış', 'eksik yıldızın nedeni');
     D.gecen = ['KEDİ', 'ELMA']; D.no = 1; D.yanlis = 2; D.ampul = 1;
     const E = M.kur(ROTALAR[0], 0, { rnd: tohumlu(9), yarim: M.yarim(D) });
     bak(E.no === 1 && E.yanlis === 2 && E.ampul === 1 && E.gecen[0] === 'KEDİ' && E.kelime.w !== 'KEDİ', 'yarım durak kaldığı kelimeden sürmeli');

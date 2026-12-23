@@ -21,7 +21,7 @@
                 [
                     ['ARI', 'ari', 'Çiçekten çiçeğe uçar, bal yapar.'],
                     ['TOP', 'top', 'Yuvarlaktır, onunla maç yapılır.'],
-                    ['MUZ', 'muz', 'Sarı kabuğu soyulur, maymunlar çok sever.'],
+                    ['MUZ', 'muz', 'Sarı kabuğu soyulur, maymun sever.'],
                     ['KUŞ', 'kus', 'Kanatları var, dallara yuva yapar.'],
                     ['GÖZ', 'goz', 'Yüzümüzdedir, onunla görürüz.'],
                     ['SÜT', 'sut', 'İnekten gelir, beyaz bir içecektir.'],
@@ -41,10 +41,10 @@
                 [
                     ['KEDİ', 'kedi', 'Bıyıkları var, miyav der.'],
                     ['SAAT', 'saat', 'Zamanı gösterir, sabah çalıp uyandırır.'],
-                    ['ATEŞ', 'ates', 'Çok sıcaktır, odunu yakar.'],
+                    ['ATEŞ', 'ates', 'Kampta yakar, çevresinde ısınırız.'],
                     ['KAPI', 'kapi', 'Açıp odaya gireriz.'],
                     ['GEMİ', 'gemi', 'Denizde yüzer, yolcu taşır.'],
-                    ['KUPA', 'kupa', 'Yarışta birinci olana verilir.'],
+                    ['KUPA', 'kupa', 'İki kulplu; yarışta birinci olan kaldırır.'],
                     ['UÇAK', 'ucak', 'Gökyüzünde yolcu taşır.'],
                     ['KUTU', 'kutu', 'İçine eşya koyup kapatırız.'],
                     ['OKUL', 'okul', 'Öğretmenimiz ve sınıfımız orada.'],
@@ -61,7 +61,7 @@
                     ['ROKET', 'roket', 'Uzaya fırlatılır.'],
                     ['BULUT', 'bulut', 'Gökyüzünde yüzer, yağmur bırakır.'],
                     ['KALEM', 'kalem', 'Onunla yazı yazarız.'],
-                    ['LAMBA', 'lamba', 'Karanlık odayı aydınlatır.'],
+                    ['LAMBA', 'lamba', 'Masada durur, karanlık odayı aydınlatır.'],
                     ['MAKAS', 'makas', 'Kâğıt kesmeye yarar.'],
                     ['BALON', 'balon', 'Şişirince büyür, bırakınca uçar.'],
                     ['PASTA', 'pasta', 'Doğum gününde mumunu üfleriz.'],
@@ -71,7 +71,7 @@
                     ['GÜNEŞ', 'gunes', 'Sabah doğar, dünyamızı ısıtır.'],
                     ['ÇİÇEK', 'cicek', 'Güzel kokar, arılar üstüne konar.'],
                     ['ÇANTA', 'canta', 'Okul eşyalarını içinde taşırız.'],
-                    ['KİRAZ', 'kiraz', 'Kırmızı bir meyve, küpe gibi çift durur.'],
+                    ['KİRAZ', 'kiraz', 'Tatlı, kırmızı bir meyve; kulağa küpe olur.'],
                     ['EKMEK', 'ekmek', 'Fırında pişer, dilimleyip yeriz.'],
                     ['HAVUÇ', 'havuc', 'Toprağın altında yetişir, tavşan sever.'],
                     ['ÇADIR', 'cadir', 'Kampta içinde uyuruz.'],
@@ -85,7 +85,7 @@
                     ['GİTAR', 'gitar', 'Telleri var, müzik çalar.'],
                     ['ELMAS', 'elmas', 'Çok parlak, çok değerli bir taştır.'],
                     ['YILDIZ', 'yildiz', 'Gece gökyüzünde parlar.'],
-                    ['KOLTUK', 'koltuk', 'Üstüne oturup dinleniriz.'],
+                    ['KOLTUK', 'koltuk', 'İki yanı kollu; tek kişi oturup dinlenir.'],
                     ['BAYRAK', 'bayrak', 'Direkte dalgalanır.'],
                     ['YAPRAK', 'yaprak', 'Dalda durur, sonbaharda düşer.'],
                     ['KAMERA', 'kamera', 'Düğmesine basınca resim çeker.'],
@@ -136,19 +136,19 @@
                     ['GÖLGE', 'Güneşte yere düşen karaltı, seninle birlikte yürür.'],
                     ['PİLOT', 'Uçağı kullanan kişi.'],
                     ['KOMŞU', 'Yan evde oturan kişi.'],
-                    ['SABAH', 'Gecenin bitip günün başladığı zaman.'],
+                    ['SABAH', 'Uyanıp kahvaltı ettiğimiz zaman.'],
                     ['FIRIN', 'Ekmeğin pişirildiği yer.'],
                     ['ÇOBAN', 'Koyunları otlatan kişi.'],
                     ['TERZİ', 'Elbise dikip onaran kişi.'],
                     ['ORMAN', 'Binlerce ağacın bir arada olduğu yer.'],
-                    ['KÖPRÜ', 'Irmağın bir yanından öbür yanına geçirir.'],
+                    ['KÖPRÜ', 'Irmağın üstünde durur, üzerinden yürüyüp geçeriz.'],
                 ],
                 [
-                    ['BAHÇE', 'Evin yanında çiçek ve sebze yetiştirilen yer.'],
-                    ['MÜZİK', 'Notalarla yapılır, kulağımızla dinleriz.'],
+                    ['BAHÇE', 'Evin yanında; çiçekleri, ağacı, salıncağı var.'],
+                    ['MÜZİK', 'Okulda dersi var: şarkı söyler, flüt çalarız.'],
                     ['HARİTA', 'Ülkeleri, şehirleri ve yolları gösteren çizim.'],
-                    ['TAKVİM', 'Günleri ve ayları sırayla gösterir.'],
-                    ['TERAZİ', 'İki kefesi olan ağırlık ölçme aleti.'],
+                    ['TAKVİM', 'Duvarda asılıdır, günleri ve ayları gösterir.'],
+                    ['TERAZİ', 'İki kefesi vardır; ağır olan yanı aşağı iner.'],
                     ['YAĞMUR', 'Bulutlardan damla damla iner, toprağı sular.'],
                     ['OKYANUS', 'Denizden çok daha büyük olan tuzlu su.'],
                     ['HASTANE', 'Doktorların insanları iyileştirdiği yer.'],
@@ -157,7 +157,7 @@
                 [
                     ['PİRAMİT', 'Mısır ülkesindeki üçgen yüzlü, dev taş yapı.'],
                     ['YANARDAĞ', 'İçinden kızgın lav çıkan yüksek tepe.'],
-                    ['ASTRONOT', 'Uzaya giden kişi.'],
+                    ['ASTRONOT', 'Uzay giysisiyle Ay\'da yürüyen kişi.'],
                     ['MERDİVEN', 'Basamaklarına basıp yukarı çıkarız.'],
                     ['TEKERLEK', 'Yuvarlaktır, dönünce arabayı yürütür.'],
                     ['FOTOĞRAF', 'Makineyle çekilen, anıları saklayan resim.'],
@@ -215,7 +215,7 @@
                     ['ZARARLA', 'Öfkeyle kalkan ___ oturur.', 'Kızgınken karar veren pişman olur.'],
                     ['KARARIR', 'Üzüm üzüme baka baka ___.', 'Arkadaşlar zamanla birbirine benzer.'],
                     ['DEĞİRMEN', 'Taşıma su ile ___ dönmez.', 'Hep başkasının yardımıyla iş yürümez.'],
-                    ['KAPAĞINI', 'Tencere yuvarlanmış, ___ bulmuş.', 'Birbirine benzeyenler bir araya gelir.'],
+                    ['BAŞTADIR', 'Akıl yaşta değil, ___.', 'Küçükler de akıllıca düşünebilir.'],
                     ['DİKENİNE', 'Gülü seven ___ katlanır.', 'Sevdiğimiz şeyin zorluğuna da dayanırız.'],
                     ['MURADINA', 'Sabreden derviş ___ ermiş.', 'Sabırlı olan istediğine kavuşur.'],
                     ['YORGANINA', 'Ayağını ___ göre uzat.', 'Harcamanı elindeki paraya göre yap.'],
@@ -224,12 +224,23 @@
         },
     ];
 
-    // Satırları tek biçime getir: { w, resim, ipucu, anlam }
+    // Aynı harf sayısında akla gelebilecek öteki yanıt. İpucu onu dışarıda bırakır; harfleri de havuza çeldirici olarak
+    // girmez: böyle düşünen çocuk balon kaybetmez, harfi bulamayınca öteki kelimeyi arar.
+    const ESLER = {
+        'ZİL': 'ÇAN', 'ATEŞ': 'ALEV', 'KUPA': 'ÖDÜL', 'KUTU': 'KOLİ', 'KİRAZ': 'VİŞNE', 'KOLTUK': 'KANEPE', 'LAMBA': 'AMPUL', 'ELMAS': 'YAKUT',
+        'SABAH': 'ŞAFAK', 'KÖPRÜ': 'KAYIK', 'BAHÇE': 'TARLA', 'MÜZİK': 'ŞARKI', 'TAKVİM': 'AJANDA', 'TERAZİ': 'KANTAR', 'ASTRONOT': 'KOZMONOT',
+        'SHIP': 'BOAT',
+        'GÖL': 'SEL', 'DAĞ': 'ÇÖL', 'SESİ': 'GÜCÜ', 'SAKLA': 'TOPLA', 'YILANI': 'FAREYİ', 'KUVVET': 'DİRLİK', 'DİRLİK': 'KUVVET',
+        'FIRTINA': 'KASIRGA', 'ZARARLA': 'ZİYANLA', 'KARARIR': 'MORARIR',
+    };
+
+    // Satırları tek biçime getir: { w, resim, ipucu, anlam, es }
     for (const r of ROTALAR) {
         r.duraklar = r.duraklar.map((d) => d.map((s) => {
-            if (r.tur === 'tanim') return { w: s[0], resim: null, ipucu: s[1], anlam: '' };
-            if (r.tur === 'atasozu') return { w: s[0], resim: null, ipucu: s[1], anlam: s[2] };
-            return { w: s[0], resim: s[1], ipucu: s[2], anlam: '' };
+            const es = ESLER[s[0]] || '';
+            if (r.tur === 'tanim') return { w: s[0], resim: null, ipucu: s[1], anlam: '', es };
+            if (r.tur === 'atasozu') return { w: s[0], resim: null, ipucu: s[1], anlam: s[2], es };
+            return { w: s[0], resim: s[1], ipucu: s[2], anlam: '', es };
         }));
     }
 

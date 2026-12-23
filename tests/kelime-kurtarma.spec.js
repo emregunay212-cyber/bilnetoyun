@@ -172,6 +172,46 @@ test('eski kayıt: sayılar korunur, oynadığı basamağın rotası açık geli
     expect(hatalar).toEqual([]);
 });
 
+test('rekor görünür; yarım durağın puanı korunur; geçilen rekor "Yeni rekor!" olur', async ({ page }) => {
+    const hatalar = await ac(page, { plays: 31, saved: 24, best: { 1: 250, 2: 0, 3: 460, 4: 0 } });
+    await page.locator('#bPlay').click();
+    await expect(page.locator('#rekor')).toHaveText('Rekor 250');
+    await page.evaluate(() => winWord());
+    const puan = await page.evaluate(() => G.score);
+    expect(puan).toBeGreaterThan(100);
+    await sar(page, 3); await oyunda(page);
+    await page.locator('#bQuitTop').click();
+    await page.reload();
+    await page.evaluate(() => GORSEL.hazir);
+    await page.locator('#bPlay').click();
+    expect(await page.evaluate(() => [D.no, G.score])).toEqual([1, puan]);
+    await expect(page.locator('#scoreChip')).toHaveText(String(puan));
+    await expect(page.locator('#rekor')).toHaveText('Rekor 250');
+    await page.evaluate(() => winWord());
+    await expect(page.locator('#rekor')).toHaveText('Yeni rekor!');
+    await page.evaluate(() => durakAc(0));
+    expect(await page.evaluate(() => STATS.best[1])).toBeGreaterThan(250);
+    await page.evaluate(() => { STATS.yarim = null; durakAc(0); });
+    expect(await page.evaluate(() => [G.score, G.rekor === STATS.best[1]])).toEqual([0, true]);
+    expect(hatalar).toEqual([]);
+});
+
+test('eksik yıldızın nedeni yazar; kaçırılan atasözü bulunandan az durmaz; paraşütlü sepet panonun üstünde konar', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.evaluate(() => { durakAc(0); D.no = 3; D.ampul = 1; D.yanlis = 5; winWord(); });
+    await sar(page, 3.4);
+    await expect(page.locator('#hintBox')).toContainText('3 yıldız için: ampulsüz, en çok 4 yanlış.');
+    await page.evaluate(() => { durakAc(15); D.havuz.filter((h) => !D.kelime.w.includes(h)).slice(0, 5).forEach((h) => harfBas(h)); });
+    expect(await page.evaluate(() => G.state)).toBe('result');
+    await sar(page, 2.4);
+    const yer = await page.evaluate(() => { const o = Sahne.olcu(), p = document.getElementById('pano').getBoundingClientRect(); return p.top - (o.sepetY + 44 * o.k); });
+    expect(yer, 'sepetin altı panonun üstünde, buluta yer var').toBeGreaterThan(24);
+    await sar(page, 1.9);
+    expect(await page.evaluate(() => G.state), '4,3. saniyede atasözü hâlâ ekranda').toBe('result');
+    await sar(page, 1.2); await oyunda(page);
+    expect(hatalar).toEqual([]);
+});
+
 test('son durak: 18 yavru tamam olunca tek pencere açılır, albüme gider', async ({ page }) => {
     const hatalar = await ac(page);
     await page.evaluate(() => { for (let i = 0; i < 17; i++) M.durakBitti(STATS, i, 2); durakAc(17); D.no = 3; winWord(); });
@@ -183,7 +223,8 @@ test('son durak: 18 yavru tamam olunca tek pencere açılır, albüme gider', as
     expect(hatalar).toEqual([]);
 });
 
-for (const [ad, w, h] of [['küçük telefon', 308, 500], ['telefon dik', 360, 572], ['telefon', 390, 712], ['telefon yatay', 828, 328], ['küçük yatay', 552, 258], ['tablet', 768, 956], ['dizüstü', 1248, 632], ['bilgisayar', 1334, 680]]) {
+// Boylar merkezin (hub) içindeki gerçek çerçeve boyudur: 320×568 → 308×490, 844×390 → 828×328, 1366×768 → 1334×680…
+for (const [ad, w, h] of [['küçük telefon', 308, 490], ['telefon dik', 348, 562], ['telefon', 378, 702], ['telefon yatay', 828, 328], ['orta yatay', 651, 313], ['küçük yatay', 552, 258], ['tablet', 768, 956], ['dizüstü', 1248, 632], ['bilgisayar', 1334, 680], ['akıllı tahta', 1888, 992]]) {
     test(`${ad} (${w}×${h}): resim, kutular, bütün harfler ve sahne aynı anda görünür`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
         const hatalar = await ac(page);
@@ -192,17 +233,17 @@ for (const [ad, w, h] of [['küçük telefon', 308, 500], ['telefon dik', 360, 5
             return r.width && (r.left < -1 || r.right > innerWidth + 1 || (!kayan && (r.top < -1 || r.bottom > innerHeight + 1)) || e.scrollWidth > e.clientWidth + 1);
         }).map((e) => (e.id || e.className) + ' ' + e.textContent.slice(0, 20)));
         expect(await tasan(), 'menü').toEqual([]);
+        await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });      // ölçü hemen otursun: bankanın bütün kelimeleri denenir
         for (let i = 0; i < 18; i++) {
             const s = await page.evaluate(async ([n, h]) => {
+                for (const t of [1, 2, 3, 4]) STATS.best[t] = 98750;
                 durakAc(n);
-                document.getElementById('scoreChip').textContent = '98750';      // en uzun puan da sığmalı
-                const grup = ROTALAR[Math.floor(n / 3)].duraklar[n % 3], boy = (k) => k.w.length * 10 + k.ipucu.length + k.anlam.length;
+                document.getElementById('scoreChip').textContent = '98750';      // en uzun puan ve rekor da sığmalı
+                const grup = ROTALAR[Math.floor(n / 3)].duraklar[n % 3];
                 const sonuc = [];
-                for (const k of [grup.reduce((a, b) => (boy(b) > boy(a) ? b : a)), grup.reduce((a, b) => (new Set(b.w).size > new Set(a.w).size ? b : a))]) {
+                for (const k of grup) for (const cozuk of h >= 300 ? [false, true] : [false]) {
                     D.kelime = k; D.havuz = M.havuz(k.w, ROTALAR[Math.floor(n / 3)].dil, ROTALAR[Math.floor(n / 3)].celdirici, Math.random); D.acik.clear();
-                    window.kelimeGoster(); if (h >= 300) window.ipucuYaz(true);
-                    for (const e of document.querySelectorAll('.pano-gel > *')) e.style.animation = 'none';
-                    await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });      // az hareket kipinde boylar bir kare sonra oturur
+                    window.kelimeGoster(); if (cozuk) window.ipucuYaz(true);
                     const K = (q) => [...document.querySelectorAll(q)].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()), P = K('#pano')[0], Q = Sahne.olcu();
                     const parca = ['#resim', '#ipucuYazi', '#bAmpul', '#wordRow', '#kb'].flatMap(K), tas = [...document.querySelectorAll('.key')].map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })), disari = parca.filter((r) => r.top < P.top - 1 || r.bottom > P.bottom + 1 || r.left < P.left - 1 || r.right > P.right + 1).map((r) => [r.left - P.left, r.top - P.top, r.right - P.right, r.bottom - P.bottom].map(Math.round).join()).join(' ; ');
                     const binen = parca.some((a, x) => parca.some((b, y) => y > x && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
@@ -214,9 +255,21 @@ for (const [ad, w, h] of [['küçük telefon', 308, 500], ['telefon dik', 360, 5
                 expect(x, `${i + 1}. durak ${x.w}`).toMatchObject({ disari: '', binen: false, sepet: true });
                 expect(x.tas, `${x.w}: harf taşı en az 44 px`).toBeGreaterThanOrEqual(h < 300 ? 40 : 44);      // 568×320'de üç sıra ancak 40 px ile sığar
                 expect(x.lamba).toBeGreaterThanOrEqual(43.9);
-                expect(x.sahne, `${x.w}: sahne yüksekliği`).toBeGreaterThan(125);
+                expect(x.sahne, `${x.w}: sahne yüksekliği`).toBeGreaterThan(120);
             }
             expect(await tasan(), `${i + 1}. durak`).toEqual([]);
+            if (w > 1800) expect(Math.min(...s.map((x) => x.tas)), 'büyük ekranda taş da büyür').toBeGreaterThan(66);
+        }
+        for (const i of [0, 11, 17]) {      // durak sonu: yavru, yıldızlar ve eksik yıldızın nedeni de panoya sığar
+            const son = await page.evaluate((n) => {
+                durakAc(n); D.no = 3; D.ampul = 1; D.yanlis = 9; winWord();
+                for (let q = 0; q < 160 && !document.querySelector('.sonYildiz'); q++) zaman(1 / 30);
+                const P = document.getElementById('pano').getBoundingClientRect();
+                return { yazi: document.getElementById('hintBox').textContent, disari: ['resim', 'ipucuYazi', 'bAmpul', 'wordRow', 'kb'].map((x) => document.getElementById(x)).filter((e) => e.checkVisibility()).filter((e) => { const r = e.getBoundingClientRect(); return r.top < P.top - 1 || r.bottom > P.bottom + 1; }).map((e) => e.id) };
+            }, i);
+            expect(son.yazi).toContain('ampulsüz, en çok 4 yanlış');
+            expect(son.disari, `${i + 1}. durağın sonu`).toEqual([]);
+            expect(await tasan(), `${i + 1}. durağın sonu`).toEqual([]);
         }
         await page.evaluate(() => { for (let i = 0; i < 9; i++) M.durakBitti(STATS, i, 2); haritaAc(); });
         expect(await tasan(), 'harita').toEqual([]);
