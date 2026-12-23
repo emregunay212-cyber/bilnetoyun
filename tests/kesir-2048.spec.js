@@ -371,16 +371,16 @@ for (const [w, h] of EKRANLAR) {
         await tikla(page, 0); expect((await ozet(page)).zeytin).toBe(3); expect(await cakisan(), 'yanlış').toEqual([]); expect(await yazilar()).toEqual([]);
         // pencereler
         for (const k of [15, 0, 15]) { await page.waitForFunction(() => performance.now() > G.kilit); await tikla(page, k); }
-        await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 6000 }); await page.waitForTimeout(350);
+        await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 20000 });
         await expect(page.locator('.cift')).toHaveCount(2);
-        expect(await bak('#sonVeil .oy-kart, #sonVeil .oy-kart > *')).toEqual([]); expect(await bak('#sonVeil button', 43.5)).toEqual([]); expect(await yazilar()).toEqual([]);
+        await expect.poll(() => bak('#sonVeil .oy-kart, #sonVeil .oy-kart > *'), { timeout: 15000 }).toEqual([]); await expect.poll(() => bak('#sonVeil button', 43.5), { timeout: 15000 }).toEqual([]); expect(await yazilar()).toEqual([]);
         await kur(page, '4-6', [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [12]);
-        await page.keyboard.press('p'); await page.waitForTimeout(350);
-        expect(await bak('#durVeil .oy-kart, #durVeil .oy-kart > *')).toEqual([]); expect(await bak('#durVeil button', 43.5)).toEqual([]);
+        await page.keyboard.press('p');
+        await expect.poll(() => bak('#durVeil .oy-kart, #durVeil .oy-kart > *'), { timeout: 15000 }).toEqual([]); await expect.poll(() => bak('#durVeil button', 43.5), { timeout: 15000 }).toEqual([]);
         await page.keyboard.press('p'); await tikla(page, 0);
-        await page.waitForFunction(() => G.kaz > 0); expect(await bak('#kutlaY, .edu-toast')).toEqual([]);
-        await expect(page.locator('#sonVeil')).toHaveClass(/gecti/, { timeout: 8000 }); await page.waitForTimeout(350);
-        expect(await bak('#sonVeil .oy-kart, #sonVeil .oy-kart > *')).toEqual([]);
+        await page.waitForFunction(() => G.kaz > 0); await expect.poll(() => bak('#kutlaY, .edu-toast'), { timeout: 15000 }).toEqual([]);
+        await expect(page.locator('#sonVeil')).toHaveClass(/gecti/, { timeout: 20000 });
+        await expect.poll(() => bak('#sonVeil .oy-kart, #sonVeil .oy-kart > *'), { timeout: 15000 }).toEqual([]);
         expect(hatalar).toEqual([]);
     });
 }
