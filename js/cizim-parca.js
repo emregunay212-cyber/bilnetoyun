@@ -14,7 +14,7 @@
     const AD_EN_COK = 40;
     // Kimlikler damga listesinin grupları (plan/tuval.md "Grup kimlikleri"); database.rules.json aynı listeyi denetler
     const GRUPLAR = [
-        ['yuz', 'Yüzler'], ['zip', 'Zıp ve arkadaşları'], ['hayvan', 'Hayvanlar'], ['yiyecek', 'Yiyecekler'], ['doga', 'Doğa ve hava'], ['tasit', 'Taşıtlar'],
+        ['yuz', 'Yüzler'], ['parca', 'Yüz parçaları'], ['zip', 'Zıp ve arkadaşları'], ['hayvan', 'Hayvanlar'], ['yiyecek', 'Yiyecekler'], ['doga', 'Doğa ve hava'], ['tasit', 'Taşıtlar'],
         ['esya', 'Oyuncak ve eşya'], ['giyim', 'Giyim'], ['sekil', 'Şekiller'], ['kisi', 'Kişiler'], ['karo', 'Zemin kareleri'], ['harf', 'Harf ve sayılar'],
     ];
 

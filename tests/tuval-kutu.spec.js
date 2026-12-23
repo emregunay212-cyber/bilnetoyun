@@ -64,6 +64,8 @@ const sor = (page, kayit) => page.evaluate((k) => { window.__sonuc = null; Tuval
 const sonuc = (page) => expect.poll(() => page.evaluate(() => window.__sonuc));
 const pencere = (page) => page.locator('.tg-pencere');
 const bas = (page, ad) => pencere(page).getByRole('button', { name: ad, exact: true }).click();
+/** Tekrar turları için: imleci oynatmadan tıklar. Ekran kartsız WebKit'te gerçek tıklama ~1 sn sürer, 10 tur süreyi aşardı */
+const hizliBas = (page, ad) => pencere(page).getByRole('button', { name: ad, exact: true }).dispatchEvent('click');
 const yazilan = (S) => S.istekler.filter((i) => /cizimler/.test(i.adres));
 
 // ═══════════════════════════════ Çocuk ═══════════════════════════════
@@ -149,7 +151,7 @@ test.describe('Gönderme penceresi', () => {
         expect(Object.keys(vt.al('cizimler'))).toHaveLength(1);
     });
 
-    test('sınırlar: boş ve düz boyalı kâğıt gitmez, günde en çok 10, ertesi gün yeniden açılır, bozuk kayıt gitmez', async ({ ac, vt }) => {
+    test('boş, düz boyalı ya da bozuk kayıt gitmez', async ({ ac, vt }) => {
         const { page, S } = await ac(null);
         await hubAc(page);
         const n = 32, az = (say, zemin) => { const d = new Uint32Array(n * n).fill(zemin ? M.renk(zemin) : 0); for (let i = 0; i < say; i++) d[i * 7] = M.renk('#e8332c'); return M.duzYaz({ n, kareler: [[d, new Uint32Array(n * n), new Uint32Array(n * n)]], goz: [1, 1, 1], hiz: 1 }); };
@@ -160,10 +162,23 @@ test.describe('Gönderme penceresi', () => {
             await sonuc(page).toBe('vazgecti');
         }
         expect(await page.evaluate((k) => TuvalGonder.uygun(k), az(31)), '%3 boyalı yeter').toBe('tamam');
+        for (const k of [null, {}, 'x', { ...cizim(), k: '1.0' }]) {
+            await sor(page, k);
+            await expect(pencere(page).getByRole('heading')).toHaveText('Şu an gönderemedim');
+            await hizliBas(page, 'Tamam');
+            await sonuc(page).toBe('hata');
+        }
+        expect(yazilan(S)).toHaveLength(0);
+        expect(vt.al('cizimler')).toBe(null);
+    });
+
+    test('günde en çok 10; ertesi gün yeniden açılır, eski resim hatırlanır, bozuk defter kilitlemez', async ({ ac, vt }) => {
+        const { page, S } = await ac(null);
+        await hubAc(page);
         for (let i = 0; i < 10; i++) {
             await sor(page, cizim(renk(i)));
-            await bas(page, 'Gönder');
-            await bas(page, 'Tamam');
+            await hizliBas(page, 'Gönder');
+            await hizliBas(page, 'Tamam');
             await sonuc(page).toBe('gonderildi');
         }
         await sor(page, cizim(renk(10)));
@@ -175,12 +190,6 @@ test.describe('Gönderme penceresi', () => {
         await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('tuval_gonderilen')); o.g = '2026-1-1'; localStorage.setItem('tuval_gonderilen', JSON.stringify(o)); });
         expect(await page.evaluate((k) => TuvalGonder.uygun(k), cizim(renk(10)))).toBe('tamam');
         expect(await page.evaluate((k) => TuvalGonder.uygun(k), cizim(renk(3))), 'eski resim ertesi gün de hatırlanır').toBe('ayni');
-        for (const k of [null, {}, 'x', { ...cizim(), k: '1.0' }]) {
-            await sor(page, k);
-            await expect(pencere(page).getByRole('heading')).toHaveText('Şu an gönderemedim');
-            await bas(page, 'Tamam').catch(() => bas(page, 'Bende kalsın'));
-            await sonuc(page).toBe('hata');
-        }
         await page.evaluate(() => localStorage.setItem('tuval_gonderilen', '{bozuk'));
         expect(await page.evaluate((k) => TuvalGonder.uygun(k), cizim(renk(12))), 'depo bozulsa da bu sayfanın sayımı durur').toBe('sinir');
         await hubAc(page);
@@ -417,7 +426,7 @@ test.describe('Yönetici: Çocukların Çizimleri', () => {
         await expect(page.locator('#ciz-durum')).toHaveText('Toplam 63 çizim, 30 tanesi gösteriliyor.');
         await page.locator('#ciz-toplu').click();
         await expect(page.locator('#ciz-durum')).toHaveText('Toplam 33 çizim, 30 tanesi gösteriliyor.');
-        expect(sorulan.at(-1)).toContain('30 yeni çizim silinecek');
+        expect(sorulan.at(-1)).toBe('Ekranda görünen 30 yeni çizim silinecek. Geri alınamaz. Emin misiniz?');
         expect(Object.keys(vt.al('cizimler')).sort()).toEqual([...L.slice(0, 33), L[64]].sort());
         expect(S.islemler.filter((i) => i.islem === 'yaz' && !/^cizimler\/-[\w-]{19}(\/d)?$/.test(i.yol))).toEqual([]);
     });
@@ -492,6 +501,7 @@ test.describe('Yönetici: Çocukların Çizimleri', () => {
         await P.getByRole('button', { name: 'Parçalara ekle' }).click();
         await expect(P.getByRole('alert')).toHaveText('Grubunu seçin.');
         expect(vt.al('cizimParcalari')).toBe(null);
+        expect(await P.getByLabel('Grubu').locator('option').allTextContents()).toEqual(['Seçin', ...CP.GRUPLAR.map((g) => g[1])]);
         await P.getByLabel('Grubu').selectOption('esya');
         await P.getByRole('button', { name: 'Parçalara ekle' }).click();
         await expect(page.locator('.parca')).toHaveCount(1);
