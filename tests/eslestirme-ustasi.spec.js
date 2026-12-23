@@ -3,7 +3,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-/* global G, STATS, EslestirmeMotor, EslestirmeDeste, durakAc, menuAc, zaman, yerlesim, dokun, acikBitir, balon, kaldi, RESIM */
+/* global mZipYer, G, STATS, EslestirmeMotor, EslestirmeDeste, durakAc, menuAc, zaman, yerlesim, dokun, acikBitir, balon, kaldi, RESIM */
 const KAYIT = 'eslestirme_stats', ADRES = '/games/eslestirme-ustasi/index.html';
 const HEPSI = { yol: { en: [3, 3, 3, 3, 3, 3, 3, 0], mat: [3, 3, 3, 3, 3, 3, 3, 0], fen: [3, 3, 3, 3, 3, 3, 3, 0], acik: 8 }, plays: 21, pairs: 120 };
 
@@ -121,6 +121,9 @@ test('eslestirme-ustasi: yalnız klavyeyle durak biter; menüde Enter başlatır
         expect(await page.evaluate(() => +document.activeElement.dataset.i)).toBe(i);
         await page.keyboard.press(i % 2 ? 'Space' : 'Enter');
     };
+    await page.keyboard.down('Enter'); for (let i = 0; i < 6; i++) await page.keyboard.down('Enter');      // basılı kalan tuş
+    expect(await page.evaluate(() => [G.d.ilk, +document.activeElement.dataset.i]), 'basılı Enter mektubu bir kez seçer').toEqual([0, 0]);
+    await page.keyboard.up('Enter'); await page.keyboard.press('Enter');                                     // seçimi bırak
     await oyna(page, git);
     expect(await page.evaluate(() => [STATS.yol.en[0], G.d.hamle])).toEqual([3, 8]);
     expect(hatalar).toEqual([]);
@@ -313,6 +316,7 @@ for (const [ad, w, h, enAz] of EKRANLAR) {
             for (const d of document.querySelectorAll('#ekran-menu button')) { const r = d.getBoundingClientRect(); if (r.width < 44 || r.height < 44) K.push(`${d.className} ${r.width}×${r.height}`); if (r.left < h.left || r.right > h.right || r.bottom > h.bottom || r.top < h.top) K.push(`${d.className} ekrandan taşıyor`); }
             D.forEach((a, i) => D.forEach((b, j) => { if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) K.push(`durak ${i + 1} ile ${j + 1} üst üste`); }));
             for (const d of document.querySelectorAll('.dAd')) if (d.getBoundingClientRect().right > d.closest('.durak').getBoundingClientRect().right || d.scrollWidth > d.clientWidth + 1) K.push(`${d.textContent} taşıyor`);
+            [...document.querySelectorAll('.durak')].forEach((d, i) => { mZipYer(i, false); const z = document.getElementById('mZip').getBoundingClientRect(); if (z.right > d.querySelector('.dYazi').getBoundingClientRect().left + 1 || z.left < 0 || z.height < 60) K.push(`Zıp ${i + 1}. durağın adına biniyor ya da küçük`); });
             // Balonun en uzun sözleri ve pul bitince çıkan kart da sığar
             durakAc('fen', 5); const bal = document.getElementById('balon'), ic = document.getElementById('balonIc');
             for (const [y, s] of [['parlak halkalı gezegen', 'Eşini görmüştün! Bir pul gitti.'], ['gök cisimlerini gösterir', 'Eşini görmüştün! Bir pul gitti.'], [null, 'Bütün zarflar aynı renk. Bir zarf aç!'], [null, 'Zarflar yeniden dizildi, bir daha bak!'], [null, 'Teleskop uzaktaki gök cisimlerini gösterir.'], ['parlak halkalı gezegen', 'Şimdi öteki renkten aç!']]) { balon(y, s); if (ic.scrollHeight > bal.clientHeight || ic.scrollWidth > ic.clientWidth + 1) K.push(`balon taşıyor: ${s} (${ic.scrollHeight}/${bal.clientHeight})`); }
@@ -325,6 +329,7 @@ for (const [ad, w, h, enAz] of EKRANLAR) {
 }
 
 test('eslestirme-ustasi: resimler inmezse düz renkli zarflarla biter, istek yinelenmez', async ({ page }) => {
+    test.slow();                                                  // 16 dokunuş; WebKit yüklü makinede 30 saniyeyi aşıyor
     const istek = {};
     await page.route('**/assets/images/oyun/**', (r) => { const u = r.request().url(); istek[u] = (istek[u] || 0) + 1; return r.abort(); });
     await page.goto(ADRES);
@@ -332,6 +337,9 @@ test('eslestirme-ustasi: resimler inmezse düz renkli zarflarla biter, istek yin
     await page.locator('#bBasla').click();                       // hiç beklemeden
     await oyna(page, (i) => page.locator('.zarf').nth(i).click());
     expect(await page.evaluate(() => [STATS.yol.en[0], document.body.classList.contains('zarfli')])).toEqual([3, false]);
+    await expect(page.locator('#kutla .yildizlar .kirik.i-yildiz.var'), 'yıldızlar resimsiz de görünür').toHaveCount(3);
+    await expect(page.locator('#bMola .kirik')).toBeVisible();
+    expect(await page.evaluate(() => [...document.images].filter((r) => r.checkVisibility() && r.src && r.complete && !r.naturalWidth).map((r) => r.src)), 'kırık resim kutusu yok').toEqual([]);
     await page.waitForTimeout(800);
     const cok = Object.entries(istek).filter(([, n]) => n > 6).map(([u, n]) => `${u.split('/').pop()} ${n}`);
     expect(cok, 'aynı resim durmadan istenmez').toEqual([]);

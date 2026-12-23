@@ -188,3 +188,10 @@ body:not(.zarfli) .mek { background: var(--kagit); box-shadow: 0 2px 0 #cdbf9d; 
 @media (max-height: 480px) { #son.sevinc .oy-kart::before { width: 90px; height: 96px; } .dugmeler { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 10px; } .dugmeler .oy-sessiz { margin-top: 0; } #sonListe { gap: 4px 6px; margin-bottom: 8px; } #sonListe li { padding: 2px 10px; font-size: 15px; } #son .oy-kart { width: min(100%, 700px); } .oy-metin { font-size: 15px; } }
 @media (min-width: 1700px) and (min-height: 800px) { .yol { font-size: 21px; min-height: 58px; min-width: 150px; } .dYildiz { height: 26px; } .dYildiz img { width: 26px; height: 26px; } #bBasla { font-size: 26px; min-width: 340px; } #bBasla small { font-size: 18px; } .cip { font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { .acik .mek, .gelis .zarf { animation-name: sol !important; } @keyframes sol { from { opacity: 0; } } }
+
+/* İnmeyen simgeler (game.js ikonKirik) */
+.kirik { display: none; }
+.kirik.i-yildiz { display: inline-block; background: #f5b82e; clip-path: polygon(50% 3%, 63% 36%, 98% 38%, 70% 60%, 80% 95%, 50% 75%, 20% 95%, 30% 60%, 2% 38%, 37% 36%); }
+.kirik.i-duraklat { display: inline-block; width: 20px; height: 22px; background: linear-gradient(90deg, #fff 36%, transparent 36% 64%, #fff 64%); }
+.dYildiz .kirik { width: 20px; height: 20px; } .dYildiz .kirik.yok { filter: grayscale(1); opacity: .32; }
+.yildizlar .kirik { width: clamp(52px, 17vmin, 150px); aspect-ratio: 1; } .yildizlar .kirik:nth-child(2) { margin-top: -12px; }

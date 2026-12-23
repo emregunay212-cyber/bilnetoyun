@@ -85,7 +85,11 @@ function kare(t) { const dt = clamp(t - sonKare, 0, 100); sonKare = t; zaman(dt)
          'ara' (masalar arası) · 'kutla' · 'kaldi' · 'yolsonu' */
 const G = { evre: 'menu', yol: 'en', d: null, mola: false, yanlis: null, kuyruk: [], acikSure: null, dizildi: false, sutun: 0, duzen: '', kaydedildi: false };
 const el = (etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; return e; };
-const ikon = (ad) => { const r = el('img', 'oy-ikon'); r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
+const ikon = (ad) => { const r = el('img', 'oy-ikon'); r.dataset.ikon = ad; r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
+// İnmeyen simgenin yerinde kırık resim kutusu kalmasın: yıldız ve mola CSS'le çizilir, yanında yazısı olan ötekiler kalkar
+function ikonKirik(r) { const s = el('span', `${r.className} kirik i-${r.dataset.ikon}`); s.style.cssText = r.style.cssText; r.replaceWith(s); }
+addEventListener('error', (e) => { if (e.target.dataset && e.target.dataset.ikon) ikonKirik(e.target); }, true);
+for (const r of document.querySelectorAll('img[data-ikon]')) if (r.src && r.complete && !r.naturalWidth) ikonKirik(r);
 const YOL = (kod) => D.YOLLAR.find((y) => y.kod === kod);
 const zarflar = () => [...masa.children];
 const oyunda = () => G.evre !== 'menu';
@@ -406,7 +410,7 @@ function kutla() {
   const cv = el('canvas'); r.append(cv); k.append(r);
   if (!son) k.append(el('span', 'kSira', `Sıradaki: ${d.durak + 2}. durak, ${Y.duraklar[d.durak + 1]}`));
   $('pano').classList.add('kutlama');
-  balon(null, 'Çuval hazır, yola çıkıyoruz!', 'iyi');
+  balon(null, son ? 'Bütün mektuplar yerini buldu!' : 'Çuval hazır, yola çıkıyoruz!', 'iyi');
   const x = (i) => `${(i + 0.5) / 8 * 100}%`, hedef = Math.min(7, d.durak + 1); let n = 0;
   cv.style.left = x(d.durak);
   const adim = () => { zipKare(cv, son ? 'zip_dur_0' : `zip_yuru_${n++ % 4}`); if (n < 10 && !son) bekle(90, adim); else zipKare(cv, 'zip_dur_0'); };
@@ -416,7 +420,7 @@ function kutla() {
 }
 function yolSonu() {
   const Y = YOL(G.d.yol), top = STATS.yol[G.d.yol].reduce((a, b) => a + b, 0), oteki = D.YOLLAR.find((y) => y.kod !== Y.kod && STATS.yol[y.kod].some((v) => !v));
-  G.evre = 'yolsonu'; sonAc(`${Y.yolu} tamam!`, `Sekiz durağın mektupları yerini buldu. Bu yolda ${top} yıldızın var${top < 24 ? '; hepsi 24.' : ', hepsi senin!'}`, [], oteki ? `${oteki.yolu}na geç` : 'Haritaya dön', () => (oteki ? durakAc(oteki.kod, M.siradaki(STATS, oteki.kod)) : menuAc()));
+  G.evre = 'yolsonu'; sonAc(`${Y.yolu} tamam!`, `Sekiz durağın mektupları yerini buldu. Bu yolda ${top} yıldızın var${top < 24 ? `, ${24 - top} yıldız daha toplayabilirsin.` : ', hepsi senin!'}`, [], oteki ? `${oteki.yolu}na geç` : 'Haritaya dön', () => (oteki ? durakAc(oteki.kod, M.siradaki(STATS, oteki.kod)) : menuAc()));
 }
 function kaldi() {
   const d = G.d; yanlisKapat(-1);
@@ -473,6 +477,7 @@ addEventListener('keydown', (e) => {
   const tus = e.key;
   if (tus === 'p' || tus === 'P') { if (oyunda() && !e.repeat) { if (G.mola) molaKapat(); else molaAc(); } return; }
   const dugme = document.activeElement && document.activeElement.closest('button');
+  if (e.repeat && (tus === 'Enter' || tus === ' ')) { e.preventDefault(); return; }      // basılı kalan tuş zarfı açıp kapatmasın
   if (!oyunda()) {
     if (OK[tus]) { e.preventDefault(); menuOk(tus); }
     else if (tus === 'Enter' && !dugme && !e.repeat) { e.preventDefault(); basla(); }
@@ -512,7 +517,7 @@ function bas(dugme, is) {
 addEventListener('contextmenu', (e) => e.preventDefault());
 
 /* ── Menü: posta haritası ── */
-const mz = { i: -1, yuru: 0, kirp: false };
+const mz = { yuru: 0, kirp: false, is: null };
 function menuAc() {
   isler = []; G.evre = 'menu'; G.mola = false; G.d = null; G.duzen = ''; G.acikSure = null; iptal(balonIs);
   $('ucus').textContent = ''; govde.classList.remove('bakista'); pencere(null); ekran('menu');
@@ -525,7 +530,7 @@ function yolSec(kod) {
     const y = b.dataset.yol, t = STATS.yol[y].reduce((a, c) => a + c, 0);
     b.setAttribute('aria-pressed', y === kod); b.querySelector('small').textContent = `${t}/24`; b.setAttribute('aria-label', `${YOL(y).yolu}, ${t} yıldız, toplam 24`);
   }
-  G.secili = M.siradaki(STATS, kod); mz.i = -1;
+  G.secili = M.siradaki(STATS, kod);
   duraklariKur(); baslaYaz();
 }
 function baslaYaz() {
@@ -569,17 +574,19 @@ function haritaCiz() {
 }
 function kapakYaz() { resimAl(govde.classList.contains('dik') ? 'kasaba_dik' : 'kasaba'); }
 function mZipYer(i, yuru) {                  // Zıp seçili durağın kutusunun önünde durur
-  const cv = $('mZip'), boy = mz.ph * (govde.classList.contains('genis') ? 1.24 : 1.06), [x, y] = mz.N[i], sol = x - mz.pw / 2 + Math.min(mz.ph * 0.62, mz.pw * 0.34) / 2 + 5;
+  const cv = $('mZip'), [x, y] = mz.N[i], kose = x - mz.pw / 2, yazi = kose + $('harita').querySelector('.dYazi').offsetLeft - 1;      // Zıp durağın adına binmez
+  const boy = Math.min(mz.ph * (govde.classList.contains('genis') ? 1.24 : 1.06), (yazi - Math.max(2, kose - 24)) * ZK.h / ZK.w), en = boy * ZK.w / ZK.h;
+  const sol = Math.min(kose + Math.min(mz.ph * 0.62, mz.pw * 0.34) / 2 + 5, yazi - en / 2);
   cv.style.height = boy + 'px'; cv.style.width = boy * ZK.w / ZK.h + 'px';
   cv.style.transitionDuration = yuru ? '700ms' : '0ms';
   cv.style.left = sol + 'px'; cv.style.top = y + mz.ph / 2 - boy - 1 + 'px';
-  mz.i = i; if (yuru) mz.yuru = 8; mZipCiz();
+  if (yuru) { mz.yuru = 8; mzKirp(); } else mZipCiz();
 }
 function mZipCiz() { if (!oyunda()) zipKare($('mZip'), mz.yuru > 0 ? `zip_yuru_${mz.yuru % 4}` : mz.kirp ? 'zip_dur_1' : 'zip_dur_0'); }
-function mzKirp() {
-  mZipCiz();
-  if (mz.yuru > 0) { mz.yuru--; bekle(88, mzKirp); return; }
-  bekle(mz.kirp ? 130 : 2600 + Math.random() * 1500, () => { mz.kirp = !mz.kirp; mzKirp(); });
+function mzKirp() {                          // menüdeki Zıp: yürür, durunca arada göz kırpar
+  iptal(mz.is); mZipCiz();
+  if (mz.yuru > 0) { mz.yuru--; mz.is = bekle(88, mzKirp); return; }
+  mz.is = bekle(mz.kirp ? 130 : 2600 + Math.random() * 1500, () => { mz.kirp = !mz.kirp; mzKirp(); });
 }
 function sec(i) {
   if (i === G.secili) return;
