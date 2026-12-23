@@ -1,5 +1,5 @@
-/* OYUN: Kelime Canavarları — besle, evrimleştir, fusion (Faz 3 / 4.8)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/kelime-canavarlari/index.html),
+/* OYUN: Kelime Canavarları — İngilizce kelimeyle besle, büyüt, arkadaşlık partisi (Faz 3 / 4.8)
+   Eğitsel seri — bağımsız HTML oyunu (games/kelime-canavarlari/index.html),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const KelimeCanavarlari = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/kelime-canavarlari/index.html?v=1';
+        iframe.src = 'games/kelime-canavarlari/index.html?v=2';
         iframe.className = 'kc-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');
