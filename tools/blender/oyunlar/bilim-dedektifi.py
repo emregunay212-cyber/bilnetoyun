@@ -671,7 +671,7 @@ def su():
 
 def sut():
     P = [(0, 0), (1.22, 0), (1.32, 0.18), (1.32, 2.7), (1.15, 3.3), (0.74, 3.9), (0.66, 4.7)]
-    torna('sut', [(0, 0.15), (1.18, 0.15), (1.20, 2.7), (1.05, 3.2), (0.68, 3.75), (0, 3.75)], m_('sut', '#ffffff', 0.4, r2='#f3efe6', aralik=(3, 0), isima=0.10, sss=0.2), n=56)
+    torna('sut', [(0, 0.15), (1.18, 0.15), (1.20, 2.7), (1.05, 3.2), (0.68, 3.75), (0, 3.75)], m_('sut', '#fffdf6', 0.4, r2='#fff6e2', aralik=(3, 0), isima=0.42, sss=0.1), n=56)
     torna('cam', P + [(0.60, 4.7), (0.66, 3.9)], cam('camb', '#d8f0fb', 0.02, 0.62), n=56)
     torna('kapak', [(0, 0), (0.80, 0), (0.84, 0.12), (0.84, 0.62), (0.74, 0.74), (0, 0.74)], m_('sutk', '#3f8fe0', 0.3, kaplama=0.6), yer=(0, 0, 4.45), n=48, kabart=lambda t, a: 1 + 0.025 * COS(16 * a))
     halka('kusak', 1.34, 0.07, m_('camk', '#eaf7ff', 0.1, kaplama=0.9, isima=0.2), yer=(0, 0, 2.75), rot=(90, 0, 0))
@@ -1521,7 +1521,7 @@ def dil():
     dk = bos('dk', b, (0, -0.62, -0.30), (12, 0, 0))                  # dil: ucu yuvarlak, öne uzanmış
     U = [(1.02, 0.0), (1.06, -1.05)] + [(1.06 * COS(a), -1.05 - 1.0 * S(a)) for a in (math.pi * i / 24 for i in range(1, 24))] + [(-1.06, -1.05), (-1.02, 0.0)]
     levha('dil', U, 0.62, m_('dilp', '#ff7a92', 0.35, kaplama=0.55, r2='#ff9fb0', aralik=(-2.4, 0), sss=0.08), dk, pah=0.26)
-    boru('oluk', [(0, -0.34, -0.25), (0, -0.36, -0.9), (0, -0.34, -1.45)], (0.05, 0.085, 0.03), m_('dilo', '#e0506c', 0.5), dk, n=20, seg=10)
+    boru('oluk', [(0, -0.34, -0.25), (0, -0.36, -0.9), (0, -0.34, -1.45)], (0.04, 0.06, 0.02), m_('dilo', '#f0788f', 0.5), dk, n=20, seg=10)
     nesne_cek('n_dil', 82, donuk=10, egim=2)
 
 
@@ -1532,7 +1532,9 @@ def kemik():
 
 
 def dis():
-    kaynastir('dis', [(-0.72, 0, 2.85, 0.92, 0.95, 0.82), (0.72, 0, 2.85, 0.92, 0.95, 0.82), (0, 0, 2.15, 1.45, 1.10, 0.90), (-0.72, 0, 1.35, 0.68, 0.72, 0.70), (0.72, 0, 1.35, 0.68, 0.72, 0.70), (-0.80, 0, 0.72, 0.48, 0.52, 0.55), (0.80, 0, 0.72, 0.48, 0.52, 0.55), (-0.82, 0, 0.32, 0.30, 0.32, 0.34), (0.82, 0, 0.32, 0.30, 0.32, 0.34)], m_('dis', '#ffffff', 0.18, kaplama=0.9, r2='#ffe9c4', aralik=(1.8, 0), isima=0.05), aralik=0.09, yumusat=7)
+    kok = [(t * (0.66 + 0.20 * i / 16), 0, 1.95 - 1.72 * i / 16, 0.70 - 0.44 * (i / 16) ** 1.3, 0.74 - 0.44 * (i / 16) ** 1.3, 0.42 - 0.12 * i / 16) for t in (-1, 1) for i in range(17)]
+    tac = [(t * 0.70, 0, 2.95, 0.88, 0.95, 0.72) for t in (-1, 1)] + [(0, 0, 2.40, 1.52, 1.12, 0.86), (0, 0, 2.05, 1.36, 1.02, 0.80)]
+    kaynastir('dis', tac + kok, m_('dis', '#ffffff', 0.18, kaplama=0.9, r2='#ffe9c4', aralik=(1.7, 0), isima=0.05), aralik=0.08, yumusat=12)
     boru('par', [(-0.95, -0.98, 2.2), (-1.0, -1.0, 2.75), (-0.72, -0.92, 3.2)], (0.07, 0.13, 0.06), PARLAK(), C.KOK, n=14, seg=8)
     nesne_cek('n_dis', 78, donuk=14, egim=8)
 
@@ -1578,7 +1580,7 @@ def ortu_vucut():
 def s_vucut():
     y = 52
     nesne('duvar', [(-90, y, -90), (90, y, -90), (90, y, 90), (-90, y, 90)], [(0, 1, 2, 3)], m_('vduvar', '#efc6cf', 0.95, r2='#f6d9de', aralik=(-20, 60)), C.KOK, duz=True)
-    SR, KT = m_('vserit', '#f5d6dc', 0.9), m_('vkalp', '#e9a3b0', 0.8)
+    SR, KT = m_('vserit', '#f5d6dc', 0.9), m_('varti', '#8fc6bf', 0.8)
     for i in range(-9, 10):                                        # duvar kâğıdı: geniş soluk şeritler
         kutu('s', (i * 9.6, y - 0.1, 10), (4.8, 0.12, 140), SR, pah=0.02)
     # duvardaki soluk çerçeveler: boy cetveli ve kalp atışı çizgisi (renk olarak geride)
@@ -1592,8 +1594,8 @@ def s_vucut():
     for px in (150, 1290):
         x, _, z = yp(px, 196, y)
         torna('saat', [(0, 0), (6.2, 0), (6.2, 0.9), (5.6, 1.2), (5.4, 0.8), (0, 0.8)], C2, yer=(x, y - 0.4, z), rot=(90, 0, 0), n=60)
-        for a, b in ((6.4, 2.3), (2.3, 6.4)):                      # sağlık artısı (kalp olsa aranan organla karışırdı)
-            kutu('arti', (x, y - 1.7, z), (a, 0.9, b), KT, pah=0.35)
+        a, b = 3.2, 1.15                                          # sağlık artısı (kalp olsa aranan organla karışırdı); tek parça levha
+        levha('arti', [(-b, a), (b, a), (b, b), (a, b), (a, -b), (b, -b), (b, -a), (-b, -a), (-b, -b), (-a, -b), (-a, b), (-b, b)], 0.9, KT, C.KOK, y=y - 1.7, yer=(x, z), pah=0.3)
     BZ, BZ2, BZ3 = m_('vraf', '#c9e2de', 0.5, kaplama=0.2), m_('vraf2', '#b5dcd6', 0.5, kaplama=0.2), m_('vraf3', '#8fc6bf', 0.5, kaplama=0.2)
     z = raf(0, 43, 17, 2.2, BZ, pah=0.7)
     kutu('altserit', (0, 44, z - 2.9), (170, 12, 1.4), BZ3, pah=0.35)

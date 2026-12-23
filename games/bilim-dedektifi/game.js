@@ -66,7 +66,7 @@ function yildizlar(n, kutu) { kutu.replaceChildren(...[0, 1, 2].map((i) => ikon(
 function salonDosyalari(vaka) {
   if (!GORSEL) return [];
   const K = window.OYUN_GORSEL[OYUN].kare, D = new Set(['sahne_' + vaka.salon]);
-  for (const ad of ['o_' + vaka.salon, ...Object.keys({ ...vaka.hedef, ...vaka.oteki }).map((x) => 'n_' + x)]) if (K[ad]) D.add(K[ad][0]);
+  for (const ad of ['zip_bak', 'o_' + vaka.salon, ...Object.keys({ ...vaka.hedef, ...vaka.oteki }).map((x) => 'n_' + x)]) if (K[ad]) D.add(K[ad][0]);
   return [...D];
 }
 const salonuYukle = (vaka) => Promise.all(salonDosyalari(vaka).map((d) => GORSEL.yukle(d)));
@@ -170,7 +170,9 @@ function boyutla() {
   ek.classList.toggle('kisa', w / h >= 1.2 && h < 440);
   if (!ek.classList.contains('show')) return;
   const cer = $('sahne'), dikey = !ek.classList.contains('yatay');
-  cer.style.maxHeight = dikey ? Math.round(cer.clientWidth * 1.17) + 'px' : '';
+  // dikey ekran: sahne enine göre uzar ama gösterge, levha ve çerçeveler hep ekranda kalır
+  const kalan = h - ['gosterge', 'gorev', 'kanit'].reduce((t, x) => t + $(x).offsetHeight, 0) - 34;
+  cer.style.maxHeight = dikey ? Math.round(Math.min(cer.offsetWidth * 1.17, kalan)) + 'px' : '';
   const k = $('cv').getBoundingClientRect();
   if (k.width < 20 || k.height < 20) return;
   C.boyutla(k.width, k.height);
