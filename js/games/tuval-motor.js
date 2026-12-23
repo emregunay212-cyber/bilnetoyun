@@ -77,6 +77,17 @@
     function yanCevir(p) { const r = parca(p.en, p.boy); for (let y = 0; y < p.boy; y++) for (let x = 0; x < p.en; x++) r.px[y * p.en + x] = p.px[y * p.en + p.en - 1 - x]; return r; }
     function dikeyCevir(p) { const r = parca(p.en, p.boy); for (let y = 0; y < p.boy; y++) r.px.set(p.px.subarray((p.boy - 1 - y) * p.en, (p.boy - y) * p.en), y * p.en); return r; }
     function dondur(p) { const r = parca(p.boy, p.en); for (let y = 0; y < p.boy; y++) for (let x = 0; x < p.en; x++) r.px[x * r.en + r.en - 1 - y] = p.px[y * p.en + x]; return r; }
+    /** Yarı boy: 2 × 2 kareden en çok geçen renk, eşitlikte koyusu (kenar çizgisi kaybolmasın) */
+    function yarila(p) {
+        const en = Math.ceil(p.en / 2), boy = Math.ceil(p.boy / 2), y = parca(en, boy), isik = (v) => ((v >> 16) & 255) * 3 + ((v >> 8) & 255) * 6 + (v & 255);
+        for (let i = 0; i < y.px.length; i++) {
+            const x0 = (i % en) * 2, y0 = Math.floor(i / en) * 2, say = new Map();
+            let bos = 0;
+            for (let k = 0; k < 4; k++) { const a = x0 + (k & 1), b = y0 + (k >> 1), v = a < p.en && b < p.boy ? p.px[b * p.en + a] : 0; if (v) say.set(v, (say.get(v) || 0) + 1); else bos++; }
+            if (bos < 3) y.px[i] = [...say].sort((a, b) => b[1] - a[1] || isik(a[0]) - isik(b[0]))[0][0];
+        }
+        return y;
+    }
     function buyut(p, k) {
         if (k === 1) return p;
         const r = parca(p.en * k, p.boy * k);
@@ -631,7 +642,7 @@
     const api = {
         BOYLAR, KAT, EN_COK_KARE, EN_COK, GECMIS, HIZLAR, ANAHTAR, YAN, DIKEY,
         renk, hex, tondan, aydinlat, koyult, yeni, ac, boyamadan,
-        parca, yanCevir, dikeyCevir, dondur, buyut, kirp, izler, yazi,
+        parca, yanCevir, dikeyCevir, dondur, buyut, yarila, kirp, izler, yazi,
         lzw, lzwCoz, paketle, coz, duzYaz, duzOku, album, gif,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -5,7 +5,7 @@
    Çalıştırma: npx playwright test tests/tuval.spec.js
    ============================================ */
 'use strict';
-/* global Tuval, TuvalMotor */
+/* global Tuval, TuvalMotor, TuvalDamgalar */
 
 const fs = require('fs');
 const { test: base, expect } = require('@playwright/test');
@@ -151,6 +151,26 @@ test.describe('Çizim (fare)', () => {
         expect((await olc()).ara).toBeGreaterThan(43);
         await cek(page, [15, 13], [5, 23]);
         expect(await page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(); return [p.en, p.boy, K.kutu.x, K.kutu.y]; })).toEqual([8, 4, 2, 22]);
+    });
+
+    test('kare olmayan damga (bayrak 48×32) her kâğıtta 1,5 oranını korur, 24×16\'nın altına inmez', async ({ page }) => {
+        await ac(page);
+        await expect(page.locator('.tv-damga').first()).toBeVisible();
+        const boy = () => page.evaluate(() => { const p = Tuval.durum().K.kutuParca(); return [p.en, p.boy]; });
+        for (const [n, ilk, son] of [[16, [24, 16], [24, 16]], [32, [24, 16], [24, 16]], [64, [48, 32], [48, 32]]]) {
+            await page.evaluate((b) => { const V = TuvalDamgalar; if (!V.damgalar.some((d) => d.id === 'deneme-bayrak')) V.damgalar.push({ id: 'deneme-bayrak', ad: 'Deneme bayrak', grup: 'sekil', b: { 48: [0, 0, 48, 32] } }); Tuval.durum().T.boyutla(b); }, n);
+            await page.locator('.tv-grup[aria-label="Yüzler"]').click();
+            await page.locator('.tv-grup[aria-label="Şekiller"]').click();
+            const r = await page.locator('.tv-damga[data-id="deneme-bayrak"] i').boundingBox();
+            expect(r.width / r.height).toBeCloseTo(1.5, 1);
+            await page.locator('.tv-damga[data-id="deneme-bayrak"]').click();
+            expect(await boy(), `${n} karelik kâğıtta`).toEqual(ilk);
+            for (let i = 0; i < 4; i++) if (await dugme(page, 'Büyüt').isEnabled()) await dugme(page, 'Büyüt').click();
+            expect(await boy()).toEqual(son);
+            for (let i = 0; i < 4; i++) if (await dugme(page, 'Küçült').isEnabled()) await dugme(page, 'Küçült').click();
+            expect((await boy())[1]).toBeGreaterThanOrEqual(16);
+            await dugme(page, 'Vazgeç').click();
+        }
     });
 
     test('son kullanılan damgalar ilk sırada, en çok sekiz, yenileyince durur', async ({ page }) => {
@@ -338,15 +358,26 @@ test.describe('Çizim (fare)', () => {
 
 base.describe('Çizim Kutusu (sahte veritabanı)', () => {
     base.use({ viewport: { width: 1366, height: 768 } });
-    base('araçtan açılan gerçek pencere resmi bir kez, kimliksiz gönderir', async ({ context, page }) => {
+    base('indirince bir kez sorar; bende kalsın → gitmez; Bilnet\'e gönder → bir kez, kimliksiz gider', async ({ context, page }) => {
         await seedGuest(context, ['tuval']);
         const S = await sahteKur(context, { vt: new KuralliVeritabani() });
         await ac(page);
         await cek(page, [4, 4], [20, 4], [20, 20]);
+        const giden = () => S.istekler.filter((i) => i.yontem === 'POST' && /\/cizimler\.json/.test(i.adres)).length;
+        await dugme(page, 'Kaydet, indir').click();
+        await Promise.all([page.waitForEvent('download'), page.locator('.tv-pencere').getByRole('button', { name: 'Resmi indir' }).click()]);
+        await page.locator('.tv-pencere').getByRole('button', { name: 'Kapat' }).click();
+        await page.locator('.tg-dugme', { hasText: 'Bende kalsın' }).click();
+        await expect(page.locator('.tg-dugme')).toHaveCount(0);
+        expect(giden(), 'bende kalsın: hiçbir şey gitmez').toBe(0);
+        await cek(page, [4, 10], [12, 10]);
+        expect(await kare(page, 8, 10), 'pencere kapanınca çizim sürer').toBe(KIRMIZI);
         await dugme(page, 'Kaydet, indir').click();
         await page.locator('.tv-pencere .tv-gonder').click();
         await page.locator('.tg-dugme', { hasText: 'Gönder' }).click();
-        await expect.poll(() => S.istekler.filter((i) => i.yontem === 'POST' && /\/cizimler\.json/.test(i.adres)).length).toBe(1);
+        await expect.poll(giden).toBe(1);
+        await page.locator('.tg-dugme', { hasText: 'Tamam' }).click();
+        await expect(page.locator('.tg-dugme')).toHaveCount(0);
         const g = JSON.parse(S.istekler.find((i) => i.yontem === 'POST').govde);
         expect(Object.keys(g).sort()).toEqual(['boy', 'en', 'hiz', 'k', 'p', 't', 'v']);
         expect(g.p).toBe('e8332c');

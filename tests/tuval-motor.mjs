@@ -236,6 +236,13 @@ for (const [ad, n, f, m] of [['boş', 0, () => 0, 8], ['tek renk', 50000, () => 
     bak(M.duzOku({ v: 1, en: 3, boy: 2, hiz: 1, p: 'ff0000', k: '6.1' }, 1).kareler[0].length === 6, 'küçük parça da okunur (enAz)');
 }
 
+/* ── 11c) Yarı boy damga ── */
+{
+    const p = M.parca(5, 4, Uint32Array.of(K, K, B, K, K, K, K, K, B, K, 0, 0, 0, K, 0, 0, 0, 0, B, 0)), y = M.yarila(p);
+    bak(y.en === 3 && y.boy === 2 && y.px[0] === K && y.px[3] === 0 && y.px[5] === 0, 'yarı boy: çoğunluk rengi, boş yer boş kalır: ' + [...y.px].map(M.hex));
+    bak(M.yarila(M.parca(48, 32)).en === 24, 'en-boy oranı korunur');
+}
+
 /* ── 12) GIF ── */
 {
     T = ac(16); cek(T, 'kalem', {}, [0, 0]); T.kareEkle(); cek(T, 'kalem', { renk: B }, [15, 15]); T.kareEkle();
