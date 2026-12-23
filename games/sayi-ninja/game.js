@@ -132,9 +132,9 @@ function olaylar() {
     else if (o.tip === 'dalga') { $('kuralKart').classList.remove('show'); $('kural').classList.remove('gizli'); G.dizi = 0; } else if (o.tip === 'yandi') {
       o.f.sira = G.sira++;
       Ses.yan(G.dizi++); C.zipGonder(o.f); C.isilti(o.x, o.y, 10);
-      G.ucan.push({ s: '+' + o.puan, x: o.x, y: o.y - V.r * 1.2, t: 0 });
+      G.ucan.push({ s: '+' + o.puan, x: o.x + V.r * 1.35, y: o.y - V.r * 0.55, t: 0 });      // Zıp fenerin tepesine konar, yazı yanda kalır
     } else if (o.tip === 'yanlis') { G.dizi = 0; Ses.yanlis(); C.zipHis('saskin'); G.etiketler.push({ s: o.neden, f: o.f, t: 0, son: 1.6 }); } else if (o.tip === 'koptu') C.serit.kopuk = true;
-    else if (o.tip === 'kacti') { G.dizi = 0; if (!o.dagildi) G.etiketler.push({ s: 'Kaçtı: ' + o.f.yazi, f: o.f, t: 0, son: 1.25, renk: 'rgba(138,84,0,.95)' }); } else if (o.tip === 'dagildi') G.ucan.push({ s: 'Fenerler dağıldı', x: V.w / 2, y: V.ust + V.r * 1.4, t: -0.5, bilgi: true });
+    else if (o.tip === 'kacti') { G.dizi = 0; if (!o.dagildi) G.etiketler.push({ s: 'Kaçtı: ' + o.f.yazi, f: o.f, t: 0, son: 1.25, renk: 'rgba(138,84,0,.95)' }); } else if (o.tip === 'dagildi') G.ucan.push({ s: 'Fenerler dağıldı', x: V.w / 2, y: V.durakY - 74 * V.zk, t: -0.5, bilgi: true });
     else if (o.tip === 'zincir') { Ses.zincir(o.n); G.ucan.push({ s: `${o.n}'${LI[o.n] || 'li'} zincir +${o.puan}`, x: o.x, y: o.y + V.r * 2.1, t: -0.25, buyuk: true }); C.isilti(o.x, o.y, 14, 1.3); } else if (o.tip === 'bitti') bitti(o.sonuc);
     gosterge();
   }

@@ -214,6 +214,25 @@ def govde_profil(r, h, us, kes, dilim, n=70):
     return P
 
 
+def altin_yuz(r):
+    """Düz yüzlü fenerin ışığı: ortada açık, kenara doğru koyu altın (yuvarlakta bunu bakış açısı yapar)."""
+    m = bpy.data.materials.new('altinyuz')
+    nt = m.node_tree
+    nt.nodes.clear()
+    ck, em, ra = nt.nodes.new('ShaderNodeOutputMaterial'), nt.nodes.new('ShaderNodeEmission'), nt.nodes.new('ShaderNodeValToRGB')
+    tc, ol, uz = nt.nodes.new('ShaderNodeTexCoord'), nt.nodes.new('ShaderNodeVectorMath'), nt.nodes.new('ShaderNodeVectorMath')
+    ol.operation, uz.operation = 'MULTIPLY', 'LENGTH'
+    ol.inputs[1].default_value = (1 / r, 0, 1 / r)
+    e = ra.color_ramp.elements
+    e[0].position, e[0].color = 0.10, renk('#ffeaa2')
+    e[1].position, e[1].color = 1.0, renk('#f79a26')
+    o = e.new(0.62)
+    o.color = renk('#ffc548')
+    nt.links.new(tc.outputs['Object'], ol.inputs[0]); nt.links.new(ol.outputs[0], uz.inputs[0]); nt.links.new(uz.outputs['Value'], ra.inputs[0])
+    nt.links.new(ra.outputs[0], em.inputs['Color']); nt.links.new(em.outputs[0], ck.inputs[0])
+    return m
+
+
 def fener(bicim, yanik):
     def f():
         M_ = kagit(yanik)
@@ -233,7 +252,7 @@ def fener(bicim, yanik):
         else:                                                 # altıgen pano: yüzü düz, çerçevesi ahşap
             R = 3.95
             A6 = [(R * COS(math.pi / 3 * i), R * 0.93 * S(math.pi / 3 * i)) for i in range(6)]
-            levha('kagit', [(x * 0.95, z * 0.95) for x, z in A6], 1.5, M_, C.KOK, pah=0.3)
+            levha('kagit', [(x * 0.95, z * 0.95) for x, z in A6], 1.5, altin_yuz(R) if yanik else M_, C.KOK, pah=0.3)
             for i in range(6):
                 (xa, za), (xb, zb) = A6[i], A6[(i + 1) % 6]
                 boru('cerceve', [(xa, -0.55, za), ((xa + xb) / 2, -0.55, (za + zb) / 2), (xb, -0.55, zb)], (0.30, 0.27, 0.30), AHSAP(), C.KOK, n=10, seg=14)

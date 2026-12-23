@@ -84,7 +84,7 @@ test('kaydırma: tek şerit iki feneri yakar ve zincir sürer; yanlışa değen 
     await havada(page, 4);
     // Fenerleri tek sıraya diz: doğru, doğru, yanlış, …  (yerler motorun oran koordinatında)
     await page.evaluate(() => { const U = G.O.fenerler.filter((f) => f.durum === 'ucus').sort((a, b) => b.dogru - a.dogru); U.forEach((f, i) => { f.hx = i / (U.length - 1); f.hy = 0.3; f.t = 1.3; f.faz = 0; }); });
-    await page.waitForTimeout(80);
+    await page.waitForFunction(() => G.O.fenerler.some((f) => f.durum === 'ucus' && f.t > 1.3));     // yeni yerler bir kare sonra hesaplanır
     const P = await page.evaluate(() => G.O.fenerler.filter((f) => f.durum === 'ucus').sort((a, b) => a.x - b.x).map((f) => [f.x, f.y]));
     await page.mouse.move(P[0][0] - 90, P[0][1]); await page.mouse.down();
     await page.mouse.move(P[1][0], P[1][1], { steps: 5 });

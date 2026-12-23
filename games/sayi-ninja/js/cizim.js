@@ -93,10 +93,17 @@
             GORSEL.ciz(c, 'fener_yuvarlak_yanik', g.x, y, g.k * kk, { alfa: 0.86 });
         }
     }
+    // Hale bir kez çizilir, sonra ölçeklenip kopyalanır (gökte 25+ fener varken her karede degrade kurmak telefonu yorar)
+    const HALE = document.createElement('canvas');
+    HALE.width = HALE.height = 128;
+    (() => {
+        const c = HALE.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0, 'rgba(255,205,96,1)'); g.addColorStop(0.5, 'rgba(255,190,80,.42)'); g.addColorStop(1, 'rgba(255,180,60,0)');
+        c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    })();
     function hale(c, x, y, r, a) {
-        const g = c.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(255,205,96,${a})`); g.addColorStop(0.5, `rgba(255,190,80,${a * 0.42})`); g.addColorStop(1, 'rgba(255,180,60,0)');
-        c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+        const e = c.globalAlpha;
+        c.globalAlpha = e * clamp(a, 0, 1); c.drawImage(HALE, x - r, y - r, 2 * r, 2 * r); c.globalAlpha = e;
     }
 
     /* ── Fener üstündeki yazı: sayı, işlem, kesir (üst üste), pasta ── */
