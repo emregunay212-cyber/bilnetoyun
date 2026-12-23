@@ -2,7 +2,7 @@
    Bilgi Kulesi motoru — kurallar, DOM'suz (tarayıcı ve node ortak)
    --------------------------------------------
    Kule 12 kattır (12 saat). Doğru yanıt bir kat çıkarır; yanlışta şemsiyeyle son balkona (3, 6, 9 ya da yer) inilir.
-   Tırmanış:  T = Motor.kur(S, can, { rnd, sorular, yer })      S: kayıt (Motor.kayit), can: 1-7, yer: kaldığı balkondan sürdür
+   Tırmanış:  T = Motor.kur(S, can, { rnd, sorular, yer })      S: kayıt (Motor.kayit), can: 1-7 (8: büyük çan, karışık), yer: kaldığı balkondan sürdür
               Motor.yanitla(T, i)  → { tip: 'dogru'|'yanlis'|'tutuldu'|'yok', once, kat, balkon, geri, bitti: null|'can'|'semsiye' }
               Motor.ileri(T)       → sıradaki soru (doğru ya da yanlış yanıttan sonra)
               Motor.surdur(T)      → şemsiyeler bitince kaldığı balkondan, yenilenmiş hâlde
@@ -25,6 +25,8 @@
         { no: 6, ad: 'La', hz: 880.00, b: [2, 3, 3, 4] },
         { no: 7, ad: 'Si', hz: 987.77, b: [2, 3, 4, 4] },
     ];
+    // Yedi çandan sonra açılır ve bitmez: her soru 2-4. basamaktan rastgele. Kalın Do.
+    const BUYUK = { no: 8, ad: 'Büyük', hz: 261.63, b: [2, 3, 3, 4] }, HEPSI = CANLAR.concat(BUYUK);
     const ESKI_PUAN = [50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600, 51200, 102400];      // `best` alanı bu tabloyla yazılır
     const YARDIMLAR = ['esinti', 'baykus', 'halat'];
 
@@ -33,12 +35,12 @@
         for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
         return a;
     };
-    const basamak = (c, kat) => CANLAR[c - 1].b[Math.min(3, Math.floor(kat / 3))];      // kat: şu an durulan; sıradaki katın sorusu
+    const basamak = (c, kat, rnd) => (c === BUYUK.no && rnd ? 2 + Math.floor(rnd() * 3) : HEPSI[c - 1].b[Math.min(3, Math.floor(kat / 3))]);      // kat: şu an durulan; sıradaki katın sorusu
     const enYakinBalkon = (kat) => Math.min(9, Math.floor(kat / 3) * 3);
 
     /* ── Soru seçimi ── */
     function sec(T, yasakDers) {
-        const S = T.S, b = basamak(T.c, T.kat), taze = T.sorular.filter((q) => q.b === b && !T.sorulan.includes(q.id));
+        const S = T.S, b = basamak(T.c, T.kat, T.rnd), taze = T.sorular.filter((q) => q.b === b && !T.sorulan.includes(q.id));
         const kosullar = [
             (q) => !T.dilim.includes(q.d) && q.d !== yasakDers && (T.ders[q.d] || 0) < 3,
             (q) => !T.dilim.includes(q.d) && q.d !== yasakDers,
@@ -181,7 +183,7 @@
         for (const a of ['plays', 'best', 'peaks', 'triesToday']) S[a] = sayi(h[a]);
         S.day = typeof h.day === 'string' ? h.day : '';
         S.can = {};
-        for (const c of CANLAR) { const y = sayi(h.can && h.can[c.no]); if (y) S.can[c.no] = Math.min(3, y); }
+        for (const c of HEPSI) { const y = sayi(h.can && h.can[c.no]); if (y) S.can[c.no] = Math.min(3, y); }
         S.gor = kimlikler(h.gor, GOR_SINIR);
         S.yan = kimlikler(h.yan, YAN_SINIR);
         S.acik = Math.max(sayi(h.acik), !h.can && S.peaks > 0 ? 3 : 1);       // eski kulede zirveye çıkmış çocuk: ilk üç çan açık
@@ -192,13 +194,12 @@
         if (gun && S.day !== gun) { S.day = gun; S.triesToday = 0; }
         return S;
     }
-    function acik(S, c) { return Number.isInteger(c) && c >= 1 && c <= CANLAR.length && (c <= Math.max(1, S.acik || 1) || !!S.can[c - 1] || !!S.can[c]); }
+    function acik(S, c) { return c === BUYUK.no ? bitti(S) : Number.isInteger(c) && c >= 1 && c <= CANLAR.length && (c <= Math.max(1, S.acik || 1) || !!S.can[c - 1] || !!S.can[c]); }
     const bitti = (S) => CANLAR.every((c) => S.can[c.no]);
-    function siradaki(S) {
-        if (S.yer) return S.yer.c;
-        const yeni = CANLAR.find((c) => !S.can[c.no] && acik(S, c.no));
-        return (yeni || CANLAR.reduce((a, c) => (S.can[c.no] < S.can[a.no] ? c : a))).no;
-    }
+    const yeniCan = (S) => (CANLAR.find((c) => !S.can[c.no] && acik(S, c.no)) || BUYUK).no;
+    const siradaki = (S) => (S.yer ? S.yer.c : yeniCan(S));
+    /** c bittikten sonra kendiliğinden başlayan çan */
+    const sonraki = (S, c) => (c < CANLAR.length && !S.can[c + 1] && acik(S, c + 1) ? c + 1 : yeniCan(S));
     // Yer: yalnız balkona çıkıldıysa; yerdeki çocuk yeni tırmanışla bir şey yitirmez
     function yerYaz(S, T) {
         const s = T.durum === 'semsiye';
@@ -228,7 +229,7 @@
     const YONELME = ['', 'e', 'ye', 'e', 'e', 'e', 'ya', 'ye', 'e', 'a', 'a', 'e', 'ye'];        // sayı okunuşuna göre: üçe, altıya, dokuza, on ikiye
     const saateKadar = (n) => `${n}’${YONELME[n]}`;
 
-    const API = { KAT, SEMSIYE, CANLAR, YARDIMLAR, basamak, enYakinBalkon, kur, ileri, yanitla, surdur, esinti, baykus, halat, yildiz, kayit, acik, bitti, siradaki, yerYaz, kazan, saateKadar };
+    const API = { KAT, SEMSIYE, CANLAR, BUYUK, HEPSI, YARDIMLAR, basamak, enYakinBalkon, kur, ileri, yanitla, surdur, esinti, baykus, halat, yildiz, kayit, acik, bitti, siradaki, sonraki, yerYaz, kazan, saateKadar };
     if (typeof module !== 'undefined' && module.exports) module.exports = API;
     else kok.BKMotor = API;
 })(typeof window !== 'undefined' ? window : globalThis, typeof module !== 'undefined' && module.exports ? module.require('./sorular.js') : BKSorular);

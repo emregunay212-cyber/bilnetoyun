@@ -110,7 +110,11 @@ for (let t = 0; t < 500; t++) {
         M.kazan(S, T, GUN);
     }
     if (yineleme) bak(false, `tohum ${t}: 7 çanda ${yineleme} soru yinelendi`);
-    bak(M.bitti(S), 'yedi çan bitti');
+    bak(M.bitti(S) && M.acik(S, 8) && M.siradaki(S) === 8 && M.sonraki(S, 7) === 8 && M.sonraki(S, 8) === 8, 'yedi çandan sonra büyük çan açılır ve yinelenir');
+    // Büyük çan: her soru 2-4. basamaktan, bir tırmanışta soru yinelenmez
+    const B = M.kur(S, 8, { rnd }), bas = new Set(), kim = new Set();
+    while (B.durum !== 'can') { bas.add(B.soru.b); kim.add(B.soru.id); M.yanitla(B, B.soru.dogru); if (B.durum !== 'can') M.ileri(B); }
+    bak(kim.size === 12 && !bas.has(1) && bas.size >= 2, `tohum ${t}: büyük çan ${kim.size} soru, basamak ${[...bas]}`);
 }
 bak(dersAsan === 0, `bir tırmanışta bir dersten 3'ten çok: ${dersAsan} kez`);
 

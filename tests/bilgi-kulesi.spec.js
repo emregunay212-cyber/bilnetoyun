@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const { SORULAR } = require('../games/bilgi-kulesi/js/sorular.js');
 
-/* global G, S, M, Sahne, zaman, yanit, soruYaz, sigdir, BKSorular, EduKit */
+/* global G, S, M, Sahne, zaman, yanit, soruYaz, sigdir, BKSorular, EduKit, T, menuAc, tirman, yerlesim */
 const KAYIT = 'bilgikulesi_stats';
 async function ac(page, kayit) {
     const hatalar = [];
@@ -245,7 +245,7 @@ test('klavye: oklar şıklarda gezer, Enter seçer; P mola; basılı tutulan Ent
     expect(hatalar).toEqual([]);
 });
 
-test('son çan: balkondan sürdürülür, yedi çan penceresi açılır, Enter yeni tırmanış başlatır', async ({ page }) => {
+test('son çan: balkondan sürdürülür, yedi çan penceresi açılır, Enter büyük çanı (karışık) başlatır; büyük çan kendini yineler', async ({ page }) => {
     const can = { 1: 3, 2: 3, 3: 2, 4: 3, 5: 1, 6: 2 };
     await ac(page, { plays: 9, peaks: 6, can, yer: { c: 7, b: 9, y: 1, s: 4, d: 0, k: [1, 1, 1] } });
     await page.keyboard.press('Enter');
@@ -257,7 +257,16 @@ test('son çan: balkondan sürdürülür, yedi çan penceresi açılır, Enter y
     await expect(page.locator('#sonYazi')).toContainText('17 yıldız');
     await page.keyboard.press('Enter');
     await hazir(page);
+    await expect(page.locator('#canAdi')).toHaveText('Büyük çan');
     expect((await kuyruk(page)).map((k) => k.score)).toEqual([300]);
+    for (let n = 0; n < 12; n++) { await hazir(page); await dogruBil(page); await sar(page, n < 11 ? 2.2 : 2); }
+    await expect(page.locator('.edu-toast.show')).toHaveText('Büyük çan çaldı! Bir tur daha!');
+    await sar(page, 3.2); await hazir(page);
+    await expect(page.locator('#canAdi')).toHaveText('Büyük çan');
+    expect(await kat(page)).toBe('Kat 0 / 12');
+    await page.locator('#bMenu').click();
+    await expect(page.locator('.can')).toHaveCount(8);
+    await expect(page.locator('#playAd')).toHaveText('Büyük çana tırman');
 });
 
 test('resimler inmezse düz şekillerle oynanır, sürekli yeniden istenmez', async ({ page }) => {
@@ -280,10 +289,10 @@ test('resimler inmezse düz şekillerle oynanır, sürekli yeniden istenmez', as
     expect(hatalar).toEqual([]);
 });
 
-for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378, 712], [348, 572], [308, 500], [828, 328], [768, 900]]) test(`${w}x${h} boyunda sığar: 201 sorunun hepsi, yanıt kartları, menü ve mola; yazı ≥ 14 px, düğme ≥ 44 px`, async ({ page }) => {
+for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378, 712], [348, 572], [308, 500], [828, 328], [558, 258], [768, 900]]) test(`${w}x${h} boyunda sığar: 201 sorunun hepsi, yanıt kartları, menü ve mola; yazı ≥ 14 px, düğme ≥ 44 px`, async ({ page }) => {
     test.setTimeout(60000);
     await page.setViewportSize({ width: w, height: h });
-    await ac(page, { plays: 3, peaks: 3, can: { 1: 3, 2: 2, 3: 1 } });
+    await ac(page, { plays: 9, peaks: 8, can: { 1: 3, 2: 2, 3: 1, 4: 3, 5: 3, 6: 2, 7: 3, 8: 1 } });      // sekiz çanlı, en kalabalık menü
     const denetle = (ne) => page.evaluate((n) => {
         const D = [], W = innerWidth, H = innerHeight;
         for (const e of document.querySelectorAll('button, #soruYazi, #ders, #canAdi, #katYazi, #kartDogru, #kartNeden, #ipucu, h1, h2, .oy-perde.show p, .metin, small, .can b')) {
@@ -328,6 +337,28 @@ for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378,
     await page.keyboard.press('p');
     expect(await denetle(boy + ' mola')).toEqual([]);
     await page.keyboard.press('p');
+});
+
+test('ara boylar: üst çubuk, saat göstergesi ve pano yazıları birbirine binmez, menü pencereye sığar', async ({ page }) => {
+    test.setTimeout(60000);
+    await ac(page, { plays: 9, peaks: 8, can: { 1: 3, 2: 2, 3: 1, 4: 3, 5: 3, 6: 2, 7: 3, 8: 1 } });
+    const kotu = [];
+    for (const w of [300, 344, 412, 480, 560, 640, 740, 800, 932, 1024, 1280, 1700, 2200]) for (const h of [250, 300, 360, 420, 470, 520, 640, 768, 1000, 1300]) {
+        if (w / h > 3.2 || h / w > 2.6 || (h < 480 && w > h * 1.05 ? w < 480 : h < 430)) continue;       // sitede görülmeyen oranlar
+        await page.setViewportSize({ width: w, height: h });
+        kotu.push(...await page.evaluate((boy) => {
+            const D = [], W = innerWidth, H = innerHeight, bin = (a, b) => a.width && b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+            const yazi = (id) => { const r = document.createRange(); r.selectNodeContents(document.getElementById(id)); return r.getBoundingClientRect(); };
+            S.yer = null; menuAc();
+            const m = document.getElementById('menuKutu'), r = m.getBoundingClientRect();
+            if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1 || m.scrollHeight > m.clientHeight + 1) D.push(boy + ' menü taşıyor');
+            tirman(6); T.kat = 10; T.soru.d = 'hay'; soruYaz(); yerlesim();
+            const o = Object.fromEntries(['bMenu', 'bMola', 'semsiyeler', 'kadran'].map((id) => [id, document.getElementById(id).getBoundingClientRect()]).concat(['canAdi', 'ders', 'katYazi', 'soruYazi'].map((id) => [id, yazi(id)]))), ad = Object.keys(o);
+            ad.forEach((a, i) => { for (const b of ad.slice(i + 1)) if (bin(o[a], o[b])) D.push(`${boy} ${a} × ${b}`); if (o[a].left < -1 || o[a].top < -1 || o[a].right > W + 1 || o[a].bottom > H + 1) D.push(`${boy} ${a} dışarıda`); });
+            return D;
+        }, `${w}x${h}`));
+    }
+    expect(kotu).toEqual([]);
 });
 
 test('küçük yazıların karşıtlığı ≥ 4,5; büyük yazı ve düğmelerde ≥ 3', async ({ page }) => {

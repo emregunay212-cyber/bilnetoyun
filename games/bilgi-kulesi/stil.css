@@ -2,9 +2,9 @@
    Bilgi Kulesi — Uyuyan Saat Kulesi: krem pano, bakır çerçeve, nane kepenk
    --------------------------------------------
    edu-kit.css ve oyun-yuz.css'ten sonra yüklenir. Yerler ve ölçek game.js yerlesim() içinde hesaplanır:
-   --o genel ölçek, --pano-* panonun kutusu, --kadran* saat göstergesi, --y yazı küçültme (sigdir). En küçük yazı 14 px.
+   --o genel ölçek, --u üst çubuğun ölçeği, --pano-* panonun kutusu, --kadran* saat göstergesi, --y yazı küçültme (sigdir). En küçük yazı 14 px.
    ============================================ */
-:root { --gece: #1e2a57; --krem: #fff8ea; --bakir: #c77b45; --bakir-koyu: #8a4a1e; --nane: #6fb7a4; --nane-koyu: #1f6b5a; --kahve: #4a2a16; --o: 1; --y: 1; }
+:root { --gece: #1e2a57; --krem: #fff8ea; --bakir: #c77b45; --bakir-koyu: #8a4a1e; --nane: #6fb7a4; --nane-koyu: #1f6b5a; --kahve: #4a2a16; --o: 1; --u: 1; --y: 1; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: var(--gece); -webkit-touch-callout: none; overscroll-behavior: none; }
 body { color: var(--kahve); }
@@ -20,14 +20,19 @@ button:disabled { cursor: default; }
 /* ── Üst sıra ── */
 #ust { position: absolute; top: max(6px, env(safe-area-inset-top)); left: 8px; width: calc(var(--sahne-en) - 16px); display: flex; align-items: center; gap: 8px; z-index: 5; }
 #ust .bosluk { flex: 1; }
-.oy-yuvarlak { width: max(46px, calc(46px * var(--o))); height: max(46px, calc(46px * var(--o))); flex: none; background: linear-gradient(180deg, #e39a62, #a9602c); box-shadow: 0 4px 0 #6f3c17, inset 0 2px 0 rgba(255, 255, 255, .42); }
+.oy-yuvarlak { width: calc(46px * var(--u)); height: calc(46px * var(--u)); flex: none; background: linear-gradient(180deg, #e39a62, #a9602c); box-shadow: 0 4px 0 #6f3c17, inset 0 2px 0 rgba(255, 255, 255, .42); }
 .oy-yuvarlak .oy-ikon { width: 52%; height: 52%; }
 #semsiyeler { min-height: 38px; padding: 3px 9px; gap: 1px; background: rgba(255, 248, 234, .94); }
-#semsiyeler .semsiye { display: block; width: max(27px, calc(27px * var(--o))); height: max(32px, calc(32px * var(--o))); transition: opacity 260ms, filter 260ms; }
+#semsiyeler .semsiye { display: block; width: calc(27px * var(--u)); height: calc(32px * var(--u)); transition: opacity 260ms, filter 260ms; }
 #semsiyeler img { display: block; width: 100%; height: 100%; object-fit: contain; }
 #semsiyeler .bitti { filter: grayscale(1); opacity: .26; }
 #semsiyeler .duz { height: 13px; margin: 0 2px; border-radius: 14px 14px 2px 2px; background: #3f9a86; }      /* resim inmediyse */
 #semsiyeler .duz img { display: none; }
+.inmedi { visibility: hidden; }
+.yardim .inmedi, .oy-kart .inmedi { display: none; }
+.canResim.duz::before { content: ''; position: absolute; inset: 12% 16% 14%; border-radius: 50% 50% 14% 14%; background: var(--bakir); }
+.kapali .canResim.duz::before { background: #aab2c8; }
+.canResim .kilit { z-index: 1; }
 
 /* ── Kadran göstergesi ── */
 #kadran { position: absolute; left: var(--kadran-x); top: var(--kadran-y); width: var(--kadran); height: var(--kadran); z-index: 4; overflow: visible; filter: drop-shadow(0 4px 6px rgba(20, 24, 56, .35)); }
@@ -48,7 +53,7 @@ button:disabled { cursor: default; }
 #pano, #menuKutu { background: linear-gradient(180deg, #fffcf3, #fff3dc); border: calc(5px * var(--o)) solid var(--bakir); box-shadow: 0 0 0 2px var(--bakir-koyu), inset 0 0 0 2px #f1d3a8, 0 14px 30px rgba(16, 20, 50, .38); }
 #pano {
     position: absolute; left: var(--pano-x); top: var(--pano-y); width: var(--pano-en); height: var(--pano-boy); z-index: 2; pointer-events: auto;
-    display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: calc(10px * var(--o)); overflow: hidden;
+    display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: calc(10px * var(--o)); overflow: hidden;
     padding: calc(12px * var(--o)) calc(24px * var(--o)) calc(18px * var(--o)); border-radius: calc(28px * var(--o));
     --soru: calc(26px * var(--o) * var(--y)); --sik: calc(20px * var(--o) * var(--y));
 }
@@ -130,6 +135,13 @@ button:disabled { cursor: default; }
 /* ── Yatay telefon ── */
 .yatay #pano { padding: calc(6px * var(--o)) calc(14px * var(--o)) calc(9px * var(--o)) calc(16px * var(--o)); gap: calc(4px * var(--o)); border-width: 4px; border-radius: 22px; --soru: calc(19px * var(--o) * var(--y)); --sik: calc(16.5px * var(--o) * var(--y)); }
 .yatay .percin { display: none; }
+.dar #ust { gap: 6px; }
+.iki #ust { flex-wrap: wrap; }
+.iki #ust .bosluk { flex: 1 0 calc(100% - 104px); }
+.iki #semsiyeler { order: 1; }
+.dar #semsiyeler { min-height: 34px; padding: 2px 6px; }
+.dar #semsiyeler .semsiye { width: 19px; height: 26px; }
+.dar .yardim { padding: 2px 6px; gap: 3px; }
 .yatay #baslik { min-height: 20px; font-size: max(14px, calc(14.5px * var(--o))); }
 .yatay #ders { top: calc(6px * var(--o)); line-height: 20px; }
 .yatay #soru { min-height: calc(50px * var(--o)); gap: 0; }
@@ -137,6 +149,7 @@ button:disabled { cursor: default; }
 .yatay #cevap { gap: 9px; }
 .yatay .sik { min-height: max(48px, calc(60px * var(--o) * var(--y))); }
 .yatay #altSira { min-height: 46px; }
+@media (max-height: 300px) { .yatay #cevap, .yatay #siklar { gap: 5px; } .yatay .sik { min-height: max(44px, calc(60px * var(--o) * var(--y))); } .yatay #altSira { min-height: 44px; } }
 .yatay .yardim { min-height: 44px; font-size: max(14px, calc(15px * var(--o))); }
 .yatay .yardim img { width: 30px; height: 32px; }
 .yatay #kart { flex-direction: row; gap: 14px; padding: 8px 14px; }
@@ -179,10 +192,10 @@ button:disabled { cursor: default; }
 .dik #canlar { margin: calc(8px * var(--o)) 0 calc(12px * var(--o)); gap: calc(4px * var(--o)); max-width: 620px; }
 .dik .can { width: calc(25% - 4px * var(--o)); padding: calc(4px * var(--o)) 1px; }
 .dik .canResim { width: calc(50px * var(--o)); height: calc(54px * var(--o)); }
-.yatay #menuKutu { right: 6px; width: 60%; padding: calc(8px * var(--o)) 12px calc(12px * var(--o)); border-width: 4px; border-radius: 24px; }
+.yatay #menuKutu { right: 6px; width: max(60%, 390px); padding: calc(8px * var(--o)) 7px calc(12px * var(--o)); border-width: 4px; border-radius: 24px; }
 .yatay #ad { font-size: calc(29px * var(--o)); }
 .yatay #menuSoz { font-size: max(14px, calc(15px * var(--o))); margin-top: 0; }
-.yatay #canlar { flex-wrap: nowrap; width: 100%; gap: 2px; margin: calc(8px * var(--o)) 0 calc(10px * var(--o)); }
+.yatay #canlar { flex-wrap: nowrap; width: 100%; gap: 1px; margin: calc(8px * var(--o)) 0 calc(10px * var(--o)); }
 .yatay .can { width: auto; flex: 1 1 0; min-width: 0; padding: 4px 0; }
 .yatay .canResim { width: calc(44px * var(--o)); height: calc(48px * var(--o)); }
 .yatay #bPlay { min-height: max(50px, calc(54px * var(--o))); font-size: max(18px, calc(20px * var(--o))); }
@@ -220,3 +233,4 @@ body.kararti::after { opacity: 1; }
     .oy-sessiz { margin-top: 0; }
     #sonCanlar img { width: 34px; }
 }
+.oy-perde .oy-dugme { min-height: 50px; padding: 8px 22px; }

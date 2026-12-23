@@ -2,7 +2,7 @@
 /* Bilgi Kulesi — akış: menü, soru panosu, yardımlar, yanıt kartı, mola, sürdürme, ses, kayıt. Kurallar js/motor.js'te (DOM'suz),
    sorular js/sorular.js'te, kule sahnesi js/cizim.js'te. Süre sınırı ve günlük hak yok; ara pencere yok: çan bitince sıradaki tırmanış kendi başlar. */
 /* global BKMotor, BKSorular, Sahne, OyunGorsel */
-const M = BKMotor, { CANLAR } = M, { DERSLER } = BKSorular, { clamp } = EduKit;
+const M = BKMotor, { CANLAR, HEPSI, BUYUK } = M, { DERSLER } = BKSorular, { clamp } = EduKit;
 const $ = (id) => document.getElementById(id), b = document.body;
 const DURGUN = Sahne.DURGUN;
 
@@ -49,7 +49,11 @@ const G = { state: 'menu', kilit: 0, mola: false, get soru() { return T && T.sor
 const el = (etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; return e; };
 const ikon = (ad, sinif) => { const r = el('img', sinif || 'oy-ikon'); r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
 const resim = (ad, sinif) => { const r = el('img', sinif); r.src = OyunGorsel.yol('bilgi-kulesi', ad); r.alt = ''; r.draggable = false; return r; };
-const canAd = (c) => CANLAR[c - 1].ad + ' çanı';
+/* İnmeyen <img> kırık simge göstermez; çan ve şemsiyenin yerine düz şekil gelir (stil.css .duz) */
+const inmedi = (r) => { r.classList.add('inmedi'); if (r.parentElement) r.parentElement.classList.add('duz'); };
+addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) inmedi(e.target); }, true);
+for (const r of document.images) if (r.src && r.complete && !r.naturalWidth) inmedi(r);
+const canAd = (c) => (c === BUYUK.no ? 'Büyük çan' : CANLAR[c - 1].ad + ' çanı');
 const ekran = (ad) => { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('show', e.id === 'screen-' + ad); b.dataset.ekran = ad; };
 const perde = (ad) => { for (const e of document.querySelectorAll('.oy-perde')) e.classList.toggle('show', e.id === ad); };
 const acikPerde = () => document.querySelector('.oy-perde.show');
@@ -72,10 +76,16 @@ function bas(d, is) {
 /* ── Yerleşim: sahnenin bölgesi, panonun yeri ve boyları pencereden hesaplanır ── */
 function yerlesim() {
   const W = innerWidth, H = innerHeight, s = b.style, px = (ad, v) => s.setProperty(ad, Math.round(v * 10) / 10 + 'px');
-  const yatay = H < 480 && W > H * 1.25, dik = !yatay && W < Math.max(760, H * 1.05), genis = !yatay && !dik;
+  const yatay = H < 480 && W > H * 1.05, dik = !yatay && W < Math.max(760, H * 1.05), genis = !yatay && !dik;
   b.classList.toggle('yatay', yatay); b.classList.toggle('dik', dik); b.classList.toggle('genis', genis);
   const menude = G.state === 'menu';
-  let o, bolge, P;
+  let o, bolge, P, ustAlt;
+  // Üst çubuk kendi enine sığar (--u); dar kulede şemsiyeler küçülür, çok darda ikinci satıra iner. ustAlt: çubuğun altı
+  const ust = (en) => {
+    const sigan = (en - 63) / 227, u = Math.max(1, Math.min(o, sigan));
+    b.classList.toggle('dar', sigan < 1); b.classList.toggle('iki', en < 241); s.setProperty('--u', u);
+    ustAlt = 12 + 46 * u;
+  };
   if (genis) {
     const K = Math.min(W, 1.9 * H);
     o = clamp(Math.min(H / 676, K / 1180), 0.8, 1.9);
@@ -83,25 +93,28 @@ function yerlesim() {
     P = { x, y: bas + kad * 0.5, w, h: Math.min(H - bas - kad * 0.5 - 14, 566 * o) };
     P.y += Math.max(0, (H - 14 - P.y - P.h) * 0.42);
     px('--kadran', kad); px('--kadran-x', x + w / 2 - kad / 2); px('--kadran-y', P.y - kad * 0.52);
+    ust(W);
     bolge = { ust: 0, taban: H, ex: (W - K) / 2 + 0.265 * K, k: 1.25 * o, ayak: 0.25, dik: false };
   } else if (dik) {
     o = clamp(Math.min(W / 390, H / 712), 0.84, 1.5);
     const h = clamp(H * 0.555, 360, 590 * o);
     P = { x: 0, y: H - h, w: W, h };
-    const kad = clamp(Math.min(W * 0.21, (P.y - 58) * 0.62), 62, 120);
-    px('--kadran', kad); px('--kadran-x', W - kad - 6); px('--kadran-y', 58);
+    ust(W);
+    const kad = clamp(Math.min(W * 0.21, (P.y - ustAlt) * 0.62), 62, 120);
+    px('--kadran', P.y < ustAlt + 58 ? 0 : kad); px('--kadran-x', W - kad - 6); px('--kadran-y', ustAlt);
     bolge = { ust: 50, taban: P.y + 16, ex: W * (P.y / W < 0.6 ? 0.42 : 0.47), k: clamp((P.y - 36) / 252, 0.46, Math.min(1.5, W / 345)), ayak: 0.21, dik: true };
   } else {
-    o = clamp(H / 328, 0.84, 1.35);
+    o = clamp(Math.min(H / 328, W / 640), 0.84, 1.35);
     const w = W * 0.635;
     P = { x: W - w - 6, y: 6, w, h: H - 12 };
+    ust(P.x - 4);
     const kad = 60 * o;
-    px('--kadran', kad); px('--kadran-x', P.x - kad * 0.84); px('--kadran-y', 52);
+    px('--kadran', kad); px('--kadran-x', P.x - kad * 0.84); px('--kadran-y', ustAlt - 4);
     bolge = { ust: 46, taban: H, ex: P.x * 0.5, k: clamp(Math.min((H - 40) / 262, P.x / 318), 0.6, 1.5), ayak: 0.24, dik: false };
   }
   s.setProperty('--o', o);
   px('--pano-x', P.x); px('--pano-y', P.y); px('--pano-en', P.w); px('--pano-boy', P.h); px('--sahne-en', genis ? W : yatay ? P.x - 4 : W);
-  px('--bildirim-y', dik ? (P.y < 215 ? 4 : 58) : genis ? 64 * Math.max(1, o) : 52);
+  px('--bildirim-y', dik ? (P.y < 215 ? 4 : ustAlt) : genis ? 64 * Math.max(1, o) : ustAlt - 4);
   const kadran = parseFloat(s.getPropertyValue('--kadran'));
   px('--bildirim-x', genis ? bolge.ex : ((yatay ? P.x + kadran * 0.16 : W) - kadran - 8) / 2);
   px('--bildirim-en', genis ? Math.min(W * 0.44, 560 * o) : (yatay ? P.x + kadran * 0.16 : W) - kadran - 16);
@@ -150,14 +163,14 @@ function kadranYaz() {
   $('canAdi').textContent = canAd(T.c);
   const s = $('semsiyeler');
   s.setAttribute('aria-label', T.semsiye + ' şemsiye');
-  if (s.children.length !== M.SEMSIYE) s.replaceChildren(...Array.from({ length: M.SEMSIYE }, () => { const r = resim('semsiye'), d = el('i', 'semsiye'); r.onerror = () => d.classList.add('duz'); d.append(r); return d; }));
+  if (s.children.length !== M.SEMSIYE) s.replaceChildren(...Array.from({ length: M.SEMSIYE }, () => { const d = el('i', 'semsiye'); d.append(resim('semsiye')); return d; }));
   [...s.children].forEach((r, i) => r.classList.toggle('bitti', i >= T.semsiye));
 }
 
 /* ── Menü ── */
 function canlarYaz() {
   const sira = M.siradaki(S);
-  $('canlar').replaceChildren(...CANLAR.map((c) => {
+  $('canlar').replaceChildren(...HEPSI.filter((c) => c !== BUYUK || M.bitti(S)).map((c) => {
     const y = S.can[c.no] || 0, acik = M.acik(S, c.no), d = el('button', 'can' + (y ? ' kazanildi' : '') + (acik ? '' : ' kapali') + (c.no === sira ? ' sira' : ''));
     d.type = 'button'; d.dataset.c = c.no;
     d.setAttribute('aria-label', `${canAd(c.no)}, ${!acik ? 'kapalı' : y ? y + ' yıldız' : 'açık'}`);
@@ -169,7 +182,7 @@ function canlarYaz() {
     d.append(kutu, el('b', '', c.ad), yl);
     bas(d, () => {
       if (!M.acik(S, c.no)) { Ses.bas(); EduKit.toast(`Önce ${CANLAR[c.no - 2].ad} çanını uyandır!`, 2200); return; }
-      Ses.can(c.hz); tirman(c.no);
+      Ses.can(c.hz); tirman(c.no, S.yer && S.yer.c === c.no ? S.yer : null);
     });
     return d;
   }));
@@ -179,8 +192,8 @@ function menuAc() {
   G.state = 'menu'; G.mola = false; T = null; isler = [];
   perde(''); kutlamaSil();
   const y = S.yer, bitti = M.bitti(S), sira = M.siradaki(S);
-  $('playAd').textContent = y ? 'Sürdür' : bitti ? 'Yeniden tırman' : 'Tırmanmaya başla';
-  $('playAlt').textContent = y ? `${canAd(y.c)}, saat ${y.b}` : S.plays ? canAd(sira) : '';
+  $('playAd').textContent = y ? 'Sürdür' : bitti ? 'Büyük çana tırman' : 'Tırmanmaya başla';
+  $('playAlt').textContent = y ? `${canAd(y.c)}, saat ${y.b}` : bitti ? 'Karışık sorular' : S.plays ? canAd(sira) : '';
   canlarYaz();
   ekran('menu');
   Sahne.menu({ yanik: Math.min(2, Object.keys(S.can).length), gunduz: bitti, saat: y ? y.b : 12 });
@@ -314,14 +327,13 @@ function surdur() {
 /* ── On ikinci kat: kayıt ANINDA, kutlama sonra ── */
 function canBitti() {
   G.state = 'can';
-  const c = T.c, k = M.kazan(S, T, gun()), son = c === CANLAR.length;
+  const c = T.c, k = M.kazan(S, T, gun()), buyuk = c === BUYUK.no, son = k.ilk && !buyuk && M.bitti(S), sonraki = M.sonraki(S, c);
   kaydet();
-  BilnetBridge.submitScore({ gameId: 'bilgi-kulesi', score: k.puan, tier: CANLAR[c - 1].b[3], stats: { floor: M.KAT, reason: 'peak', correct: T.dogruSay, wrong: T.yanlis } });
+  BilnetBridge.submitScore({ gameId: 'bilgi-kulesi', score: k.puan, tier: HEPSI[c - 1].b[3], stats: { floor: M.KAT, reason: 'peak', correct: T.dogruSay, wrong: T.yanlis } });
   Sahne.zipla(12); kadranYaz();
-  const sonraki = son ? null : c + 1;
   bekle(0.75, () => { b.classList.add('gosteri'); Sahne.canCal(); });
-  for (const g of [1.35, 2.15, 2.95]) bekle(g, () => { Sahne.canVur(); Ses.can(CANLAR[c - 1].hz); });
-  bekle(1.5, () => { kutla(k.yildiz); EduKit.toast(`${canAd(c)} uyandı!` + (sonraki ? ` Sıradaki: ${canAd(sonraki)}` : ''), 3000); });
+  for (const g of [1.35, 2.15, 2.95]) bekle(g, () => { Sahne.canVur(); Ses.can(HEPSI[c - 1].hz); });
+  bekle(1.5, () => { kutla(k.yildiz); EduKit.toast(buyuk ? 'Büyük çan çaldı! Bir tur daha!' : `${canAd(c)} uyandı!` + (son ? '' : ` Sıradaki: ${canAd(sonraki)}`), 3000); });
   if (son) { bekle(3.9, Ses.gam); bekle(6.2, sonAc); return; }
   bekle(4.3, () => b.classList.add('kararti'));
   bekle(4.75, () => { tirman(sonraki); b.classList.remove('kararti'); });
@@ -335,9 +347,8 @@ const kutlamaSil = () => { $('kutlama').classList.remove('show'); b.classList.re
 function sonAc() {
   G.state = 'son';
   const top = CANLAR.reduce((a, c) => a + (S.can[c.no] || 0), 0);
-  $('sonBas').textContent = M.bitti(S) ? 'Yedi çan da uyandı!' : 'Kasaba uyandı!';
-  $('sonYazi').textContent = `${top} yıldız topladın.` + (top < 21 ? ' Yeniden tırmanıp yıldızları tamamlayabilirsin.' : ' Bütün yıldızlar senin!');
-  $('sonCanlar').replaceChildren(...CANLAR.map((c) => resim(S.can[c.no] ? 'can' : 'can_gri')));
+  $('sonYazi').textContent = `${top} yıldız topladın. Sırada büyük çan var: sorular karışık!`;
+  $('sonCanlar').replaceChildren(...CANLAR.map(() => resim('can')));
   perde('son');
 }
 
