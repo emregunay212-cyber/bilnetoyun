@@ -54,12 +54,11 @@ test('aynı soru bir günde iki kez gelmez (ek siparişler dahil)', () => hepsi(
   const I = G.siparis.map((s) => s.kalem.map((k) => `${k.n}${k.u}`).sort().join() + s.yazi + JSON.stringify(s.ek));
   assert.equal(new Set(I).size, I.length, `${g}/${t}: ${I.join(' | ')}`);
 }));
-test('ek sipariş aynı türden, günde en çok 2', () => {
+test('iki yanlışlı her sipariş için aynı türden bir ek gelir, günde en çok 2', () => {
   for (let g = 0; g < 20; g++) for (let t = 1; t <= 40; t++) {
-    const G = M.kur(g, t), n = G.siparis.length, s = G.siparis[1], y = M.ekle(G, s);
-    if (g > 0) assert.ok(y, `${g}/${t}`);
-    if (y) assert.equal(y.tur, s.tur);
-    M.ekle(G, s); assert.equal(M.ekle(G, s), null); assert.ok(G.siparis.length <= n + 2);
+    const G = M.kur(g, t), n = G.siparis.length, s = G.siparis[1];
+    for (const kez of [1, 2]) { const y = M.ekle(G, s); assert.ok(y, `${g + 1}. gün, tohum ${t}: ${kez}. ek sipariş gelmedi`); assert.equal(y.tur, s.tur); }
+    assert.equal(M.ekle(G, s), null); assert.equal(G.siparis.length, n + 2);
   }
 });
 test('pano: ürün sayısı doğru, fiyatlar 5-60 TL ve birbirinden farklı, siparişteki her ürün panoda', () => hepsi((G, g) => {
@@ -70,6 +69,27 @@ test('pano: ürün sayısı doğru, fiyatlar 5-60 TL ve birbirinden farklı, sip
   for (const s of G.siparis) if (s.tur !== 'tarif') for (const k of s.kalem) { const p = G.pano.find((x) => x.u === k.u); assert.ok(p); assert.equal(k.ind || 0, p.ind); }
 }));
 test('yeni konunun ilk siparişi kolay sayılarla gelir', () => { let kolay = 0, top = 0; hepsi((G) => { top++; if (G.siparis[0].kolay) kolay++; }); assert.ok(kolay / top > 0.98, `${kolay}/${top}`); });
+/* Örnek kutusu ilk siparişle aynı anda ekrandadır: ne yanıtı söyler ne de panodaki fiyatla, tarifteki sayıyla çelişir. */
+const ORNEK_GUN = GUN.map((g, i) => (g.ornek ? i : -1)).filter((i) => i >= 0);
+const herOrnek = (f) => { for (const g of ORNEK_GUN) for (let t = 1; t <= 2000; t++) f(M.kur(g, t * 7717 + 13), g, t); };
+test('örnekte kafede satılan bir ürün ya da tarifteki malzeme adı geçmez (fiyat çelişkisi 0)', () => {
+  const adlar = Object.values(M.URUN).map((u) => u.ad).concat(Object.values(M.MALZEME), Object.values(M.KISA)).map((a) => a.toLocaleLowerCase('tr'));
+  let celiski = 0, ilk = '';
+  herOrnek((G, g) => { for (const [ad] of G.ornek) if (adlar.some((a) => ` ${ad.toLocaleLowerCase('tr').replace(',', '')} `.includes(` ${a} `))) { celiski++; ilk = ilk || `${g + 1}. gün: ${ad}`; } });
+  assert.equal(celiski, 0, ilk);
+});
+test('örneğin sonucu ilk siparişin yanıtı değildir (34.000 açılışta 0)', () => {
+  let ayni = 0, ilk = '';
+  herOrnek((G, g, t) => { if (G.ornek.at(-1)[2] === G.siparis[0].a) { ayni++; ilk = ilk || `${g + 1}. gün, tohum ${t}`; } });
+  assert.equal(ayni, 0, `${ayni} açılışta aynı, ilki ${ilk}`);
+});
+test('örnekteki her işlem doğru; günün yedek örneği aynı adımlı, başka sonuçlu', () => {
+  for (const g of ORNEK_GUN) for (const o of [GUN[g].ornek, GUN[g].yedek]) {
+    for (const [, islem, sonuc] of o) assert.equal(hesap(islem), sonuc, `${g + 1}. gün ${islem}`);
+  }
+  for (const g of ORNEK_GUN) { const { ornek: a, yedek: b } = GUN[g]; assert.deepEqual(a.map((x) => x[0]), b.map((x) => x[0]), `${g + 1}. gün`); assert.notEqual(a.at(-1)[2], b.at(-1)[2], `${g + 1}. gün`); }
+});
+test('ikinci gün üçüncü günden zor değil: çarpılan fiyat 12 TL\'yi geçmez', () => { for (let t = 1; t <= 500; t++) for (const s of M.kur(1, t).siparis) { const [n, , f] = s.adim[0].islem.split(' '); assert.ok(+f <= 12 && s.a <= 48, `${n} × ${f}`); } });
 test('ilk gün ilk sipariş bir simit, 10 TL', () => { for (let t = 1; t < 300; t++) { const s = M.kur(0, t).siparis[0]; assert.deepEqual([s.kalem[0].u, s.kalem[0].n, s.a], ['simit', 1, 10]); } });
 test('aynı tohum aynı günü, başka tohum başka panoyu verir', () => {
   const oz = (g, t) => JSON.stringify([M.kur(g, t).pano, M.kur(g, t).siparis]);

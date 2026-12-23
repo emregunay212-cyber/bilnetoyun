@@ -1,6 +1,7 @@
 /* Matematik Kafe kuralları (DOM yok; Node'da da çalışır: tests/matematik-kafe-motor.mjs).
    kur(gün, tohum) günün fiyat panosunu ve siparişlerini üretir; aynı tohum hep aynı günü verir.
    Sipariş: { tur, giris: 'tus'|'para'|'say', kalem: [{u, n, ind}], ek, yazi, a: yanıt, adim: [{ad, islem, sonuc}], sure, imza }
+   Günün G.ornek'i (çözümlü örnek) ilk siparişin yanıtını asla söylemez.
    Bütün yanıtlar tam sayı ve 0'dan büyüktür; fişin son adımı yanıtın kendisidir. */
 /* global module, require */
 (function (kok, kur) { if (typeof module === 'object' && module.exports) module.exports = kur(require('./gunler.js')); else kok.KafeMotor = kur(kok.KafeGunler); })(this, function (V) {
@@ -122,7 +123,10 @@
     for (let d = 0; d < 60; d++) {
       const r = rastgele((tohum | 0) + d * 7919 + no * 104729), G = { no, bolum: Math.floor(no / 4), gun: no % 4, r, pano: panoKur(r, no), tarif: tarifKur(r, no), sorulan: new Set(), son: null, ek: 0, siparis: [] };
       for (const [i, [tur, ayar]] of GUN[no].sip.entries()) { const s = uret(G, tur, ayar, i === 0); if (!s) break; G.siparis.push(s); }
-      if (G.siparis.length === GUN[no].sip.length && (G.siparis[0].kolay || d > 40)) return G;   // yeni konu kolay sayıyla başlasın
+      if (G.siparis.length < GUN[no].sip.length || !(G.siparis[0].kolay || d > 40)) continue;   // yeni konu kolay sayıyla başlasın
+      const { ornek, yedek } = GUN[no];                                                         // örnek yanıtı söylemesin: iki örneğin sonucu ayrıdır, biri hep uyar
+      G.ornek = ornek && ornek[ornek.length - 1][2] === G.siparis[0].a ? yedek : ornek || null;
+      return G;
     }
     throw new Error(`gün kurulamadı: ${no}, tohum ${tohum}`);
   }

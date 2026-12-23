@@ -76,7 +76,9 @@ test('matematik-kafe: yanlışta ipucu, ikinci yanlışta çözüm yazıyla kal�
     await yanlisYaz();
     await expect(page.locator('#kasa')).toHaveClass(/cozum/);
     for (const x of s.adim) expect(await duz()).toContain(x);
-    await page.waitForTimeout(2600);
+    await page.evaluate(() => { G.cozumT = 0; }); await page.keyboard.press('Enter'); await page.waitForTimeout(900); await page.keyboard.press('Enter'); await page.locator('#fis').click({ position: { x: 20, y: 20 } });
+    expect(await page.evaluate(() => [G.evre, G.cozumT < 1.5]), 'hızlı basınca çözüm okunmadan kapanmaz').toEqual(['cozum', true]);
+    await expect.poll(() => page.evaluate(() => G.cozumT)).toBeGreaterThan(1.6);
     await expect(page.locator('#fisTamam')).toBeVisible();
     expect(await duz()).toContain(s.adim.at(-1));
     await page.locator('#fis').click({ position: { x: 20, y: 20 } });
@@ -97,12 +99,96 @@ test('matematik-kafe: para üstünde doğru toplamı veren her birleşim doğrud
     await page.locator('#pVer').tap();
     await expect(page.locator('#fis')).toHaveClass(/iyi/);
     await soruda(page, 1);
-    // klavye: 1-6 para koyar, Backspace son parayı alır
-    await page.keyboard.press('3'); await page.keyboard.press('6'); await expect(page.locator('#sayi')).toHaveText('110');
-    await page.keyboard.press('Backspace'); await expect(page.locator('#sayi')).toHaveText('10');
     expect(await page.evaluate(() => S.durum().para)).toBe(50);
     expect(hatalar).toEqual([]);
     await c.close();
+});
+
+test('matematik-kafe: para üstü klavyeyle: ok seçer, Enter koyar, rakam para koymaz ama yol gösterir', async ({ page }) => {
+    const hatalar = await ac(page);
+    await gun(page, 5);
+    const a = await yanitNe(page), secili = () => page.evaluate(() => { const b = document.querySelector('#cekmece .secili'); return b ? b.dataset.p || b.id : null; });
+    expect(a).toBe(20);
+    expect(await secili(), 'fareyle oynayanda seçim halkası yok').toBeNull();
+    for (const t of ['5', '2', '0']) await page.keyboard.press(t);
+    await expect(page.locator('#sayi'), 'rakam başka para koymaz').toHaveText('0');
+    await expect(page.locator('.edu-toast.show')).toContainText('Enter');
+    expect(await secili(), 'yol gösterirken ilk para seçilir').toBe('1');
+    await page.keyboard.press('ArrowRight'); expect(await secili()).toBe('5');
+    await page.keyboard.press('ArrowDown'); expect(await secili()).toBe('20');
+    const halka = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('#cekmece .secili')); return [c.outlineStyle, parseFloat(c.outlineWidth)]; });
+    expect(halka[0]).not.toBe('none'); expect(halka[1]).toBeGreaterThanOrEqual(3);
+    await page.keyboard.press('Enter'); await page.keyboard.press(' '); await expect(page.locator('#sayi')).toHaveText('40');
+    await page.keyboard.press('Backspace'); await expect(page.locator('#sayi')).toHaveText('20');
+    for (let i = 0; i < 4 && await secili() !== 'pVer'; i++) await page.keyboard.press('ArrowDown');
+    expect(await secili(), 'aşağı ok sonunda Ver düğmesine iner').toBe('pVer');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#fis')).toHaveClass(/iyi/);
+    // klavyeyle oynayanda sonraki müşteride seçim hazır gelir; fareye dönünce halka kalkar, Enter tabağı verir
+    await soruda(page, 1); expect(await secili()).toBe('1');
+    const b = await yanitNe(page);
+    await page.evaluate((x) => { G.tabak = M.enAz(x); girisYaz(); }, b - 1);
+    await page.locator('#cekmece [data-p="1"]').click(); expect(await secili()).toBeNull();
+    await page.keyboard.press('Enter'); await expect(page.locator('#fis')).toHaveClass(/iyi/);
+    expect(await page.evaluate(() => G.yanlis)).toBe(0);
+    expect(hatalar).toEqual([]);
+});
+
+for (const [w, h] of [[1248, 628], [358, 688], [288, 476], [552, 258]]) {
+    test(`matematik-kafe: para sayıları ${w}x${h} çerçevede koyu ve okunur (kontrast ≥ 4,5, yazı ≥ 16 px)`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await ac(page);
+        await gun(page, 7);
+        const K = await page.evaluate(async () => {
+            G.tabak = { 1: 2, 5: 2, 10: 2, 20: 12, 50: 2, 100: 2 }; girisYaz();
+            await new Promise((r) => setTimeout(r, 120));                         // para resimleri kendi tuvallerine bir kare sonra çizilir
+            const isik = (r) => { const [a, b, c] = r.map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * a + 0.7152 * b + 0.0722 * c; }, H = [];
+            for (const p of document.querySelectorAll('#cekmece .para, #tabak .para')) {
+                const b = p.querySelector('.yuz b'), cv = p.querySelector('canvas'), s = getComputedStyle(b), q = document.createRange(); q.selectNodeContents(b);
+                const y = q.getBoundingClientRect(), k = cv.getBoundingClientRect(), o = cv.width / k.width, ad = `${p.dataset.geri ? 'tabak' : 'çekmece'} ${b.textContent}`;
+                const x0 = Math.max(0, (y.left - k.left) * o), y0 = Math.max(0, (y.top - k.top) * o + y.height * o * 0.25), en = Math.min(cv.width - x0, y.width * o), boy = Math.min(cv.height - y0, y.height * o * 0.5);
+                const D = cv.getContext('2d').getImageData(x0, y0, Math.max(1, en), Math.max(1, boy)).data, yazi = isik(s.color.match(/\d+/g).slice(0, 3).map(Number)), L = [];
+                for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 200) { const z = isik([D[i], D[i + 1], D[i + 2]]); L.push((Math.max(z, yazi) + 0.05) / (Math.min(z, yazi) + 0.05)); }
+                L.sort((m, n) => m - n);
+                if (!L.length || L[Math.floor(L.length * 0.1)] < 4.5) H.push(`${ad}: kontrast ${L.length ? L[Math.floor(L.length * 0.1)].toFixed(2) : 'yok'}`);
+                if (s.textShadow !== 'none') H.push(`${ad}: gölgeli`);
+                if (parseFloat(s.fontSize) < 16) H.push(`${ad}: ${s.fontSize}`);
+                if (y.left < k.left - 0.5 || y.right > k.right + 0.5) H.push(`${ad}: sayı paradan taşıyor`);
+                const u = p.querySelector('u'), z = u && u.getBoundingClientRect(), t0 = y.top + y.height * 0.24;      // rakamın kendisi satır kutusunun ortasındadır
+                if (z && Math.min(z.right, y.right) - Math.max(z.left, y.left) > 1 && Math.min(z.bottom, y.bottom) - t0 > 1) H.push(`${ad}: adet etiketi sayıyı örtüyor`);
+            }
+            // sahnedeki (tuval) paranın sayısı da aynı koyulukta, dış çizgisiz
+            const T = CanvasRenderingContext2D.prototype, f = T.fillText, st = T.strokeText; let renk = '', cizgi = 0;
+            T.fillText = function (m, ...r) { if (String(m) === '50') renk = this.fillStyle; return f.call(this, m, ...r); }; T.strokeText = function (m, ...r) { if (String(m) === '50') cizgi++; return st.call(this, m, ...r); };
+            S.para(50); S.ciz(true); T.fillText = f; T.strokeText = st;
+            if (renk !== '#4a2c17' || cizgi) H.push(`tuvaldeki 50: ${renk} ${cizgi}`);
+            return H;
+        });
+        expect(K).toEqual([]);
+    });
+}
+
+test('matematik-kafe: örnek kutusu hiçbir gün ilk siparişin yanıtını söylemez', async ({ page }) => {
+    await ac(page);
+    const H = await page.evaluate(() => {
+        const L = [];
+        for (let g = 0; g < 20; g++) for (let t = 1; t <= 12; t++) {
+            G.tohum = t; gunBasla(g); G.isler = []; siradaki(); G.isler = []; siparisAc();
+            const y = document.getElementById('fis').textContent;
+            if (y.startsWith('Örnek') && +y.match(/(\d+)\D*$/)[1] === G.sip.a) L.push(`${g + 1}/${t}: ${y}`);
+        }
+        return L;
+    });
+    expect(H).toEqual([]);
+});
+
+test('matematik-kafe: gün numarası takvimde, tabelada ve üst çubukta aynıdır', async ({ page }) => {
+    await ac(page, { best: { 1: 9, 2: 9, 3: 9, 4: 9 } });
+    expect(await page.locator('.gun > span:first-child').allTextContents()).toEqual(Array.from({ length: 20 }, (_, i) => String(i + 1)));
+    await expect(page.locator('.gun[data-no="18"]')).toHaveAttribute('aria-label', /^Büyük gün, 19\. gün: Okul siparişi/);
+    await page.locator('.gun[data-no="18"]').click();
+    await expect(page.locator('#afis small')).toHaveText('Büyük gün · 19. gün');
+    await expect(page.locator('#cGun')).toHaveText('19. gün');
 });
 
 test('matematik-kafe: tarif siparişinde pano tarife döner, sayılan malzeme tepsiye dizilir', async ({ page }) => {
@@ -168,12 +254,72 @@ test('matematik-kafe: bölüm bitince süs gelir; yirminci günden sonra tek pen
     await expect(page.locator('#sonPerde')).toBeVisible({ timeout: 6000 });
     await expect(page.locator('#sonYazi')).toContainText('60 yıldızın 60 tanesi');
     expect(await page.evaluate(() => STATS.best[4]), 'rozetin baktığı rekor düşmez').toBe(900);
+    await expect(page.locator('#sonBas')).toHaveText('En İyi Kafe seninki!'); await expect(page.locator('#sonPerde .kupa')).toBeVisible();
     await page.locator('#sTakvim').click(); await expect(page.locator('#menu')).toBeVisible();
     await expect(page.locator('.gun:enabled')).toHaveCount(20);
 });
 
+test('matematik-kafe: bütün günleri açık gelen eski oyuncu son günü bitirince pencere yalnız yaptığını söyler', async ({ page }) => {
+    await ac(page, { best: { 1: 9, 2: 9, 3: 9, 4: 9 }, gun: { '5-3': 3 }, eski: 5 });
+    await gun(page, 19);
+    await page.evaluate(() => { G.puan = 700; G.verilen = 8; G.isler = []; gunBitti(); });
+    await expect(page.locator('#sonPerde')).toBeVisible({ timeout: 9000 });
+    await expect(page.locator('#sonYazi')).toContainText('2 gün bitti'); await expect(page.locator('#sonYazi')).toContainText('18 gün'); await expect(page.locator('#sonYazi')).toContainText('6 yıldız');
+    await expect(page.locator('#sonPerde')).not.toContainText(/Yirmi günü|En İyi Kafe seninki/); await expect(page.locator('#sonPerde .kupa'), 'kupa henüz onun değil').toBeHidden();
+});
+
+test('matematik-kafe: müşteri düşünürken yalnız kıpırdayan yer boyanır; parça parça boyanan sahne bütün boyananla aynıdır', async ({ page }) => {
+    for (const [w, h] of [[1248, 628], [358, 688]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await ac(page, { gun: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [`${Math.floor(i / 4) + 1}-${i % 4 + 1}`, 3])) });
+        await gun(page, 16);
+        const r = await page.evaluate(() => {
+            cancelAnimationFrame(G.raf);                                          // kareleri test ilerletir
+            const cv = document.getElementById('cv'), veri = () => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, fark = [], pay = [];
+            const bak = (ad) => { for (let k = 0; k < 4; k++) { S.ilerle(1 / 60); if (S.ciz()) break; } const a = veri(); S.ciz(true); const b = veri(); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; if (n > 4) fark.push(`${ad}: ${n} piksel`); };
+            const oyna = (sn, f) => { for (let k = 0; k < sn * 60; k++) { S.ilerle(1 / 60); const p = S.ciz(); if (f) f(p); } };
+            oyna(3); bak('sipariş geldi');
+            oyna(2, (p) => pay.push(p)); bak('düşünüyor');
+            S.bahsis(3, 30); S.ver(); S.poz('mutlu'); S.sac('kalp', S.V.sw / 2, S.V.sh / 2, 6, 170); oyna(0.4); bak('ürünler uçuyor');
+            S.sira([{ id: 1, tur: 'panda' }, { id: 2, tur: 'kedi' }]); oyna(0.3); bak('sıra yürüyor'); oyna(3); bak('yeni müşteri');
+            return { fark, pay: pay.reduce((x, y) => x + y, 0) / pay.length, enCok: Math.max(...pay) };
+        });
+        expect(r.fark).toEqual([]);
+        expect(r.pay, `${w}: düşünürken kare başına boyanan pay`).toBeLessThan(0.15);
+        await page.evaluate(() => localStorage.clear());
+    }
+});
+
+test('matematik-kafe: yavaş cihazda tuval çözünürlüğü kendiliğinden düşer, görünen boy değişmez; işe yaramazsa geri gelir', async ({ browser }) => {
+    const c = await browser.newContext({ viewport: { width: 820, height: 1088 }, deviceScaleFactor: 2, locale: 'tr-TR' }), page = await c.newPage();
+    await ac(page);
+    await gun(page, 3);
+    const r = await page.evaluate(() => {
+        cancelAnimationFrame(G.raf);
+        const cv = document.getElementById('cv'), oku = () => ({ w: cv.width, css: cv.style.width, x: S.durum().musteri[0].x }), ver = (ms) => { for (let i = 0; i < 24; i++) S.kaliteOlc(ms); return oku(); };
+        const R = { ilk: oku() };
+        R.hizli = ver(16.7); R.yavas = ver(48); R.daha = ver(30); R.takilma = (() => { for (let i = 0; i < 24; i++) S.kaliteOlc(i % 8 ? 17 : 200); return oku(); })();
+        S.ciz(); const d = cv.getContext('2d').getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data; R.dolu = d[3];
+        return R;
+    });
+    expect(r.hizli).toEqual(r.ilk);
+    expect(r.yavas.w).toBeLessThan(r.ilk.w); expect(r.daha.w, '30 ms de yavaştır: bir kademe daha').toBeLessThan(r.yavas.w);
+    expect(r.takilma.w, 'tek tük takılma çözünürlüğü düşürmez').toBe(r.daha.w);
+    expect([r.daha.css, r.daha.x], 'görünen boy ve müşterinin yeri aynı').toEqual([r.ilk.css, r.ilk.x]);
+    expect(r.daha.w / r.ilk.w).toBeGreaterThanOrEqual(0.54); expect(r.dolu, 'düşürünce sahne hemen yeniden boyanır').toBe(255);
+    // 30 Hz'e kilitli ekran (güç tasarrufu): düşürmek kareyi hızlandırmaz, ilk çözünürlük geri gelir ve orada kalır
+    await page.reload(); await page.evaluate(async () => { await GOR.hazir; });
+    const k = await page.evaluate(() => { cancelAnimationFrame(G.raf); const cv = document.getElementById('cv'), W = [cv.width]; for (let n = 0; n < 9; n++) { for (let i = 0; i < 24; i++) S.kaliteOlc(33.3); W.push(cv.width); } return W; });
+    expect(Math.min(...k)).toBeLessThan(k[0] * 0.6); expect(k.slice(-4)).toEqual([k[0], k[0], k[0], k[0]]);
+    // düzensiz yavaşlık gerçekten yavaş cihazdır: düşük çözünürlük kalır
+    await page.reload(); await page.evaluate(async () => { await GOR.hazir; });
+    const z = await page.evaluate(() => { cancelAnimationFrame(G.raf); const cv = document.getElementById('cv'), W = [cv.width]; for (let n = 0; n < 9; n++) { for (let i = 0; i < 24; i++) S.kaliteOlc(i % 2 ? 26 : 44); W.push(cv.width); } return W; });
+    expect(z.at(-1)).toBe(Math.min(...z)); expect(z.at(-1)).toBeLessThan(z[0] * 0.6);
+    await c.close();
+});
+
 // Oyun hub çerçevesinde açılır: çerçeve ekrandan 32 px dar, 92 px kısadır (yatay telefonda 16 ve 62)
-const EKRAN = [['1366x768', 1334, 676], ['1280x720', 1248, 628], ['390x780', 358, 688], ['360x640', 328, 548], ['320x568', 288, 476], ['844x390', 828, 328], ['667x375', 651, 313], ['1024x768', 992, 676], ['390x780 tam', 390, 780], ['1920x1080', 1888, 988]];
+const EKRAN = [['1366x768', 1334, 676], ['1280x720', 1248, 628], ['390x780', 358, 688], ['360x640', 328, 548], ['320x568', 288, 476], ['844x390', 828, 328], ['667x375', 651, 313], ['640x360', 624, 298], ['568x320', 552, 258], ['1024x768', 992, 676], ['390x780 tam', 390, 780], ['1920x1080', 1888, 988]];
 for (const [ad, w, h] of EKRAN) {
     test(`matematik-kafe: ${ad} ekranda yirmi günün her siparişi sığar, hiçbir şey öbürünü örtmez`, async ({ page }) => {
         test.setTimeout(90000);
@@ -211,8 +357,18 @@ for (const [ad, w, h] of EKRAN) {
                 if (P.balon && new Set([...q.getClientRects()].map((r) => Math.round(r.top))).size > 2) H.add(`${yer}: soru ikiden çok satır`);
                 if (EMOJI.test($('oyun').textContent)) H.add(`${yer}: emoji`);
             };
+            const ustBak = (g) => {                                                    // üst çubuk: en uzun yazıyla da mola düğmesinin her yeri basılır, kasanın altına girmez
+                const e = [$('cMus').textContent, $('cBah').textContent];
+                for (const [m, b] of [e, ['5/8', '120'], ['10/10', '300']]) {
+                    $('cMus').textContent = m; $('cBah').textContent = b;
+                    const r = k($('bMola')), n = [0.04, 0.3, 0.5, 0.7, 0.96].filter((x) => { const o = document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2); return o && o.closest('#bMola'); }).length;
+                    if (n < 5) H.add(`üst çubuk ${g + 1}. gün ${m} ${b}: mola düğmesinin ${n}/5'i basılıyor`);
+                }
+                [$('cMus').textContent, $('cBah').textContent] = e;
+            };
             for (let g = 0; g < 20; g++) for (const t of [3, 11]) {
                 G.tohum = t; gunBasla(g); G.isler = []; $('afis').hidden = true;
+                if (t === 3 && g % 9 === 0) ustBak(g);
                 for (let i = 0; i < M.GUN[g].sip.length; i++) {
                     siradaki(); G.isler = []; siparisAc(); bak(`${g + 1}. gün ${i + 1}. sipariş`);
                     if (G.sip.giris === 'para') { G.tabak = { 1: 2, 5: 1, 10: 1, 20: 1, 50: 1, 100: 1 }; girisYaz(); bak(`${g + 1}. gün dolu tabak`); G.tabak = {}; }
