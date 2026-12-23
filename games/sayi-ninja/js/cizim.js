@@ -188,12 +188,14 @@
     const PALAMUT = new Image();
     PALAMUT.src = OyunGorsel.yol(AD, 'palamut');
     /** Fenerin yanındaki kısa açıklama; ekran dışına taşmaz, uzun yazı küçülür. palamut: yazının başına palamut koyar */
-    function etiket(c, s, x, y, alfa, renk, palamut) {
+    /** sik: alt alta iki satırın her biri daha basık (bkz. etiketBoyu) */
+    const etiketBoyu = (sik) => clamp(V.r * 0.46, 17, 22) * (sik ? 1.55 : 1.75);
+    function etiket(c, s, x, y, alfa, renk, palamut, sik) {
         let p = clamp(V.r * 0.46, 17, 22);
         c.save(); c.globalAlpha = alfa; c.font = `700 ${p}px Nunito, system-ui, sans-serif`;
         const im = palamut && PALAMUT.naturalWidth ? p * 1.25 : 0, ek = im ? im + 5 : 0, en = c.measureText(s).width;
         if (en + ek + 38 > V.w) { p = Math.max(14, p * (V.w - 38 - ek) / en); c.font = `700 ${p}px Nunito, system-ui, sans-serif`; }
-        const w = c.measureText(s).width + ek + 26, h = p * 1.75, X = clamp(x, w / 2 + 6, V.w - w / 2 - 6), Y = clamp(y, V.ust + h / 2, V.h - h / 2 - 6);
+        const w = c.measureText(s).width + ek + 26, h = Math.min(etiketBoyu(sik), p * 1.75), X = clamp(x, w / 2 + 6, V.w - w / 2 - 6), Y = clamp(y, V.ust + h / 2, V.h - h / 2 - (sik ? 4 : 6));
         c.fillStyle = renk || 'rgba(34,49,58,.94)'; c.beginPath(); c.roundRect(X - w / 2, Y - h / 2, w, h, h / 2); c.fill();
         c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, X + ek / 2, Y + p * 0.05);
         if (im) { const iw = im * PALAMUT.naturalWidth / PALAMUT.naturalHeight; c.drawImage(PALAMUT, X - w / 2 + 12, Y - im / 2, iw, im); }
@@ -292,5 +294,5 @@
         return c;
     }
 
-    kok.SayiCizim = { V, Z, GORSEL, DURGUN, serit, yerlesim, bahceYukle, arkaCiz, onCiz, gokCiz, gokYeri, fenerler, fener, etiket, hale, seritEkle, seritCiz, zipSifirla, zipGonder, zipHis, zipAdim, zipCiz, yapraklar, isilti, isiltiCiz, kucukFener, parcaSil: () => { PARCA = []; serit.nok = []; } };
+    kok.SayiCizim = { V, Z, GORSEL, DURGUN, serit, yerlesim, bahceYukle, arkaCiz, onCiz, gokCiz, gokYeri, fenerler, fener, etiket, hale, etiketBoyu, seritEkle, seritCiz, zipSifirla, zipGonder, zipHis, zipAdim, zipCiz, yapraklar, isilti, isiltiCiz, kucukFener, parcaSil: () => { PARCA = []; serit.nok = []; } };
 }(window));

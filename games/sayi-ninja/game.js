@@ -98,9 +98,10 @@ function menuye() {
 /* ── Bölüm ── */
 function basla() {
   G.nesil++;
-  Object.assign(G, { durum: 'oyun', O: M.kur(bolum(), V.alan, Math.random, G.kalma[bolum().no] || 0), hak: M.HAK, etiketler: [], ucan: [], dizi: 0, sira: 0, imlec: null, parmak: null, durakli: false, kutla: 0 });
+  const O = M.kur(bolum(), V.alan, Math.random, G.kalma[bolum().no] || 0);
+  Object.assign(G, { durum: 'oyun', O, hak: O.hak, etiketler: [], ucan: [], dizi: 0, sira: 0, imlec: null, parmak: null, durakli: false, kutla: 0 });
   ['durVeil', 'sonVeil'].forEach((i) => $(i).classList.remove('show'));
-  $('kuralKart').classList.remove('molada');
+  $('kuralKart').classList.remove('molada'); $('hakCip').classList.remove('azaldi', 'artti');
   C.parcaSil(); C.zipSifirla();
   C.bahceYukle(slug()).catch(() => {});
   if (G.no === 5 && G.bahce < 5) C.bahceYukle(BAHCELER[G.bahce].slug).catch(() => {});       // sıradaki bahçe önden iner
@@ -127,14 +128,16 @@ function kuralGoster(K, ilk) {
   orn.append(C.kucukFener(K.ornek[1][0], r, false, bicim));
   $('kkBas').textContent = ilk ? `${G.bahce}-${G.no}  ${b.ad}` : 'Yeni kural!';
   $('kkBilgi').textContent = ilk && b.ipucu ? b.ipucu : K.bilgi;
+  $('kkHak').hidden = !(ilk && b.palamut); $('kkHakMetin').textContent = b.palamut || '';
   $('kuralKart').classList.add('show'); $('kural').classList.add('gizli');
   Ses.kural();
 }
-/** Zıp'ın üstündeki bilgi yazısı; yenisi eskisinin yerine geçer. satirlar: [yazı, palamutlu mu] */
+/** Palamut ve dağılma yazısı, durağın önünde (fenerler oraya inmez); yenisi eskisinin yerine geçer. satirlar: [yazı, palamutlu mu] */
 function bilgi(sure, ...satirlar) {
   G.ucan = G.ucan.filter((u) => !u.bilgi);
-  if (!V.dik) satirlar = [[satirlar.map((x) => x[0]).join('. '), satirlar[0][1]]];              // geniş ekranda fenerlerin üstüne binmesin: durağın önünde tek satır
-  satirlar.forEach(([s, palamut], i) => G.ucan.push({ s, palamut, x: V.w / 2, y: !V.dik ? V.h - (V.yatik ? 22 : 34) : V.durakY - 74 * V.zk - (satirlar.length - 1 - i) * 42, t: 0.9 - sure, bilgi: true }));
+  if (!V.dik) satirlar = [[satirlar.map((x) => x[0]).join('. '), satirlar[0][1]]];              // geniş ekranda tek satıra sığar
+  const sik = satirlar.length > 1, boy = C.etiketBoyu(sik), alt = V.yatik ? 22 : V.dik ? boy / 2 + (sik ? 4 : 6) : 34;
+  satirlar.forEach(([s, palamut], i) => G.ucan.push({ s, palamut, sik, x: V.w / 2, y: V.h - alt - (satirlar.length - 1 - i) * (boy + 2), t: 0.9 - sure, bilgi: true }));
 }
 const HAK_YAZI = { yanlis: '−1', temiz: 'Yanlışsız dalga: +1', bos: 'Hiç fener yanmadı: −1' };
 function olaylar() {
@@ -267,7 +270,7 @@ function ciz(dt) {
   G.etiketler = G.etiketler.filter((e) => e.t < e.son);
   for (const u of G.ucan) {
     u.t += dt; const a = EduKit.clamp((0.9 - u.t) / 0.3, 0, 1);
-    if (u.bilgi) { C.etiket(c2, u.s, u.x, u.y, a, null, u.palamut); continue; }
+    if (u.bilgi) { C.etiket(c2, u.s, u.x, u.y, a, null, u.palamut, u.sik); continue; }
     const p = u.buyuk ? EduKit.clamp(V.w * 0.05, 22, 32) : EduKit.clamp(V.r * 0.6, 18, 28);
     c2.save(); c2.globalAlpha = a; c2.font = `700 ${p}px Fredoka, Nunito, sans-serif`; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.lineJoin = 'round';
     const x = EduKit.clamp(u.x, c2.measureText(u.s).width / 2 + 8, V.w - c2.measureText(u.s).width / 2 - 8), y = u.y - Math.max(0, u.t) * 34;

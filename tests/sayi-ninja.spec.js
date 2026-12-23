@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
-/* global G, M, V, STATS, SayiCizim, basla */
+/* global G, M, V, STATS, SayiCizim, basla, bolum, c2, C, bilgi, HAK_YAZI */
 // İlk altısı ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
 const EKRANLAR = [[1366, 768], [1280, 720], [390, 780], [360, 640], [320, 568], [844, 390], [390, 724], [320, 512], [844, 344], [640, 314], [568, 274]];
 async function ac(page) {
@@ -182,21 +182,69 @@ test('palamut bitince bölüm o anda biter, sona kadar oynatılmaz', async ({ pa
     expect(hatalar).toEqual([]);
 });
 
-test('iki kez kalınan bölümde fenerler sessizce uzun kalır; kayıtta ve ekranda izi yok', async ({ page }) => {
-    const hatalar = await ac(page);
-    const uzama = () => page.evaluate(() => G.O.uzama);
-    await sec(page, 1, 1); expect(await uzama()).toBe(1);
-    for (const beklenen of [1, 1.15, 1.3]) {
+test('iki kez kalınan bölüm 6 palamutla başlar, sayaç doğru gösterir; kayıtta izi yok', async ({ page }) => {
+    const hatalar = await ac(page), hak = page.locator('#hak');
+    await sec(page, 1, 1); await expect(hak).toHaveText('5');
+    for (const beklenen of ['5', '6', '6']) {
         await sonuca(page, 3, 5, 0);
         await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 6000 });
-        await page.locator('#bTekrar').click(); expect(await uzama()).toBe(beklenen);
+        await page.locator('#bTekrar').click(); await expect(hak).toHaveText(beklenen);
+        await expect(page.locator('#hakCip'), 'başlangıç sayısı kazanılmış gibi zıplamaz').not.toHaveClass(/artti|azaldi/);
     }
-    await sec(page, 1, 2); expect(await uzama(), 'öbür bölüm etkilenmez').toBe(1);
+    await sec(page, 1, 2); await expect(hak, 'öbür bölüm etkilenmez').toHaveText('5');
     await sec(page, 1, 1); await sonuca(page, 19); await page.waitForFunction(() => G.durum === 'sonuc');
-    await sec(page, 1, 1); expect(await uzama(), 'geçince sıfırlanır').toBe(1);
+    await sec(page, 1, 1); await expect(hak, 'geçince sıfırlanır').toHaveText('5');
     expect(await page.evaluate(() => Object.keys(STATS).sort())).toEqual(['acik', 'best', 'bolum', 'cuts', 'plays']);
     expect(hatalar).toEqual([]);
 });
+test('1-1 kartı palamut kuralını söyler, okunacak kadar kalır; öbür bölümlerde yazmaz', async ({ page }) => {
+    const hatalar = await ac(page);
+    await sec(page, 1, 1);
+    await expect(page.locator('#kkHak')).toHaveText('Yanlış fener 1 palamut götürür. Bitmesin!');
+    await expect(page.locator('#kkHak')).toBeVisible();
+    expect(await page.locator('#kkHak img').evaluate((r) => r.complete && r.naturalWidth), 'palamut resmi').toBeGreaterThan(0);
+    await expect(page.locator('#kkBilgi')).toHaveText('Fenere dokun ya da parmağını kaydır.');
+    expect(await page.evaluate(() => { const O = M.kur(bolum(), V.alan); let t = 0; while (O.faz === 'kural') { M.adim(O, 1 / 60); t += 1 / 60; } return t; }), 'dört satır okunur').toBeGreaterThanOrEqual(3.3);
+    await sec(page, 1, 2); await expect(page.locator('#kuralKart')).toHaveClass(/show/); await expect(page.locator('#kkHak')).toBeHidden();
+    expect(hatalar).toEqual([]);
+});
+for (const [w, h] of [[390, 724], [360, 584], [320, 512], [768, 968], [844, 344], [1334, 676]]) {
+    test(`${w}×${h}: palamut yazıları fenerlerin üstüne binmez`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        const hatalar = await ac(page);
+        const S = await page.evaluate(() => {
+            const kutular = [], rr = c2.roundRect.bind(c2), et = C.etiket;
+            c2.roundRect = (x, y, en, boy, r) => { kutular.push([x, y, en, boy]); return rr(x, y, en, boy, r); };
+            let binen = 0, bakilan = 0, disari = 0, ustuste = 0; const ornek = [];
+            for (const [b, n] of [[1, 1], [1, 4], [3, 1], [4, 4], [5, 1], [5, 4]]) for (let k = 0; k < 3; k++) {
+                G.bahce = b; G.no = n; basla(); G.durakli = true; const O = G.O;
+                for (const yazi of [() => bilgi(9, [HAK_YAZI.yanlis, true]), () => bilgi(9, [HAK_YAZI.temiz, true]), () => bilgi(9, ['2 yanlış oldu', true], ['Bunlar yanacaktı: 12 × 1, 28 − 4, 6 + 6', false])]) {
+                    yazi(); kutular.length = 0;
+                    for (const u of G.ucan) et(c2, u.s, u.x, u.y, 1, null, u.palamut, u.sik);
+                    const L = kutular.slice();
+                    if (L.length === 2 && L[0][1] + L[0][3] > L[1][1]) ustuste++;
+                    for (const [x, y, en, boy] of L) if (x < 0 || y < V.ust || x + en > V.w || y + boy > V.h) disari++;
+                    M.adim(O, 0); let t = 0;
+                    const D = M.kur(O.bolum, V.alan); D.hak = 7;
+                    while (D.faz !== 'bitti' && t < 40) {
+                        M.adim(D, 1 / 20); t += 1 / 20; D.hak = 7;
+                        for (const f of D.fenerler) {
+                            if (f.durum !== 'ucus' || !M.dokunulur(D, f)) continue;
+                            // Dik telefonda tek satır (−1, +1): fenerin gövdesine bile değmez. Ötekilerde ölçüt sayının kendisi; çalıdan yeni çıkan fener (çeyrek yarıçap) sayılmaz
+                            const siki = V.dik && L.length === 1, B = M.BICIM[f.b], pay = siki ? B.h * V.r * 0.55 : f.tur === 'kesir' ? 23 : 14;
+                            if (f.y > V.alan.alt - (siki ? 0 : V.r / 4)) continue;
+                            bakilan++;
+                            for (const [x, y, en, boy] of L) if (Math.abs(f.x - x - en / 2) < en / 2 + B.w * V.r * 0.7 && Math.abs(f.y - y - boy / 2) < boy / 2 + pay) { binen++; if (ornek.length < 3) ornek.push([b + '-' + n, f.yazi, L.length, Math.round(f.y), Math.round(y)]); }
+                        }
+                    }
+                }
+            }
+            return { binen, bakilan, disari, ustuste, ornek };
+        });
+        expect(S.bakilan).toBeGreaterThan(5000); expect(S.disari, 'yazı ekranda kalır').toBe(0); expect(S.ustuste, 'iki satır birbirine binmez').toBe(0);
+        expect(S.binen, JSON.stringify(S.ornek)).toBe(0); expect(hatalar).toEqual([]);
+    });
+}
 
 test('kenarda duran parmak oyunu kilitlemez; ışık sönükken fenerler solar', async ({ page }) => {
     const hatalar = await ac(page);
@@ -247,10 +295,12 @@ for (const [w, h] of EKRANLAR) {
         await icinde('.oy-kart:visible'); await icinde('.bahce'); await icinde('.fenerDugme'); await icinde('#bOyna');
         for (const b of await page.locator('.bahce, .fenerDugme, #bOyna').all()) { const k = await b.boundingBox(); expect(Math.min(k.width, k.height), 'dokunma alanı').toBeGreaterThanOrEqual(43.5); }
         // en uzun kurallar: kesir, işlem, kat
-        for (const [b, n] of [[5, 1], [5, 4], [3, 1], [2, 1]]) {
+        for (const [b, n] of [[1, 1], [5, 1], [5, 4], [3, 1], [2, 1]]) {
             await sec(page, b, n);
             await expect(page.locator('#kuralKart')).toHaveClass(/show/);
             await page.waitForTimeout(320); await icinde('#kuralKart');
+            const kart = await page.evaluate(() => { const K = document.getElementById('kuralKart'), r = K.getBoundingClientRect(); return { tasma: Math.max(...[K, ...K.children].map((e) => e.scrollWidth - e.clientWidth)), boy: Math.min(...['kkBilgi', 'kkHak'].map((i) => document.getElementById(i)).filter((e) => e && e.offsetHeight).map((e) => parseFloat(getComputedStyle(e).fontSize))), cakisan: [...document.querySelectorAll('#screen-game .oy-cip, .oy-yuvarlak')].filter((x) => { const c = x.getBoundingClientRect(); return c.width && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top; }).length }; });
+            expect(kart.tasma, 'kart yazısı taşmaz').toBeLessThanOrEqual(0); expect(kart.boy, 'kart yazısı').toBeGreaterThanOrEqual(15); expect(kart.cakisan, 'kart göstergeleri örtmez').toBe(0);
             await page.evaluate(() => { document.getElementById('kuralKart').classList.remove('show'); document.getElementById('kural').classList.remove('gizli'); });
             await page.waitForTimeout(320);
             await icinde('#kural'); await icinde('#screen-game .oy-cip:visible'); await icinde('.oy-yuvarlak:visible'); await icinde('#hakCip');

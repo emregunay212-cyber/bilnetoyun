@@ -3,7 +3,7 @@
    --------------------------------------------
    Kural kimliği yazıdır: 'cift:20', 'kat:5:50', 'sonuc:12', 'asal:40', 'kbuyuk:1/2' …  Motor.kural(kimlik) → { metin, ornek, dogru[], yanlis[], test, neden }
    Fener doğduğu kuralı taşır ve hep o kuralla yargılanır; kural değişirken havada fener yoktur.
-   Oyun:  O = Motor.kur(bolum, alan, rastgele?, kalma?)  kalma: bu bölümde kaç kez kalındı (2'den sonra uçuş uzar). alan: { w, h, ust, alt, r } css pikseli (ust: göstergelerin altı, alt: zemin çizgisi, engel: { x, w, ust } Zıp'ın durduğu yer)
+   Oyun:  O = Motor.kur(bolum, alan, rastgele?, kalma?)  kalma: bu bölümde art arda kaç kez kalındı (2'den sonra 1 palamut fazla). alan: { w, h, ust, alt, r } css pikseli (ust: göstergelerin altı, alt: zemin çizgisi, engel: { x, w, ust } Zıp'ın durduğu yer)
           Motor.adim(O, dt)                           zamanı ilerletir; O.olaylar'a { tip, … } ekler
           Motor.dokun / kaydir / birak(O, x, y)       parmak; Motor.yak(O, fener) klavye
    Konumlar oranla tutulur (hx, hy: 0-1), ekran değişince fener aynı yerde kalır.
@@ -184,14 +184,14 @@
     const DAGILMA = 2;                                   // bir dalgada bu kadar yanlışta fenerler dağılır, sıradaki dalga gelir
     // Bölüm palamut bitmeden 8 dalgayı tamamlayınca geçilir; palamut hep ekrandadır, başka gizli sınır yoktur.
     // Yanlış fener 1 götürür, hiç dokunulmayan dalga 1 götürür, yanlışsız dalga 1 getirir. Sayılar robotlarla ölçüldü (karalayan ≤ %1)
-    const HAK = 5, HAK_EN = 7;
-    const UZAMA = [1, 1, 1.15, 1.3];                     // aynı bölümde 2. ve 3. kalıştan sonra fenerler sessizce daha uzun kalır
+    // Aynı bölümde iki kez kalan çocuk 1 fazla palamutla başlar. (Uçuşu uzatmak denendi, robotta işe yaramadı: uzun süre daha çok yanlış dokunuş getirdi)
+    const HAK = 5, HAK_EN = 7, KOLAY_KALMA = 2;
 
     function kur(bolum, alan, rastgele, kalma = 0) {
         const R = rastgele || Math.random;
         const O = {
             bolum, alan: { ...alan }, R, t: 0, faz: 'kural', fazT: 0, dalgaNo: -1, kural: null, fenerler: [], kuyruk: [], serit: null, no: 1,
-            puan: 0, kombo: 0, enKombo: 0, sonuk: 0, dalgaYanlis: 0, dalgaYakilan: 0, yakilan: 0, yanlis: 0, toplam: dogruSay(bolum), hak: HAK, hakBitti: false, uzama: UZAMA[Math.min(kalma, UZAMA.length - 1)], kacanlar: [], yanlislar: [], son: [], olaylar: [], sonuc: null,
+            puan: 0, kombo: 0, enKombo: 0, sonuk: 0, dalgaYanlis: 0, dalgaYakilan: 0, yakilan: 0, yanlis: 0, toplam: dogruSay(bolum), hak: HAK + (kalma >= KOLAY_KALMA ? 1 : 0), hakBitti: false, kacanlar: [], yanlislar: [], son: [], olaylar: [], sonuc: null,
         };
         O.alan.salinim = bolum.ruzgar ? salinimBoyu(O.alan, bolum.ruzgar) : 0;
         O.kural = kural(kuralNo(bolum, 0));
@@ -218,7 +218,7 @@
     function dalgaKur(O, d) {
         const b = O.bolum, [diz, desen] = b.dalgalar[d].split(' '), n = desen.length, K = O.kural, S = secici(O.R);
         const ayna = O.R() < 0.5, u = b.dalgalar.length < 2 ? 0 : d / (b.dalgalar.length - 1);
-        const T = (b.ucus[0] + (b.ucus[1] - b.ucus[0]) * u) * O.uzama, pasta = K.dogru[0].tur === 'kesir' && d < (b.pasta || 0);
+        const T = b.ucus[0] + (b.ucus[1] - b.ucus[0]) * u, pasta = K.dogru[0].tur === 'kesir' && d < (b.pasta || 0);
         const F = [];
         for (let i = 0; i < n; i++) {
             const dogru = desen[i] === 'o', ic = uret(K, dogru, O.R, O.son, F.map((f) => f.yazi));
@@ -365,7 +365,7 @@
         O.fenerler = O.fenerler.filter((f) => !(f.durum === 'indi' || (f.durum === 'yandi' && f.durumT > SURE.yanma) || (f.durum === 'sondu' && f.durumT > SURE.sonme) || (f.durum === 'kacti' && f.durumT > SURE.kacis) || (f.durum === 'dagildi' && f.durumT > SURE.dagilma) || (f.durum === 'gecti' && f.durumT > SURE.gecis)));
 
         if (O.faz === 'kural') {
-            if (O.fazT >= (O.dalgaNo < 0 ? SURE.basla : SURE.degis)) { O.dalgaNo++; dalgaKur(O, O.dalgaNo); gec(O, 'dalga'); O.olaylar.push({ tip: 'dalga', no: O.dalgaNo }); }
+            if (O.fazT >= (O.dalgaNo < 0 ? O.bolum.kart || SURE.basla : SURE.degis)) { O.dalgaNo++; dalgaKur(O, O.dalgaNo); gec(O, 'dalga'); O.olaylar.push({ tip: 'dalga', no: O.dalgaNo }); }
         } else if (O.faz === 'dalga') {
             const havada = O.fenerler.filter((f) => f.durum === 'ucus');
             if (O.kuyruk.length) {

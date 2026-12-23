@@ -98,8 +98,11 @@ html,body{height:100%;overflow:hidden;background:#d6ece2;touch-action:none}
 #kkBas{font-size:17px;font-weight:800;color:#bfe3d3}
 #kkMetin{margin:4px 0 8px;font-size:clamp(24px,6.6vw,42px);font-weight:600;line-height:1.2;text-wrap:balance}
 #kkOrnek{display:flex;justify-content:center;gap:6px}
+#kkOrnek canvas{min-width:0;height:auto!important}
 #kkBilgi{margin-top:6px;font-size:17px;font-weight:700;color:#e8f1ee;text-wrap:balance}
+#kkHak{margin-top:6px;font-size:17px;font-weight:800;color:#ffe08a;text-wrap:balance}#kkHak[hidden]{display:none}#kkHak img{height:24px;width:auto;vertical-align:-6px}
 .yatik #kuralKart{top:54%;padding:8px 26px 10px;border-radius:22px}.yatik #kkMetin{font-size:28px;margin:0 0 2px}
+@media (max-height:300px){.yatik #kuralKart{top:calc(50% + 31px);padding:5px 22px 7px}.yatik #kkBas,.yatik #kkBilgi,.yatik #kkHak{font-size:15px;line-height:1.25;margin-top:1px}.yatik #kkHak img{height:19px;vertical-align:-5px}.yatik #kkMetin{font-size:26px}}
 #kutla{position:fixed;left:0;right:0;top:30%;z-index:5;display:none;justify-content:center;pointer-events:none}
 #kutla.show{display:flex}
 #kutlaY{display:flex;gap:6px}
@@ -167,7 +170,7 @@ html,body{height:100%;overflow:hidden;background:#d6ece2;touch-action:none}
     </div>
     <div id="kural" class="gizli" aria-live="polite"></div>
   </div>
-  <div id="kuralKart"><div id="kkBas"></div><div id="kkMetin"></div><div id="kkOrnek"></div><div id="kkBilgi"></div></div>
+  <div id="kuralKart"><div id="kkBas"></div><div id="kkMetin"></div><div id="kkOrnek"></div><div id="kkBilgi"></div><div id="kkHak" hidden><img data-gorsel="sayi-ninja/palamut" alt=""> <span id="kkHakMetin"></span></div></div>
   <div id="kutla" aria-hidden="true"><div id="kutlaY"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></div></div>
 </div>
 

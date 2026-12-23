@@ -42,8 +42,8 @@ function gercek(kimlik, yazi) {
 }
 
 /* ── Oynatıcı: karar(O, dt) her karede çağrılır ── */
-function oyna(b, ekran, R, karar, denetle) {
-    const O = M.kur(b, alan(EKRAN[ekran]), R), dt = 1 / 60;
+function oyna(b, ekran, R, karar, denetle, kalma) {
+    const O = M.kur(b, alan(EKRAN[ekran]), R, kalma), dt = 1 / 60;
     let n = 0;
     while (O.faz !== 'bitti') {
         M.adim(O, dt);
@@ -262,9 +262,15 @@ test('1 sn düşünen, %85 isabetli çocuk: 4. bahçe dahil her bölümü en az 
     console.log('       ' + L.map(([n, a]) => `${n} ${Math.round(a * 100)}`).join('  '));
     for (const [n, a] of L) assert.ok(a >= 0.75, `${n}: ${a}`);
 });
-test('Kolaylık: iki kez kalınan bölümde uçuş %15, sonra %30 uzar; ilk iki denemede aynıdır', () => {
-    const T0 = (kolay) => { const O = M.kur(T.BOLUMLER.find((b) => b.no === '4-3'), alan(EKRAN.tel), tohum(5), kolay); while (O.faz !== 'dalga') M.adim(O, 1 / 60); return O.kuyruk[0][0].T; };
-    assert.deepEqual([0, 1, 2, 3, 9].map((k) => +(T0(k) / T0()).toFixed(3)), [1, 1, 1.15, 1.3, 1.3]);
+// Kolaylıkta karalama ölçülen değer %1,5 (olağan başlangıçta %0,8): yalnız iki kez kalmış oyuncuda, hep 1 yıldızla
+test('Kolaylık: iki kez kalınan bölüm 6 palamutla başlar, hız değişmez; karalama en çok %2 geçer, 2 yıldız alamaz', () => {
+    const basla = (kolay) => { const O = M.kur(T.BOLUMLER.find((b) => b.no === '4-3'), alan(EKRAN.tel), tohum(5), kolay); const hak = O.hak; while (O.faz !== 'dalga') M.adim(O, 1 / 60); return [hak, O.kuyruk[0][0].T]; };
+    const [, T0] = basla();
+    assert.deepEqual([undefined, 0, 1, 2, 3, 9].map((k) => basla(k)), [[5, T0], [5, T0], [5, T0], [6, T0], [6, T0], [6, T0]]);
+    let gecen = 0, n = 0;
+    for (const [i, b] of T.BOLUMLER.entries()) for (const t of [1, 2, 3, 4]) for (const e of ['tel', 'pc', 'yatay']) for (const hiz of [1.5, 4, 9, 20]) for (const birakma of [0.12, 0.5, 99]) { const R = tohum(i * 8191 + t * 131071 + hiz * 17), s = M.sonuc(oyna(b, e, R, karala(R, hiz, birakma), null, 2).O); n++; if (s.gecti) gecen++; assert.ok(s.yildiz < 2, b.no); }
+    console.log(`       kolaylıkta karalama ${gecen}/${n}`);
+    assert.ok(gecen / n <= 0.02, `karalama kolaylıkta ${gecen}/${n}`);
 });
 test('Bölüm süresi: okuyarak oynayan çocukta 35-90 sn', () => {
     const S = [];

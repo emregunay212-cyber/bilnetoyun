@@ -14,7 +14,7 @@
         {
             ad: 'Bambu Bahçesi', slug: 'bambu', konu: 'Çift, tek, büyük, küçük',
             bolumler: [
-                { ad: 'Çift sayılar', kurallar: ['cift:20'], ucus: [4.6, 3.9], ipucu: 'Fenere dokun ya da parmağını kaydır.',
+                { ad: 'Çift sayılar', kurallar: ['cift:20'], ucus: [4.6, 3.9], ipucu: 'Fenere dokun ya da parmağını kaydır.', palamut: 'Yanlış fener 1 palamut götürür. Bitmesin!', kart: 3.6,      // kart: kural kartı kaç sn kalır (dört satır okunacak)
                     dalgalar: ['sira oxox', 'sira xoox', 'sira oxxo', 'sira xooxo', 'sira ooxxo', 'sira xoooxx', 'sira oxxooo', 'sira xoooxo'] },
                 { ad: 'Tek sayılar', kurallar: ['tek:20'], ucus: [4.4, 3.8], ipucu: 'Üç feneri tek çizgide yak: zincir puanı!',
                     dalgalar: ['sira xoxo', 'yelpaze xoox', 'yelpaze ooxxo', 'sira xoooxx', 'yelpaze oxoox', 'yelpaze xxoooo', 'sira oxxoox', 'yelpaze oooxxo'] },
