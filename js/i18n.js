@@ -101,7 +101,7 @@ const TR = {
         'lego-world': '3D dünyayı keşfet!',
         'penalti': 'Kaleye şut çek!',
         'penalti-mp': 'Rakibine penaltı at!',
-        'tuval': 'Hayal et ve boya!',
+        'tuval': 'Çiz, boya, damga bas, canlandır!',
         'sayilarla-boyama': 'Numarayı seç, aynı numaralı kutuları boya!',
         'emoji-yapici': 'Parçaları seç, kendi emoji yüzünü yarat!',
         'altin-avi': 'Soruyu cevapla, akıllı seç, en çok altın topla!',

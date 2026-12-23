@@ -9,6 +9,12 @@
 (function (kok) {
     'use strict';
 
+    /* "Resmini Bilnet'e gönder" özelliği. false → düğme hiç görünmez, istek çıkmaz; Tuval'in geri kalanı aynen çalışır.
+       true yapmadan önce: okul yönetimi gizlilik metnini onaylar ve `firebase deploy --only database` ile kurallar yüklenir.
+       Gizlilik sayfası bu satırı okur (seo/games_data.py CIZIM_KUTUSU): true olunca "Çizim Kutusu" bölümü metne kendiliğinden
+       girer (`python -X utf8 seo/build_seo.py`), false olunca çıkar. Yani özellik metinsiz açılamaz (seo/test_build_seo.py). */
+    const GONDERME_ACIK = false;
+
     const PALETLER = [
         { id: 'temel', ad: 'Temel', renk: ['#1f1f2b', '#e8332c', '#ffd21f', '#2b7de0', '#2fae4b', '#ff8a1e', '#ff7ab8', '#8a46d6', '#8b5530', '#6cc9f5', '#9aa3ad', '#ffffff'] },
         { id: 'pastel', ad: 'Pastel', renk: ['#5b5470', '#ff9aa2', '#ffe8a3', '#a9cdf7', '#b5e8c0', '#ffc9a3', '#ffc4e1', '#cdb4f0', '#d9b99b', '#bdeef0', '#dcdce6', '#ffffff'] },
@@ -93,7 +99,7 @@
         ] },
     };
 
-    const api = { PALETLER, FIKIRLER, HARF, KUCUK };
+    const api = { GONDERME_ACIK, PALETLER, FIKIRLER, HARF, KUCUK };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else kok.TuvalVeri = api;
 })(typeof window !== 'undefined' ? window : globalThis);

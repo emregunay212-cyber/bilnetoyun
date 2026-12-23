@@ -103,7 +103,9 @@
         } catch (e) {
             if (s !== surum) return;
             console.warn('Çizimler okunamadı:', e);
-            $('ciz-durum').textContent = 'Çizimler okunamadı (' + hataMetni(e) + '). "Yenile" ile tekrar deneyin.';
+            $('ciz-durum').textContent = !(window.TuvalVeri && window.TuvalVeri.GONDERME_ACIK) && window.__tuvalGonderDene !== true
+                ? 'Resim gönderme şu an kapalı, gelen çizim yok.'
+                : 'Çizimler okunamadı (' + hataMetni(e) + '). "Yenile" ile tekrar deneyin.';
         }
     }
 

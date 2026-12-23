@@ -114,17 +114,6 @@
     .pen-score-info { font-size: 0.9rem; padding: 4px 12px; }
 }
 
-/* Tuval: küçük ekranlar */
-@media (max-width: 400px) {
-    .tuval-swatch { width: 26px; height: 26px; border-radius: 6px; }
-    .tuval-palette { gap: 4px; }
-    .tuval-tool-btn { font-size: 0.7rem; padding: 6px 10px; }
-    .tuval-lv-btn { padding: 4px 12px; font-size: 0.75rem; }
-    .tuval-10 { width: 92vw; height: 92vw; }
-    .tuval-15 { width: 94vw; height: 94vw; }
-    .tuval-20 { width: 96vw; height: 96vw; }
-}
-
 /* Boyama galeri: küçük ekranlar */
 @media (max-width: 380px) {
     .boyama-gallery { grid-template-columns: repeat(3, 1fr); gap: 6px; }

@@ -26,6 +26,7 @@ JSON kayit alanlari (build_seo.py'nin okuduklari; tam sozluk: docs/inceleme-2026
 """
 import json
 import os
+import re
 
 # Statik bilgi sayfalari (A8a) — build_seo.py STATIC_TMPL ile /<slug>/index.html uretir;
 # bos degilse sitemap'e, llms.txt'ye ve tum altbilgilere (landing/hub/statik) girer.
@@ -67,6 +68,17 @@ _CONTACT_LINK = _contact("kampüs iletişim sayfası")
 _PHONE_LINK = f'<a href="{SCHOOL_PHONE_TEL}">{SCHOOL_PHONE}</a>'
 _SOCIAL_LI = "".join(f'<li><a href="{u}" target="_blank" rel="noopener">{n}</a></li>\n' for n, u in SCHOOL_SOCIAL)
 
+# Tuval'de "Resmini Bilnet'e gönder" açık mı: js/games/tuval-veri.js GONDERME_ACIK. Açılınca aşağıdaki "Çizim Kutusu"
+# metni sayfaya kendiliğinden girer, kapanınca çıkar; özellik metinsiz, metin özelliksiz yayımlanamaz.
+# Bu metni okul yönetimi onaylamadan GONDERME_ACIK true yapılmaz.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "js", "games", "tuval-veri.js"), encoding="utf-8") as _f:
+  CIZIM_KUTUSU = re.search(r"^\s*const GONDERME_ACIK = (true|false);", _f.read(), re.M).group(1) == "true"
+
+
+def kutu(metin, kapaliyken=""):
+  return metin if CIZIM_KUTUSU else kapaliyken
+
+
 STATIC_PAGES = [
   dict(slug="gizlilik", title="Gizlilik ve Kişisel Verilerin Korunması", nav="Gizlilik",
        description="KVKK aydınlatma metni: Bilnet Oyun'da hangi veri işlenir, nereye aktarılır, ne kadar saklanır, haklarınız neler? Misafir, Google girişi, online oyun.",
@@ -80,6 +92,7 @@ STATIC_PAGES = [
          ("Bir bakışta: ne zaman hangi veri?", "ozet", [
            "<ul>\n"
            "<li><strong>Misafir olarak oynarken:</strong> ad, e-posta ya da başka bir kişisel bilgi istenmez; ilerleme sunucuya gönderilmez.</li>\n"
+           + kutu("<li><strong>Tuval'de resim gönderilirse:</strong> çizilen resim ve gönderildiği an. Sistem resme ad, hesap ya da cihaz bilgisi eklemez; resmin üstüne yazılan yazı ise görünür. Gönderilenleri yalnızca okulun yetkili personeli görür.</li>\n") +
            "<li><strong>Google ile giriş yaparsanız:</strong> Google hesabındaki ad, e-posta ve profil fotoğrafı (Firebase Authentication) ile hesaba bağlı oyun ilerlemesi.</li>\n"
            "<li><strong>Çok oyunculu oyunlarda:</strong> yazılan takma ad, oda kodu ve oyun durumu; oyun süresince herkese görünür.</li>\n"
            "<li><strong>Skor tablolarında:</strong> isteğe bağlı yazılan ad (en fazla 16 karakter) ve skor; herkese açık.</li>\n"
@@ -87,8 +100,8 @@ STATIC_PAGES = [
            "</ul>",
          ]),
          ("Misafir olarak oynarken", "misafir", [
-           "Giriş ekranında <strong>Misafir</strong> seçildiğinde hiçbir kişisel veri istenmez ve toplanmaz. Kazanılan yıldızlar yalnızca kullandığınız tarayıcının yerel deposunda tutulur; sunucuya gönderilmez.",
-           "Misafir oturumu geçicidir: yeni bir misafir girişinde ilerleme sıfırdan başlar. Böylece sınıf tableti gibi paylaşımlı cihazlarda bir öğrencinin ilerlemesi bir sonrakine görünmez.",
+           "Giriş ekranında <strong>Misafir</strong> seçildiğinde hiçbir kişisel veri istenmez ve toplanmaz. Kazanılan yıldızlar yalnızca kullandığınız tarayıcının yerel deposunda tutulur; sunucuya gönderilmez." + kutu(" Tek istisna, çocuğun Tuval'de kendi isteğiyle gönderdiği resimdir (bkz. <a href=\"#cizim-kutusu\">Çizim Kutusu</a>)."),
+           "Misafir oturumu geçicidir: yeni bir misafir girişinde ilerleme sıfırdan başlar. Böylece sınıf tableti gibi paylaşımlı cihazlarda bir öğrencinin ilerlemesi bir sonrakine görünmez. <strong>Tuval</strong>'de çizilen resimler de böyledir: kullanılan cihazda durur, yeni bir misafir girişinde silinir. Google hesabıyla çizilen resimler hesaba değil cihaza kaydedilir ve aynı cihazda başka biri girince silinir. Kalması istenen resim indirilmelidir.",
          ]),
          ("Google ile giriş yaparsanız", "google-girisi", [
            "Google girişi isteğe bağlıdır ve yalnızca sizin (çocuk için velisinin) düğmeye basmasıyla başlar. Giriş yapıldığında <strong>Firebase Authentication</strong> üzerinden Google hesabındaki <strong>ad, e-posta adresi ve profil fotoğrafı</strong> alınır. Amaç: hesabı tanımak, hesap menüsünde göstermek ve ilerlemeyi hesaba bağlamak. Uygulama bu bilgileri kendi veritabanına yazmaz, başka bir amaçla işlemez.",
@@ -103,14 +116,20 @@ STATIC_PAGES = [
          ("Skor tabloları", "skor-tablolari", [
            "Tetris, Eğim ve SpaceWaves'te oyun sonunda <strong>Skoru Kaydet</strong> seçilirse yazılan ad (en fazla 16 karakter) ve skor, herkese açık skor tablosuna eklenir. Kayıt tamamen isteğe bağlıdır; kaydetmeden de oynanabilir. Eklenen kayıt uygulama içinden değiştirilemez ya da silinemez; silme talebi okul üzerinden iletilir. Buraya da gerçek ad yazılmaması önerilir.",
          ]),
+         *([("Çizim Kutusu", "cizim-kutusu", [
+           "Tuval'de çizilen resimler sunucuya kendiliğinden gitmez. Çocuk isterse <strong>Gönder</strong> düğmesine basarak bir resmini Bilnet'e gönderebilir. Göndermek isteğe bağlıdır; göndermeyen çocuk hiçbir şey kaybetmez, gönderen ödül almaz.",
+           "Yalnızca resmin kareleri, boyu, canlandırma hızı ve gönderildiği an saklanır. Sistem resme ad, sınıf, hesap ya da cihaz kimliği eklemez; Google ile giriş yapılmış olsa bile resim hesaba bağlanmaz. Bu yüzden resmin kendisinde yazmıyorsa kimin gönderdiğini biz de bilemeyiz. Resmin üstüne yazılan ya da çizilen her şey (örneğin bir ad) ise resimle birlikte gelir ve görünür. Çocuklara resme adlarını yazmamaları söylenir; resimde yazı aracı kullanılmışsa göndermeden önce ayrıca sorulur.",
+           "Resimler Firebase Realtime Database'de (Belçika) tutulur. Onları yalnızca yetkili okul personeli görebilir; sitede kendiliğinden yayımlanmaz. Beğenilen bir resimden ayrılan küçük bir parça (örneğin bir çiçek), çizenin adı olmadan Tuval'deki hazır resimlere eklenebilir.",
+           "Aynı resmin yeniden gönderilmesini önlemek için cihazda o günkü gönderme sayısı ve resimlerin kısa bir özeti tutulur; bu bilgi cihazdan çıkmaz.",
+         ])] if CIZIM_KUTUSU else []),
          ("Toplama yöntemi ve hukuki sebep", "hukuki-sebep", [
-           "Veriler yalnızca sizin platformu kullanmanızla — misafir ya da Google girişi seçmeniz, takma ad ya da skor adı yazmanız, oyun oynamanız — elektronik ortamda, otomatik yollarla toplanır. Form doldurulmaz; üçüncü kaynaklardan veri alınmaz.",
+           "Veriler yalnızca sizin platformu kullanmanızla — misafir ya da Google girişi seçmeniz, takma ad ya da skor adı yazmanız, " + kutu("resim göndermeniz, ") + "oyun oynamanız — elektronik ortamda, otomatik yollarla toplanır. Form doldurulmaz; üçüncü kaynaklardan veri alınmaz.",
            "Google girişi, ilerleme senkronu, çok oyunculu oyun ve skor tablosu verileri, talep ettiğiniz hizmetin sunulabilmesi için gereklidir (KVKK md. 5/2-c, sözleşmenin ifası). Altyapı hizmetlerinin gördüğü IP adresi gibi teknik veriler, hizmetin güvenli ve kesintisiz çalıştırılması için işlenir (md. 5/2-f, meşru menfaat). Bunların hiçbiri zorunlu değildir: Google girişi, online oyunlar ve skor kaydı isteğe bağlıdır ve kullanıcının kendi eylemiyle başlar; misafir olarak, hiçbir kişisel veri vermeden oynanabilir.",
          ]),
          ("Aktarım ve yurt dışı", "aktarim", [
            "Platform kendi sunucusunda kişisel veri tutmaz; verileri aşağıdaki hizmetler barındırır ya da işler. Bu hizmetlerin tamamı yurt dışında kuruludur; dolayısıyla veriler KVKK md. 9 kapsamında yurt dışına aktarılır. Bu hizmetler olmadan oyunlar çalışmaz; hangi verinin nereye gittiğini bilerek karar verebilmeniz için hepsini açıkça listeliyoruz:",
            "<ul>\n"
-           "<li><strong>Google Firebase</strong> (Realtime Database ve Authentication) — giriş, ilerleme senkronu, çok oyunculu oyunlar, skor tabloları ve merkezi yönetici ayarları. Oyun verileri Google Cloud'un Belçika (europe-west1) bölgesinde tutulur; Google hesabına ait kayıt (ad, e-posta, fotoğraf) Firebase Authentication'da saklanır ve bölgesi Google tarafından belirlenir. Site açılır açılmaz yönetici ayarlarını okumak için Firebase'e bağlanır; yazılım kitaplığı www.gstatic.com'dan yüklenir.</li>\n"
+           "<li><strong>Google Firebase</strong> (Realtime Database ve Authentication) — giriş, ilerleme senkronu, çok oyunculu oyunlar, skor tabloları, " + kutu("Tuval'den gönderilen resimler ") + "ve merkezi yönetici ayarları. Oyun verileri Google Cloud'un Belçika (europe-west1) bölgesinde tutulur; Google hesabına ait kayıt (ad, e-posta, fotoğraf) Firebase Authentication'da saklanır ve bölgesi Google tarafından belirlenir. Site açılır açılmaz yönetici ayarlarını okumak için Firebase'e bağlanır; yazılım kitaplığı www.gstatic.com'dan yüklenir.</li>\n"
            "<li><strong>Vercel</strong> — site bu barındırma hizmeti ve dünya çapındaki dağıtım ağı üzerinden sunulur; sağlayıcı, hizmetin işletilmesi ve güvenliği için standart sunucu kayıtları (IP adresi, istek zamanı) tutabilir.</li>\n"
            "<li><strong>Yazı tipleri</strong> — ana sayfa, oyun sayfaları ve oyunların çoğu yazı tiplerini bilnetoyun.com'un kendi sunucusundan yükler. Yalnızca <strong>Ateş &amp; Buz, Kelimelik, Son Kart ve Zindan Okçusu</strong> açıldığında yazı tipleri Google Fonts'tan (fonts.googleapis.com, fonts.gstatic.com) yüklenir; bu istekte IP adresi Google'a iletilir.</li>\n"
            "</ul>",
@@ -122,6 +141,8 @@ STATIC_PAGES = [
            "<li><strong>Google hesabına bağlı ilerleme ve hesap kaydı:</strong> hesabın silinmesi talep edilene kadar; cihazdaki kopya çıkışta silinir.</li>\n"
            "<li><strong>Lobi ve oda kayıtları</strong> (takma ad, oyun durumu): lobi tabanlı oyunlarda oyun bitince; Kelimelik ve Son Kart odaları oyun sonrası kalabilir; 24 saati geçen tüm kayıtlar otomatik temizlikle silinir.</li>\n"
            "<li><strong>Takma ad (cihazda):</strong> siz değiştirene ya da tarayıcı verileri temizlenene kadar.</li>\n"
+           "<li><strong>Tuval'de çizilen resimler (cihazda):</strong> yeni misafir girişinde, Google'da ise aynı cihazda başka bir hesap girince silinir.</li>\n"
+           + kutu("<li><strong>Tuval'den gönderilen resimler:</strong> beğenilmeyen resimler bir yıl dolduktan sonra, yönetici paneli ilk açıldığında silinir. Beğenilen resimler ve ayrılan parçalar silme talebine kadar saklanır.</li>\n") +
            "<li><strong>Skor tablosu kayıtları:</strong> silme talebine kadar.</li>\n"
            "<li><strong>Sağlayıcıların teknik sunucu kayıtları:</strong> ilgili sağlayıcının kendi saklama politikasına göre, kısa süreli.</li>\n"
            "</ul>",
@@ -131,18 +152,19 @@ STATIC_PAGES = [
            "Site kendi adına çerez bırakmaz. Google girişi kullanılırsa oturum bilgisi tarayıcının yerel deposunda tutulur; giriş penceresi Google'ın kendi çerez ve gizlilik politikasına tabidir.",
          ]),
          ("Yönetici paneli", "yonetici-paneli", [
-           "Yönetici paneli yalnızca <strong>yetkili okul personeli</strong> tarafından kullanılır ve üç iş yapar: oyunları kilitlemek ya da açmak, ses ayarını belirlemek ve gerektiğinde tüm cihazlarda ilerlemeyi sıfırlamak. Panel öğrenci hesaplarına, adlarına ya da ilerleme kayıtlarına <strong>erişmez</strong>; veritabanı kuralları bu erişime izin vermez.",
+           "Yönetici paneli yalnızca <strong>yetkili okul personeli</strong> tarafından kullanılır ve " + kutu("dört", "üç") + " iş yapar: oyunları kilitlemek ya da açmak, ses ayarını belirlemek" + kutu(", gerektiğinde tüm cihazlarda ilerlemeyi sıfırlamak ve Tuval'den gönderilen resimleri incelemek", " ve gerektiğinde tüm cihazlarda ilerlemeyi sıfırlamak") + ". Panel öğrenci hesaplarına, adlarına ya da ilerleme kayıtlarına <strong>erişmez</strong>; veritabanı kuralları bu erişime izin vermez.",
          ]),
          ("Haklarınız ve başvuru", "haklar", [
            "KVKK'nın 11. maddesi uyarınca, kendinize ya da velisi olduğunuz çocuğa ait veriler için veri sorumlusuna başvurarak: verinin işlenip işlenmediğini <strong>öğrenme</strong>, işlenmişse bilgi <strong>isteme</strong>, amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde ya da yurt dışında aktarıldığı üçüncü kişileri bilme, eksik ya da yanlış verinin <strong>düzeltilmesini</strong> isteme, verinin <strong>silinmesini</strong> ya da yok edilmesini isteme, bu işlemlerin aktarıldığı üçüncü kişilere bildirilmesini isteme, yalnızca otomatik sistemlerle analiz sonucu aleyhinize çıkan bir sonuca <strong>itiraz</strong> etme ve kanuna aykırı işleme nedeniyle zarara uğradıysanız tazmin talep etme haklarına sahipsiniz.",
-           f"Başvurunuzu {_contact("kampüs iletişim sayfasındaki")} yollarla ya da çağrı merkezi <strong>{_PHONE_LINK}</strong> üzerinden iletebilirsiniz; öğrenci ve veliler için okuldaki bilişim öğretmeni de aracı olur. Başvurular KVKK md. 13 uyarınca en geç 30 gün içinde ücretsiz sonuçlandırılır. Başvurunuz reddedilir ya da yanıtsız kalırsa Kişisel Verileri Koruma Kurulu'na şikâyet hakkınız vardır (md. 14). Google hesabına bağlı kayıtlar, skor tablosu girdileri ve oda kayıtları talep üzerine silinir.",
+           f"Başvurunuzu {_contact("kampüs iletişim sayfasındaki")} yollarla ya da çağrı merkezi <strong>{_PHONE_LINK}</strong> üzerinden iletebilirsiniz; öğrenci ve veliler için okuldaki bilişim öğretmeni de aracı olur. Başvurular KVKK md. 13 uyarınca en geç 30 gün içinde ücretsiz sonuçlandırılır. Başvurunuz reddedilir ya da yanıtsız kalırsa Kişisel Verileri Koruma Kurulu'na şikâyet hakkınız vardır (md. 14). Google hesabına bağlı kayıtlar, skor tablosu girdileri ve oda kayıtları talep üzerine silinir."
+           + kutu(" Tuval'den gönderilen bir resmin silinmesini istemek için gönderildiği günü ve resimde ne olduğunu yazın (örneğin “12 Ocak, kırmızı çatılı bir ev”). Kayıtlarda gönderenin kimliği bulunmadığı için resmi yalnızca gününden ve tarifinden bulabiliriz; ada göre arama yapılamaz."),
          ]),
          ("Çocuk verisi ve veli sorumluluğu", "cocuk-verisi", [
            "Bilnet Oyun 4–12 yaş grubu için tasarlanmıştır; kullanıcıları çocuktur ve veriler bu bilinçle en aza indirilmiştir: oynamak için hesap gerekmez; doğum tarihi, adres, telefon ya da fotoğraf yüklemesi istenmez. Google girişi ve online oyunlar dâhil tüm kullanımda ebeveyn ya da öğretmen gözetimi önerilir.",
            "Google girişi, takma ad ve skor kaydı gibi seçimler çocuk adına veli tarafından ya da veli gözetiminde yapılmalıdır. Çocuklara çevrimiçi oyunlarda gerçek adını, okulunu, sınıfını ve iletişim bilgilerini paylaşmaması gerektiğini hatırlatın. Bir çocuğun verisinin izinsiz işlendiğini düşünüyorsanız yukarıdaki başvuru yollarıyla silme talebinde bulunabilirsiniz.",
          ]),
          ("Değişiklikler", "degisiklikler", [
-           "Bu metin platformda yapılan değişikliklere göre güncellenir; güncel sürüm her zaman bu adreste yayımlanır. <strong>Son güncelleme: 15 Eylül 2026.</strong>",
+           "Bu metin platformda yapılan değişikliklere göre güncellenir; güncel sürüm her zaman bu adreste yayımlanır. <strong>Son güncelleme: 23 Aralık 2026.</strong>",
          ]),
        ]),
   dict(slug="hakkinda", title="Bilnet Oyun Hakkında", nav="Hakkında", schema_type="AboutPage",

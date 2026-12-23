@@ -8,7 +8,7 @@
    ============================================ */
 'use strict';
 
-/* global TuvalGonder, db, firebase */
+/* global TuvalGonder, db, firebase, TuvalVeri */
 
 const fs = require('fs');
 const path = require('path');
@@ -269,6 +269,20 @@ test.describe('Gönderme penceresi', () => {
         expect(await p2.evaluate(() => [window.FIREBASE_OK, TuvalGonder.hazir()])).toEqual([true, false]);
         expect(giden).toEqual([]);
         await c2.close();
+    });
+
+    test('özellik kapalıyken (tuval-veri.js GONDERME_ACIK) düğme çıkmaz, zorla çağrılsa da istek gitmez', async ({ ac }) => {
+        const { page, S } = await ac(null, { acik: false });
+        await hubAc(page);
+        const acik = await page.evaluate(() => TuvalVeri.GONDERME_ACIK);
+        expect(await page.evaluate(() => TuvalGonder.hazir())).toBe(acik);       // sitedeki ayar neyse o
+        await page.evaluate(() => { TuvalVeri.GONDERME_ACIK = false; });
+        expect(await page.evaluate(() => TuvalGonder.hazir())).toBe(false);
+        await sor(page, cizim());
+        await expect(pencere(page).getByRole('heading')).toHaveText('Şu an gönderemedim');
+        await bas(page, 'Bende kalsın');
+        await sonuc(page).toBe('hata');
+        expect(yazilan(S)).toHaveLength(0);
     });
 
     test('önizleme giden kaydın kendisidir; bütün ekran boylarında pencere kaydırmadan sığar, düğmeler 44 pikselden küçük değil', async ({ ac }) => {

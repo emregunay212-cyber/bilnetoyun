@@ -188,7 +188,9 @@ for (const id of ['a', 'admin', ID + 'x', ID.slice(1) + 'x', '-Ocd3fGhIjKlMnOpQr
     bak(K['.read'] === false && K['.write'] === false, 'kök kapalı kalmalı');
     bak(Object.keys(K).sort().join() === '.read,.write,adminConfig,cizimParcalari,cizimler,leaderboards,lobbies,players,rooms,users', 'kural başlıkları: ' + Object.keys(K));
     bak(K.cizimler['.read'] === K.adminConfig['.write'] && K.cizimParcalari['.read'] === K.adminConfig['.write'], 'yönetici koşulu adminConfig ile aynı olmalı');
-    bak(!/tuval_gonderilen/.test(metin('js/auth.js') + metin('js/progress.js')), 'gönderilen resimlerin özeti hesaba eşitlenmemeli');
+    // js/auth.js bu anahtarları yalnız cihazdan siler (cizimleriDevral); buluta giden liste GAME_SAVE_KEYS'tir
+    const buluta = metin('js/auth.js').match(/const GAME_SAVE_KEYS = \[([\s\S]*?)\];/)[1];
+    bak(!/tuval_/.test(buluta) && !/tuval_/.test(metin('js/progress.js')), 'Tuval resimleri ve gönderilenlerin özeti hesaba eşitlenmemeli');
     // Skor tablosu gibi eski yollar yeni kural dosyasıyla da çalışıyor
     const vt = yeniVt();
     bak(vt.yaz(null, 'leaderboards/tetris/a', { name: 'Ali', score: 5, timestamp: ZAMAN }).izin && !vt.yaz(null, 'leaderboards/tetris/b', { name: 'Ali', score: -5, timestamp: ZAMAN }).izin, 'skor tablosu kuralı bozulmamalı');

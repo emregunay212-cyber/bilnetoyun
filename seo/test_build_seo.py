@@ -3,11 +3,13 @@
 """Birim testleri — seo/build_seo.py (saf fonksiyonlar; dosya yazmaz, git cagirmaz).
 Calistir:  python seo/test_build_seo.py
 """
+import io
 import json
 import os
 import re
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_seo as b  # noqa: E402
@@ -519,9 +521,28 @@ class StaticPageTests(unittest.TestCase):
             self.assertNotIn("{toplam_oyun}", html)
             json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1))
 
+    def test_cizim_kutusu_metni_yalniz_ozellik_acikken_cikar(self):
+        # Tuval'de resim gönderme (js/games/tuval-veri.js GONDERME_ACIK) ile gizlilik metni ayrılamaz
+        yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), "games_data.py")
+        with open(yol, encoding="utf-8") as f:
+            kaynak = compile(f.read(), yol, "exec")
+        gercek_open = open
+        for acik in (True, False):
+            def sahte(ad_, *a, **k):
+                if str(ad_).endswith("tuval-veri.js"):
+                    return io.StringIO(f"    const GONDERME_ACIK = {str(acik).lower()};\n")
+                return gercek_open(ad_, *a, **k)
+            ad = {"__file__": yol, "__name__": "deneme"}
+            with mock.patch("builtins.open", sahte):
+                exec(kaynak, ad)
+            html = b.build_static(ad["STATIC_PAGES"][0], "2026-12-23", 57)
+            for parca in ('id="cizim-kutusu"', "Tuval'de resim gönderilirse", "Tuval'den gönderilen resimler", "resim göndermeniz", "dört iş yapar"):
+                (self.assertIn if acik else self.assertNotIn)(parca, html)
+            self.assertIn("Kalması istenen resim indirilmelidir", html)            # girişte silinme her durumda yazılı
+
     def test_real_static_content_facts(self):
         by = {p["slug"]: b.build_static(p, "2026-09-15", 57) for p in b.STATIC_PAGES}
-        self.assertIn("Son güncelleme: 15 Eylül 2026", by["gizlilik"])
+        self.assertIn("Son güncelleme: 23 Aralık 2026", by["gizlilik"])
         self.assertIn("okul yönetiminin onayıyla güncellenir", by["gizlilik"])
         self.assertIn("europe-west1", by["gizlilik"])
         self.assertNotIn("TODO", by["iletisim"])                              # sahip bilgileri geldi

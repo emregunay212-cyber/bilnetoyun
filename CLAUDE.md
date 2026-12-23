@@ -318,6 +318,16 @@ const ModulAdi = (() => {
 - Kod Macerası tek kişilik (hub modülü) dört dosyadır: `-motor.js` (`KmMotor`, saf kural ve çözücü) → `-bolumler.js` (`KmBolumler`, 6×5 bölüm) → `-cizim.js` (`KmCizim.kur(tuval)`; üç tuval: zemin, ışık, nesne) → `kod-macerasi.js`. CSS `css/kod-macerasi-solo.css` (`kms-`). `css/kod-macerasi.css`, `-shared.js` ve `-mp.js` YALNIZ online sürümündür.
 - Bölüm değişirse `node tests/kod-macerasi-motor.mjs` (çözülebilirlik, en kısa çözüm, yuva sayısı). Kayıt `kodmacerasi_ilerleme` = `{v:1, bolum:{'1-1':3,…}}`.
 
+### Tuval (çizim aracı, 23 Ara 2026) ve Çizim Kutusu
+
+- **Tuval (hub modülü):** motor `js/games/tuval-motor.js` (DOM'suz), kâğıt ve parmak `tuval-kagit.js`, arayüz `tuval.js`, renk ve fikirler `tuval-veri.js`; damgalar üretilir (`tools/tuval-damga.py`), elle düzenlenmez. Kayıt `tuval_cizimler` (en çok 24), ayar `tuval_ayar`; ikisi de `Auth`'un `cizimleriDevral`'ı ile girişte silinir (misafirde her girişte, Google'da başka hesap girince; yenileme sayılmaz). Boyamada çizgi en üst kattır ve kilitlidir (`T.boyaKati()`), boya hep altına gider; kayıtta `c: 2` (eski `c: 1` açılırken çevrilir), `y` = resimde yazı var (gönderirken ad sorusu bundan çıkar). Dışarıdan resim yükleme, arama ve paylaşma bilerek YOK.
+- Değişince `npm run test:tuval` (motor + `tests/tuval.spec.js` + `tests/tuval-saglam.spec.js`). Node'da `require` yolları uzantısız yazılır (build:check yerel başvuru sanır).
+- **Çizim Kutusu:** Tuval'de çocuk isterse resmini gönderir (`js/games/tuval-gonder.js`), yönetici `admin.html`'de bakar, beğenir, parça ayırır (`js/admin-cizimler.js`, `js/cizim-parca.js`). RTDB: `cizimler`, `cizimParcalari`.
+- **Açma/kapama:** `js/games/tuval-veri.js` `GONDERME_ACIK` (şimdi `false`: düğme yok, istek yok). Gizlilik sayfasının "Çizim Kutusu" metni bu satıra bağlıdır (`seo/games_data.py`), ikisi birlikte açılır. Açmadan önce okul yönetiminin metin onayı ve `firebase deploy --only database` gerekir; sonra `true` + `python -X utf8 seo/build_seo.py`. Testler özelliği `window.__tuvalGonderDene` ile açar.
+- Gönderme kimliksiz REST POST'tur, SDK değildir: giriş yapmış çocuğun hesabı isteğe karışmasın. Kayda ad, uid, cihaz bilgisi EKLENMEZ; kural `$other: false` ile reddeder.
+- Kayıtlar yabancı veridir: panelde `innerHTML` yok, her kayıt `TuvalMotor.duzOku` ile çözülür.
+- Kural değişirse `node tests/tuval-kutu-motor.mjs` (kural metnini dosyadan okuyup çalıştırır). Sayı sınırı yalnız cihazdadır.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

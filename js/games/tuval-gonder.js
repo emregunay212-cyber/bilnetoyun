@@ -6,7 +6,7 @@
    gider: giriş yapmış çocuğun hesabı bağlantıya karışmaz, süre dolunca istek gerçekten kesilir (kitaplık, bağlantı
    gelince sonradan yollardı). Kurallar: database.rules.json "cizimler" (herkes ekler, yalnız yönetici okur ve siler).
 
-     TuvalGonder.hazir()        → bool. false ise düğme gösterilmez (Firebase yok, çevrimdışı, sahte veritabanı)
+     TuvalGonder.hazir()        → bool. false ise düğme gösterilmez (özellik kapalı: tuval-veri.js GONDERME_ACIK, Firebase yok, çevrimdışı, sahte veritabanı)
      TuvalGonder.uygun(kayit)   → 'tamam' | 'bos' | 'ayni' | 'sinir' | 'bozuk'. Kendiliğinden sorulacaksa önce buna bakılır
      TuvalGonder.sor({ kap, kayit, yazili }) → Promise<'gonderildi' | 'vazgecti' | 'silecek' | 'sinir' | 'hata'>   hiç reddetmez
         kayit: TuvalMotor.duzYaz(cizim). Önizleme de bu kayıttan çizilir: çocuk tam olarak giden resmi görür
@@ -34,7 +34,8 @@
         try { a = String(db.ref('cizimler').toString()); } catch (e) { return null; }
         return /^https:\/\/[a-z0-9.-]+\.(firebasedatabase\.app|firebaseio\.com)\/cizimler$/.test(a) ? a + '.json' : null;
     }
-    const hazir = () => !!(window.TuvalMotor && window.fetch && window.AbortController && adres());
+    const acikMi = () => !!(window.TuvalVeri && window.TuvalVeri.GONDERME_ACIK) || window.__tuvalGonderDene === true;     // ikincisi yalnız testler içindir
+    const hazir = () => !!(acikMi() && window.TuvalMotor && window.fetch && window.AbortController && adres());
 
     // ── Cihazdaki defter ──
     let bellek = null;                                     // depo kapalıysa bu sayfa boyunca
