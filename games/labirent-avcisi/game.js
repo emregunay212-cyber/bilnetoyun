@@ -62,7 +62,7 @@ const $ = (id) => document.getElementById(id);
 const cv = $('cv');
 const G = {
   state: 'menu', no: 0, D: null, basladi: false, t: 0, birikim: 0, lastTs: 0, raf: 0, nesil: 0,
-  zip: '', zipT: 0, yol: 0, balon: '', balonT: 0, sonKelime: {},
+  zip: '', zipT: 0, yol: 0, balon: '', balonT: 0, sonKelime: {}, menuCizim: 0,
 };
 function sonra(ms, is) { const n = G.nesil; setTimeout(() => { if (n === G.nesil) is(); }, ms); }   // menüye dönülünce bekleyen iş düşer
 function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === id)); }
@@ -110,7 +110,9 @@ function menuye() {
 function yerlesim() {
   const w = innerWidth, h = innerHeight, oyunda = G.state !== 'menu', yatik = w > h * 1.05, kok = document.documentElement.style;
   document.body.classList.toggle('yatik', yatik);
-  const defter = clamp(w * 0.27, 210, w < 1500 ? 340 : 440), alcak = h < 345;
+  const alcak = h < 345;
+  // alçak ekranda labirenti boy sınırlar: artan en deftere verilir, uzun kelimenin kutuları büyür
+  const defter = clamp(h < 480 ? Math.min(w * 0.36, w - h * 1.5 - 24) : w * 0.27, 210, w < 1500 ? 340 : 440);
   kok.setProperty('--defter', defter + 'px');
   kok.setProperty('--resim', clamp(h * (alcak ? 0.32 : 0.36), 84, h < 820 ? 260 : 340) + 'px');
   let alan = { sol: 0, ust: 0, sag: w, alt: h };
@@ -124,6 +126,7 @@ function yerlesim() {
   Sahne.boyut(alan);
   const D = G.D;
   if (!D) {
+    G.menuCizim = 0;
     const yer = ['menuBas', 'dunyalar'].map((id) => { const r = $(id).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
     Sahne.menu(DUNYALAR[BOLUMLER[siradaki()].dunya].tema, yer);
     return;
@@ -361,7 +364,7 @@ function loop(ts) {
     if (G.balonT > 0 && (G.balonT -= dt) <= 0) G.balon = '';
     Sahne.ilerle(dt);
   }
-  if (G.state === 'menu') Sahne.ciz(null);
+  if (G.state === 'menu') { if (ts - G.menuCizim > 250) { G.menuCizim = ts; Sahne.ciz(null); } }   // menü durgun: pil harcanmasın
   else Sahne.ciz(G.D, { t: G.t, zipT: G.zipT, zip: G.zip, yol: G.yol, balon: G.balonT > 0 ? G.balon : '', kol: kol && kol.yon !== undefined ? kol : null, durgun: DURGUN.matches });
   G.raf = requestAnimationFrame(loop);
 }

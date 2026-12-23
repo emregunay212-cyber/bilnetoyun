@@ -261,5 +261,5 @@ window.Sahne = (function () {
         }
     }
 
-    return { G, V, boyut, dikMi, kur, menu, ciz, ilerle, sac, harfUcur, yukle, ex, ey, yenile: arkaCiz, olcek: () => V.k, harfBoyu: () => HARF * TAS_K * V.k };
+    return { G, V, boyut, dikMi, kur, menu, ciz, ilerle, sac, harfUcur, yukle, ex, ey, olcek: () => V.k, harfBoyu: () => HARF * TAS_K * V.k };
 })();

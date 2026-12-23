@@ -1018,10 +1018,6 @@
       "ad": "shovel",
       "sha256": "KVfOZleUSr3GfFw2JIDdMPZrPUfsSO+DExx9YFsLSBA="
     },
-    "assets/images/oyun/labirent-avcisi/kelime/taksi.svg": {
-      "ad": "taxi",
-      "sha256": "8tLmU6UXrQoQuEjrFedDJ/ja04DqmbaBl/ta8S1JS00="
-    },
     "assets/images/oyun/labirent-avcisi/kelime/sepet.svg": {
       "ad": "shopping-basket",
       "sha256": "HnFqGV4m/gwChZQpsRzjxU6mJR/8zFSE3yFLw0JbOVI="
@@ -1098,10 +1094,6 @@
       "ad": "keyboard",
       "sha256": "NRqxN9OGRWbu3u/iLjw1wsq0tzbZxExK5CKKpRmRY4s="
     },
-    "assets/images/oyun/labirent-avcisi/kelime/kaplan.svg": {
-      "ad": "avatar-tiger",
-      "sha256": "/iDIy+fNw+NFRe2L9FbQsjz474iLTuE4aJiVWji8Z0U="
-    },
     "assets/images/oyun/labirent-avcisi/kelime/cetvel.svg": {
       "ad": "ruler",
       "sha256": "RSMD1wIE2fnN2OvwhKBrHUB5hH2+E3FqbGQm2Ry+olU="
@@ -1157,10 +1149,6 @@
     "assets/images/oyun/labirent-avcisi/kelime/kurabiye.svg": {
       "ad": "cookie",
       "sha256": "nVR1RuaQw38vaXNoTUuljeYUnLBhejLbEDnVSYkg1Y4="
-    },
-    "assets/images/oyun/labirent-avcisi/kelime/teleskop.svg": {
-      "ad": "telescope",
-      "sha256": "lBa/6SMnPxiYK3pCu0Jg3urUfyGzSzdSRA/cB4f/f5E="
     },
     "assets/images/oyun/labirent-avcisi/kelime/ambulans.svg": {
       "ad": "ambulance",
