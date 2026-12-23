@@ -522,6 +522,31 @@ test('Tekrarla’ya çift dokunuş bloğu silmez, sayı balonu ve sözü açık 
     }
 });
 
+test('Dolu Tekrarla’da Tamam’a çift dokunuş yeni bir boş Tekrarla koymaz; 0,4 saniye sonra ikincisi konur', async ({ page }) => {
+    await ac(page, [390, 780], kayit(12));
+    await page.locator('.vu-ana').click();
+    await kur(page, '4-1');
+    const k = await blok(page, 'T').boundingBox(), dokun = () => page.mouse.click(k.x + k.width / 2, k.y + k.height / 2);
+    await dokun();
+    await blok(page, 'A').click();
+    for (const ara of [60, 180]) {
+        await dokun();
+        await page.waitForTimeout(ara - 20);
+        await dokun();
+        expect((await durum(page)).program, ara + ' ms').toBe('T2(A)');
+        await page.waitForTimeout(400);
+        await dokun();
+        expect((await durum(page)).program, 'bilerek ikinci Tekrarla').toBe('T2(A)T2()');
+        await page.waitForTimeout(550);
+        await dokun();
+        expect((await durum(page)).program).toBe('T2(A)');
+        await page.waitForTimeout(100);
+        await page.locator('.vu-sil').click();
+        expect((await durum(page)).program, 'silgi Tekrarla’nın içine girer').toBe('T2()');
+        await blok(page, 'A').click();
+    }
+});
+
 for (const ara of [90, 180, 300]) {
     test(`Çalıştır'a ${ara} ms arayla çift dokunuş koşuyu iptal etmez; Dur sonra çalışır, o da çift dokunuşta yeniden başlatmaz`, async ({ page }) => {
         await ac(page, [390, 780]);

@@ -137,6 +137,22 @@ const ADIMLAR = {
                 for (let i = 0; i < 40; i++) C.ciz(D, 1 + i / 60, 1 / 60);
               })()`,
     },
+    'lego-macerasi': { bekle: '.vu-wrap.hazir',                 // vinç kapıyı iki kulenin arasına indiriyor
+        kur: `(async () => {
+              const is = {}; for (let i = 0; i < 19; i++) is[(i >> 2) + 1 + '-' + (i % 4 + 1)] = 3;
+              localStorage.setItem('legomacerasi_ilerleme', JSON.stringify({ v: 1, is, son: '5-4' }));
+              const alan = document.getElementById('game-area'), bas = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+              LegoMacerasi.destroy(); LegoMacerasi.init(alan, 5, { onCorrect() {}, onWrong() {}, onComplete() {} });
+              while (!alan.querySelector('.vu-wrap.hazir')) await new Promise((f) => setTimeout(f, 50));
+              { const a = alan.querySelector('.vu-ana'); if (a) a.click(); } await new Promise((f) => setTimeout(f, 400));
+              for (const k of ['t', 'a', 'ArrowLeft', 'b', 'ArrowRight', 't', 'ArrowLeft', 't', 'a', 'ArrowLeft', 'ArrowLeft', 'b', 'ArrowRight', 'ArrowRight', 't']) bas(k);
+              await new Promise((f) => setTimeout(f, 300)); alan.querySelector('.vu-oynat').click();
+              const S = LegoMacerasi.durum().sahne; let n = 0;
+              for (let i = 0, once = null; i < 4000 && n < 3; i++) { S.hizlandir(0.05); await null; const t = S.durum().tasi; if (t && !once) n++; once = t; }
+              for (let i = 0; i < 24; i++) { S.hizlandir(0.05); await null; }
+              window.requestAnimationFrame = () => 0;
+            })()`,
+    },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

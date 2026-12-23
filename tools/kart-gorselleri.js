@@ -47,6 +47,7 @@ const ODAK = {
     'bilgi-savunmasi': { x: 0.92, y: 0.62, olcek: 0.42 },      // doyan canavarcıklar
     'labirent-avcisi': { x: 0.72, y: 0.95, olcek: 0.42 },      // Zıp + harf taşı + Uykulu Bulut
     'bilgi-yilani': { x: 0.56, y: 0.43, olcek: 0.65 },           // Kıvrık + elma
+    'lego-macerasi': { x: 0, y: 1, olcek: 0.98 },               // vinç + Zıp + şato
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte

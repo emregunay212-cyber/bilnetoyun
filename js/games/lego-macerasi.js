@@ -25,12 +25,12 @@ const LegoMacerasi = (() => {
         T: { ad: 'Tekrarla', ikon: 'i_tekrar', sinif: 'vu-b-t', tus: 'T' },
     };
     const YENI = { L: '1-2', T: '4-1' };                       // bloğun ilk göründüğü iş: "Yeni" etiketi
-    const IPUCU_HATA = 3, GEC_HATA = 6, CIFT = 500;            // CIFT: Çalıştır'a ve Tekrarla'ya bu kadar ms içinde ikinci dokunuş sayılmaz
+    const IPUCU_HATA = 3, GEC_HATA = 6, CIFT = 500, CIFT_TAMAM = 350;   // CIFT: Çalıştır'a ve Tekrarla'ya bu kadar ms içinde ikinci dokunuş sayılmaz; Tamam'da daha kısa, art arda iki Tekrarla bilerek de konur (4-4)
 
     let kok = null, geri = null, sahne = null, E = {}, oturum = 0;
     let proje = 1, no = 1, is = null, program = [], imlec = { ust: 0, ic: null };
     let durum = 'kur';                                          // kur | calis | adim | hata | kutla | gosteri | menu
-    let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, ipucuNo = 0, basAn = 0, tekrarAn = -CIFT, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
+    let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, ipucuNo = 0, basAn = 0, tekrarAn = -CIFT, kapaAn = -CIFT, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
 
     /* ---------- küçük araçlar ---------- */
     function h(tur, ozellik, ...cocuk) {
@@ -184,7 +184,7 @@ const LegoMacerasi = (() => {
         E.palet.replaceChildren(...[...'LRABT'].filter((t) => is.blok.includes(t)).map((t) => {
             const b = BLOK[t];
             const d = h('button', { type: 'button', class: 'vu-blok vu-p ' + b.sinif, 'data-blok': t, 'aria-label': b.ad, title: b.ad + ' (' + b.tus + ')',
-                onpointerdown: (e) => { e.preventDefault(); if (!e.button) blokEkle(t); }, onclick: (e) => { if (!e.detail) blokEkle(t); } }, resim(id, b.ikon), h('span', { text: b.ad }));
+                onpointerdown: (e) => { e.preventDefault(); if (!e.button) blokEkle(t, true); }, onclick: (e) => { if (!e.detail) blokEkle(t); } }, resim(id, b.ikon), h('span', { text: b.ad }));
             if (YENI[t] === proje + '-' + no) d.append(h('em', { text: 'Yeni' }));
             return d;
         }));
@@ -207,9 +207,11 @@ const LegoMacerasi = (() => {
         dugmeler();
     }
 
-    function blokEkle(t) {
+    function blokEkle(t, dokundu) {
         if (duraklat || !duzenlenir() || !is.blok.includes(t)) return;
         if (t === 'T' && ic() && !ic().ic.length && performance.now() - tekrarAn < CIFT) return;    // çift dokunuş yeni konan boş Tekrarla'yı silmez
+        if (t === 'T' && dokundu && !ic() && performance.now() - kapaAn < CIFT_TAMAM) return;        // Tamam'a çift dokunuş ardına boş Tekrarla koymaz
+        kapaAn = -CIFT;
         isaret = null;
         if (E.soz.classList.contains('hata') || E.soz.classList.contains('ipucu')) soyle(is.soz);
         if (t === 'T' && ic()) { tekrarKapat(); return; }
@@ -233,7 +235,7 @@ const LegoMacerasi = (() => {
     }
     function tekrarKapat() {
         const i = imlec.ust;
-        if (program[i] && program[i].t === 'T' && !program[i].ic.length) program.splice(i, 1); else imlec.ust = i + 1;
+        if (program[i] && program[i].t === 'T' && !program[i].ic.length) program.splice(i, 1); else { imlec.ust = i + 1; kapaAn = performance.now(); }
         imlec.ic = null;
         kacKapat();
         ses('tap');

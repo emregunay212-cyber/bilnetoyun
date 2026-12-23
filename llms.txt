@@ -44,7 +44,7 @@
 - [Sayılarla Boyama](https://bilnetoyun.com/oyunlar/sayilarla-boyama/): Numarayı seç, aynı numaralı kutuları boya, resmi ortaya çıkar.
 - [Emoji Yapıcı](https://bilnetoyun.com/oyunlar/emoji-yapici/): Parçaları seç, kendi emoji yüzünü yarat.
 - [Kod Macerası](https://bilnetoyun.com/oyunlar/kod-macerasi/): Karakteri komutlarla yönlendir, kodlamanın temelini öğren.
-- [LEGO Macerası](https://bilnetoyun.com/oyunlar/lego-macerasi/): LEGO temalı kodlama ve inşa görevleri, 3 seviye.
+- [LEGO Macerası](https://bilnetoyun.com/oyunlar/lego-macerasi/): Vinci komutlarla programla, 6 yapıyı parça parça kur.
 - [LEGO World 3D](https://bilnetoyun.com/oyunlar/lego-world/): 3D açık dünyada keşfet ve inşa et, 9 seviye.
 - [Satranç](https://bilnetoyun.com/oyunlar/satranc/): Yapay zekâya karşı 9 seviyede satranç oyna.
 - [Zıpla Topla](https://bilnetoyun.com/oyunlar/zipla-topla/): Sincap Zıp ile platformlarda zıpla, palamutları topla, ağaç eve ulaş.

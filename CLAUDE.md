@@ -279,6 +279,15 @@ const ModulAdi = (() => {
 - `oku` (okurken çarpma yaprak götürmez: çitte durur, gövdesinden geri kayar) ile `koruma` (çarpmadan sonra 1,5 sn) ayrı sayaçtır.
 - Bölüm ya da soru değişince `node tests/bilgi-yilani-motor.mjs` (~15 sn; bot 25 bölümü iki yönde bitirir; kilit, yanıt sırası, öndeki meyve ve zorluk basamağı da orada). Test kancası `window.Oyun` (`basla(n)`, `O.D`).
 
+### LEGO Macerası = "Vinç Ustası Zıp" (hub modülü, 23 Ara 2026 baştan yazıldı: 6 proje × 4 iş)
+- Dosya sırası: `-motor.js` (saf kurallar, `VincMotor`) → `-isler.js` (24 iş, `VincIsler`) → `-cizim.js` (`VincSahne`: tuval) → modül. CSS kendi dosyasında; Kod Macerası ile ortak kod yok.
+- İş değişince `node tests/lego-macerasi-motor.mjs`: kayıtlı `cozum` çalıştırılır, tam aramayla en kısa mı bakılır.
+- Hata cümlesi, ipucu ya da parça adı değişince de aynı test çalışır: cümledeki her söz plandan hesaplanıp karşılaştırılır; ipucu `[yön, yaklaştırma]`, çözümü söyleyemez.
+- Ampulün 3. basamağı (`ipucuVer`) sıradaki blokları gösterir ve imleci oraya taşır; söz tek satır kalmalı, yoksa telefonda sahne küçülür (spec bakar).
+- Kayıt `legomacerasi_ilerleme` = `{v:1, is:{'1-1':3,…}, son:'2-3'}`; hub seviyesi = proje.
+- Gök ve yer iki tuvalde önbellekli (`katmanHazirla`): arkada kımıldayan bir şey eklenecekse `arkaCiz`e yazılır, `yerCiz`e değil.
+- Resim inmezse düz şekillerle oynanır. Çizim: `tools/blender/oyunlar/lego-macerasi.py`, paket tanımı `paket/lego-macerasi.json`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

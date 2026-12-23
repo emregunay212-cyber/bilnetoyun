@@ -97,7 +97,7 @@ const TR = {
         'hece-birlestirme': 'Heceleri birleştir!',
         'jigsaw': 'Parçaları birleştir!',
         'desen': 'Deseni tamamla!',
-        'lego-macerasi': 'Parça topla, inşa et!',
+        'lego-macerasi': 'Vinci programla, parçaları yerine koy, kasabanı kur!',
         'lego-world': '3D dünyayı keşfet!',
         'penalti': 'Kaleye şut çek!',
         'penalti-mp': 'Rakibine penaltı at!',
