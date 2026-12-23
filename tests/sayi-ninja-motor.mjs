@@ -10,8 +10,12 @@ const test = (ad, f) => { try { f(); gecen++; console.log('  ok  ' + ad); } catc
 const tohum = (s) => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // Sahne kutuları: oyundaki yerleşimle aynı oranlar (ust: göstergelerin altı, alt: zemin)
-const EKRAN = { pc: [1366, 690], dar: [1280, 640], tel: [390, 640], kucuk: [360, 540], mini: [320, 480], yatay: [844, 312] };
-const alan = ([w, h]) => { const k = Math.min(w, h); return { w, h, ust: h < 400 ? 50 : 104, alt: h - (h < 400 ? 56 : 104), r: Math.max(h < 400 ? 30 : 34, Math.min(58, k * 0.085)) }; };
+const EKRAN = { pc: [1334, 676], dar: [1248, 634], tel: [358, 624], kucuk: [328, 512], mini: [288, 454], yatay: [828, 328] };   // iframe'in gerçek iç ölçüleri
+// js/cizim.js yerlesim() ile aynı hesap
+const alan = ([w, h]) => {
+    const k = Math.min(w, h), yatik = h <= 430, yer = Math.round(h * (yatik ? 0.92 : 0.90)), zk = Math.max(1.3, Math.min(2.45, k / 285)), durak = yer - 24 * zk;
+    return { w, h, ust: yatik ? 60 : 124, alt: yer - (yatik ? 26 : 0.55 * 34 * zk), r: Math.max(yatik ? 30 : 34, Math.min(58, k * 0.085)), engel: { x: w / 2 - 5 * zk, w: 27 * zk, ust: durak - 58 * zk } };
+};
 
 /* ── Bağımsız ölçüt: motorun test()'ini kullanmaz ── */
 const bolenSay = (n) => { let s = 0; for (let i = 1; i <= n; i++) if (n % i === 0) s++; return s; };
@@ -145,20 +149,24 @@ test('Kural değişirken havada fener kalmaz ve her fener doğduğu kuralla yarg
 
 console.log('Yerleşim');
 test('6 ekranda tepedeki fenerler ekranda kalır, üst üste binmez', () => {
-    let en = 0, ad = '';
+    let en = 0, ad = '', zip = 0, zipAd = '';
     for (const [i, b] of T.BOLUMLER.entries()) for (const e of Object.keys(EKRAN)) oyna(b, e, tohum(1300 + i), () => {}, (O) => {
         const A = O.alan, U = O.fenerler.filter((f) => f.durum === 'ucus' && f.t / f.T > 0.30 && f.t / f.T < 0.70);
         for (const f of U) {
             const B = M.BICIM[f.b];
             assert.ok(f.x - B.w * A.r >= -1 && f.x + B.w * A.r <= A.w + 1, `${b.no} ${e} x=${f.x}`);
             assert.ok(f.y - B.h * A.r >= A.ust - 6, `${b.no} ${e} üst y=${f.y}`);
+            const E = A.engel, zx = B.w * A.r + E.w - Math.abs(f.x - E.x), zy = f.y + B.h * A.r - E.ust;
+            if (Math.min(zx, zy) > zip) { zip = Math.min(zx, zy); zipAd = `${b.no} ${e} dalga ${O.dalgaNo}`; }
         }
         for (let p = 0; p < U.length; p++) for (let q = p + 1; q < U.length; q++) {
             const a = M.BICIM[U[p].b], c = M.BICIM[U[q].b], ox = (a.w + c.w) * A.r - Math.abs(U[p].x - U[q].x), oy = (a.h + c.h) * A.r - Math.abs(U[p].y - U[q].y), g = Math.min(ox, oy);
             if (g > en) { en = g; ad = `${b.no} ${e} dalga ${O.dalgaNo} r=${A.r.toFixed(0)}`; }
         }
     });
+    console.log(`       en çok binme ${en.toFixed(1)} px (${ad}), Zıp'ın önü ${zip.toFixed(1)} px (${zipAd})`);
     assert.ok(en <= 9, `en çok binme ${en.toFixed(1)} px (${ad})`);
+    assert.ok(zip <= 20, `Zıp sayıyı kapatıyor: ${zip.toFixed(1)} px (${zipAd})`);
 });
 
 const kurDalga = (no = '1-1') => { const O = M.kur(T.BOLUMLER.find((b) => b.no === no), alan(EKRAN.pc), tohum(5)); while (!(O.faz === 'dalga' && O.fenerler.filter((f) => f.durum === 'ucus' && f.t > 1.2).length >= 4)) M.adim(O, 1 / 60); O.olaylar.length = 0; return O; };
@@ -218,6 +226,7 @@ test('Hızlı kaydırma aradaki feneri atlamaz; yanlışa değen şerit kopar, g
     assert.equal(O.yakilan, 1); assert.equal(O.yanlis, 1); assert.equal(b2.durum, 'ucus'); assert.ok(O.serit.kopuk);
     M.birak(O);
     for (let i = 0; i < 34; i++) M.adim(O, 1 / 60);                // ışık yeniden yanana kadar
+    for (const f of O.fenerler) if (f !== b2) f.y = 9999;
     [b2.x, b2.y] = [900, 300];
     M.dokun(O, 1200, 300); M.kaydir(O, 700, 300);
     assert.equal(O.yakilan, 2);

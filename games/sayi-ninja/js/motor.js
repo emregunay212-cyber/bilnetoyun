@@ -3,7 +3,7 @@
    --------------------------------------------
    Kural kimliği yazıdır: 'cift:20', 'kat:5:50', 'sonuc:12', 'asal:40', 'kbuyuk:1/2' …  Motor.kural(kimlik) → { metin, ornek, dogru[], yanlis[], test, neden }
    Fener doğduğu kuralı taşır ve hep o kuralla yargılanır; kural değişirken havada fener yoktur.
-   Oyun:  O = Motor.kur(bolum, alan, rastgele?)       alan: { w, h, ust, alt, r } css pikseli (ust: göstergelerin altı, alt: zemin çizgisi)
+   Oyun:  O = Motor.kur(bolum, alan, rastgele?)       alan: { w, h, ust, alt, r } css pikseli (ust: göstergelerin altı, alt: zemin çizgisi, engel: { x, w, ust } Zıp'ın durduğu yer)
           Motor.adim(O, dt)                           zamanı ilerletir; O.olaylar'a { tip, … } ekler
           Motor.dokun / kaydir / birak(O, x, y)       parmak; Motor.yak(O, fener) klavye
    Konumlar oranla tutulur (hx, hy: 0-1), ekran değişince fener aynı yerde kalır.
@@ -158,6 +158,12 @@
                 hareket += Math.min(ox, oy); en = Math.max(en, Math.min(ox, oy));
                 if (ox * 0.8 < oy) { const k = (dx < 0 || (dx === 0 && i % 2) ? -1 : 1) * ox * 0.28; p.x -= k; q.x += k; } else { const k = (dy < 0 || (dy === 0 && i % 2) ? -1 : 1) * oy * 0.28; p.y -= k; q.y += k; }
             }
+            if (a.engel) for (const p of P) {                 // Zıp'ın önünde sayı durmasın: yana ya da yukarı
+                const dx = p.x - a.engel.x, ox = p.w + a.engel.w + 4 - Math.abs(dx), oy = p.y + BICIM[p.f.b].h * a.r + 4 - a.engel.ust;
+                if (ox <= 0 || oy <= 0) continue;
+                hareket += Math.min(ox, oy); en = Math.max(en, Math.min(ox, oy));
+                if (oy < ox || p.y - oy > S.y0(p.f.b)) p.y -= oy * 0.5; else p.x += (dx < 0 ? -1 : 1) * ox * 0.5;
+            }
             for (const p of P) { p.x = Math.max(S.x0(p.f.b), Math.min(S.x1(p.f.b), p.x)); p.y = Math.max(S.y0(p.f.b), Math.min(S.y1(p.f.b), p.y)); }
             if (hareket < 0.5) break;
         }
@@ -165,7 +171,7 @@
     }
     /** Tepe noktalarının gezebileceği kutu: fener bütün uçuşta yatayda, tepede de dikeyde ekranda kalır */
     function sinir(a) {
-        const kenar = 6 + (a.salinim || 0), en = Math.min(a.w, Math.max(a.h * 1.95, 520)), k = (a.w - en) / 2;   // çok geniş ekranda fenerler ortada toplanır
+        const kenar = 6 + (a.salinim || 0), en = Math.min(a.w, Math.max(a.h * 1.62, 520)), k = (a.w - en) / 2;   // çok geniş ekranda fenerler ortada toplanır
         return {
             x0: (b) => k + kenar + BICIM[b].w * a.r, x1: (b) => a.w - k - kenar - BICIM[b].w * a.r,
             y0: (b) => a.ust + 4 + BICIM[b].u * a.r, y1: (b) => Math.max(a.ust + 8 + BICIM[b].u * a.r, a.alt - (BICIM[b].a - 0.35) * a.r),
