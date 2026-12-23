@@ -322,7 +322,27 @@ test('resimler inmezse düz şekillerle oynanır, sürekli yeniden istenmez', as
     expect(hatalar).toEqual([]);
 });
 
-for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378, 712], [348, 572], [308, 500], [828, 328], [558, 258], [768, 900]]) test(`${w}x${h} boyunda sığar: 201 sorunun hepsi, yanıt kartları, menü ve mola; yazı ≥ 14 px, düğme ≥ 44 px`, async ({ page }) => {
+test('kule yere oturur: duvar taş kaidenin altından sarkmaz, en altta yalnız kapı basamağı var', async ({ page }) => {
+    await ac(page);
+    await page.keyboard.press('Enter');
+    await hazir(page);
+    expect(await kat(page)).toBe('Kat 0 / 12');
+    // Oyunun çizdiği yoldan, iki kat büyük: her sütunda en alttaki dolu nokta (çizim pikseli; 0 = kulenin yere bastığı çizgi)
+    const alt = await page.evaluate(() => {
+        const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 680; c.height = 360;
+        if (!Sahne.GORSEL.ciz(g, 'kat_kapi', 340, 320, 2)) return null;
+        const d = g.getImageData(0, 0, 680, 360).data, A = {};
+        for (let x = -150; x <= 150; x += 2) { let y = 359; while (y >= 0 && d[(y * 680 + 340 + x * 2) * 4 + 3] < 128) y--; A[x] = (y - 320) / 2; }
+        return A;
+    });
+    expect(alt, 'kapı katının resmi çizildi').toBeTruthy();
+    const yan = Object.entries(alt).filter(([x]) => Math.abs(x) >= 70 && Math.abs(x) <= 146);      // basamağın iki yanı: duvar ve kaide
+    expect(yan.length).toBeGreaterThan(70);
+    expect(yan.filter(([, y]) => y > 5 || y < -8), 'kaide yere oturur, altından duvar inmez').toEqual([]);
+    expect(alt[0], 'en altta basamak').toBeGreaterThan(Math.max(...yan.map(([, y]) => y)));
+});
+
+for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378, 712], [378, 596], [363, 485], [348, 572], [348, 492], [308, 500], [308, 412], [828, 328], [630, 298], [558, 258], [768, 900]]) test(`${w}x${h} boyunda sığar: 201 sorunun hepsi, yanıt kartları, menü ve mola, geniş yazıyla da; yazı ≥ 14 px, düğme ≥ 44 px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await ac(page, { plays: 9, peaks: 8, can: { 1: 3, 2: 2, 3: 1, 4: 3, 5: 3, 6: 2, 7: 3, 8: 1 }, yerler: { 2: { b: 3 }, 8: { b: 9 } } });      // sekiz çanlı, en kalabalık menü
     const denetle = (ne) => page.evaluate((n) => {
@@ -344,11 +364,16 @@ for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378,
         return D;
     }, ne);
     const boy = `${w}x${h}`;
+    // Linux ve Android aynı yazıyı %2-5 geniş çizer: her ölçüm bir de aralığı açılmış yazıyla
+    const genis = (acik) => page.evaluate((a) => { let s = document.getElementById('genisYazi'); if (!s) { s = document.createElement('style'); s.id = 'genisYazi'; s.textContent = '*{letter-spacing:.02em !important}'; document.head.append(s); } s.disabled = !a; yerlesim(); }, acik);
     expect(await denetle(boy + ' menü')).toEqual([]);
+    await genis(true);
+    expect(await denetle(boy + ' geniş menü')).toEqual([]);
+    await genis(false);
     await page.locator('.can[data-c="2"]').click();
     await hazir(page);
     expect(await denetle(boy + ' soru')).toEqual([]);
-    const D = await page.evaluate((n) => {
+    const sorular = (ne) => page.evaluate((n) => {
         const kotu = [], pano = document.getElementById('pano'), kart = document.getElementById('kart'), cevap = document.getElementById('cevap');
         for (const q of BKSorular.SORULAR) {
             Object.assign(G.soru, { d: q.d, s: q.s, n: q.n, siklar: [q.o[2], q.o[0], q.o[1], q.o[3]], dogru: 1, kapali: [] });
@@ -365,10 +390,15 @@ for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378,
         }
         soruYaz(); G.kilit = 0;
         return kotu;
-    }, boy);
-    expect(D).toEqual([]);
+    }, ne);
+    expect(await sorular(boy)).toEqual([]);
+    await genis(true);
+    expect(await sorular(boy + ' geniş')).toEqual([]);
+    await genis(false);
     await page.keyboard.press('p');
     expect(await denetle(boy + ' mola')).toEqual([]);
+    await genis(true);
+    expect(await denetle(boy + ' geniş mola')).toEqual([]);
     await page.keyboard.press('p');
 });
 

@@ -149,7 +149,7 @@ button:disabled { cursor: default; }
 .yatay #cevap { gap: 9px; }
 .yatay .sik { min-height: max(48px, calc(60px * var(--o) * var(--y))); }
 .yatay #altSira { min-height: 46px; }
-@media (max-height: 300px) { .yatay #cevap, .yatay #siklar { gap: 5px; } .yatay .sik { min-height: max(46px, calc(60px * var(--o) * var(--y))); } .yatay #altSira { min-height: 44px; } }      /* 46: giriş hareketi (.97) sürerken de ≥ 44 */
+@media (max-height: 300px) { .yatay #cevap, .yatay #siklar { gap: 5px; } .yatay .sik { padding: 4px 6px; gap: 6px; min-height: max(46px, calc(60px * var(--o) * var(--y))); } .yatay #altSira { min-height: 44px; } }      /* 46: giriş hareketi (.97) sürerken de ≥ 44 */
 .yatay .yardim { min-height: 44px; font-size: max(14px, calc(15px * var(--o))); }
 .yatay .yardim img { width: 30px; height: 32px; }
 .yatay #kart { flex-direction: row; gap: 14px; padding: 8px 14px; }
