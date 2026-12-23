@@ -342,6 +342,7 @@ function yanit(i) {
   if (y.tip === 'yok') return;
   G.state = 'gecis'; G.degisir = false; G.odak = D[i] === document.activeElement;
   $('siklar').inert = true; $('oneri').hidden = true; $('bTakim').classList.add('kilitli');
+  for (const e of $('takim').querySelectorAll('.iki')) e.remove();      // arkadaş taşımaya gidince rozeti boş yerde asılı kalmasın; takimYaz() yeni soruda geri koyar
   kaydet();
   if (!balonIs) balon('');
   if (y.tip === 'dogru') {

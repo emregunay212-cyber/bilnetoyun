@@ -126,6 +126,9 @@ img { -webkit-user-drag: none; }
 .sayili #ipler img:not(:first-of-type) { display: none; }
 #ipler b { display: none; }
 .sayili #ipler b { display: inline; }
+body:not(.resimli) #ipler img { display: none; }             /* resim inmediyse yumak yerine yazıyla */
+body:not(.resimli) #ipler b { display: inline; }
+body:not(.resimli) #ipler b::before { content: 'İp '; }
 
 /* ── Yatay telefon ── */
 .yatay #pano { border-top: 0; border-left: 5px solid #e6c88c; box-shadow: -2px 0 0 #a77f45; padding: calc(7px * var(--o)) max(calc(10px * var(--o)), env(safe-area-inset-right)) calc(8px * var(--o)) calc(10px * var(--o)); gap: calc(7px * var(--o)); --soru: calc(19px * var(--o) * var(--y)); --sik: calc(17px * var(--o) * var(--y)); }
@@ -195,9 +198,10 @@ img { -webkit-user-drag: none; }
 .kisi.yok canvas { filter: brightness(0) opacity(.34); }
 .kisi.yok span { color: #5f5a48; font-weight: 700; }
 #takimTamam { min-height: 50px; padding: 8px 44px; }
-#takimKart .dugmeler { position: sticky; bottom: 0; z-index: 2; margin: 6px 0 0; padding: 8px 0 7px; background: linear-gradient(180deg, transparent, var(--krem) 34%); }      /* kısa ekranda kişiler kayar, Tamam hep görünür */
+#takimKart .dugmeler, #ipBitti .dugmeler { position: sticky; bottom: 0; z-index: 2; margin: 6px 0 0; padding: 8px 0 7px; background: linear-gradient(180deg, transparent, var(--krem) 34%); }      /* kısa ekranda liste kayar, düğmeler hep görünür */
 #senlikYildiz img { width: 34px; height: 34px; }
+@media (max-height: 600px) { #ipBitti .kartResim { display: none; } #ipBitti .oy-kart { padding: 14px 18px 10px; } #ipBitti .dugmeler { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 14px; } #ipBitti .oy-dugme { min-height: 50px; padding: 6px 24px; } #ipListe { gap: 6px; margin-top: 8px; } #ipListe li { padding: 6px 12px; } }
 @media (max-width: 620px) { .genisKart { padding: 12px 10px; border-radius: 24px; } #kisiler { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; } .kisi { min-height: 112px; border-radius: 14px; } .kisi b { font-size: 15px; } }
 @media (max-width: 350px) { #kisiler { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-height: 420px) { .genisKart { padding: 8px 14px 8px; } .genisKart .oy-baslik { font-size: 22px; } .genisKart p { margin: 0; font-size: 15px; } #takimKart .dugmeler { margin-top: 0; padding: 6px 0 6px; } #kisiler { margin-top: 5px; gap: 6px; } .kisi { min-height: 78px; padding: 2px 4px; } .kisi b { line-height: 1; } .kisi span { line-height: 1.05; } #takimTamam { min-height: 46px; padding: 4px 40px; } #ipBitti .oy-kart { padding: 12px 20px; } #ipBitti .kartResim { display: none; } #ipListe { gap: 4px; margin-top: 6px; } #ipListe li { padding: 5px 10px; } .dugmeler { margin-top: 8px; } }
+@media (max-height: 420px) { .genisKart { padding: 8px 14px 8px; } .genisKart .oy-baslik { font-size: 22px; } .genisKart p { margin: 0; font-size: 15px; } #takimKart .dugmeler { margin-top: 0; padding: 6px 0 6px; } #kisiler { margin-top: 5px; gap: 6px; } .kisi { min-height: 78px; padding: 2px 4px; } .kisi b { line-height: 1; } .kisi span { line-height: 1.05; } #takimTamam { min-height: 46px; padding: 4px 40px; } #ipBitti .oy-kart { width: min(100%, 780px); padding: 10px 18px 6px; } #ipListe { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; margin-top: 6px; } .dugmeler { margin-top: 8px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -186,6 +186,7 @@ test('takım: dersi bilen iki parça taşır, taşıyan dinlenir; öneri takıma
     await (await usta()).click();
     await expect(page.locator('.dost.on')).toHaveAttribute('data-id', id);
     await bil(page);
+    await expect(page.locator('.dost .iki'), 'yanıttan sonra rozet kalkar').toHaveCount(0);
     expect(await page.evaluate(() => T.ok)).toBe(2);
     await hazir(page);
     await expect(page.locator(`.dost[data-id="${id}"] .ad`)).toHaveText('dinleniyor');
@@ -363,6 +364,8 @@ test('resimler inmezse düz şekillerle oynanır, sürekli yeniden istenmez', as
     await page.keyboard.press('Enter');
     await hazir(page);
     expect(await page.evaluate(() => { Sahne.ciz(); const c = document.getElementById('cv'), g = c.getContext('2d'), R = new Set(), y = Math.round((Sahne.V.taban - 20 * Sahne.V.k) * Sahne.V.o); for (let x = 0; x < c.width; x += 7) R.add(g.getImageData(x, y, 1, 1).data.join()); return R.size; }), 'tuvalde yapı ve arkadaş var').toBeGreaterThan(3);
+    await expect(page.locator('#ipler b'), 'yumak resmi yoksa ip sayısı yazıyla').toBeVisible();
+    await expect(page.locator('#ipler b')).toHaveText('3');
     await kur(page);
     await sar(page, 1.6);
     await expect(page.locator('#seritBas')).toHaveText('Çit hazır!');
@@ -420,15 +423,21 @@ for (const [en, boy] of BOYLAR) {
             await page.evaluate(() => { basla(10); });
             await sar(page, 0.4);
             expect(await tasanlar(page, '#screen-game'), 'oyun ' + aralik).toEqual([]);
-            for (const [id, ac_] of [['takimKart', () => { G.takimAcik = true; kisilerYaz(); document.getElementById('takimKart').classList.add('show'); }], ['mola', () => document.getElementById('mola').classList.add('show')], ['ipBitti', () => document.getElementById('ipBitti').classList.add('show')]]) {
+            for (const [id, ac_] of [['takimKart', () => { G.takimAcik = true; kisilerYaz(); document.getElementById('takimKart').classList.add('show'); }], ['mola', () => document.getElementById('mola').classList.add('show')], ['ipBitti', () => { const enUzun = BTSorular.BANKA.slice().sort((a, b2) => b2.s.length + b2.o[0].length - a.s.length - a.o[0].length).slice(0, 3); document.getElementById('ipListe').replaceChildren(...enUzun.map((q) => { const l = document.createElement('li'), y = document.createElement('b'); y.textContent = q.o[0]; l.append(q.s, y); return l; })); document.getElementById('ipBitti').classList.add('show'); }]]) {
                 await page.evaluate(() => { for (const e of document.querySelectorAll('.oy-perde')) e.classList.remove('show'); G.takimAcik = false; });
                 await page.evaluate(ac_);
                 expect(await tasanlar(page, '#' + id), id + aralik).toEqual([]);
+                for (const d of await page.locator(`#${id} .dugmeler button`).all()) { const k = await d.boundingBox(); expect(k.y >= 0 && k.y + k.height <= boy, `${id}: ${await d.textContent()} kaydırmadan görünür`).toBe(true); }
                 if (id !== 'takimKart') continue;
                 const k = await page.locator('#takimTamam').boundingBox();
                 expect(k.y + k.height, 'Tamam kaydırmadan görünür').toBeLessThanOrEqual(boy);
                 // Tamam yapışkandır, liste altından kayar: her kişi odaklanınca Tamam'ın altından çıkar ve dokunulabilir
-                expect(await page.evaluate(() => [...document.querySelectorAll('.kisi')].filter((e) => { e.focus(); const r = e.getBoundingClientRect(), t = document.getElementById('takimTamam').getBoundingClientRect(); return r.bottom > t.top + 2 && r.top < t.bottom && r.right > t.left && r.left < t.right || document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('.kisi') !== e; }).map((e) => e.textContent)), 'ulaşılamayan kişi').toEqual([]);
+                expect(await page.evaluate(async () => {
+                    const T_ = document.getElementById('takimTamam'), kotu = [];
+                    const acik = (e) => { const r = e.getBoundingClientRect(), t = T_.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && h.closest('.kisi') === e && !(r.bottom > t.top + 2 && r.top < t.bottom && r.right > t.left && r.left < t.right); };
+                    for (const e of document.querySelectorAll('.kisi')) { e.focus(); let n = 30; while (!acik(e) && n--) await new Promise((r) => requestAnimationFrame(r)); if (!acik(e)) kotu.push(e.textContent); }       // WebKit odağa bir kare sonra kaydırır
+                    return kotu;
+                }), 'ulaşılamayan kişi').toEqual([]);
             }
         }
         expect(hatalar).toEqual([]);
@@ -481,6 +490,7 @@ test('ekranda emoji ve eski düzenin sözleri yok; yazı karşıtlığı en az 4
 test('hub içinde: çerçeve görünen alana oturur, klavye odağı oyundadır, sayfa kaymaz', async ({ page }) => {
     const { seedGuest } = require('./helpers/guest-seed');
     await seedGuest(page.context(), ['bilgi-takimi']);
+    await page.context().route(/https:\/\/www\.gstatic\.com\/firebasejs\//, (r) => r.abort());      // canlı veritabanına hiç bağlanılmaz
     await page.goto('/?oyun=bilgi-takimi');
     const cerceve = page.locator('iframe.bt-iframe');
     await expect(cerceve).toBeVisible({ timeout: 20000 });
