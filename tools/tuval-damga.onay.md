@@ -244,7 +244,7 @@ dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (
 | sarimsak | fluent:garlic | 32957d1a47e4 | baktım |
 | bezelye | fluent:pea-pod | 19415ada8827 | baktım |
 | marul | fluent:leafy-green | da69da966c5c | baktım |
-| zeytin | fluent:olive | e32feb95307a | baktım |
+| zeytin | cizim:nesne/zeytin | 47ad4907c977 | baktım |
 | fistik | fluent:peanuts | 84a0e1024f4e | baktım |
 | kestane | fluent:chestnut | a842f42ff1e7 | baktım |
 | yumurta | fluent:egg | 92fdd580f607 | baktım |
@@ -256,7 +256,7 @@ dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (
 | kraker | fluent:pretzel | 91bf8e718bf4 | baktım |
 | peynir | fluent:cheese-wedge | e72f0ebfccaa | baktım |
 | tereyagi | fluent:butter | 1b7b11f3ac7a | baktım |
-| bal | fluent:honey-pot | bd53c7440e5e | baktım |
+| bal | cizim:nesne/bal | 921819e2a40f | baktım |
 | tost | kitaplik:matematik-kafe/tost | 9342bc1aa5a7 | baktım |
 | sandvic | kitaplik:matematik-kafe/sandvic | 2c34c4ad4e15 | baktım |
 | hamburger | fluent:hamburger | f77fca379d7c | baktım |
@@ -272,7 +272,7 @@ dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (
 | donut-cikolata | fluent:doughnut | aa266bcc6faa | baktım |
 | pasta | fluent:birthday-cake | 45df5498ee38 | baktım |
 | pasta-dilim | fluent:shortcake | 863d5e7251c2 | baktım |
-| turta | fluent:pie | 139d1396d368 | baktım |
+| turta | cizim:nesne/turta | 97125ab4f2bf | baktım |
 | waffle | fluent:waffle | d172e612c364 | baktım |
 | pankek | fluent:pancakes | 1e8ed31e4e19 | baktım |
 | krem-karamel | fluent:custard | 0da176185a30 | baktım |
@@ -377,7 +377,7 @@ dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (
 | kaykay | fluent:skateboard | fec8a7c73875 | baktım |
 | scooter | fluent:kick-scooter | 6055e84590ba | baktım |
 | paten | fluent:roller-skate | 4dbf42f32a33 | baktım |
-| kizak | fluent:sled | cd5a89dbc372 | baktım |
+| kizak | cizim:nesne/kizak | 09743c63488e | baktım |
 | ucak | fluent:airplane | 591c0ccfbd29 | baktım |
 | kucuk-ucak | fluent:small-airplane | 6cb7f33f0972 | baktım |
 | helikopter | fluent:helicopter | 59ad04729654 | baktım |
@@ -477,7 +477,7 @@ dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (
 | kuvet | fluent:bathtub | 1048b679968a | baktım |
 | yatak | fluent:bed | 5164e6798812 | baktım |
 | koltuk | fluent:couch-and-lamp | 849d852aae5c | baktım |
-| sandalye | fluent:chair | 47e92d7a1987 | baktım |
+| sandalye | cizim:nesne/sandalye | 01d23585a9de | baktım |
 | kapi | fluent:door | 3c1b47b339ea | baktım |
 | resim-cercevesi | fluent:framed-picture | 339b55362aa1 | baktım |
 | yun | fluent:yarn | 2c1c4f77a00c | baktım |
@@ -573,7 +573,7 @@ dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (
 | harf-a | cizim:harf/A/0 | 1ac6006fa229 | baktım |
 | harf-b | cizim:harf/B/1 | 857b5f442543 | baktım |
 | harf-c | cizim:harf/C/2 | cef4362eb623 | baktım |
-| harf-c2 | cizim:harf/Ç/3 | 429ffbce4083 | baktım |
+| harf-c2 | cizim:harf/Ç/3 | 29d7b41c6a6c | baktım |
 | harf-d | cizim:harf/D/4 | 0ee578292122 | baktım |
 | harf-e | cizim:harf/E/5 | 680b162b4a55 | baktım |
 | harf-f | cizim:harf/F/0 | 1d49a2c2be79 | baktım |
@@ -592,7 +592,7 @@ dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (
 | harf-p | cizim:harf/P/1 | 3bdcdc5ebb76 | baktım |
 | harf-r | cizim:harf/R/2 | 191e293ef591 | baktım |
 | harf-s | cizim:harf/S/3 | 53d215ef8a81 | baktım |
-| harf-s2 | cizim:harf/Ş/4 | 8782c3b3d2e9 | baktım |
+| harf-s2 | cizim:harf/Ş/4 | a22dc7dc4516 | baktım |
 | harf-t | cizim:harf/T/5 | 3b29d627711e | baktım |
 | harf-u | cizim:harf/U/0 | 439aed3721c0 | baktım |
 | harf-u2 | cizim:harf/Ü/1 | 6879b86aa54f | baktım |
@@ -612,6 +612,7 @@ dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (
 | arti | cizim:harf/+/0 | 0aa9c97300a3 | baktım |
 | eksi | cizim:harf/−/1 | 0ce7164c4f54 | baktım |
 | carpi | cizim:harf/×/2 | 285899ca534d | baktım |
+| bolu | cizim:harf/÷/5 | 1f9f91511c9d | baktım |
 | esittir | cizim:harf/=/3 | 7a36e422d5ed | baktım |
 | soru | cizim:harf/?/4 | b0508af1459c | baktım |
 | unlem | cizim:harf/!/5 | e8aef68f1ceb | baktım |
