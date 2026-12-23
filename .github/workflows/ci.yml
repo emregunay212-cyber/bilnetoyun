@@ -1,6 +1,12 @@
-# CI — her pull request'te lint + hash'li build kontrolü + duman testi (A10a/A10b).
-# Bu iş master branch protection'da "required check"tir (A10b) → kırmızıyken merge edilemez.
-# Duman testi hash'li build ÇIKTISI (.build-check) üzerinde koşar: Vercel'in yayınladığı şey test edilir.
+# CI — her pull request'te lint + üretilmiş dosya denetimleri + tarayıcı testleri (A10a/A10b).
+# Tarayıcı testleri hash'li build ÇIKTISI (.build-check) üzerinde koşar: Vercel'in yayınladığı şey test edilir.
+#
+# İşler birbirini beklemez; süre en uzun işin süresidir (tek sırada 21 dk sürüyordu):
+#   denetim       tarayıcısız: lint, üretilmişler güncel mi, bölüm botları
+#   tarayici      tests/*.spec.js'in 3B dışındaki HEPSİ, Playwright --shard ile 8 parça (yeni test dosyası kendiliğinden girer)
+#   labirent-3b   3B, 1 işçi, 3 parça
+#   lego-3b       3B, 1 işçi
+#   sonuc         hepsi yeşilse yeşil; master branch protection'daki "required check" budur, adı değiştirilmez
 name: CI
 
 on:
@@ -15,12 +21,11 @@ permissions:
   contents: read
 
 jobs:
-  lint-and-smoke:
-    name: eslint + Playwright duman testi
+  denetim:
+    name: Lint ve denetimler
     # ubuntu-latest 26.04 (resolute) oldu: playwright install --with-deps yazı tipi paketlerini bulamıyor → 24.04 sabit
     runs-on: ubuntu-24.04
-    # koşu 19,7 dakikaya dayandı: 20 dakikalık sınır yeşil işi de kesebilirdi
-    timeout-minutes: 30
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -33,19 +38,8 @@ jobs:
       - name: Bağımlılıklar
         run: npm ci
 
-      - name: Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
       - name: Lint (no-undef = hata, no-unused-vars = uyarı)
         run: npm run lint
-
-      # Ritim Koşusu: her bölüm baştan, her checkpoint'ten ve her coin'le botla geçilebilir mi (tarayıcısız, ~10 sn)
-      - name: Ritim Koşusu bölüm doğrulama botu
-        run: npm run test:ritim
-
-      # Zıp'ın oyun bulucusu: çocuk cümlesi (yazım yanlışlarıyla) → doğru oyunlar; her oyun bulunabilir mi (tarayıcısız, ~5 sn)
-      - name: Zıp oyun bulucusu cümle testi
-        run: npm run test:zip-bul
 
       # data/games.json TEK KAYNAK (B2a): üretilmişler commit'lenmiş hâliyle aynı olmalı.
       # 1) js/catalog.js + index.html altbilgisi (tools/build-catalog.js --check: şema + fark)
@@ -78,166 +72,74 @@ jobs:
           python seo/build_seo.py
           git diff --exit-code -I '<lastmod>' -I '"dateModified"' -- oyunlar sitemap.xml llms.txt index.html
 
-      # tools/build.js birim testleri (tarayıcısız) + deploy simülasyonu: kök .build-check'e
-      # kopyalanır, her yerel js/css/html başvurusu ?h=<hash> alır, çıktı doğrulanır (--check).
-      - name: Hash'li build (deploy simülasyonu) + doğrulama
-        run: |
-          npm run test:build
-          npm run build:check
-
-      # Yayın sırasında açık kalmış eski sekme: oyun açılırken sayfa kendini yeniler (surum.json), resimsiz / bozuk açılmaz.
-      - run: CI=true SITE_ROOT=.build-check npm run test:eski-sekme
-
-      # EduKit (B5): 20 eğitsel iframe oyunu — kit yüklü, satır içi script 0, CSP provası (tests/edu-kit.spec.js)
-      - run: CI=true SITE_ROOT=.build-check npm run test:edu-kit
-
-      - name: Duman testi — hash'li çıktı üzerinde (tüm aktif oyunlar, admin.html, oyunlar/index.html)
-        run: npm run test:smoke
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # İstemci tarafı temizlikçi (js/janitor.js): sahte db ile — canlı RTDB'ye dokunmaz.
-      - name: Temizlikçi testi — hash'li çıktı üzerinde
-        run: npm run test:janitor
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Dialog sistemi (js/dialog.js, B3): dört katmanda odak/Tab/Escape/inert + yedek yol; Firebase CDN engellenir.
-      - name: Dialog testi — hash'li çıktı üzerinde
-        run: npm run test:dialog
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Bölüm arası otomatik geçiş: ara seviyede pencere yok, oyun bitince var (hub modülleri + iframe oyunları).
-      - name: Otomatik geçiş testi — hash'li çıktı üzerinde
-        run: npm run test:gecis
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Hub bilgi mimarisi (B2b): yaş rafı, çipler, öğretmen anahtarı, arama, klavye, kart durumları, /oyunlar/ süzgeci.
-      - name: Hub bilgi mimarisi testi — hash'li çıktı üzerinde
-        run: npm run test:hub-ia
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Ana sayfadaki sincap Zıp: anlatma, hazır seçenekler, yaş sorusu, yaş sayfası, küçük ekranlar, hareket.
-      - name: Zıp testi — hash'li çıktı üzerinde
-        run: npm run test:zip
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Balon Labirenti: 30 labirentin kayıtlı çözümü 3×3 toleransla deterministik fizikte temizler (tarayıcısız),
-      # canlı akış (çekiş → temiz/ıska → ipucu), klavye nişanı, hub'a dönüş/yeniden açılış sızıntısız.
-      - name: Balon Labirenti testi — hash'li çıktı üzerinde
-        run: npm run test:balon
-        env:
-          CI: true
-          SITE_ROOT: .build-check
+      # Zıp'ın oyun bulucusu: çocuk cümlesi (yazım yanlışlarıyla) → doğru oyunlar; her oyun bulunabilir mi (~5 sn)
+      - name: Zıp oyun bulucusu cümle testi
+        run: npm run test:zip-bul
 
       # Ateş & Buz: 20 bölümün kayıtlı çözümü motorla kare kare oynatılır (bitişe varır, kilit yok, tek başına bitmez),
-      # rastgele tuşlarla duvara girme taraması; tarayıcıda yerel akış, iki oyuncu ~100 ms gecikmeyle, karakter takası.
-      - name: Ateş & Buz motor (kaynak ağaç) + iki oyuncu ve takas (hash'li çıktı)
-        run: npm run test:ates-buz
+      # rastgele tuşlarla duvara girme taraması. İki oyuncu ve takas testleri tarayıcı parçalarındadır.
+      - name: Ateş & Buz motoru
+        run: node tests/ates-buz-motor.mjs
 
-      # Altın Avı: "tıklayarak geç" istismarına karşı ceza (yanlış = tıklanamayan bekleme + altın, okuma kilidi,
-      # karışık şıklar), çalma kasası AÇIK/KAPALI, sunucu saati, final sıralaması. Sahte RTDB — canlı DB'ye dokunmaz.
-      - name: Altın Avı testi — hash'li çıktı üzerinde
-        run: npm run test:altin-avi
+      # Ritim Koşusu: her bölüm baştan, her checkpoint'ten ve her coin'le botla geçilebilir mi (4 iş parçacığı, ~1 dk)
+      - name: Ritim Koşusu bölüm doğrulama botu
+        run: npm run test:ritim
+
+  tarayici:
+    name: Tarayıcı testleri (${{ matrix.parca }}/8)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false          # bir parça düşünce ötekiler de sonucunu versin
+      matrix:
+        parca: [1, 2, 3, 4, 5, 6, 7, 8]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Bağımlılıklar
+        run: npm ci
+
+      - name: Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Deploy simülasyonu: kök .build-check'e kopyalanır, her yerel js/css/html başvurusu ?h=<hash> alır, çıktı doğrulanır (--check).
+      - name: Hash'li build + doğrulama
+        run: npm run build:check
+
+      # Hangi dosyanın neyi denediği kendi başlığında ve README "Test" bölümündedir; tek dosya: npm run test:<ad>.
+      - name: Testler — hash'li çıktı üzerinde
+        run: npx playwright test --shard=${{ matrix.parca }}/8
         env:
           CI: true
           SITE_ROOT: .build-check
-
-      # Klavye Kâşifi: kısım sırası + içerik kapsamı (32 harf, rakamlar, . , ? !), "35 dakikalık ders" süre bütçesi
-      # (tarayıcısız); canlı akış: bölümler düğmesiz geçer, kutlama katmanı yalnız son kısımda, TR Q / İngilizce dizilim, Shift.
-      - name: Klavye Kâşifi testi — hash'li çıktı üzerinde
-        run: npm run test:klavye
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # On Parmak: dizilim/ölçüm/içerik kuralları (tarayıcısız), ekran SVG'si; oyun akışı (katalog yamalı kapalı oyun),
-      # kısım geçişi fikstürü, TR Q / İngilizce dizilim, Caps Lock, sonuç şeridi, dinleyici sızıntısı.
-      - name: On Parmak testi — hash'li çıktı üzerinde
-        run: npm run test:on-parmak
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Lingo: kelime havuzu (2–10 harf kovaları, tarayıcısız) + 9 bölümlük seri akışı, özet, tekrar etmeyen kelimeler.
-      - name: Lingo testi — hash'li çıktı üzerinde
-        run: npm run test:lingo
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Yapboz: resim kaydı ↔ üretilen liste (tarayıcısız); sürükle-bırak, dokun-dokun, yanlış hücre, bitiş; 30 parça yerindeyken
-      # tahtada delik yok (kulaklar tam oturuyor); küçük ekranda sırada bekleyen parçalar; telefonda parmakla sürükleme.
-      - name: Yapboz testi — hash'li çıktı üzerinde
-        run: npm run test:yapboz
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Donanım Dağı: terimler Türkçe Q'da yazılır, ikon / lisans kaydı, kelime seçimi (tarayıcısız); yazınca zıplama, yanlış tuş,
-      # yıldız eşikleri, hız ödülü (sahte saat), başka dizilimli klavye, telefonda oyun içi klavye, küçük ekran yerleşimi, çıkış temizliği.
-      - name: Donanım Dağı testi — hash'li çıktı üzerinde
-        run: npm run test:donanim-dagi
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Bil ve Fethet: oyun dosyası kaynaktan üretilmiş mi, soru bankası (4 farklı seçenek, Etek ≠ Zirve, iki doğru cevap yok),
-      # Türkçe ekler, ☰ menüsünde duraklama ve bekleyen karşı saldırı, savunma dengesi, %99,9 → tam fetih,
-      # iki dokunuşlu Yeniden Başlat, tek ders seçimi, telefon yerleşimi.
-      - name: Bil ve Fethet testi — hash'li çıktı üzerinde
-        run: npm run test:bil-ve-fethet
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Zıpla Topla: görsel tablosu dosyalarla aynı sürümde ve eksiksiz, üç dünya, pozlar, yükleme beklemesi, resimsiz yedek,
-      # ağaç eve yürüyerek giriş, 2 kişi, online konuk (sahte RTDB), 10 ekran boyunda basılmayan oyun alanı, yavaş bilgisayarda küçülen tuval.
-      - name: Zıpla Topla testi — hash'li çıktı üzerinde
-        run: npm run test:zipla-topla
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Blender çizimli oyunlar (dört bilgi oyunu, Penaltı, Buz Kulesi): resim tablosu eksiksiz, emoji ikon yok, üç ekran boyunda oynanış, madencide doğru taş hep açıkta.
-      - name: Blender çizimli oyunlar testi — hash'li çıktı üzerinde
-        run: npm run test:blender-oyunlar
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      # Kardan Adam Bahçesi: fare kilitlenmez, oynarken ev düğmesine gidilir, kenarda dönüş (Unity derlemesi yerine fare katmanının taklidi).
-      - name: Kardan Adam fare testi — hash'li çıktı üzerinde
-        run: npm run test:kardan-adam
-        env:
-          CI: true
-          SITE_ROOT: .build-check
+          UC_BOYUTSUZ: 1
 
       # Kırmızı koşuda adli kayıt: trace (ilk retry), ekran görüntüsü, video, error-context.md
       - name: Hata artefaktları
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results
+          name: playwright-test-results-${{ matrix.parca }}
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
 
-  # Labirent Dünyası (3B) ayrı iş: yazılım WebGL'de (SwiftShader) sahne yüklemesi yavaş; ana işin 20 dk sınırına yük olmasın, onunla paralel koşsun.
+  # 3B oyunlar ayrı: yazılım WebGL (SwiftShader) bütün çekirdekleri kullanır. 1 işçi: iki yazılım WebGL tarayıcısı işlemciyi
+  # paylaşınca sahne yüklemesi zaman aşımına düşüyordu; hız, parçaları ayrı makinelere bölerek gelir.
   labirent-3b:
-    name: Labirent Dünyası (3B) testi
+    name: Labirent Dünyası (3B) testi (${{ matrix.parca }}/3)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3]
 
     steps:
       - uses: actions/checkout@v4
@@ -258,10 +160,9 @@ jobs:
 
       # Tarayıcısız: haritalar çözücüyle (çıkış, üç yıldız, kilitlenme yok, bayrak bitiştir), tempo, model kaydı sha256 + CC0 lisansı +
       # kullanılmayan dosya yok, ikonlar, three.js kaydı. Tarayıcıda: açılış, klavye, 10 labirent baştan sona (buz, ışınlanma, anahtar-kapı,
-      # meyve), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol, 320 px, çıkış temizliği. 1 işçi: iki yazılım
-      # WebGL tarayıcısı işlemciyi paylaşınca sahne yüklemesi zaman aşımına düşüyordu; tek işçi hem kararlı hem daha hızlı (~5,5 dk).
+      # meyve), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol, 320 px, çıkış temizliği.
       - name: Labirent Dünyası testi — hash'li çıktı üzerinde
-        run: npm run test:labirent-dunyasi
+        run: npm run test:labirent-dunyasi -- --shard=${{ matrix.parca }}/3
         env:
           CI: true
           SITE_ROOT: .build-check
@@ -270,16 +171,15 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results-labirent
+          name: playwright-test-results-labirent-${{ matrix.parca }}
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
 
-  # LEGO World (3B kasaba) da ayrı iş: yazılım WebGL bütün çekirdekleri kullanır, Labirent testiyle aynı işte süre sınırına dayanır.
   lego-3b:
     name: LEGO World (3B) testi
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -314,3 +214,19 @@ jobs:
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  sonuc:
+    # Branch protection bu ADI bekler: değişirse hiçbir PR birleşemez.
+    name: eslint + Playwright duman testi
+    needs: [denetim, tarayici, labirent-3b, lego-3b]
+    # always(): bir iş düşünce bu iş "atlandı" sayılırdı, GitHub da atlanan required check'i geçmiş sayar
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Bütün işler yeşil mi
+        env:
+          SONUCLAR: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$SONUCLAR"
+          for s in $SONUCLAR; do [ "$s" = "success" ] || exit 1; done

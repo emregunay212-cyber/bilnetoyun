@@ -1,13 +1,18 @@
 Bu klasördeki yazı tipleri SIL Open Font License 1.1 (OFL) ile lisanslıdır ve
-Google Fonts'un sunduğu woff2 dosyalarının birebir kopyasıdır (15 Eylül 2026'da,
+Google Fonts'un sunduğu woff2 dosyalarının birebir kopyasıdır; tek istisna aşağıda
+"DEĞİŞTİRİLMİŞ" diye işaretlidir (15 Eylül 2026'da,
 modern Chrome UA ile https://fonts.googleapis.com/css2 çıktısındaki src URL'lerinden indirildi).
-Alt kümeler: latin + latin-ext (Türkçe: ı latin'de; ş ğ İ ç ö ü latin-ext'te).
+Alt kümeler: latin + latin-ext (Türkçe: ı ç ö ü latin'de; ş ğ İ latin-ext'te).
 Lisans metni: https://openfontlicense.org/open-font-license-official-text/
 
 Fredoka (Milena Brandão, Hafontia) — https://fonts.google.com/specimen/Fredoka
   Değişken (wght 300-700), v17
   fredoka-v17-latin.woff2      ← https://fonts.gstatic.com/s/fredoka/v17/X7n64b87HvSqjb_WIi2yDCRwoQ_k7367_DWu89U.woff2
   fredoka-v17-latin-ext.woff2  ← https://fonts.gstatic.com/s/fredoka/v17/X7n64b87HvSqjb_WIi2yDCRwoQ_k7367_DWg89XyHw.woff2
+  fredoka-v17-latin-tr.woff2   DEĞİŞTİRİLMİŞ (23 Aralık 2026, bilnetoyun.com): fredoka-v17-latin.woff2 + ğ Ğ ş Ş İ.
+    Google'ın dosyalarında bu beş harf yok. Gövdeler, çengel ve nokta yazı tipinin kendisinden; yalnız ğ'nin
+    yayı yeni. Üreten: tools/font/fredoka-turkce.py. Aynı lisansla (OFL 1.1) dağıtılır; ayrılmış ad yoktur.
+    Site bunu yükler; fredoka-v17-latin.woff2 betiğin girdisi ve eski sekmeler için durur.
 
 Nunito (Vernon Adams, Cyreal, Jacques Le Bailly) — https://fonts.google.com/specimen/Nunito
   Değişken (wght 200-1000), v32
@@ -33,4 +38,4 @@ Bebas Neue (Ryoichi Tsunekawa, Dharma Type) — https://fonts.google.com/specime
   bebas-neue-v16-latin.woff2     ← https://fonts.gstatic.com/s/bebasneue/v16/JTUSjIg69CK48gW7PXoo9Wlhyw.woff2
   bebas-neue-v16-latin-ext.woff2 ← https://fonts.gstatic.com/s/bebasneue/v16/JTUSjIg69CK48gW7PXoo9Wdhyzbi.woff2
 
-Toplam: 12 dosya, ~219 KB (hub ilk yükte yalnız Fredoka + Nunito ≈ 109 KB).
+Toplam: 13 dosya, ~249 KB (hub ilk yükte yalnız Fredoka + Nunito ≈ 109 KB).

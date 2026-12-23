@@ -370,7 +370,7 @@
     max-width: 100%;
     overflow: hidden;
     white-space: nowrap;
-    /* Nunito: ğ ş İ dahil tüm Türkçe harfler aynı yazı tipinden gelir (Fredoka'nın alt kümesinde ğ ve ş yok → karışık görünürdü) */
+    /* Nunito: yazılan kelime ve ekran tuşları aynı yazıyla (Fredoka'nın Türkçe harfleri 23 Ara'da eklendi: css/fonts.css) */
     font-family: var(--font-body);
     font-weight: 900;
     font-size: clamp(26px, 5.6vw, 46px);

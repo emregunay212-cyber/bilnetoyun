@@ -2,32 +2,22 @@
 // Her bölüm ve yarış pisti: (1) baştan geçilebilir, (2) her checkpoint'ten geçilebilir,
 // (3) her coin alınarak bitirilebilir, (4) botun girdi kaydı tekrar oynatılınca aynı sonucu verir
 // (belirleyici çekirdek — online yarışta skor doğrulama buna dayanır), (5) hiç basmayan oyuncu bitiremez.
+// Bölümler birbirinden bağımsızdır → işçi iş parçacıklarına dağıtılır (en çok 4; RK_IS=1 tek tek).
 // Kullanım: npm run test:ritim   ·   tek bölüm: RK_BOLUM=d1-04 npm run test:ritim
 import { createRequire } from 'node:module';
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 const require = createRequire(import.meta.url);
 const RK = require('../games/ritim-kosusu/core.js');
 const LV = require('../games/ritim-kosusu/levels.js');
 
-const only = process.env.RK_BOLUM;
-let fail = 0;
-const t0 = Date.now();
-
-function check(cond, msg) {
-    if (!cond) { fail++; console.log('  ✗ ' + msg); }
-    return cond;
-}
-
-const ids = new Set();
-for (const data of LV.hepsi) {
-    check(!ids.has(data.id), `${data.id}: id tekrarı`); ids.add(data.id);
-    if (only && data.id !== only) continue;
+function bolumDene(data, check, satir) {
     const L = RK.prepare(data);
     const t = Date.now();
     const stats = {};
     const sol = RK.solve(L, { stats });
     if (!check(sol, `${data.id} "${data.ad}": baştan geçilemiyor (en uzak x=${(stats.best || 0).toFixed(1)})`)) {
-        // en uzak ilerleme: teşhis için
-        continue;
+        return;
     }
     const end = RK.replay(L, sol.holds, { D: sol.D });
     check(end.done && !end.dead, `${data.id}: girdi kaydı tekrar oynatılınca bitmiyor`);
@@ -53,8 +43,38 @@ for (const data of LV.hepsi) {
     for (const no of coins) {
         if (check(RK.solve(L, { needCoin: no }), `${data.id}: coin ${no} alınarak bitirilemiyor`)) coinOk++;
     }
-    console.log(`✓ ${data.id.padEnd(8)} ${data.ad.padEnd(14)} ${(sol.steps / 240).toFixed(1)} sn · ${cpOk} checkpoint · ${coinOk}/${coins.length} coin · ${((Date.now() - t) / 1000).toFixed(1)} sn`);
+    satir(`✓ ${data.id.padEnd(8)} ${data.ad.padEnd(14)} ${(sol.steps / 240).toFixed(1)} sn · ${cpOk} checkpoint · ${coinOk}/${coins.length} coin · ${((Date.now() - t) / 1000).toFixed(1)} sn`);
 }
 
-console.log(`\n${fail ? '✗ ' + fail + ' hata' : '✓ tümü geçti'} (${((Date.now() - t0) / 1000).toFixed(1)} sn)`);
-process.exit(fail ? 1 : 0);
+if (!isMainThread) {
+    parentPort.on('message', (no) => {
+        const satirlar = [];
+        let hata = 0;
+        const check = (cond, msg) => { if (!cond) { hata++; satirlar.push('  ✗ ' + msg); } return cond; };
+        bolumDene(LV.hepsi[no], check, (s) => satirlar.push(s));
+        parentPort.postMessage({ no, hata, satirlar });
+    });
+} else {
+    const only = process.env.RK_BOLUM;
+    const t0 = Date.now();
+    let fail = 0;
+    const ids = new Set();
+    for (const { id } of LV.hepsi) {
+        if (ids.has(id)) { fail++; console.log(`  ✗ ${id}: id tekrarı`); }
+        ids.add(id);
+    }
+    const sira = LV.hepsi.map((d, i) => i).filter((i) => !only || LV.hepsi[i].id === only);
+    const beklenen = sira.length;
+    let biten = 0;
+    const isci = Math.min(beklenen, Number(process.env.RK_IS) || Math.min(4, availableParallelism()));
+    await Promise.all(Array.from({ length: isci }, () => new Promise((tamam, dustu) => {
+        const w = new Worker(new URL(import.meta.url));
+        const ver = () => { if (sira.length) w.postMessage(sira.shift()); else w.terminate().then(tamam); };
+        w.on('message', (c) => { biten++; fail += c.hata; console.log(c.satirlar.join('\n')); ver(); });
+        w.on('error', dustu);                       // çöken işçi bütün koşuyu düşürür
+        ver();
+    })));
+    if (!beklenen || biten !== beklenen) { fail++; console.log(`  ✗ ${beklenen} bölümden ${biten} tanesi denendi`); }
+    console.log(`\n${fail ? '✗ ' + fail + ' hata' : '✓ tümü geçti'} · ${biten} bölüm (${((Date.now() - t0) / 1000).toFixed(1)} sn, ${isci} işçi)`);
+    process.exit(fail ? 1 : 0);
+}
