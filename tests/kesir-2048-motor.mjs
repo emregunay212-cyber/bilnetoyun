@@ -73,7 +73,7 @@ test('birlesir: bütün değer çiftlerinde bağımsız kesir hesabıyla aynı',
     }
 });
 test('okunuşlar', () => {
-    for (const [p, q, s] of [[1, 2, 'yarım'], [1, 4, 'dörtte bir'], [3, 4, 'dörtte üç'], [2, 4, 'dörtte iki'], [1, 8, 'sekizde bir'], [7, 8, 'sekizde yedi'], [2, 3, 'üçte iki'], [5, 6, 'altıda beş'], [3, 6, 'altıda üç'], [1, 1, 'bir tam']]) assert.equal(M.okunus(p, q), s);
+    for (const [p, q, s] of [[1, 2, 'yarım'], [1, 4, 'dörtte bir'], [3, 4, 'dörtte üç'], [2, 4, 'dörtte iki'], [1, 8, 'sekizde bir'], [7, 8, 'sekizde yedi'], [2, 3, 'üçte iki'], [5, 6, 'altıda beş'], [3, 6, 'altıda üç'], [4, 4, 'dörtte dört'], [8, 8, 'sekizde sekiz'], [1, 1, 'bir tam']]) assert.equal(M.okunus(p, q), s);
     assert.equal(M.soz(12), 'yarım'); assert.equal(M.soz(6), 'çeyrek'); assert.equal(M.soz(18), 'dörtte üç'); assert.equal(M.soz(24), 'bütün pizza'); assert.equal(M.soz(3), 'sekizde bir');
 });
 const kurulu = (ad, v, ek) => { const S = M.kur(bul(ad), 1); S.hucre = v.map((x, i) => (x ? { id: 100 + i, v: x[0] || x, payda: x[1] || M.sadePayda(x[0] || x), tur: 'domates' } : null)); return Object.assign(S, ek); };

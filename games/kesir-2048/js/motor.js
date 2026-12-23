@@ -23,7 +23,7 @@
     var PAYDA_SOZ = { 2: 'ikide', 3: 'üçte', 4: 'dörtte', 6: 'altıda', 8: 'sekizde' };
     var PAY_SOZ = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz'];
     function okunus(pay, payda) {
-        if (pay === payda) return 'bir tam';
+        if (payda === 1) return 'bir tam';
         if (pay === 1 && payda === 2) return 'yarım';
         return PAYDA_SOZ[payda] + ' ' + PAY_SOZ[pay];
     }

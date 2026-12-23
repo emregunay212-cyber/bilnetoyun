@@ -3,10 +3,10 @@
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
-/* global G, STATS, KesirCizim, KesirMotor, KesirBolumler, EduKit, basla, hamle, menuye, siparis, gosterge, serit, islemYaz */
+/* global G, STATS, KesirCizim, KesirMotor, KesirBolumler, EduKit, basla, hamle, menuye, siparis, gosterge, serit, islemYaz, YAZILAR */
 const T = 24;
 // İlk sekizi ekranın kendisi, sonrakiler iframe'e kalan yer (hub çubuğu düşülmüş)
-const EKRANLAR = [[1366, 768], [1366, 625], [1920, 945], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390], [1334, 533], [768, 968], [390, 724], [320, 512], [844, 344], [667, 329], [568, 274]];
+const EKRANLAR = [[1366, 768], [1366, 625], [1920, 945], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390], [1334, 533], [768, 968], [390, 724], [320, 512], [844, 344], [667, 329], [568, 274], [992, 676], [992, 1274], [720, 445], [620, 560]];
 async function ac(page, resimsiz) {
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
@@ -35,13 +35,17 @@ async function kaydir(page, yon, birak = true) {
     if (birak) await page.mouse.up();
 }
 const tikla = async (page, i) => { await page.waitForTimeout(160); await page.mouse.click(...await yer(page, i)); };
+/** Şeritte görünen her yazıyı oyun saatiyle biriktirir: YAZILAR = [[yazı, saniye], …] */
+const yaziTut = (page) => page.evaluate(() => { const s = document.getElementById('serit'); window.YAZILAR = []; new MutationObserver(() => { const t = s.textContent; if (t && (!YAZILAR.length || YAZILAR.at(-1)[0] !== t)) YAZILAR.push([t, KesirCizim.V.t]); }).observe(s, { childList: true, subtree: true }); });
+const yazilanlar = (page) => page.evaluate(() => YAZILAR.map((y) => y[0]));
 const kuyruk = (page) => page.evaluate(async () => { const r = await window.storage.get('bilnet_score_queue'); return r && r.value ? JSON.parse(r.value) : []; });
 
 test('fare: 1-1 kaydır, dokun, kaydır; parmak kalkmadan birleşir, sıradaki bölüm kendiliğinden gelir, kayıt kalıcı', async ({ page }) => {
     const hatalar = await ac(page);
     await expect(page.locator('.bolumDugme:enabled')).toHaveCount(1);
+    await yaziTut(page);
     await page.locator('#bOyna').click();
-    await expect(page.locator('#serit')).toHaveText('Kaydır, dilimler birleşsin.');
+    await expect(page.locator('#serit')).toHaveText('Kaydır, aynı dilimler birleşsin.');
     await expect(page.locator('#balonIc')).toHaveAttribute('aria-label', 'Sipariş: bir tam pizza');
     expect(await page.evaluate(() => KesirCizim.V.el.tip), 'el kaydırmayı gösterir').toBe('kaydir');
     await kaydir(page, 'sag', false);
@@ -49,8 +53,8 @@ test('fare: 1-1 kaydır, dokun, kaydır; parmak kalkmadan birleşir, sıradaki b
     await page.mouse.up();
     expect((await ozet(page)).hamle, 'bir dokunuşta bir hamle').toBe(1);
     await expect(page.locator('#balonIc')).toHaveAttribute('aria-label', 'Sipariş: yarım');
-    await expect(page.locator('#serit .kesir')).toHaveCount(3);
-    await expect(page.locator('#serit')).toHaveText('12+12=1');
+    await expect.poll(() => yazilanlar(page), 'işlem okunur, sonra ne yapılacağı yazar').toEqual(['Kaydır, aynı dilimler birleşsin.', '12+12=1', '12 dilimine dokun.']);
+    expect(await page.evaluate(() => YAZILAR[2][1] - YAZILAR[1][1]), 'işlem en az bir saniye görünür').toBeGreaterThan(1);
     const el = await page.evaluate(() => KesirCizim.V.el);
     expect(el.tip, 'el dokunmayı gösterir').toBe('dokun');
     await tikla(page, el.i);
@@ -136,7 +140,67 @@ test('bütün pizza isteyene dilim verilmez, hak gitmez; denk kesir kabul edilir
     expect(hatalar).toEqual([]);
 });
 
-test('parmaklar: duran parmak engel olmaz ve kalkınca servis yapmaz; titrek ve uzun dokunuş hiçbir şey yapmaz', async ({ page }) => {
+test('denk dükkânında ekranda yazan işlem: 1/4 + 3/4 = 4/4 = 1; hiçbir bölümde eşitliğin iki yanı aynı yazılmaz', async ({ page }) => {
+    const hatalar = await ac(page);
+    await kur(page, '4-1', [6, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [T, 12]);
+    await kaydir(page, 'sol');
+    await expect(page.locator('#serit')).toHaveText('14+34=44=1');
+    expect(await page.locator('#serit .kesir').evaluateAll((L) => L.map((e) => e.getAttribute('aria-label')))).toEqual(['dörtte bir', 'dörtte üç', 'dörtte dört', 'bir tam']);
+    const S = await page.evaluate(() => {                             // 24 bölümde gerçek hamlelerin işlemleri, ekrana yazıldığı biçimiyle
+        const Mo = KesirMotor, kotu = new Set(); let n = 0, tam = 0;
+        for (const B of KesirBolumler.BOLUM) for (let k = 0; k < 4; k++) {
+            const D = Mo.kur(B, k * 53 + 9); D.sip = [{ no: 0, v: 24, payda: 1 }]; for (let i = 1; i < 99; i++) D.sip.push({ no: i, v: 24, payda: 1 });
+            for (let i = 0; i < 80; i++) {
+                const y = ['sol', 'asagi', 'sag', 'yukari'].find((q, j) => Mo.dene(D.hucre, D.w, D.h, ...Mo.YON[q]).oynadi && (j + i) % 3) || ['yukari', 'sag', 'asagi', 'sol'].find((q) => Mo.dene(D.hucre, D.w, D.h, ...Mo.YON[q]).oynadi);
+                for (const b of Mo.kaydir(D, y).birlesen) {
+                    const e = document.createElement('div'); e.append(...islemYaz(b.islem)); n++;
+                    const yanlar = [...e.childNodes].map((c) => (c.nodeType === 3 ? c.data : c.children.length ? `(${c.children[0].textContent}/${c.children[2].textContent})` : c.textContent)).join('').split('=');
+                    if (new Set(yanlar).size !== yanlar.length) kotu.add(yanlar.join(' = '));
+                    if (/\((\d)\/\1\)$/.test(yanlar.at(-2))) tam++;
+                }
+            }
+        }
+        return { kotu: [...kotu], n, tam };
+    });
+    expect(S.kotu).toEqual([]);
+    expect(S.n).toBeGreaterThan(1500); expect(S.tam, 'n/n = 1 yazılan işlem').toBeGreaterThan(20);
+    expect(hatalar).toEqual([]);
+});
+
+test('birleşmeyen dilimler: nedenini yazar, hamle sayılmaz; yeni yazılmış işlemin üstüne yazmaz', async ({ page }) => {
+    const hatalar = await ac(page), oku = () => page.evaluate(() => { const V = KesirCizim.V; return V.t - G.yazT > 1.3; });
+    for (const [ad, H, yon, soz] of [['1-2', [6, 12, 0, 0, 0, 0, 0, 0, 0], 'sol', '14 ile 12 aynı değil, birleşmez.'], ['1-3', [0, 0, 18, 0, 0, 18, 0, 0, 0], 'yukari', '34 ile 34 bir tamı geçer, birleşmez.']]) {
+        await kur(page, ad, H, [T, 12]);
+        const ilk = await page.locator('#serit').textContent();
+        await kaydir(page, yon);
+        await expect(page.locator('#serit'), 'bölüm sözü okunmadan silinmez').toHaveText(ilk);
+        await expect.poll(oku).toBe(true);
+        await kaydir(page, yon);
+        await expect(page.locator('#serit')).toHaveText(soz);
+        expect(await ozet(page)).toMatchObject({ hamle: 0, dolu: 2, zeytin: 4 });
+    }
+    await kur(page, '1-2', [6, 0, 0, 0, 0, 0, 0, 0, 0], [T, 12]);
+    const ilk = await page.locator('#serit').textContent();
+    await expect.poll(oku).toBe(true);
+    await kaydir(page, 'sol');
+    await expect(page.locator('#serit'), 'tek dilim kenarda: açıklanacak bir şey yok').toHaveText(ilk);
+    expect(hatalar).toEqual([]);
+});
+
+test('ağır basan çocuk: 0,75 sn süren dokunuş dilimi verir; çok uzunu vermez, ne yapacağını yazar, hak gitmez', async ({ page }) => {
+    const hatalar = await ac(page);
+    const bas = async (ms) => { await page.mouse.move(...await yer(page, 0)); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); };
+    await kur(page, '1-4', [12, 6, 0, 0, 0, 0, 0, 0, 0], [12, T]);
+    await bas(750);
+    expect(await ozet(page)).toMatchObject({ sip: 1, zeytin: 4 });
+    await kur(page, '1-4', [12, 6, 0, 0, 0, 0, 0, 0, 0], [6, T]);
+    await bas(1300);
+    expect(await ozet(page)).toMatchObject({ sip: 2, zeytin: 4, hamle: 0 });
+    await expect(page.locator('#serit')).toHaveText('Dilime kısa dokun.');
+    expect(hatalar).toEqual([]);
+});
+
+test('parmaklar: duran parmak engel olmaz ve kalkınca servis yapmaz; titrek dokunuş hiçbir şey yapmaz', async ({ page }) => {
     const hatalar = await ac(page);
     await kur(page, '1-6', [12, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [12, T, 12, T]);
     const p = (tur, id, x, y) => page.evaluate(([t, i, a, b]) => { document.getElementById('cv').dispatchEvent(new PointerEvent(t, { pointerId: i, clientX: a, clientY: b, bubbles: true, cancelable: true, pointerType: 'touch', button: 0 })); }, [tur, id, x, y]);
@@ -362,10 +426,20 @@ for (const [w, h] of EKRANLAR) {
             expect(K, ad).toEqual([]);
             if (i % 5 === 0) { expect(await bak('.hud button', 43.5), ad).toEqual([]); expect(await bak('#serit, #balonIc, #sirada, .hud > *'), ad).toEqual([]); expect(await yazilar(), ad).toEqual([]); }
         }
+        // sahne tezgâhın üstüne binmez: boş tezgâh, saklanan zeminle nokta nokta aynıdır (dik ekranda çerçevesi de; öbürlerinde Zıp çerçevenin köşesinin önünde durabilir)
+        expect(await page.evaluate(async () => {
+            const V = KesirCizim.V, cv = document.getElementById('cv'), kare = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            basla('4-1', 7); G.S.hucre.fill(null); V.el = null; V.vurgu = -1; await kare(); await kare();
+            const z = document.createElement('canvas'), ic = V.bicim === 'dik' ? 0 : V.pay, x = Math.ceil((V.bx + ic) * V.dpr), y = Math.ceil((V.by + ic) * V.dpr), n = Math.floor((V.B - 2 * ic) * V.dpr) - 2;
+            z.width = z.height = n; z.getContext('2d').drawImage(V.zemin, -x, -y);
+            const a = cv.getContext('2d').getImageData(x, y, n, n).data, b = z.getContext('2d').getImageData(0, 0, n, n).data; let k = 0;
+            for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) k++;
+            return k;
+        }), 'tezgâhın üstünde banko, müşteri ya da Zıp var').toBe(0);
         // en uzun şeritler
         await kur(page, '4-6', [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [T, 12]);
         await tikla(page, 0); expect(await cakisan(), 'bütün pizza').toEqual([]);
-        for (const m of ['Tezgâh doldu. Zıp iki dilimi kaldırdı.', 'Yanlış yapmadan bitir, üç yıldız al.', 'Tezgâh dolmadan bitir, üç yıldız al.', 'Daha az hamleyle bitir, üç yıldız al.']) { await page.evaluate((x) => serit(x), m); expect(await cakisan()).toEqual([]); }
+        for (const m of ['Tezgâh doldu. Zıp iki dilimi kaldırdı.', 'Yanlış yapmadan bitir, üç yıldız al.', 'Tezgâh dolmadan bitir, üç yıldız al.', 'Daha az hamleyle bitir, üç yıldız al.', '{1/4} ile {1/2} aynı değil, birleşmez.', '{3/4} ile {5/8} bir tamı geçer, birleşmez.', 'Dilime kısa dokun.']) { await page.evaluate((x) => serit(x), m); expect(await cakisan(), m).toEqual([]); }
         await page.evaluate(() => { serit(islemYaz([[1, 8], '+', [1, 8], '=', [2, 8], '=', [1, 4]])); }); expect(await cakisan()).toEqual([]);
         await page.evaluate(() => { G.S.sip = [{ no: 0, v: 9, payda: 8 }, { no: 1, v: 12, payda: 2 }]; siparis(); });
         await tikla(page, 0); expect((await ozet(page)).zeytin).toBe(3); expect(await cakisan(), 'yanlış').toEqual([]); expect(await yazilar()).toEqual([]);
@@ -399,7 +473,7 @@ for (const [w, h, ust] of [[1366, 768, 0], [390, 780, 56], [320, 568, 56], [844,
         expect(await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight), 'sayfa kaymaz').toBeLessThanOrEqual(0);
         await expect(c.locator('.dukkan')).toHaveCount(4);
         await c.locator('#bOyna').click();
-        await expect(c.locator('#serit')).toHaveText('Kaydır, dilimler birleşsin.');
+        await expect(c.locator('#serit')).toHaveText('Kaydır, aynı dilimler birleşsin.');
         await page.keyboard.press('ArrowRight');
         await expect(c.locator('#balonIc'), 'odak oyunda').toHaveAttribute('aria-label', 'Sipariş: yarım');
     });

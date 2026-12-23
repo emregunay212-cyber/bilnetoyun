@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://bilnetoyun.com/oyunlar/kesir-2048/">
 <title>Kesir 2048: Pizzacı Zıp</title>
-<!-- Pizzacı: kaydır, dilimler birleşsin; müşterinin istediği dilime dokun, ver. Kurallar: js/motor.js, bölümler: js/bolumler.js, çizim: js/cizim.js, akış: game.js -->
+<!-- Pizzacı: kaydır, aynı dilimler birleşsin; müşterinin istediği dilime dokun, ver. Kurallar: js/motor.js, bölümler: js/bolumler.js, çizim: js/cizim.js, akış: game.js -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
 <link rel="stylesheet" href="../../css/fonts.css">
 <link rel="stylesheet" href="../_shared/oyun-yuz.css">
@@ -86,10 +86,11 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 #hudSag #bGeri:disabled{cursor:default;background:#77745c;box-shadow:0 3px 0 #5c5a46;color:#fff}
 #bGeri:active:not(:disabled){transform:translateY(2px)}
 .hud .oy-yuvarlak{flex:none;width:46px;height:46px}
-.dik #bGeri .ad,.yatik #bGeri .ad{display:none}
+.dik #bGeri .ad,.yatik #bGeri .ad,.darYan #bGeri .ad{display:none}
 @media (max-width:420px){.hud{gap:6px}#zeytinler{padding:3px 8px;gap:2px}#zeytinler img{width:24px;height:24px}#bolumCip{padding:3px 9px}#sayac{gap:2px}#sayac i{width:5px;height:5px}#sayac i.simdi{box-shadow:0 0 0 1.5px var(--kiremit)}}
-@media (max-width:350px){.hud{gap:5px}#hudSol{left:6px}#hudSag{right:6px}#zeytinler{padding:3px 6px;gap:1px}#zeytinler img{width:22px;height:22px}#hudSag #bGeri{padding:3px 10px 3px 7px}.hud .oy-yuvarlak{width:44px;height:44px}#screen-menu .oy-kart{padding-left:9px;padding-right:9px}#screen-menu #dizi{gap:3px}}
+@media (max-width:350px){.hud{gap:5px}#hudSol{left:6px}#hudSag{right:6px}#zeytinler{padding:3px 6px;gap:1px}#zeytinler img{width:22px;height:22px}#hudSag #bGeri{padding:3px 10px 3px 7px}.hud .oy-yuvarlak{width:44px;height:44px}body #screen-menu .oy-kart{padding-left:8px;padding-right:8px}#screen-menu #dizi{gap:3px}}
 @media (min-width:760px) and (max-height:660px){#sonVeil .oy-kart{width:min(100%,680px)}#ciftler{grid-auto-flow:column}}
+@media (min-width:600px) and (max-height:660px){body:not(.yatik) #sonVeil .oy-kart{width:min(100%,680px)}body:not(.yatik) #ciftler{grid-auto-flow:column}}
 .yatik #zeytinler img{width:23px;height:23px}
 .ince #hudSag{flex-direction:column;align-items:flex-end;gap:5px}
 .ince #hudSol{gap:4px;left:5px}
@@ -109,6 +110,7 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 @keyframes vur{from{transform:scale(.94)}}
 #serit .kesir.son{color:#ffe08a}
 .yatik #serit{white-space:normal;text-wrap:balance;line-height:1.02}
+.yatik:not(.ince) #serit{white-space:pre-line}
 .yatik #serit .kesir{line-height:.88}
 .ince #serit{padding:2px 4px}
 
@@ -122,7 +124,8 @@ html,body{height:100%;overflow:hidden;background:#eccdb4;touch-action:none;overs
 #balon.yan{flex-direction:column;align-items:flex-start;justify-content:center;gap:7px}
 #balon .soz{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;text-align:center;max-width:7.5em}
 #sirada{position:fixed;z-index:3;display:flex;align-items:center;gap:2px;padding:2px 9px;border-radius:14px;background:rgba(255,248,236,.94);box-shadow:0 2px 0 rgba(90,40,16,.24);font-size:15px;font-weight:800;color:var(--yazi-orta);white-space:nowrap}
-#balon.yan #sirada{position:static}
+#balon.yan #sirada{position:static;margin-left:-8px;padding:2px 7px;font-size:14px}
+#sirada.iki{width:min-content;white-space:normal;line-height:1.1;text-align:center}
 #sirada[hidden]{display:none}
 
 #kutla{position:fixed;left:0;right:0;z-index:6;display:none;align-items:center;justify-content:center;pointer-events:none}

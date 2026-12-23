@@ -45,14 +45,14 @@ async function loadStats() {
 function saveStats() { try { window.storage.set(STATS_KEY, JSON.stringify(STATS)).catch(() => {}); } catch (e) { /* depolama kapalı */ } }
 
 /* ── Durum ── */
-const G = { durum: 'menu', B: null, S: null, secili: '1-1', dukkan: 1, durakli: false, zaman: [], sonTs: 0, parmak: new Map(), sonHamle: 0, kilit: 0, surum: -1, dik: null, yazilan: { m: 0, t: 0 }, kaz: 0 };
+const G = { durum: 'menu', B: null, S: null, secili: '1-1', dukkan: 1, durakli: false, zaman: [], sonTs: 0, parmak: new Map(), sonHamle: 0, kilit: 0, surum: -1, dik: null, yazilan: { m: 0, t: 0 }, kaz: 0, yazT: 0 };
 /** Oyun saatiyle `sn` sonra çalışır; molada bekler, bölüm değişince düşer */
 function sonra(sn, is) { G.zaman.push({ t: sn, is }); }
 function ekran(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === id)); }
 const oge = (etiket, sinif, ...ic) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; e.append(...ic); return e; };
 const ikon = (ad, sinif) => { const r = oge('img', sinif || 'oy-ikon'); r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
 function kesir(k, sinif) {
-  const [p, q] = k, tam = p === q;
+  const [p, q] = k, tam = p === q && q === 1;            // 4/4 kesir olarak yazılır: 1/4 + 3/4 = 4/4 = 1
   const e = tam ? oge('span', 'kesir bir', '1') : oge('span', 'kesir', oge('b', '', String(p)), oge('i'), oge('b', '', String(q)));
   if (sinif) e.classList.add(sinif);
   e.setAttribute('role', 'img'); e.setAttribute('aria-label', M.okunus(p, q));
@@ -68,6 +68,7 @@ function yaziKoy(kutu, metin) {
 /* ── İşlem şeridi: tek satır; yazı şeride sığana kadar küçülür (en az 14 px) ── */
 function serit(ic, tur) {
   const s = $('serit');
+  G.yazT = V.t;
   s.textContent = ''; s.className = tur || '';
   if (typeof ic === 'string') { const y = oge('span'); yaziKoy(y, ic); s.append(y); } else s.append(...ic);
   seritSigdir();
@@ -158,12 +159,17 @@ function siparis(sessiz) {
   if (!sessiz) { k.classList.remove('vur'); void k.offsetWidth; k.classList.add('vur'); }
   const n = S.sip[1], r = $('sirada');                               // 2. dükkânın 2. bölümünden sonra sıradaki sipariş de görünür
   r.hidden = !n || ADLAR.indexOf(G.B.ad) < ADLAR.indexOf('2-2');
-  if (!r.hidden) { r.textContent = ''; r.append(...(n.v === M.TAM ? ['Sonra 1 tam'] : ['Sonra', kesir(M.yaz(n.v, n.payda))])); r.style.left = V.S.dar ? '' : Math.max(6, V.mus.sira[0] - r.offsetWidth / 2) + 'px'; }
+  if (!r.hidden) { r.textContent = ''; r.append(...(n.v === M.TAM ? ['Sonra 1\u00a0tam'] : ['Sonra', kesir(M.yaz(n.v, n.payda))])); 
+    const [sx, sy, sk] = V.mus.sira || [];                          // sıradaki müşterinin başının hemen üstünde, balonun altında; öndeki müşteriye değecekse iki satır
+    r.classList.remove('iki'); r.classList.toggle('iki', !V.S.dar && !V.ince && n.v === M.TAM && Math.max(6, sx - r.offsetWidth / 2) + r.offsetWidth > V.mus.x - 26 * V.mus.k);
+    r.style.left = V.S.dar ? '' : Math.max(6, sx - r.offsetWidth / 2) + 'px';
+    r.style.top = V.S.dar ? '' : (V.ince ? V.S.ust : Math.max(sy - 58 * sk - 6 - r.offsetHeight, V.S.balon[1] + V.S.balon[3] + 2)) + 'px';
+  }
 }
 function turOf(s) { const t = G.B.tur || 'domates'; return typeof t === 'string' ? t : t[s.v + '/' + s.payda] || t[s.v] || t.obur; }
 
-/* ── 1-1: el işareti kaydırmayı, sonra dokunmayı gösterir ── */
-function ipucu() {
+/* ── 1-1: el işareti kaydırmayı, sonra dokunmayı gösterir. Yazısı, az önceki işlem okunduktan sonra gelir (V.el.yaz: kaçıncı saniyede) ── */
+function ipucu(bekle) {
   V.el = null; V.vurgu = -1;
   const S = G.S;
   if (G.B.ad !== '1-1' || G.durum !== 'oyun' || S.sip.length < 2) return;
@@ -172,16 +178,27 @@ function ipucu() {
     return;
   }
   const i = S.hucre.findIndex((t) => t && t.v === S.sip[0].v);
-  if (i >= 0) { V.el = { tip: 'dokun', i, t: 0 }; V.vurgu = i; serit('{1/2} dilimine dokun.'); }
+  if (i >= 0) { V.el = { tip: 'dokun', i, t: 0, yaz: bekle || (V.an && V.an.birlesen.length ? 1.8 : 0.01) }; V.vurgu = i; }
 }
 
 /* ── Hamle ── */
+/** Dilimler dayandı ama birleşmedi: nedenini yazar. Yeni yazılmış işlem okunmadan üstüne yazmaz. */
+function birlesmez(yon) {
+  const S = G.S, n = S.w, [dx, dy] = M.YON[yon], L = [];
+  if (V.t - G.yazT < 1.2) return;
+  S.hucre.forEach((t, i) => {
+    const x = i % n + dx, y = Math.floor(i / n) + dy, o = x >= 0 && y >= 0 && x < n && y < n && S.hucre[y * n + x];
+    if (t && o) L.push({ asar: t.v + o.v > M.TAM, yazi: (dx + dy < 0 ? [o, t] : [t, o]).map((k) => `{${M.yaz(k.v, k.payda).join('/')}}`).join(' ile ') });
+  });
+  const c = L.find((k) => !k.asar) || L[0];
+  if (c) serit(c.yazi + (c.asar ? ' bir tamı geçer, birleşmez.' : ' aynı değil, birleşmez.'));
+}
 function hamle(yon) {
   const S = G.S;
   if (G.durum !== 'oyun' || G.durakli) return false;
   C.anBitir();
   const O = M.kaydir(S, yon);
-  if (!O.oynadi) return false;
+  if (!O.oynadi) { birlesmez(yon); return false; }
   G.sonHamle = performance.now();
   V.yanlis = null;
   Ses.kay();
@@ -302,11 +319,12 @@ function geriAl() {
   Object.assign(V, { yanlis: null, ucan: [], vitrin: G.S.vitrin });
   C.musterileriKur(G.S, G.B.no + G.B.dukkan);
   serit('Bir hamle geri alındı.');
-  gosterge(); siparis(true); ipucu();
+  gosterge(); siparis(true); ipucu(1.3);
 }
 
-/* ── Giriş: her parmak ayrı izlenir. Kaydırma parmak kalkmadan işler; kısa ve kıpırtısız dokunuş dilimi verir; arada kalan hiçbir şey yapmaz ── */
-const DOKUNMA_YOL = 10, DOKUNMA_MS = 600;
+/* ── Giriş: her parmak ayrı izlenir. Kaydırma parmak kalkmadan işler; kıpırtısız dokunuş dilimi verir; arada kalan hiçbir şey yapmaz.
+   Ağır basan çocuk için dokunuş 1,2 sn'ye kadar uzayabilir; ekranda ikinci parmak varsa biri tableti tutuyordur, o zaman kısa sınır geçerlidir ── */
+const DOKUNMA_YOL = 10, DOKUNMA_MS = 1200, DOKUNMA_COK = 600;
 const esik = () => Math.max(18, V.hs * 0.22);
 cv.addEventListener('pointerdown', (e) => {
   Ses.init();
@@ -314,7 +332,8 @@ cv.addEventListener('pointerdown', (e) => {
   if (G.durum === 'sonuc') { atla(); return; }
   if (G.durum !== 'oyun' || G.durakli) return;
   V.imlec = -1;
-  G.parmak.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), yol: 0, bitti: false });
+  for (const q of G.parmak.values()) q.cok = true;
+  G.parmak.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), yol: 0, bitti: false, cok: G.parmak.size > 0 });
   try { cv.setPointerCapture(e.pointerId); } catch (x) { /* eski tarayıcı */ }
 });
 addEventListener('pointermove', (e) => {
@@ -329,9 +348,11 @@ addEventListener('pointermove', (e) => {
 addEventListener('pointerup', (e) => {
   const p = G.parmak.get(e.pointerId);
   G.parmak.delete(e.pointerId);
-  if (!p || p.bitti || p.yol >= DOKUNMA_YOL || performance.now() - p.t > DOKUNMA_MS) return;
+  if (!p || p.bitti || p.yol >= DOKUNMA_YOL || G.durum !== 'oyun') return;
+  const i = C.hucre(p.x, p.y), sure = performance.now() - p.t;
+  if (sure > (p.cok ? DOKUNMA_COK : DOKUNMA_MS)) { if (!p.cok && G.S.hucre[i]) { Ses.hafif(); serit('Dilime kısa dokun.'); } return; }
   if (performance.now() - G.sonHamle < 140) return;                  // dilimler hâlâ kayarken basılan yer şaşmasın
-  servis(C.hucre(p.x, p.y));
+  servis(i);
 });
 addEventListener('pointercancel', (e) => G.parmak.delete(e.pointerId));
 addEventListener('contextmenu', (e) => e.preventDefault());
@@ -368,6 +389,7 @@ function dongu(ts) {
     for (const z of G.zaman) z.t -= dt;
     while (G.zaman.length && G.zaman[0].t <= 0) G.zaman.shift().is();
   }
+  if (V.el && V.el.yaz && V.el.t >= V.el.yaz) { V.el.yaz = 0; serit('{1/2} dilimine dokun.'); }
   if (G.surum !== C.surum) { G.surum = C.surum; document.querySelectorAll('canvas').forEach((t) => { if (t.dilim) C.kucukBoya(t); }); }
   C.kare(c2, G.S, G.durakli ? 0 : dt);
   requestAnimationFrame(dongu);
@@ -380,15 +402,13 @@ function boyut() {
   if (cv.width !== Math.round(w * V.dpr) || cv.height !== Math.round(h * V.dpr)) { cv.width = Math.round(w * V.dpr); cv.height = Math.round(h * V.dpr); }
   V.dukkan = S ? G.B.dukkan : 1;
   C.yerlesim(w, h, S ? S.w : 4, !S);
-  document.body.classList.toggle('ince', V.ince); document.body.classList.toggle('yatik', V.bicim === 'yatik'); document.body.classList.toggle('dik', V.bicim === 'dik');
+  document.body.classList.toggle('ince', V.ince); document.body.classList.toggle('yatik', V.bicim === 'yatik'); document.body.classList.toggle('dik', V.bicim === 'dik'); document.body.classList.toggle('darYan', V.bicim === 'genis' && V.bx < 290);
   C.musterileriKur(S || { sip: [{ no: 0 }, { no: 1 }] }, S ? G.B.no + G.B.dukkan : G.dukkan);
   if (!S) return;
   const yer = (e, [x, y, gw, gh]) => { Object.assign(e.style, { left: x + 'px', top: y + 'px', width: gw + 'px', height: gh + 'px' }); };
   yer($('serit'), V.S.serit); yer($('balon'), V.S.balon);
   Object.assign($('kutla').style, { top: V.by + 'px', height: V.B + 'px' });
   $('balon').classList.toggle('yan', V.S.dar);
-  const r = $('sirada'), sr = V.mus.sira;
-  r.style.top = V.S.dar ? '' : V.ince ? V.S.ust + 'px' : Math.max(sr[1] - 58 * sr[2] - 34, V.bicim === 'dik' ? V.S.balon[1] + V.S.balon[3] + 2 : 0) + 'px';
 }
 addEventListener('resize', () => {
   const dik = innerHeight > innerWidth, dondu = G.dik !== null && dik !== G.dik;

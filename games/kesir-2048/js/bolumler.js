@@ -1,7 +1,7 @@
 /* Kesir 2048 — 4 dükkân × 6 bölüm (tarayıcıda window.KesirBolumler, testte require).
    Birim 1/24. dog: [değer, ağırlık] · sip: [değer, payda?] sırayla müşteriler · sinir: 3 yıldızın hamle sınırı (kusursuz oyuncunun %80'i × 1,35).
    goster: siparişin yazılışı — resim (pizza + kesir), yazi (yarım, çeyrek), sayi (yalnız kesir), karisik (sırayla üçü). Yanlıştan sonra resim hep açılır.
-   etiket: doğan dilimin yazılabileceği paydalar · denk: aynı paydalılar birleşince payda korunur (1/8 + 1/8 = 2/8) · yeni: bölüm başındaki cümle; {1/4} kesre dönüşür. */
+   etiket: doğan dilimin yazılabileceği paydalar · denk: aynı paydalılar birleşince payda korunur (1/8 + 1/8 = 2/8) · yeni: bölüm başındaki cümle; {1/4} kesre dönüşür, \n yalnız yatık telefonda satır başıdır. */
 /* global module */
 (function (kok, kur) {
     if (typeof module === 'object' && module.exports) module.exports = kur();
@@ -22,7 +22,7 @@
     ];
     var M = { tur: 'mantar' }, KAR = { obur: 'mantar', 3: 'domates', 6: 'domates', 12: 'domates', 9: 'domates', 15: 'domates', 18: 'domates', 21: 'domates' };
     var BOLUM = [
-        b('1-1', 3, [[Y, 1]], [T, Y, T], 8, 'resim', 'Kaydır, dilimler birleşsin.', { acilis: [0, 0, 0, Y, 0, Y, 0, 0, 0] }),
+        b('1-1', 3, [[Y, 1]], [T, Y, T], 8, 'resim', 'Kaydır, aynı dilimler birleşsin.', { acilis: [0, 0, 0, Y, 0, Y, 0, 0, 0] }),
         b('1-2', 3, [[C, 5], [Y, 1]], [T, C, Y, C, T, Y, C, Y], 18, 'resim', 'Yeni dilim: {1/4} + {1/4} = {1/2}'),
         b('1-3', 3, [[C, 5], [Y, 1], [C3, 1]], [T, C3, T, Y, C3, T, C], 19, 'resim', 'Bir tam daha: {3/4} + {1/4} = {1}'),
         b('1-4', 3, [[C, 6], [C3, 1]], [Y, T, C3, C, T, Y, C], 18, 'yazi', 'Yazıyla: yarım {1/2}, çeyrek {1/4}'),
@@ -38,7 +38,7 @@
 
         b('3-1', 3, [[U, 1]], [T, U, I, T, U, I, U], 17, 'resim', 'Mantarlı pizza: {1/3} + {1/3} = {2/3}', M),
         b('3-2', 3, [[A6, 3], [U, 2]], [U, T, I, A6, T, I], 25, 'resim', 'Yeni dilim: {1/6} + {1/6} = {1/3}', M),
-        b('3-3', 4, [[A6, 5], [U, 1]], [I, T, A6, U, T, I, T], 34, 'yazi', 'Yazıyla: üçte bir {1/3}, altıda bir {1/6}', M),
+        b('3-3', 4, [[A6, 5], [U, 1]], [I, T, A6, U, T, I, T], 34, 'yazi', 'Yazıyla:\nüçte bir {1/3}, altıda bir {1/6}', M),
         b('3-4', 4, [[A6, 6], [U, 1], [A5, 1]], [A5, T, I, T, T, U, T, A5], 30, 'resim', 'Bir tam daha: {5/6} + {1/6} = {1}', M),
         b('3-5', 4, [[A6, 4], [U, 1], [Y, 1]], [Y, T, T, I, T, U, T, Y, A6], 33, 'resim', 'Domatesli pizza da var: {1/2}', { tur: KAR }),
         b('3-6', 4, [[A6, 6], [Y, 1], [A5, 1]], [I, T, Y, T, A5, T, U, T], 30, 'sayi', 'Siparişler bu kez yalnız sayı.', { tur: KAR }),

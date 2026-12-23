@@ -33,7 +33,8 @@
   /* ── yerleşim ── */
   const V = { w: 0, h: 0, dpr: 1, bicim: 'genis', B: 0, bx: 0, by: 0, hs: 0, n: 4, zemin: null, an: null, ucan: [], toz: [], kagit: [], imlec: -1, vurgu: -1, el: null, yanlis: null, t: 0, musteri: [], zip: { hal: 'dur', t: 0 }, isik: 0, vitrin: 0 };
   function yerlesim(w, h, n, menu) {
-    const yatik = h <= 430 && w > h, dik = !yatik && w < h * 1.05, ince = yatik && w < 720;      // ince: en küçük telefon yan yatınca
+    const yatik = h <= 430 && w > h, genisB = Math.min(h - (h < 560 ? 74 : 82), 1080, w - 430), dikB = Math.min(w - 12, h - (h < 560 ? 110 : 118) - Math.max(104, h * 0.22), 900);
+    const dik = !yatik && (w < h * 1.05 || genisB < dikB), ince = yatik && w < 720;      // ince: en küçük telefon yan yatınca
     V.ince = ince; V.w = w; V.h = h; V.n = n; V.bicim = yatik ? 'yatik' : dik ? 'dik' : 'genis';
     let B, S = {};
     if (yatik) {
@@ -44,7 +45,7 @@
       S.dar = false;
     } else if (dik) {
       const ser = h < 560 ? 40 : 48, ust = 52;
-      B = Math.min(w - 12, h - ust - ser - 18 - Math.max(104, h * 0.22), 900);
+      B = dikB;
       const sah = h - ust - ser - B - 18;
       V.by = h - B - 6;
       S = { sol: [0, ust, w * 0.5, ust + sah], sag: [w * 0.5, ust, w, ust + sah], serit: [6, V.by - ser - 6, w - 12, ser], ust };
@@ -52,11 +53,13 @@
       if (menu) { const y0 = Math.max(ust, h - Math.min(w * 0.72, h * 0.42)); S.sol = [0, y0, w * 0.46, h]; S.sag = [w * 0.42, y0, w, h]; S.dar = false; }
     } else {
       const ser = h < 560 ? 48 : 56;
-      B = Math.min(h - ser - 26, 1080, w - 430);
+      B = genisB;
       const bos = h - ser - 26 - B;
       V.by = ser + 16 + bos / 2;
       const yan = menu ? Math.max(200, (w - 616) / 2) : (w - B) / 2, en = Math.max(460, h * 0.5);
-      S = { sol: [Math.max(0, yan - en), 64, yan - 8, h], sag: [w - yan + 8, 64, Math.min(w, w - yan + en), h], serit: [yan, V.by - ser - 8, B, ser], ust: 64 };
+      S = { sol: [Math.max(0, yan - en), 64, yan - 8, h], sag: [w - yan + 8, 64, Math.min(w, w - yan + en), h], ust: 64 };
+      const kis_ = menu ? 0 : Math.max(0, 226 - yan);                  // dar tablette üst düğmeler şeridin hizasındadır: şerit iki yandan eşit kısalır
+      S.serit = [yan + kis_, V.by - ser - 8, B - 2 * kis_, ser];
       S.dar = false;
     }
     B = Math.floor(B);
@@ -221,7 +224,7 @@
     c.scale(V.dpr, V.dpr);
     c.fillStyle = '#eccdb4'; c.fillRect(0, 0, w, h);
     const dik = V.bicim === 'dik';
-    const dy = dik && oyunda ? V.S.sol[3] + 2 : h;                       // telefonda duvar yalnız üst sahnededir, altı tezgâhın masası
+    const dy = dik && oyunda ? masaUstu() : h;                       // telefonda duvar yalnız üst sahnededir, altı tezgâhın masası
     const D = tekResim('dukkan');
     if (D) {
       const pay = dik && oyunda ? 0.10 : 0.055;                        // zemin karosunun görünen payı
@@ -337,10 +340,13 @@
     });
     c.restore();
   }
-  function bankoCiz(c) {
+  const masaUstu = () => V.S.sol[3] + 2;                             // dik ekranda duvarın bittiği, tezgâh masasının başladığı yer
+  function bankoCiz(c, oyunda) {
     const { x, y, k } = V.banko;
-    if (koy(c, 'banko', x, y, k)) return;
-    c.fillStyle = '#b97a48'; c.fillRect(x - 122 * k, y, 244 * k, 14 * k); c.fillStyle = '#8b9947'; c.fillRect(x - 112 * k, y + 14 * k, 224 * k, 84 * k);
+    c.save();
+    if (oyunda && V.bicim === 'dik') { c.beginPath(); c.rect(0, 0, V.w, masaUstu()); c.clip(); }      // tablette banko masadan uzundur: masanın arkasında kalır
+    if (!koy(c, 'banko', x, y, k)) { c.fillStyle = '#b97a48'; c.fillRect(x - 122 * k, y, 244 * k, 14 * k); c.fillStyle = '#8b9947'; c.fillRect(x - 112 * k, y + 14 * k, 224 * k, 84 * k); }
+    c.restore();
   }
   const vitrinYeri = (i) => [V.fir.x + 104 * V.fir.k, V.fir.y - 52 * V.fir.k - i * 15 * V.fir.k];
   function vitrinCiz(c, n) {
@@ -469,7 +475,7 @@
     atesCiz(c, V.t);
     vitrinCiz(c, V.vitrin);
     musteriCiz(c, dt);
-    bankoCiz(c);
+    bankoCiz(c, !!S);
     zipCiz(c, dt);
     if (S) {
       halkalar(c, S);
