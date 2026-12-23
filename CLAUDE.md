@@ -264,6 +264,12 @@ const ModulAdi = (() => {
 - Kayıt: `plays/saved/best` eskiden kalma, silinmez; `durak, yavru, gorulen, yarim, eskiAcik` yanına eklendi.
 - Çizim: `tools/blender/oyunlar/kelime-kurtarma.py` → `paketle.py`. **Test:** `npm run test:kelime-kurtarma`.
 
+### Sayı Ninja (`games/sayi-ninja/`, 23 Ara 2026 baştan yazıldı: 5 bahçe × 5 bölüm)
+- **Saf motor** `js/motor.js` (DOM yok): kural kimliği yazıdır (`kat:5:50`, `kbuyuk:1/2`); her fener doğduğu kuralı taşır. Bölümler `js/bolumler.js` (dalga = 'diziliş desen', o doğru / x çeldirici), çizim `js/cizim.js`, akış `game.js`.
+- **Kural, bölüm ya da sınır değişince:** `node tests/sayi-ninja-motor.mjs` (bağımsız doğruluk ölçütü, binme, robot dengesi). Bölüm, palamut (`HAK` 5, en çok `HAK_EN` 7) bitmeden 8 dalga tamamlanınca geçilir; iki kez kalan 6 ile başlar (`KOLAY_KALMA`). `HAK`, `DAGILMA`, `SURE.sonuk` robotlarla ölçüldü; gözle değiştirme.
+- Ekran yerleşimi `cizim.js` `yerlesim()`'de; aynı hesap motor testindeki `alan()`'da da var, birlikte değişir.
+- İçerik: kesme, bıçak, kılıç, patlama, dinî yapı yok. Kayıt anahtarı `sayininja_stats` değişmez.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

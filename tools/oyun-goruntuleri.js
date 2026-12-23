@@ -121,6 +121,7 @@ const ADIMLAR = {
               D.kelime = rota().duraklar[1].find((x) => x.w === 'HAVUÇ'); D.havuz = M.havuz('HAVUÇ', rota().dil, rota().celdirici, () => 0.42); kelimeGoster();
               for (const h of 'HAV') harfBas(h);
             })()` },
+    'sayi-ninja': { tam: true, sonra: 900, kur: `let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; G.bahce = 2; G.no = 1; basla(); const O = G.O; O.dalgaNo = 2; while (O.fenerler.length < 5 || O.fenerler.at(-1).t < 0.9) M.adim(O, 1 / 60); olaylar(); for (const f of O.fenerler.filter((x) => x.dogru).slice(0, 2)) M.yak(O, f); olaylar(); setTimeout(() => { G.durakli = true; }, 330);` },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

@@ -44,6 +44,7 @@
     "test:labirent-dunyasi": "playwright test tests/labirent-dunyasi.spec.js --workers=1",
     "test:labirent-avcisi": "node tests/labirent-avcisi-motor.mjs && playwright test tests/labirent-avcisi.spec.js",
     "test:kelime-kurtarma": "node tests/kelime-kurtarma-motor.mjs && playwright test tests/kelime-kurtarma.spec.js",
+    "test:sayi-ninja": "node tests/sayi-ninja-motor.mjs && playwright test tests/sayi-ninja.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"
