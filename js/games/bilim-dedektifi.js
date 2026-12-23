@@ -1,5 +1,5 @@
-/* OYUN: Bilim Dedektifi — gizli obje + fen quizi (Faz 3 / 4.4)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/bilim-dedektifi/index.html),
+/* OYUN: Bilim Dedektifi — büyüteçli gizli nesne + vaka sınavı, 8 salonda 16 vaka (Faz 3 / 4.4)
+   Eğitsel seri — bağımsız HTML oyunu (games/bilim-dedektifi/index.html),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const BilimDedektifi = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/bilim-dedektifi/index.html?v=1';
+        iframe.src = 'games/bilim-dedektifi/index.html?v=2';
         iframe.className = 'bd-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');

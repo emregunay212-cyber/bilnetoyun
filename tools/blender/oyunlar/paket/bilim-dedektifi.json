@@ -1,0 +1,16 @@
+{
+  "sayfa": {
+    "muze": ["kapi_*", "zip_*", "mercek"],
+    "ortak": ["n_gunes", "n_kasik", "n_mum", "n_kavanoz", "n_karton"],
+    "orman": ["o_orman", "n_tilki", "n_baykus", "n_kurbaga", "n_kirpi", "n_kaplumbaga", "n_kelebek", "n_karinca", "n_salyangoz", "n_orumcek", "n_ugurbocegi", "n_mantar", "n_papatya"],
+    "mutfak": ["o_mutfak", "n_ocak", "n_kizartma", "n_su", "n_sut", "n_zeytinyagi", "n_portakalsuyu", "n_buz", "n_elma", "n_ekmek"],
+    "geridonusum": ["o_geridonusum", "n_gazete", "n_sise", "n_teneke", "n_muz", "n_elmakocani", "n_yaprak", "n_yumurta", "n_havuc", "n_fincan"],
+    "uzay": ["o_uzay", "n_ay", "n_dunya", "n_saturn", "n_kuyruklu", "n_roket", "n_uydu", "n_gezici", "n_teleskop", "n_istasyon"],
+    "vucut": ["o_vucut", "n_beyin", "n_kalp", "n_akciger", "n_mide", "n_bobrek", "n_goz", "n_kulak", "n_burun", "n_dil", "n_kemik", "n_dis", "n_stetoskop"],
+    "deniz": ["o_deniz", "n_palamut", "n_kopekbaligi", "n_ahtapot", "n_yengec", "n_denizati", "n_yunus", "n_balina", "n_fok", "n_denizkaplumbagasi", "n_penguen", "n_capa", "n_kabuk"],
+    "hava": ["o_hava", "n_bulut", "n_yagmur", "n_kar", "n_dere", "n_buhar", "n_termometre", "n_ruzgarolcer", "n_yagmurolcer", "n_barometre", "n_ucurtma", "n_semsiye"],
+    "elektrik": ["o_elektrik", "n_lamba", "n_televizyon", "n_bilgisayar", "n_vantilator", "n_buzdolabi", "n_bakirtel", "n_anahtar", "n_para", "n_silgi", "n_tahtakasik", "n_tarak"]
+  },
+  "tek": { "sahne_*": [72, 1440] },
+  "tam": { "duvar": 400, "cerceve": 320 }
+}
