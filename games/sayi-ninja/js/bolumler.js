@@ -12,7 +12,7 @@
 
     const BAHCELER = [
         {
-            ad: 'Bambu Bahçesi', slug: 'bambu', konu: 'Çift, tek, büyük, küçük',
+            ad: 'Bambu Bahçesi', adNin: 'Bambu Bahçesi\'nin', slug: 'bambu', konu: 'Çift, tek, büyük, küçük',
             bolumler: [
                 { ad: 'Çift sayılar', kurallar: ['cift:20'], ucus: [4.6, 3.9], ipucu: 'Fenere dokun ya da parmağını kaydır.', palamut: 'Yanlış fener 1 palamut götürür. Bitmesin!', kart: 3.6,      // kart: kural kartı kaç sn kalır (dört satır okunacak)
                     dalgalar: ['sira oxox', 'sira xoox', 'sira oxxo', 'sira xooxo', 'sira ooxxo', 'sira xoooxx', 'sira oxxooo', 'sira xoooxo'] },
@@ -27,7 +27,7 @@
             ],
         },
         {
-            ad: 'Kiraz Köprüsü', slug: 'kiraz', konu: 'Bir sayının katları',
+            ad: 'Kiraz Köprüsü', adNin: 'Kiraz Köprüsü\'nün', slug: 'kiraz', konu: 'Bir sayının katları',
             bolumler: [
                 { ad: '5\'in katları', kurallar: ['kat:5:50'], ucus: [4.2, 3.7], ruzgar: 0.6, ipucu: 'Rüzgâr çıktı: fenerler birlikte sallanıyor.',
                     dalgalar: ['sira oxxo', 'yelpaze xoox', 'sira ooxxo', 'yelpaze xoooxx', 'merdiven oxoxo', 'yelpaze ooxxxo', 'zikzak xoxoox', 'yelpaze xxooxoo'] },
@@ -42,7 +42,7 @@
             ],
         },
         {
-            ad: 'Nilüfer Gölü', slug: 'gol', konu: 'İşlemler ve kare sayılar',
+            ad: 'Nilüfer Gölü', adNin: 'Nilüfer Gölü\'nün', slug: 'gol', konu: 'İşlemler ve kare sayılar',
             bolumler: [
                 { ad: 'Sonucu 12', kurallar: ['sonuc:12'], ucus: [4.8, 4.2], ipucu: 'Fenerlerde işlem var. Önce hesapla.',
                     dalgalar: ['sira oxxo', 'yelpaze xoox', 'kopru oxxo', 'sira ooxxo', 'kopru xooox', 'yelpaze oxxoo', 'kopru oxxxoo', 'yelpaze xoooxx'] },
@@ -57,7 +57,7 @@
             ],
         },
         {
-            ad: 'Kızıl Akçaağaç', slug: 'akca', konu: 'Asal, bileşik ve 7\'nin katları',
+            ad: 'Kızıl Akçaağaç', adNin: 'Kızıl Akçaağaç\'ın', slug: 'akca', konu: 'Asal, bileşik ve 7\'nin katları',
             bolumler: [
                 { ad: 'Asal sayılar', kurallar: ['asal:20'], ucus: [4.2, 3.7], ruzgar: 0.3, ipucu: 'İki sıra fener geliyor. 1 asal değildir!',
                     dalgalar: ['sira oxxo', 'yelpaze xoox', 'iki oxxxoo', 'kopru xooox', 'iki xoxoox', 'yelpaze ooxxxo', 'iki xxooxoo', 'cember oooxxx'] },

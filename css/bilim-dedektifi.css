@@ -1,5 +1,6 @@
 /* bilim-dedektifi - bağımsız HTML oyununun iframe ile gömülmesi (oyunun kendi stili: games/bilim-dedektifi/css/stil.css) */
-.bd-iframe { width: 100%; max-width: 100%; height: min(88vh, 880px);
+/* Üst çubuk 56 px, .game-area iç boşluğu 16 px: oyun kalan yeri doldurur (geniş tahtada da; 880 px sınırı sahneyi basık bırakıyordu) */
+.bd-iframe { width: 100%; max-width: 100%; height: calc(100vh - 92px); height: calc(100dvh - 92px);
     border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.35); background: #2c3b5e; display: block; }
 @media (max-width: 768px) { .bd-iframe { height: 80vh; height: calc(100dvh - 92px); max-height: 860px; border-radius: 8px; } }
 /* Yan tutulan telefon: alan ekrana tam sığar, sahnenin altı kesilmez */

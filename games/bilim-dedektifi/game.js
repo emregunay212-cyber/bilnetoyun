@@ -78,8 +78,8 @@ const G = {
 };
 const C = window.BD_CIZIM.ac({ cv: $('cv'), mercek: $('cam'), gorsel: GORSEL, motor: M, zemin: (s) => V.SALONLAR[s].renk });
 C.S.sade = SADE.matches;
-/* Büyüteç: (x, y) baktığı nokta (sahne), hedef: altındaki şey, sure: üstünde durma süresi */
-const B = { acik: false, tur: 'fare', x: 720, y: 480, gx: 720, gy: 480, px: 0, py: 0, hedef: null, sure: 0, basili: false, t0: 0, bx: 0, by: 0, kilit: 0, kx: 0, ky: 0, oynadi: false };
+/* Büyüteç: (x, y) baktığı nokta (sahne), hedef: altındaki şey, sure: üstünde durma süresi, id: merceği tutan parmak */
+const B = { acik: false, tur: 'fare', x: 720, y: 480, gx: 720, gy: 480, px: 0, py: 0, hedef: null, sure: 0, basili: false, id: 0, t0: 0, bx: 0, by: 0, kilit: 0, kx: 0, ky: 0, oynadi: false };
 
 function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === id)); }
 function perde(id, acik) { $(id).classList.toggle('show', acik); }
@@ -166,8 +166,12 @@ function menuyeDon() {
 /* ================= Yerleşim ================= */
 function boyutla() {
   const ek = $('screen-game'), w = innerWidth, h = innerHeight;
-  ek.classList.toggle('yatay', w / h >= 1.2);
-  ek.classList.toggle('kisa', w / h >= 1.2 && h < 440);
+  const yatay = w / h >= 1.2, kisa = yatay && h < 440;
+  ek.classList.toggle('yatay', yatay);
+  ek.classList.toggle('kisa', kisa);
+  // basık pencere (okul bilgisayarı, geniş tahta): levha sahnenin üstünde kalırsa sahne resimden de basık olur ve nesneler küçülür;
+  // levha yan sütuna geçer, sahne boydan boya uzar. Sayılar üstte levhalı yerleşimin çerçeve ve boşlukları (stil.css .yatay)
+  ek.classList.toggle('yan', yatay && !kisa && (w - 92 - Math.min(Math.max(214, w * 0.21), 280)) / (h - 159) > 1.88);
   if (!ek.classList.contains('show')) return;
   const cer = $('sahne'), dikey = !ek.classList.contains('yatay');
   // dikey ekran: sahne enine göre uzar ama gösterge, levha ve çerçeveler hep ekranda kalır
@@ -176,7 +180,8 @@ function boyutla() {
   const k = $('cv').getBoundingClientRect();
   if (k.width < 20 || k.height < 20) return;
   C.boyutla(k.width, k.height);
-  C.mercekBoyu(Math.round(Math.min(k.width, k.height) < 330 ? 58 : Math.min(k.width, k.height) < 480 ? 66 : 84));
+  const kk = Math.min(k.width, k.height);
+  C.mercekBoyu(Math.round(kk < 330 ? 58 : kk < 480 ? 66 : EduKit.clamp(kk * 0.125, 84, 150)));      // geniş tahtada nesneyle birlikte büyür
   $('mercek').style.setProperty('--r', C.S.R + 'px');
   halkaKur(C.S.R);
 }
@@ -375,24 +380,24 @@ cv.addEventListener('pointerdown', (e) => {
   cv.focus({ preventScroll: true });
   B.acik = true;
   if (e.pointerType === 'mouse') { B.tur = 'fare'; bak(e.clientX, e.clientY); dokunusEylemi(B.hedef); return; }
-  B.tur = 'parmak'; B.basili = true; B.t0 = performance.now(); B.bx = e.clientX; B.by = e.clientY; B.surukle = false;
+  B.tur = 'parmak'; B.basili = true; B.id = e.pointerId; B.t0 = performance.now(); B.bx = e.clientX; B.by = e.clientY; B.surukle = false;
   try { cv.setPointerCapture(e.pointerId); } catch (x) { /* yapay olay */ }
   bak(e.clientX, e.clientY);
 });
 cv.addEventListener('pointermove', (e) => {
   if (!oynanir()) return;
-  if (e.pointerType === 'mouse') { B.tur = 'fare'; B.acik = true; G.tanit = 0; } else if (!B.basili) return;
+  if (e.pointerType === 'mouse') { B.tur = 'fare'; B.acik = true; G.tanit = 0; } else if (!B.basili || e.pointerId !== B.id) return;      // tuvalde duran öbür parmak merceği oynatmaz
   else if (Math.hypot(e.clientX - B.bx, e.clientY - B.by) > 10) B.surukle = true;
   bak(e.clientX, e.clientY);
 });
 cv.addEventListener('pointerup', (e) => {
-  if (e.pointerType === 'mouse' || !B.basili) return;
+  if (e.pointerType === 'mouse' || !B.basili || e.pointerId !== B.id) return;
   const h = B.hedef, kisa = !B.surukle, durdu = B.sure >= 0.3;
   mercekKapat();
   // kısa dokunuş seçer; sürüklerken ancak üstünde durulan şey seçilir (yanlışlıkla seçim olmasın)
   if (oynanir() && (kisa || durdu)) dokunusEylemi(h);
 });
-cv.addEventListener('pointercancel', mercekKapat);
+cv.addEventListener('pointercancel', (e) => { if (!B.basili || e.pointerId === B.id) mercekKapat(); });
 cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && B.tur === 'fare') mercekKapat(); });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -494,17 +499,18 @@ function cevapla(i) {
   $('qzAc').replaceChildren(b, ` ${c.aciklama}`);
   $('qzZip').replaceChildren(oge(c.dogru ? 'zip_sevinc_1' : 'zip_bak', 64));
   if (c.dogru) Ses.dogru(); else Ses.yanlis();
+  if (G.vaka.soruNo === G.vaka.sorular.length - 1) vakaYaz();
 }
 function gec() { if (G.state === 'quiz' && G.vaka.asama === 'cevap') G.vaka.gec(); }
 $('quizVeil').addEventListener('click', gec);
 
 /* ================= Vaka sonu ================= */
 const GECIS_SN = 2.4;
-function finishCase() {
-  const K = G.vaka, yildiz = K.yildiz, no = SCENES.indexOf(G.scene);
-  perde('quizVeil', false);
-  mercekKapat();
-  G.state = 'result';
+/* Vakanın sonucu son yanıtla birlikte yazılır (bir kez): son açıklamayı okurken çıkan çocuk vakayı kaybetmez */
+function vakaYaz() {
+  const K = G.vaka, yildiz = K.yildiz;
+  if (K.yazildi) return;
+  K.yazildi = true;
   G.sorulan[G.scene.id] = K.sorular.map((s) => s.no);
   if ((STATS.stars[G.scene.id] || 0) < yildiz) STATS.stars[G.scene.id] = yildiz;
   STATS.cases++; STATS.found += K.bulunan.length;
@@ -513,6 +519,13 @@ function finishCase() {
     gameId: OYUN, score: K.puan, tier: G.scene.tier,
     stats: { found: K.bulunan.length, total: K.toplam, quizOk: K.dogru, scene: G.scene.id },
   });
+}
+function finishCase() {
+  const yildiz = G.vaka.yildiz, no = SCENES.indexOf(G.scene);
+  perde('quizVeil', false);
+  mercekKapat();
+  G.state = 'result';
+  vakaYaz();
   Ses.kapandi();
   const siradaki = SCENES[no + 1];
   // Sırada vaka varsa sonuç ekranı açılmaz, kendiliğinden geçer; ekran yalnız son vakada (oyun bitti) çıkar.
@@ -555,12 +568,28 @@ $('bYeniden').addEventListener('click', () => { if (G.state === 'paused') startC
 $('bQuit').addEventListener('click', menuyeDon);
 EduKit.onHidden(() => { pauseGame(); saveStats(); });
 
+/* ================= İkinci parmak ================= */
+/* Bir parmak ekranda dururken (tableti tutan el) tarayıcı öbür parmağın dokunuşundan "click" üretmez: şıklar ve düğmeler yine çalışsın.
+   Düğmenin üstünde uzun duran parmak (yine tutan el) kalkınca basmış sayılmaz */
+let ikinci = null, ikinciAn = -1e4;
+const dugmesi = (e) => { const d = document.elementFromPoint(e.clientX, e.clientY); return d && d.closest('button:not(:disabled)'); };
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) ikinci = { id: e.pointerId, d: dugmesi(e), t: e.timeStamp }; });
+addEventListener('pointerup', (e) => {
+  const q = ikinci;
+  if (!q || e.pointerId !== q.id) return;
+  ikinci = null;
+  if (q.d && q.d === dugmesi(e) && e.timeStamp - q.t < 900) { q.d.click(); ikinciAn = performance.now(); }
+});
+addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - ikinciAn < 350) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // tarayıcı yine de üretirse iki kez sayılmaz
+
 /* ================= Klavye ================= */
 const OK = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.key === 'p' || e.key === 'P') { if (G.state === 'paused') devam(); else pauseGame(); return; }
-  const dugme = document.activeElement && document.activeElement.tagName === 'BUTTON';
+  const dugme = document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.getClientRects().length > 0;
+  // menüde ve son ekranda Enter ya da boşluk büyük düğmeye basar (tam ekranda Tab kapalı, düğmeye başka türlü gidilemez)
+  if ((e.key === 'Enter' || e.key === ' ') && !dugme && (G.state === 'menu' || (G.state === 'result' && !G.sonra))) { e.preventDefault(); if (!e.repeat) $(G.state === 'menu' ? 'bBasla' : 'bAgain').click(); return; }
   if (G.state === 'playing') {
     if (OK[e.key]) { e.preventDefault(); Ses.init(); okla(...OK[e.key]); }
     else if (e.key === ' ' && !(dugme && document.activeElement.id === 'bPause')) { e.preventDefault(); if (!e.repeat) { Ses.init(); ipucu(); } }

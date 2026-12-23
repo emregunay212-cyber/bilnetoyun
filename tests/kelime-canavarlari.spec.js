@@ -1,4 +1,4 @@
-// Kelime Canavarları: öğün akışı (klavye, dokunma, sürükleme), istemsiz dokunuş, yanlışta ikinci şans, büyüme, parti, kayıt, gizli sekme, hub içinde 17 ekranda sığma. Kurallar: kelime-canavarlari-motor.mjs
+// Kelime Canavarları: öğün akışı (klavye, dokunma, sürükleme), istemsiz dokunuş, yanlışta ikinci şans, büyüme, parti, kayıt, gizli sekme, hub içinde 19 ekranda sığma. Kurallar: kelime-canavarlari-motor.mjs
 'use strict';
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
@@ -195,6 +195,147 @@ test('resimler inmese de oyun düz şekillerle oynanır', async ({ page }) => {
     await page.waitForFunction(() => G.O.gecen === 1);
 });
 
+/** Dokunma olayı (iki motorda da çalışsın diye elle): ikinci parmak isPrimary değildir ve "click" üretmez */
+const parmak = (page, tur, id, x, y, birinci) => page.evaluate(([t, i, a, b, ilk]) => {
+    (document.elementFromPoint(a, b) || document.body).dispatchEvent(new PointerEvent(t, { pointerId: i, clientX: a, clientY: b, pointerType: 'touch', isPrimary: ilk, bubbles: true, cancelable: true }));
+}, [tur, id, x, y, !!birinci]);
+const kuyruk = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]').map((p) => [p.score, p.tier]));
+
+test('ekranda duran parmak varken öbür parmak odayı açar, tanıtımı geçer, kartı seçer; düğmenin dışında kalkarsa saymaz', async ({ page }) => {
+    const hatalar = await ac(page);
+    const dokun = async (secici, kac) => {
+        const d = await page.locator(secici).boundingBox(), o = [d.x + d.width / 2, d.y + d.height / 2];
+        await parmak(page, 'pointerdown', 62, ...o);
+        await parmak(page, 'pointerup', 62, ...(kac || o));
+    };
+    await parmak(page, 'pointerdown', 61, 3, 300, true);
+    await dokun('.odaKapi >> nth=2', [3, 3]);
+    expect(await page.evaluate(() => G.ekran)).toBe('ev');
+    const kapi = await page.locator('.odaKapi >> nth=2').boundingBox(), kapiOrta = [kapi.x + kapi.width / 2, kapi.y + kapi.height / 2];
+    await parmak(page, 'pointerdown', 63, ...kapiOrta);
+    await page.waitForTimeout(1000);
+    await parmak(page, 'pointerup', 63, ...kapiOrta);
+    expect(await page.evaluate(() => G.ekran), 'kapının üstünde uzun duran parmak basmış sayılmaz').toBe('ev');
+    await dokun('.odaKapi >> nth=2');
+    expect(await page.evaluate(() => [G.ekran, G.kat])).toEqual(['oda', 'colors']);
+    await page.waitForFunction(() => G.tanitBitir, null, { timeout: YUK });
+    await page.waitForTimeout(500);
+    await dokun('#tanitKart');
+    await page.waitForFunction(() => !G.kilit && G.O && G.O.soru, null, { timeout: 4000 });              // kendiliğinden geçiş daha uzun sürer
+    await dokun('.kart >> nth=' + await page.evaluate(() => G.O.soru.dogru));
+    expect(await page.evaluate(() => [G.O.dogru, S.wrong]), 'bir dokunuş bir yanıt').toEqual([1, 0]);
+    expect(hatalar).toEqual([]);
+});
+
+test('son doğrudan hemen sonra çıkan öğünü ve partiyi kaybetmez; öğün ortasında çıkan bildiği kadarını alır; hiçbiri iki kez yazılmaz', async ({ page }) => {
+    test.setTimeout(120000);
+    const hatalar = await ac(page, { counts: { animals: 40, food: 40, colors: 9 }, hybrids: [], solved: 89 });
+    const ilerle = async (n) => { for (let i = 0; i < n; i++) { expect(await soruBekle(page)).toBe(true); const g = await page.evaluate(() => { sec(G.O.soru.dogru); return G.O.gecen; }); if (i < n - 1) await page.waitForFunction((k) => G.O.gecen >= k && G.O.soru && !G.O.soru.bitti || G.tanitBitir, g, { timeout: YUK }); } };
+    await page.locator('.odaKapi').nth(2).click();
+    await ilerle(5);
+    expect(await kuyruk(page)).toEqual([]);
+    await soruBekle(page);
+    await page.evaluate(() => sec(G.O.soru.dogru));
+    expect(await kuyruk(page), 'son doğruyla aynı anda').toEqual([[90, 2]]);
+    await page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); window.dispatchEvent(new Event('pageshow')); });
+    expect(await kuyruk(page), 'çıkışta bir daha yazılmaz').toEqual([[90, 2]]);
+    await page.waitForFunction(() => G.O && G.O.gecen === 0 && G.O.soru || G.tore || G.ekran === 'ev', null, { timeout: YUK });
+    expect(await kuyruk(page), 'öğün kapanırken bir daha yazılmaz').toEqual([[90, 2]]);
+    await page.reload();
+    await page.waitForFunction(() => G.hazir);
+    await page.locator('.odaKapi').nth(3).click();
+    await ilerle(2);
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    expect(await kuyruk(page), 'iki kelime bilip siteye döndü').toEqual([[90, 2], [30, 2]]);
+    await page.reload();
+    await page.waitForFunction(() => G.hazir);
+    await page.locator('#cati').click();
+    await page.locator('.davet .oy-dugme').first().click();
+    await soruBekle(page);
+    await page.evaluate(() => { while (G.O.kuyruk.length > 1) G.O.gecen++, G.O.kuyruk.pop(); sec(G.O.soru.dogru); });
+    expect(await kuyruk(page), 'parti puanı').toEqual([[90, 2], [30, 2], [500, 4]]);
+    expect((await kayitOku(page)).hybrids).toEqual(['animals+food']);
+    await expect(page.locator('#buyumeAd'), 'arkadaşın adı kapıdan girene kadar söylenmez').toHaveText('Kim gelecek?');
+    await page.locator('#evDon').click();                                                    // arkadaş kapıdayken eve dönen de onu görür
+    await expect(page.locator('#duyuru')).toContainText('Yeni arkadaş: Pamuk', { timeout: YUK });
+    await expect(page.locator('#ev')).not.toHaveClass(/gizli/, { timeout: YUK });
+    expect(await kuyruk(page)).toHaveLength(3);
+    expect(hatalar).toEqual([]);
+});
+
+test('kelime resmi inmezse kartta Türkçesi yazar; yavaş inerse kart resim görünene kadar kilitli kalır', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.route('**/kelime/*.svg', (r) => r.abort());
+    await page.goto('/games/kelime-canavarlari/index.html');
+    await page.waitForFunction(() => G.hazir);
+    await page.evaluate(() => odaAc('school'));
+    await page.waitForFunction(() => G.O && !G.gecis);
+    await kur(page, 'calculator', 'resim', ['calculator', 'scissors', 'pencil']);
+    await page.waitForFunction(() => !G.kilit, null, { timeout: YUK });
+    await expect(page.locator('.kart .yazili')).toHaveText(['hesap makinesi', 'makas', 'kalem']);
+    expect(await page.evaluate(() => [...document.querySelectorAll('.kart .yazili span')].filter((e) => { const r = e.getBoundingClientRect(), k = e.closest('.kart').getBoundingClientRect(); return r.left < k.left + 3 || r.right > k.right - 3 || r.bottom > k.bottom || parseFloat(getComputedStyle(e).fontSize) < 14; }).map((e) => e.textContent)), 'yazı karta sığar, okunur').toEqual([]);
+    await kur(page, 'butterfly', 'yazi', ['penguin', 'monkey', 'butterfly']);
+    await page.waitForFunction(() => !G.kilit, null, { timeout: YUK });
+    await expect(page.locator('#soru .yazili')).toHaveText('kelebek');
+    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#soru .yazili')).fontSize)), 'balonda yer var, yazı küçülmez').toBe(22);
+    await page.unroute('**/kelime/*.svg');
+    let birak; const kapi = new Promise((t) => { birak = t; });
+    await page.route('**/kelime/*.svg', async (r) => { await kapi; await r.continue(); });
+    await page.reload();
+    await page.waitForFunction(() => G.hazir);
+    await page.evaluate(() => odaAc('school'));
+    await page.waitForFunction(() => G.O && !G.gecis);
+    await kur(page, 'calculator', 'resim', ['calculator', 'scissors', 'pencil']);
+    const t0 = await page.evaluate(() => G.t);
+    await page.waitForFunction((t) => G.t > t + 1.2, t0, { timeout: YUK });
+    expect(await page.evaluate(() => [G.kilit, document.querySelectorAll('.kart .iniyor').length]), 'resimler inmedi').toEqual([true, 3]);
+    birak();
+    await page.waitForFunction(() => !G.kilit, null, { timeout: YUK });
+    expect(await page.evaluate(() => [...document.querySelectorAll('.kart img')].filter((r) => r.naturalWidth > 0).length)).toBe(3);
+});
+
+test('ikinci denemede doğru bilince de ses çıkar; duraklatma ve mola düğmeleri de sesli', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.evaluate(() => { window.__nota = []; const t = window.EduKit.tone; window.EduKit.tone = function (f) { window.__nota.push(f); return t.apply(this, arguments); }; });
+    const nota = () => page.evaluate(() => window.__nota.splice(0).length);
+    await page.locator('.odaKapi').nth(2).click();                   // renkler: çiğneme sesi yok
+    expect(await soruBekle(page)).toBe(true);
+    const [d, n] = await page.evaluate(() => [G.O.soru.dogru, G.O.soru.secenek.length]);
+    await page.locator('.kart').nth((d + 1) % n).click();
+    await page.waitForFunction(() => !G.kilit, null, { timeout: YUK });
+    await nota();
+    await page.locator('.kart').nth(d).click();
+    await expect.poll(() => page.evaluate(() => window.__nota.length), { message: 'ikinci denemede doğru', timeout: YUK }).toBeGreaterThan(0);
+    expect(await soruBekle(page)).toBe(true);
+    for (const b of ['#durdur', '#molaDevam', '#durdur', '#molaEv']) { await nota(); await page.locator(b).click(); expect(await nota(), b).toBeGreaterThan(0); }
+    expect(hatalar).toEqual([]);
+});
+
+test('evde Enter sıradaki odayı açar; uzun basınca tarayıcı menüsü açılmaz; ilk dokunuşta ses vardır; molanın düğmeleri resimli', async ({ page }) => {
+    const hatalar = await ac(page, { counts: { animals: 40, food: 12 }, hybrids: [] });
+    expect(await page.evaluate(() => ['#ev', '.odaKapi', 'canvas'].map((q) => document.querySelector(q).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))))).toEqual([false, false, false]);
+    expect(await page.evaluate(() => { window.__ses = 0; const e = window.EduKit.audio.init; window.EduKit.audio.init = function () { window.__ses++; return e.apply(this, arguments); }; document.querySelector('#albumAc').click(); return window.__ses; }), 'albüm düğmesi ses bağlamını açar').toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => [G.ekran, G.kat]), 'büyümesi süren ilk canavar').toEqual(['oda', 'food']);
+    await soruBekle(page);
+    await page.keyboard.press('p');
+    await expect(page.locator('#mola h2, #mola .oy-baslik').first()).toHaveText('Mola');
+    expect(await page.evaluate(() => [...document.querySelectorAll('#mola button')].filter((b) => b.offsetParent && !b.querySelector('img, svg, canvas')).map((b) => b.textContent)), 'resimsiz düğme').toEqual([]);
+    // küçük yazılar zeminden ayrılır (WCAG AA 4,5)
+    const oran = await page.evaluate(() => {
+        const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number), L = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const k = (a, b) => { const x = L(rgb(a)), y = L(rgb(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const d = document.querySelector('.odaKapi'), kart = document.querySelector('.kart'), t = kart.querySelector('.tus'), r = document.querySelector('.rozet'); d.classList.add('isaret');
+        const s = getComputedStyle(d, '::after'), z = getComputedStyle(kart);
+        return [k(s.color, s.backgroundColor), k(getComputedStyle(r).color, getComputedStyle(r).backgroundColor), k(getComputedStyle(t).color, z.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'rgb(255,255,255)' : z.backgroundColor)];
+    });
+    expect(Math.min(...oran), 'Dokun!, rozet, kart numarası: ' + oran.map((o) => o.toFixed(2))).toBeGreaterThan(4.5);
+    expect(hatalar).toEqual([]);
+});
+
 /** Oyunu çocuğun gördüğü yerde, hub'ın içinde açar (/?oyun=…); dönen f: oyunun çerçevesi. İngilizce ses varmış gibi: okuma düğmesi de yerini kaplar */
 async function hubdaAc(page, context, kayit) {
     const hatalar = [];
@@ -220,7 +361,7 @@ const kur = (f, id, bicim, secenek) => f.evaluate(([i, b, L]) => {
 }, [id, bicim, secenek || []]);
 
 // telefon boyları tarayıcı çubukları açıkken kalan yerdir (iPhone SE 375×553, yatay 667×331 …)
-const BOYLAR = [[320, 568], [360, 560], [360, 640], [375, 553], [375, 667], [390, 664], [393, 700], [412, 732], [390, 780], [568, 320], [667, 331], [640, 360], [844, 390], [768, 1024], [820, 310], [1280, 720], [1366, 768]];
+const BOYLAR = [[320, 568], [360, 560], [360, 640], [375, 553], [375, 667], [390, 664], [393, 700], [412, 732], [390, 780], [568, 320], [667, 331], [640, 360], [844, 390], [768, 1024], [820, 310], [1280, 720], [1366, 625], [1366, 768], [2560, 1300]];
 for (const [w, h] of BOYLAR) {
     test(`hub içinde ${w}×${h}: çerçeve ekranı doldurur; ev, bütün soru biçimleri, tanıtım ve pencereler sığar`, async ({ browser }) => {
         test.setTimeout(150000);
