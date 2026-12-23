@@ -49,6 +49,18 @@
     }
     const kutu = (c, x, y, w, h, r, renk) => { c.fillStyle = renk; c.beginPath(); c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); c.fill(); };
 
+    /* ── Hazır küçük resimler: taneler ve kova ekran boyunda bir kez çizilir, her karede yalnız kopyalanır ── */
+    let KUCUK = new Map(), kucukSurum = -1;
+    /** Merkezi (x, y) olan g×b kutuyu basar; yap(c): kutu merkezine göre çizer */
+    function bas(c, an, x, y, g, b, yap, k = 1, don = 0) {
+        if (kucukSurum !== surum || KUCUK.size > 160) { KUCUK = new Map(); kucukSurum = surum; }
+        let t = KUCUK.get(an);
+        if (!t) { t = document.createElement('canvas'); t.width = Math.ceil(g * V.o); t.height = Math.ceil(b * V.o); const q = t.getContext('2d'); q.setTransform(V.o, 0, 0, V.o, t.width / 2, t.height / 2); yap(q); KUCUK.set(an, t); }
+        const w = t.width / V.o, h = t.height / V.o;
+        if (k === 1 && !don) { c.drawImage(t, Math.round((x - w / 2) * V.o) / V.o, Math.round((y - h / 2) * V.o) / V.o, w, h); return; }
+        c.save(); c.translate(x, y); if (don) c.rotate(don); c.scale(k, k); c.drawImage(t, -w / 2, -h / 2, w, h); c.restore();
+    }
+
     /* ── Yerleşim (css pikseli). Tahta boyu bölüme bağlıdır: ekran dönünce yalnız ölçek değişir ── */
     const V = { w: 0, h: 0, o: 1, N: 6, duzen: '', hucre: 60, tx: 0, ty: 0 };
     function yerlesim(cv, w, h, N, menu) {
@@ -130,7 +142,7 @@
             : { x: cx, y: V.taban.y + 79 * kr * (V.tabanEy || 1), ara: 76 * kr, k: (duzen === 'dik' ? 1.18 : 1.12) * kr * 1.12 };
         if (duzen === 'dik') V.tabanEy = 1;
         V.alev = Array.from({ length: M.ALEV }, (_, i) => ({ x: ocak.x + (i - 2) * ocak.ara, y: ocak.y, k: ocak.k }));
-        V.kare = 0; ONBELLEK.gok = ONBELLEK.on = '';
+        ONBELLEK.gok = ONBELLEK.on = ''; kucukSurum = -1;
         kovaYerleri(V.gerek || 20);
         return V;
     }
@@ -261,9 +273,13 @@ if (var_('zemin')) zeminCiz(c, y);
     }
     const taneAdi = (t) => (t.altin ? 'tane_altin' : t.v <= 3 ? 'tane_acik' : t.v <= 6 ? 'tane_orta' : 'tane_koyu');
     const DUZ = { tane_acik: '#ffe68a', tane_orta: '#ffc93a', tane_koyu: '#f39a2e', tane_altin: '#ffd23a' };
-    function tane(c, t, x, y, h, k = 1, don = 0) {
+    /** yazi: rakam da basılır (seçili tanede ayrı çizilir: ışık çizgisi rakamın altından geçer) */
+    function tane(c, t, x, y, h, k = 1, don = 0, yazi = false) {
         const ad = taneAdi(t);
-        if (!ciz(c, ad, x, y, h * 0.0133 * k, don ? { don } : undefined)) kutu(c, x - h * 0.44 * k, y - h * 0.44 * k, h * 0.88 * k, h * 0.88 * k, h * 0.26, DUZ[ad]);
+        bas(c, ad + (yazi ? t.v : ''), x, y, h * 1.12, h * 1.12, (q) => {
+            if (!ciz(q, ad, 0, 0, V.hucre * 0.0133)) kutu(q, -V.hucre * 0.44, -V.hucre * 0.44, V.hucre * 0.88, V.hucre * 0.88, V.hucre * 0.26, DUZ[ad]);
+            if (yazi) rakam(q, t.v, 0, 0, V.hucre);
+        }, k, don);
     }
     function rakam(c, v, x, y, h, k = 1) {
         const p = h * 0.52 * k;
@@ -283,16 +299,18 @@ if (var_('zemin')) zeminCiz(c, y);
             if (d.basili === i && !s) k *= 0.95;
             return { n, i, x, y, k, don, s };
         });
-        for (const q of yer) if (!q.s) tane(c, q.n, q.x, q.y, h, q.k, q.don);
+        for (const q of yer) if (!q.s) tane(c, q.n, q.x, q.y, h, q.k, q.don, true);
         for (const q of yer) if (q.s) {
             c.save(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(3, h * 0.07); c.shadowColor = '#fff2a8'; c.shadowBlur = 10 * V.o; c.beginPath(); c.roundRect(q.x - h * 0.475, q.y - h * 0.475, h * 0.95, h * 0.95, h * 0.30); c.stroke(); c.restore();
-            tane(c, q.n, q.x, q.y, h * 0.94, q.k);
+            tane(c, q.n, q.x, q.y, h, q.k * 0.94);
         }
         if (d.ipucu) isikYolu(c, d.ipucu.hepsi ? d.ipucu.yol : [], 0.55 + 0.35 * Math.sin(t * 6), true);
         isikYolu(c, O.zincir, 0.95);
         if (d.el && d.el.yol.length > 1) isikYolu(c, d.el.yol, 0.6 * d.el.alfa, true, d.el.u);
+        const cizgili = new Set([...(d.el ? d.el.yol : []), ...(d.ipucu && d.ipucu.hepsi ? d.ipucu.yol : [])]);
         for (const q of yer) {
-            rakam(c, q.n.v, q.x, q.y, h, q.s ? 1.08 : 1);
+            if (q.s) rakam(c, q.n.v, q.x, q.y, h, 1.08);
+            else if (cizgili.has(q.i)) rakam(c, q.n.v, q.x, q.y, h);          // ışık çizgisi rakamı örtmesin
             if (q.n.altin) { const a = DURGUN.matches ? 0.8 : 0.5 + 0.5 * Math.sin(t * 4 + q.i); ciz(c, 'parilti_0', q.x + h * 0.30, q.y - h * 0.30, h / 34 * 0.42 * (0.7 + 0.4 * a), { alfa: 0.5 + 0.5 * a }); }
             if (d.ipucu && d.ipucu.yol.includes(q.i) && (d.ipucu.hepsi || d.ipucu.yol[0] === q.i)) { c.strokeStyle = `rgba(255,255,255,${0.55 + 0.4 * Math.sin(t * 6)})`; c.lineWidth = 4; c.beginPath(); c.roundRect(q.x - h * 0.46, q.y - h * 0.46, h * 0.92, h * 0.92, h * 0.28); c.stroke(); }
         }
@@ -323,7 +341,7 @@ if (var_('zemin')) zeminCiz(c, y);
     function yigin(s, n, tohum) {
         const dx = s * 0.80, dy = s * 0.64, R = M.rastgele(tohum + 5);
         YER = [];
-        for (let z = s * 0.42, r = 0; z < 118; z += dy, r++) {
+        for (let z = 17 + s * 0.42, r = 0; z < 120; z += dy, r++) {
             const en = z < 86 ? 2 * (34 + 13 * z / 93) - s * 0.9 : (94 - s) * Math.sqrt(1 - (z - 86) / 40), k = Math.max(1, Math.floor(en / dx) + (r % 2));
             const L = Array.from({ length: k }, (_, i) => ({ x: (i - (k - 1) / 2) * (k > 1 ? Math.min(dx * 1.15, en / (k - 1)) : 0) + (R() - 0.5) * 3, y: -z - 2 + (R() - 0.5) * 2.5, k: s / 44, i: Math.floor(R() * 4), don: (R() - 0.5) * 1.6 }));
             for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
@@ -337,10 +355,14 @@ if (var_('zemin')) zeminCiz(c, y);
     function kova(c, dolu, gerek) {
         const K = V.kova, z = EFEKT.kovaK, ex = 1 + 0.07 * z, ey = 1 - 0.07 * z;
         golge(c, K.x, K.y, 46 * K.k, 0.24);
-        c.save(); c.translate(K.x, K.y); c.scale(K.k * ex, K.k * ey);
-        if (!ciz(c, 'kova_arka', 0, 0, 1)) { c.fillStyle = '#8fc3e0'; c.beginPath(); c.moveTo(-46, -92); c.lineTo(46, -92); c.lineTo(34, 0); c.lineTo(-34, 0); c.fill(); }
-        for (let i = 0; i < Math.min(dolu, YER.length); i++) { const q = YER[i]; misir(c, q.i, q.x, q.y, q.k, q.don); }
-        ciz(c, 'kova_on', 0, 0, 1);
+        const g = 124 * K.k, b = 250 * K.k, n = Math.min(dolu, YER.length);
+        c.save(); c.translate(K.x, K.y); c.scale(ex, ey);
+        bas(c, 'kova' + n, 0, 0, g, b, (q) => {
+            q.scale(K.k, K.k);
+            if (!ciz(q, 'kova_arka', 0, 0, 1)) { q.fillStyle = '#8fc3e0'; q.beginPath(); q.moveTo(-46, -92); q.lineTo(46, -92); q.lineTo(34, 0); q.lineTo(-34, 0); q.fill(); }
+            for (let i = 0; i < n; i++) misir(q, YER[i].i, YER[i].x, YER[i].y, YER[i].k, YER[i].don);
+            ciz(q, 'kova_on', 0, 0, 1);
+        }, 1);
         c.restore();
         if (!gerek) return;
         const p = Math.max(15, 15.5 * K.k), s = `${Math.min(dolu, gerek)}/${gerek}`;
@@ -386,7 +408,7 @@ if (var_('zemin')) zeminCiz(c, y);
     function efektCiz(c) {
         const h = V.hucre;
         for (const p of EFEKT.ucan) {
-            if (p.t <= 0) { if (p.tane) { const u = clamp(1 + p.t / 0.12, 0, 1); tane(c, p.tane, p.x0, p.y0, h, 1 + 0.16 * u, 0.10 * Math.sin(p.t * 60) * u); rakam(c, p.tane.v, p.x0, p.y0, h, 1 + 0.16 * u); } continue; }
+            if (p.t <= 0) { if (p.tane) { const u = clamp(1 + p.t / 0.12, 0, 1); tane(c, p.tane, p.x0, p.y0, h, 1 + 0.16 * u, 0.10 * Math.sin(p.t * 60) * u, true); } continue; }
             const u = clamp(p.t / p.son, 0, 1), e = u * u * (3 - 2 * u), [x1, y1] = kovaYeri(p.sira), son = YER[Math.min(p.sira, YER.length - 1)].k * V.kova.k, bas = h / 48 * 1.05, k = u < 0.18 ? bas * (0.5 + 0.7 * hiz(u / 0.18)) : bas * 1.2 + (son - bas * 1.2) * ((u - 0.18) / 0.82);
             const yay = Math.max(h * 0.9, Math.abs(y1 - p.y0) * 0.22) * p.yuk;
             misir(c, p.i, p.x0 + (x1 - p.x0) * e + p.dx * h * Math.sin(Math.PI * u), p.y0 + (y1 - p.y0) * e - Math.sin(Math.PI * u) * yay, k, p.don * u);
@@ -407,9 +429,9 @@ if (var_('zemin')) zeminCiz(c, y);
             a.t += dt;
             const q = V.alev[i], u = Math.min(1, a.t / 0.35), s = DURGUN.matches ? 0 : Math.sin(t * 7 + i * 1.9) * 0.04, ad = a.yanik ? 'alev_' + (DURGUN.matches ? 0 : Math.floor(t * 5 + i * 0.7) % 2) : 'alev_sonuk';
             const buyu = a.yanik ? 0.4 + 0.6 * u + 0.35 * Math.sin(Math.PI * u) : 1;
-            if (a.yanik) { c.save(); c.globalAlpha *= 0.38 * u; const g = c.createRadialGradient(q.x, q.y - 26 * q.k, 0, q.x, q.y - 26 * q.k, 40 * q.k); g.addColorStop(0, '#ffb347'); g.addColorStop(1, 'rgba(255,150,40,0)'); c.fillStyle = g; c.fillRect(q.x - 40 * q.k, q.y - 66 * q.k, 80 * q.k, 80 * q.k); c.restore(); }
-            c.save(); c.translate(q.x, q.y); c.scale(q.k * (1 - s), q.k * (1 + s) * buyu);
-            if (!ciz(c, ad, 0, 0, 1)) { c.fillStyle = a.yanik ? '#ff8a2a' : '#8fa3b3'; c.beginPath(); c.arc(0, a.yanik ? -20 : -8, a.yanik ? 15 : 8, 0, 7); c.fill(); }
+            if (a.yanik) bas(c, 'isik', q.x, q.y - 26 * q.k, 84 * q.k, 84 * q.k, (z) => { const g = z.createRadialGradient(0, 0, 0, 0, 0, 40 * q.k); g.addColorStop(0, 'rgba(255,179,71,.38)'); g.addColorStop(1, 'rgba(255,150,40,0)'); z.fillStyle = g; z.fillRect(-42 * q.k, -42 * q.k, 84 * q.k, 84 * q.k); }, u);
+            c.save(); c.translate(q.x, q.y); c.scale(1 - s, (1 + s) * buyu);
+            bas(c, ad, 0, 0, 54 * q.k, 112 * q.k, (z) => { z.scale(q.k, q.k); if (!ciz(z, ad, 0, 0, 1)) { z.fillStyle = a.yanik ? '#ff8a2a' : '#8fa3b3'; z.beginPath(); z.arc(0, a.yanik ? -20 : -8, a.yanik ? 15 : 8, 0, 7); z.fill(); } }, 1);
             c.restore();
         });
     }
@@ -434,13 +456,16 @@ if (var_('zemin')) zeminCiz(c, y);
         const K = V.oyuncak, gece = BOLGE[b - 1].gece;
         if (!K || !BOLGE[b - 1].oyuncak.includes('cark')) return;
         const k = K.k * 0.80, x = K.x - (gece ? 40 * K.k : 0), y = K.y - 300 * k, a = DURGUN.matches ? 0.2 : t * 0.12 * (1 + 5 * Math.min(1, EFEKT.parla));
-        ciz(c, 'cark_ayak', x, y, k); ciz(c, 'cark', x, y, k, { don: a });
-        for (let i = 0; i < 8; i++) { const q = a + i * PI2 / 8; ciz(c, 'kabin_' + (i % 2), x + 190 * k * Math.cos(q), y + 190 * k * Math.sin(q), k * 0.86, { don: DURGUN.matches ? 0 : 0.06 * Math.sin(t * 1.4 + i) }); }
+        if (!var_('cark')) return;
+        bas(c, 'ayak', x, y, 320 * k, 660 * k, (q) => ciz(q, 'cark_ayak', 0, 0, k)); bas(c, 'cark', x, y, 424 * k, 424 * k, (q) => ciz(q, 'cark', 0, 0, k), 1, a);
+        for (let i = 0; i < 8; i++) { const q = a + i * PI2 / 8; bas(c, 'kabin' + (i % 2), x + 190 * k * Math.cos(q), y + 190 * k * Math.sin(q), 72 * k, 130 * k, (z) => ciz(z, 'kabin_' + (i % 2), 0, 0, k * 0.86), 1, DURGUN.matches ? 0 : 0.06 * Math.sin(t * 1.4 + i)); }
         if (gece) for (let i = 0; i < 16; i++) { const q = a + i * PI2 / 16; ampul(c, x + 190 * k * Math.cos(q), y + 190 * k * Math.sin(q), 5 * k, true); }
     }
     function ampul(c, x, y, r, yanik) {
-        if (yanik) { c.fillStyle = 'rgba(255,214,90,.34)'; c.beginPath(); c.arc(x, y, r * 2.1, 0, 7); c.fill(); }
-        c.fillStyle = yanik ? '#fff3b0' : '#d9b65a'; c.strokeStyle = 'rgba(120,80,20,.55)'; c.lineWidth = Math.max(0.8, r * 0.2); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+        bas(c, 'ampul' + yanik + r, x, y, r * 4.4, r * 4.4, (q) => {
+            if (yanik) { q.fillStyle = 'rgba(255,214,90,.34)'; q.beginPath(); q.arc(0, 0, r * 2.1, 0, 7); q.fill(); }
+            q.fillStyle = yanik ? '#fff3b0' : '#d9b65a'; q.strokeStyle = 'rgba(120,80,20,.55)'; q.lineWidth = Math.max(0.8, r * 0.2); q.beginPath(); q.arc(0, 0, r, 0, 7); q.fill(); q.stroke();
+        });
     }
     function ampuller(c, t) {
         const T = V.tabela, k = V.kT, p = 6.2 * k, r = 3.3 * k, x0 = T.x + p + 8 * k, x1 = T.x + T.w - p - 8 * k, y0 = T.y + p, y1 = T.y + T.h - p, L = [], n = Math.max(4, Math.round((x1 - x0) / (25 * k))), m = Math.max(2, Math.round((T.h - 40 * k) / (22 * k)));
@@ -457,7 +482,7 @@ if (var_('zemin')) zeminCiz(c, y);
         gokHazirla(bolge); onHazirla(bolge);
         c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(GOK, 0, 0); c.setTransform(V.o, 0, 0, V.o, 0, 0);
         const kb = clamp(V.w / 900, 0.5, 1.6);
-        BULUT.forEach(([x, y, k, i], n) => { const en = 260 * kb, X = ((x * V.w + (DURGUN.matches ? 0 : t * (5 + n * 1.5))) % (V.w + 2 * en)) - en * 0.5; ciz(c, 'bulut_' + i, X, y * V.ufukY + 40 * kb, k * kb, { alfa: B.bulut }); });
+        BULUT.forEach(([x, y, k, i], n) => { if (!var_('bulut_' + i)) return; const en = 260 * kb, X = ((x * V.w + (DURGUN.matches ? 0 : t * (5 + n * 1.5))) % (V.w + 2 * en)) - en * 0.5; if (X > -en && X < V.w + en) { c.globalAlpha = B.bulut; bas(c, 'bulut' + n, X, y * V.ufukY + 40 * kb, 230 * k * kb, 130 * k * kb, (q) => ciz(q, 'bulut_' + i, 0, 0, k * kb)); c.globalAlpha = 1; } });
         cark(c, t, bolge);
         c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ON, 0, 0); c.setTransform(V.o, 0, 0, V.o, 0, 0);
         if (V.sade) return;

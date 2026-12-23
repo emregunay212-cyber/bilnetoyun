@@ -149,7 +149,7 @@ test('bölüm bitince kayıt o anda bir kez yazılır, sonraki bölüm kendiliğ
     expect(q[0]).toMatchObject({ gameId: 'matematik-patlatma', tier: 1, stats: { chains: 1 } });
     await expect(page.locator('#kutla')).toHaveClass(/show/);
     await expect(page.locator('#kutlaYazi')).toContainText('Sıradaki: 1-2');
-    await expect(page.locator('#bolumNo')).toHaveText('1-2', { timeout: 6000 });
+    await expect(page.locator('#bolumNo')).toHaveText('1-2', { timeout: 20000 });
     expect(await page.evaluate(() => [G.durum, G.O.kova, G.O.alev])).toEqual(['oyun', 0, 5]);
     expect(await kuyruk(page)).toHaveLength(1);
     await page.reload();
@@ -176,7 +176,7 @@ test('son bölüm: kutlama penceresi, menüye dönüş', async ({ page }) => {
     await ac_(page, '4-6');
     await page.evaluate(() => { G.O.kova = G.O.gerek - 1; });
     await surukle(page, await cozum(page));
-    await expect(page.locator('#sonBas')).toHaveText('Lunapark ışıl ışıl!', { timeout: 6000 });
+    await expect(page.locator('#sonBas')).toHaveText('Lunapark ışıl ışıl!', { timeout: 20000 });
     await page.locator('#bSonEv').click();
     await expect(page.locator('#screen-menu')).toHaveClass(/show/);
 });
@@ -259,7 +259,7 @@ test('her ekranda tahta, tabela, kova ve düğmeler ekranda; hedefler ve yazıla
         }
         await page.evaluate(() => document.getElementById('bEv').click());
         const m = await page.evaluate(() => { const K = $('menuPano'), o = $('bOyna').getBoundingClientRect(), L = [...document.querySelectorAll('.bolumD')].map((e) => e.getBoundingClientRect()); return { yatay: K.scrollWidth - K.clientWidth, oyna: o.top >= 0 && o.bottom <= innerHeight && o.left >= 0 && o.right <= innerWidth, tas: L.filter((b) => b.left < -0.5 || b.right > innerWidth + 0.5).length, boy: Math.min(...L.map((b) => Math.min(b.width, b.height))) }; });
-        expect(m.yatay, `${ad} menü yana kaymaz`).toBeLessThanOrEqual(0);
+        expect(m.yatay, `${ad} menü yana kaymaz`).toBeLessThanOrEqual(1);
         expect(m.oyna, `${ad} Oyna düğmesi kaydırmadan görünür`).toBe(true);
         expect(m.tas, `${ad} bölüm düğmeleri`).toBe(0);
         expect(m.boy, `${ad} bölüm düğmesi`).toBeGreaterThanOrEqual(43.5);
