@@ -114,7 +114,7 @@ const TR = {
         'bil-ve-fethet': 'Soruları cevapla, komşu ülkeleri fethet, tüm dünyayı ele geçir!',
         'kelime-madeni-3d': 'Kaz, üret, derine in — cevherler İngilizce soru sorar!',
         'bilgi-madencisi': 'Soruyu çöz, kancayı doğru taşa bırak, altını topla!',
-        'matematik-patlatma': 'Komşu taşları sürükle, hedef sayıyı tuttur, zinciri patlat!',
+        'matematik-patlatma': 'Komşu mısır tanelerini bağla, hedefi tuttur, patlat!',
         'kelime-balonu': 'İngilizce kelimenin harflerini balonlardan vur, kelimeyi tamamla!',
         'bilgi-takimi': 'Görevleri bitir, XP topla, takımına yeni karakterler kat!',
         'matematik-kafe': 'Zıp\'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver!',

@@ -28,7 +28,7 @@ const BilnetMeta = (() => {
     const n = (v) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0; };
     const GAME_STATS = [
         { key: 'bilgimadenci_stats',  name: 'Bilgi Madencisi',    icon: '⛏️', line: s => `${n(s.correct)} doğru işlem` },
-        { key: 'matpatlatma_stats',   name: 'Matematik Patlatma', icon: '🧨', line: s => `${n(s.chains)} zincir · en uzun ${n(s.longest)} taş` },
+        { key: 'matpatlatma_stats',   name: 'Matematik Patlatma', icon: '🍿', line: s => `${n(s.chains)} zincir · en uzun ${n(s.longest)} tane` },
         { key: 'kelimebalonu_stats',  name: 'Kelime Balonu',      icon: '🎈', line: s => `${n(s.words)} İngilizce kelime` },
         { key: 'bilfethet_stats',     name: 'Bil ve Fethet',      icon: '🌍', line: s => `${n(s.conquests)} tam fetih · ${n(s.correct)} doğru` },
         { key: 'kelimemadeni_stats',  name: 'Kelime Madeni 3D',   icon: '💎', line: s => `${n(s.solved)} kelime sorusu çözüldü` },

@@ -357,6 +357,13 @@ const ModulAdi = (() => {
 - Sütun, zarf ve yazı boyu `yerlesim()`'den gelir; CSS'e elle ölçü yazılmaz. Zaman `bekle()` ile akar (molada durur), `setTimeout` kullanma.
 - Kayıt anahtarı `eslestirme_stats`: `plays/pairs/best` eskiden kalma, silinmez; duraklar `yol` altında. **Test:** `npm run test:eslestirme`.
 
+### Matematik Patlatma (`games/matematik-patlatma/`, 23 Ara 2026 baştan yazıldı: 4 bölge × 6 = 24 bölüm + 60 sn yarışı)
+- `js/motor.js` saf kural (ekransız, tohumlu), `js/bolumler.js` tablo, `js/cizim.js` tek tuval sahne, `game.js` akış ve giriş. Tablo ya da kural değişirse `node tests/matematik-patlatma-motor.mjs 300`.
+- Hedef yalnız patlama anında değişir; her patlamadan sonra en az 2 çözüm kalır. Toplam ve çarpımda hedef en büyük taneden büyüktür, bu korunmalı.
+- Kayıt `matpatlatma_stats`: eski alanlar + `bolum` (yıldızlar), `yaris` (60 sn rekorları), `son`. Bölge no = eski `tier`. Skor bölüm başına bir kez (zincir n²×4 + yıldız başına 30), yarışta en çok 300.
+- Tabela yazısı `islemYaz()` ile yazılır: motor aynı bilginin uzundan kısaya biçimlerini verir (`islemler`, `nedenler`), ilk sığan seçilir.
+- Küçük resimler `bas()` ile önceden boyanır; kaldırılırsa WebKit yavaşlar.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

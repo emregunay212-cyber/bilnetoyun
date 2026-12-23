@@ -211,6 +211,9 @@ const ADIMLAR = {
               await B(700); window.requestAnimationFrame = () => 0; await B(60); document.getAnimations().forEach((a) => a.finish());
             })()`,
     },
+    'matematik-patlatma': { tam: true, tikla: ['#bOyna'], ara: 300, sonra: 1500,      // zincir kurulu, kova yarı dolu
+    kur: `let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; basla('2-3'); G.O.kova = G.kovada = 17; G.O.puan = 236; $('puan').textContent = 236;
+          G.O.zincir = PatlatmaMotor.cozumler(G.O)[0].slice(0, 2); islemYaz(); $('balon').classList.remove('show');` },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));
