@@ -2,7 +2,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-/* global Oyun, YilanMotor, YilanCizim, YilanBolum */
+/* global Oyun, YilanMotor, YilanCizim, YilanBolum, EduKit */
 const EKRANLAR = [[1334, 676], [1248, 628], [390, 724], [360, 584], [320, 512], [844, 344], [740, 314], [667, 329], [640, 314], [568, 274]];   // hub'ın oyuna bıraktığı alan
 async function ac(page, kayit) {
     const hatalar = [];
@@ -193,6 +193,7 @@ test('çarpınca yaprak düşer ve geri gelir; üç yaprak bitince yeniden denen
         if (n < 3) await expect.poll(() => D(page, '(D) => D.durum')).toBe('bekle');
     }
     await expect(page.locator('#sonPerde')).toHaveClass(/show/);
+    await expect(page.locator('#sonMetin'), 'öğüt kenarı açık bahçede de doğru').toHaveText('Yapraklar bitti. Çarpmadan önce dön, yolun açılsın.');
     await page.locator('#sonBtn').click();
     await expect(page.locator('#sonPerde')).not.toHaveClass(/show/);
     expect(await D(page, '(D) => [D.B.kod, D.yaprak, D.durum]')).toEqual(['4-1', 3, 'bekle']);
@@ -301,7 +302,7 @@ for (const [w, h] of EKRANLAR) test(`${w}×${h}: sığar, sayılar okunur, hiçb
     expect(menu.tasma, 'menü taşmaz').toBeLessThanOrEqual(0); expect(menu.yan).toBeLessThanOrEqual(0); expect(menu.ust).toBeGreaterThanOrEqual(0); expect(menu.alt).toBeGreaterThanOrEqual(0);
     expect(menu.dis, 'düğmeler kartın içinde').toBe(0); expect(menu.baslik, 'başlık tek satır').toBeLessThan(1.5);
     expect(menu.dugme, 'dokunma hedefi').toBeGreaterThanOrEqual(44);
-    for (const i of [0, 7, 12, 15, 16, 19, 22, 23, 24]) {
+    for (const i of [0, 7, 12, 15, 16, 19, 21, 22, 23, 24]) {
         // 23: en uzun soruyla (yazı ölçülerek küçülür)
         await page.evaluate((n) => { const L = Oyun.L[n], tur = L.tur; if (n === 23) { L.tur = ['yuzde10']; const U = YilanBolum.HAVUZ.yuzde10; YilanBolum.HAVUZ.yuzde10 = U.filter((q) => q.s.length === Math.max(...U.map((x) => x.s.length))); Oyun.basla(n); YilanBolum.HAVUZ.yuzde10 = U; L.tur = tur; } else Oyun.basla(n); }, i);
         const o = await page.evaluate(() => {
@@ -326,8 +327,178 @@ for (const [w, h] of EKRANLAR) test(`${w}×${h}: sığar, sayılar okunur, hiçb
     }
     const kart = await page.evaluate(() => ['durPerde', 'sonPerde'].map((id) => {
         const p = document.getElementById(id); document.getElementById('sonBas').textContent = 'Haydi, yeniden!'; document.getElementById('sonMetin').textContent = 'Sepete 4 meyve koydun. Dolması için 4 meyve daha gerek.'; document.getElementById('durMetin').textContent = 'Bölüm 5-4 · Sepette 4 meyve var.';
-        p.classList.add('show'); const b = [...p.querySelectorAll('button')].map((x) => x.getBoundingClientRect()); const r = { id, ust: Math.min(...b.map((x) => x.top)), alt: innerHeight - Math.max(...b.map((x) => x.bottom)), kay: p.scrollHeight - p.clientHeight }; p.classList.remove('show'); return r;
+        p.classList.add('show'); const b = [...p.querySelectorAll('button')].map((x) => x.getBoundingClientRect()); const k = p.querySelector('.oy-kart').getBoundingClientRect(), r = { id, ust: k.top, alt: innerHeight - k.bottom, kay: p.scrollHeight - p.clientHeight, dis: b.filter((x) => x.left < k.left + 8 || x.right > k.right - 8).length, kirik: [...p.querySelectorAll('button')].filter((x) => x.offsetHeight > 62).length, simge: [...p.querySelectorAll('button')].filter((x) => !x.querySelector('img[data-ikon]')).length + [...p.querySelectorAll('.oy-sessiz img[data-ikon="tekrar"]')].filter((x) => getComputedStyle(x).backgroundColor === 'rgba(0, 0, 0, 0)').length }; p.classList.remove('show'); return r;
     }));
-    for (const k of kart) { expect(k.alt, JSON.stringify(k)).toBeGreaterThanOrEqual(0); expect(k.kay, JSON.stringify(k)).toBeLessThanOrEqual(0); }
+    for (const k of kart) { expect(Math.min(k.ust, k.alt), JSON.stringify(k)).toBeGreaterThanOrEqual(0); expect(k.kay, JSON.stringify(k)).toBeLessThanOrEqual(0); expect([k.dis, k.kirik, k.simge], 'düğmeler kartın içinde, tek satır, simgeli (beyaz ikonun koyu zemini var) ' + JSON.stringify(k)).toEqual([0, 0, 0]); }
+    expect(hatalar).toEqual([]);
+});
+
+/* ── Son inceleme ── */
+/** Birkaç parmak bir arada: bas/git/kalk(no, x, y). Chromium'da gerçek dokunma (CDP), öteki motorlarda aynı işaretçi olayları */
+async function parmaklar(page) {
+    const L = new Map();
+    if (test.info().project.name === 'chromium') {
+        const c = await page.context().newCDPSession(page), g = (type, N) => c.send('Input.dispatchTouchEvent', { type, touchPoints: N.map(([id, [x, y]]) => ({ id, x, y })) });
+        return { bas: (id, x, y) => { L.set(id, [x, y]); return g('touchStart', [...L]); }, git: (id, x, y) => { L.set(id, [x, y]); return g('touchMove', [...L]); }, kalk: (id) => { const p = [id, L.get(id)]; L.delete(id); return g('touchEnd', [p]); } };
+    }
+    const g = (tip, id, [x, y]) => page.evaluate(([t, i, a, b, ilk]) => document.getElementById('cv').dispatchEvent(new PointerEvent(t, { pointerId: 20 + i, pointerType: 'touch', isPrimary: ilk, bubbles: true, cancelable: true, clientX: a, clientY: b })), [tip, id, x, y, id === 1]);
+    return { bas: (id, x, y) => { L.set(id, [x, y]); return g('pointerdown', id, [x, y]); }, git: (id, x, y) => { L.set(id, [x, y]); return g('pointermove', id, [x, y]); }, kalk: (id) => { const p = L.get(id); L.delete(id); return g('pointerup', id, p); } };
+}
+test.describe('iki parmak', () => {
+    test.use({ viewport: { width: 390, height: 724 }, hasTouch: true });
+    test('tuvalde bir parmak dururken öteki parmak dört yöne de döndürür; duran parmak kalkınca Kıvrık dönmez', async ({ page }) => {
+        const hatalar = await ac(page), P = await parmaklar(page);
+        await page.locator('#oynaBtn').tap();
+        await D(page, '(D) => { D.meyveler = []; D.sorucu = null; }');
+        const yon = () => page.evaluate(() => { const d = Oyun.O.D, s = d.sira[d.sira.length - 1] || d.yon, y = YilanMotor.cevir(s); return `${d.durum} ${y.x},${y.y}`; });
+        await P.bas(1, 24, 600);                                     // tableti tutan başparmak
+        await page.waitForTimeout(450);
+        for (const [x, y] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+            await P.bas(2, 220, 420); await P.git(2, 220 + x * 34, 420 + y * 34);
+            await expect.poll(yon, { message: `kaydırma ${x},${y}`, timeout: 600 }).toBe(`yuru ${x},${y}`);
+            await P.git(1, 26, 603);                                 // duran parmak biraz oynar
+            await P.kalk(2);
+            await page.waitForFunction(() => !Oyun.O.D.sira.length);
+        }
+        await P.kalk(1); await page.waitForTimeout(80);
+        expect(await yon(), 'duran parmağın kalkması dokunuş sayılmaz').toBe('yuru -1,0');
+        // iki başparmak: sağdaki basılı kalırken soldaki döndürür
+        await P.bas(1, 300, 420); await P.git(1, 300, 380); await expect.poll(yon, { timeout: 600 }).toBe('yuru 0,-1');
+        await page.waitForFunction(() => !Oyun.O.D.sira.length);
+        await P.bas(2, 90, 420); await P.git(2, 130, 420); await expect.poll(yon, { timeout: 600 }).toBe('yuru 1,0');
+        await P.kalk(1); await P.kalk(2);
+        expect(hatalar).toEqual([]);
+    });
+    test('yön veren parmak basılıyken kısa değen avuç döndürmez; kaydırdıktan sonra öylece duran parmak öteki elin dokunuşunu engellemez', async ({ page }) => {
+        const hatalar = await ac(page), P = await parmaklar(page);
+        await page.locator('#oynaBtn').tap();
+        await D(page, '(D) => { D.meyveler = []; D.sorucu = null; }');
+        const yon = () => page.evaluate(() => { const d = Oyun.O.D, y = YilanMotor.cevir(d.sira[d.sira.length - 1] || d.yon); return `${y.x},${y.y}`; });
+        for (const [x, y] of [[1, 0], [0, -1]]) {                    // sol alt köşe birinde aşağıya, ötekinde sola düşer
+            await P.bas(1, 220, 420); await P.git(1, 220 + x * 40, 420 + y * 40);
+            await expect.poll(yon, { timeout: 600 }).toBe(`${x},${y}`);
+            await page.waitForFunction(() => !Oyun.O.D.sira.length);
+            await P.bas(2, 40, 660); await P.kalk(2); await page.waitForTimeout(80);
+            expect(await yon(), 'avuç yönü değiştirmez').toBe(`${x},${y}`);
+            if (x) await P.kalk(1);
+        }
+        await P.git(1, 262, 380); await expect.poll(yon, { message: 'aynı parmak yön vermeyi sürdürür', timeout: 600 }).toBe('1,0');
+        await page.waitForTimeout(3100);
+        await P.bas(2, 200, 700); await P.kalk(2);
+        await expect.poll(yon, { message: 'duran parmak dokunuşu yutmaz', timeout: 600 }).toBe('0,1');
+        await P.kalk(1);
+        expect(hatalar).toEqual([]);
+    });
+    test('iki başparmakla dokunarak: üst üste binen iki dokunuşun ikisi de sayılır (U dönüşü)', async ({ page }) => {
+        const hatalar = await ac(page), P = await parmaklar(page);
+        await page.locator('#oynaBtn').tap();
+        await D(page, '(D) => { D.meyveler = []; D.sorucu = null; D.B = { ...D.B, hiz: 0.4 }; }');
+        await P.bas(1, 200, 420); await P.git(1, 240, 420); await P.kalk(1);
+        await expect.poll(() => D(page, '(D) => D.durum')).toBe('yuru');
+        await page.waitForFunction(() => Oyun.O.D.p > 0.4 && !Oyun.O.D.sira.length);        // hücrenin ortası: ilk dönüş sırada bekler
+        const b = await page.evaluate(() => { const h = Oyun.O.D.dugum[0], r = document.getElementById('cv').getBoundingClientRect(); return [r.left + YilanCizim.ekranX(h.x, h.y), r.top + YilanCizim.ekranY(h.x, h.y)]; });
+        await P.bas(1, b[0] + 60, b[1] - 80); await P.kalk(1);           // sabırsız çocuk aynı yere iki kez dokunur: tek dönüştür
+        await P.bas(1, b[0] + 60, b[1] - 80); await P.bas(2, b[0] - 60, b[1] + 3); await P.kalk(1); await P.kalk(2);
+        await page.waitForTimeout(50);
+        expect(await page.evaluate(() => Oyun.O.D.sira.map((s) => { const y = YilanMotor.cevir(s); return `${y.x},${y.y}`; })), 'yukarı, sonra sola').toEqual(['0,-1', '-1,0']);
+        await P.bas(1, b[0] - 60, b[1] + 3); await P.kalk(1); await page.waitForTimeout(50);
+        expect(await D(page, '(D) => D.sira.length'), 'fazladan dokunuş üçüncü dönüş eklemez').toBe(2);
+        expect(hatalar).toEqual([]);
+    });
+});
+
+for (const ne of ['sekme gizlenince', 'ekran dönünce', 'P', 'mola düğmesi']) test(`moladan dönüş sayılırken de mola verilir: ${ne}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 724 });
+    await ac(page);
+    await page.locator('#oynaBtn').click();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(() => Oyun.O.D.zaman > 0.3);
+    await page.keyboard.press('KeyP');
+    await page.locator('#devamBtn').click();
+    await expect(page.locator('#geriSay')).toHaveClass('at');
+    const zaman = await D(page, '(D) => D.zaman');
+    if (ne === 'P') await page.keyboard.press('KeyP');
+    else if (ne === 'mola düğmesi') await page.locator('#durBtn').click();
+    else if (ne === 'ekran dönünce') await page.setViewportSize({ width: 844, height: 344 });
+    else await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await expect(page.locator('#durPerde')).toHaveClass(/show/);
+    await expect(page.locator('#geriSay')).not.toHaveClass('at');
+    await page.waitForTimeout(2300);
+    expect(await D(page, '(D) => [D.zaman, Oyun.O.dur]'), 'sayım arkada bitip oyunu yürütmez').toEqual([zaman, true]);
+    await page.locator('#devamBtn').click();
+    await expect.poll(() => D(page, '(D) => D.zaman'), { timeout: 6000 }).toBeGreaterThan(zaman);
+});
+
+test('sepet dolar dolmaz bölüm yazılır: Kıvrık sepete girerken çıkılsa da kaybolmaz; geçilen bölüm en az bir jeton', async ({ page }) => {
+    test.setTimeout(60000);
+    const hatalar = await ac(page);
+    await page.locator('#oynaBtn').click();
+    await D(page, '(D) => { D.dogru = 7; D.yaprak = 1; D.yanlis = 3; }');       // geçilen en zor bölüm: iki yaprak, üç yanlış
+    await oynat(page, () => Oyun.O.D.durum === 'bitis', (t) => page.keyboard.press(t));
+    const oku = () => page.evaluate(() => ({ durum: Oyun.O.D.durum, bolum: JSON.parse(localStorage.getItem('bilgiyilani_stats')).bolum, kuyruk: JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]') }));
+    const o = await oku();
+    expect([o.durum, o.bolum, o.kuyruk.length]).toEqual(['bitis', { '1-1': 2 }, 1]);
+    expect(Math.floor(o.kuyruk[0].score / 100), `puan ${o.kuyruk[0].score}`).toBeGreaterThanOrEqual(1);
+    await expect(page.locator('#tamamSira')).toHaveText('Sıradaki: 1-2', { timeout: 8000 });
+    expect((await oku()).kuyruk, 'kutlamada ikinci kez yazılmaz').toHaveLength(1);
+    expect(hatalar).toEqual([]);
+});
+
+test('son bölüm: bütün bahçeler ilk kez bitince söylenir', async ({ page }) => {
+    test.setTimeout(60000);
+    await ac(page, { bolum: Object.fromEntries([1, 2, 3, 4, 5].flatMap((b) => [1, 2, 3, 4, 5].map((s) => [`${b}-${s}`, b === 5 && s === 5 ? 0 : 3]))) });
+    await page.locator('#oynaBtn').click();
+    expect(await D(page, '(D) => D.B.kod')).toBe('5-5');
+    await D(page, '(D) => { D.dogru = 7; }');
+    await oynat(page, () => Oyun.O.D.durum === 'bitis', (t) => page.keyboard.press(t));
+    await expect(page.locator('#sonBas')).toHaveText('Bütün bahçeler tamam!', { timeout: 10000 });
+});
+
+test('art arda yanlışsız bölümlerin doğruları toplanıp gider (Keskin Nişancı: 10 doğru, 0 yanlış); yanlışta baştan sayılır', async ({ page }) => {
+    test.setTimeout(90000);
+    await ac(page);
+    // yavaş makinede bot geç kalıp fazladan yanlış yiyebilir: bilerek yenen dışında yanlış meyve tahtada durmaz
+    await page.evaluate(() => { window.temiz = true; setInterval(() => { const D = Oyun.O.D; if (window.temiz && D) D.meyveler = D.meyveler.filter((m) => m.dogru); }, 8); });
+    const gonderilen = async (yanlis) => {
+        const n = await page.evaluate(() => JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]').length);
+        await page.evaluate((y) => { window.temiz = !y; Oyun.basla(0); Oyun.O.D.hedefSayi = 3; if (y) { const D = Oyun.O.D, k = D.meyveler.find((m) => !m.dogru), b = D.dugum[0]; Object.assign(k, { x: b.x + 1, y: b.y }); } }, yanlis);
+        if (yanlis) { await page.keyboard.press('ArrowRight'); await page.waitForFunction(() => Oyun.O.D.yanlis === 1 && (window.temiz = true)); }
+        await oynat(page, () => Oyun.O.D.durum === 'bitis' || Oyun.O.D.durum === 'bitti', (t) => page.keyboard.press(t));
+        await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]').length), { timeout: 8000 }).toBe(n + 1);
+        return page.evaluate(() => { const s = JSON.parse(localStorage.getItem('bilnet_score_queue')).pop().stats; return [s.correct, s.wrong]; });
+    };
+    expect([await gonderilen(), await gonderilen(), await gonderilen(true), await gonderilen()]).toEqual([[3, 0], [6, 0], [3, 1], [3, 0]]);
+});
+
+test('ses: Oyna ses bağlamını kurar, doğru meyvede nota çalar', async ({ page }) => {
+    await page.addInitScript(() => { window.nota = 0; if (window.OscillatorNode) { const s = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { window.nota++; return s.apply(this, a); }; } });
+    await ac(page);
+    test.skip(!await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext)), 'bu tarayıcıda Web Audio yok');
+    await page.locator('#oynaBtn').click();
+    expect(await page.evaluate(() => !!EduKit.audio.context()), 'ses bağlamı').toBe(true);
+    await oynat(page, () => Oyun.O.D.dogru >= 1, (t) => page.keyboard.press(t));
+    expect(await page.evaluate(() => window.nota)).toBeGreaterThanOrEqual(4);       // dönüş + üç notalı "doğru"
+});
+
+test('yavaş ağ: resimler inmeden Oyna\'ya basan çocuk kaldığı bölümde oynar, menüye atılmaz', async ({ page }) => {
+    let ac_; const kapi = new Promise((r) => { ac_ = r; });
+    await page.route(/oyun\/bilgi-yilani\/(kivrik|meyve|bahce|zemin_\d|dis_\d|sus)\.webp/, async (r) => { await kapi; await r.continue().catch(() => {}); });
+    const hatalar = [];
+    page.on('pageerror', (e) => hatalar.push(e.message));
+    await page.addInitScript((k) => localStorage.setItem('bilgiyilani_stats', k), JSON.stringify({ plays: 5, bolum: { '1-1': 3, '1-2': 2, '1-3': 2, '1-4': 2, '1-5': 2, '2-1': 2, '2-2': 0 } }));
+    await page.goto('/games/bilgi-yilani/index.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#oynaYazi'), 'menü resimleri beklemez').toHaveText('Oyna: 2-2');
+    await page.locator('#oynaBtn').click();
+    expect(await page.locator('html').getAttribute('data-hazir'), 'resimler daha inmedi').toBeNull();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => D(page, '(D) => D.zaman'), { message: 'resimsiz de oynanır' }).toBeGreaterThan(0.2);
+    const kenar = () => page.evaluate(() => { const V = YilanCizim.V, c = document.getElementById('cerceve'); return c.getContext('2d').getImageData((V.x0 + V.hucre * 3) * V.dpr, (V.y0 - V.bant / 2) * V.dpr, 1, 1).data[3]; });
+    expect(await kenar()).toBe(0);
+    ac_();
+    await page.waitForSelector('html[data-hazir]');
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => [Oyun.O.ekran, Oyun.O.D && Oyun.O.D.B.kod])).toEqual(['oyun', '2-2']);
+    await expect(page.locator('#menu')).toBeHidden();
+    expect(await kenar(), 'alanın kenarı resim inince çizilir').toBeGreaterThan(200);
     expect(hatalar).toEqual([]);
 });

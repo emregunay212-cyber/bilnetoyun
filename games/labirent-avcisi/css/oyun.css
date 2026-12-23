@@ -266,5 +266,6 @@ body:not(.yatik) #toast.defterde { left: 12px; right: 62px; top: 12px; bottom: a
     body:not(.yatik) #bPause { grid-area: 1 / 3 / 3 / 4; }
     body:not(.yatik) #toast.defterde { left: 8px; right: 8px; top: auto; bottom: 2px; min-height: 0; padding: 2px 8px; font-size: 14px; white-space: nowrap; }
 }
-#bBastan .oy-ikon { filter: brightness(0.42) sepia(0.6) hue-rotate(160deg) saturate(3); }   /* ortak ikon beyazdır, açık panoda koyulaşır */
+#bBastan .oy-ikon { padding: 4px; border-radius: 50%; background: var(--mavi-800); }        /* ikon beyaz çizimli: açık panoda zemin ister */
+@media (max-width: 420px) { #pauseVeil .oy-sessiz { padding-inline: 8px; } }                  /* telefonda iki düğme yan yana */
 #endVeil img.zip { display: block; height: clamp(80px, 24vh, 170px); width: auto; margin: -4px auto 6px; }

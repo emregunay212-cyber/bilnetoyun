@@ -233,7 +233,8 @@ function olaylar() {
       soyle(o.harf ? `${o.harf} uçtu!` : 'Başım döndü!', 1.6);
     } else if (o.tip === 'kelime') {
       Ses.kelime();
-      STATS.words++; saveStats();
+      STATS.words++;
+      if (o.son) bolumYaz(); else saveStats();
       G.zip = 'sevinc'; G.zipT = 0; G.balonT = 0;
       $('kartResim').src = resim(o.kelime); $('kartYazi').textContent = o.kelime;
       $('kart').classList.remove('bitti'); $('kart').classList.add('show');
@@ -246,15 +247,23 @@ function olaylar() {
     else if (o.tip === 'gecit') Ses.gecit();
   }
 }
-function endLevel() {
-  const D = G.D, y = Motor.yildizlar(D).filter(Boolean).length, i = G.no, tier = Math.min(4, D.b.dunya + 1), skor = Motor.puan(D);
-  G.state = 'result'; birakHepsi();
+const yildizSay = (D) => Motor.yildizlar(D).filter(Boolean).length;
+/** Son kelime tamam: bölüm o an yazılır, kelime kartı ekrandayken çıkan çocuk yıldızını kaybetmez */
+function bolumYaz() {
+  const D = G.D, i = G.no, tier = Math.min(4, D.b.dunya + 1), skor = Motor.puan(D);
+  if (D.yazildi) return;
+  D.yazildi = true;
   STATS.plays++;
   STATS.best[tier] = Math.max(STATS.best[tier] || 0, skor);
-  STATS.ilerleme.yildiz[i] = Math.max(STATS.ilerleme.yildiz[i] || 0, y);
+  STATS.ilerleme.yildiz[i] = Math.max(STATS.ilerleme.yildiz[i] || 0, yildizSay(D));
   STATS.ilerleme.acik = Math.max(STATS.ilerleme.acik, Math.min(BOLUMLER.length, i + 2));
   saveStats();
   BilnetBridge.submitScore({ gameId: 'labirent-avcisi', score: skor, tier, stats: { words: D.kelimeler.length } });
+}
+function endLevel() {
+  const y = yildizSay(G.D), i = G.no;
+  bolumYaz();
+  G.state = 'result'; birakHepsi();
   Ses.bitti(); G.zip = 'sevinc'; G.zipT = 0;
   [...$('kartYildiz').children].forEach((r, k) => r.classList.toggle('bos', k >= y));
   $('kart').classList.add('bitti'); $('toast').classList.remove('defterde');
@@ -290,9 +299,12 @@ function devam() {
 /* ── Klavye: basılı tuşlar yığını, en son basılan önce gelir ── */
 const TUS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 };
 const basili = [];
-let kol = null;                              // yüzen kol: { id, x, y (dayanak), dx, dy, bx, by (ilk değen yer), t0, yon }
-function birakHepsi() { basili.length = 0; kol = null; if (G.D) Motor.iste(G.D, []); }
+const kollar = new Map();                    // her parmağın yüzen kolu: { x, y (dayanak), dx, dy, bx, by (ilk değen yer), t0, yon, suren }
+let kol = null;                              // yönü veren parmağın kolu (en son kayan)
+function birakHepsi() { basili.length = 0; kol = null; kollar.clear(); if (G.D) Motor.iste(G.D, []); }
 addEventListener('keydown', (e) => {
+  // menüde Enter ana düğmedir: tam ekranda Tab çalışmaz, klavyeyle oynayan çocuk yine başlayabilsin
+  if (e.key === 'Enter' && G.state === 'menu' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); $('bPlay').click(); return; }
   if (e.code === 'KeyP' && !e.repeat) { if (G.state === 'playing') duraklat(); else devam(); return; }
   const y = TUS[e.code];
   if (y === undefined || G.state !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -310,7 +322,8 @@ addEventListener('keyup', (e) => {
 });
 addEventListener('blur', birakHepsi);
 
-/* ── Parmak / fare: kayar kaymaz yön; dayanak parmağı izler; hızlı fiske yol ayrımına kadar götürür ── */
+/* ── Parmak / fare: kayar kaymaz yön; dayanak parmağı izler; hızlı fiske yol ayrımına kadar götürür.
+   Yönü en son kayan parmak verir: tableti tutan başparmak ya da ekrana konan avuç ötekini engellemez ── */
 const ESIK = 14, KOL = 44;
 function kolYonleri(dx, dy, onceki) {
   const ax = Math.abs(dx), ay = Math.abs(dy), yx = dx > 0 ? 1 : 3, yy = dy > 0 ? 2 : 0;
@@ -321,36 +334,47 @@ function kolYonleri(dx, dy, onceki) {
   return Y;
 }
 function kolKur(e, suren) {
-  kol = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: e.clientX, by: e.clientY, dx: 0, dy: 0, t0: performance.now(), yon: undefined, suren };
+  const k = { x: e.clientX, y: e.clientY, bx: e.clientX, by: e.clientY, dx: 0, dy: 0, t0: performance.now(), yon: undefined, suren };
+  kollar.set(e.pointerId, k);
   try { cv.setPointerCapture(e.pointerId); } catch (x) { /* eski tarayıcı */ }
+  return k;
+}
+/** Yön bu parmağa geçer; ötekiler durdukları yerden yeniden kaymadıkça sayılmaz, kalkınca da adım attırmaz */
+function kolDevral(k) {
+  for (const o of kollar.values()) if (o !== k) Object.assign(o, { x: o.x + o.dx, y: o.y + o.dy, dx: 0, dy: 0, yon: undefined, suren: true });
+  kol = k;
 }
 cv.addEventListener('pointerdown', (e) => {
-  if (G.state !== 'playing' || kol || e.button > 0) return;
+  if (G.state !== 'playing' || e.button > 0) return;
   Ses.init();
   kolKur(e, false);
 });
 cv.addEventListener('pointermove', (e) => {
+  if (G.state !== 'playing') return;
   // bölüm değişirken parmak ekranda kaldıysa kol bu noktadan yeniden kurulur
-  if (!kol && G.state === 'playing' && e.buttons & 1) kolKur(e, true);
-  if (!kol || kol.id !== e.pointerId || G.state !== 'playing') return;
-  let dx = e.clientX - kol.x, dy = e.clientY - kol.y;
+  const k = kollar.get(e.pointerId) || (e.buttons & 1 ? kolKur(e, true) : null);
+  if (!k) return;
+  let dx = e.clientX - k.x, dy = e.clientY - k.y;
   const b = Math.hypot(dx, dy);
-  if (b > KOL) { kol.x += dx * (1 - KOL / b); kol.y += dy * (1 - KOL / b); dx = e.clientX - kol.x; dy = e.clientY - kol.y; }
-  kol.dx = dx; kol.dy = dy;
+  if (b > KOL) { k.x += dx * (1 - KOL / b); k.y += dy * (1 - KOL / b); dx = e.clientX - k.x; dy = e.clientY - k.y; }
+  k.dx = dx; k.dy = dy;
   if (Math.hypot(dx, dy) < ESIK) return;
-  const Y = kolYonleri(dx, dy, kol.yon);
-  kol.yon = Y[0]; ilkAdim();
+  if (kol !== k) kolDevral(k);
+  const Y = kolYonleri(dx, dy, k.yon);
+  k.yon = Y[0]; ilkAdim();
   Motor.iste(G.D, Y);
 });
 function kolBirak(e, tamam) {
-  if (!kol || kol.id !== e.pointerId) return;
-  const k = kol, sure = performance.now() - k.t0;
-  kol = null;
+  const k = kollar.get(e.pointerId), yonVeren = !!k && k === kol;
+  if (!k) return;
+  kollar.delete(e.pointerId);
+  if (yonVeren) kol = null;
   if (!G.D || G.state !== 'playing') return;
-  Motor.iste(G.D, []);
+  if (yonVeren) Motor.iste(G.D, []);
   if (!tamam) return;
-  if (k.yon !== undefined) { if (sure < 260) Motor.fiske(G.D, k.yon); return; }
-  if (sure > 400 || k.suren) return;                    // dokunma: Zıp'ın o yanına bir adım
+  const sure = performance.now() - k.t0;
+  if (yonVeren) { if (sure < 260) Motor.fiske(G.D, k.yon); return; }
+  if (kol || k.suren || sure > 400) return;             // dokunma: Zıp'ın o yanına bir adım
   const p = Motor.konum(G.D.L, G.D.zip), dx = k.bx - Sahne.ex(p.x), dy = k.by - Sahne.ey(p.y);
   if (Math.hypot(dx, dy) < 12) return;
   ilkAdim(); Motor.dokun(G.D, Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
@@ -381,7 +405,7 @@ function loop(ts) {
     Sahne.ilerle(dt);
   }
   if (G.state === 'menu') { if (ts - G.menuCizim > 250) { G.menuCizim = ts; Sahne.ciz(null); } }   // menü durgun: pil harcanmasın
-  else Sahne.ciz(G.D, { t: G.t, zipT: G.zipT, zip: G.zip, yol: G.yol, balon: G.balonT > 0 ? G.balon : '', kol: kol && kol.yon !== undefined ? kol : null, durgun: DURGUN.matches });
+  else Sahne.ciz(G.D, { t: G.t, zipT: G.zipT, zip: G.zip, yol: G.yol, balon: G.balonT > 0 ? G.balon : '', kol, durgun: DURGUN.matches });
   G.raf = requestAnimationFrame(loop);
 }
 

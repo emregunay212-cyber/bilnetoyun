@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     const BAHCELER = [
         { ad: 'Piknik Örtüsü', konu: 'Toplama ve çıkarma', tier: 1, hiz: 3.8, boy: 3, kapali: false, kendi: false, engel: null, oku: 5 },
-        { ad: 'Kumsal', konu: '2, 3, 4, 5 ve 10 ile çarpma', tier: 2, hiz: 4.2, boy: 3, kapali: false, kendi: true, engel: 'kale', oku: 5 },
+        { ad: 'Kumsal', konu: 'Çarpma (2, 3, 4, 5, 10) ve çıkarma', tier: 2, hiz: 4.2, boy: 3, kapali: false, kendi: true, engel: 'kale', oku: 5 },
         { ad: 'Çini Avlu', konu: '6, 7, 8, 9 ile çarpma ve bölme', tier: 3, hiz: 4.6, boy: 4, kapali: false, kendi: true, engel: 'saksi', oku: 5 },
         { ad: 'Kilim', konu: 'Eksik sayıyı bulma', tier: 3, hiz: 4.9, boy: 4, kapali: true, kendi: true, engel: 'yastik', oku: 5 },
         { ad: 'Pazar Tezgâhı', konu: 'İşlem sırası ve yüzde', tier: 4, hiz: 5.2, boy: 5, kapali: true, kendi: true, engel: 'kasa', oku: 4 },
@@ -47,7 +47,7 @@
         ],
         [
             [4, ['oncelikKolay'], [BOS, BOS, '...#.....#...', BOS, '.....S.......', BOS, '...#.....#...', BOS, BOS], 'Önce çarpmayı yap, sonra topla.'],
-            [4, ['oncelik'], [BOS, '..a.......#..', BOS, BOS, '.....S.......', BOS, BOS, '..#.......a..', BOS], 'Çarpma toplamadan önce!'],
+            [4, ['oncelik'], [BOS, '..a.......#..', BOS, BOS, '.....S.......', BOS, BOS, '..#.......a..', BOS], 'Önce çarp, sonra topla ya da çıkar!'],
             [4, ['yuzde50', 'yuzde10'], [BOS, '..a...#...#..', BOS, '......#......', '.....S.......', '......#......', BOS, '..#...#...a..', BOS], "%50'si yarısı demek, %10'u onda biri."],
             [4, ['yuzde25', 'yuzde20'], [BOS, '..#..a....#..', BOS, '...uuuuuuu...', BOS, '.....S.......', BOS, '..#....a..#..', BOS], "%25'i dörtte biri, %20'si beşte biri."],
             [4, ['oncelik', 'yuzde50', 'yuzde10', 'yuzde25', 'yuzde20'], [BOS, '..a...#...b..', BOS, '...#.....#...', '....uuuuu....', '...#.....#...', '......S......', '..b...#...a..', BOS], 'Son bölüm! Hepsi bir arada.'],

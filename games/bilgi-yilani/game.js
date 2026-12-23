@@ -22,7 +22,7 @@ window.Oyun = (function () {
     const az = matchMedia('(prefers-reduced-motion: reduce)').matches, dokunma = matchMedia('(pointer: coarse)').matches;
     /** best: basamak başına en iyi puan (eski oyundan da gelir), bolum: { '1-1': yıldız }; 0 = açık ama bitmedi */
     const K = { plays: 0, correct: 0, wrong: 0, longest: 0, best: { 1: 0, 2: 0, 3: 0, 4: 0 }, bolum: {} };
-    const O = { ekran: 'menu', i: 0, D: null, dur: false, say: 0, toplanan: [], bahce: 0, bekleyen: 0, yazildi: false };
+    const O = { ekran: 'menu', i: 0, D: null, dur: false, say: 0, toplanan: [], bahce: 0, bekleyen: 0, yazildi: false, ilk: false, seri: 0 };   // seri: art arda yanlışsız doğru sayısı
     let yuklendi = false;
 
     function kaydet() { if (yuklendi) EduKit.storage.set(KAYIT_ADI, JSON.stringify(K)); }
@@ -103,6 +103,7 @@ window.Oyun = (function () {
 
     /* ---------------- bölüm ---------------- */
     function basla(i) {
+        EduKit.audio.init();
         clearTimeout(O.bekleyen); clearTimeout(O.say); O.say = 0;
         for (const id of ['durPerde', 'sonPerde', 'tamam']) $(id).classList.remove('show');
         $('menu').hidden = true; $('hud').hidden = false;
@@ -201,29 +202,37 @@ window.Oyun = (function () {
             if (o.t === 'soru') soruYaz(o.soru);
             else if (o.t === 'yola') { SES.don(); $('soz').classList.remove('show'); } else if (o.t === 'ye') {
                 soruYaz(o.soru, o.dogru ? 'iyi' : 'kotu');
-                if (o.dogru) { SES.iyi(); ucur(o.m); K.correct++; } else { SES.kotu(); K.wrong++; }
+                if (o.dogru) { SES.iyi(); ucur(o.m); K.correct++; O.seri++; } else { SES.kotu(); K.wrong++; O.seri = 0; }
             } else if (o.t === 'carp') { SES.carp(); yaprakYaz(); const y = $('yapraklar'); y.classList.remove('sars'); void y.offsetWidth; y.classList.add('sars'); } else if (o.t === 'geri') soz(dokunma ? 'Kaydır, devam et!' : 'Yön ver, devam et!');
             else if (o.t === 'durt') SES.durt();
             else if (o.t === 'tunel') SES.tunel();
             else if (o.t === 'ugur') SES.ugur();
-            else if (o.t === 'bitis' && L[O.i + 1]) C.bahceYukle(L[O.i + 1].bahce);
+            else if (o.t === 'bitis') { kazan(); if (L[O.i + 1]) C.bahceYukle(L[O.i + 1].bahce); }
             else if (o.t === 'bitti') bitti();
             else if (o.t === 'yandi') yandi();
         }
     }
-    const puan = (D) => Math.max(0, D.dogru * 10 + D.yaprak * 10 - D.yanlis * 5);
+    /** 100 puan = 1 jeton: geçilen bölüm öbür oyunlardaki gibi 2-3 jeton getirir */
+    const puan = (D) => Math.max(0, D.dogru * 40 + D.yaprak * 10 - D.yanlis * 5);
     function yaz() {
         const D = O.D;
         if (O.yazildi) return;
         O.yazildi = true;
         K.longest = Math.max(K.longest || 0, D.enUzun); K.best[D.B.tier] = Math.max(K.best[D.B.tier] || 0, puan(D));
         kaydet();
-        BilnetBridge.submitScore({ gameId: 'bilgi-yilani', score: puan(D), tier: D.B.tier, stats: { correct: D.dogru, wrong: D.yanlis, length: D.enUzun } });
+        // yanlışsız bölümlerin doğruları toplanıp gider: 10 yanlışsız doğru isteyen rozet (Keskin Nişancı) 8 meyvelik bölümlerle de kazanılsın
+        if (D.yanlis) O.seri = 0;
+        BilnetBridge.submitScore({ gameId: 'bilgi-yilani', score: puan(D), tier: D.B.tier, stats: { correct: D.yanlis ? D.dogru : O.seri, wrong: D.yanlis, length: D.enUzun } });
+    }
+    /** Sepet doldu: bölüm o an yazılır, Kıvrık sepete girerken çıkan çocuk yıldızını kaybetmez */
+    function kazan() {
+        O.ilk = !hepsi();
+        K.bolum[L[O.i].kod] = Math.max(yildizi(O.i), M.yildiz(O.D));
+        yaz();
     }
     function bitti() {
-        const y = M.yildiz(O.D), i = O.i, b = L[i], ilk = !hepsi(), sira = L[i + 1];
-        K.bolum[b.kod] = Math.max(yildizi(i), y);
-        yaz(); SES.bitti();
+        const y = M.yildiz(O.D), i = O.i, b = L[i], sira = L[i + 1];
+        SES.bitti();
         [...document.querySelectorAll('#tamam .yildizlar img')].forEach((r, n) => r.classList.toggle('var', n < y));
         $('tamamAd').textContent = y === 3 ? 'Harika!' : y === 2 ? 'Çok güzel!' : 'Bitirdin!';
         $('tamamSira').textContent = sira ? (sira.bahce !== b.bahce ? `Yeni bahçe: ${sira.ad}` : `Sıradaki: ${sira.kod}`) : 'Sepet doldu!';
@@ -231,7 +240,7 @@ window.Oyun = (function () {
         const V = C.V, s = O.D.bitis, uz = V.dik ? V.sat : V.sut, k = (s.x < (uz - 1) / 2 ? 0.78 : 0.22) * uz * V.hucre, T = $('tamam').style;
         T.left = V.x0 + (V.dik ? V.sut * V.hucre / 2 : k) + 'px'; T.top = V.y0 + (V.dik ? k : V.sat * V.hucre / 2) + 'px';
         $('soz').classList.remove('show'); $('tamam').classList.add('show');
-        O.bekleyen = setTimeout(() => { if (sira) basla(i + 1); else son(ilk && hepsi()); }, 2200);
+        O.bekleyen = setTimeout(() => { if (sira) basla(i + 1); else son(O.ilk && hepsi()); }, 2200);
     }
     function pencere(r, bas, metin, dugme, is) {
         $('sonResim').src = OyunGorsel.yol('bilgi-yilani', r); $('sonBas').textContent = bas; $('sonMetin').textContent = metin; $('sonBtnYazi').textContent = dugme;
@@ -240,7 +249,7 @@ window.Oyun = (function () {
     function yandi() {
         yaz(); SES.yandi();
         const D = O.D, i = O.i, kal = HEDEF - D.dogru;
-        O.bekleyen = setTimeout(() => pencere('kivrik_on', kal <= 3 ? 'Az kaldı!' : 'Haydi, yeniden!', D.dogru ? `Sepete ${D.dogru} meyve koydun. Dolması için ${kal} meyve daha gerek.` : 'Yapraklar bitti. Kenara gelmeden önce dön, yolun açılsın.', 'Bir daha dene', () => basla(i)), 700);
+        O.bekleyen = setTimeout(() => pencere('kivrik_on', kal <= 3 ? 'Az kaldı!' : 'Haydi, yeniden!', D.dogru ? `Sepete ${D.dogru} meyve koydun. Dolması için ${kal} meyve daha gerek.` : 'Yapraklar bitti. Çarpmadan önce dön, yolun açılsın.', 'Bir daha dene', () => basla(i)), 700);
     }
     function son(ilk) {
         const t = L.reduce((s, _, i) => s + yildizi(i), 0);
@@ -250,7 +259,7 @@ window.Oyun = (function () {
     /* ---------------- duraklatma ---------------- */
     const oynuyor = () => O.ekran === 'oyun' && O.D && O.D.durum !== 'bitti' && O.D.durum !== 'yandi';
     function duraklat() {
-        if (!oynuyor() || O.dur) return;
+        if (!oynuyor() || (O.dur && !O.say)) return;                              // geri sayarken de mola verilir
         clearTimeout(O.say); O.say = 0; $('geriSay').className = '';
         O.dur = true;
         $('durMetin').textContent = `Bölüm ${L[O.i].kod} · Sepette ${O.D.dogru} meyve var.`;
@@ -293,12 +302,12 @@ window.Oyun = (function () {
         }
         const d = TUS[e.code] || TUS[e.key];
         if (d && O.ekran === 'oyun') { e.preventDefault(); if (!e.repeat) yonVer(d); return; }
-        if (e.code === 'KeyP' && O.ekran === 'oyun' && !e.repeat) { e.preventDefault(); if (O.dur) devam(); else duraklat(); } else if (e.code === 'Space' && O.ekran === 'oyun' && !(e.target instanceof HTMLButtonElement)) e.preventDefault();
+        if (e.code === 'KeyP' && O.ekran === 'oyun' && !e.repeat) { e.preventDefault(); if (O.dur && !O.say) devam(); else duraklat(); } else if (e.code === 'Space' && O.ekran === 'oyun' && !(e.target instanceof HTMLButtonElement)) e.preventDefault();
     });
     // Kaydırma: parmak eşiği geçtiği an döner, kaldırmak gerekmez; aynı dokunuşla art arda dönülebilir. Kısa dokunuş, dokunulan yana döndürür.
     addEventListener('pointerdown', () => { klavye = false; }, true);
-    const P = { id: null, x: 0, y: 0, oynadi: false };
-    const cv = $('cv');
+    // Her parmak ayrı izlenir: tuvalde duran başparmak ya da avuç ötekinin kaydırmasını engellemez.
+    const parmaklar = new Map(), cv = $('cv');
     function dokun(x, y) {
         const D = O.D;
         if (!D || (O.dur && !O.say)) return;
@@ -308,22 +317,32 @@ window.Oyun = (function () {
         if (D.durum === 'dayan' && D.nazik && !D.ugurda) { const [a, c] = Math.abs(vx) > Math.abs(vy) ? [yatay, dusey] : [dusey, yatay]; return void (yonVer(a) || yonVer(c)); }
         if (D.durum === 'bekle' && Math.abs(e.x ? vx : vy) > Math.abs(e.x ? vy : vx) && (e.x ? vx * e.x : vy * e.y) > 0) return void yonVer(e);
         if (e.x && Math.abs(vy) > esik) yonVer(dusey); else if (e.y && Math.abs(vx) > esik) yonVer(yatay);
+        else if (D.sira.length && Math.abs(e.x ? vx : vy) > esik) yonVer(e.x ? yatay : dusey);      // ilk dönüş sırada beklerken gelen ikinci dokunuş (U dönüşü) kaybolmaz
     }
     cv.addEventListener('pointerdown', (e) => {
-        EduKit.audio.unlock();
-        if (P.id !== null && e.pointerType === 'touch' && !e.isPrimary) return;
-        Object.assign(P, { id: e.pointerId, x: e.clientX, y: e.clientY, oynadi: false });
+        for (const o of parmaklar.values()) o.yalniz = false;
+        const p = { x: e.clientX, y: e.clientY, t: performance.now(), kaydi: -Infinity, oynadi: e.pointerType === 'mouse', yalniz: !parmaklar.size };
+        parmaklar.set(e.pointerId, p);
         try { cv.setPointerCapture(e.pointerId); } catch (x) { /* sentetik olay */ }
-        if (e.pointerType === 'mouse') { P.oynadi = true; dokun(e.clientX, e.clientY); }
+        if (p.oynadi) dokun(e.clientX, e.clientY);
     });
     cv.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== P.id) return;
-        const x = e.clientX - P.x, y = e.clientY - P.y, esik = Math.max(12, Math.min(22, C.V.hucre * 0.4));
+        const p = parmaklar.get(e.pointerId);
+        if (!p) return;
+        const x = e.clientX - p.x, y = e.clientY - p.y, esik = Math.max(12, Math.min(22, C.V.hucre * 0.4));
         if (Math.max(Math.abs(x), Math.abs(y)) < esik) return;
-        P.oynadi = true; P.x = e.clientX; P.y = e.clientY;
+        for (const o of parmaklar.values()) o.oynadi = true;                     // kaydırma sürerken basılı olan hiçbir parmak kalkınca dokunuş sayılmaz
+        p.x = e.clientX; p.y = e.clientY; p.kaydi = performance.now();
         yonVer(Math.abs(x) > Math.abs(y) ? (x < 0 ? sol : sag) : y < 0 ? yuk : asa);
     });
-    const birak = (e) => { if (e.pointerId !== P.id) return; P.id = null; if (e.type === 'pointerup' && !P.oynadi) dokun(e.clientX, e.clientY); };
+    const birak = (e) => {
+        const p = parmaklar.get(e.pointerId), simdi = performance.now();
+        parmaklar.delete(e.pointerId);
+        if (e.type !== 'pointerup' || !p || p.oynadi) return;
+        // yön veren parmak basılıyken değip kalkan avuçtur; 3 sn'dir kaymayan parmak ise yalnız duruyordur, öteki elin dokunuşunu engellemez
+        if ([...parmaklar.values()].some((o) => simdi - o.kaydi < 3000)) return;
+        if (p.yalniz || simdi - p.t < 400) dokun(e.clientX, e.clientY);     // öteki parmakla birlikte uzun duran, tableti tutan eldir
+    };
     cv.addEventListener('pointerup', birak); cv.addEventListener('pointercancel', birak);
     addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -350,9 +369,11 @@ window.Oyun = (function () {
     }
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', soruSigdir);   // yazı tipi sonradan inerse soru yeniden ölçülür
     C.yerles(0);
-    Promise.all([yukle(), C.GORSEL.hazir.catch(() => {}), document.fonts ? document.fonts.load('900 30px Nunito', '0123456789 sayısının kaç?').catch(() => {}) : 0]).then(() => {
+    // Yavaş ağda resimler beklenmez: menü kayıt okununca kurulur, hemen "Oyna"ya basan düz şekillerle başlar, resimler inince yerine geçer
+    const kayitli = yukle().then(() => { menu(); requestAnimationFrame(kare); });
+    Promise.all([kayitli, C.GORSEL.hazir.catch(() => {}), document.fonts ? document.fonts.load('900 30px Nunito', '0123456789 sayısının kaç?').catch(() => {}) : 0]).then(() => {
         document.documentElement.dataset.hazir = '1';
-        menu(); requestAnimationFrame(kare);
+        yerles();
     });
     return { O, K, L, acik, kaldigi, basla, menu, yonVer, duraklat, devam };
 })();

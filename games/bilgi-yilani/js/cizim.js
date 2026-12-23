@@ -215,9 +215,14 @@ window.YilanCizim = (function () {
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         basCiz(D, P[0], t);
     }
+    /** Resim inmeden (yavaş ağ) oynanırken: düz gövde, başı belli olsun diye iri ve gözlü */
     function yedekYilan(D, P) {
-        cx.fillStyle = '#7a5ae0';
-        for (const n of P) kopyalar(D, n.x, n.y, (x, y) => { cx.beginPath(); cx.arc(x, y, V.hucre * 0.36, 0, PI2); cx.fill(); });
+        const b = P[0], h = V.hucre, daire = (x, y, r, renk) => { cx.fillStyle = renk; cx.beginPath(); cx.arc(x, y, r * h, 0, PI2); cx.fill(); };
+        for (const n of P) kopyalar(D, n.x, n.y, (x, y) => daire(x, y, 0.36, '#7a5ae0'));
+        kopyalar(D, b.x, b.y, (x, y) => {
+            daire(x, y, 0.46, '#7a5ae0');
+            for (const s of [-1, 1]) for (const [on, r, renk] of [[0.16, 0.13, '#fff'], [0.21, 0.07, KONTUR]]) daire(x + (b.dx * on - b.dy * s * 0.2) * h, y + (b.dy * on + b.dx * s * 0.2) * h, r, renk);
+        });
     }
     function basCiz(D, n, t) {
         if (n.d > 0.3) return;
