@@ -228,12 +228,22 @@ const Zip = (() => {
             hareket('buldu');
         });
 
+        // Kareler (436 KB) Zıp ekrana gelince iner: ?oyun= bağlantısıyla açılan oyunun resimlerinin önüne geçmez
+        let istendi = false;
+        const basla = () => {
+            if (!gorunur || istendi) return;
+            istendi = true;
+            if (window.requestIdleCallback) requestIdleCallback(sahneyiYukle, { timeout: 2500 }); else setTimeout(sahneyiYukle, 600);
+        };
         if ('IntersectionObserver' in window) {
-            new IntersectionObserver((K) => { gorunur = K[K.length - 1].isIntersecting; adim(); }).observe(el.sahne);
+            new IntersectionObserver((K) => {
+                gorunur = K[K.length - 1].isIntersecting;
+                if (document.readyState === 'complete') basla();
+                adim();
+            }).observe(el.sahne);
         } else gorunur = true;
         document.addEventListener('visibilitychange', adim);
         window.addEventListener('resize', () => { if (ctx) ciz(); });
-        const basla = () => (window.requestIdleCallback ? requestIdleCallback(sahneyiYukle, { timeout: 2500 }) : setTimeout(sahneyiYukle, 600));
         if (document.readyState === 'complete') basla(); else window.addEventListener('load', basla, { once: true });
     }
 

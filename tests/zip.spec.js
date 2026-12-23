@@ -362,3 +362,16 @@ test('klavye: yazı kutusu → Bul → seçenekler → sonuç kartı sırayla ge
     await page.keyboard.press('Enter');
     await expect(page.locator('#game-container')).toBeVisible();
 });
+
+test('oyun bağlantısıyla açılınca Zıp\'ın kareleri inmez (oyunun resimlerinden önce 436 KB); ana sayfaya dönünce iner ve canlanır', async ({ page }) => {
+    const kareler = [];
+    page.on('request', (r) => { if (/ana-sayfa\/zip/.test(r.url())) kareler.push(r.url()); });
+    await page.goto('/?oyun=lego-macerasi');
+    await expect(page.locator('#game-area > *').first()).toBeVisible();
+    await page.waitForLoadState('load');
+    await page.waitForTimeout(3200);                                     // boşta bekleme süresi (2,5 sn) dolsun
+    expect(kareler).toEqual([]);
+    await page.locator('#game-home').click();
+    await canli(page);
+    expect(kareler.length).toBeGreaterThan(0);
+});
