@@ -122,6 +122,21 @@ const ADIMLAR = {
               for (const h of 'HAV') harfBas(h);
             })()` },
     'sayi-ninja': { tam: true, sonra: 900, kur: `let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; G.bahce = 2; G.no = 1; basla(); const O = G.O; O.dalgaNo = 2; while (O.fenerler.length < 5 || O.fenerler.at(-1).t < 0.9) M.adim(O, 1 / 60); olaylar(); for (const f of O.fenerler.filter((x) => x.dogru).slice(0, 2)) M.yak(O, f); olaylar(); setTimeout(() => { G.durakli = true; }, 330);` },
+    'bilgi-yilani': { tam: true,                               // Kıvrık 20'li elmaya uzanmış, kumsal
+        kur: `(async () => {
+                const r = Math.random; let t = 5; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+                Oyun.basla(6); Math.random = r; await YilanCizim.bahceYukle(1);
+                document.getElementById('soz').style.display = 'none';
+                const D = Oyun.O.D, C = YilanCizim, s = { x: 1, y: 0 }, a = { x: 0, y: 1 };
+                D.dugum = [[6, 4, s], [5, 4, s], [4, 4, a], [4, 3, s], [3, 3, s], [2, 3, a], [2, 2, a], [2, 1, a]].map(([x, y, d]) => ({ x, y, gx: x, gy: y, d }));
+                D.boy = 7; C.G.boy = 7; D.yon = s; D.p = 0.35; D.durum = 'yuru';
+                D.soru.s = '5 × 4 = ?'; D.meyveler = [[8, 4, 20, 0], [10, 1, 25, 3], [6, 7, 16, 6]].map(([x, y, deger, tur], i) => ({ x, y, deger, tur, dogru: !i, no: 90 + i }));
+                document.getElementById('soru').innerHTML = '<span>5</span><span>×</span><span>4</span><span>=</span><span class="bilinmez">?</span>';
+                [5, 2, 4, 7].forEach((m) => { Oyun.O.toplanan.push(m); C.sepeteDustu(m); }); document.getElementById('sayi').textContent = '4/8';
+                window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 80));
+                for (let i = 0; i < 40; i++) C.ciz(D, 1 + i / 60, 1 / 60);
+              })()`,
+    },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

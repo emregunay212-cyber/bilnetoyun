@@ -270,6 +270,15 @@ const ModulAdi = (() => {
 - Ekran yerleşimi `cizim.js` `yerlesim()`'de; aynı hesap motor testindeki `alan()`'da da var, birlikte değişir.
 - İçerik: kesme, bıçak, kılıç, patlama, dinî yapı yok. Kayıt anahtarı `sayininja_stats` değişmez.
 
+### Bilgi Yılanı (`games/bilgi-yilani/`, 23 Ara 2026 baştan yazıldı: 5 bahçe × 5 = 25 bölüm)
+- Kural `js/motor.js` (DOM'suz, hep 13 × 9), bölüm + soru `js/bolumler.js`, çizim `js/cizim.js`, akış `game.js`. Dik ekranda yalnız çizim ve girdi satır-sütun değiştirir (`Motor.cevir`): kural haritasını ekrana göre kurma.
+- Baş `p` (0..1) ile akar: p = 0,5'te hücreye girer (yer / çarpar), p = 1'de yerleşir. Süre olay olay bölünür; 30/60/144 Hz aynı sonucu verir. Geç dönüşün farkı `D.kay`da erir.
+- Gövde `govde` parçasının ortasındaki 64 pikselden ince dilimlerle çizilir (benek aralığı = 1 hücre): parçayı değiştirirsen aralığı koru.
+- Kayıt `bilgiyilani_stats` = {plays, correct, wrong, longest, best{1..4}, bolum{'1-1': yıldız}}; `bolum` değeri 0 = açık ama bitmedi.
+- Komut beklenen hiçbir anda dört yön birden reddedilmemeli; bu tuşta, kaydırmada, kısa dokunuşta ve farede (`game.js` `dokun`) ayrı ayrı sınanır.
+- `oku` (okurken çarpma yaprak götürmez: çitte durur, gövdesinden geri kayar) ile `koruma` (çarpmadan sonra 1,5 sn) ayrı sayaçtır.
+- Bölüm ya da soru değişince `node tests/bilgi-yilani-motor.mjs` (~15 sn; bot 25 bölümü iki yönde bitirir; kilit, yanıt sırası, öndeki meyve ve zorluk basamağı da orada). Test kancası `window.Oyun` (`basla(n)`, `O.D`).
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.
