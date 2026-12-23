@@ -1053,13 +1053,13 @@
       "subject": "strateji",
       "age": [6, 10],
       "minutes": 15,
-      "levels": 1,
+      "levels": 7,
       "anlat": ["satranc", "strateji", "bulmaca", "sakin"],
       "gorunus": ["atli", "kale", "tas", "fil", "vezir", "siyah", "beyaz", "sah mat", "sahi mat", "tahta", "kral", "krali", "hamle"],
       "teaches": "Strateji, planlama ve mantık",
-      "short": "Yapay zekâya karşı 9 seviyede satranç oyna.",
-      "about": "Bilnet Oyun Satranç, çocukların stratejik düşünme ve planlama becerisini geliştirmek için tasarlanmış, tarayıcıda ücretsiz çalışan bir satranç oyunudur. Yapay zekâya karşı kolaydan zora 9 farklı seviyede oynayabilir; taş hareketlerini ve temel açılışları eğlenerek öğrenirsin. Kurulum ya da üyelik gerekmez.",
-      "players": "Tek kişilik (AI'ya karşı)",
+      "short": "Taşları bulmacalarla öğren, altı hayvan arkadaşını mat et.",
+      "about": "Satranç Odası'nda Baykuş her taşın nasıl gittiğini kısa bulmacalarla öğretir: 30 bulmacada kaleyi, fili, veziri, atı, piyonu ve şahı tanır, tek hamlede mat etmeyi öğrenirsin. Sonra karşına altı huyda altı rakip oturur: uykucu Panda, aceleci Tavşan, meraklı Kedi, sabırlı Kaplumbağa, dikkatli Penguen ve öğretmen Baykuş. İpucu isteyebilir, hamleni geri alabilir, yarım kalan maçına sonra devam edebilirsin. Süre yoktur; kurulum ya da üyelik gerekmez.",
+      "players": "Tek kişilik (bilgisayara karşı)",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
@@ -1069,12 +1069,12 @@
         "order": 4,
         "stars": 55,
         "files": {
-          "js": ["js/lib/chess.0.10.3.min.js", "js/games/satranc-engine.js", "js/games/satranc-mp.js"],
+          "js": ["js/lib/chess.0.10.3.min.js", "js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/satranc.js", "js/games/satranc-engine.js", "js/games/satranc-mp.js"],
           "css": ["css/satranc.css"]
         }
       },
       "files": {
-        "js": ["js/lib/chess.0.10.3.min.js", "js/games/satranc-engine.js", "js/games/satranc.js"],
+        "js": ["js/lib/chess.0.10.3.min.js", "js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/satranc.js", "js/games/satranc-engine.js", "js/games/satranc-kural.js", "js/games/satranc-tahta.js", "js/games/satranc.js"],
         "css": ["css/satranc.css"]
       }
     },

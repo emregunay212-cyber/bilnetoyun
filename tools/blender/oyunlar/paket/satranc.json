@@ -1,0 +1,5 @@
+{
+  "_aciklama": "bkz. ../paket.json; rakipler matematik-kafe'den hazır alınır (kitaplik.py al matematik-kafe/panda_* ...), 'tam': duruşlar arası zıplamasın diye kırpılmaz. Taşların kenar çizgisi satranc.py'de (kenar)",
+  "tek": { "tas_*": [90, 240], "tahta": [84, 1040], "cerceve": [88, 360], "oda_yatay": [84, 1536], "oda_dik": [84, 720] },
+  "tam": { "*_bekle": 256, "*_dusun": 256, "*_mutlu": 256 }
+}

@@ -92,7 +92,7 @@ const TR = {
         'boyama': 'Bir renk seç ve resmi boya!',
         'siralama': 'Nesneleri küçükten büyüğe sırala!',
         'kod-macerasi': 'Köpük\'ü sandığa götür!',
-        'satranc': 'Bilgisayarı mat et!',
+        'satranc': 'Taşları öğren, rakibini mat et!',
         'matematik': 'Topla ve çıkar!',
         'hece-birlestirme': 'Heceleri birleştir!',
         'jigsaw': 'Parçaları birleştir!',

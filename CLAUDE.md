@@ -342,6 +342,13 @@ const ModulAdi = (() => {
 - **Şarkı, soru türü, süre ya da sınır değişince:** `node tests/ritim-sorulari-motor.mjs` (yaklaşık 20 sn; konu = soru, ekler, robot dengesi). `GECER` 7, `TAM` 0,12 robotlarla denendi.
 - Kayıt 12. ölçüde bir kez (`ritim_stats`: eski alanlar + `bolum`, `son`, `tam`). Yazılar DOM'da, resimler tuvalde: resim inmezse düz şekille oynanır.
 
+### Satranç (`js/games/satranc*.js`, 23 Ara 2026: altı huyda rakip, Taş Okulu)
+- **Satranç** (`js/games/satranc*.js`): `satranc-kural.js` DOM'suz (rakip huyları, 30 ders, yıldız, kayıt; testi `tests/satranc-motor.mjs`), `satranc-tahta.js` tahta ve girdi, `satranc-engine.js` Stockfish kuyruğu ve taş resmi, `satranc.js` ekranlar.
+- `satranc-engine.js` ve `css/satranc.css` çevrim içi sürümle (`satranc-mp.js`) ORTAK: dışa açılan adlar ve `.chess-cell` sırası değişmez.
+- Stockfish (1,58 MB) yalnız Penguen, Baykuş ve ipucunda iner; gelmezse yedek motor oynar, sıra takılmaz.
+- Geri al, oyunu FEN'den değil hamle listesinden kurar (üç tekrar sayacı bozulmasın). Taş derslerinde şah yok: `chess.js` değil `dersHamleler` kullanılır.
+- Kayıt `satranc_ilerleme` (`yarim`: rakip başına hamle listesi, `son`: en son oynanan; eski `mac` alanı okunur); hub seviyesi 1-6 rakipler, 7 Taş Okulu; `onComplete` çağrılmaz.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

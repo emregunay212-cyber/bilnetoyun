@@ -2,7 +2,10 @@
    SATRANÇ MOTORU - chess.js + Stockfish.js
    chess.js: Kural motoru (hamle üretimi, validasyon)
    Stockfish.js: AI motor (WASM, Web Worker)
+   Çevrim içi sürüm (satranc-mp.js) ve js/multiplayer.js de kullanır: dışa açılan adlar değişmez.
    ============================================ */
+
+/* global OyunGorsel */
 
 const ChessEngine = (() => {
 
@@ -31,106 +34,103 @@ const ChessEngine = (() => {
     const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
     // ── Stockfish Web Worker ──
+    // İstekler SIRAYLA gider ve numaralıdır: süresi dolan ya da yerine yenisi gelen isteğe `stop` gönderilir, onun geç
+    // gelen `bestmove`'u atılır, yeni istek ancak ondan sonra yollanır. Böylece eski yanıt yeni isteğe karışmaz.
     let sfWorker = null;
     let sfReady = false;
-    let sfResolve = null;
-    let sfTimer = null;
+    let sfKurulus = null;      // açılış sözü (iki kez çağrılırsa tek işçi)
+    let aktif = null;          // motorun şu an hesapladığı istek: { coz, bitti, sayac }
+    let bekleyen = null;       // motor boşalınca gidecek istek (en çok bir tane)
+    const PAY = 1500;          // ms: movetime'ın üstüne tanınan süre; sonra çağıran yedeğe geçer
+    const SABIR = 4000;        // ms: `stop`tan sonra yanıt gelmezse işçi kapatılır
 
-    // Stockfish'i başlat (lazy load - sadece gerektiğinde)
+    // Stockfish'i başlat (lazy load - 1,58 MB, sadece gerektiğinde)
     function initStockfish() {
-        return new Promise((resolve) => {
-            if (sfReady) return resolve();
-
+        if (sfReady) return Promise.resolve();
+        if (sfKurulus) return sfKurulus;
+        sfKurulus = new Promise((resolve) => {
+            let uciTimeout = 0;
+            const son = () => { clearTimeout(uciTimeout); if (!sfReady) sfKurulus = null; resolve(); };
             try {
                 // Stockfish.js lokal dosyadan Blob Worker oluştur
                 // document.baseURI: yaş sayfaları (/3-4-sinif/ …) <base href="/"> taşır; location.href'e göre çözülürse 404
                 const sfUrl = new URL('js/lib/stockfish.js', document.baseURI).href;
-                const blob = new Blob(
-                    [`importScripts("${sfUrl}");`],
-                    { type: 'application/javascript' }
-                );
-                sfWorker = new Worker(URL.createObjectURL(blob));
-
-                let uciTimeout = setTimeout(() => {
-                    if (!sfReady) {
-                        console.warn('Stockfish UCI timeout, fallback AI');
-                        resolve();
-                    }
+                const blob = new Blob([`importScripts("${sfUrl}");`], { type: 'application/javascript' });
+                const adres = URL.createObjectURL(blob);
+                const isci = sfWorker = new Worker(adres);
+                uciTimeout = setTimeout(() => {
+                    if (!sfReady) { console.warn('Stockfish UCI timeout, fallback AI'); if (sfWorker === isci) isciyiKapat(); son(); }
                 }, 8000);
 
-                sfWorker.onmessage = (e) => {
+                isci.onmessage = (e) => {
+                    if (sfWorker !== isci) return;
                     const line = typeof e.data === 'string' ? e.data : e.data?.data || '';
-
-                    if (line === 'uciok') {
-                        sfReady = true;
-                        clearTimeout(uciTimeout);
-                        resolve();
-                    }
-
-                    // bestmove yanıtı
-                    if (line.startsWith('bestmove') && sfResolve) {
-                        const move = line.split(' ')[1];
-                        clearTimeout(sfTimer); sfTimer = null;
-                        sfResolve(move);
-                        sfResolve = null;
-                    }
+                    if (line === 'uciok') { sfReady = true; URL.revokeObjectURL(adres); son(); }
+                    if (line.startsWith('bestmove')) yanit(line.split(' ')[1]);
                 };
-
-                sfWorker.onerror = (err) => {
-                    console.warn('Stockfish Worker hatası:', err);
-                    sfReady = false;
-                    clearTimeout(uciTimeout);
-                    resolve();
+                isci.onerror = (err) => {
+                    console.warn('Stockfish Worker hatası:', err && err.message);
+                    if (err && err.preventDefault) err.preventDefault();
+                    if (sfWorker === isci) isciyiKapat();
+                    son();
                 };
-
-                sfWorker.postMessage('uci');
+                isci.postMessage('uci');
             } catch (err) {
                 console.warn('Worker oluşturulamadı:', err);
-                sfReady = false;
-                resolve();
+                isciyiKapat();
+                son();
             }
         });
+        return sfKurulus;
     }
 
-    // Stockfish'ten en iyi hamleyi al
-    function getStockfishMove(fen, skillLevel, depth) {
+    function isciyiKapat() {
+        if (sfWorker) { try { sfWorker.terminate(); } catch (e) { /* zaten kapalı */ } }
+        sfWorker = null; sfReady = false; sfKurulus = null;
+        const a = aktif, b = bekleyen;
+        aktif = bekleyen = null;
+        [a, b].forEach((i) => { if (i) { clearTimeout(i.sayac); if (!i.bitti) i.coz(null); } });
+    }
+
+    function yolla(istek) {
+        aktif = istek;
+        sfWorker.postMessage(`setoption name Skill Level value ${istek.beceri}`);
+        sfWorker.postMessage(`position fen ${istek.fen}`);
+        sfWorker.postMessage(`go depth ${istek.derinlik} movetime ${istek.ms}`);
+        istek.sayac = setTimeout(() => birak(istek), istek.ms + PAY);
+    }
+    // İstekten vazgeç: çağıran hemen null alır, motor durdurulur; `bestmove`'u gelince atılır
+    function birak(istek) {
+        if (istek.bitti) return;
+        istek.bitti = true;
+        clearTimeout(istek.sayac);
+        istek.coz(null);
+        sfWorker.postMessage('stop');
+        istek.sayac = setTimeout(() => { if (aktif === istek) isciyiKapat(); }, SABIR);
+    }
+    function yanit(hamle) {
+        const i = aktif;
+        if (!i) return;
+        aktif = null;
+        clearTimeout(i.sayac);
+        if (!i.bitti) { i.bitti = true; i.coz(hamle && hamle !== '(none)' ? hamle : null); }
+        if (bekleyen) { const b = bekleyen; bekleyen = null; yolla(b); }
+    }
+
+    // Stockfish'ten hamle al: en çok movetime (varsayılan 1000 ms) düşünür; motor yoksa ya da yanıt gecikirse null
+    function getStockfishMove(fen, skillLevel, depth, movetime) {
         return new Promise((resolve) => {
-            if (!sfWorker || !sfReady) {
-                resolve(null); // Stockfish yoksa null dön
-                return;
-            }
-
-            // Önceki istek hâlâ bekliyorsa (olmamalı) onu boşa düşür; zaman aşımı isteğe özgü
-            if (sfResolve) { try { sfResolve(null); } catch (e) {} }
-            clearTimeout(sfTimer);
-            const myResolve = resolve;
-            sfResolve = myResolve;
-
-            sfWorker.postMessage('ucinewgame');
-            sfWorker.postMessage(`setoption name Skill Level value ${skillLevel}`);
-            sfWorker.postMessage(`position fen ${fen}`);
-            sfWorker.postMessage(`go depth ${depth}`);
-
-            // Timeout - 10 saniye sonra iptal (yalnız BU isteği; eskiden unutulan zaman aşımı
-            // sonraki hamlenin sözünü null'a çözüp yedek AI'yı sessizce devreye sokuyordu)
-            sfTimer = setTimeout(() => {
-                if (sfResolve === myResolve) {
-                    sfResolve = null;
-                    myResolve(null);
-                }
-            }, 10000);
+            if (!sfWorker || !sfReady) return resolve(null);
+            const istek = { fen, beceri: skillLevel, derinlik: depth || 12, ms: movetime || 1000, coz: resolve, bitti: false, sayac: 0 };
+            if (!aktif) return yolla(istek);
+            if (bekleyen) bekleyen.coz(null);
+            bekleyen = istek;
+            birak(aktif);
         });
     }
 
     // Stockfish kapanışı
-    function destroyStockfish() {
-        if (sfWorker) {
-            sfWorker.terminate();
-            sfWorker = null;
-            sfReady = false;
-            sfResolve = null;
-        }
-    }
+    function destroyStockfish() { isciyiKapat(); }
 
     function isStockfishReady() { return sfReady; }
 
@@ -141,7 +141,31 @@ const ChessEngine = (() => {
     }
 
     function getSymbol(piece) { return PIECES[piece] || ''; }
-    function getPieceSVG(piece) { return PIECE_SVGS[piece] || null; }
+    // Taş resmi: Blender takımı (js/gorsel/satranc.js tablosu yüklüyse), yoksa ya da indirilemediyse eski SVG takımı
+    const HARF = { p: 'p', r: 'k', n: 'a', b: 'f', q: 'v', k: 's' };
+    const bozuk = new Set();
+    function getPieceSVG(piece) {
+        const T = window.OYUN_GORSEL && window.OYUN_GORSEL.satranc;
+        const ad = piece && 'tas_' + (isWhite(piece) ? 'b' : 's') + HARF[piece.toLowerCase()];
+        if (T && window.OyunGorsel && T.tek && T.tek[ad] && !bozuk.has(ad)) return OyunGorsel.yol('satranc', ad);
+        return PIECE_SVGS[piece] || null;
+    }
+    /** Taş <img>'i: yeni takım inmezse eski SVG'ye, o da inmezse Unicode taşa düşer; aynı adrese ikinci kez istek gitmez. */
+    function tasOgesi(piece, sinif) {
+        const img = document.createElement('img');
+        img.className = sinif || 'chess-piece';
+        img.alt = ''; img.draggable = false; img.dataset.tas = piece; img.fetchPriority = 'high';
+        img.onerror = () => {
+            const m = /tas_[bs][pkafvs]/.exec(img.src);
+            if (m) { bozuk.add(m[0]); img.src = PIECE_SVGS[piece]; return; }
+            const sp = document.createElement('span');
+            sp.className = img.className + ' chess-piece-text'; sp.style.cssText = img.style.cssText; sp.dataset.tas = piece;
+            sp.textContent = getSymbol(piece);
+            img.replaceWith(sp);
+        };
+        img.src = getPieceSVG(piece);
+        return img;
+    }
     function isWhite(piece) { return piece && piece === piece.toUpperCase(); }
     function isBlack(piece) { return piece && piece === piece.toLowerCase(); }
     function isOwnPiece(piece, turn) { return turn === 'w' ? isWhite(piece) : isBlack(piece); }
@@ -215,7 +239,7 @@ const ChessEngine = (() => {
     return {
         START_FEN, PIECES, PIECE_SVGS,
         createGame, gameToBoard,
-        getSymbol, getPieceSVG,
+        getSymbol, getPieceSVG, tasOgesi,
         isWhite, isBlack, isOwnPiece,
         rcToSquare, squareToRC,
         getMovesForSquare, sfMoveToChessMove,
