@@ -625,9 +625,13 @@
             aktif: () => { const o = oku(); return o.liste.find((c) => c.id === o.aktif) || null; },
             sec: (id) => { const o = oku(); o.aktif = id; yaz(o); },
             dolu: () => oku().liste.length >= EN_COK,
-            /** id yoksa yeni çizim. { id } ya da { hata: 'dolu' (24 resim) | 'yer' (silmek yer açar) | 'kapali' (cihaz hiç saklamıyor) } */
+            /** id yoksa yeni çizim. Boş resim albüme girmez, kaydı varsa kalkar: { id: null }. Yoksa { id } ya da { hata: 'dolu' (24 resim) | 'yer' (silmek yer açar) | 'kapali' (cihaz hiç saklamıyor) } */
             kaydet(id, belge) {
                 const o = oku(), i = o.liste.findIndex((c) => c.id === id);
+                if (belge.kareler.every((k) => k.every(bosMu))) {
+                    if (i >= 0) { o.liste.splice(i, 1); if (o.aktif === id) o.aktif = null; yaz(o); }
+                    return { id: null };
+                }
                 if (i < 0 && o.liste.length >= EN_COK) return { hata: 'dolu' };
                 const c = Object.assign({ id: id || kimlik(), t: Date.now() }, paketle(belge));
                 if (i < 0) o.liste.push(c); else o.liste[i] = c;

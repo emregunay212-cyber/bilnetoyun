@@ -57,7 +57,13 @@ const Tuval = (() => {
         return b;
     }
     const ses = (ad) => AudioManager.play(ad);
-    const bildir = (m) => { if (window.HubToast) window.HubToast.show(m); };
+    /** Açık pencere üst katmandadır, sayfanın bildirimi altında kalır: o zaman pencerenin içindeki bildirim konuşur */
+    function bildir(m) {
+        const b = el.pencere && el.pencere.querySelector('.tv-bildirim');
+        if (!b) { if (window.HubToast) window.HubToast.show(m); return; }
+        b.replaceChildren(h('span', { text: m }));
+        sonra('bildirim', () => b.replaceChildren(), 3200);
+    }
     function dinle(hedef, tur, f, ayar) { hedef.addEventListener(tur, f, ayar); temizlik.push(() => hedef.removeEventListener(tur, f, ayar)); }
     function sonra(ad, f, ms) { clearTimeout(zamanlar[ad]); zamanlar[ad] = setTimeout(f, ms); }
     const azHareket = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,9 +97,8 @@ const Tuval = (() => {
     function kaydet() {
         clearTimeout(zamanlar.kayit);
         if (!kirli || !T || T.acikMi()) return;
-        if (!cizimId && T.bos()) { saklaDurumu(''); return; }
-        const r = album.kaydet(cizimId, T.b);
-        if (r.id) { cizimId = r.id; kirli = false; }
+        const r = album.kaydet(cizimId, T.b);              // boş resim albüme girmez: kaydı varsa kalkar, r.id boş gelir
+        if (!r.hata) { cizimId = r.id; kirli = false; }
         saklaDurumu(r.hata);
     }
     /** Sayfa gizleniyor ya da kapanıyor: elde tutulan damga yapışmış gibi saklanır (yenilenince kaybolmasın), dönünce elde durur */
@@ -517,7 +522,7 @@ const Tuval = (() => {
     function pencere(ad, icerik, o) {
         o = o || {};
         const baslik = h('h2', { id: 'tv-pencere-ad', text: ad }), d = h('dialog', { class: 'dialog tv-pencere', 'aria-labelledby': 'tv-pencere-ad' });
-        d.append(h('div', { class: 'tv-kart ' + (o.sinif || '') }, h('div', { class: 'tv-kart-ust' }, baslik, dugme('kapat', 'Kapat', () => Dialog.close(d))), icerik));
+        d.append(h('div', { class: 'tv-kart ' + (o.sinif || '') }, h('div', { class: 'tv-kart-ust' }, baslik, dugme('kapat', 'Kapat', () => Dialog.close(d))), icerik), h('div', { class: 'tv-bildirim', role: 'status' }));
         kutuYapistir(); oynatDur();
         if (acikPanel === 'arac') panelKapat();            // Yazı ve Kâğıt'tan sonra "Yapıştır" panelin altında kalmasın
         if (el.pencere) pencereKapat();
@@ -639,7 +644,13 @@ const Tuval = (() => {
         if (kendiliginden && (soruldu[no] || el.pencere || (G.uygun && G.uygun(kayit) !== 'tamam'))) return;
         soruldu[no] = true;
         pencereKapat();
-        Promise.resolve(G.sor({ kap: kok, kayit, yazili: (belge || T.b).yazi })).then((r) => { if (r === 'gonderildi') zipOyna('alkis', 2600); }, () => { /* pencere kendi hatasını söyler */ });
+        Promise.resolve(G.sor({ kap: kok, kayit, yazili: (belge || T.b).yazi })).then((r) => { if (!kok) return; if (r === 'gonderildi') zipOyna('alkis', 2600); else if (r === 'silecek') adiSil(belge, kimlik); }, () => { /* pencere kendi hatasını söyler */ });
+    }
+    /** "Adım var, sileyim": sorulan resim kâğıtta, silgi elde. Resim zaten kâğıttaysa yeniden açılmaz (geri al adımları durur) */
+    function adiSil(belge, kimlik) {
+        const silgi = () => { aracSec('silgi', true); bildir('Adını silgiyle sil.'); };
+        if (!belge || kimlik === cizimId) { silgi(); return; }
+        birakinca(() => { album.sec(kimlik); cizimAc(belge, kimlik); T.kolayKat(); katCiz(); silgi(); });
     }
     /** belge verilmezse kâğıttaki resim; verilirse albümdeki (kâğıttaki yerinde durur) */
     function indirPenceresi(belge, kimlik) {

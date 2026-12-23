@@ -264,6 +264,8 @@ for (const [ad, n, f, m] of [['boş', 0, () => 0, 8], ['tek renk', 50000, () => 
     T = ac(16); cek(T, 'kalem', {}, [1, 1]);
     const r = A.kaydet(null, T.b); bak(r.id && A.aktif().id === r.id && esit(M.coz(A.aktif()).kareler[0][0], T.b.kareler[0][0]), 'çizim saklandı');
     cek(T, 'kalem', {}, [2, 2]); A.kaydet(r.id, T.b); bak(A.liste().length === 1, 'aynı çizim üstüne yazılır');
+    bak(A.kaydet(null, ac(16).b).id === null && A.liste().length === 1, 'boş resim albüme girmez');
+    { const y = A.kaydet(null, T.b).id; bak(y && A.kaydet(y, ac(16).b).id === null && A.liste().length === 1 && A.aktif() === null && !A.silinenVar(), 'boşalan resmin kaydı kalkar, "silindi" şeridi çıkmaz'); A.sec(r.id); }
     const c = A.cogalt(r.id); bak(c.id && c.id !== r.id && A.liste().length === 2, 'çoğaltıldı');
     bak(A.sil(c.id) && A.liste().length === 1 && A.silinenVar() && A.geriKoy() && A.liste().length === 2 && !A.geriKoy(), 'silinen bir kez geri gelir');
     kota = kutu[M.ANAHTAR].length + 5; const eski = kutu[M.ANAHTAR];

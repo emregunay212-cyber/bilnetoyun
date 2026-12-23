@@ -4,7 +4,8 @@
      • boyama: kalem, damga, silgi, kova ve "Hepsini sil" çizginin altında çalışır; eski biçimli kayıt da
      • saklanamayan resim sorulmadan atılmaz; yenilemede kutudaki damga da saklanır; dokunma kesilince çizgi durur
      • dar ekranlarda panel, şerit ve pencereler düğme örtmez, yana kaymaz
-     • misafire "yeniden girince silinir" şeridi; Yazı kullanılmışsa gönderirken resimli ad uyarısı
+     • boş resim albüme girmez; bildirim açık pencerenin üstünde görünür
+     • misafire "yeniden girince silinir" şeridi; Yazı kullanılmışsa gönderirken resimli ad uyarısı, "Adım var" o resmi silgiyle açar
    Çalıştırma: npx playwright test tests/tuval-saglam.spec.js      (kuralların kendisi: node tests/tuval-motor.mjs)
    ============================================ */
 'use strict';
@@ -36,6 +37,14 @@ const depoDolu = (page, kapali) => page.addInitScript((k) => {
     if (k) Storage.prototype.getItem = function (a) { if (a === 'tuval_cizimler') throw new Error('SecurityError'); return oku.call(this, a); };
 }, !!kapali);
 const albumDoldur = (page, adet) => page.evaluate((n) => { const a = TuvalMotor.album(localStorage); for (let i = 0; i < n; i++) { const t = TuvalMotor.ac(TuvalMotor.yeni(16)), v = t.vurus('kalem', { renk: 0x1e8332c, boy: 1 }, i % 16, 2); v.bitir(); a.kaydet(null, t.b); } }, adet);
+/** Sekme gizlenir ve geri gelir */
+const gizle = (page) => page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
+/** Yazı ekranda ve açık pencerenin üst katmanında (arkasında kalan bildirim de "görünür" sayılır: ona kanılmaz) */
+async function ustte(page, yazi) {
+    const y = page.getByText(yazi, { exact: true });
+    await expect(y).toBeInViewport({ ratio: 1 });
+    expect(await y.evaluate((e) => { e.style.pointerEvents = 'auto'; const r = e.getBoundingClientRect(), u = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); e.style.pointerEvents = ''; return u === e; }), 'üstünü pencere örtmez: ' + yazi).toBe(true);
+}
 
 test.describe('Boyama resmi (fare)', () => {
     test.use({ viewport: { width: 1366, height: 768 } });
@@ -219,7 +228,7 @@ test.describe('Resim kaybolmaz', () => {
         await ac(page);
         await cek(page, [1, 1], [9, 1]);
         await page.locator('.tv-damga').first().click();
-        await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
+        await gizle(page);
         await expect(page.locator('.tv-kutu'), 'kutu elde').toBeVisible();
         expect(await dolu(page), 'kâğıda yapışmadı').toBe(9);
         await dugme(page, 'Vazgeç').click();
@@ -262,6 +271,51 @@ test.describe('Resim kaybolmaz', () => {
         await Promise.all([page.waitForEvent('download'), pencere(page).getByRole('button', { name: 'Resmi indir' }).click()]);
         expect(await dolu(page), 'albümden indirmek kâğıttaki resmi değiştirmez').toBe(0);
     });
+
+    test('boş resim albüme girmez: damga eldeyken sekme gizlenip vazgeçilince de, "Hepsini sil"den sonra da kart kalmaz', async ({ page }) => {
+        const adet = () => page.evaluate(() => JSON.parse(localStorage.getItem('tuval_cizimler') || '{"liste":[]}').liste.length);
+        await ac(page);
+        await page.locator('.tv-damga').first().click();
+        await gizle(page);
+        expect(await adet(), 'eldeki damga yedeklenir').toBe(1);
+        await dugme(page, 'Vazgeç').click();
+        await dugme(page, 'Resimlerim').click();
+        await expect(pencere(page).getByRole('button', { name: 'Boş kâğıt' })).toBeVisible();
+        await expect(page.locator('.tv-album-kart'), 'boş kart yok').toHaveCount(0);
+        await pencere(page).getByRole('button', { name: 'Kapat' }).click();
+        await dugme(page, 'Kalem').click();
+        await cek(page, [2, 2], [8, 2]);
+        await expect.poll(adet).toBe(1);
+        await dugme(page, 'Silgi').click(); await dugme(page, 'Hepsini sil').click();
+        await expect.poll(adet, 'temizlenen kâğıdın kartı kalkar').toBe(0);
+        await dugme(page, 'Geri al').click();
+        await expect.poll(adet, 'geri alınınca resim albüme döner').toBe(1);
+        expect(await dolu(page)).toBe(7);
+    });
+
+    for (const [w, h] of [[1366, 768], [390, 844], [844, 390]]) {
+        test(`${w}×${h}: pencere açıkken bildirim pencerenin üstünde görünür`, async ({ page }) => {
+            await page.setViewportSize({ width: w, height: h });
+            await ac(page);
+            await albumDoldur(page, 24);
+            await dugme(page, 'Resimlerim').click();
+            await page.locator('.tv-album-kart').nth(0).getByRole('button', { name: 'Sil' }).click();
+            await page.waitForTimeout(600);
+            await page.locator('.tv-album-kart').nth(1).getByRole('button', { name: 'Çoğalt' }).click();
+            await expect(page.locator('.tv-album-kart')).toHaveCount(24);
+            await pencere(page).getByRole('button', { name: 'Geri getir' }).click();
+            await ustte(page, 'Albümün dolu. Önce başka bir resim sil.');
+            // Ham fare: locator.click kayan listeyi yeniden dener, boşa giden dokunuşu gizler
+            const I = page.locator('.tv-album-kart').nth(6).getByRole('button', { name: 'İndir' });
+            await I.scrollIntoViewIfNeeded();
+            const r = await I.boundingBox();
+            await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+            await expect(pencere(page).getByRole('heading'), 'basınca albüm kaymaz, dokunuş boşa gitmez').toHaveText('Resmin hazır!');
+            await Promise.all([page.waitForEvent('download'), pencere(page).getByRole('button', { name: 'Resmi indir' }).click()]);
+            await ustte(page, 'Resmin indirildi.');
+            await expect(page.locator('.tv-bildirim span'), 'kendiliğinden gider').toHaveCount(0);
+        });
+    }
 
     test('Usta\'da alt kat seçiliyken Kolay\'a dönünce kalem ve silgi görünür çalışır', async ({ page }) => {
         await ac(page);
@@ -418,5 +472,44 @@ base.describe('Gönderirken ad uyarısı (sahte veritabanı)', () => {
         await page.locator('.tg-dugme', { hasText: 'Gönder' }).click();
         await expect.poll(giden).toBe(1);
         expect(Object.keys(JSON.parse(S.istekler.find((i) => i.yontem === 'POST').govde)).sort(), 'işaret gitmez').toEqual(['boy', 'en', 'hiz', 'k', 'p', 't', 'v']);
+    });
+
+    base('Albümden gönderirken "Adım var, sileyim": o resim kâğıda açılır, silgi seçili gelir ve siler; kâğıttaki resim yeniden açılmaz', async ({ context, page }) => {
+        await seedGuest(context, ['tuval']);
+        const S = await sahteKur(context, { vt: new KuralliVeritabani() });
+        const durum = () => page.evaluate(() => { const { T, D, cizimId } = Tuval.durum(); return { arac: D.arac, id: cizimId, dolu: T.duz().filter(Boolean).length, geri: T.geriVar() }; });
+        await ac(page);
+        await dugme(page, 'Usta görünümü').click();
+        await dugme(page, 'Katlar').click();
+        await page.locator('.tv-kat-sec').first().click();         // yazı üst katta: silgi onu orada bulmalı
+        await dugme(page, 'Yazı').click();
+        await page.locator('.tv-girdi').fill('Kuş');
+        await page.locator('.tv-pencere').getByRole('button', { name: 'Kâğıda koy' }).click();
+        await dugme(page, 'Yapıştır').click();
+        await dugme(page, 'Resimlerim').click();
+        const yazili = await durum();
+        await page.locator('.tv-pencere').getByRole('button', { name: 'Boş kâğıt' }).click();
+        await page.locator('.tv-pencere .tv-boy').nth(1).click();
+        await dugme(page, 'Kalem').click();
+        await cek(page, [2, 2], [20, 2]);
+        const gonder = async (sira) => {
+            await dugme(page, 'Resimlerim').click();
+            await page.locator('.tv-album-kart').nth(sira).locator('.tv-gonder').click();
+            await expect(page.locator('.tg-baslik')).toHaveText('Resminde adın yazıyor mu?');
+            await page.locator('.tg-dugme', { hasText: 'Adım var' }).click();
+            await expect(page.locator('.tg-pencere')).toHaveCount(0);
+        };
+        await gonder(1);
+        await expect.poll(durum, 'yazılı resim kâğıtta, silgi elde').toMatchObject({ arac: 'silgi', id: yazili.id, dolu: yazili.dolu });
+        await expect(dugme(page, 'Silgi')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByText('Adını silgiyle sil.', { exact: true })).toBeVisible();
+        const [x, y] = await page.evaluate(() => { const { T } = Tuval.durum(), i = T.duz().findIndex(Boolean); return [i % T.b.n, Math.floor(i / T.b.n)]; });
+        await dokun(page, x, y);
+        const silinmis = await durum();
+        expect(silinmis.dolu, 'silgi yazıyı siler').toBeLessThan(yazili.dolu);
+        await dugme(page, 'Kalem').click();
+        await gonder(0);
+        await expect.poll(durum, 'zaten kâğıttaki resim: adımlar durur').toEqual({ ...silinmis, arac: 'silgi', geri: true });
+        expect(S.istekler.filter((i) => i.yontem === 'POST'), 'hiçbir şey gitmez').toHaveLength(0);
     });
 });

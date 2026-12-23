@@ -8,9 +8,10 @@
 
      TuvalGonder.hazir()        → bool. false ise düğme gösterilmez (Firebase yok, çevrimdışı, sahte veritabanı)
      TuvalGonder.uygun(kayit)   → 'tamam' | 'bos' | 'ayni' | 'sinir' | 'bozuk'. Kendiliğinden sorulacaksa önce buna bakılır
-     TuvalGonder.sor({ kap, kayit, yazili }) → Promise<'gonderildi' | 'vazgecti' | 'sinir' | 'hata'>   hiç reddetmez
+     TuvalGonder.sor({ kap, kayit, yazili }) → Promise<'gonderildi' | 'vazgecti' | 'silecek' | 'sinir' | 'hata'>   hiç reddetmez
         kayit: TuvalMotor.duzYaz(cizim). Önizleme de bu kayıttan çizilir: çocuk tam olarak giden resmi görür
         yazili: resme yazı ya da harf konmuş → önce "Adın yazıyor mu?" sorulur (okumayan çocuk için iki resimle). Bu bilgi GİTMEZ.
+        'silecek': "Adım var, sileyim" dendi → oyun o resmi kâğıda açar, silgiyi seçer
    Sistem resme ad eklemez; ama resmin üstüne yazılan ad görünür. Bu yüzden uyarı vardır.
      TuvalGonder.kapat()        → açık pencereyi kapatır (oyunun destroy'u çağırır)
 
@@ -192,7 +193,7 @@
             if (m.u) yazi.append(yap('p', 'tg-uyari', m.u));
             dugmeler.textContent = '';
             dugmeler.classList.toggle('tg-kartlar', ad === 'ad');
-            if (ad === 'ad') dugmeler.append(adKarti('Adım var, sileyim', true, kapan), adKarti('Adım yok', false, () => ekran('soru')));
+            if (ad === 'ad') dugmeler.append(adKarti('Adım var, sileyim', true, () => { sonuc = 'silecek'; kapan(); }), adKarti('Adım yok', false, () => ekran('soru')));
             else if (ad === 'soru') dugmeler.append(dugme('Bende kalsın', IKON.kalsin, kapan), dugme('Gönder', IKON.gonder, gonder));
             else if (ad === 'hata' && c) dugmeler.append(dugme('Bende kalsın', IKON.kalsin, kapan), dugme('Tekrar dene', IKON.gonder, gonder));
             else dugmeler.append(dugme(ad === 'gidiyor' ? 'Vazgeç' : 'Tamam', null, kapan));

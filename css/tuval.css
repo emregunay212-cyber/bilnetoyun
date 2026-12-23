@@ -279,7 +279,9 @@
 .tv-pencere { padding: 12px; font-family: var(--font-body); font-weight: 700; }
 .tv-kart-ust { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex: none; }
 .tv-kart-ust h2 { font: 700 26px/1.1 var(--font-display); margin: 0; }
-.tv-kart > :last-child { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.tv-kart > :last-child { min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding: 3px; }   /* çapa kapalı: Chrome düğmeye basınca listeyi kaydırıyordu, dokunuş boşa gidiyordu */
+.tv-bildirim { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: max(20px, env(safe-area-inset-bottom)); margin: 0; display: flex; justify-content: center; pointer-events: none; }
+.tv-bildirim span { padding: 12px 20px; border-radius: 24px; background: var(--murekkep); color: #fff; text-align: center; box-shadow: var(--golge-3); }
 .tv-sutun { display: grid; gap: 12px; justify-items: stretch; }
 .tv-secim-izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; }
 .tv-boy, .tv-boyama { flex-direction: column; padding: 10px 6px; gap: 4px; }
