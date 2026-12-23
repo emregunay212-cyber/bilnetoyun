@@ -6,7 +6,7 @@
    ============================================ */
 'use strict';
 
-/* global KodMacerasi, GameEngine, Progress */
+/* global KodMacerasi, GameEngine, Progress, AudioManager */
 const fs = require('fs');
 const path = require('path');
 const { test: base, expect } = require('@playwright/test');
@@ -51,6 +51,23 @@ async function ilerlet(page, d, kare = 16, enCok = 20000) {
         if ((await bak(page)).durum === d) return t;
     }
     throw new Error(`${enCok} ms içinde "${d}" durumuna gelinmedi`);
+}
+/** Haritada bir şey olan kareler, ekran pikseliyle (sahnenin ortasına dizilir; bir kare 72 x 54 çizim birimi). */
+async function hedefler(page, B) {
+    const o = await page.evaluate(() => { const t = document.querySelector('.kms-tuval').getBoundingClientRect(), b = KodMacerasi.bak(); return { orta: t.left + t.width / 2, ust: t.top, kare: b.kare, alt: b.tahtaAlt }; });
+    const en = Math.max(...B.harita.map((s) => s.length)), k = o.kare / 72, L = [];
+    const BOY = { S: [26, 58, -6], o: [24, 34, 8], B: [22, 66, 12], D: [28, 24, 10], d: [28, 24, 10], K: [28, 30, 10], k: [28, 30, 10] };       // yarım en, yukarı, aşağı
+    B.harita.forEach((s, y) => [...s].forEach((c, x) => {
+        if (!BOY[c]) return;
+        const X = o.orta + (x - (en - 1) / 2) * o.kare, Y = o.ust + o.alt - o.kare * 0.6 - (B.harita.length - 1 - y) * 54 * k;
+        L.push({ ad: `${c} (${x},${y})`, sol: X - BOY[c][0] * k, sag: X + BOY[c][0] * k, ust: Y - BOY[c][1] * k, alt: Y + BOY[c][2] * k });
+    }));
+    return L;
+}
+/** Verilen seçicilerden görünen ögelerin örttüğü hedefler (alanının %5'inden çoğu). */
+async function ortulen(page, B, secici) {
+    const U = await page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent !== null && +getComputedStyle(e).opacity > 0.05).map((e) => { const r = e.getBoundingClientRect(); return { ad: e.className, sol: r.left, sag: r.right, ust: r.top, alt: r.bottom }; }), secici);
+    return (await hedefler(page, B)).flatMap((h) => U.filter((u) => Math.max(0, Math.min(h.sag, u.sag) - Math.max(h.sol, u.sol)) * Math.max(0, Math.min(h.alt, u.alt) - Math.max(h.ust, u.ust)) > 0.05 * (h.sag - h.sol) * (h.alt - h.ust)).map((u) => `${h.ad} ← ${u.ad}`));
 }
 /** Oyunu açar. ad verilirse bütün dünyalar açık bir kayıtla o bölüme haritadan gidilir. */
 async function ac(page, { ekran = [1366, 768], ad = null, kayit = null } = {}) {
@@ -190,7 +207,10 @@ test('hedefe varmadan biten program: üç denemede ipucu, altı denemede atlama;
     await page.clock.resume();
     for (const [width, height] of [[844, 390], [390, 780], [1366, 768]]) {
         await page.setViewportSize({ width, height });
-        await expect.poll(() => page.evaluate(() => document.querySelector('.kms-yardim').getBoundingClientRect().top - document.querySelector('.kms-sahne').getBoundingClientRect().top - KodMacerasi.bak().tahtaAlt), { message: `${width}: yardım düğmeleri haritayı örtmez` }).toBeGreaterThan(-1);
+        await expect.poll(() => page.evaluate(() => {
+            const t = document.querySelector('.kms-tuval').getBoundingClientRect(), b = KodMacerasi.bak(), alt = t.top + b.tahtaAlt;
+            return [...document.querySelectorAll('.kms-yardim')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < t.right && r.right > t.left && r.top < alt - 1 && r.bottom > t.top; }).length;
+        }), { message: `${width}: yardım düğmeleri haritayı örtmez` }).toBe(0);
     }
     await page.getByRole('button', { name: 'İpucu' }).click();
     await expect(page.locator('.kms-soz')).toContainText('Parlayan');
@@ -212,12 +232,15 @@ test('Tekrarla kutusu: sayı döner, tur sayacı işler; Adım, Dur ve hız çal
     await durum(page, 'adim');
     const H = KmMotor.kur(bolumu('3-1'));
     expect((await bak(page)).robot.x).toBeCloseTo(H.bas.x + 1, 5);
+    await expect(page.locator('.kms-program .kms-blok.yanan'), 'Adım beklerken son yürüyen blok yanık kalır').toHaveCount(1);
+    await expect(sayi).toHaveText('1/4');
     await page.keyboard.press('s');
     await durum(page, 'calis'); await durum(page, 'adim');
     expect((await bak(page)).robot.x).toBeCloseTo(H.bas.x + 2, 5);
     // Başlat kaldığı yerden sürer; Dur başa alır ve programı korur
     await page.locator('.kms-basla').click();
     await expect(sayi).toHaveText('3/4');
+    await page.waitForTimeout(600);                                  // hemen ardından gelen dokunuş çift dokunma sayılır
     await page.locator('.kms-basla').click();
     await durum(page, 'bekle');
     expect(await bak(page)).toMatchObject({ program: '4(R)', robot: { x: H.bas.x, y: H.bas.y } });
@@ -247,6 +270,90 @@ test('boş kutu, boş paket ve dolu pano sessiz kalmaz', async ({ page }) => {
     await expect(page.locator('.kms-soz')).toContainText('Paket boş');
 });
 
+test('Başlat ve Dur çift dokunmaya dayanır: ikinci dokunuş tersini yapmaz', async ({ page }) => {
+    await page.clock.install();
+    await ac(page, { ad: '3-1' });
+    await yaz(page, bolumu('3-1'), '4(R)');
+    await saatDur(page);
+    const dokun = () => page.locator('.kms-basla').dispatchEvent('pointerdown', { button: 0 });
+    for (const ara of [64, 304]) {
+        await dokun(); await page.clock.runFor(ara); await dokun(); await page.clock.runFor(96);
+        expect((await bak(page)).durum, `${ara} ms arayla iki dokunuş: robot yürür`).toBe('calis');
+        await page.clock.runFor(512);
+        await dokun(); await page.clock.runFor(ara); await dokun(); await page.clock.runFor(96);
+        expect(await bak(page), `${ara} ms arayla iki kez Dur: durur, yeniden başlamaz`).toMatchObject({ durum: 'bekle', program: '4(R)' });
+        await page.clock.runFor(512);
+    }
+});
+
+test('yarım kalan program: ne yapılacağı söylenir, yapılamayacak öğüt verilmez; hata sesi bir kez çalar', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.clock.install();
+    await ac(page, { ad: '1-1' });
+    await page.locator('.kms-hiz').click();
+    await page.evaluate(() => { const c = AudioManager.play; window.__ses = []; AudioManager.play = (ad) => { window.__ses.push(ad); return c.call(AudioManager, ad); }; });
+    for (const [ad, tuslar, var_, yok] of [
+        ['1-1', 'R', /Blok ekle/, null],
+        ['1-1', 'UDUD', /Daha kısa bir yol/, /Blok ekle/],                       // yuva dolu
+        ['3-3', 'RURUR', /Tekrarla kutusuna/, /Blok ekle/],                      // dersin tam yeri
+        ['6-1', 'RL', /pakete/, /Blok ekle/],
+        ['2-1', 'DRRUU', /1 inci/, /Blok ekle/],                                 // sandığın üstünden incisiz geçti
+        ['2-3', 'UD', /2 inci/, /Blok ekle/],
+        ['3-3', 'Rt', /kutusu boş/, /Blok ekle/],
+        ['3-5', 'Lt', /kutusu boş.*2 inci/, /Blok ekle/],
+        ['5-4', 'RtU', /kutusunda uyuyan istiridyeye/, null],
+        ['3-3', 'tR', /kutusunun 2\. turunda kumun kenarına/, null],
+    ]) {
+        await git(page, ad);
+        for (const c of tuslar) await page.keyboard.press(TUS[c] || c);
+        await page.evaluate(() => { window.__ses.length = 0; });
+        await saatDur(page);
+        await page.keyboard.press('Enter');
+        await ilerlet(page, 'donus', 90);
+        const soz = await page.locator('.kms-soz').textContent();
+        expect(soz, `${ad} ${tuslar}`).toMatch(var_);
+        if (yok) expect(soz, `${ad} ${tuslar}`).not.toMatch(yok);
+        expect((await page.evaluate(() => window.__ses)).filter((s) => s === 'error').length, `${ad} ${tuslar}: hata sesi`).toBe(1);
+        await page.clock.resume();
+    }
+});
+
+test('yalnız klavyeyle Tekrarla kutusundan çıkılır: 5-5 üç yıldızla biter', async ({ page }) => {
+    await page.clock.install();
+    await ac(page, { ad: '5-5' });
+    const k = page.keyboard, bas = async (L) => { for (const c of L) await k.press(TUS[c] || (c === '_' ? 'Space' : c)); };
+    await bas('tRU3');
+    await expect(page.locator('.kms-soz'), 'çıkış tuşu söylenir').toContainText('Boşluk');
+    await bas('_');
+    await expect(page.locator('.kms-soz'), 'çıkınca bu söz kalmaz').not.toContainText('Boşluk');
+    await bas('tDL3'); await k.press('Escape'); await bas('LtU3');
+    expect((await bak(page)).program).toBe(bolumu('5-5').cozum);
+    await saatDur(page);
+    await k.press('Enter');
+    await ilerlet(page, 'kutla', 90);
+    await expect(page.locator('.kms-kutlama img.dolu')).toHaveCount(3);
+    await page.clock.resume();
+    await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '6-1', { timeout: 10000 });       // dünya bitti: sıradaki kendiliğinden gelir
+    // kutu fareyle eklendiyse de Boşluk çıkarır, düğmeyi yeniden basmaz
+    await git(page, '3-2');
+    await page.locator('.kms-palet .kms-T').click();
+    await bas('L_U');
+    expect((await bak(page)).program).toBe('2(L)U');
+});
+
+test('programdaki bloğu sürüklemek onu silmez, dokunmak siler', async ({ page }) => {
+    await ac(page, { ad: '6-1' });
+    for (const c of 'RL') await page.keyboard.press(TUS[c]);
+    for (const s of ['.kms-program .kms-blok', '.kms-paket .kms-blok']) {
+        const r = await page.locator(s).first().boundingBox(), once = await bak(page);
+        await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await page.mouse.down();
+        await page.mouse.move(r.x + r.width / 2 + 40, r.y - 60, { steps: 4 }); await page.mouse.up();
+        expect(await bak(page), s).toMatchObject({ program: once.program, paket: once.paket });
+    }
+    await page.locator('.kms-program .kms-blok').first().click();
+    expect((await bak(page)).program).toBe('L');
+});
+
 test('son dünya baştan sona oynanır: Paket çalışır, sonda pencere açılır', async ({ page }) => {
     test.setTimeout(120000);
     await ac(page, { ad: '6-1' });
@@ -272,6 +379,7 @@ test('dünya bitince hub sıradaki dünyayı kendiliğinden açar; yeni dünya k
     await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '2-1', { timeout: 10000 });
     await expect(page.locator('dialog[open], .kms-kart')).toHaveCount(0);
     expect(await page.evaluate(() => GameEngine.getCurrentLevel())).toBe(2);
+    expect((await bak(page)).hiz, 'seçilen hız yeni dünyada sürer').toBe(2);
     await expect(page.locator('.kms-wrap')).toHaveCount(1);
 });
 
@@ -343,7 +451,7 @@ for (const [en, boy, kare, kare6] of [[1366, 768, 90, 90], [1280, 720, 90, 90], 
     test(`${en}x${boy}: pano ve sahne sığar, düğmeler büyük, çözüm kaydırmadan görünür`, async ({ page }) => {
         test.setTimeout(90000);
         await ac(page, { ekran: [en, boy], ad: '1-1' });
-        for (const ad of ['1-1', '3-5', '5-3', '6-5']) {
+        for (const ad of ['1-1', '3-5', '5-3', '6-5'].concat(boy >= 720 ? ['5-5'] : [])) {        // 5-5 üç satır: kısa telefonda kayar
             await git(page, ad);
             await yaz(page, bolumu(ad));
             await page.waitForTimeout(260);                              // blok konma hareketi bitsin
@@ -367,6 +475,149 @@ for (const [en, boy, kare, kare6] of [[1366, 768, 90, 90], [1280, 720, 90, 90], 
             for (const e of o.blok) expect(Math.min(e.en, e.boy), `${ad} ${e.ad} blok`).toBeGreaterThanOrEqual(34);
             expect(b.kare, `${ad} kare boyu`).toBeGreaterThanOrEqual(ad === '6-5' ? kare6 : kare);
         }
+    });
+}
+
+// adres çubuğu açık sıradan telefonlar: konuşma balonu haritadaki hiçbir şeyi örtmez
+for (const [en, boy] of [[390, 664], [375, 667], [360, 640], [320, 568]]) {
+    test(`${en}x${boy}: Köpük'ün balonu sandığı, inciyi, düğmeyi ve robotu örtmez`, async ({ page }) => {
+        test.setTimeout(90000);
+        await page.clock.install();
+        await ac(page, { ekran: [en, boy], ad: '1-1' });
+        const UST = '.kms-ust > *, .kms-ust-sag > *';
+        const okunur = () => page.evaluate(() => { const s = document.querySelector('.kms-soz'), r = s.getBoundingClientRect(), h = document.querySelector('.kms-harita-dugme').getBoundingClientRect(); return { opak: +getComputedStyle(s.parentNode).opacity, sol: r.left, binme: r.right > h.left && r.bottom > h.top && r.top < h.bottom, tasma: s.scrollWidth - s.clientWidth + s.scrollHeight - s.clientHeight }; });
+        for (const ad of ['1-1', '2-5', '3-3', '5-3', '6-4', '6-5']) {
+            await git(page, ad);
+            await page.waitForTimeout(220);
+            expect(await ortulen(page, bolumu(ad), UST), `${ad} açılınca`).toEqual([]);
+            const o = await okunur();
+            expect(o.opak, 'söz görünür').toBe(1); expect(o.sol).toBeGreaterThanOrEqual(0); expect(o.binme, 'harita düğmesine binmez').toBe(false); expect(o.tasma, 'yazı balona sığar').toBeLessThanOrEqual(1);
+        }
+        // pakete ilk blok konunca söz çekilir, dünya adı geri gelir
+        await page.keyboard.press('ArrowUp');
+        await expect(page.locator('.kms-konus')).toHaveCSS('opacity', '0');
+        await expect(page.locator('.kms-dunya')).toHaveCSS('opacity', '1');
+        // en uzun hata sözü de örtmez; düzeltmeye başlayınca çekilir
+        await git(page, '5-4');
+        for (const c of 'LLDtURRR') await page.keyboard.press(TUS[c] || c);           // 2. turda kapıya çarpar: en uzun söz
+        await saatDur(page);
+        await page.keyboard.press('Enter');
+        await ilerlet(page, 'donus', 90); await ilerlet(page, 'bekle', 90);
+        await page.clock.resume();
+        await expect(page.locator('.kms-konus')).toHaveCSS('opacity', '1');
+        await expect(page.locator('.kms-soz')).toContainText('Önce düğmesine bas');
+        expect(await ortulen(page, bolumu('5-4'), UST), 'hatadan sonra').toEqual([]);
+        const o = await okunur();
+        expect(o.binme).toBe(false); expect(o.tasma).toBeLessThanOrEqual(1);
+        await page.keyboard.press('Backspace');
+        await expect(page.locator('.kms-konus')).toHaveCSS('opacity', '0');
+    });
+}
+
+// uzun dik telefon: balon kendi satırındadır, en uzun söz bile üstteki ada ve alttaki haritaya taşmaz
+for (const [en, boy] of [[390, 780], [360, 740], [412, 915]]) {
+    test(`${en}x${boy}: en uzun hata sözü ne üst satıra ne haritaya biner`, async ({ page }) => {
+        await page.clock.install();
+        await ac(page, { ekran: [en, boy], ad: '5-4' });
+        for (const c of 'LLDtURRR') await page.keyboard.press(TUS[c] || c);
+        await saatDur(page);
+        await page.keyboard.press('Enter');
+        await ilerlet(page, 'donus', 90); await ilerlet(page, 'bekle', 90);
+        await page.clock.resume();
+        await expect(page.locator('.kms-soz')).toContainText('2. turunda uyuyan istiridyeye');
+        expect(await ortulen(page, bolumu('5-4'), '.kms-soz, .kms-yuz')).toEqual([]);
+        expect(await page.evaluate(() => {
+            const s = document.querySelector('.kms-soz').getBoundingClientRect();
+            return Math.max(...[...document.querySelectorAll('.kms-cip, .kms-harita-dugme')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().bottom)) - s.top;
+        }), 'üst satıra binme (px)').toBeLessThanOrEqual(0);
+    });
+}
+
+// yan tutulan küçük telefonlar: pano taşmaz, dolan kutunun sayısı elin altında kalır
+for (const [en, boy] of [[568, 320], [640, 360], [667, 331]]) {
+    test(`${en}x${boy}: yazılar ve yuvalar taşmaz, dolan Tekrarla kutusunun sayısı görünür kalır`, async ({ page }) => {
+        test.setTimeout(90000);
+        await page.clock.install();
+        await ac(page, { ekran: [en, boy], ad: '5-3' });
+        const tasan = () => page.evaluate(() => {
+            const gor = (s, k = document) => [...k.querySelectorAll(s)].filter((e) => e.offsetParent !== null), L = [], ic = (a, b) => { const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left >= q.left - 0.6 && p.right <= q.right + 0.6 && p.top >= q.top - 0.6 && p.bottom <= q.bottom + 0.6; };
+            for (const d of gor('.kms-palet button, .kms-islem button')) for (const s of gor('span', d)) if (!ic(s, d)) L.push('düğme yazısı: ' + s.textContent);
+            for (const y of gor('.kms-paket button, .kms-paket .kms-baslik > *')) if (!ic(y, document.querySelector('.kms-paket'))) L.push('paket: ' + y.className);
+            for (const s of gor('.kms-sayac > span, .kms-baslik > span, .kms-dugme')) if (s.getClientRects().length && s.scrollHeight > parseFloat(getComputedStyle(s).fontSize) * 2.4 && !s.querySelector('img') && !s.matches('.kms-dugme')) L.push('iki satır: ' + s.textContent);
+            const C = gor('.kms-ust .kms-cip, .kms-harita-dugme').map((e) => e.getBoundingClientRect());
+            C.forEach((a, i) => C.slice(i + 1).forEach((b) => { if (a.right > b.left + 0.5 && b.right > a.left + 0.5 && a.bottom > b.top + 0.5 && b.bottom > a.top + 0.5) L.push('üst satırda binme'); }));
+            for (const g of gor('.kms-goz')) for (const y of gor('.kms-goz-yildiz img', g)) if (!ic(y, g)) L.push('harita yıldızı');
+            return [...new Set(L)];
+        });
+        for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowUp');
+        expect(await tasan(), '5-3, 10 blok').toEqual([]);
+        await page.locator('.kms-harita-dugme').click();
+        expect(await tasan(), 'harita').toEqual([]);
+        await page.keyboard.press('Escape');
+        await git(page, '5-5');
+        await yaz(page, bolumu('5-5'));
+        await page.waitForTimeout(260);
+        expect(await tasan(), '5-5').toEqual([]);
+        const altta = await page.evaluate(() => {
+            const b = document.querySelector('.kms-program .kms-baslik').getBoundingClientRect(), L = [], serit = document.querySelector('.kms-program .kms-serit');
+            serit.scrollTop = 999; serit.dispatchEvent(new Event('scroll'));
+            for (let x = b.left + 4; x < b.right; x += 12) for (const e of document.elementsFromPoint(x, b.bottom - 5)) if (e.closest('.kms-serit') && !e.matches('.kms-serit')) L.push(e.className);
+            return { L: [...new Set(L)], kaydi: serit.scrollTop };
+        });
+        if (en === 640) expect(altta.kaydi, '5-5 burada kaymadan sığar').toBe(0); else expect(altta.kaydi, '5-5 burada kayar').toBeGreaterThan(10);
+        expect(altta.L, 'kayan bloklar başlığın altına girmez').toEqual([]);
+        for (const ad of ['6-4', '6-5']) {
+            const B = bolumu(ad), T = KmMotor.oku(B.cozum)[0];
+            await git(page, ad);
+            await page.waitForTimeout(200);
+            expect(await tasan(), ad).toEqual([]);
+            expect(await page.evaluate(() => document.querySelector('.kms-program .kms-serit').scrollTop), `${ad}: önceki bölümün kaydırması kalmaz`).toBe(0);
+            for (const c of B.paket) await page.keyboard.press(TUS[c]);
+            await page.locator('.kms-program .kms-yuva').first().click();
+            await page.locator('.kms-palet .kms-T').click();
+            for (const c of T.ic) await page.locator('.kms-palet .kms-' + c).click();
+            const gorunen = () => page.evaluate(() => { const a = document.querySelector('.kms-sayi').getBoundingClientRect(), s = document.querySelector('.kms-program .kms-serit').getBoundingClientRect(); return (Math.min(a.bottom, s.bottom) - Math.max(a.top, s.top)) / a.height; });
+            expect(await gorunen(), `${ad}: sayı düğmesi görünür`).toBeGreaterThan(0.97);
+            const r = await page.locator('.kms-sayi').boundingBox();
+            for (const n of [3, 4, 5, 2, 3]) { await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await expect(page.locator('.kms-sayi'), 'aynı yere basınca sayı döner').toHaveText(n + '×'); }
+            for (const c of KmMotor.oku(B.cozum).slice(1)) await page.locator('.kms-palet .kms-' + c).click();
+            await saatDur(page);
+            await page.locator('.kms-basla').dispatchEvent('pointerdown', { button: 0 });
+            await ilerlet(page, 'kutla', 90, 30000);
+            await expect(page.locator('.kms-kutlama img.dolu'), `${ad}: 3 yıldız`).toHaveCount(3);
+            await page.clock.resume();
+            if (ad === '6-4') await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '6-5', { timeout: 10000 });
+        }
+    });
+}
+
+// zorlanan çocukta her şey ufalmasın: yardım düğmeleri çıkınca kareler küçülmez
+for (const [en, boy] of [[390, 780], [320, 568], [844, 390], [568, 320]]) {
+    test(`${en}x${boy}: yardım düğmeleri çıkınca harita küçülmez, düğmeler parmağa yeter`, async ({ page }) => {
+        test.setTimeout(90000);
+        await page.clock.install();
+        await ac(page, { ekran: [en, boy], ad: '6-5' });
+        const once = (await bak(page)).kare;
+        for (const c of 'UkD') await page.keyboard.press(TUS[c] || c);
+        await page.locator('.kms-program .kms-yuva').first().click();
+        await page.locator('.kms-hiz').click();
+        await saatDur(page);
+        await page.keyboard.press('ArrowLeft');                                    // sola ilk adım: kumun kenarı
+        for (let i = 0; i < 6; i++) { await page.keyboard.press('Enter'); await ilerlet(page, 'bekle', 90); }
+        await page.clock.resume();
+        await expect(page.locator('.kms-yardim:visible')).toHaveCount(2);
+        await page.waitForTimeout(250);
+        expect((await bak(page)).kare, `kare ${once.toFixed(1)} px idi`).toBeGreaterThan(once * 0.96);
+        const D = await page.evaluate(() => [...document.querySelectorAll('.kms-yardim')].map((e) => {
+            const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, bu = (a, b) => e.contains(document.elementFromPoint(a, b));
+            return { sol: r.left, sag: r.right, en: r.width, boy: Array.from({ length: 81 }, (_, i) => i - 40).filter((d) => bu(x, y + d)).length, tasma: Math.max(...[...e.children].filter((c) => c.offsetParent !== null).map((c) => { const q = c.getBoundingClientRect(); return Math.max(r.left - q.left, q.right - r.right); })) };
+        }));
+        for (const d of D) { expect(d.sol).toBeGreaterThanOrEqual(0); expect(d.sag).toBeLessThanOrEqual(en); expect(d.en).toBeGreaterThanOrEqual(36); expect(d.boy, 'dokunma alanının boyu').toBeGreaterThanOrEqual(36); expect(d.tasma).toBeLessThanOrEqual(0); }
+        const sayac = await page.evaluate(() => { const s = document.querySelector('.kms-program .kms-sayac').getBoundingClientRect(), y = document.querySelector('.kms-yardimlar').getBoundingClientRect(); return y.right <= s.left + 0.5 || y.bottom <= s.top || y.top >= s.bottom || y.left >= s.right; });
+        expect(sayac, 'sayaca binmez').toBe(true);
+        expect(await page.evaluate(() => document.querySelector('.kms-program').getBoundingClientRect().right - document.querySelector('.kms-program .kms-sayac').getBoundingClientRect().right), 'sayaç pano kenarına dayanmaz').toBeGreaterThanOrEqual(5);
+        await page.getByRole('button', { name: 'Sonra yaparım' }).click();
+        await expect(page.locator('dialog[open]')).toBeVisible({ timeout: 8000 });
     });
 }
 

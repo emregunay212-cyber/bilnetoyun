@@ -93,7 +93,7 @@
 .kms-yuz img { display: block; width: calc(var(--y) * 1.26); height: auto; margin: calc(var(--y) * -0.17) 0 0 calc(var(--y) * -0.13); }
 .kms-soz {
     position: relative;
-    margin: 0;
+    margin: auto 0;                 /* üç satıra çıkan söz yukarı taşmaz, aşağı uzar */
     padding: 6px 16px;
     border-radius: 18px;
     background: #fffef8;
@@ -153,6 +153,7 @@
 .kms-serit { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--bosluk); min-height: calc(var(--b) + 4px); }
 .kms-program .kms-serit { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px 6px 8px; margin: -8px -6px -6px; }
 .kms-program .kms-serit::-webkit-scrollbar { display: none; }
+.kms-program .kms-serit.kaymis { clip-path: inset(8px -2px -2px); }
 
 .kms-blok {
     --r: #3f8fe0; --k: #2566ab;
@@ -357,17 +358,20 @@
     .kms-paket .kms-baslik span { display: none; }
 }
 @media (orientation: portrait) and (max-height: 700px) {
-    /* kısa telefon: balon haritanın üstünde yüzer, ilk blokla çekilir; kazanılan yer karelere gider */
+    /* kısa telefon: Köpük konuşurken sözü üst satıra, dünya adının ve inci sayacının yerine gelir; ilk blokla çekilir. Harita hiç örtülmez */
     .kms-ust { padding-top: 6px; }
-    .kms-konus { position: absolute; top: calc(100% + 5px); left: 8px; right: 8px; margin: auto; width: fit-content; max-width: calc(100% - 16px); }
+    .kms-konus { grid-area: auto; position: absolute; z-index: 1; top: 5px; left: 8px; right: 62px; justify-self: auto; max-width: none; }
+    .kms-dunya, .kms-inci { transition: opacity 160ms ease-out; }
+    .kms-wrap.sozlu .kms-dunya, .kms-wrap.sozlu .kms-inci { opacity: 0; }
+    .kms-wrap.sozlu.ilk-soz.yazdi .kms-dunya, .kms-wrap.sozlu.ilk-soz.yazdi .kms-inci { opacity: 1; }
     .kms-wrap.yazdi .kms-konus.ilk { opacity: 0; }
     .kms-panel { gap: 7px; padding: 7px 8px 8px; }
     .kms-baslik { min-height: 22px; margin-bottom: 3px; }
     .kms-palet .kms-blok, .kms-palet .kms-genis, .kms-palet[data-sayi='6'] .kms-genis { height: 50px; }
     .kms-wrap .kms-dugme { height: 46px; }
-    .kms-konus { height: 38px; }
+    .kms-konus { height: auto; min-height: 38px; gap: 9px; }
     .kms-yuz { --y: 36px; }
-    .kms-soz { font-size: 15px; line-height: 1.12; padding: 3px 12px; }
+    .kms-soz { font-size: 14px; line-height: 1.12; padding: 3px 11px; }
     .kms-cip { min-height: 36px; }
     .kms-yuvarlak { height: 38px; }
     .kms-yuvarlak img { width: 28px; height: 28px; }
@@ -384,6 +388,7 @@
     .kms-wrap .kms-dugme { height: 44px; box-shadow: 0 3px 0 #a9c6d4; }
     .kms-wrap .kms-basla { box-shadow: 0 3px 0 #0f6b38; }
     .kms-paket .kms-serit { --b: 36px; }
+    .kms-soz { font-size: 13px; line-height: 1.1; padding: 2px 9px; }
 }
 
 /* ── Alçak yatay ekran (telefon yan): kaydırma yok, her şey 344 px yüksekliğe sığar ── */
@@ -431,6 +436,51 @@
     .kms-ada h3 { font-size: 15px; }
     .kms-raf { gap: 5px; }
     .kms-wrap .kms-goz { height: 62px; border-radius: 12px; }
+}
+
+/* küçük telefon yan: yazılar ve yuvalar pano kenarından taşmasın */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+    .kms-sayac { gap: 5px; white-space: nowrap; }
+    .kms-hedef { padding: 2px 7px; }
+    .kms-paket .kms-baslik span, .kms-palet[data-sayi='6'] .kms-genis span { display: none; }
+    .kms-palet[data-sayi='6'] { gap: 5px; }
+    .kms-palet .kms-genis { font-size: 11px; }
+    .kms-goz-yildiz img { width: 10px; height: 10px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 660px) {
+    .kms-noktalar { display: none; }
+    .kms-cip { padding: 0 9px; gap: 6px; }
+    .kms-dunya-ad { font-size: 14px; }
+    .kms-inci-top { width: 20px; height: 20px; }
+    .kms-ust-sag { gap: 6px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
+    .kms-dunyalar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Telefonda yardım düğmeleri Program satırındadır: sahnede yer tutup haritayı küçültmesinler. Görünen boy küçük, dokunma alanı büyük */
+.kms-kisa .kms-yardimlar { position: relative; z-index: 2; left: 0; bottom: 3px; gap: 7px; margin: -5px 0; }
+.kms-kisa .kms-yardim { position: relative; min-height: 0; height: 27px; padding: 0 10px 0 5px; gap: 3px; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px; white-space: nowrap; box-shadow: 0 2px 0 rgba(150, 98, 0, 0.45); }
+.kms-kisa .kms-yardim::after { content: ''; position: absolute; inset: -9px -3px -3px; }
+.kms-kisa .kms-ampul { background: #ffe27a; }
+.kms-kisa .kms-yardim img { width: 22px; height: 22px; }
+.kms-kisa .kms-atla { padding: 0 9px; font-size: 13px; background: #dff2f7; box-shadow: 0 2px 0 rgba(18, 62, 92, 0.28); }
+.kms-kisa .kms-program:not([data-yardim='0']) .kms-baslik-ad, .kms-kisa .kms-program[data-yardim='2'] .kms-yildizlar, .kms-kisa .kms-program[data-yardim='2'] .kms-ampul span { display: none; }
+.kms-kisa .kms-program[data-yardim='2'] .kms-ampul { width: 38px; padding: 0; justify-content: center; }
+@media (orientation: landscape) and (max-width: 600px) {
+    .kms-program[data-yardim='2'] .kms-baslik, .kms-program[data-yardim='2'] .kms-yardimlar { gap: 4px; }
+    .kms-kisa .kms-atla { padding: 0 6px; }
+}
+
+/* 5-5'in en kısa programı üç satırdır; ekran yetiyorsa üçü de görünür */
+@media (orientation: landscape) and (min-height: 521px) and (max-height: 760px) {
+    .kms-wrap[data-bolum='5-5'] .kms-program { --b: 56px; }
+}
+@media (orientation: portrait) and (min-height: 701px) and (max-width: 599px) {
+    .kms-konus.uyari .kms-soz { font-size: 15px; line-height: 1.12; padding: 4px 12px; }
+}
+@media (orientation: portrait) and (min-height: 720px) and (max-width: 599px) {
+    .kms-wrap[data-bolum='5-5'] .kms-program .kms-serit { height: calc(var(--b) * 3 + var(--bosluk) * 2 + 17px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -57,6 +57,9 @@ for (const b of HEPSI) {
         if (PK) { const t = M.enKisa(b.H, { tekrar: T, tavan: b.yuva }); bak(!t, `${b.ad}: paketsiz ${t && t.n} blokla çözülüyor (yuva ${b.yuva})`); }
         if (b.cozum.includes('(')) bak(/[2-5]\(/.test(b.cozum), `${b.ad}: tekrar sayısı 2-5 olmalı`);
     }
+    // robot bir kareden uzundur, arkasındaki kareyi kapatır: orada sandık, inci, düğme, kapı ya da akıntı başlamasın
+    const arka = b.H.bas.y ? b.harita[b.H.bas.y - 1][b.H.bas.x] : ' ';
+    bak(!/[SoDdKk<>^v]/.test(arka), `${b.ad}: robot başlarken arkasındaki "${arka}" karesini kapatıyor`);
     // süs için eklenmiş ama ulaşılmayan inci/düğme olmasın; ilk hareketin yönü bölümden bölüme değişsin
     bak(b.H.kapilar.every((k) => b.H.dugmeler.some((d) => d.renk === k.renk)), `${b.ad}: düğmesi olmayan kapı var`);
     const v = Math.sign(b.H.sandik.x - b.H.bas.x) + ',' + Math.sign(b.H.sandik.y - b.H.bas.y);

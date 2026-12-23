@@ -52,8 +52,8 @@
             ad: 'İstiridye Kapısı', bloklar: 'ok', bolumler: [
                 { harita: ['  # . ', ' #... ', 'DBKS# ', ' ..   '], yuva: 6, cozum: 'LRRR', rehber: true, ilk: 'Mor istiridye uyuyor. Mor düğme onu uyandırır!' },
                 { harita: ['..#...', '.B#.#.', '..K.S.', 'D##...', '..#...'], yuva: 10, cozum: 'DLDURRRR', ilk: 'Önce düğme, sonra kapı.' },
-                { harita: ['#S# ..', '#k#D..', '#..B..', '###K##', ' ..d. '], yuva: 12, cozum: 'UDDDUULLUU', ilk: 'Her düğme kendi rengindeki istiridyeyi uyandırır.' },
-                { harita: ['  .. S', ' .## K', 'D....B', '  .   '], yuva: 8, cozum: '5(L)5(R)2(U)', bloklar: 'tekrar', ilk: 'Uzun yol! Tekrarla kutusu geri geldi.' },
+                { harita: ['#S# ..', '#k#...', '#..BD.', '###K##', ' ..d. '], yuva: 12, cozum: 'RLDDUULLUU', ilk: 'Her düğme kendi rengindeki istiridyeyi uyandırır.' },
+                { harita: ['  .. S', ' .## K', 'D...B.', '  .   '], yuva: 8, cozum: '4(L)5(R)2(U)', bloklar: 'tekrar', ilk: 'Uzun yol! Tekrarla kutusu geri geldi.' },
                 { harita: ['   ## ', 'S  #D ', 'o ... ', '. .. #', 'KB.   '], yuva: 11, cozum: '3(RU)3(DL)L3(U)', bloklar: 'tekrar', ilk: 'Merdiveni çık, düğmeye bas, geri in.' },
             ],
         },
