@@ -4,6 +4,7 @@
    Kıvrık'ın başı dugum[0]'ın ortasından sıradaki hücreye doğru `p` (0..1) kadar ilerlemiştir. Hücreye p = 0,5'te girilir: meyve o an yenir,
    engele o an değilir; p = 1'de hücre dugum[0] olur. Süre olay olay bölünür: 30, 60 ve 144 Hz'te aynı anda aynı yerdedir.
    Dönüş: hücre ortasını yeni geçtiyse (p < GEC) hemen döner, geçtiyse sıraya girer (en çok 2) ve sıradaki ortada döner.
+   Soru okunurken (okuma) çit ve engel yaprak götürmez: Kıvrık durur, çocuğun yönünü bekler. Beklerken her zaman gidilecek bir yön vardır.
      D = Motor.kur(bolum, rng, { sorucu })   Motor.yon(D, {x, y})   Motor.ilerle(D, sn)   Motor.yol(D, s) → çizim için konum
    D.olaylar'a düşenler: yola, soru, ye, carp, geri, durt, ugur, ugurUc, tunel, kenar, bitis, bitti, yandi
    Harita hep yatık (13 × 9) hesaplanır; dik ekranda çizim ve girdi satır-sütun değiştirir (Motor.cevir), kural değişmez.
@@ -14,6 +15,7 @@
 
     const GEC = 0.4, AF = 0.14, KORUMA = 1.5, GERI_HUCRE = 3, GERI_SURE = 0.6, EN_AZ = 3, YAPRAK = 3, ARTIK = 5;
     const ARA_DOGRU = 0.9, ARA_YANLIS = 2.2, BITIS_HIZ = 9, UGUR_HIZ = 1.1, UGUR_SABIR = 0.7, KAY_SURE = 0.075;
+    const ONU_BOS = 3, DUR_P = 0;   // sn: soru gelince önünde meyve olmayan süre · beklerken başın hücre içindeki yeri
     const SAKIN = [0.55, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];   // yeni soruda yarım hücrelik hız çarpanları: okumaya zaman
     const YONLER = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
     const ayni = (a, b) => a.x === b.x && a.y === b.y, ters = (a, b) => a.x === -b.x && a.y === -b.y;
@@ -31,7 +33,7 @@
         for (const c in cift) { const [a, b] = cift[c]; tunel.set(a, b); tunel.set(b, a); }
         const D = {
             B, W, H, rng: rng || Math.random, engel, tunel, cift, sorucu: ayar && ayar.sorucu,
-            dugum: [], boy: B.boy, yon: { x: 1, y: 0 }, p: 0, islendi: false, sira: [], durum: 'bekle', dayan: 0, nazik: false, koruma: 0, sakin: 0,
+            dugum: [], boy: B.boy, yon: { x: 1, y: 0 }, p: 0, islendi: false, sira: [], durum: 'bekle', dayan: 0, nazik: false, koruma: 0, okuma: 0, sakin: 0,
             meyveler: [], soru: null, ara: null, dogru: 0, yanlis: 0, yaprak: YAPRAK, enUzun: B.boy, zaman: 0, olaylar: [], kay: { x: 0, y: 0 }, geri: null, bitis: null, hedefSayi: B.hedef || 8,
             ugur: ugurYol.length ? { yol: ugurYol, i: 0, yon: 1, p: 0, bekle: 0 } : null, no: 0,
         };
@@ -79,15 +81,17 @@
             return true;
         }
         if (D.durum !== 'yuru' && D.durum !== 'dayan') return false;
-        const son = D.sira.length ? D.sira[D.sira.length - 1] : D.yon;
-        if (ayni(d, son) || ters(d, son)) return false;
-        if (!ters(d, D.dugum[0].d) && (D.durum === 'dayan' || (!D.sira.length && D.p < 0.5 && !D.islendi && (D.p < GEC || !acik(D, D.yon))))) {
+        // dururken bakılan yönün tersi de yoldur (köşede açık tek çıkış o olabilir), sırada kalan eski dönüş sayılmaz
+        const dur = D.durum === 'dayan', son = !dur && D.sira.length ? D.sira[D.sira.length - 1] : D.yon;
+        if (ayni(d, son) || (!dur && ters(d, son))) return false;
+        if (!ters(d, D.dugum[0].d) && (dur || (!D.sira.length && D.p < 0.5 && !D.islendi && (D.p < GEC || !acik(D, D.yon))))) {
             if (acik(D, d)) {                                  // hücre ortasından yeni ayrıldı: şimdi dön
                 D.yon = d; D.durum = 'yuru'; D.islendi = false; D.ugurda = D.nazik = false; D.p = Math.min(D.p, GEC);
+                if (dur) D.sira = [];
                 return true;
             }
         }
-        if (D.durum === 'dayan' || D.sira.length >= 2) return false;
+        if (dur || D.sira.length >= 2) return false;
         D.sira.push(d);
         return true;
     }
@@ -118,12 +122,14 @@
         if (D.ara && kosar(D)) e = Math.min(e, D.ara.kalan);
         if (D.ugur && kosar(D)) e = Math.min(e, D.ugur.bekle > 0 ? D.ugur.bekle : (1 - D.ugur.p) / ugurHiz(D));
         if (D.koruma > 0 && D.durum === 'yuru') e = Math.min(e, D.koruma);
+        if (D.okuma > 0 && D.durum === 'yuru') e = Math.min(e, D.okuma);
         return Math.max(e, 0);
     }
     const kosar = (D) => D.durum === 'yuru' || D.durum === 'dayan' || D.durum === 'geri' || D.durum === 'bekle';
     function zamanla(D, e) {
         if (D.durum !== 'bekle' && D.durum !== 'bitti' && D.durum !== 'yandi') D.zaman += e;
         if (D.koruma > 0 && D.durum === 'yuru') D.koruma = D.koruma - e < 1e-9 ? 0 : D.koruma - e;
+        if (D.okuma > 0 && D.durum === 'yuru') D.okuma = D.okuma - e < 1e-9 ? 0 : D.okuma - e;
         if (D.ugur && kosar(D)) ugurla(D, e);
         if (D.ara && kosar(D)) { D.ara.kalan -= e; if (D.ara.kalan < 1e-9) { D.ara = null; soruSor(D); } }
         if (D.durum === 'yuru' || D.durum === 'bitis') {
@@ -131,7 +137,8 @@
             if (!D.islendi && D.p > 0.5 - 1e-9) { D.p = 0.5; esik(D); } else if (D.p > 1 - 1e-9) varis(D);
         } else if (D.durum === 'dayan') {
             D.dayan -= e;
-            if (D.ugurda) { if (D.dayan < 1e-9) { ugurUc(D); D.dayan = UGUR_SABIR; } if (!ugurVar(D, hedef(D) || {})) { D.ugurda = false; D.nazik = false; D.durum = 'yuru'; } } else if (!D.nazik && D.dayan < 1e-9) carp(D);
+            if (D.ugurda) { if (D.dayan < 1e-9) { ugurUc(D); D.dayan = UGUR_SABIR; } if (!ugurVar(D, hedef(D) || {})) { D.ugurda = false; D.nazik = false; D.durum = 'yuru'; } } else if (D.nazik) D.p = Math.max(Math.min(D.p, DUR_P), D.p - 2.4 * e);      // başını çitin altından çeker
+            else if (D.dayan < 1e-9) carp(D);
         } else if (D.durum === 'geri') {
             const g = D.geri;
             g.t += e;
@@ -154,9 +161,9 @@
         const i = D.meyveler.findIndex((m) => m.x === h.x && m.y === h.y);
         if (i >= 0 && !h.tunel) ye(D, i);
     }
-    /** Engele değdi: AF saniye içinde dönerse sayılmaz; koruma sürerken yalnız durur */
+    /** Engele değdi: AF saniye içinde dönerse sayılmaz; koruma sürerken ya da soru okunurken yalnız durur (kendi gövdesinde durmaz: kuyruk çekilmez, yol açılmazdı) */
     function dayan(D, ne) {
-        D.durum = 'dayan'; D.ne = ne; D.islendi = false; D.nazik = D.koruma > 0; D.dayan = AF;
+        D.durum = 'dayan'; D.ne = ne; D.islendi = false; D.nazik = D.koruma > 0 || (D.okuma > 0 && ne === 'engel'); D.dayan = AF;
         // sırada bekleyen dönüş varsa ve yol açıksa çocuk zaten kurtulmuştur
         if (D.sira.length && acik(D, D.sira[0])) {
             const o = yol(D, D.p);
@@ -165,7 +172,10 @@
             D.kay.x += o.x - y.x; D.kay.y += o.y - y.y;
             return;
         }
-        if (D.nazik) D.olaylar.push({ t: 'durt' });
+        if (!D.nazik) return;
+        D.olaylar.push({ t: 'durt' });
+        // açık tek yönü kendi gövdesi kapatıyorsa beklemek onu kurtarmaz: yaprak vermeden geri kayar
+        if (!YONLER.some((d) => !ayni(d, D.yon) && !ters(d, D.dugum[0].d) && acik(D, d))) gerile(D);
     }
     function varis(D) {
         const h = D.durum === 'bitis' ? komsu(D, D.dugum[0].x, D.dugum[0].y, D.yon) : hedef(D);
@@ -173,6 +183,7 @@
         D.dugum.length = Math.min(D.dugum.length, D.boy + ARTIK);
         D.p = 0; D.islendi = false;
         if (D.sakin > 0) D.sakin--;
+        if (h.tunel && D.B.kapali) D.okuma = Math.max(D.okuma, 0.8);     // sepetten çıkınca nerede olduğunu görsün
         if (h.tunel) D.olaylar.push({ t: 'tunel', x: h.x, y: h.y });
         if (h.kenar) D.olaylar.push({ t: 'kenar' });
         if (D.durum === 'bitis') {
@@ -185,6 +196,9 @@
     function carp(D) {
         D.yaprak--;
         D.olaylar.push({ t: 'carp', ne: D.ne, yaprak: D.yaprak });
+        gerile(D);
+    }
+    function gerile(D) {
         D.geri = { t: 0, sure: GERI_SURE, bas: D.p, k: Math.max(0, Math.min(GERI_HUCRE, D.dugum.length - D.boy)) };
         D.durum = 'geri'; D.sira = [];
     }
@@ -240,12 +254,13 @@
             if (D.sorucu) D.sorucu.yanlis(D.soru);
             D.ara = { kalan: ARA_YANLIS };
         }
+        D.okuma = Math.max(D.okuma, D.ara.kalan + 0.3);                  // yanıta bakarken de çit yaprak götürmez
     }
     function soruSor(D) {
         if (!D.sorucu) return;
         D.soru = D.sorucu.sonraki(D.B.meyve);
         D.meyveler = yerlestir(D, D.soru);
-        D.sakin = SAKIN.length;
+        D.sakin = SAKIN.length; D.okuma = D.B.oku || 0;
         D.olaylar.push({ t: 'soru', soru: D.soru });
     }
     /** Baştan (gidilen yönün tersine dönmeden) yol uzaklıkları; kapali: girilemeyecek hücreler */
@@ -271,6 +286,11 @@
         // engelin, sepetin ve uğur böceği yolunun çevresi boş kalır; meyve kenara da konmaz (karşıdan çıkan çocuk üstüne düşmesin)
         for (const k of [...D.engel, ...D.tunel.keys()]) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) yasak.add(k + a * W + b);
         if (D.ugur) for (const u of D.ugur.yol) yasak.add(u.y * W + u.x);
+        // Kıvrık'ın düz giderken geçeceği hücreler boş kalır: soru okunurken meyve kendiliğinden yutulmasın (doğrusu da: öndeki meyve ipucu olmasın)
+        for (const sira of [D.sira, []]) {
+            let n = D.dugum[0], d = D.yon;
+            for (let i = 0; i < Math.ceil(D.B.hiz * ONU_BOS) && (n = komsu(D, n.x, n.y, d)); i++) { yasak.add(n.y * W + n.x); d = sira[i] || d; }
+        }
         const aday = [];
         for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (!yasak.has(k) && U.has(k) && U.get(k) >= 4) aday.push({ x, y, k }); }
         const secenek = soru.secenek.slice().sort((a, b) => (b === soru.y) - (a === soru.y));   // önce doğru meyve yer bulur

@@ -1,5 +1,5 @@
 /* Bilgi Yılanı — oyunun kendi stili. Yerleşim html[data-yer] ile gelir (js/cizim.js olc): genis (bilgisayar), yan (yatık telefon), dik, kisa (dik ve dar/kısa).
-   --yan: alanın solundaki boşluk · --alan-y / --alan-alt: alanın üstü ve altı · --sepet-x / -y: yandaki sepetin ortası */
+   --yan, --sag: alanın solundaki ve sağındaki boşluk · --alan-y / --alan-alt: alanın üstü ve altı · --sepet-x / -y: yandaki sepetin ortası */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { height: 100%; overflow: hidden; background: #cfe6ea; touch-action: none; overscroll-behavior: none; }
 canvas#zemin, canvas#cv, canvas#cerceve { position: fixed; left: 0; top: 0; display: block; touch-action: none; }
@@ -50,7 +50,7 @@ canvas#zemin, canvas#cv, canvas#cerceve { position: fixed; left: 0; top: 0; disp
 html[data-yer="genis"] #soz { left: calc(var(--yan) / 2); top: 62px; transform: translateX(-50%); width: calc(var(--yan) - 24px); max-width: 300px; padding: 9px 14px; }
 html[data-yer="yan"] #soz { left: calc(var(--yan) / 2); top: 188px; transform: translateX(-50%); width: calc(var(--yan) - 14px); padding: 7px 10px; font-size: 16px; }
 html[data-yer="dik"] #soz { top: calc(var(--alan-alt) + var(--bant) - 3px); z-index: 2; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 12px); padding: 5px 18px; font-size: 17px; }
-html[data-yer="kisa"] #soz { transform: translate(-50%, -50%); width: max-content; max-width: calc(100vw - 24px); padding: 6px 16px; font-size: 17px; }
+#soz.icte, html[data-yer="yan"] #soz.icte { transform: translate(-50%, -50%); width: max-content; max-width: 236px; padding: 6px 12px; font-size: 16px; }
 #soz small { display: block; font-size: 16px; font-weight: 700; color: #ffe08a; }
 #geriSay { position: absolute; left: 50%; top: calc((var(--alan-y) + var(--alan-alt)) / 2); transform: translate(-50%, -50%); font-family: var(--font-display); font-size: 120px; font-weight: 700; color: #fff; -webkit-text-stroke: 12px #4b2fa8; paint-order: stroke fill; opacity: 0; }
 #geriSay.at { animation: say 620ms var(--egri-out) both; }
@@ -74,12 +74,18 @@ html[data-yer="kisa"] #yapraklar { padding: 0 6px; }
 html[data-yer="kisa"] #yapraklar img { width: 22px; height: 22px; }
 html[data-yer="kisa"] .oy-cip .oy-ikon { width: 23px; height: 23px; }
 html[data-yer="kisa"] #durBtn { right: 5px; top: 5px; width: 46px; height: 46px; }
-html[data-yer="kisa"] #soru { left: 4px; right: 56px; top: 31px; transform: none; width: auto; height: 31px; min-width: 0; padding: 0 6px; border-width: 2px; border-radius: 12px; gap: .22em; font-size: 24px; box-shadow: none; animation: none; }
+html[data-yer="kisa"] #soru { left: 4px; right: 56px; top: 31px; transform: none; width: auto; height: 31px; min-width: 0; padding: 0 6px; border-width: 2px; border-radius: 12px; gap: .2em; font-size: 24px; letter-spacing: -.02em; box-shadow: none; animation: none; }
 html[data-yer="kisa"] #soru .bilinmez { height: 1.06em; }
 
 html[data-yer="yan"] #sol { left: 0; top: 8px; width: var(--yan); flex-wrap: wrap; justify-content: center; gap: 6px; }
-html[data-yer="yan"] #soru { left: calc(var(--yan) / 2); top: 104px; width: calc(var(--yan) - 14px); min-width: 0; height: auto; min-height: 74px; padding: 8px 6px; flex-wrap: wrap; gap: 0 .22em; white-space: normal; font-size: 27px; text-align: center; }
-html[data-yer="yan"] #durBtn { right: calc(var(--yan) / 2 - 24px); top: 8px; }
+html[data-yer="yan"] #soru { left: calc(var(--yan) / 2); top: 96px; width: calc(var(--yan) - 10px); min-width: 0; height: auto; min-height: 66px; padding: 7px 3px; border-width: 3px; flex-wrap: wrap; gap: 0 .22em; white-space: normal; font-size: 27px; text-align: center; }
+html[data-yer="yan"] #durBtn { right: calc(var(--sag) / 2 - 24px); top: 8px; }
+@media (max-height: 340px) {
+    html[data-yer="yan"] #sol { top: 5px; gap: 4px; }
+    html[data-yer="yan"] #sol .oy-cip { min-height: 32px; }
+    html[data-yer="yan"] #soru { top: 80px; }
+    html[data-yer="yan"] #soz { padding: 5px 7px; font-size: 15px; }
+}
 
 /* ---------- bölüm bitti ---------- */
 #tamam { position: fixed; left: 50%; top: calc((var(--alan-y) + var(--alan-alt)) / 2); z-index: 8; display: grid; justify-items: center; gap: 2px; min-width: 250px; padding: 12px 28px 16px; border: 4px solid #fff; border-radius: 28px; background: rgba(255, 250, 240, .97); box-shadow: 0 14px 34px rgba(50, 30, 70, .32); text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, -30%) scale(.9); transition: opacity 220ms, transform 320ms var(--egri-out); }
@@ -161,5 +167,20 @@ button:focus-visible { outline: 4px solid #17739f; outline-offset: 3px; }
     #bolumler button { min-height: 52px; font-size: 18px; }
     #oynaBtn { grid-column: 2; justify-self: center; }
     #sonResim { height: 90px; }
-    .dugmeler .oy-dugme { flex: 0 1 auto; }
+    .dugmeler { flex-wrap: nowrap; gap: 4px; }
+    .dugmeler .oy-dugme { flex: 0 0 auto; }
+    .dugmeler .oy-sessiz { padding-inline: 10px; white-space: nowrap; }
+}
+/* en küçük yatık telefon (568 × 320 ve çevresi) */
+@media (max-height: 480px) and (max-width: 620px) and (orientation: landscape) {
+    #menu { padding: 4px 6px; }
+    #menu .oy-kart { grid-template-columns: 142px 1fr; column-gap: 12px; padding: 6px 12px 8px; }
+    #kahraman img { width: 68px; height: 84px; }
+    #kahraman p { font-size: 15px; }
+    #menu .oy-baslik { font-size: 22px; }
+    #bahceler { gap: 6px; }
+    #bahceler button { width: 54px; height: 54px; }
+    #bolumler { gap: 8px; margin-bottom: 10px; }
+    #bolumler button { min-height: 50px; }
+    #sonResim { height: 64px; margin: -4px auto 0; }
 }

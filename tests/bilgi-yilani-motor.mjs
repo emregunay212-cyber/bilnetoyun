@@ -6,7 +6,8 @@
      • her meyve ulaşılır: baştan ≥ 4 adım, birbirinden ≥ 3 hücre, engele/kenara bitişik değil, gövdede değil
      • on yanlış üst üste oyunu bitirmez, boy 3'ün altına inmez; çarpma 3 hücre geri + koruma
      • akıcılık: iki karede hücre sıçraması yok; 30 / 60 / 144 Hz aynı sürede aynı yerde
-     • rastgele girişte kilitlenme ve bozuk durum yok
+     • rastgele girişte kilitlenme ve bozuk durum yok; 8000 rastgele oyunda komut beklenen her an en az bir yön kabul edilir
+     • doğru yanıtın büyüklük sırası her bölümde dengeli; soru gelince önünde meyve yok; zorluk bahçeden bahçeye basamak basamak artar
    Çalıştırma: node tests/bilgi-yilani-motor.mjs
    ============================================ */
 import { createRequire } from 'node:module';
@@ -153,7 +154,7 @@ for (const i of [0, 7, 12, 17, 22]) {
 {
     // duvara dümdüz: her çarpmada bir yaprak, 3 hücre geri, sonra komut bekler; üçüncüde biter
     const b = B.BOLUMLER[15], D = kur({ ...b, harita: b.harita.map((r) => r.replace(/u/g, '.')) }, 9), yer = [];
-    D.meyveler = [];
+    D.meyveler = []; D.okuma = 0;
     M.yon(D, { x: 1, y: 0 });
     for (let n = 0; n < 60 * 40 && D.durum !== 'yandi'; n++) {
         M.ilerle(D, 1 / 60); D.meyveler = [];
@@ -162,15 +163,33 @@ for (const i of [0, 7, 12, 17, 22]) {
     bak(D.durum === 'yandi' && yer.length === 2 && yer[0][0] === 9 && yer[0][1] === 2 && yer[1][1] === 1 && yer[0][2] === M.KORUMA, `çarpma sırası ${JSON.stringify(yer)} ${D.durum}`);
     // koruma sürerken duvar yaprak almaz; dönünce yoluna gider
     const E = kur({ ...b, harita: b.harita.map((r) => r.replace(/u/g, '.')) }, 9);
-    M.yon(E, { x: 1, y: 0 }); E.koruma = 99;
+    M.yon(E, { x: 1, y: 0 }); E.koruma = 99; E.okuma = 0;
     for (let n = 0; n < 60 * 8; n++) { M.ilerle(E, 1 / 60); }
     bak(E.durum === 'dayan' && E.yaprak === 3, 'korumada duvar yaprak aldı'); M.yon(E, { x: 0, y: -1 }); M.ilerle(E, 0.5);
     bak(E.durum === 'yuru' && E.dugum[0].y < 4, 'korumada duvardan dönemedi');
     // duvara değdikten hemen sonra dönen kurtulur
     const F = kur({ ...b, harita: b.harita.map((r) => r.replace(/u/g, '.')) }, 9);
-    M.yon(F, { x: 1, y: 0 }); while (F.durum !== 'dayan') { M.ilerle(F, 1 / 240); F.meyveler = []; }
+    F.okuma = 0; M.yon(F, { x: 1, y: 0 }); while (F.durum !== 'dayan') { M.ilerle(F, 1 / 240); F.meyveler = []; }
     M.ilerle(F, 0.08); M.yon(F, { x: 0, y: 1 }); M.ilerle(F, 0.3);
     bak(F.yaprak === 3 && F.durum === 'yuru' && F.dugum[0].y === 5, 'son anda dönüş kurtarmadı');
+    // soru okunurken çit yaprak götürmez: Kıvrık durup başını içeri çeker, istediği kadar bekler; okuma bitince çarpma yine sayılır
+    const G = kur({ ...b, harita: b.harita.map((r) => r.replace(/u/g, '.')) }, 9);
+    M.yon(G, { x: 1, y: 0 }); G.meyveler = [];
+    bak(G.okuma === b.oku && b.oku > 3 && G.koruma === 0, `okuma süresi ${G.okuma}`);
+    for (let n = 0; n < 60 * 20; n++) M.ilerle(G, 1 / 60);
+    bak(G.durum === 'dayan' && G.yaprak === 3 && M.bas(G).x < 12.2, `okurken çit: ${G.durum}, yaprak ${G.yaprak}, baş ${M.bas(G).x}`);
+    M.yon(G, { x: 0, y: 1 }); M.yon(G, { x: 1, y: 0 }); G.okuma = 0; M.ilerle(G, 1.2);
+    bak(G.yaprak === 2, 'okuma bitince çit yaprak götürmedi');
+    // Kıvrık'ı hücre hücre dizer (baştan kuyruğa); son 3 hücre iz: geri kaymaya yer
+    const diz = (L) => { const D = kur({ ...b, harita: b.harita.map((r) => r.replace(/u/g, '.')) }, 9); D.dugum = L.map(([x, y], i) => { const q = L[i + 1] || [2 * x - L[i - 1][0], 2 * y - L[i - 1][1]]; return { x, y, gx: x, gy: y, d: { x: x - q[0], y: y - q[1] } }; }); return Object.assign(D, { boy: L.length - 3, yon: D.dugum[0].d, durum: 'yuru', meyveler: [], sorucu: null, okuma: 9 }); };
+    // okurken gövdesine çarpan durmaz: yaprak gider (gövde koruması yalnız çarpmadan sonra)
+    const Y = diz([[6, 4], [5, 4], [4, 4], [3, 4], [2, 4], [1, 4], [1, 5], [1, 6], [1, 7], [2, 7], [3, 7]]);
+    for (const [x, y] of [[0, 1], [-1, 0], [0, -1]]) { const n0 = Y.dugum[0]; while (Y.dugum[0] === n0) M.ilerle(Y, 1 / 120); M.yon(Y, { x, y }); }
+    M.ilerle(Y, 0.9); bak(Y.okuma > 0 && Y.yaprak === 2, `okurken gövdeye çarpma: okuma ${Y.okuma.toFixed(1)}, yaprak ${Y.yaprak}, baş ${Y.dugum[0].x},${Y.dugum[0].y}`);
+    // köşede açık tek yönü kendi gövdesi kapatıyorsa kilitlenmez: yaprak vermeden geri kayar, sonra yön kabul eder
+    const Z = diz([[11, 0], [10, 0], [9, 0], [9, 1], [10, 1], [11, 1], [12, 1], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6], [12, 7]]);
+    M.ilerle(Z, 3);
+    bak(Z.durum === 'bekle' && Z.yaprak === 3 && M.YONLER.some((d) => M.yon({ ...Z, dugum: Z.dugum.slice(), sira: [], kay: { x: 0, y: 0 }, olaylar: [] }, d)), `gövdeyle kapanan köşe: ${Z.durum}, yaprak ${Z.yaprak}, baş ${Z.dugum[0].x},${Z.dugum[0].y}`);
 }
 /* ---------------- dönüş ---------------- */
 {
@@ -218,6 +237,159 @@ for (const b of B.BOLUMLER) for (let t = 0; t < 3; t++) {
         const y = M.yol(D, D.p);
         bak(Number.isFinite(y.x + y.y + D.p) && D.boy >= 3 && D.dugum.length >= D.boy - 1 && D.sira.length <= 2 && bekle < 60 * 20, `${b.kod}: bozuk durum ${D.durum} p=${D.p} boy=${D.boy} dugum=${D.dugum.length}`);
         if (D.engel.has(D.dugum[0].y * D.W + D.dugum[0].x)) bak(false, `${b.kod}: baş engelin içinde`);
+    }
+}
+/* ---------------- denetim turu 1: kilit, tahmin edilebilirlik, öndeki meyve, zorluk ---------------- */
+/** Kurala dokunmadan sorar: şu an bu yöne basılsa kabul edilir miydi */
+const kopya = (D, ek) => ({ ...D, dugum: D.dugum.slice(), sira: D.sira.slice(), meyveler: D.meyveler.slice(), kay: { ...D.kay }, geri: D.geri && { ...D.geri }, ara: D.ara && { ...D.ara }, ugur: D.ugur && { ...D.ugur }, olaylar: [], ...ek });
+const kabul = (D) => M.YONLER.filter((d) => M.yon(kopya(D), d));
+const bekliyor = (D) => D.durum === 'bekle' || (D.durum === 'dayan' && D.nazik && !D.ugurda);   // yalnız çocuğun komutuyla kımıldar
+/** Haritada çıkmaz hücre yok: nereden girilirse girilsin geri dönmeden bir çıkış var */
+for (const b of B.BOLUMLER) {
+    const D = kur(b, 1);
+    for (let y = 0; y < D.H; y++) for (let x = 0; x < D.W; x++) if (!D.engel.has(y * D.W + x)) for (const d of M.YONLER) {
+        const h = M.komsu(D, x, y, d);
+        if (h) bak(M.YONLER.some((q) => !(q.x === -d.x && q.y === -d.y) && M.komsu(D, h.x, h.y, q)), `${b.kod}: ${h.x},${h.y} çıkmaz`);
+    }
+}
+{
+    // çarpıp geri kaydıktan sonra köşeye giren Kıvrık açık yöne dönebilir (dört köşe, iki geliş yönü, 4. ve 5. bahçe)
+    let n = 0;
+    for (const b0 of B.BOLUMLER.slice(15)) for (const k of [1, -1]) for (const a of [1, -1]) for (const eksen of [0, 1]) for (const sirada of [false, true]) {
+        const b = eksen ? M.cevirBolum(b0) : b0, D = kur({ ...b, harita: b.harita.map((r) => r.replace(/[^S]/g, '.')) }, 3 + n++);
+        const kx = k > 0 ? D.W - 1 : 0, ky = a > 0 ? D.H - 1 : 0, ileri = { x: k, y: 0 }, yan = { x: 0, y: a };
+        D.ugur = null; D.sorucu = null; D.meyveler = [];
+        D.dugum = Array.from({ length: D.boy }, (_, i) => ({ x: kx - k * (2 + i), y: ky, gx: kx - k * (2 + i), gy: ky, d: ileri }));
+        Object.assign(D, { durum: 'bekle', yon: ileri, p: 0, koruma: M.KORUMA });
+        M.yon(D, ileri);
+        while (D.dugum[0].x !== kx) M.ilerle(D, 1 / 120);
+        if (sirada) { while (D.p < 0.45) M.ilerle(D, 1 / 240); }
+        M.yon(D, yan);
+        for (let i = 0; i < 60; i++) M.ilerle(D, 1 / 60);
+        const K = kabul(D);
+        bak(!bekliyor(D) || K.length > 0, `${b0.kod}: köşede (${kx},${ky}) hiçbir yön kabul edilmedi, açık: ${M.YONLER.filter((d) => M.acik(D, d)).length}`);
+        const y0 = D.yaprak; let o = M.bas(D), sic = 0; M.yon(D, { x: 0, y: -a });
+        for (let i = 0; i < 60; i++) { M.ilerle(D, 1 / 60); const y = M.bas(D); sic = Math.max(sic, Math.hypot(y.x - o.x, y.y - o.y)); o = y; }
+        bak(sic < 0.3, `${b0.kod}: köşeden dönerken baş ${sic.toFixed(2)} hücre sıçradı`);
+        bak(D.durum === 'yuru' && D.yaprak === y0 && Math.abs(D.dugum[0].y - ky) >= 1, `${b0.kod}: köşeden çıkamadı (${D.durum})`);
+    }
+}
+{
+    // rastgele basan bot, 8000 oyun: komut beklenen hiçbir anda dört yön birden geri çevrilmez
+    const T = 320, kilit = {}; let oyun = 0, an = 0, enUzun = 0;
+    B.BOLUMLER.forEach((b, i) => {
+        for (let t = 0; t < T; t++) {
+            const r = zar(t * 77 + i * 1313 + 5), D = M.kur(b, r, { sorucu: B.sorucu(b, r) }), sik = 0.04 + 0.16 * r();
+            let yok = 0; oyun++;
+            for (let n = 0; n < 30 * 60 && D.durum !== 'bitti' && D.durum !== 'yandi'; n++) {
+                if (r() < sik) M.yon(D, M.YONLER[Math.floor(r() * 4)]);
+                M.ilerle(D, 1 / 30); D.olaylar.length = 0;
+                if (D.durum !== 'bekle' && D.durum !== 'dayan') { yok = 0; continue; }
+                an++;
+                if (kabul(D).length) { yok = 0; continue; }
+                yok += 1 / 30; enUzun = Math.max(enUzun, yok);
+                if (bekliyor(D) || yok > 2) { const g = b.bahce + 1; kilit[g] = (kilit[g] || 0) + 1; break; }
+            }
+        }
+    });
+    bak(oyun >= 8000 && !Object.keys(kilit).length, `kilit: ${oyun} oyunda bahçe başına ${JSON.stringify(kilit)}`);
+    console.log(`kilit: ${oyun} rastgele oyun, ${an} bekleme anı, hiçbir yön kabul edilmeyen: ${Object.values(kilit).reduce((a, v) => a + v, 0)} (uğur böceği önündeyken en uzun ${enUzun.toFixed(2)} sn)`);
+}
+{
+    // doğru yanıt hesap yapmadan seçilemez: en küçük / ortanca / en büyük hep aynı sıklıkta
+    const satir = [];
+    for (const b of B.BOLUMLER) {
+        const say = Array(b.meyve).fill(0); let n = 0, orta = 0;
+        for (let t = 0; t < 500; t++) {
+            const S = B.sorucu(b, zar(t * 211 + b.bahce * 17 + b.sira));
+            for (let i = 0; i < B.HEDEF; i++) {
+                const q = S.sonraki(b.meyve), L = q.secenek.slice().sort((x, y) => x - y), o = L.reduce((x, y) => x + y, 0) / L.length; n++;
+                say[L.indexOf(q.y)]++;
+                if (L.slice().sort((x, y) => Math.abs(x - o) - Math.abs(y - o))[0] === q.y) orta++;
+                if (i === 2) S.yanlis(q);
+            }
+        }
+        const pay = say.map((v) => v / n), e = 1 / b.meyve;
+        satir.push(`${b.kod} ${pay.map((v) => (v * 100).toFixed(0)).join('/')}`);
+        bak(pay.every((v) => v > e * 0.8 && v < e * 1.2), `${b.kod}: doğru yanıtın sırası (küçükten büyüğe) %${pay.map((v) => (v * 100).toFixed(0)).join(' / ')}`);
+        if (b.meyve > 2) bak(orta / n < e * 1.6, `${b.kod}: ortalamaya en yakın sayı %${(orta / n * 100).toFixed(0)} doğru`);
+    }
+    console.log('doğru yanıtın sırası (küçükten büyüğe, %): ' + satir.join(' · '));
+}
+{
+    // soru gelince hiçbir şeye basılmazsa 3 sn içinde meyve yutulmaz (yanlış da doğru da: öndeki meyve ipucu vermesin)
+    const satir = [];
+    for (let g = 0; g < 5; g++) {
+        let n = 0, yanlis = 0, dogru = 0;
+        for (const b of B.BOLUMLER.slice(g * 5, g * 5 + 5)) for (let t = 0; t < 40; t++) {
+            const D = kur(b, 700 + t * 19 + b.sira); D.olaylar.length = 0;
+            for (let k = 0; k < 60 * 120 && D.durum !== 'bitti' && D.durum !== 'yandi'; k++) {
+                botla(D); M.ilerle(D, 1 / 60);
+                for (const o of D.olaylar) if (o.t === 'soru' && D.durum === 'yuru') for (const sira of [D.sira.slice(), []]) {
+                    const E = kopya(D, { sira, ugur: null, sorucu: null }); n++;
+                    for (let i = 0; i < 90 && E.durum === 'yuru'; i++) { M.ilerle(E, 1 / 30); const y = E.olaylar.find((q) => q.t === 'ye'); if (y) { if (y.dogru) dogru++; else yanlis++; break; } }
+                }
+                D.olaylar.length = 0;
+            }
+        }
+        satir.push(`${(100 * yanlis / n).toFixed(1)}`);
+        bak(n > 1000 && yanlis / n < 0.003 && dogru / n < 0.01, `bahçe ${g + 1}: dokunmadan 3 sn içinde yanlış meyve %${(100 * yanlis / n).toFixed(1)}, doğru %${(100 * dogru / n).toFixed(1)} (${n} soru)`);
+    }
+    console.log(`dokunmadan 3 sn içinde yutulan yanlış meyve, bahçe 1-5: %${satir.join(' / ')}`);
+}
+/* Çocuk gibi oynayan bot (denetçinin modeli): soruyu okurken yolunu bilmez, önünü her hücrede "gor" olasılıkla fark eder, tuşu "tepki" kadar sapar. */
+function cocuk(b, tohum, { dusun, tepki, gor, bilme }) {
+    const r = zar(tohum), D = M.kur(b, r, { sorucu: B.sorucu(b, r) }), W = D.W, dt = 1 / 60;
+    let t = 0, biliyor = dusun, sanilan = null, emir = [], son = null;
+    const bfs = (x0, y0, yon0, m) => {
+        const kap = new Set(D.meyveler.filter((q) => q !== m).map((q) => q.y * W + q.x)), Q = [[x0, y0, null]], gz = new Set([y0 * W + x0]);
+        if (D.B.kendi) D.dugum.slice(0, D.boy - 1).forEach((n) => kap.add(n.y * W + n.x));
+        for (let q = 0; q < Q.length; q++) for (const d of M.YONLER) {
+            const [x, y, ilk] = Q[q];
+            if (!ilk && d.x === -yon0.x && d.y === -yon0.y) continue;
+            const h = M.komsu(D, x, y, d), k = h && h.y * W + h.x;
+            if (!h || gz.has(k) || kap.has(k)) continue;
+            if (h.x === m.x && h.y === m.y) return ilk || d;
+            gz.add(k); Q.push([h.x, h.y, ilk || d]);
+        }
+        return null;
+    };
+    for (let n = 0; n < 60 * 600 && D.durum !== 'bitti' && D.durum !== 'yandi'; n++) {
+        t += dt;
+        while (emir.length && t >= emir[0].t) M.yon(D, emir.shift().d);
+        const bil = t > biliyor, m = bil && D.meyveler.length ? D.meyveler.find((q) => q.no === sanilan) || D.meyveler[0] : null;
+        if (bekliyor(D) && !emir.length && bil) {
+            const b0 = D.dugum[0], ters = (d) => d.x === -b0.d.x && d.y === -b0.d.y;
+            emir.push({ t: t + 0.5, d: (m && bfs(b0.x, b0.y, b0.d, m)) || M.YONLER.find((d) => !ters(d) && M.acik(D, d)) || M.YONLER[0] });
+        }
+        if (D.durum === 'yuru' && !emir.length && !D.sira.length && D.dugum[0] !== son) {
+            const h = M.hedef(D); son = D.dugum[0];
+            if (h) {
+                const y = m && bfs(h.x, h.y, D.yon, m);
+                if (y) { if (y.x !== D.yon.x || y.y !== D.yon.y) emir.push({ t: t + Math.max(0, 0.08 + (r() + r() - 1) * tepki), d: y }); } else {
+                    const kotu = (k) => !k || (D.B.kendi && !k.tunel && D.dugum.slice(0, D.boy - 1).some((q) => q.x === k.x && q.y === k.y)) || D.meyveler.some((q) => q.x === k.x && q.y === k.y);
+                    const bos = (d, en) => { let q = h, v = 0; for (; v < en; v++) { q = M.komsu(D, q.x, q.y, d); if (kotu(q)) break; } return v; }, u = bos(D.yon, 4);
+                    if (u < 3 && r() < gor) { const A = M.YONLER.filter((d) => d.x * D.yon.x + d.y * D.yon.y === 0).map((d) => [d, bos(d, 6)]).sort((a, c) => c[1] - a[1]); if (A[0][1] > u) emir.push({ t: t + r() * tepki, d: A[0][0] }); }
+                }
+            }
+        }
+        M.ilerle(D, dt);
+        for (const o of D.olaylar) if (o.t === 'soru') { biliyor = t + dusun * (0.5 + r()); const dg = r() < bilme, L = D.meyveler.filter((q) => q.dogru === dg); sanilan = (L[Math.floor(r() * L.length)] || D.meyveler[0]).no; }
+        D.olaylar.length = 0;
+    }
+    return D.durum === 'bitti';
+}
+{
+    // ilk denemede bitirme: 3 → 4 → 5. bahçe basamak basamak zorlaşır, birden değil
+    const COCUK = { dikkatli: { dusun: 4, tepki: 0.15, gor: 0.85, bilme: 0.95 }, orta: { dusun: 6, tepki: 0.25, gor: 0.65, bilme: 0.85 }, zorlanan: { dusun: 9, tepki: 0.35, gor: 0.45, bilme: 0.7 } };
+    const N = 40, EN_AZ = { dikkatli: [0.9, 0.9, 0.8], orta: [0.88, 0.75, 0.6], zorlanan: [0.75, 0.55, 0.4] };
+    for (const [ad, a] of Object.entries(COCUK)) {
+        const L = B.BOLUMLER.map((b, i) => { let n = 0; for (let t = 0; t < N; t++) n += cocuk(b, i * 1000 + t * 7 + 1, a); return n / N; });
+        const G = [0, 1, 2, 3, 4].map((g) => L.slice(g * 5, g * 5 + 5).reduce((x, y) => x + y, 0) / 5), yz = (v) => (v * 100).toFixed(0);
+        console.log(`çocuk modeli, ${ad}: ilk denemede bitirme, bahçe 1-5: %${G.map(yz).join(' / ')} · 4. bahçe bölüm bölüm %${L.slice(15, 20).map(yz).join(' / ')} · 5. bahçe %${L.slice(20).map(yz).join(' / ')}`);
+        [2, 3, 4].forEach((g) => bak(G[g] >= EN_AZ[ad][g - 2], `${ad}: bahçe ${g + 1} ilk denemede %${yz(G[g])}, en az %${yz(EN_AZ[ad][g - 2])} olmalı`));
+        for (const g of [3, 4]) bak(G[g - 1] - G[g] <= 0.25, `${ad}: ${g}. bahçeden ${g + 1}. bahçeye %${yz(G[g - 1])} → %${yz(G[g])} birden düşüyor`);
+        if (ad !== 'zorlanan') bak(L[15] >= 0.7, `${ad}: 4-1 ilk denemede %${yz(L[15])}, en az %70 olmalı`);
     }
 }
 const ort = sure.reduce((t, s) => t + s[1], 0) / sure.length;

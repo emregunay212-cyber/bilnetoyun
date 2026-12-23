@@ -56,6 +56,7 @@ window.Oyun = (function () {
         iyi: () => { const t = 523 * 2 ** (Math.min(7, O.D.dogru - 1) / 12); nota(t, 0.09); nota(t * 1.26, 0.09, 0.08); nota(t * 1.5, 0.16, 0.16); },
         kotu: () => { nota(330, 0.14, 0, 'sine', 0.06); nota(262, 0.22, 0.13, 'sine', 0.06); },
         carp: () => { nota(190, 0.10, 0, 'sine', 0.10); nota(140, 0.16, 0.08, 'sine', 0.09); },
+        durt: () => nota(300, 0.07, 0, 'sine', 0.03),
         tunel: () => { nota(300, 0.08, 0, 'sine', 0.05); nota(600, 0.12, 0.07, 'sine', 0.05); },
         ugur: () => { nota(880, 0.05, 0, 'sine', 0.05); nota(990, 0.07, 0.07, 'sine', 0.05); },
         bitti: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.18, i * 0.11, 'triangle', 0.07)),
@@ -122,9 +123,24 @@ window.Oyun = (function () {
         const s = $('soz');
         s.textContent = a;
         if (k) { const m = document.createElement('small'); m.textContent = k; s.append(m); }
-        // yatık telefonda sorunun hemen altına, dar telefonda alanın boş şeridine
-        s.style.top = C.V.tur === 'kisa' && O.D ? C.bosSerit(O.D) + 'px' : C.V.tur === 'yan' ? $('soru').getBoundingClientRect().bottom + 10 + 'px' : '';
+        sozYer();
         s.classList.toggle('show', !!a);
+    }
+    /** Yatık telefonda sorunun hemen altına; oraya sığmazsa ve dar telefonda alanın boş yerine */
+    function sozYer() {
+        const s = $('soz'), t = C.V.tur, alt = () => s.offsetTop + s.offsetHeight + (t === 'kisa' ? 0 : 4);
+        s.style.left = s.style.top = s.style.maxWidth = ''; s.classList.toggle('icte', t === 'kisa');
+        if (t === 'yan') { s.style.top = $('soru').offsetTop + $('soru').offsetHeight + 8 + 'px'; if (alt() > innerHeight) s.classList.add('icte'); }
+        if (s.classList.contains('icte') && O.D) {
+            let y = null;
+            for (const g of [236, 190, 150, 124]) {                              // geniş kutu bir şeye değiyorsa daralt
+                s.style.maxWidth = g + 'px';
+                const k = C.bosYer(O.D, s.offsetWidth, s.offsetHeight);
+                if (!y || k.u > y.u) y = { ...k, g };
+                if (y.u >= 0) break;
+            }
+            s.style.maxWidth = y.g + 'px'; s.style.left = y.x + 'px'; s.style.top = y.y + 'px';
+        } else if (t === 'dik' && alt() > innerHeight) s.style.top = innerHeight - 4 - s.offsetHeight + 'px';
     }
     function yaprakYaz() { const n = O.D.yaprak; [...$('yapraklar').children].forEach((r, i) => r.classList.toggle('gitti', i >= n)); $('yapraklar').setAttribute('aria-label', `${n} yaprak`); }
     function sayacYaz() { $('sayi').textContent = `${O.toplanan.length}/${HEDEF}`; }
@@ -154,7 +170,9 @@ window.Oyun = (function () {
         const k = $('soru');
         k.style.fontSize = '';
         if ($('hud').hidden) return;
-        for (let b = parseFloat(getComputedStyle(k).fontSize); b > 18 && k.scrollWidth > k.clientWidth + 1; b -= 1) k.style.fontSize = b - 1 + 'px';
+        // ortalı satır iki yana birden taşar, scrollWidth yarısını görmez: parçaların kenarına bakılır
+        const tasar = () => { const r = k.getBoundingClientRect(), L = [...k.children].map((e) => e.getBoundingClientRect()); return L.some((e) => e.left < r.left + 7 || e.right > r.right - 7); };
+        for (let b = parseFloat(getComputedStyle(k).fontSize); b > 18 && tasar(); b -= 1) k.style.fontSize = b - 1 + 'px';
     }
 
     /** Doğru meyve sepete (ya da göstergedeki yerine) uçar */
@@ -185,6 +203,7 @@ window.Oyun = (function () {
                 soruYaz(o.soru, o.dogru ? 'iyi' : 'kotu');
                 if (o.dogru) { SES.iyi(); ucur(o.m); K.correct++; } else { SES.kotu(); K.wrong++; }
             } else if (o.t === 'carp') { SES.carp(); yaprakYaz(); const y = $('yapraklar'); y.classList.remove('sars'); void y.offsetWidth; y.classList.add('sars'); } else if (o.t === 'geri') soz(dokunma ? 'Kaydır, devam et!' : 'Yön ver, devam et!');
+            else if (o.t === 'durt') SES.durt();
             else if (o.t === 'tunel') SES.tunel();
             else if (o.t === 'ugur') SES.ugur();
             else if (o.t === 'bitis' && L[O.i + 1]) C.bahceYukle(L[O.i + 1].bahce);
@@ -311,6 +330,7 @@ window.Oyun = (function () {
     addEventListener('resize', () => {
         const dik = C.V.dik;
         yerles();
+        if ($('soz').classList.contains('show')) sozYer();
         if (O.D && dik !== C.V.dik) { C.donduruldu(); if (O.D.durum !== 'bekle') duraklat(); }
     });
     EduKit.onHidden(() => { duraklat(); kaydet(); });

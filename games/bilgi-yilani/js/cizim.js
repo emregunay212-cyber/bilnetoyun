@@ -34,34 +34,36 @@ window.YilanCizim = (function () {
     /** Alanın yerini ve hücre boyunu hesaplar; V.tur: genis | yan | dik | kisa (stil buna göre dizilir) */
     function olc(w, h) {
         const dik = h > w * 1.02;
-        let tur, hucre, ust, bant;
+        let tur, hucre, ust, bant, sol = 0;
         if (dik) {
             const gen = (w - 14) / 9, normal = Math.min(gen, (h - 110 - 48 - 26) / 13), kisa = Math.min(gen, (h - 62 - 8) / 13);
             tur = normal >= Math.min(40, kisa * 0.95) ? 'dik' : 'kisa';
             hucre = tur === 'dik' ? normal : kisa;
             ust = tur === 'dik' ? 110 : 62; bant = Math.max(8, Math.min(24, hucre * 0.4));
         } else {
-            const yan = Math.max(104, Math.min(190, w * 0.15)), kisaE = h < 500;
+            // yatık telefon: solda soru, sağda sepet; dar ekranda soruya sepetten çok yer ayrılır (en uzun sözcük "sayısının" büyük yazıyla sığsın)
+            const kisaE = h < 500, yan = Math.max(104, Math.min(190, w * 0.15)), SOL = 130, SAG = 86;
             tur = kisaE ? 'yan' : 'genis';
-            hucre = Math.min((w - 2 * yan) / 13, kisaE ? (h - 18) / 9 : (h - 66 - 50) / 9, 92);
-            ust = kisaE ? 0 : 66; bant = kisaE ? 14 : Math.min(26, hucre * 0.36);
+            hucre = Math.min((w - (kisaE ? SOL + SAG : 2 * yan)) / 13, kisaE ? (h - 18) / 9 : (h - 66 - 50) / 9, 92);
+            ust = kisaE ? 0 : 66; bant = kisaE ? 12 : Math.min(26, hucre * 0.36);
+            if (kisaE) sol = Math.max(SOL, (w - 13 * hucre) / 2);
         }
         hucre = Math.floor(hucre * 2) / 2;
         const sut = dik ? 9 : 13, sat = dik ? 13 : 9, alt = tur === 'dik' ? 48 : 0;
         if (tur === 'dik') bant = Math.min(bant, (h - ust - alt - hucre * sat) / 2);
         const y0 = ust + (h - ust - alt - hucre * sat) / 2;
-        return { w, h, dik, tur, hucre, sut, sat, bant, k: hucre / 64, x0: Math.round((w - hucre * sut) / 2), y0: Math.round(tur === 'dik' ? Math.min(y0, ust + bant + 22) : tur === 'genis' ? ust + bant - 2 + Math.max(0, (h - ust - 2 * bant - hucre * sat) / 2) : y0) };
+        return { w, h, dik, tur, hucre, sut, sat, bant, k: hucre / 64, x0: Math.round(sol || (w - hucre * sut) / 2), y0: Math.round(tur === 'dik' ? Math.min(y0, ust + bant + 22) : tur === 'genis' ? ust + bant - 2 + Math.max(0, (h - ust - 2 * bant - hucre * sat) / 2) : y0) };
     }
     function yerles(bahce) {
         Object.assign(V, olc(innerWidth, innerHeight), { bahce, dpr: Math.min(2, window.devicePixelRatio || 1) });
-        V.km = Math.max(V.k * 1.02, Math.min(V.k * 1.28, 0.70));
+        V.km = Math.max(V.k * 1.02, Math.min(V.k * (V.hucre < 30 ? 1.36 : 1.28), 0.70));
         for (const c of [tz, cv, tc]) { c.width = Math.round(V.w * V.dpr); c.height = Math.round(V.h * V.dpr); c.style.width = V.w + 'px'; c.style.height = V.h + 'px'; }
         const sag = V.w - (V.x0 + V.hucre * V.sut + V.bant);
         V.sepet = V.tur === 'genis' || V.tur === 'yan' ? { x: V.w - sag / 2, y: V.tur === 'yan' ? V.h * 0.60 : V.h * 0.62, k: Math.min(1.35, (sag - 14) / 142) } : null;
         serit = null;
         const e = document.documentElement;
         e.dataset.yer = V.tur;
-        const S = { '--yan': V.x0 - V.bant + 'px', '--alan-y': V.y0 + 'px', '--alan-alt': V.y0 + V.hucre * V.sat + 'px', '--bant': V.bant + 'px', '--sepet-x': (V.sepet ? V.sepet.x : 0) + 'px', '--sepet-alt': (V.sepet ? V.sepet.y + 62 * V.sepet.k : 0) + 'px' };
+        const S = { '--yan': V.x0 - V.bant + 'px', '--sag': sag + 'px', '--alan-y': V.y0 + 'px', '--alan-alt': V.y0 + V.hucre * V.sat + 'px', '--bant': V.bant + 'px', '--sepet-x': (V.sepet ? V.sepet.x : 0) + 'px', '--sepet-alt': (V.sepet ? V.sepet.y + 62 * V.sepet.k : 0) + 'px' };
         for (const a in S) e.style.setProperty(a, S[a]);
         zeminCiz(); cerceveCiz();
         return V;
@@ -179,7 +181,8 @@ window.YilanCizim = (function () {
     }
     function yilanCiz(D, t) {
         const c = cx, h = V.hucre, dpr = V.dpr, adim = Math.max(2, 2.6 / dpr * 1.3) / h, L = G.boy - 1 + 0.42, P = [];
-        for (let d = 0; d <= L; d += adim) { const n = nokta(D, d); if (n) { n.d = d; P.push(n); } }
+        for (let d = 0; d <= L; d += d > L - 1.3 ? adim / 2.5 : adim) {   // incelen kuyrukta dilimler sık: kenarı basamaklanmasın
+            const n = nokta(D, d); if (n) { n.d = d; P.push(n); } }
         if (!P.length) return;
         const kal = (d) => { const u = Math.min(1, (L - d) / 1.25); let r = 0.16 + 0.84 * Math.sin(u * Math.PI / 2); for (const s of G.sisler) r *= 1 + 0.34 * Math.exp(-(((d - s.d) / 0.38) ** 2)); return r; };
         // gölge: tek yol, yarı saydam
@@ -274,11 +277,17 @@ window.YilanCizim = (function () {
         }
         for (const no of G.meyve.keys()) if (!gor.has(no)) G.meyve.delete(no);
     }
-    /** Yazıya yer: alanın içinde meyveden ve baştan en uzak yatay şerit (dar ekranda ipucu buraya konur) */
-    function bosSerit(D) {
-        let en = 0, eu = -1;
-        const L = [...D.meyveler.map((m) => ekranY(m.x, m.y)), ...D.dugum.slice(0, D.boy).map((n) => ekranY(n.x, n.y))];
-        for (let j = 1; j < V.sat; j++) { const y = V.y0 + j * V.hucre, u = Math.min(...L.map((q) => Math.abs(q - y)), V.hucre * 2.2); if (u > eu + 1) { eu = u; en = y; } }
+    /** Yazıya yer (dar ekranda ipucu alanın içine konur): gen × yuk kutunun meyveye ve Kıvrık'ın başına değmediği; yön okunu, engeli ve gövdeyi en az örttüğü yer. u < 0: değmeden sığmıyor */
+    function bosYer(D, gen, yuk) {
+        const h = V.hucre, b = D.dugum[0], N = (L, r) => L.map((n) => ({ x: ekranX(n.x, n.y), y: ekranY(n.x, n.y), r }));
+        const L = [...N(D.meyveler, 40 * V.km), ...N([b], h * 0.5)], E = N([...M.YONLER.map((d) => ({ x: b.x + d.x, y: b.y + d.y })), ...D.dugum.slice(1, D.boy), ...[...D.engel, ...D.tunel.keys()].map((q) => ({ x: q % D.W, y: Math.floor(q / D.W) }))], h * 0.4);
+        const uz = (q, x, y) => Math.hypot(Math.max(0, Math.abs(q.x - x) - gen / 2), Math.max(0, Math.abs(q.y - y) - yuk / 2)) - q.r;
+        const ox = V.x0 + V.sut * h / 2, oy = V.y0 + V.sat * h / 2, ax = Math.max(0, V.sut * h / 2 - gen / 2 - 3), ay = V.sat * h / 2 - yuk / 2 - 3;
+        let en = { x: ox, y: oy, p: -Infinity };
+        for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) {
+            const x = ox + ax * i / 16, y = oy + ay * j / 16, u = Math.min(...L.map((q) => uz(q, x, y)), h * 0.3), p = u - (u < 0 ? h : 0) - 0.04 * h * E.filter((q) => uz(q, x, y) < 0).length - 0.02 * h * (Math.abs(i) + Math.abs(j)) / 16;
+            if (p > en.p) en = { x, y, p, u };
+        }
         return en;
     }
     function engeller(D) {
@@ -355,10 +364,9 @@ window.YilanCizim = (function () {
             const u = Math.min(1, e.t / e.sure);
             if (e.t < 0) { if (e.tur !== 'yut') meyveCiz(e.m, e.x, e.y, V.km); return true; }
             if (e.tur === 'sil') meyveCiz(e.m, e.x, e.y, V.km * (1 + 0.25 * Math.sin(u * Math.PI)) * (1 - u * u), 1 - u * 0.5);
-            else if (e.tur === 'goster') {                              // yanlışta: doğru meyve parlayarak bekler
-                const s = Math.max(0, Math.min(1, (e.sure - e.t) / 0.25)), k = V.km * (1.06 + (az ? 0 : 0.07 * Math.sin(e.t * 9))) * s;
-                c.save(); c.strokeStyle = '#1fa657'; c.lineWidth = 6 * V.km; c.globalAlpha = s; c.beginPath(); c.arc(e.x, e.y - 2 * k, 60 * k, 0, PI2); c.stroke(); c.restore();
-                meyveCiz(e.m, e.x, e.y, k);
+            else if (e.tur === 'goster') {                              // yanlışta: doğru meyve soluk durur; "gel ye" demez, yalnız hangisi olduğunu gösterir
+                const s = Math.max(0, Math.min(1, (e.sure - e.t) / 0.25));
+                meyveCiz(e.m, e.x, e.y, V.km * (0.9 + 0.1 * s), 0.5 * s);
             } else if (e.tur === 'halka') { c.save(); c.globalAlpha = 1 - u; c.strokeStyle = e.renk; c.lineWidth = V.hucre * 0.12 * (1 - u) + 1; c.beginPath(); c.arc(e.x, e.y, V.hucre * (0.5 + u * 0.9), 0, PI2); c.stroke(); c.restore(); }
             return u < 1;
         });
@@ -378,12 +386,13 @@ window.YilanCizim = (function () {
         for (const [r, w] of [[KONTUR, 0.46], ['#ffffff', 0.27]]) { c.strokeStyle = r; c.lineWidth = boy * w; c.beginPath(); c.moveTo(-boy * 0.28, -boy * 0.5); c.lineTo(boy * 0.28, 0); c.lineTo(-boy * 0.28, boy * 0.5); c.stroke(); }
         c.restore();
     }
-    /** Beklerken gidilebilen yönlerde ok; açık kenara yaklaşınca karşı kenarda çıkış oku */
+    const dayali = (D) => D.durum === 'dayan' && D.nazik && !D.ugurda;
+    /** Beklerken (başta, çarpmadan sonra, soru okurken çitte) gidilebilen yönlerde ok; açık kenara yaklaşınca karşı kenarda çıkış oku */
     function ipucu(D, t) {
         const b = D.dugum[0];
-        if (D.durum === 'bekle' && G.yuz !== 'sersem') {
+        if ((D.durum === 'bekle' && G.yuz !== 'sersem') || dayali(D)) {
             for (const d of M.YONLER) {
-                if (d.x === -b.d.x && d.y === -b.d.y || !M.hedef(D, d)) continue;
+                if (d.x === -b.d.x && d.y === -b.d.y || !(dayali(D) ? M.acik(D, d) : M.hedef(D, d))) continue;
                 const u = az ? 0.5 : (t * 1.3) % 1, on = d.x === b.d.x && d.y === b.d.y, m = 0.92 + (az ? 0 : 0.16 * Math.sin(u * Math.PI));
                 okCiz(ekranX(b.x + d.x * m, b.y + d.y * m), ekranY(b.x + d.x * m, b.y + d.y * m), V.dik ? Math.atan2(d.x, d.y) : Math.atan2(d.y, d.x), V.hucre * (on ? 0.46 : 0.36), on ? 1 : 0.8);
             }
@@ -441,5 +450,5 @@ window.YilanCizim = (function () {
         sonSepet(D, t, dt);
         efektler(D, t, dt);
     }
-    return { GORSEL, V, G, MEYVE, olc, yerles, bahceYukle, ciz, olay, sifirla, yuz, donduruldu, zeminCiz, cerceveCiz, ekranX, ekranY, bosSerit, yaziBoy, sepeteDustu: (tur) => { G.sepette.push(tur); G.sepetZip = 0.01; } };
+    return { GORSEL, V, G, MEYVE, olc, yerles, bahceYukle, ciz, olay, sifirla, yuz, donduruldu, zeminCiz, cerceveCiz, ekranX, ekranY, bosYer, yaziBoy, sepeteDustu: (tur) => { G.sepette.push(tur); G.sepetZip = 0.01; } };
 })();

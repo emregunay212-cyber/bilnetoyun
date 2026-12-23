@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 
 /* global Oyun, YilanMotor, YilanCizim, YilanBolum */
-const EKRANLAR = [[1334, 676], [1248, 628], [390, 724], [360, 584], [320, 512], [844, 344]];   // hub'ın oyuna bıraktığı alan
+const EKRANLAR = [[1334, 676], [1248, 628], [390, 724], [360, 584], [320, 512], [844, 344], [740, 314], [667, 329], [640, 314], [568, 274]];   // hub'ın oyuna bıraktığı alan
 async function ac(page, kayit) {
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
@@ -124,10 +124,10 @@ test.describe('akıcılık', () => {
             const kotu = [];
             let n = 0;
             for (let i = 1; i < window.kare.length; i++) {
-                // dönüşte baş köşeyi keserek kayar (karede en çok 1/8 hücre fazladan); hücre atlaması bunun çok üstündedir
-                const [dt, x, y, d] = window.kare[i], [, a, b, e] = window.kare[i - 1], u = Math.hypot(x - a, y - b);
+                // dönüşte baş köşeyi keserek kayar: fark (en çok 0,57 hücre) 0,075 sn'lik eğriyle erir. 60 karede ~1/8 hücre, kare uzarsa o ölçüde çok; hücre atlaması bunun çok üstündedir
+                const [ham, x, y, d] = window.kare[i], dt = Math.min(0.05, ham), [, a, b, e] = window.kare[i - 1], u = Math.hypot(x - a, y - b);
                 if (d !== 'yuru' || e !== 'yuru' || u > 6) continue;                 // kenardan karşıya geçiş
-                n++; if (u > 3.8 * Math.min(0.05, dt) * 1.1 + 0.12) kotu.push(window.kare.slice(i - 2, i + 2).map((k) => k.map((v) => (v.toFixed ? +v.toFixed(3) : v)).join(' ')));
+                n++; if (u > 3.8 * dt * 1.1 + 0.01 + 0.57 * (1 - Math.exp(-dt / 0.075))) kotu.push(window.kare.slice(i - 2, i + 2).map((k) => k.map((v) => (v.toFixed ? +v.toFixed(3) : v)).join(' ')));
             }
             return { n, kotu };
         });
@@ -186,9 +186,9 @@ test('çarpınca yaprak düşer ve geri gelir; üç yaprak bitince yeniden denen
     await ac(page);
     await page.evaluate(() => Oyun.basla(15));
     for (let n = 1; n <= 3; n++) {
-        await D(page, '(D) => { D.meyveler = []; D.ugur = null; D.koruma = 0; }');
+        await D(page, '(D) => { D.meyveler = []; D.ugur = null; D.koruma = D.okuma = 0; }');
         await page.keyboard.press('ArrowRight');
-        await D(page, '(D) => { D.koruma = 0; }');
+        await D(page, '(D) => { D.koruma = D.okuma = 0; }');
         await expect(page.locator('#yapraklar .gitti')).toHaveCount(n, { timeout: 8000 });
         if (n < 3) await expect.poll(() => D(page, '(D) => D.durum')).toBe('bekle');
     }
@@ -198,7 +198,52 @@ test('çarpınca yaprak düşer ve geri gelir; üç yaprak bitince yeniden denen
     expect(await D(page, '(D) => [D.B.kod, D.yaprak, D.durum]')).toEqual(['4-1', 3, 'bekle']);
 });
 
-test('telefonu çevirince yılan, meyve ve soru aynı kalır; oyun mola verir, Devam sayarak sürer', async ({ page }) => {
+test('köşede kilitlenmez: çarpıp geri kaydıktan sonra köşeye giren Kıvrık tuşla da parmakla da çıkar', async ({ page }) => {
+    test.setTimeout(60000);
+    await ac(page);
+    const P = await parmak(page);
+    for (const dik of [false, true]) {
+        await page.setViewportSize(dik ? { width: 390, height: 724 } : { width: 1334, height: 676 });
+        // 4-1, üst sırada sağa gidiyor; çarpma sonrası koruması sürüyor
+        await page.evaluate(() => {
+            Oyun.basla(15);
+            const D = Oyun.O.D, s = { x: 1, y: 0 };
+            D.ugur = null; D.meyveler = []; D.sorucu = null;
+            D.dugum = [9, 8, 7, 6, 5, 4, 3].map((x) => ({ x, y: 0, gx: x, gy: 0, d: s }));
+            Object.assign(D, { yon: s, durum: 'bekle', p: 0, koruma: YilanMotor.KORUMA, okuma: 0 });
+        });
+        // kural yönü → ekrandaki tuş / kaydırma (dik ekranda satır ile sütun yer değiştirir)
+        const bas = async (x, y) => {
+            if (!dik) return page.keyboard.press(x > 0 ? 'ArrowRight' : x < 0 ? 'ArrowLeft' : y > 0 ? 'ArrowDown' : 'ArrowUp');
+            await P.bas(200, 420); await P.git(200 + y * 40, 420 + x * 40); await P.kaldir();
+        };
+        await bas(1, 0);
+        await page.waitForFunction(() => Oyun.O.D.dugum[0].x >= 11);
+        await bas(0, -1);
+        await expect.poll(() => D(page, '(D) => D.durum'), { timeout: 4000 }).toBe('dayan');
+        await page.waitForTimeout(700);
+        expect(await D(page, '(D) => [D.durum, D.yaprak, D.dugum[0].x, D.dugum[0].y]'), 'çitte durur, yaprak gitmez').toEqual(['dayan', 3, 12, 0]);
+        // beklerken yüzü çitin altında kalmaz: başın ortası hücrenin içinde
+        expect(await page.evaluate(() => Math.abs(YilanMotor.bas(Oyun.O.D).y)), 'baş hücrenin içinde').toBeLessThan(0.2);
+        await bas(0, 1);
+        await expect.poll(() => D(page, '(D) => D.dugum[0].y'), { timeout: 3000 }).toBeGreaterThan(0);
+        expect(await D(page, '(D) => [D.durum, D.yaprak]')).toEqual(['yuru', 3]);
+    }
+});
+
+test('soru okunurken çit yaprak götürmez, Kıvrık yön bekler', async ({ page }) => {
+    await ac(page);
+    await page.evaluate(() => { Oyun.basla(15); const D = Oyun.O.D; D.ugur = null; });
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => D(page, '(D) => D.durum'), { timeout: 8000 }).toBe('dayan');
+    await page.waitForTimeout(1500);
+    expect(await D(page, '(D) => [D.durum, D.yaprak, D.yanlis]')).toEqual(['dayan', 3, 0]);
+    await expect(page.locator('#yapraklar .gitti')).toHaveCount(0);
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => D(page, '(D) => [D.durum, D.dugum[0].y < 4]'), { timeout: 3000 }).toEqual(['yuru', true]);
+});
+
+test('telefonu çevirince yılan, meyve ve soru aynı kalır; oyun mola verir, Devam et sayarak sürer', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 724 });
     await ac(page, { bolum: { '3-1': 0 } });
     await page.evaluate(() => Oyun.basla(10));
@@ -206,6 +251,7 @@ test('telefonu çevirince yılan, meyve ve soru aynı kalır; oyun mola verir, D
     await page.waitForFunction(() => Oyun.O.D.zaman > 0.6);
     const oku = () => D(page, '(D) => JSON.stringify([D.dugum, D.boy, D.yon, D.p, D.meyveler, D.soru.s, D.yaprak, D.durum])');
     await page.evaluate(() => Oyun.duraklat());
+    await expect(page.locator('#durBas')).toHaveText('Mola'); await expect(page.locator('#devamBtn')).toHaveText('Devam et');   // öbür oyunlarla aynı söz
     const once = await oku();
     await page.setViewportSize({ width: 844, height: 344 });
     await expect(page.locator('html')).toHaveAttribute('data-yer', 'yan');
@@ -250,7 +296,7 @@ for (const [w, h] of EKRANLAR) test(`${w}×${h}: sığar, sayılar okunur, hiçb
     expect(menu.tasma, 'menü taşmaz').toBeLessThanOrEqual(0); expect(menu.yan).toBeLessThanOrEqual(0); expect(menu.ust).toBeGreaterThanOrEqual(0); expect(menu.alt).toBeGreaterThanOrEqual(0);
     expect(menu.dis, 'düğmeler kartın içinde').toBe(0); expect(menu.baslik, 'başlık tek satır').toBeLessThan(1.5);
     expect(menu.dugme, 'dokunma hedefi').toBeGreaterThanOrEqual(44);
-    for (const i of [0, 7, 16, 19, 23, 24]) {
+    for (const i of [0, 7, 12, 15, 16, 19, 22, 23, 24]) {
         // 23: en uzun soruyla (yazı ölçülerek küçülür)
         await page.evaluate((n) => { const L = Oyun.L[n], tur = L.tur; if (n === 23) { L.tur = ['yuzde10']; const U = YilanBolum.HAVUZ.yuzde10; YilanBolum.HAVUZ.yuzde10 = U.filter((q) => q.s.length === Math.max(...U.map((x) => x.s.length))); Oyun.basla(n); YilanBolum.HAVUZ.yuzde10 = U; L.tur = tur; } else Oyun.basla(n); }, i);
         const o = await page.evaluate(() => {
@@ -258,18 +304,25 @@ for (const [w, h] of EKRANLAR) test(`${w}×${h}: sığar, sayılar okunur, hiçb
             const alan = { id: 'alan', l: V.x0, t: V.y0, r: V.x0 + V.hucre * V.sut, b: V.y0 + V.hucre * V.sat };
             const L = [alan, r('bolumCip'), r('yapraklar'), r('sayac'), r('soru'), r('durBtn'), r('yuvalar')].filter(Boolean), bin = [], z = r('soz');
             if (z) for (const p of [r('soru'), r('durBtn'), r('bolumCip')]) if (Math.min(p.r, z.r) - Math.max(p.l, z.l) > 1 && Math.min(p.b, z.b) - Math.max(p.t, z.t) > 1) bin.push('soz+' + p.id);
-            if (z && z.b > innerHeight + 1) bin.push('soz taştı');
+            if (z && (z.b > innerHeight - 1 || z.l < 0 || z.r > innerWidth || z.t < 0)) bin.push('soz taştı ' + Math.round(z.b));
+            const m = document.getElementById('soz'); if (z && m.scrollWidth > m.clientWidth + 1) bin.push('soz yazısı taştı');
+            if (z) for (const y of Oyun.O.D.meyveler) { const x = YilanCizim.ekranX(y.x, y.y), k = YilanCizim.ekranY(y.x, y.y), q = 30 * V.km; if (x + q > z.l && x - q < z.r && k + q > z.t && k - q < z.b) bin.push('soz meyveyi örtüyor'); }
             for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const p = L[a], q = L[b]; if (Math.min(p.r, q.r) - Math.max(p.l, q.l) > 1 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 1) bin.push(p.id + '+' + q.id); }
             for (const p of L) if (p.l < -0.5 || p.t < -0.5 || p.r > innerWidth + 0.5 || p.b > innerHeight + 0.5) bin.push(p.id + ' taştı');
             const s = document.getElementById('soru');
-            return { bin, hucre: V.hucre, sayi: YilanCizim.yaziBoy(88) * V.km, uc: YilanCizim.yaziBoy(188) * V.km, soru: parseFloat(getComputedStyle(s).fontSize), uzun: s.textContent.includes('%'), tasma: s.scrollWidth - s.clientWidth, dur: document.getElementById('durBtn').offsetWidth };
+            return { bin, hucre: V.hucre, sayi: YilanCizim.yaziBoy(88) * V.km, uc: YilanCizim.yaziBoy(188) * V.km, soru: parseFloat(getComputedStyle(s).fontSize), uzun: s.textContent.includes('%'), tasma: Math.max(...[...s.children].map((e) => { const a = e.getBoundingClientRect(), b = s.getBoundingClientRect(); return Math.max(b.left + 5 - a.left, a.right - b.right + 5); })), dur: document.getElementById('durBtn').offsetWidth };
         });
         const ad = `bölüm ${i + 1}: ${JSON.stringify(o)}`;
         expect(o.bin, ad).toEqual([]);
-        expect(o.hucre, ad).toBeGreaterThanOrEqual({ 1334: 62, 390: 40, 320: 34 }[w] || 36);
-        expect(o.sayi, ad).toBeGreaterThanOrEqual(20); expect(o.uc, ad).toBeGreaterThanOrEqual(18);
-        expect(o.soru, ad).toBeGreaterThanOrEqual(w < 370 && o.uzun ? 20 : 24); expect(o.tasma, ad).toBeLessThanOrEqual(1);
+        expect(o.hucre, ad).toBeGreaterThanOrEqual({ 1334: 62, 390: 40, 320: 34, 740: 32, 667: 33, 640: 32, 568: 27 }[w] || 36);
+        expect(o.sayi, ad).toBeGreaterThanOrEqual(20); expect(o.uc, ad).toBeGreaterThanOrEqual(w === 568 ? 17 : 18);
+        expect(o.soru, ad).toBeGreaterThanOrEqual((w < 370 || h < 340) && o.uzun ? 20 : 24); expect(o.tasma, 'soru kutunun kenarına değmez ' + ad).toBeLessThanOrEqual(0);
         expect(o.dur, ad).toBeGreaterThanOrEqual(44);
     }
+    const kart = await page.evaluate(() => ['durPerde', 'sonPerde'].map((id) => {
+        const p = document.getElementById(id); document.getElementById('sonBas').textContent = 'Haydi, yeniden!'; document.getElementById('sonMetin').textContent = 'Sepete 4 meyve koydun. Dolması için 4 meyve daha gerek.'; document.getElementById('durMetin').textContent = 'Bölüm 5-4 · Sepette 4 meyve var.';
+        p.classList.add('show'); const b = [...p.querySelectorAll('button')].map((x) => x.getBoundingClientRect()); const r = { id, ust: Math.min(...b.map((x) => x.top)), alt: innerHeight - Math.max(...b.map((x) => x.bottom)), kay: p.scrollHeight - p.clientHeight }; p.classList.remove('show'); return r;
+    }));
+    for (const k of kart) { expect(k.alt, JSON.stringify(k)).toBeGreaterThanOrEqual(0); expect(k.kay, JSON.stringify(k)).toBeLessThanOrEqual(0); }
     expect(hatalar).toEqual([]);
 });
