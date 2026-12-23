@@ -112,7 +112,7 @@ const Lobby = (() => {
         </div>
     ` : isAtesBuz ? `
         <div class="lobby-setting">
-          <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;">Host = Ates, Guest = Buz | 5 seviye</p>
+          <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;">Sen Ateş, arkadaşın Buz olur · 4 dünya, 20 bölüm</p>
         </div>
     ` : isPenalti ? `
         <div class="lobby-setting">
@@ -268,7 +268,7 @@ const Lobby = (() => {
             <span class="lobby-list-icon">${l.gameType === 'penalti-mp' ? '⚽' : l.gameType === 'ates-buz' ? '🔥' : l.gameType === 'hava-hokeyi' ? '🏒' : l.gameType === 'zipla-topla-coop' ? '🏃' : l.gameType === 'kod-macerasi' ? '🤖' : l.gameType === 'kelime-tahmin' ? '🔤' : l.gameType === 'satranc' ? '♟️' : '🔡'}</span>
             <div>
               <strong>${escapeHTML(l.hostName)}</strong>
-              <span class="lobby-list-detail">${l.gameType === 'penalti-mp' ? '5 atış' : l.gameType === 'ates-buz' ? '5 seviye' : l.gameType === 'hava-hokeyi' ? 'İlk 7 gol' : l.gameType === 'zipla-topla-coop' ? '12 bölüm co-op' : l.gameType === 'kod-macerasi' ? gridSize+'x'+gridSize+' grid' : l.gameType === 'satranc' ? 'Satranç' : wordLength+' harf · '+(maxTurns>=999?'∞':maxTurns)+' tur'}</span>
+              <span class="lobby-list-detail">${l.gameType === 'penalti-mp' ? '5 atış' : l.gameType === 'ates-buz' ? '20 bölüm' : l.gameType === 'hava-hokeyi' ? 'İlk 7 gol' : l.gameType === 'zipla-topla-coop' ? '12 bölüm co-op' : l.gameType === 'kod-macerasi' ? gridSize+'x'+gridSize+' grid' : l.gameType === 'satranc' ? 'Satranç' : wordLength+' harf · '+(maxTurns>=999?'∞':maxTurns)+' tur'}</span>
             </div>
           </div>
           <button class="lobby-join-btn" data-id="${escapeHTML(l.id)}">${TR.mp.join}</button>

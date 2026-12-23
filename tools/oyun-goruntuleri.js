@@ -12,7 +12,8 @@
    Sonra: python seo/build_seo.py  (sayfalar görüntüyü yalnız dosya varsa kullanır)
 
    Yalnız solo sürümü olan (module'lü) aktif oyunlar çekilir: yalnız-online oyunlar iki oyuncu ister, tek başına
-   açılınca hepsi aynı lobi ekranını gösterir → görüntü üretilmez, sayfa görselsiz kalır.
+   açılınca hepsi aynı lobi ekranını gösterir → görüntü üretilmez, sayfa görselsiz kalır. İstisna: oyunun lobisiz
+   açılan kendi sayfası varsa (ADIMLAR'da `sayfa`), görüntü oradan çekilir (ör. Ateş & Buz).
    ============================================ */
 'use strict';
 
@@ -40,9 +41,13 @@ const KALITE = 78;
 //   kur = oyunun iframe'inde (iframe yoksa sayfada) çalışan kod (boş başlayan oyunda sahneyi oyunun kendi verisiyle kurar);
 //   kartli = 3B oyun ekran kartı varmış gibi açılır (yazılım WebGL'deki yalın görünüm yerine öğrencinin gördüğü tam görünüm);
 //   tut = [tuş, ms]: çekimden hemen önce basılı tutulur (karakter kadrajın ortasına yürüsün). Yeni oyun eklenince görüntü menüde kalıyorsa buraya yazılır.
+//   sayfa = yalnız-online oyunun lobisiz açılan kendi sayfası: hub yerine doğrudan o açılır, bütün kadraj çekilir.
 // Kaydı olmayan oyunda VARSAYILAN denenir: games/<slug>/ "Bilgi serisi" oyunlarının ortak başlat düğmesi.
 const VARSAYILAN = { tikla: ['#bPlay'] };
 const ADIMLAR = {
+    'ates-buz': { sayfa: '/games/ates-buz/index.html', boy: [1224, 643],      // bölüm sahnesi kadrajı doldursun
+        kur: `(async () => { const { basla, ilerlet } = window.__ab; basla(8); window.__ab.dur(true); ilerlet(66);
+              const k = window.__ab.d.p; k[0].f = k[1].f = 0; ilerlet(1); document.getElementById('ab-ipucu').hidden = true; })()` },
     'bil-ve-fethet': { tikla: ['#btnSingle'] },
     'cevap-kosusu': { tam: true, tikla: ['#bPlay'], sonra: 3600 },
     'bilgi-ciftligi': { tam: true,                             // yeni çiftlik boş: ekili ve hasada hazır yataklar görünsün
@@ -119,7 +124,7 @@ function reachable(url) {
 async function main() {
     const games = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/games.json'), 'utf8')).games;
     const active = games.filter((g) => g.active);
-    const targets = active.filter((g) => g.module && (!only || only.has(g.slug)));
+    const targets = active.filter((g) => (g.module || (ADIMLAR[g.slug] || {}).sayfa) && (!only || only.has(g.slug)));
     const lockKeys = active.filter((g) => g.module).map((g) => g.slug);
     fs.mkdirSync(path.join(ROOT, OUT_REL), { recursive: true });
 
@@ -136,12 +141,13 @@ async function main() {
         // Oyun alanı tam W×H olsun diye pencere yüksekliği bir kez ölçülür: araç çubuğu vb. pay = pencere − oyun alanı.
         // Böylece oyun kadraja göre yerleşir (tuval ölçeklenir, alt düğmeler kesilmez).
         let pay = 120;
-        if (targets.length) {
+        const hubda = targets.find((g) => !(ADIMLAR[g.slug] || {}).sayfa);
+        if (hubda) {
             const context = await browser.newContext({ viewport: { width: W, height: H + pay }, deviceScaleFactor: OLCEK, locale: 'tr-TR' });
             await seedGuest(context, lockKeys);
             await context.route(/gstatic\.com\/firebasejs\//, (route) => route.abort());
             const page = await context.newPage();
-            await page.goto(`${base}/?oyun=${targets[0].slug}`, { waitUntil: 'load' });
+            await page.goto(`${base}/?oyun=${hubda.slug}`, { waitUntil: 'load' });
             await page.waitForSelector('#game-area > *', { state: 'attached', timeout: 20000 });
             const box = await page.locator('#game-area').boundingBox();
             pay = Math.round(H + pay - box.height);
@@ -150,6 +156,20 @@ async function main() {
         for (const g of targets) {
             const file = path.join(ROOT, OUT_REL, g.slug + '.jpg');
             if (!all && !only && fs.existsSync(file)) { skipped += 1; continue; }
+            if ((ADIMLAR[g.slug] || {}).sayfa) {
+                const plan = ADIMLAR[g.slug]; const [gen, yuk] = plan.boy;
+                const page = await browser.newPage({ viewport: { width: gen, height: yuk }, deviceScaleFactor: 1200 / gen, locale: 'tr-TR' });
+                try {
+                    await page.goto(base + plan.sayfa, { waitUntil: 'load' });
+                    await page.waitForTimeout(plan.once || 1500);
+                    if (plan.kur) { await page.evaluate(plan.kur); await page.waitForTimeout(700); }
+                    await page.screenshot({ path: file, type: 'jpeg', quality: KALITE });
+                    done += 1;
+                    console.log(`[goruntu] ${g.slug} (${Math.round(fs.statSync(file).size / 1024)} KB)`);
+                } catch (e) { failed.push(g.slug + ': ' + String(e.message).split('\n')[0]); }
+                await page.close();
+                continue;
+            }
             const context = await browser.newContext({ viewport: { width: W, height: H + pay }, deviceScaleFactor: OLCEK, locale: 'tr-TR' });
             await seedGuest(context, lockKeys);
             await context.route(/gstatic\.com\/firebasejs\//, (route) => route.abort());

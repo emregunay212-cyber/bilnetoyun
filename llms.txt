@@ -68,7 +68,7 @@
 - [Kelime Tahmin](https://bilnetoyun.com/oyunlar/kelime-tahmin/): Wordle tarzı: gizli kelimeyi arkadaşınla yarışarak bul.
 - [Harf Tahmin](https://bilnetoyun.com/oyunlar/harf-tahmin/): Adam asmaca tarzı: harf tahmin ederek kelimeyi çöz.
 - [Penaltı Online](https://bilnetoyun.com/oyunlar/penalti-mp/): Arkadaşınla online penaltı düellosu: at ve kurtar.
-- [Ateş & Buz](https://bilnetoyun.com/oyunlar/ates-buz/): İki karakteri yönet, engelleri birlikte aş.
+- [Ateş & Buz](https://bilnetoyun.com/oyunlar/ates-buz/): İki küçük ejderha, tek yol: birbirinize kapı açın.
 - [Zıpla Topla Online](https://bilnetoyun.com/oyunlar/zipla-topla-coop/): Sincap kardeşler Zıp ve Top ile 2 kişilik online co-op: arkadaşınla birlikte zıpla, 12 bölümü beraber bitir!
 - [Hava Hokeyi](https://bilnetoyun.com/oyunlar/hava-hokeyi/): Arkadaşınla online hava hokeyi: tokmağı kaydır, diski rakibin kalesine sok — ilk 7 golü atan kazanır!
 - [Altın Avı](https://bilnetoyun.com/oyunlar/altin-avi/): 5-30 kişilik bilgi yarışı: doğru cevapla kasa aç, altın topla.

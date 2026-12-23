@@ -12,7 +12,7 @@ import {
     clearSwapRequest,
     setOnElementsChanged,
     setOnSwapRequestChanged,
-} from "./network.js?v=5";
+} from "./network.js";
 
 const NAMES = { fire: "Ateş", water: "Buz" };
 const ANSWER_WAIT_MS = 20000;   // isteyen bu kadar bekler, sonra isteğini geri çeker

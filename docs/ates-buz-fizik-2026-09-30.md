@@ -1,5 +1,7 @@
 # Ateş & Buz — fizik/veri hataları: kök neden raporu (30 Eyl 2026)
 
+> **Geçersiz (23 Ara 2026):** oyun baştan yazıldı; bu belge eski motoru anlatır. Güncel kurallar: CLAUDE.md → Ateş & Buz.
+
 **Şikâyet:** karakter sıkışıp düşüyor · bulmacaların ana parçaları kayboluyor · zıplarken karakterler geçmemesi gereken
 duvarlardan geçip orada sıkışıyor. **Durum:** düzeltme PR #50 ile `master`'da (merge `ba06163`, 1 Eki 2026); oyun PR #48 ile kapatılmıştı, sahip testinden sonra 1 Eki 2026'da yeniden açıldı. Düzeltme dalı
 `fix/ates-buz-fizik`. Gerçek zamanlı oynama bu ortamda yapılamadığı için insan testi sahip tarafından bağımsız sayfada yapıldı.
