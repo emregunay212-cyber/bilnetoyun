@@ -85,6 +85,18 @@ test('üst çubuğa ve çerçevenin kenarına basınca klavye oyunda kalır; tam
     await page.locator('#game-fullscreen').focus(); await page.keyboard.press('Enter'); await buyuk(true); await ulasir('ArrowUp', 'düğmeye klavyeyle basınca da');
 });
 
+test('çerçevesiz oyunda da: tam ekran düğmesine fareyle basınca Boşluk ve Enter büyütmeyi geri almaz', async ({ page, context }) => {
+    await seedGuest(context, ['penalti']);
+    await page.goto('/?oyun=penalti');
+    await expect(page.locator('#game-area > *').first()).toBeVisible();
+    await page.locator('#game-fullscreen').click();
+    await page.waitForTimeout(400);
+    for (const tus of ['Space', 'Enter']) {
+        await page.keyboard.press(tus);
+        await expect(page.locator('#game-container'), tus).toHaveClass(/is-fullscreen/);
+    }
+});
+
 // Hoparlöre giden son düğümden sonra ses düzeyini ölçer (her çerçevede). Hangi yolla susturulduğuna bakmaz.
 function sesOlcer() {
     if (window.__olc || typeof AudioNode === 'undefined') return;
