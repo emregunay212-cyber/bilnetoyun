@@ -69,12 +69,12 @@ function yerlesim() {
   const W = innerWidth, H = innerHeight, b = document.body, s = b.style, px = (ad, v) => s.setProperty(ad, Math.round(v) + 'px');
   const yatay = H < 480 && W > H * 1.25, dik = !yatay && W < Math.max(760, H * 1.05);
   b.classList.toggle('yatay', yatay); b.classList.toggle('dik', dik); b.classList.toggle('genis', !yatay && !dik); b.classList.toggle('alcak', yatay && H < 300);
-  const o = olcuTut(), sirala = (en, boy, ara, enCok) => {        // en büyük taşı veren sütun sayısı
+  const o = olcuTut(), sirala = (en, boy, ara, enCok, sira = 12) => {        // en büyük taşı veren sütun sayısı
     let iyi = null;
     for (let sutun = 5; sutun <= 9; sutun++) {
       const satir = Math.ceil(o.tas / sutun), tas = Math.min(enCok, (en - ara * (sutun - 1)) / sutun, (boy - (ara + 2) * (satir - 1) - 4) / satir);
       const artik = sutun * satir - o.tas;
-      const deger = tas - satir * 12 - artik * 0.4;              // az satır, dolu son satır
+      const deger = tas - satir * sira - artik * 0.4;              // az satır, dolu son satır
       if (!iyi || (tas >= 44 && (iyi.tas < 44 || deger > iyi.deger)) || (iyi.tas < 44 && tas > iyi.tas)) iyi = { deger, tas, sutun, satir, artik, h: satir * tas + (satir - 1) * (ara + 2) + 4 };
     }
     return iyi;
@@ -101,7 +101,7 @@ function yerlesim() {
     bildirim = [P.y - 42, P.y - 42];
   } else {
     const en = Math.min(W - 40, 1180), pay = 20;
-    T = sirala(Math.min(440, en * 0.44), clamp(H * 0.31, 150, 214), 8, 62);
+    T = sirala(Math.min(440, en * 0.44), clamp(H * 0.31, 150, 214), 8, 62, 7);      // geniş ekranda üçüncü sıra taşı küçültmekten iyi
     const h = Math.max(T.h, 168) + pay * 2;
     resim = Math.min(h - pay * 2, 176);
     const sol = en - pay * 2 - (T.sutun * T.tas + (T.sutun - 1) * 8) - 26 - (o.resimli ? resim + 24 : 84);
@@ -301,7 +301,7 @@ function son() {                      // yalnız yolculuğun sonunda pencere
   G.state = 'son';
   const y = [...Array(M.DURAK_SAYISI).keys()].reduce((t, i) => t + M.yildizi(STATS, i), 0);
   $('endYavru').replaceChildren(...[4, 0, 2, 13].map((n) => yavruResmi(n, 78, true)));
-  $('endDetail').textContent = `18 yavrunun hepsi albümde. Topladığın yıldız: ${y} / 54.`;
+  $('endDetail').textContent = `18 yavrunun hepsi albümde. ${y}\u00a0/\u00a054\u00a0yıldız topladın.`;
   $('endVeil').classList.add('show');
   $('endAlbum').focus({ preventScroll: true });
 }
@@ -420,10 +420,11 @@ function zaman(dt) {
 let sonZ = 0, gizli = false;
 function dongu(z) {
   requestAnimationFrame(dongu);
-  const dt = clamp((z - sonZ) / 1000, 0, 0.05), ek = acikEkran();
+  const dt = clamp((z - sonZ) / 1000, 0, 0.15), ek = acikEkran();
   sonZ = z;
   if (gizli || ek === 'harita' || ek === 'album') return;
-  zaman(dt);
+  const parca = Math.ceil(dt / 0.05);        // yavaş cihazda oyun saati geri kalmasın, hareket de sıçramasın
+  for (let i = 0; i < parca; i++) zaman(dt / parca);
   Sahne.ciz();
 }
 EduKit.onHidden(() => { gizli = true; if (D && G.state !== 'menu') kaydet(); }, () => { gizli = false; sonZ = performance.now(); });

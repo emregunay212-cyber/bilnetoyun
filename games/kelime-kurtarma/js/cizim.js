@@ -171,7 +171,30 @@ const Sahne = (function () {
   }
 
   /* ── Çizim ── */
+  let gokBez = null, gokAd = '', ay = [0, 0, 0];         // gökyüzü her karede değil, rota ya da ekran değişince boyanır
   function gok() {
+    const ad = [S.rota, W, H, O, S.rota === 5 && !!GORSEL.resim('gok'), R.x, R.y, R.w].join();
+    if (ad !== gokAd) {
+      gokAd = ad;
+      gokBez = gokBez || document.createElement('canvas');
+      gokBez.width = cv.width; gokBez.height = cv.height;
+      const asil = c;
+      c = gokBez.getContext('2d'); c.setTransform(O, 0, 0, O, 0, 0);
+      gokBoya();
+      c = asil;
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(gokBez, 0, 0); c.setTransform(O, 0, 0, O, 0, 0);
+    if (S.rota !== 5) return;
+    c.fillStyle = '#fff';
+    for (let i = 0; i < 70; i++) {
+      const x = rasgele(i) * W, y = (rasgele(i + 200) * H + S.kay * 0.05) % (H * 0.86), b = 1.2 + (i % 4) * 0.7;
+      if (Math.hypot(x - ay[0], y - ay[1]) < ay[2]) continue;      // ayın önünde yıldız olmaz
+      c.globalAlpha = 0.3 + 0.55 * (DURGUN.matches ? 0.5 : 0.5 + 0.5 * Math.sin(t * (0.8 + (i % 5) * 0.3) + i));
+      c.beginPath(); c.arc(x, y, b * 0.6, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  function gokBoya() {
     const G = GOK[S.rota], g = c.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, G.r[0]); g.addColorStop(0.55, G.r[1]); g.addColorStop(1, G.r[2]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -180,17 +203,11 @@ const Sahne = (function () {
       i.addColorStop(0, G.isik); i.addColorStop(0.16, G.isik.replace(/[\d.]+\)$/, '0.55)')); i.addColorStop(1, G.isik.replace(/[\d.]+\)$/, '0)'));
       c.fillStyle = i; c.fillRect(0, 0, W, H);
     } else {
-      c.fillStyle = '#fff';
-      for (let i = 0; i < 70; i++) {
-        const x = rasgele(i) * W, y = (rasgele(i + 200) * H + S.kay * 0.05) % (H * 0.86);
-        c.globalAlpha = 0.3 + 0.55 * (DURGUN.matches ? 0.5 : 0.5 + 0.5 * Math.sin(t * (0.8 + (i % 5) * 0.3) + i));
-        c.beginPath(); c.arc(x, y, 0.8 + (i % 4) * 0.45, 0, 7); c.fill();
-      }
-      c.globalAlpha = 1;
       const dar = W < 760 || H < 480, x = dar ? R.x + R.w * 0.53 : W * 0.10, y = dar ? R.y + 34 * kis(H / 520, 0.7, 1.4) : H * 0.24, r = Math.min(W, H) * 0.32, i = c.createRadialGradient(x, y, 0, x, y, r);
       i.addColorStop(0, 'rgba(255,240,180,0.5)'); i.addColorStop(1, 'rgba(255,240,180,0)');
       c.fillStyle = i; c.fillRect(x - r, y - r, r * 2, r * 2);
       GORSEL.ciz(c, 'ay', x, y, kis(H / 520, 0.7, 1.4));
+      ay = [x, y, 44 * kis(H / 520, 0.7, 1.4)];
     }
   }
   const mod = (a, n) => ((a % n) + n) % n;
@@ -274,7 +291,6 @@ const Sahne = (function () {
     }
   }
   function ciz() {
-    c.setTransform(O, 0, 0, O, 0, 0);
     gok(); uzak(); deniz();
     const yv = ada();
     sepet(yv);

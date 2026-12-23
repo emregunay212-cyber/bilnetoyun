@@ -74,7 +74,7 @@ button:disabled { cursor: default; }
     background: var(--pano); border-radius: 34px; filter: drop-shadow(0 6px 14px rgba(75, 46, 131, 0.26)); pointer-events: auto;
 }
 #pano::before {                                   /* üst kenarındaki bulut kabarıkları */
-    content: ''; position: absolute; left: 16px; right: 16px; top: -16px; height: 17px; pointer-events: none;
+    content: ''; position: absolute; left: 26px; right: 26px; top: -16px; height: 17px; pointer-events: none;
     background: radial-gradient(54% 160% at 50% 160%, var(--pano) 98.5%, transparent 100%) 0 0 / 76px 17px round;
 }
 #resim canvas { width: auto !important; height: 82% !important; max-width: 92%; object-fit: contain; }
@@ -158,6 +158,8 @@ button:disabled { cursor: default; }
 #yol, #albumKutu { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; outline: none; }
 .rota { position: relative; height: var(--rota-boy, 236px); }
 .rotaSis { position: absolute; z-index: 1; left: 0; right: 0; bottom: -34px; height: 72px; background: url('../../assets/images/oyun/kelime-kurtarma/deniz.webp') repeat-x; background-size: 310px 72px; -webkit-mask-image: linear-gradient(#000 30%, transparent 78%); mask-image: linear-gradient(#000 30%, transparent 78%); pointer-events: none; }
+.rota:last-child { height: calc(var(--rota-boy, 236px) + 24px); }      /* ilk durağın yıldızları alt kenarda kesilmesin */
+.rota:last-child .rotaIc { height: calc(100% - 24px); }
 .rota:last-child .rotaSis { bottom: 0; -webkit-mask-image: none; mask-image: none; }
 .rotaIc { position: relative; z-index: 2; width: min(100%, 780px); height: 100%; margin: 0 auto; }
 .rota svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -189,8 +191,9 @@ button:disabled { cursor: default; }
 @keyframes hopla { 35% { transform: translateY(-16px) scale(1.06); } 70% { transform: translateY(0) scale(1.05, 0.94); } }
 
 #endYavru { display: flex; justify-content: center; align-items: flex-end; margin: -8px 0 6px; }
-#endDetail { margin: 10px auto 18px; max-width: 38ch; font-size: 17px; font-weight: 700; line-height: 1.45; }
-#endVeil .oy-baslik { color: var(--mor); }
+#endDetail { text-wrap: balance; margin: 10px auto 18px; max-width: 38ch; font-size: 17px; font-weight: 700; line-height: 1.45; }
+#endVeil .oy-baslik { color: var(--mor); text-wrap: balance; }
+#endVeil .oy-kart { background: var(--pano); }              /* arkadaki harfler yazıya karışmasın */
 #endSira { display: grid; justify-items: center; gap: 4px; }
 
 /* ── Ekran biçimleri ── */
@@ -220,7 +223,11 @@ button:disabled { cursor: default; }
 .yatay #pano { border-radius: 26px; }
 .yatay #pano::before { display: none; }
 .yatay .ustSerit { padding: 5px 12px; }
-.yatay #endYavru { display: none; }
+.yatay #endYavru canvas { max-height: 60px; width: auto !important; object-fit: contain; }
+.yatay #endVeil .oy-baslik { font-size: 28px; }
+.yatay #endDetail { margin: 4px auto 10px; max-width: none; }
+.yatay #endSira { display: flex; justify-content: center; gap: 14px; }
+.alcak #endYavru { display: none; }
 @media (max-width: 380px) {
     #yolCip { gap: 6px; padding-right: 10px; }
     #yolNokta { gap: 4px; }
