@@ -319,6 +319,19 @@ test('Stockfish hiç inmezse Baykuş ve ipucu yedek motorla oynar, sıra takılm
     await expect(page.locator('.st-ok-ipucu')).toHaveCount(1, { timeout: 5000 });
 });
 
+test('sekme gizliyken rakip oynamaz, dönünce oynar', async ({ page }) => {
+    await mac(page, 'e2e4 e7e5', 'kedi');
+    const gizle = (g) => page.evaluate((v) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, g);
+    await gizle(true);
+    await hamle(page, 'g1', 'f3');
+    await sira(page, 'rakip');
+    await page.waitForTimeout(2500);          // rakibin en uzun süresinden (1,5 sn) fazla
+    expect((await bak(page)).liste.length).toBe(3);
+    await gizle(false);
+    await expect.poll(async () => (await bak(page)).liste.length).toBe(4);
+    await sira(page, 'ben');
+});
+
 test('resimler inmezse eski çizimlerle oynanır', async ({ page }) => {
     const istek = {};
     await page.route(/images\/oyun\/satranc\/tas_/, (r) => { const u = r.request().url(); istek[u] = (istek[u] || 0) + 1; return r.abort(); });
