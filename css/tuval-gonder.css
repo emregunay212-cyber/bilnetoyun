@@ -1,0 +1,62 @@
+/* Tuval: "Resmini Bilnet'e göndereyim mi?" penceresi (js/games/tuval-gonder.js). Perde ve giriş hareketi css/hub.css .dialog'dan.
+   İki düğme bilerek aynı boy ve aynı renktedir: göndermek ile göndermemek eşit kolay. */
+.tg-pencere { padding: var(--ara-3); }
+.tg-kart {
+    width: 100%; max-width: 440px;
+    display: grid; gap: var(--ara-3);
+    padding: var(--ara-5);
+    background: var(--yuzey); border: var(--kontur); border-radius: var(--r-kart); box-shadow: var(--golge-3);
+    text-align: center;
+}
+.tg-ust { display: flex; justify-content: center; align-items: flex-end; }
+.tg-zip { width: auto; height: 150px; margin-right: -14px; object-fit: contain; pointer-events: none; }
+.tg-pencere[data-ekran="gitti"] .tg-zip { margin-right: 6px; }
+/* Resim yoksa (ağ, bozuk dosya) yeri boş kalmasın */
+.tg-resim {
+    width: 168px; max-width: 55%; height: auto;
+    background: var(--beyaz); image-rendering: pixelated;
+    border: 6px solid var(--mavi-050); border-radius: var(--r-giris); box-shadow: 0 0 0 2px var(--cizgi), var(--golge-1);
+}
+.tg-baslik {
+    margin: 0; color: var(--murekkep); text-wrap: balance;
+    font-family: var(--yazi-baslik-aile); font-size: var(--yazi-baslik-boy); font-weight: var(--yazi-baslik-kalinlik); line-height: var(--yazi-baslik-satir);
+}
+.tg-baslik:focus { outline: none; }                        /* odak yalnız okuyucu içindir; düğmelerin halkası durur */
+.tg-yazi { margin: var(--ara-2) 0 var(--ara-4); color: var(--metin); font-size: 1rem; line-height: 1.45; text-wrap: pretty; }
+.tg-yazi p { margin: 0; }
+.tg-yazi .tg-uyari { margin-top: var(--ara-2); font-weight: 800; }
+.tg-dugmeler { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--ara-3); }
+.tg-dugme {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ara-1);
+    min-height: var(--hedef-min); padding: var(--ara-2);
+    background: var(--mavi-050); color: var(--murekkep);
+    border: 3px solid var(--mavi-800); border-radius: var(--r-giris);
+    font-family: var(--yazi-dugme-aile); font-size: var(--yazi-dugme-boy); font-weight: var(--yazi-dugme-kalinlik); line-height: 1.1;
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    transition: transform var(--sure-bas) var(--egri-out), background-color var(--sure-gecis) var(--egri-out);
+}
+.tg-ikon { width: 44px; height: 44px; pointer-events: none; }
+.tg-dugme:only-child { justify-self: center; min-width: 160px; }
+.tg-dugme:active { transform: scale(0.97); }
+.tg-dugme:focus-visible { outline: 3px solid var(--murekkep); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .tg-dugme:hover { background: var(--beyaz); } }
+
+/* Küçük dik telefon */
+@media (max-width: 359px), (max-height: 600px) {
+    .tg-kart { padding: var(--ara-4) var(--ara-3); }
+    .tg-zip { height: 112px; }
+    .tg-resim { width: 128px; }
+    .tg-baslik { font-size: 22px; }
+}
+/* Yatay telefon: resim solda, soru sağda */
+@media (max-height: 480px) and (orientation: landscape) {
+    .tg-pencere { padding: var(--ara-2); }
+    .tg-kart { max-width: 680px; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: var(--ara-3) var(--ara-4); }
+    .tg-ust { width: 200px; }
+    .tg-zip { height: 96px; margin-right: -10px; }
+    .tg-resim { width: 124px; max-width: 62%; }
+    .tg-yazi { margin: var(--ara-1) 0 var(--ara-3); }
+    .tg-dugme { flex-direction: row; gap: var(--ara-2); }
+    .tg-ikon { width: 32px; height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .tg-dugme { transition: none; } }
