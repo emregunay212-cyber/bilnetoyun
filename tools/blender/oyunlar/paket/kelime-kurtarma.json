@@ -1,0 +1,10 @@
+{
+    "sayfa": {
+        "sepet": ["top_*", "sepet_*", "balon_*", "sonmus_*", "parasut"],
+        "gok": ["bulut_*", "ay"],
+        "ada": ["ada_*"],
+        "zip": ["zip_*"],
+        "yavru": ["civciv_*", "kuzu_*", "fil_*", "kopek_*", "koala_*", "tavsan_*"]
+    },
+    "tek": { "deniz": [80, 1120] }
+}

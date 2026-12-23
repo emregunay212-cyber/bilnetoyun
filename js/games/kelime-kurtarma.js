@@ -1,5 +1,5 @@
-/* OYUN: Kelime Kurtarma — balon asmaca, yumuşatılmış tema (Faz 4 / 4.12)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/kelime-kurtarma/index.html),
+/* OYUN: Kelime Kurtarma — "Gökyüzü Kurtarma Seferi": harf havuzundan kelime bulma, 6 rota × 3 durak, 18 yavru (Faz 4 / 4.12)
+   Eğitsel seri — bağımsız HTML oyunu (games/kelime-kurtarma/index.html),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const KelimeKurtarma = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/kelime-kurtarma/index.html?v=1';
+        iframe.src = 'games/kelime-kurtarma/index.html?v=2';
         iframe.className = 'kk-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');
