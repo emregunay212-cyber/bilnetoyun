@@ -48,6 +48,7 @@
     "test:bilgi-yilani": "node tests/bilgi-yilani-motor.mjs && playwright test tests/bilgi-yilani.spec.js",
     "test:lego-macerasi": "node tests/lego-macerasi-motor.mjs && playwright test tests/lego-macerasi.spec.js",
     "test:bilim-dedektifi": "node tests/bilim-dedektifi-motor.mjs && playwright test tests/bilim-dedektifi.spec.js",
+    "test:kafe": "node tests/matematik-kafe-motor.mjs && playwright test tests/matematik-kafe.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"

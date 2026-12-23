@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '..');
 const oku = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const { games } = JSON.parse(oku('data/games.json'));
 const OYUNLAR = ['son-kart', 'kelimelik', 'zindan-okcusu', 'fizik-firlatma', 'cevap-kosusu', 'bilgi-ciftligi', 'bilgi-savunmasi', 'bilgi-madencisi',
-    'labirent-avcisi', 'kelime-kurtarma', 'sayi-ninja', 'bilgi-yilani', 'bilim-dedektifi'];
+    'labirent-avcisi', 'kelime-kurtarma', 'sayi-ninja', 'bilgi-yilani', 'bilim-dedektifi', 'matematik-kafe'];
 const EKRANLAR = [[1366, 768], [390, 780], [844, 390]];
 
 test('her iframe sınıfı, oyunun yüklediği css dosyalarında tanımlı', () => {

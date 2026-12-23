@@ -167,6 +167,17 @@ const ADIMLAR = {
               await new Promise((f) => setTimeout(f, 300)); window.requestAnimationFrame = () => 0;
               })()`,
     },
+    'matematik-kafe': {                                         // panda ısmarlıyor, arkasında tavşan ile baykuş; pano ve sıra her çekimde aynı
+        kur: `(async () => {
+              await GOR.hazir;
+              G.tohum = 7; gunBasla(8); G.turler = ['panda', 'tavsan', 'baykus', 'penguen', 'kedi', 'rakun', 'panda', 'kedi']; G.isler = [];
+              document.getElementById('afis').hidden = true; siradaki(); G.isler = [];
+              for (let i = 0; i < 80; i++) S.ilerle(0.05);
+              siparisAc(); for (let i = 0; i < 40; i++) S.ilerle(0.05);
+              await new Promise((f) => setTimeout(f, 500));
+              window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 60)); S.ciz();
+            })()`,
+    },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

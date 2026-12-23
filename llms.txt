@@ -23,7 +23,7 @@
 - [Desen Tamamlama](https://bilnetoyun.com/oyunlar/desen/): Eksik deseni bul, örüntüyü tamamla.
 - [Bilgi Madencisi](https://bilnetoyun.com/oyunlar/bilgi-madencisi/): Soru yukarıda, cevaplar yerin altında — kancayı doğru taşa bırak!
 - [Matematik Patlatma](https://bilnetoyun.com/oyunlar/matematik-patlatma/): Komşu taşları sürükle, hedef sayıyı tuttur — zincir ne kadar uzun, puan o kadar dev!
-- [Matematik Kafe](https://bilnetoyun.com/oyunlar/matematik-kafe/): Siparişin hesabını yap, hızlı servisle bahşişi kap — kasa sende!
+- [Matematik Kafe](https://bilnetoyun.com/oyunlar/matematik-kafe/): Sincap Zıp'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver, bahşişi kavanoza at!
 - [Bilgi Yılanı](https://bilnetoyun.com/oyunlar/bilgi-yilani/): Doğru cevabı taşıyan meyveyi ye, uza, piknik sepetini doldur!
 - [Ritim Soruları](https://bilnetoyun.com/oyunlar/ritim-sorulari/): Düşen karolardan doğru cevaba bas — hatasız seri melodiye dönüşür!
 - [Kesir 2048](https://bilnetoyun.com/oyunlar/kesir-2048/): 1/8 + 1/8 = 1/4 → 1 TAM! Pasta dilimleriyle kesirler gözünün önünde birleşir.

@@ -117,7 +117,7 @@ const TR = {
         'matematik-patlatma': 'Komşu taşları sürükle, hedef sayıyı tuttur, zinciri patlat!',
         'kelime-balonu': 'İngilizce kelimenin harflerini balonlardan vur, kelimeyi tamamla!',
         'bilgi-takimi': 'Görevleri bitir, XP topla, takımına yeni karakterler kat!',
-        'matematik-kafe': 'Siparişin hesabını yap, hızlı servisle bahşişi kap!',
+        'matematik-kafe': 'Zıp\'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver!',
         'bilim-dedektifi': 'Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!',
         'bilgi-ciftligi': 'Soru çöz, tohum kazan, ek — bitkiler gerçek zamanda büyür!',
         'kelime-canavarlari': 'İngilizce kelimelerle canavarını besle, evrimleştir, birleştir!',

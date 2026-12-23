@@ -296,6 +296,15 @@ const ModulAdi = (() => {
 - **İçerik ya da resim değişince:** `node tests/bilim-dedektifi-motor.mjs` (16 bin yerleşim: hedef görünür mü, çakışma, taşma, tek doğru şık). Resmin boyu yerleşimi değiştirir.
 - Salon kapısı iki vakada da görünür: simgesi ikisinde de tarafsız olmalı. Kayıt anahtarı `bilimdedektifi_stats` değişmez.
 
+### Matematik Kafe (`games/matematik-kafe/`, 23 Ara 2026 baştan yazıldı: 5 bölüm, 20 gün)
+
+- **Saf kurallar** `js/gunler.js` (ürün, tarif, 20 gün) ve `js/motor.js` (tohumlu pano, sipariş, fiş adımları, yıldız, kayıt; DOM yok). Sahne `js/cizim.js` (`KafeSahne`), akış `game.js`.
+- **Gün ya da sipariş türü değişince:** `node tests/matematik-kafe-motor.mjs`; sonra spec'in "ekranda yirmi günün" testleri (uzun ad ve yeni etiket küçük ekranda taşar).
+- Örnekte satılan ürün adı geçmez (elma, muz) ve her günün `ornek` ile `yedek`i ayrı sonuç verir; motor testi ikisini de denetler.
+- Sahne yalnız değişen parçaları boyar: `cizim.js`'te yeni bir şey çizilecekse `listeKur` içinde `parca`/`koy` ile listeye girer, `ciz()`'e doğrudan yazılmaz.
+- Süre müşteriyi göndermez, yalnız bahşişi azaltır; iki yanlışta çözüm fişte yazar. Gün arasında pencere YOK, yalnız 20. günden sonra.
+- Kayıt anahtarı `matkafe_stats` ve `best[1..4]` değişmez (rozetler okur); günler `gun` altında `"bölüm-gün"`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.
