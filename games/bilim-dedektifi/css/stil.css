@@ -111,6 +111,7 @@ h1 { font-size: clamp(30px, 5vw, 50px); font-weight: 700; line-height: 1.02; col
 .yatay .yuva .cam { height: 100%; max-height: 84px; border-width: 9px; border-image-width: 9px; }
 .yatay .yuva .ad { display: block; font-size: 18px; font-weight: 800; line-height: 1.12; color: #fff; }
 .yatay .yuva:not(.dolu) .ad::before { content: ''; display: block; height: 10px; width: 70%; border-radius: 5px; background: rgba(255, 255, 255, .12); }
+@media (max-width: 1200px) { .yatay #vakaCip { padding: 3px 9px; } .yatay #vakaCip .oy-ikon { display: none; } .yatay #kanit { padding: 10px; } .yatay .yuva { gap: 6px; } .yatay .yuva .ad { font-size: 15px; } }
 .yatay #zipKose { height: 128px; align-self: end; }
 .yatay #zipKose > * { max-height: 128px !important; }
 
@@ -118,7 +119,7 @@ h1 { font-size: clamp(30px, 5vw, 50px); font-weight: 700; line-height: 1.02; col
 #screen-game.yatay.kisa { --kenar: 12px; }
 #screen-game.yatay.kisa.show { grid-template: "sahne gosterge" auto "sahne gorev" minmax(0, 1fr) "sahne kanit" auto / minmax(0, 1fr) 214px; gap: 8px 12px; padding: 6px 10px 6px 6px; }
 .kisa #zipKose, .kisa #vakaCip .oy-ikon { display: none; }
-.kisa #vakaCip { padding: 3px 11px; font-size: 16px; }
+.yatay.kisa #vakaCip { padding: 3px 11px; font-size: 16px; }
 .kisa .damla { min-width: 58px; padding: 0 11px 0 5px; }
 .kisa #gorev { height: auto; min-height: 0; font-size: 18px; }
 .kisa #gorev.iyi, .kisa #gorev.degil, .kisa #gorev.ipucu { font-size: 15px; }
@@ -145,13 +146,17 @@ h1 { font-size: clamp(30px, 5vw, 50px); font-weight: 700; line-height: 1.02; col
 /* ================= Vaka sınavı ================= */
 #quizVeil { background: rgba(18, 27, 50, .62); }
 #quizKart { width: min(100%, 640px); max-height: 100%; overflow: auto; padding: 18px 22px; border: 0; border-radius: 22px; background: linear-gradient(180deg, #fffaf0, #f8ecce); box-shadow: 0 0 0 5px var(--pirinc), 0 0 0 7px var(--pirinc-koyu), 0 22px 44px rgba(8, 14, 32, .5); }
-#qzUst { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; font-size: 17px; font-weight: 800; color: #7a5a1e; }
+#qzUst { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; font-size: 17px; font-weight: 800; color: #7a5a1e; }
 #qzText { display: grid; place-items: center; min-height: 62px; margin: 4px 0 14px; font-size: clamp(20px, 5.2vw, 27px); font-weight: 600; line-height: 1.18; text-wrap: balance; color: var(--yazi); }
 #qzOpts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
 #qzOpts .oy-sik { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 6px; min-height: 62px; padding: 6px 12px 6px 8px; font-size: 17px; line-height: 1.15; color: var(--yazi); transition: opacity 160ms; }
 #qzOpts .oy-sik b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #dfe8f4; font-size: 16px; }
 #qzOpts .oy-sik span { text-align: left; }
 #qzOpts.bitti .oy-sik:not(.right, .wrong) { opacity: .45; }
+#qzOpts.yeni .oy-sik { animation: sikGel 500ms ease-in both; }
+@keyframes sikGel { from { opacity: .25; } }
+#bGec { position: absolute; right: 0; top: 46%; display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 12px 4px 18px; background: linear-gradient(180deg, #1d7aad, #155f88); box-shadow: 0 4px 0 #0d4563; color: #fff; transform: translateY(-50%); visibility: hidden; }
+#bGec.show { visibility: visible; }
 #qzAc { min-height: 48px; margin-top: 16px; font-size: 16px; font-weight: 700; line-height: 1.35; text-wrap: balance; color: var(--yazi); }
 #qzAc.iyi b { color: #1c6e2f; }
 #qzAc.degil b { color: #9a3412; }
@@ -197,7 +202,8 @@ h1 { font-size: clamp(30px, 5vw, 50px); font-weight: 700; line-height: 1.02; col
   #qzOpts { grid-template-columns: 1fr; gap: 11px; }
   #qzOpts .oy-sik { min-height: 50px; font-size: 16px; }
   #quizKart { padding: 10px 14px 14px; }
-  #qzUst { min-height: 54px; } #qzZip > * { max-height: 54px !important; width: auto !important; }
+  #qzUst { min-height: 54px; justify-content: flex-start; font-size: 16px; } #qzZip > * { max-height: 54px !important; width: auto !important; }
+  #bGec { position: static; flex: none; gap: 3px; margin-left: auto; padding: 4px 8px 4px 13px; transform: none; font-size: 15px; }
   #qzText { min-height: 48px; margin-bottom: 11px; }
   #qzAc { min-height: 62px; margin-top: 13px; font-size: 15px; }
   .kartlar { grid-template-columns: 1fr; }
@@ -212,6 +218,12 @@ h1 { font-size: clamp(30px, 5vw, 50px); font-weight: 700; line-height: 1.02; col
   #gorev { height: 76px; padding: 3px 8px; font-size: 16.5px; }
   #gorev.iyi, #gorev.degil, #gorev.ipucu { font-size: 14px; }
   #yuvalar { grid-template-columns: repeat(var(--n, 5), 50px); }
+  #quizKart { padding: 8px 12px 10px; }
+  #bGec { padding: 4px 13px; } #bGec img { display: none; }
+  #qzUst { min-height: 44px; } #qzZip > * { max-height: 44px !important; }
+  #qzText { min-height: 42px; margin: 2px 0 8px; font-size: 18px; }
+  #qzOpts { gap: 8px; } #qzOpts .oy-sik { min-height: 44px; padding: 4px 10px 4px 7px; font-size: 15.5px; }
+  #qzAc { min-height: 57px; margin-top: 11px; font-size: 14px; }
   #menuZip > * { width: 84px !important; } h1 { font-size: 25px; } #menuBas p { font-size: 14px; }
 }
 @media (max-height: 440px) and (min-width: 521px) {

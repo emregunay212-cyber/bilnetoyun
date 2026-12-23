@@ -154,7 +154,7 @@
         fincan: 'Porselen, camla birlikte eritilemez. Bu yüzden cam kutusuna atılmaz.',
       },
       sorular: [
-        ['Kâğıt en çok neden yapılır?', 'Ağaçtan elde edilen liflerden', ['Kumdan', 'Petrolden', 'Demirden'], 'Kâğıdı geri dönüştürmek ağaçları korur.'],
+        ['Kâğıt en çok neyden yapılır?', 'Ağaçtan elde edilen liflerden', ['Kumdan', 'Petrolden', 'Demirden'], 'Kâğıdı geri dönüştürmek ağaçları korur.'],
         ['Cam yapmak için en çok ne kullanılır?', 'Kum', ['Ağaç', 'Pamuk', 'Petrol'], 'Kum çok yüksek sıcaklıkta eritilince cam olur.'],
         ['Boş plastik şişe hangi kutuya atılır?', 'Plastik kutusuna', ['Cam kutusuna', 'Kâğıt kutusuna', 'Kompost kabına'], 'Atıkları türüne göre ayırmak geri dönüşümü kolaylaştırır.'],
         ['Kavanozu geri dönüşüme vermeden önce ne yapmalıyız?', 'Boşaltıp çalkalamalıyız', ['Kırmalıyız', 'Boyamalıyız', 'İçine çöp doldurmalıyız'], 'Temiz atık daha kolay geri dönüştürülür.'],
@@ -182,7 +182,7 @@
         ['Dünya hangi gök cisminin çevresinde dolanır?', 'Güneş', ['Ay', 'Satürn', 'Kuyruklu yıldız'], 'Dünya, Güneş’in çevresini yaklaşık bir yılda dolanır.'],
         ['Dünya’nın doğal uydusu hangisidir?', 'Ay', ['Güneş', 'Satürn', 'Mars'], 'Ay, Dünya’nın çevresinde dolanır.'],
         ['Güneş ne tür bir gök cismidir?', 'Yıldız', ['Gezegen', 'Uydu', 'Kuyruklu yıldız'], 'Güneş, Dünya’ya en yakın yıldızdır.'],
-        ['Satürn’ün halkaları neden oluşur?', 'Buz ve kaya parçalarından', ['Demir çemberlerden', 'Bulutlardan', 'Alevlerden'], 'Halkalar sayısız buz ve kaya parçasından oluşur.'],
+        ['Satürn’ün halkaları nelerden oluşur?', 'Buz ve kaya parçalarından', ['Demir çemberlerden', 'Bulutlardan', 'Alevlerden'], 'Halkalar sayısız buz ve kaya parçasından oluşur.'],
         ['Ay geceleri neden parlak görünür?', 'Güneş ışığını yansıtır', ['Kendi ışığını üretir', 'İçinde ateş yanar', 'Yıldızlarla kaplıdır'], 'Ay ışık üretmez, Güneş’ten gelen ışığı yansıtır.'],
         ['Kuyruklu yıldızın kuyruğu ne zaman belirir?', 'Güneş’e yaklaşınca', ['Güneş’ten uzaklaşınca', 'Ay’a çarpınca', 'Hava bulutlu olunca'], 'Güneş’in ısısı buzunu gaza çevirir, kuyruk oluşur.'],
       ],
@@ -201,7 +201,7 @@
         kulak: 'Kulak bir duyu organıdır. Başımızın yanında, dışarıdan görülür.',
         burun: 'Burun bir duyu organıdır. Yüzümüzde, dışarıdan görülür.',
         dil: 'Dil bir duyu organıdır. Ağzımızı açınca görülür.',
-        kemik: 'Kemik iskeletimizin parçasıdır. İç organları korur.',
+        kemik: 'Kemik içimizdedir ama iç organ sayılmaz. İskeletimizin parçasıdır.',
         dis: 'Diş ağzımızdadır. Besinleri koparır ve çiğner.',
         stetoskop: 'Stetoskop doktorun dinleme aracıdır, vücudumuzun parçası değildir.',
       },
@@ -238,7 +238,7 @@
         ['Denizatı hangi hayvan grubundandır?', 'Balıklar', ['Memeliler', 'Sürüngenler', 'Böcekler'], 'Şekli farklı olsa da denizatı bir balıktır.'],
         ['Yengecin vücudunu ne korur?', 'Sert kabuğu', ['Tüyleri', 'Pulları', 'Yünü'], 'Yengeç büyüdükçe kabuğunu değiştirir.'],
         ['Denizatında yavruları kim taşır?', 'Baba, karnındaki kesede', ['Anne, sırtında', 'Yengeç, kıskacında', 'Kimse, yumurtalar kumda durur'], 'Anne yumurtaları babanın kesesine bırakır.'],
-        ['Köpek balığının iskeleti neden oluşur?', 'Kıkırdaktan', ['Kemikten', 'Taştan', 'Kabuktan'], 'Kulağımız ve burnumuzun ucu da esnek kıkırdaktandır.'],
+        ['Köpek balığının iskeleti neyden oluşur?', 'Kıkırdaktan', ['Kemikten', 'Taştan', 'Kabuktan'], 'Kulağımız ve burnumuzun ucu da esnek kıkırdaktandır.'],
       ],
     },
     {
@@ -263,13 +263,13 @@
         ['Suyun ısınıp gaz hâline geçmesine ne denir?', 'Buharlaşma', ['Yoğuşma', 'Donma', 'Erime'], 'Çamaşırlar da suyu buharlaştığı için kurur.'],
         ['Su buharının soğuyup damlacığa dönüşmesine ne denir?', 'Yoğuşma', ['Buharlaşma', 'Erime', 'Donma'], 'Soğuk bardağın dışındaki damlalar yoğuşmayla oluşur.'],
         ['Su döngüsünü çalıştıran enerji nereden gelir?', 'Güneş’ten', ['Ay’dan', 'Bulutlardan', 'Yıldırımdan'], 'Güneş suyu ısıtır ve buharlaşmasını sağlar.'],
-        ['Bulutlar neden oluşur?', 'Su damlacıkları ve buz kristallerinden', ['Pamuktan', 'Dumandan', 'Köpükten'], 'Damlacıklar o kadar hafiftir ki havada asılı kalır.'],
+        ['Bulutlar nelerden oluşur?', 'Su damlacıkları ve buz kristallerinden', ['Pamuktan', 'Dumandan', 'Köpükten'], 'Damlacıklar o kadar hafiftir ki havada asılı kalır.'],
         ['Kar kristallerinin çoğunun kaç kolu vardır?', '6', ['3', '5', '8'], 'Su donarken altıgen biçimde dizilir.'],
         ['Dereler sularını sonunda en çok nereye taşır?', 'Göllere ve denizlere', ['Dağların tepesine', 'Bulutların içine', 'Ay’a'], 'Su yüksekten alçağa doğru akar.'],
       ],
     },
     {
-      id: 'elektrik', salon: 'elektrik', tier: 4, ad: 'Fişe takılanlar', gorev: 'Elektrikle çalışan {n} araç bul', gizle: ['kasik'],
+      id: 'elektrik', salon: 'elektrik', tier: 4, ad: 'Fişe takılanlar', gorev: 'Elektrikle çalışan {n} alet bul', gizle: ['kasik'],
       hedef: {
         lamba: 'Masa lambası elektriği ışığa çevirir.',
         televizyon: 'Televizyon elektrikle görüntü ve ses verir.',
@@ -278,7 +278,7 @@
         buzdolabi: 'Buzdolabı elektrikle çalışır, yiyecekleri soğuk tutar.',
       },
       oteki: {
-        bakirtel: 'Bakır tel elektriği iletir ama elektrikle çalışan bir araç değildir.',
+        bakirtel: 'Bakır tel elektriği iletir ama elektrikle çalışan bir alet değildir.',
         kasik: 'Metal kaşığın çalışması için elektrik gerekmez.',
         anahtar: 'Kapı anahtarı elektrikle çalışmaz, elle çevrilir.',
         para: 'Madenî para elektrikle çalışmaz.',
@@ -290,8 +290,8 @@
       sorular: [
         ['Vantilatör elektrik enerjisini en çok neye çevirir?', 'Harekete', ['Besine', 'Suya', 'Kokuya'], 'Motoru kanatlarını döndürür, hava hareket eder.'],
         ['Masa lambası elektriği neye çevirir?', 'Işığa', ['Suya', 'Rüzgâra', 'Yağmura'], 'Lamba yanınca biraz da ısı yayar.'],
-        ['Elektrikli araca ıslak elle dokunmak neden tehlikelidir?', 'Islak elden elektrik daha kolay geçer', ['Elimiz çabuk kurur', 'Araç renk değiştirir', 'Araç ağırlaşır'], 'Ellerimizi kurulamadan fişe ve elektrikli araca dokunmayız.'],
-        ['Odadan çıkarken lambayı kapatmak ne sağlar?', 'Elektrik tasarrufu', ['Odanın büyümesini', 'Lambanın bozulmasını', 'Daha çok elektrik harcanmasını'], 'Kullanmadığımız araçları kapatırsak enerji boşa gitmez.'],
+        ['Elektrikli alete ıslak elle dokunmak neden tehlikelidir?', 'Islak elden elektrik daha kolay geçer', ['Elimiz çabuk kurur', 'Alet renk değiştirir', 'Alet ağırlaşır'], 'Ellerimizi kurulamadan fişe ve elektrikli alete dokunmayız.'],
+        ['Odadan çıkarken lambayı kapatmak ne sağlar?', 'Elektrik tasarrufu', ['Odanın büyümesini', 'Lambanın bozulmasını', 'Daha çok elektrik harcanmasını'], 'Kullanmadığımız aletleri kapatırsak enerji boşa gitmez.'],
         ['Fiş prizden nasıl çekilir?', 'Fişin gövdesinden tutarak', ['Kablosundan asılarak', 'Islak elle', 'Ayakla iterek'], 'Kablodan çekmek kabloya zarar verir. Bir büyüğünden yardım iste.'],
         ['Hangisi elektrik üretir?', 'Rüzgâr türbini', ['Buzdolabı', 'Televizyon', 'Vantilatör'], 'Rüzgâr türbini rüzgârın hareketinden elektrik üretir.'],
       ],
@@ -484,7 +484,7 @@
     },
     {
       id: 'elektrik2', salon: 'elektrik', tier: 4, ad: 'Elektriğin yolu', gorev: 'Elektriği ileten {n} nesne bul',
-      gizle: ['lamba', 'televizyon', 'bilgisayar', 'vantilator', 'buzdolabi'],
+      gizle: ['lamba', 'televizyon', 'bilgisayar', 'vantilator', 'buzdolabi', 'mum'],   // metal parçası olan ikircikli kalır (mumun şamdanı pirinç)
       hedef: {
         bakirtel: 'Bakır elektriği çok iyi iletir. Kabloların içinde kullanılır.',
         kasik: 'Bu kaşık metaldir. Metaller elektriği iletir.',
@@ -492,11 +492,11 @@
         para: 'Madenî para metaldir. Metaller elektriği iletir.',
       },
       oteki: {
-        lamba: 'Elektrikle çalışan bir araçtır. Dış yüzeyinin çoğu yalıtkandır.',
+        lamba: 'Elektrikle çalışan bir alettir. Dış yüzeyinin çoğu yalıtkandır.',
         televizyon: 'Televizyon elektrikle çalışır. Dış kasası yalıtkandır.',
-        bilgisayar: 'Bilgisayar elektrikle çalışan bir araçtır.',
-        vantilator: 'Vantilatör elektrikle çalışan bir araçtır.',
-        buzdolabi: 'Buzdolabı elektrikle çalışan bir araçtır.',
+        bilgisayar: 'Bilgisayar elektrikle çalışan bir alettir.',
+        vantilator: 'Vantilatör elektrikle çalışan bir alettir.',
+        buzdolabi: 'Buzdolabı elektrikle çalışan bir alettir.',
         silgi: 'Silgi elektriği iletmez. Yalıtkandır.',
         tahtakasik: 'Kuru tahta elektriği iletmez. Yalıtkandır.',
         tarak: 'Plastik elektriği iletmez. Yalıtkandır.',

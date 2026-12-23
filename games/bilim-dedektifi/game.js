@@ -74,12 +74,12 @@ const salonuYukle = (vaka) => Promise.all(salonDosyalari(vaka).map((d) => GORSEL
 /* ================= Durum ================= */
 const G = {
   state: 'menu', onceki: 'menu', scene: null, vaka: null,
-  hazir: false, sonra: null, bilgiKalan: 0, sorulan: {}, tanit: 0,
+  hazir: false, sonra: null, bilgiKalan: 0, sorulan: {}, tanit: 0, ilkBilgi: 0,
 };
 const C = window.BD_CIZIM.ac({ cv: $('cv'), mercek: $('cam'), gorsel: GORSEL, motor: M, zemin: (s) => V.SALONLAR[s].renk });
 C.S.sade = SADE.matches;
 /* Büyüteç: (x, y) baktığı nokta (sahne), hedef: altındaki şey, sure: üstünde durma süresi */
-const B = { acik: false, tur: 'fare', x: 720, y: 480, gx: 720, gy: 480, px: 0, py: 0, hedef: null, sure: 0, basili: false, t0: 0, bx: 0, by: 0, oynadi: false };
+const B = { acik: false, tur: 'fare', x: 720, y: 480, gx: 720, gy: 480, px: 0, py: 0, hedef: null, sure: 0, basili: false, t0: 0, bx: 0, by: 0, kilit: 0, kx: 0, ky: 0, oynadi: false };
 
 function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === id)); }
 function perde(id, acik) { $(id).classList.toggle('show', acik); }
@@ -217,7 +217,9 @@ function startCase(scene) {
   mercekKapat();
   boyutla();
   $('cv').focus({ preventScroll: true });
-  G.tanit = STATS.cases === 0 && no === 0 && !SADE.matches ? 2.6 : 0;
+  const ilk = STATS.cases === 0 && no === 0;
+  G.tanit = ilk && !SADE.matches ? 2.6 : 0;              // merceğin kendiliğinden gösterisi (çocuk oynayınca kesilir)
+  G.ilkBilgi = ilk ? 2.8 : 0;                            // "nasıl oynanır" yazısı: gösteri kesilse de çıkar
   B.oynadi = false;
   const basla = (yedek) => { if (G.vaka === vaka && !G.hazir) { C.S.yedek = yedek; C.S.t = 0; G.hazir = true; } };
   if (!GORSEL) basla(true);
@@ -274,13 +276,13 @@ function nesneSec(i) {
     Ses.buldu();
     ucur(n, k);
     if (!STATS.defter.includes(n.id)) { STATS.defter.push(n.id); saveStats(); }
-    bilgi('iyi', n.ad, s.yazi, s.son ? 9 : 4.5);
+    bilgi('iyi', n.ad, s.yazi, s.son ? 30 : Math.max(4.5, M.okuma(s.yazi)));
     zipKoy('zip_sevinc_1'); G.zipKalan = 1.4;
     if (s.son) { mercekKapat(); salonOnyukle(); }
   } else {
     n.v.salla = 1;
     if (s.tur === 'yanlis') Ses.degil();
-    bilgi('degil', n.ad, s.yazi, 4.5);
+    bilgi('degil', n.ad, s.yazi, Math.max(4.5, M.okuma(`${n.ad} ${s.yazi}`)));
     zipKoy('zip_bak'); G.zipKalan = 1.8;
   }
   B.hedef = null; B.sure = 0;
@@ -293,8 +295,18 @@ function ortuAc(i) {
   Ses.ortu();
   if (s.bos) bilgi('degil', 'Burası boş.', 'Başka bir yere bak.', 1.6);
   B.hedef = null; B.sure = 0;
+  if (B.tur === 'tus' && !s.bos) {                         // klavyede imleç açılan nesnede kalır: yeniden ok aramak gerekmez
+    const d = M.duraklar(G.vaka, C.S.g.yon, C.S.g.olcek).find((h) => h.tur === 'nesne' && h.i === s.nesne);
+    B.gx = d.x; B.gy = d.y; B.hedef = { tur: 'nesne', i: s.nesne };
+  }
 }
 function eylem(h) { if (h) { B.oynadi = true; if (h.tur === 'ortu') ortuAc(h.i); else nesneSec(h.i); } }
+/* Fare ve parmak: çift dokunuşun ikincisi, açılan örtünün ya da alınan kanıtın yanındakini seçmesin */
+function dokunusEylemi(h) {
+  if (B.kilit > 0 && Math.hypot(B.px - B.kx, B.py - B.ky) < 32) return;
+  if (h) { B.kilit = M.AYAR.ORTU_KILIT; B.kx = B.px; B.ky = B.py; }
+  eylem(h);
+}
 
 /* Bulunan nesne kanıt çerçevesine uçar (yalnız gösteri; oyun buna bağlı değildir). */
 function ucur(n, k) {
@@ -327,7 +339,7 @@ function ucur(n, k) {
 function ipucu() {
   if (G.state !== 'playing' || !G.hazir) return;
   const i = G.vaka.ipucuVer();
-  if (i < 0) { bilgi('degil', 'İpucu damlası kalmadı.', 'Merceği köşelerde gezdir.', 2.4); return; }
+  if (i < 0) { bilgi('degil', 'İpucun kalmadı.', 'Merceği köşelerde gezdir.', 2.4); return; }
   const k = M.kutu(G.vaka.nesne[i], C.S.g.yon, C.S.g.olcek, G.vaka.nesne[i].acik ? 1 : 0), s = C.S.g;
   const sinir = (v, a, b) => Math.min(Math.max(v, a), b);
   C.S.isik = { x: sinir(k.cx + (Math.random() - 0.5) * 70, s.x + 90, s.x + s.w - 90), y: sinir(k.cy + (Math.random() - 0.5) * 50, s.y + 90, s.y + s.h - 90), r: 165, t: 0, sure: 3.4 };
@@ -356,12 +368,13 @@ function bak(px, py) {
 const oynanir = () => G.state === 'playing' && G.hazir && G.vaka.asama === 'ara';
 const cv = $('cv');
 cv.addEventListener('pointerdown', (e) => {
+  if (G.state === 'playing' && G.vaka.asama === 'gecis') { G.vaka.gec(); return; }   // son gerekçeyi okuyan beklemez
   if (!oynanir() || (e.pointerType === 'mouse' && e.button)) return;
   e.preventDefault();
   Ses.init(); G.tanit = 0;
   cv.focus({ preventScroll: true });
   B.acik = true;
-  if (e.pointerType === 'mouse') { B.tur = 'fare'; bak(e.clientX, e.clientY); eylem(B.hedef); return; }
+  if (e.pointerType === 'mouse') { B.tur = 'fare'; bak(e.clientX, e.clientY); dokunusEylemi(B.hedef); return; }
   B.tur = 'parmak'; B.basili = true; B.t0 = performance.now(); B.bx = e.clientX; B.by = e.clientY; B.surukle = false;
   try { cv.setPointerCapture(e.pointerId); } catch (x) { /* yapay olay */ }
   bak(e.clientX, e.clientY);
@@ -377,7 +390,7 @@ cv.addEventListener('pointerup', (e) => {
   const h = B.hedef, kisa = !B.surukle, durdu = B.sure >= 0.3;
   mercekKapat();
   // kısa dokunuş seçer; sürüklerken ancak üstünde durulan şey seçilir (yanlışlıkla seçim olmasın)
-  if (oynanir() && (kisa || durdu)) eylem(h);
+  if (oynanir() && (kisa || durdu)) dokunusEylemi(h);
 });
 cv.addEventListener('pointercancel', mercekKapat);
 cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && B.tur === 'fare') mercekKapat(); });
@@ -402,7 +415,6 @@ function mercekCiz(dt, gecen) {
     const k = M.ortuKutu(G.vaka.ortu[0], C.S.g.yon, C.S.g.olcek), q = 1 - Math.max(0, G.tanit) / 2.6, e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
     B.tur = 'tanit'; B.acik = G.tanit > 0;
     B.x = 720 + (k.cx - 720) * e; B.y = 300 + (k.cy - 300) * e; B.hedef = null;
-    if (G.tanit <= 0) bilgi('ipucu', 'Çalıların arkasına da bak!', matchMedia('(pointer: coarse)').matches ? 'Parmağını basılı tutup merceği gezdir.' : 'Merceği gezdir, bulunca tıkla.', 5);
   }
   if (!B.acik || !oynanir()) { el.classList.remove('show'); et.classList.remove('show'); return; }
   if (B.tur === 'tus') { const h = SADE.matches ? 1 : 1 - Math.exp(-dt * 16); B.x += (B.gx - B.x) * h; B.y += (B.gy - B.y) * h; }
@@ -435,6 +447,16 @@ function mercekCiz(dt, gecen) {
   et.classList.toggle('show', !!goster);
 }
 
+/* İlk vakada "nasıl oynanır": görev okunduktan sonra, herkese bir kez. O sırada bir bilgi duruyorsa onun bitmesini bekler. */
+function ilkBilgi(gecen) {
+  if (!(G.ilkBilgi > 0) || !oynanir()) return;
+  G.ilkBilgi -= gecen;
+  if (G.ilkBilgi > 0) return;
+  if (G.bilgiKalan > 0) { G.ilkBilgi = 0.3; return; }
+  const parmak = B.tur === 'parmak' || (B.tur !== 'fare' && matchMedia('(pointer: coarse)').matches);
+  bilgi('ipucu', 'Çalıların arkasına da bak!', B.tur === 'tus' ? 'Oklarla gez, Enter ile seç.' : parmak ? 'Parmağını basılı tutup merceği gezdir.' : 'Merceği gezdir, bulunca tıkla.', 5.5);
+}
+
 /* ================= Vaka sınavı ================= */
 function salonOnyukle() {                                 // sınav sürerken sıradaki salon insin
   const s = SCENES[SCENES.indexOf(G.scene) + 1];
@@ -449,7 +471,8 @@ function showQuizQ() {
   $('qzText').textContent = q.soru;
   $('qzAc').textContent = '';
   $('qzAc').className = '';
-  $('qzOpts').className = '';
+  $('qzOpts').className = 'yeni';                         // şıklar yarım saniyede belirir (o sırada yanıt sayılmaz)
+  $('bGec').classList.remove('show');
   $('qzOpts').replaceChildren(...q.sik.map((s, i) => {
     const b = document.createElement('button'), h = document.createElement('b'), y = document.createElement('span');
     b.className = 'oy-sik'; h.textContent = i + 1; y.textContent = s;
@@ -462,7 +485,7 @@ function showQuizQ() {
 function cevapla(i) {
   const c = G.state === 'quiz' && G.vaka.cevapla(i);
   if (!c) return;
-  G.cevapT = 0;
+  $('bGec').classList.add('show');
   $('qzOpts').className = 'bitti';
   [...$('qzOpts').children].forEach((b, j) => { if (j === c.dogruSik) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
   $('qzAc').className = c.dogru ? 'iyi' : 'degil';
@@ -472,7 +495,7 @@ function cevapla(i) {
   $('qzZip').replaceChildren(oge(c.dogru ? 'zip_sevinc_1' : 'zip_bak', 64));
   if (c.dogru) Ses.dogru(); else Ses.yanlis();
 }
-function gec() { if (G.vaka && G.vaka.asama === 'cevap' && G.cevapT > 0.45) G.vaka.gec(); }
+function gec() { if (G.state === 'quiz' && G.vaka.asama === 'cevap') G.vaka.gec(); }
 $('quizVeil').addEventListener('click', gec);
 
 /* ================= Vaka sonu ================= */
@@ -541,7 +564,11 @@ addEventListener('keydown', (e) => {
   if (G.state === 'playing') {
     if (OK[e.key]) { e.preventDefault(); Ses.init(); okla(...OK[e.key]); }
     else if (e.key === ' ' && !(dugme && document.activeElement.id === 'bPause')) { e.preventDefault(); if (!e.repeat) { Ses.init(); ipucu(); } }
-    else if (e.key === 'Enter' && !dugme) { e.preventDefault(); if (!e.repeat && oynanir() && B.acik) eylem(B.hedef); }
+    else if (e.key === 'Enter' && !dugme) {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (G.vaka.asama === 'gecis') G.vaka.gec(); else if (oynanir() && B.acik) eylem(B.hedef);
+    }
   } else if (G.state === 'quiz') {
     if (e.key >= '1' && e.key <= '4') { if (G.vaka.asama === 'cevap') gec(); else cevapla(+e.key - 1); }
     else if ((e.key === 'Enter' || e.key === ' ') && G.vaka.asama === 'cevap') { e.preventDefault(); gec(); }
@@ -565,7 +592,6 @@ function kare(t) {
     if (G.yedekKalan <= 0) { C.S.yedek = true; C.S.t = 0; G.hazir = true; }
   }
   if (!G.vaka || G.state === 'result') { if (G.vaka) { C.ilerle(dt); C.ciz(); } return; }
-  if (G.state === 'quiz') G.cevapT = (G.cevapT || 0) + dt;
   if (G.hazir) {
     for (const o of G.vaka.ilerle(gecen)) {
       if (o.tur === 'soru') showQuizQ();
@@ -579,6 +605,8 @@ function kare(t) {
     C.ilerle(dt);
   }
   if (G.bilgiKalan > 0) { G.bilgiKalan -= gecen; if (G.bilgiKalan <= 0 && G.state === 'playing') gorevYaz(); }
+  if (B.kilit > 0) B.kilit -= gecen;
+  ilkBilgi(gecen);
   if (G.zipKalan > 0) { G.zipKalan -= gecen; if (G.zipKalan <= 0) zipKoy('zip_dur_0'); }
   if (G.state === 'playing') { C.ciz(); mercekCiz(dt, gecen); }
 }

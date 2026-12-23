@@ -3,7 +3,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-/* global G, C, M, V, B, SCENES, STATS, GORSEL, cv, startCase, finishCase, nesneSec, cevapla, bilgi, gorevYaz */
+/* global G, C, M, V, B, SCENES, STATS, GORSEL, cv, startCase, finishCase, nesneSec, cevapla, ipucu, bilgi, gorevYaz */
 async function ac(page) {
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
@@ -22,6 +22,8 @@ const yeri = (page, i) => page.evaluate((n) => {
 }, i);
 const hedefler = (page) => page.evaluate(() => G.vaka.nesne.map((n, i) => (n.hedef && !n.bulundu ? i : -1)).filter((i) => i >= 0));
 const dogruSik = (page) => page.evaluate(() => G.vaka.sorular[G.vaka.soruNo].dogru);
+/** Sınavda şıklar açılınca (yeni soru kısa süre dokunuş almaz; yazılar okunacak kadar bekler) */
+const sikHazir = (page) => expect.poll(() => page.evaluate(() => G.state === 'quiz' && G.vaka.asama === 'sinav' && !(G.vaka.kilit > 0)), { timeout: 12000 }).toBe(true);
 
 test('bilim-dedektifi: ilk vaka baştan sona (fare): büyüteç adı, örtü, yanlış, beş kanıt, sınav, yıldız, kayıt, sıradaki vaka', async ({ page }) => {
     const hatalar = await ac(page);
@@ -62,12 +64,13 @@ test('bilim-dedektifi: ilk vaka baştan sona (fare): büyüteç adı, örtü, ya
     }
     await expect(page.locator('.yuva.dolu')).toHaveCount(5);
     for (let s = 1; s <= 3; s++) {
-        await expect(page.locator('#qzInfo')).toHaveText(`Vaka sınavı ${s}/3`, { timeout: 6000 });
+        await expect(page.locator('#qzInfo')).toHaveText(`Vaka sınavı ${s}/3`, { timeout: 9000 });
         await expect(page.locator('#qzOpts button')).toHaveCount(4);
+        await sikHazir(page);
         await page.locator('#qzOpts button').nth(await dogruSik(page)).click();
         await expect(page.locator('#qzAc.iyi')).toContainText('Doğru!');
     }
-    await expect(page.locator('.edu-toast.show')).toContainText('Vaka kapandı! 3 yıldız. Sıradaki: Sıcak ipuçları', { timeout: 6000 });
+    await expect(page.locator('.edu-toast.show')).toContainText('Vaka kapandı! 3 yıldız. Sıradaki: Sıcak ipuçları', { timeout: 9000 });
     await expect.poll(() => page.evaluate(() => SCENES.indexOf(G.scene)), { timeout: 8000 }).toBe(1);
     const kayit = await page.evaluate(() => [JSON.parse(localStorage.getItem('bilimdedektifi_stats')), JSON.parse(localStorage.getItem('bilnet_score_queue'))]);
     expect(kayit[0]).toMatchObject({ cases: 1, found: 5, stars: { orman: 3 } });
@@ -99,7 +102,8 @@ test('bilim-dedektifi: son nesneden hemen sonra duraklatınca devamında sınav 
     await page.waitForTimeout(2200);
     expect(await page.evaluate(() => [G.state, G.vaka.asama])).toEqual(['paused', 'gecis']);
     await page.keyboard.press('p');
-    await expect(page.locator('#quizVeil')).toHaveClass(/show/, { timeout: 4000 });
+    await expect(page.locator('#quizVeil')).toHaveClass(/show/, { timeout: 8000 });
+    await sikHazir(page);
     // sınavda yanlış: doğrusu ve açıklaması yazar, dokununca geçer
     await page.locator('#qzOpts button').nth((await dogruSik(page) + 1) % 4).click();
     await expect(page.locator('#qzAc.degil')).toContainText('Doğrusu:');
@@ -138,10 +142,11 @@ test('bilim-dedektifi: yalnız klavyeyle bir vaka kapanır (oklar, Enter, Boşlu
     }
     expect(await hedefler(page)).toEqual([]);
     for (let s = 1; s <= 3; s++) {
-        await expect(page.locator('#qzInfo')).toHaveText(`Vaka sınavı ${s}/3`, { timeout: 6000 });
+        await expect(page.locator('#qzInfo')).toHaveText(`Vaka sınavı ${s}/3`, { timeout: 9000 });
+        await sikHazir(page);
         await page.keyboard.press(String(await dogruSik(page) + 1));
     }
-    await expect.poll(() => page.evaluate(() => STATS.stars.mutfak), { timeout: 6000 }).toBeGreaterThanOrEqual(2);
+    await expect.poll(() => page.evaluate(() => STATS.stars.mutfak), { timeout: 9000 }).toBeGreaterThanOrEqual(2);
     expect(hatalar).toEqual([]);
 });
 
@@ -211,8 +216,174 @@ test('bilim-dedektifi: sekme gizlenince durur, son vakadan sonra sonuç ekranı'
     await expect(page.locator('#resStats')).toContainText('Eksik yıldızın kalmadı!');
 });
 
+/* ---- denetim turu 1: hızlı dokunan çocuk, okunacak kadar kalan yazılar, herkese çıkan ilk bilgi */
+/** Arkasında hedef olmayan nesne duran örtü: numarası, nesnesi, ekrandaki yeri */
+const yanlisOrtu = (page) => page.evaluate(() => {
+    const i = G.vaka.ortu.findIndex((o) => !o.acik && o.nesne >= 0 && !G.vaka.nesne[o.nesne].hedef), k = M.ortuKutu(G.vaka.ortu[i], C.S.g.yon, C.S.g.olcek), t = cv.getBoundingClientRect();
+    return { i, n: G.vaka.ortu[i].nesne, x: t.left + C.ekranX(k.cx), y: t.top + C.ekranY(k.cy) };
+});
+
+for (const [ad, dokunmatik] of [['fare', false], ['dokunma', true]]) {
+    test.describe(`bilim-dedektifi: ${ad}`, () => {
+        test.use(dokunmatik ? { hasTouch: true, viewport: { width: 358, height: 688 } } : {});
+        const bas = (page, y) => (dokunmatik ? page.touchscreen.tap(y.x, y.y) : page.mouse.click(y.x, y.y));
+
+        test(`bilim-dedektifi: örtüye çift dokunmak arkadakini seçmez, az sonra dokunmak seçer (${ad})`, async ({ page }) => {
+            const hatalar = await ac(page);
+            await vakayaGir(page, 0);
+            const o = await yanlisOrtu(page);
+            await bas(page, o); await bas(page, o);
+            await page.waitForTimeout(80);
+            expect(await page.evaluate((q) => [G.vaka.ortu[q.i].acik, G.vaka.nesne[q.n].elendi, G.vaka.yanlis], o)).toEqual([true, false, 0]);
+            await page.waitForTimeout(550);
+            await bas(page, await yeri(page, o.n));
+            await expect.poll(() => page.evaluate((q) => [G.vaka.nesne[q.n].elendi, G.vaka.yanlis], o)).toEqual([true, 1]);
+            expect(hatalar).toEqual([]);
+        });
+
+        test(`bilim-dedektifi: açıklamayı çift dokunuşla geçen sıradaki soruyu yanıtlamış olmaz (${ad})`, async ({ page }) => {
+            const hatalar = await ac(page);
+            await vakayaGir(page, 0);
+            await page.evaluate(() => G.vaka.nesne.forEach((n, i) => { if (n.hedef) nesneSec(i); }));
+            await sikHazir(page);
+            await page.evaluate((d) => cevapla(d), await dogruSik(page));
+            await page.waitForTimeout(700);
+            const k = await page.locator('#qzOpts button').nth(1).boundingBox(), y = { x: k.x + k.width / 2, y: k.y + k.height / 2 };
+            await bas(page, y); await page.waitForTimeout(60); await bas(page, y); await page.waitForTimeout(60); await bas(page, y);
+            await page.waitForTimeout(100);
+            expect(await page.evaluate(() => [G.vaka.soruNo, G.vaka.asama])).toEqual([1, 'sinav']);
+            await sikHazir(page);
+            await bas(page, y);
+            await expect.poll(() => page.evaluate(() => G.vaka.asama)).toBe('cevap');
+            expect(hatalar).toEqual([]);
+        });
+    });
+}
+
+test('bilim-dedektifi: bulunan kanıtın yerine hemen gelen ikinci tıklama komşuyu seçmez', async ({ page }) => {
+    await page.setViewportSize({ width: 358, height: 688 });
+    await ac(page);
+    await vakayaGir(page, 0);
+    // komşusu yakın olan bir kanıt aranır: ilk tıklama kanıtı, aynı noktaya ikincisi (kilit olmasa) başka şeyi seçerdi
+    const y = await page.evaluate(() => {
+        const pay = Math.min(46, Math.max(14, 17 / C.S.g.s)), t = cv.getBoundingClientRect();
+        for (let k = 0; k < 400; k++) {
+            startCase(SCENES[k % 16]); G.tanit = 0;
+            const D = G.vaka, { yon, olcek } = C.S.g;
+            for (let i = 0; i < D.nesne.length; i++) {
+                if (!D.nesne[i].hedef) continue;
+                const b = M.gorunenKutu(D, i, yon, olcek);
+                for (const [dx, dy] of [[-0.45, 0], [0.45, 0], [0, -0.45], [0, 0.45], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) {
+                    const x = b.cx + dx * b.w, yy = b.cy + dy * b.h, h = M.vur(D, yon, olcek, x, yy, pay);
+                    if (!h || h.tur !== 'nesne' || h.i !== i) continue;
+                    const o = D.nesne[i].ortu >= 0 ? D.ortu[D.nesne[i].ortu] : {}, once = [D.nesne[i].bulundu, o.acik];
+                    D.nesne[i].bulundu = true; o.acik = true;
+                    const h2 = M.vur(D, yon, olcek, x, yy, pay);
+                    D.nesne[i].bulundu = once[0]; o.acik = once[1];
+                    if (h2) return { x: t.left + C.ekranX(x), y: t.top + C.ekranY(yy) };
+                }
+            }
+        }
+        return null;
+    });
+    expect(y).not.toBeNull();
+    await hazir(page);
+    await page.mouse.click(y.x, y.y); await page.mouse.click(y.x, y.y);
+    await page.waitForTimeout(80);
+    const say = () => page.evaluate(() => [G.vaka.bulunan.length, G.vaka.yanlis, G.vaka.ortu.filter((o) => o.acik).length]);
+    const [bulunan, yanlis, acik] = await say();
+    expect([bulunan, yanlis]).toEqual([1, 0]);
+    expect(acik).toBeLessThanOrEqual(1);
+});
+
+test('bilim-dedektifi: klavyede örtü açılınca imleç arkadaki nesnededir; hızlı Enter-Enter seçmez, sonraki Enter seçer', async ({ page }) => {
+    const hatalar = await ac(page);
+    await vakayaGir(page, 0);
+    const o = await yanlisOrtu(page);
+    await page.keyboard.press('ArrowRight');
+    await page.evaluate((q) => { const h = M.duraklar(G.vaka, C.S.g.yon, C.S.g.olcek).find((d) => d.tur === 'ortu' && d.i === q.i); Object.assign(B, { gx: h.x, gy: h.y, hedef: { tur: 'ortu', i: q.i }, sure: 0 }); }, o);
+    await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
+    expect(await page.evaluate((q) => [G.vaka.ortu[q.i].acik, G.vaka.yanlis, B.hedef], o)).toEqual([true, 0, { tur: 'nesne', i: o.n }]);
+    await page.waitForTimeout(600);
+    await expect(page.locator('#etiket.show')).toHaveText(await page.evaluate((i) => G.vaka.nesne[i].ad, o.n));
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate((q) => [G.vaka.nesne[q.n].elendi, G.vaka.yanlis], o)).toEqual([true, 1]);
+    expect(hatalar).toEqual([]);
+});
+
+test('bilim-dedektifi: açıklama okunacak kadar kalır, dokununca geçer; ipucu bitince sözü sade', async ({ page }) => {
+    const hatalar = await ac(page);
+    await vakayaGir(page, 0);
+    await page.evaluate(() => { ipucu(); ipucu(); ipucu(); });
+    await expect(page.locator('#gorev')).toContainText('İpucun kalmadı.');
+    await page.evaluate(() => G.vaka.nesne.forEach((n, i) => { if (n.hedef) nesneSec(i); }));
+    // son kanıtın gerekçesi: 2,5 saniyeden önce sınav gelmez
+    await page.waitForTimeout(2200);
+    expect(await page.evaluate(() => G.vaka.asama)).toBe('gecis');
+    await sikHazir(page);
+    await page.evaluate((d) => cevapla(d), await dogruSik(page));
+    await page.waitForTimeout(2200);
+    expect(await page.evaluate(() => [G.vaka.asama, G.vaka.soruNo])).toEqual(['cevap', 0]);
+    await page.locator('#bGec').click();                                      // "sıradaki" düğmesi beklemeden geçer
+    await expect(page.locator('#qzInfo')).toHaveText('Vaka sınavı 2/3', { timeout: 1000 });
+    await expect(page.locator('#bGec')).toBeHidden();
+    // son kanıttan sonra sahneye dokununca da beklenmez
+    await vakayaGir(page, 1);
+    await page.evaluate(() => G.vaka.nesne.forEach((n, i) => { if (n.hedef) nesneSec(i); }));
+    await page.waitForTimeout(700);
+    await page.locator('#cv').click({ position: { x: 60, y: 60 } });
+    await expect(page.locator('#quizVeil')).toHaveClass(/show/, { timeout: 600 });
+    expect(hatalar).toEqual([]);
+});
+
+for (const [ad, sade, davran] of [
+    ['fareyi hemen oynatan', false, async (page, i) => page.mouse.move(300 + (i % 9) * 20, 300)],
+    ['hemen dokunan', false, async (page, i) => { if (i === 1) { const o = await yanlisOrtu(page); await page.mouse.click(o.x, o.y); } }],
+    ['az hareket isteyen', true, async () => {}],
+    ['bekleyen', false, async () => {}],
+]) {
+    test(`bilim-dedektifi: ilk vakada "nasıl oynanır" yazısı herkese bir kez çıkar: ${ad}`, async ({ page }) => {
+        if (sade) await page.emulateMedia({ reducedMotion: 'reduce' });
+        const hatalar = await ac(page);
+        await page.locator('#bBasla').click();
+        await hazir(page);
+        await expect(page.locator('#gorev')).toHaveText('5 omurgalı hayvan bul');           // önce görev okunur
+        const Y = [];
+        for (let i = 0; i < 75; i++) { await davran(page, i); Y.push(await page.locator('#gorev').textContent()); await page.waitForTimeout(100); }
+        const L = Y.map((x) => x.startsWith('Çalıların arkasına da bak!'));
+        expect(L.filter(Boolean).length, 'okunacak kadar kalır').toBeGreaterThanOrEqual(20);
+        expect(L.filter((x, i) => x && !L[i - 1]).length, 'bir kez').toBe(1);
+        // ikinci vakada çıkmaz
+        await vakayaGir(page, 1);
+        await page.waitForTimeout(3000);
+        await expect(page.locator('#gorev')).toHaveText('4 ısı kaynağı bul');
+        expect(hatalar).toEqual([]);
+    });
+}
+
+test('bilim-dedektifi: yatay tablette vaka numarası ve kanıt adları kesilmez (900-1194 px)', async ({ page }) => {
+    const hatalar = await ac(page);
+    const K = [];
+    for (const [w, h] of [[868, 560], [928, 620], [992, 676], [1048, 700], [1080, 740], [1148, 728], [1162, 742], [1194, 742]]) {
+        await page.setViewportSize({ width: w, height: h });
+        for (const i of [0, 5, 9, 13, 15]) {
+            await vakayaGir(page, i);
+            K.push(...await page.evaluate(([gen, no]) => {
+                const H = [], tasan = (e) => e.scrollWidth > e.clientWidth + 1;
+                for (const e of document.querySelectorAll('#vakaCip, #vakaCip > span')) if (e.offsetParent && tasan(e)) H.push(`${gen}: vaka ${no + 1} hapı ${e.scrollWidth}/${e.clientWidth}`);
+                document.querySelectorAll('.yuva .ad').forEach((e) => {                     // en uzun adlar da sığsın
+                    for (const ad of ['Deniz kaplumbağası', 'Ekmek kızartma makinesi', 'Kuyruklu yıldız', 'Zeytinyağı']) { e.textContent = ad; if (tasan(e)) H.push(`${gen}: ${ad} ${e.scrollWidth}/${e.clientWidth}`); }
+                });
+                return H;
+            }, [w, i]));
+        }
+    }
+    expect([...new Set(K)]).toEqual([]);
+    expect(hatalar).toEqual([]);
+});
+
 /* ---- ekranlar: iframe'in gerçek ölçüleriyle */
-const EKRAN = [['pc', 1334, 676], ['dizüstü', 1248, 634], ['tel', 358, 688], ['küçük tel', 328, 548], ['en küçük', 288, 476], ['yan', 812, 328]];
+const EKRAN = [['pc', 1334, 676], ['dizüstü', 1248, 634], ['tel', 358, 688], ['küçük tel', 328, 548], ['en küçük', 288, 476], ['yan', 812, 328], ['yatay tablet', 992, 676]];
 for (const [ad, w, h] of EKRAN) {
     test(`bilim-dedektifi: ${ad} ${w}×${h}: her şey ekranda, düğmeler büyük, mercek altında nesne okunur, dönünce kanıt korunur`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
@@ -257,11 +428,25 @@ for (const [ad, w, h] of EKRAN) {
         // sınav kartı ekrana sığar
         await page.setViewportSize({ width: w, height: h });
         await page.evaluate(() => G.vaka.nesne.forEach((n, k) => { if (n.hedef) nesneSec(k); }));
-        await expect(page.locator('#quizVeil')).toHaveClass(/show/, { timeout: 6000 });
+        await sikHazir(page);
         await page.evaluate((d) => cevapla((d + 1) % 4), await dogruSik(page));
         await page.waitForTimeout(400);
+        // 96 sorunun hiçbiri, en uzun açıklamasıyla da kartı kaydırtmaz
+        expect(await page.evaluate(() => {
+            const H = [], kart = document.getElementById('quizKart'), [soru, ac, siklar] = ['qzText', 'qzAc', 'qzOpts'].map((x) => document.getElementById(x)), eski = [soru.textContent, ac.innerHTML, siklar.innerHTML];
+            for (const v of SCENES) v.sorular.forEach((q, i) => {
+                soru.textContent = q[0];
+                [q[1], ...q[2]].forEach((s, k) => { siklar.children[k].lastChild.textContent = s; });
+                ac.firstChild.textContent = `Doğrusu: ${q[1]}.`; ac.lastChild.textContent = ' ' + q[3];
+                if (kart.scrollHeight > kart.clientHeight + 1) H.push(`${v.id} ${i + 1}: ${kart.scrollHeight}/${kart.clientHeight}`);
+            });
+            soru.textContent = eski[0]; ac.innerHTML = eski[1]; siklar.innerHTML = eski[2];
+            return H;
+        })).toEqual([]);
         expect(await tasma('#quizKart, #qzAc', 0)).toEqual([]);
-        expect(await tasma('#qzOpts button', 44)).toEqual([]);
+        expect(await tasma('#qzOpts button, #bGec', 44)).toEqual([]);
+        // "Devam" düğmesi başlıkla ve Zıpzıp'la çakışmaz
+        expect(await page.evaluate(() => { const g = document.getElementById('bGec').getBoundingClientRect(), i = document.getElementById('qzInfo').getBoundingClientRect(); return i.right <= g.left && g.width >= 44; })).toBe(true);
         expect(hatalar).toEqual([]);
     });
 }

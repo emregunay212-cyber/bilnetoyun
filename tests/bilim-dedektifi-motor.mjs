@@ -149,11 +149,12 @@ const oyna = (id, tohum = 5) => { const v = V.VAKALAR.find((x) => x.id === id); 
     bak(k.asama === 'gecis' && k.sec(y) === null, 'son nesneden sonra seçim kapanır');
     bak(k.ilerle(0).length === 0 && k.asama === 'gecis', 'saat durunca (duraklatma) geçiş bekler');
     k.ilerle(0.9);
-    bak(k.ilerle(0.9)[0].tur === 'soru' && k.asama === 'sinav', 'süre dolunca sınav açılır');
+    bak(k.ilerle(8)[0].tur === 'soru' && k.asama === 'sinav', 'süre dolunca sınav açılır');
     for (let i = 0; i < 3; i++) {
+        k.ilerle(0.6);
         const c = k.cevapla(k.sorular[i].dogru);
-        bak(c.dogru && k.cevapla(0) === null, 'bir soruya bir yanıt');
-        k.ilerle(2);
+        bak(c && c.dogru && k.cevapla(0) === null, 'bir soruya bir yanıt');
+        k.ilerle(8);
     }
     bak(k.asama === 'bitti' && k.yildiz === 3 && k.puan === 500 + 150 + 80, `bitiş: ${k.asama} ${k.yildiz} ${k.puan}`);
 }
@@ -161,9 +162,80 @@ const oyna = (id, tohum = 5) => { const v = V.VAKALAR.find((x) => x.id === id); 
     const k = oyna('mutfak', 9);
     k.nesne.forEach((n, i) => { if (!n.hedef) k.sec(i); });
     k.nesne.forEach((n, i) => { if (n.hedef) k.sec(i); });
-    k.ilerle(3);
-    for (let i = 0; i < 3; i++) { const c = k.cevapla((k.sorular[i].dogru + 1) % 4); bak(!c.dogru && c.aciklama, 'yanlış yanıtta açıklama'); k.gec(); k.ilerle(0.01); }
+    k.ilerle(8);
+    for (let i = 0; i < 3; i++) { k.ilerle(0.6); const c = k.cevapla((k.sorular[i].dogru + 1) % 4); bak(c && !c.dogru && c.aciklama, 'yanlış yanıtta açıklama'); k.ilerle(0.6); k.gec(); k.ilerle(0.01); }
     bak(k.asama === 'bitti' && k.yildiz === 1, 'her şey yanlışken de vaka kapanır (1 yıldız)');
+}
+/* ---- hızlı dokunan çocuk: görmediğini seçmez, okumadığını yanıtlamaz */
+{
+    let denendi = 0;
+    for (let t = 1; t < 40; t++) {
+        const k = oyna('orman', t), o = k.ortu.findIndex((r) => r.nesne >= 0 && !k.nesne[r.nesne].hedef);
+        if (o < 0) continue;
+        denendi++;
+        const n = k.ortu[o].nesne, baska = k.nesne.findIndex((m, i) => i !== n && m.hedef);
+        k.ortuAc(o);
+        bak(k.sec(n) === null && k.yanlis === 0, 'örtüyü açan dokunuşun ikincisi arkadakini seçmez');
+        k.ilerle(0); k.ilerle(0.3);
+        bak(k.sec(n) === null && k.yanlis === 0, 'örtü kilidi 0,3 sn sonra da sürer');
+        bak(k.sec(baska) && k.bulunan.length === 1, 'kilit yalnız yeni açılan nesnededir');
+        k.ilerle(0.12);
+        bak(k.sec(n) && k.yanlis === 1, '0,4 sn sonra nesne seçilir');
+    }
+    bak(denendi > 20, 'örtü kilidi denendi');
+}
+const bitir = (k) => { k.nesne.forEach((n, i) => { if (n.hedef) k.sec(i); }); };
+const soruyaGel = (k) => { for (let i = 0; i < 400 && k.asama !== 'sinav'; i++) k.ilerle(0.05); };
+{
+    const k = oyna('deniz', 4);
+    bitir(k); soruyaGel(k);
+    bak(k.cevapla(k.sorular[0].dogru) === null && k.asama === 'sinav', 'yeni soru gelir gelmez yanıt sayılmaz');
+    k.ilerle(0.55);
+    bak(k.cevapla(k.sorular[0].dogru), 'yarım saniye sonra yanıt sayılır');
+    k.gec();
+    bak(k.ilerle(0.01).length === 0 && k.asama === 'cevap', 'yanıtlayan dokunuşun ikincisi açıklamayı geçmez');
+    k.ilerle(0.5); k.gec();
+    bak(k.ilerle(0.01).length === 1 && k.soruNo === 1, 'sonra dokununca açıklama geçilir');
+}
+{   // son kanıttan sonra hiç durmadan dokunan: ilk soru en az bir saniye yanıtlanmaz
+    const k = oyna('deniz', 6);
+    bitir(k); soruyaGel(k);
+    let gecenSure = 0;
+    while (k.asama === 'sinav' && gecenSure < 3) { if (k.cevapla(0)) break; k.ilerle(0.15); gecenSure += 0.15; }
+    bak(gecenSure >= 1 && gecenSure < 2, `durmadan dokunanın ilk yanıtı ${gecenSure.toFixed(2)} sn sonra`);
+}
+/* ---- yazılar okunacak kadar kalır: en az 2,5 sn ve sözcük başına 0,3 sn */
+const sozcuk = (y) => y.trim().split(/\s+/).length;
+const kalma = (k, asama) => { let t = 0; while (k.asama === asama && t < 30) { k.ilerle(0.05); t += 0.05; } return t + 0.001; };
+for (const v of V.VAKALAR) {
+    const yer = M.Vaka && new M.Vaka(v, V.SALONLAR[v.salon], V.NESNELER, { tohum: 11, olcu });
+    for (let h = 0; h < yer.toplam; h++) {                                   // her kanıt "son bulunan" olunca
+        const k = new M.Vaka(v, V.SALONLAR[v.salon], V.NESNELER, { tohum: 11, olcu }), H = k.nesne.map((n, i) => i).filter((i) => k.nesne[i].hedef);
+        const son = H.splice(h, 1)[0];
+        H.forEach((i) => k.sec(i));
+        const y = k.sec(son).yazi, t = kalma(k, 'gecis');
+        bak(t >= 2.5 && t >= sozcuk(y) * 0.3, `${v.id}: son kanıtın gerekçesi ${t.toFixed(1)} sn, ${sozcuk(y)} sözcük`);
+    }
+    v.sorular.forEach((q, no) => {
+        for (const dogru of [true, false]) {
+            const k = new M.Vaka(v, V.SALONLAR[v.salon], V.NESNELER, { tohum: 11, olcu });
+            bitir(k); soruyaGel(k); k.ilerle(1);
+            const ilk = k.sorular[0];
+            Object.assign(ilk, { soru: q[0], sik: [q[1], ...q[2]], dogru: 0, aciklama: q[3] });
+            k.cevapla(dogru ? 0 : 1);
+            const y = (dogru ? 'Doğru! ' : `Doğrusu: ${q[1]}. `) + q[3], t = kalma(k, 'cevap');
+            bak(t >= 2.5 && t >= sozcuk(y) * 0.3, `${v.id} soru ${no + 1} ${dogru ? 'doğru' : 'yanlış'}: açıklama ${t.toFixed(1)} sn, ${sozcuk(y)} sözcük`);
+        }
+    });
+}
+/* ---- ikircikli nesne ve söz yok */
+{
+    const v = V.VAKALAR.find((x) => x.id === 'elektrik2'), G2 = new Set();
+    for (let t = 0; t < 300; t++) for (const n of M.yerlestir(v, V.SALONLAR.elektrik, V.NESNELER, t * 31 + 1, olcu).nesne) G2.add(n.id);
+    bak(['mum', 'lamba', 'televizyon', 'bilgisayar', 'vantilator', 'buzdolabi'].every((x) => !G2.has(x)), 'iletken vakasında metal parçası olan (pirinç şamdan, araçlar) görünmez: ' + [...G2]);
+    const YAZI = V.VAKALAR.flatMap((x) => [x.gorev, ...Object.values(x.hedef), ...Object.values(x.oteki), ...x.sorular.flat(2)]);
+    bak(!YAZI.some((y) => /elektrikli ara[cç]|elektrikle çalışan (bir |{n} )?ara[cç]/i.test(y)), '"elektrikli araç" otomobil sanılır: "alet" denir');
+    bak(!YAZI.some((y) => /neden (oluşur|yapılır)/.test(y)), '"neden oluşur" niçin diye okunur: "neyden / nelerden" denir');
 }
 for (const [y, d, b] of [[0, 3, 3], [1, 3, 3], [2, 3, 2], [1, 2, 2], [3, 2, 2], [4, 3, 1], [0, 1, 1]]) bak(M.yildiz(y, d) === b, `yıldız(${y}, ${d}) = ${M.yildiz(y, d)}`);
 {

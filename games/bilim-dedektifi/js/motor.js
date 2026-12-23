@@ -8,11 +8,15 @@
   'use strict';
 
   const AYAR = {
-    IPUCU: 2,          // vaka başına ipucu damlası
+    IPUCU: 2,          // vaka başına ipucu
     KIPIR: 25,         // bu kadar saniye hiç bulunamazsa hedef kıpırdar
-    GECIS: 1.5,        // son nesneden sınava geçiş (oyun saatiyle)
-    DOGRU_BEKLE: 1.3,  // sınavda doğru yanıttan sonra
-    YANLIS_BEKLE: 4.2, // yanlışta doğrusu ve açıklaması okunsun
+    OKU_EN_AZ: 2.5,    // son kanıtın gerekçesi ve sınav açıklaması en az bu kadar kalır (oyun saatiyle)
+    OKU_SOZCUK: 0.4,   // her sözcük için eklenen süre: 2-3. sınıf çocuğu saniyede 1,5-2 sözcük okur
+    OKU_YANLIS: 0.5,   // yanlışta hem doğrusu hem açıklaması okunur
+    ORTU_KILIT: 0.4,   // örtü açılınca arkasındaki nesne bu süre seçilmez (çift dokunuş)
+    SORU_KILIT: 0.5,   // yeni soru bu süre yanıt almaz; erken dokunuş süreyi yeniden başlatır…
+    SORU_KILIT_COK: 1.2, // …ama toplam bekleme bunu geçmez
+    GEC_KILIT: 0.45,   // yanıtlayan ya da son kanıtı seçen dokunuşun ikincisi açıklamayı geçmesin
     SORU: 3,
     GORUNSUN: 0.34,    // örtünün ardındaki nesnenin açıkta kalan en az payı
     OLCEK: { genis: 1.3, dar: 1.25 },   // nesneler çizim boyundan bu kadar büyük durur
@@ -200,6 +204,9 @@
 
   /* Tek vakanın durumu. asama: 'ara' → 'gecis' → 'sinav' ⇄ 'cevap' → 'bitti'. Bütün süreler ilerle(dt) ile akar:
      duraklatınca hiçbiri kaybolmaz. */
+  /* Yazının okunma süresi: 1 sn bakış + sözcük başına süre, en az OKU_EN_AZ. */
+  const okuma = (yazi, sn = AYAR.OKU_SOZCUK) => Math.max(AYAR.OKU_EN_AZ, 1 + yazi.trim().split(/\s+/).length * sn);
+
   class Vaka {
     constructor(vaka, salon, nesneler, { tohum = 1, olcu = null, sorulan = [] } = {}) {
       this.vaka = vaka;
@@ -207,7 +214,7 @@
       const Y = yerlestir(vaka, salon, nesneler, tohum, olcu);
       this.nesne = Y.nesne;
       this.ortu = Y.ortu;
-      for (const n of this.nesne) Object.assign(n, { bulundu: false, elendi: false, acik: n.ortu < 0 });
+      for (const n of this.nesne) Object.assign(n, { bulundu: false, elendi: false, acik: n.ortu < 0, kilit: 0 });
       for (const o of this.ortu) o.acik = false;
       this.sorular = soruSec(vaka, rng(tohum ^ 0x5bd1e995), sorulan);
       this.asama = 'ara';
@@ -216,6 +223,8 @@
       this.ipucu = AYAR.IPUCU;
       this.bos = 0;
       this.kalan = 0;
+      this.gecti = 0;      // bu aşamada geçen süre
+      this.kilit = 0;      // yeni sorunun yanıt almadığı süre
       this.soruNo = 0;
       this.dogru = 0;
       this.secim = -1;
@@ -227,18 +236,18 @@
       const o = this.ortu[i];
       if (!o || o.acik || this.asama !== 'ara') return null;
       o.acik = true;
-      if (o.nesne >= 0) this.nesne[o.nesne].acik = true;
+      if (o.nesne >= 0) Object.assign(this.nesne[o.nesne], { acik: true, kilit: AYAR.ORTU_KILIT });
       return { tur: 'ortu', bos: o.nesne < 0, nesne: o.nesne };
     }
 
     sec(i) {
       const n = this.nesne[i];
-      if (!n || this.asama !== 'ara' || n.bulundu) return null;
+      if (!n || this.asama !== 'ara' || n.bulundu || n.kilit > 0) return null;
       if (n.hedef) {
         n.bulundu = true;
         this.bulunan.push(n.id);
         this.bos = 0;
-        if (this.bulunan.length === this.toplam) { this.asama = 'gecis'; this.kalan = AYAR.GECIS; }
+        if (this.bulunan.length === this.toplam) this.gir('gecis', okuma(this.neden(n)));
         return { tur: 'dogru', n, yazi: this.neden(n), son: this.asama === 'gecis' };
       }
       if (n.elendi) return { tur: 'tekrar', n, yazi: this.neden(n) };   // aynı yanlış iki kez sayılmaz
@@ -257,35 +266,42 @@
 
     cevapla(k) {
       if (this.asama !== 'sinav') return null;
+      if (this.kilit > 0) { this.kilit = Math.max(this.kilit, Math.min(AYAR.SORU_KILIT, AYAR.SORU_KILIT_COK - this.gecti)); return null; }
       const s = this.sorular[this.soruNo];
       if (!(k >= 0 && k < s.sik.length)) return null;
       const dogru = k === s.dogru;
       this.secim = k;
       if (dogru) this.dogru++;
-      this.asama = 'cevap';
-      this.kalan = dogru ? AYAR.DOGRU_BEKLE : AYAR.YANLIS_BEKLE;
+      this.gir('cevap', dogru ? okuma('Doğru! ' + s.aciklama) : okuma(`Doğrusu: ${s.sik[s.dogru]}. ${s.aciklama}`, AYAR.OKU_YANLIS));
       return { dogru, dogruSik: s.dogru, aciklama: s.aciklama };
     }
 
-    gec() { if (this.asama === 'cevap') this.kalan = 0; }
+    gir(asama, kalan) { this.asama = asama; this.kalan = kalan; this.gecti = 0; }
+
+    /* Okuyan çocuk beklemez: dokununca açıklama ya da son gerekçe geçilir. */
+    gec() { if ((this.asama === 'cevap' || this.asama === 'gecis') && this.gecti >= AYAR.GEC_KILIT) this.kalan = 0; }
 
     /* Oyun saatini ilerletir; olan biteni sırayla döndürür. */
     ilerle(dt) {
       const O = [];
+      this.gecti += dt;
       if (this.asama === 'ara') {
+        for (const n of this.nesne) if (n.kilit > 0) n.kilit -= dt;
         const once = this.bos;
         this.bos += dt;
         if (Math.floor(once / AYAR.KIPIR) < Math.floor(this.bos / AYAR.KIPIR)) {
           const n = this.nesne.find((m) => m.hedef && !m.bulundu);
           if (n) O.push({ tur: 'kipir', nesne: this.nesne.indexOf(n) });
         }
+      } else if (this.asama === 'sinav') {
+        this.kilit = Math.max(0, this.kilit - dt);
       } else if (this.asama === 'gecis' || this.asama === 'cevap') {
         this.kalan -= dt;
         if (this.kalan <= 0) {
           this.secim = -1;
           if (this.asama === 'cevap') this.soruNo++;
-          if (this.soruNo >= this.sorular.length) { this.asama = 'bitti'; O.push({ tur: 'bitti' }); }
-          else { this.asama = 'sinav'; O.push({ tur: 'soru', no: this.soruNo }); }
+          if (this.soruNo >= this.sorular.length) { this.gir('bitti', 0); O.push({ tur: 'bitti' }); }
+          else { this.gir('sinav', 0); this.kilit = AYAR.SORU_KILIT; O.push({ tur: 'soru', no: this.soruNo }); }
         }
       }
       return O;
@@ -295,5 +311,5 @@
     get puan() { return puan(this.bulunan.length, this.dogru, this.yanlis); }
   }
 
-  return { AYAR, ORTU, GUVEN, rng, karistir, yerlestir, kutu, ortuKutu, gorunenKutu, gorunurPay, vur, duraklar, komsu, gorunum, mercekKat, soruSec, yildiz, puan, acikMi, Vaka };
+  return { AYAR, ORTU, GUVEN, rng, karistir, yerlestir, kutu, ortuKutu, gorunenKutu, gorunurPay, vur, duraklar, komsu, gorunum, mercekKat, soruSec, yildiz, puan, acikMi, okuma, Vaka };
 });
