@@ -105,7 +105,8 @@
    - Keyframe animasyonları: sonsuz dekoratif döngüler (nabız, parıltı) tek 150 ms kareye iner; geri
      bildirim pop/sallanma 150 ms ease-out olarak görünür kalır. Yalnız animation-name tanımlı öğeleri
      etkiler.
-   - Geçişler: anında (0.01 ms). 150 ms'e "kısaltmak" mümkün değil — transition-property varsayılanı
+   - Geçişler: kapalı (none). 0.01 ms bile, boyu değişen öğe aynı karede ölçülünce eski boyu
+     verir ve sahne yanlış yerleşir. 150 ms'e "kısaltmak" da mümkün değil — transition-property varsayılanı
      `all` olduğundan evrensel bir süre, geçişi olmayan her öğeye (kare başına konum yazan DOM
      oyunları) 150 ms gecikme ekler. Solmalar anlık olur; oyun mantığı animationend/transitionend'e
      bağlı değildir (20 oyunda 0 kullanım). */
@@ -115,8 +116,7 @@
         animation-delay: 0ms !important;
         animation-iteration-count: 1 !important;
         animation-timing-function: ease-out !important;
-        transition-duration: 0.01ms !important;
-        transition-delay: 0ms !important;
+        transition: none !important;
         scroll-behavior: auto !important;
     }
 }
