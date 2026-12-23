@@ -104,7 +104,7 @@ for (const ekran of EKRANLAR) {
     test(`${ekran.join('x')}: kaydırmadan sığar, ilk iş oynanır, sıradaki iş kendi gelir`, async ({ page }) => {
         await ac(page, ekran);
         expect(await sigma(page)).toEqual([]);
-        expect(await renkSayisi(page), 'sahne boyandı').toBeGreaterThan(20);
+        await expect.poll(() => renkSayisi(page), 'sahne boyandı').toBeGreaterThan(20);    // plan panosu belirerek gelir
         await kur(page, '1-1');
         for (const t of 'ARRB') await blok(page, t).click();
         expect((await durum(page)).program).toBe('ARRB');
@@ -402,7 +402,7 @@ test('üç hatadan sonra da ampul sırayı bozmaz: yön, yaklaştırma, en son i
         await expect(soz).toHaveText(beklenen);
     }
     await expect(page.locator('.vu-ampul')).not.toHaveClass(/parlak/);
-    // 5-1: ilk üç blok kayıtlı çözümle aynı → "3 blok doğru. Sonra:" ve sıradaki iki blok
+    // 5-1: ilk üç blok kayıtlı çözümle aynı → "Sırada:", sıradaki iki blok, imleç de oraya gelir
     await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('legomacerasi_ilerleme')); delete k.is['5-1']; localStorage.setItem('legomacerasi_ilerleme', JSON.stringify(k)); });
     await page.reload();
     await hazir(page);
@@ -416,8 +416,110 @@ test('üç hatadan sonra da ampul sırayı bozmaz: yön, yaklaştırma, en son i
         await kur(page, '5-1');
     }
     for (let i = 0; i < 3; i++) await page.locator('.vu-ampul').click();
-    await expect(soz).toHaveText(/^İlk 3 blok doğru\. Sonra:/);
+    await expect(soz).toHaveText(/^Sırada:/);
+    expect((await durum(page)).imlec, 'imleç yanlış bloğun önünde').toEqual({ ust: 3, ic: null });
     expect(await soz.locator('.vu-mini').evaluateAll((e) => e.map((x) => x.getAttribute('aria-label')))).toEqual(['Sağa', 'Al']);
+});
+
+/** `is` işini açar, üç hata yapar, programı boşaltır, ampulün ilk iki basamağını geçer. */
+async function ucuncuBasamak(page, p, n) {
+    await page.evaluate(([a, k]) => localStorage.setItem(a, JSON.stringify(k)), [ANAHTAR, kayit((p - 1) * 4 + n - 1)]);
+    await page.reload();
+    await hazir(page);
+    await page.locator('.vu-ana').click();
+    await kur(page, `${p}-${n}`);
+    await page.keyboard.press('b');
+    for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press('Enter');
+        await expect.poll(async () => { await sar(page, 0.5); return (await durum(page)).hatalar; }, { timeout: 10000 }).toBe(i);
+        await sar(page, 3);
+        await kur(page, `${p}-${n}`);
+    }
+    await page.keyboard.press('Backspace');
+    for (let i = 0; i < 2; i++) await page.locator('.vu-ampul').click();
+}
+const TEK_SATIR = 48;                                        // blok grubu 38 + kutu payı 8 = 46; ikinci satır 66'dan başlar
+/** Ampule basar; sözü ve gösterdiği blokları ('T3', 'A', 'L' …) verir. */
+async function ampulBas(page) {
+    await page.locator('.vu-ampul').click();
+    return page.locator('.vu-soz').evaluate((e) => ({
+        soz: e.firstChild.textContent, boy: e.offsetHeight, sahne: document.querySelector('.vu-sahne').offsetHeight,
+        blok: [...e.querySelectorAll('.vu-mini')].map((m) => { const t = m.className.match(/vu-b-(\w)/)[1].toUpperCase(); return t === 'T' ? 'T' + m.innerText.trim().slice(1) : t; }),
+    }));
+}
+
+for (const [ekran, isler] of [[[390, 780], ['4-1', '4-3', '4-4', '5-1', '5-3', '5-4', '6-1', '6-2', '6-3']], [[360, 640], ['4-4', '5-4']], [[320, 568], ['4-4', '5-4']], [[844, 390], ['4-4', '5-4']]]) {
+    test(`${ekran.join('x')}: ampulün gösterdiğini dizen çocuk her basışta ilerler, sonunda çözüme varır; sahne küçülmez`, async ({ page }) => {
+        test.setTimeout(150000);
+        await ac(page, ekran, kayit(12));
+        for (const ad of isler) {
+            const [p, n] = ad.split('-').map(Number), hedef = await cozum(page, p, n);
+            let onceki = '';
+            await ucuncuBasamak(page, p, n);
+            const sahne = await page.locator('.vu-sahne').evaluate((e) => e.offsetHeight);
+            for (let tur = 0; tur < 12; tur++) {
+                const once = (await durum(page)).program, i = await ampulBas(page), iz = `${ad} "${once}" → ${i.soz} ${i.blok}`;
+                expect(i.sahne, iz + ': sahne küçülmez').toBeGreaterThanOrEqual(sahne - 1);
+                if (once === hedef) { expect(i.soz, iz).toBe('Programın doğru görünüyor. Çalıştır’a bas!'); break; }
+                expect(i.blok.length, iz).toBeGreaterThan(0);
+                expect(i.boy, iz + ': tek satır').toBeLessThanOrEqual(TEK_SATIR);
+                const imza = i.soz + i.blok;
+                expect(imza, iz + ': aynı ipucu yinelendi').not.toBe(onceki);
+                onceki = imza;
+                for (const b of i.blok) {                        // çocuk yalnız gösterileni dizer: Tamam'a basmaz
+                    await blok(page, b[0]).click();
+                    if (b[0] === 'T') await page.locator('.vu-kac button', { hasText: '×' + b[1] }).click();
+                }
+                const sonra = (await durum(page)).program;
+                expect(hedef.startsWith(sonra.replace(/\)$/, '')), `${iz}: "${sonra}" çözümün başı`).toBe(true);
+            }
+            expect((await durum(page)).program, ad).toBe(hedef);
+        }
+    });
+}
+
+for (const ekran of [[390, 780], [320, 568]]) test(`${ekran.join('x')}: ampul döngüsü yarım, sayısı yanlış, içi fazla ya da baştan yanlış programa o hâline göre konuşur`, async ({ page }) => {
+    test.setTimeout(60000);
+    await ac(page, ekran, kayit(12));
+    await ucuncuBasamak(page, 4, 1);                             // çözüm T3(ARBL)
+    const dene = async (program, soz, bloklar, imlec) => {
+        while ((await durum(page)).program) await page.keyboard.press('Backspace');
+        await yazTus(page, program);
+        const i = await ampulBas(page);
+        expect([i.soz, i.blok, (await durum(page)).imlec], program).toEqual([soz, bloklar, imlec]);
+        expect(i.boy, program + ': tek satır').toBeLessThanOrEqual(TEK_SATIR);
+    };
+    await dene('T3(ARB)', 'Sırada:', ['L'], { ust: 0, ic: 3 });
+    await blok(page, 'L').click();                               // döngü kapatılmıştı: blok yine de içine girer
+    expect((await durum(page)).program).toBe('T3(ARBL)');
+    await dene('T3(ARL)', 'Sırada:', ['B', 'L'], { ust: 0, ic: 2 });
+    await dene('T3(RB)', 'İçi böyle başlar:', ['A', 'R'], { ust: 0, ic: 0 });
+    await dene('T2(ARBL)', 'Sayıyı değiştir:', ['T3'], { ust: 0, ic: 4 });
+    await page.locator('.vu-h[data-yol="0"]').click();
+    await page.locator('.vu-kac button', { hasText: '×3' }).click();
+    expect((await durum(page)).program).toBe('T3(ARBL)');
+    await dene('T3(ARBLL)', 'Tekrarla’da fazla blok var.', [], { ust: 0, ic: 4 });
+    await dene('RAB', 'Böyle başla:', ['T3', 'A', 'R'], { ust: 0, ic: null });
+});
+
+test('Tekrarla’ya çift dokunuş bloğu silmez, sayı balonu ve sözü açık kalır; yarım saniye sonra Tamam boş Tekrarla’yı kapatır', async ({ page }) => {
+    await ac(page, [390, 780], kayit(12));
+    await page.locator('.vu-ana').click();
+    await kur(page, '4-1');
+    const k = await blok(page, 'T').boundingBox(), dokun = () => page.mouse.click(k.x + k.width / 2, k.y + k.height / 2);
+    for (const ara of [60, 180, 300]) {
+        await dokun();
+        await page.waitForTimeout(ara - 20);
+        await dokun();
+        expect((await durum(page)).program, ara + ' ms').toBe('T2()');
+        expect((await durum(page)).imlec).toEqual({ ust: 0, ic: 0 });
+        await expect(page.locator('.vu-kac')).toBeVisible();
+        await expect(page.locator('.vu-soz')).toHaveText('İçine blok koy, bitince Tamam’a bas.');
+        await page.waitForTimeout(550);
+        await dokun();
+        expect((await durum(page)).program, 'bilerek kapatma sürer').toBe('');
+        await page.waitForTimeout(100);
+    }
 });
 
 for (const ara of [90, 180, 300]) {

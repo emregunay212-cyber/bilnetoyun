@@ -25,12 +25,12 @@ const LegoMacerasi = (() => {
         T: { ad: 'Tekrarla', ikon: 'i_tekrar', sinif: 'vu-b-t', tus: 'T' },
     };
     const YENI = { L: '1-2', T: '4-1' };                       // bloğun ilk göründüğü iş: "Yeni" etiketi
-    const IPUCU_HATA = 3, GEC_HATA = 6, CIFT = 500;            // CIFT: Çalıştır'a bu kadar ms içinde ikinci dokunuş sayılmaz
+    const IPUCU_HATA = 3, GEC_HATA = 6, CIFT = 500;            // CIFT: Çalıştır'a ve Tekrarla'ya bu kadar ms içinde ikinci dokunuş sayılmaz
 
     let kok = null, geri = null, sahne = null, E = {}, oturum = 0;
     let proje = 1, no = 1, is = null, program = [], imlec = { ust: 0, ic: null };
     let durum = 'kur';                                          // kur | calis | adim | hata | kutla | gosteri | menu
-    let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, ipucuNo = 0, basAn = 0, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
+    let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, ipucuNo = 0, basAn = 0, tekrarAn = -CIFT, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
 
     /* ---------- küçük araçlar ---------- */
     function h(tur, ozellik, ...cocuk) {
@@ -209,6 +209,7 @@ const LegoMacerasi = (() => {
 
     function blokEkle(t) {
         if (duraklat || !duzenlenir() || !is.blok.includes(t)) return;
+        if (t === 'T' && ic() && !ic().ic.length && performance.now() - tekrarAn < CIFT) return;    // çift dokunuş yeni konan boş Tekrarla'yı silmez
         isaret = null;
         if (E.soz.classList.contains('hata') || E.soz.classList.contains('ipucu')) soyle(is.soz);
         if (t === 'T' && ic()) { tekrarKapat(); return; }
@@ -223,6 +224,7 @@ const LegoMacerasi = (() => {
         if (T) { T.ic.splice(imlec.ic, 0, { t }); imlec.ic++; } else if (t === 'T') {
             program.splice(imlec.ust, 0, { t: 'T', n: 2, ic: [] });
             imlec.ic = 0;
+            tekrarAn = performance.now();
         } else { program.splice(imlec.ust, 0, { t }); imlec.ust++; }
         kacKapat();
         cizProgram(true);
@@ -561,13 +563,25 @@ const LegoMacerasi = (() => {
         ipucuNo = Math.min(ipucuNo + 1, enCokIpucu());
         ampulCiz();
         if (ipucuNo < 3) { soyle(is.ipucu[ipucuNo - 1], 'ipucu'); return; }
-        const C = VincMotor.yaz(is.cozum);                      // baştan doğru giden kısım sayılır, sıradaki iki blok gösterilir
-        let n = 0;
-        while (n < program.length && n < C.length && VincMotor.metin([program[n]]) === VincMotor.metin([C[n]])) n++;
+        const C = VincMotor.yaz(is.cozum), ayni = (x, y) => !!x && !!y && VincMotor.metin([x]) === VincMotor.metin([y]);
+        const ilk = (x, y) => { let i = 0; while (ayni(x[i], y[i])) i++; return i; };               // baştan kaç blok doğru
+        const n = ilk(program, C), K = program[n], T = C[n];
         if (n === C.length) { soyle('Programın doğru görünüyor. Çalıştır’a bas!', 'ipucu'); return; }
-        soyle(n ? 'İlk ' + n + ' blok doğru. Sonra:' : 'Böyle başla:', 'ipucu');
+        let soz = n ? 'Sırada:' : 'Böyle başla:', sonra = C.slice(n, n + (T.t === 'T' ? 1 : 2)), yer = { ust: n, ic: null };
+        if (T.t === 'T' && K && K.t === 'T') {                  // Tekrarla konmuş: sıra onun içinde
+            const j = ilk(K.ic, T.ic);
+            sonra = T.ic.slice(j, j + 2);
+            yer = { ust: n, ic: j };
+            if (sonra.length) soz = j ? 'Sırada:' : 'İçi böyle başlar:';
+            else if (K.ic.length > j) soz = 'Tekrarla’da fazla blok var.';
+            else { soz = 'Sayıyı değiştir:'; sonra = [{ t: 'T', n: T.n, ic: [] }]; }
+        }
+        imlec = yer;                                            // çocuğun sıradaki bloğu gösterilen yere girsin
+        cizProgram();
+        soyle(soz, 'ipucu');
         const mini = (b) => h('span', { class: 'vu-mini ' + BLOK[b.t].sinif, role: 'img', 'aria-label': BLOK[b.t].ad + (b.t === 'T' ? ' ' + b.n + ' kez' : '') }, resim(id, BLOK[b.t].ikon), b.t === 'T' ? h('b', { text: '×' + b.n }) : null);
-        C.slice(n, n + 2).forEach((b) => E.soz.append(b.t === 'T' ? h('span', { class: 'vu-mini-grup' }, mini(b), b.ic.slice(0, 2).map(mini), b.ic.length > 2 ? h('b', { text: '…' }) : null) : mini(b)));
+        // en çok üç blok, söz tek satır kalsın: önde bir blok varsa Tekrarla'nın içinden yalnız ilki
+        sonra.forEach((b, i) => E.soz.append(b.t === 'T' ? h('span', { class: 'vu-mini-grup' }, mini(b), b.ic.slice(0, 2 - i).map(mini), b.ic.length > 2 - i ? h('b', { text: '…' }) : null) : mini(b)));
     }
     /** Ampul basamakları: 1 yön, 2 yaklaştırma, 3 (üç hatadan sonra) ilk bloklar. Üstündeki sayı kaç ipucu kaldığını gösterir. */
     const enCokIpucu = () => (hatalar >= IPUCU_HATA ? 3 : 2);
