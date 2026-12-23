@@ -505,7 +505,7 @@ function finishCase() {
   const top = SCENES.reduce((a, v) => a + (STATS.stars[v.id] || 0), 0);
   $('resZip').replaceChildren(oge('zip_sevinc_1', 150));
   $('resTitle').textContent = SCENES.every((v) => STATS.stars[v.id]) ? 'Müze düzene girdi!' : 'Son vaka kapandı!';
-  $('resStats').textContent = `${top}/${SCENES.length * 3} yıldız topladın, kanıt defterinde ${STATS.defter.length} kanıt var. Eksik yıldızlar için salonlara yeniden girebilirsin.`;
+  $('resStats').textContent = `${top}/${SCENES.length * 3} yıldız topladın, kanıt defterinde ${STATS.defter.length} kanıt var. ${top < SCENES.length * 3 ? 'Eksik yıldızlar için salonlara yeniden girebilirsin.' : 'Eksik yıldızın kalmadı!'}`;
   show('screen-result');
 }
 $('bAgain').addEventListener('click', () => startCase(SCENES[0]));

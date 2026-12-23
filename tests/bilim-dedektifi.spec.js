@@ -202,6 +202,13 @@ test('bilim-dedektifi: sekme gizlenince durur, son vakadan sonra sonuç ekranı'
     await page.locator('#bAgain').click();
     expect(await page.evaluate(() => SCENES.indexOf(G.scene))).toBe(0);
     expect(hatalar).toEqual([]);
+    // bütün yıldızlar tamamsa "eksik yıldız" demez
+    await page.evaluate(() => { for (const v of SCENES) STATS.stars[v.id] = 3; startCase(SCENES[SCENES.length - 1]); });
+    await hazir(page);
+    await page.evaluate(() => finishCase());
+    await expect(page.locator('#resTitle')).toHaveText('Müze düzene girdi!');
+    await expect(page.locator('#resStats')).toContainText('48/48 yıldız');
+    await expect(page.locator('#resStats')).toContainText('Eksik yıldızın kalmadı!');
 });
 
 /* ---- ekranlar: iframe'in gerçek ölçüleriyle */
