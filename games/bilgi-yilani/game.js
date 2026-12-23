@@ -16,7 +16,7 @@ const BilnetBridge = {
 };
 const KAYIT_ADI = 'bilgiyilani_stats';
 
-const Oyun = (function () {
+window.Oyun = (function () {
     const M = YilanMotor, C = YilanCizim, L = YilanBolum.BOLUMLER, B = YilanBolum.BAHCELER, HEDEF = YilanBolum.HEDEF;
     const $ = (id) => document.getElementById(id);
     const az = matchMedia('(prefers-reduced-motion: reduce)').matches, dokunma = matchMedia('(pointer: coarse)').matches;
@@ -122,7 +122,8 @@ const Oyun = (function () {
         const s = $('soz');
         s.textContent = a;
         if (k) { const m = document.createElement('small'); m.textContent = k; s.append(m); }
-        s.style.top = C.V.tur === 'kisa' && O.D ? C.bosSerit(O.D) + 'px' : '';
+        // yatık telefonda sorunun hemen altına, dar telefonda alanın boş şeridine
+        s.style.top = C.V.tur === 'kisa' && O.D ? C.bosSerit(O.D) + 'px' : C.V.tur === 'yan' ? $('soru').getBoundingClientRect().bottom + 10 + 'px' : '';
         s.classList.toggle('show', !!a);
     }
     function yaprakYaz() { const n = O.D.yaprak; [...$('yapraklar').children].forEach((r, i) => r.classList.toggle('gitti', i >= n)); $('yapraklar').setAttribute('aria-label', `${n} yaprak`); }
@@ -208,7 +209,7 @@ const Oyun = (function () {
         $('tamamAd').textContent = y === 3 ? 'Harika!' : y === 2 ? 'Çok güzel!' : 'Bitirdin!';
         $('tamamSira').textContent = sira ? (sira.bahce !== b.bahce ? `Yeni bahçe: ${sira.ad}` : `Sıradaki: ${sira.kod}`) : 'Sepet doldu!';
         // bildirim sepetin üstüne gelmesin: Kıvrık başını çıkarırken görünsün
-        const V = C.V, s = O.D.bitis, uz = V.dik ? V.sat : V.sut, k = (s.x < (uz - 1) / 2 ? 0.76 : 0.24) * uz * V.hucre, T = $('tamam').style;
+        const V = C.V, s = O.D.bitis, uz = V.dik ? V.sat : V.sut, k = (s.x < (uz - 1) / 2 ? 0.78 : 0.22) * uz * V.hucre, T = $('tamam').style;
         T.left = V.x0 + (V.dik ? V.sut * V.hucre / 2 : k) + 'px'; T.top = V.y0 + (V.dik ? k : V.sat * V.hucre / 2) + 'px';
         $('soz').classList.remove('show'); $('tamam').classList.add('show');
         O.bekleyen = setTimeout(() => { if (sira) basla(i + 1); else son(ilk && hepsi()); }, 2200);
@@ -258,7 +259,7 @@ const Oyun = (function () {
     const TUS = { ArrowLeft: sol, KeyA: sol, ArrowRight: sag, KeyD: sag, ArrowUp: yuk, KeyW: yuk, ArrowDown: asa, KeyS: asa };
     /** d: ekrandaki yön. Dik ekranda kural haritası çevrilidir. */
     function yonVer(d) {
-        if (O.ekran !== 'oyun' || O.dur || !O.D) return false;
+        if (O.ekran !== 'oyun' || (O.dur && !O.say) || !O.D) return false;       // geri sayarken verilen yön de sayılır
         const ok = M.yon(O.D, C.V.dik ? M.cevir(d) : d);
         if (ok) { SES.don(); olaylar(); }
         return ok;
@@ -281,7 +282,7 @@ const Oyun = (function () {
     const cv = $('cv');
     function dokun(x, y) {
         const D = O.D;
-        if (!D || O.dur) return;
+        if (!D || (O.dur && !O.say)) return;
         const V = C.V, b = D.dugum[0], vx = x - C.ekranX(b.x, b.y), vy = y - C.ekranY(b.x, b.y), g = D.durum === 'bekle' ? b.d : D.yon, e = V.dik ? M.cevir(g) : g;
         const yatay = vx < 0 ? sol : sag, dusey = vy < 0 ? yuk : asa, esik = V.hucre * 0.5;
         if (D.durum === 'bekle' && Math.abs(e.x ? vx : vy) > Math.abs(e.x ? vy : vx) && (e.x ? vx * e.x : vy * e.y) > 0) return void yonVer(e);
@@ -325,8 +326,9 @@ const Oyun = (function () {
             if (O.D) C.ciz(O.D, t / 1000, O.dur ? 0 : dt);
         }
     }
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', soruSigdir);   // yazı tipi sonradan inerse soru yeniden ölçülür
     C.yerles(0);
-    Promise.all([yukle(), C.GORSEL.hazir.catch(() => {}), document.fonts ? document.fonts.load('900 30px Nunito', '0123456789').catch(() => {}) : 0]).then(() => {
+    Promise.all([yukle(), C.GORSEL.hazir.catch(() => {}), document.fonts ? document.fonts.load('900 30px Nunito', '0123456789 sayısının kaç?').catch(() => {}) : 0]).then(() => {
         document.documentElement.dataset.hazir = '1';
         menu(); requestAnimationFrame(kare);
     });

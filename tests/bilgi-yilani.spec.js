@@ -2,7 +2,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-/* global Oyun, YilanMotor, YilanCizim */
+/* global Oyun, YilanMotor, YilanCizim, YilanBolum */
 const EKRANLAR = [[1334, 676], [1248, 628], [390, 724], [360, 584], [320, 512], [844, 344]];   // hub'ın oyuna bıraktığı alan
 async function ac(page, kayit) {
     const hatalar = [];
@@ -245,26 +245,30 @@ for (const [w, h] of EKRANLAR) test(`${w}×${h}: sığar, sayılar okunur, hiçb
     const hatalar = await ac(page, { bolum: Object.fromEntries([1, 2, 3, 4, 5].flatMap((b) => [1, 2, 3, 4, 5].map((s) => [`${b}-${s}`, 3]))) });
     const menu = await page.evaluate(() => {
         const m = document.getElementById('menu'), k = m.querySelector('.oy-kart').getBoundingClientRect();
-        return { tasma: m.scrollHeight - m.clientHeight, yan: m.scrollWidth - m.clientWidth, ust: k.top, alt: innerHeight - k.bottom, dugme: Math.min(...[...m.querySelectorAll('button')].map((b) => Math.min(b.offsetWidth, b.offsetHeight))) };
+        return { tasma: m.scrollHeight - m.clientHeight, yan: m.scrollWidth - m.clientWidth, ust: k.top, alt: innerHeight - k.bottom, dis: [...m.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < k.left + 6 || r.right > k.right - 6; }).length, baslik: m.querySelector('h1').offsetHeight / parseFloat(getComputedStyle(m.querySelector('h1')).fontSize), dugme: Math.min(...[...m.querySelectorAll('button')].map((b) => Math.min(b.offsetWidth, b.offsetHeight))) };
     });
     expect(menu.tasma, 'menü taşmaz').toBeLessThanOrEqual(0); expect(menu.yan).toBeLessThanOrEqual(0); expect(menu.ust).toBeGreaterThanOrEqual(0); expect(menu.alt).toBeGreaterThanOrEqual(0);
+    expect(menu.dis, 'düğmeler kartın içinde').toBe(0); expect(menu.baslik, 'başlık tek satır').toBeLessThan(1.5);
     expect(menu.dugme, 'dokunma hedefi').toBeGreaterThanOrEqual(44);
     for (const i of [0, 7, 16, 19, 23, 24]) {
-        await page.evaluate((n) => Oyun.basla(n), i);
+        // 23: en uzun soruyla (yazı ölçülerek küçülür)
+        await page.evaluate((n) => { const L = Oyun.L[n], tur = L.tur; if (n === 23) { L.tur = ['yuzde10']; const U = YilanBolum.HAVUZ.yuzde10; YilanBolum.HAVUZ.yuzde10 = U.filter((q) => q.s.length === Math.max(...U.map((x) => x.s.length))); Oyun.basla(n); YilanBolum.HAVUZ.yuzde10 = U; L.tur = tur; } else Oyun.basla(n); }, i);
         const o = await page.evaluate(() => {
             const V = YilanCizim.V, r = (id) => { const e = document.getElementById(id), b = e.getBoundingClientRect(); return b.width ? { id, l: b.left, t: b.top, r: b.right, b: b.bottom } : null; };
             const alan = { id: 'alan', l: V.x0, t: V.y0, r: V.x0 + V.hucre * V.sut, b: V.y0 + V.hucre * V.sat };
-            const L = [alan, r('bolumCip'), r('yapraklar'), r('sayac'), r('soru'), r('durBtn'), r('yuvalar')].filter(Boolean), bin = [];
+            const L = [alan, r('bolumCip'), r('yapraklar'), r('sayac'), r('soru'), r('durBtn'), r('yuvalar')].filter(Boolean), bin = [], z = r('soz');
+            if (z) for (const p of [r('soru'), r('durBtn'), r('bolumCip')]) if (Math.min(p.r, z.r) - Math.max(p.l, z.l) > 1 && Math.min(p.b, z.b) - Math.max(p.t, z.t) > 1) bin.push('soz+' + p.id);
+            if (z && z.b > innerHeight + 1) bin.push('soz taştı');
             for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const p = L[a], q = L[b]; if (Math.min(p.r, q.r) - Math.max(p.l, q.l) > 1 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 1) bin.push(p.id + '+' + q.id); }
             for (const p of L) if (p.l < -0.5 || p.t < -0.5 || p.r > innerWidth + 0.5 || p.b > innerHeight + 0.5) bin.push(p.id + ' taştı');
             const s = document.getElementById('soru');
-            return { bin, hucre: V.hucre, sayi: YilanCizim.yaziBoy(88) * V.km, uc: YilanCizim.yaziBoy(188) * V.km, soru: parseFloat(getComputedStyle(s).fontSize), tasma: s.scrollWidth - s.clientWidth, dur: document.getElementById('durBtn').offsetWidth };
+            return { bin, hucre: V.hucre, sayi: YilanCizim.yaziBoy(88) * V.km, uc: YilanCizim.yaziBoy(188) * V.km, soru: parseFloat(getComputedStyle(s).fontSize), uzun: s.textContent.includes('%'), tasma: s.scrollWidth - s.clientWidth, dur: document.getElementById('durBtn').offsetWidth };
         });
         const ad = `bölüm ${i + 1}: ${JSON.stringify(o)}`;
         expect(o.bin, ad).toEqual([]);
-        expect(o.hucre, ad).toBeGreaterThanOrEqual(w < 350 ? 32 : 36);
+        expect(o.hucre, ad).toBeGreaterThanOrEqual({ 1334: 62, 390: 40, 320: 34 }[w] || 36);
         expect(o.sayi, ad).toBeGreaterThanOrEqual(20); expect(o.uc, ad).toBeGreaterThanOrEqual(18);
-        expect(o.soru, ad).toBeGreaterThanOrEqual(w < 350 ? 20 : 22); expect(o.tasma, ad).toBeLessThanOrEqual(1);
+        expect(o.soru, ad).toBeGreaterThanOrEqual(w < 370 && o.uzun ? 20 : 24); expect(o.tasma, ad).toBeLessThanOrEqual(1);
         expect(o.dur, ad).toBeGreaterThanOrEqual(44);
     }
     expect(hatalar).toEqual([]);

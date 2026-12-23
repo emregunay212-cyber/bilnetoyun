@@ -24,6 +24,8 @@ canvas#zemin, canvas#cv, canvas#cerceve { position: fixed; left: 0; top: 0; disp
     border: 4px solid #fff; border-radius: 20px; background: #fffaf0; box-shadow: 0 5px 0 rgba(70, 44, 90, .28), 0 10px 18px rgba(50, 30, 70, .18);
     font-size: 33px; font-weight: 900; line-height: 1.08; color: #33274f; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
+/* yazı boyu ölçülerek küçülür: hareketi azalt kipindeki 0,01 ms'lik geçiş (edu-kit) ölçümü bir kare geciktiriyordu */
+#soru, #soru * { transition-property: none; }
 #soru .bilinmez { display: inline-grid; place-items: center; min-width: 1.22em; height: 1.22em; padding: 0 .2em; border-radius: .34em; background: #7a56dc; color: #fff; }
 #soru.iyi { background: #dcf7e2; border-color: #35a85b; }
 #soru.iyi .bilinmez { background: #1c8743; }
@@ -65,13 +67,15 @@ html[data-yer="dik"] #durBtn { right: 8px; top: 5px; }
 html[data-yer="dik"] #soru { top: 58px; height: 50px; max-width: calc(100vw - 16px); padding: 0 18px; font-size: 29px; }
 html[data-yer="dik"] #yuvalar { display: flex; }
 
-html[data-yer="kisa"] #sol { left: 6px; top: 3px; gap: 5px; }
-html[data-yer="kisa"] .oy-cip { min-height: 36px; padding: 1px 10px 1px 4px; font-size: 16px; }
-html[data-yer="kisa"] #yapraklar { padding: 1px 6px; }
-html[data-yer="kisa"] #yapraklar img { width: 24px; height: 24px; }
-html[data-yer="kisa"] .oy-cip .oy-ikon { width: 26px; height: 26px; }
-html[data-yer="kisa"] #durBtn { right: 6px; top: 0; width: 44px; height: 44px; }
-html[data-yer="kisa"] #soru { top: 44px; height: 34px; min-width: 190px; max-width: calc(100vw - 10px); padding: 0 12px; border-width: 3px; border-radius: 14px; font-size: 25px; box-shadow: 0 3px 0 rgba(70, 44, 90, .28); }
+/* dar ve kısa telefon: iki ince satır; mola düğmesi iki satırın sağında, soru onun solunda kalır */
+html[data-yer="kisa"] #sol { left: 4px; top: 2px; gap: 5px; }
+html[data-yer="kisa"] .oy-cip { min-height: 27px; padding: 0 10px 0 4px; font-size: 16px; box-shadow: none; }
+html[data-yer="kisa"] #yapraklar { padding: 0 6px; }
+html[data-yer="kisa"] #yapraklar img { width: 22px; height: 22px; }
+html[data-yer="kisa"] .oy-cip .oy-ikon { width: 23px; height: 23px; }
+html[data-yer="kisa"] #durBtn { right: 5px; top: 5px; width: 46px; height: 46px; }
+html[data-yer="kisa"] #soru { left: 4px; right: 56px; top: 31px; transform: none; width: auto; height: 31px; min-width: 0; padding: 0 6px; border-width: 2px; border-radius: 12px; gap: .22em; font-size: 24px; box-shadow: none; animation: none; }
+html[data-yer="kisa"] #soru .bilinmez { height: 1.06em; }
 
 html[data-yer="yan"] #sol { left: 0; top: 8px; width: var(--yan); flex-wrap: wrap; justify-content: center; gap: 6px; }
 html[data-yer="yan"] #soru { left: calc(var(--yan) / 2); top: 104px; width: calc(var(--yan) - 14px); min-width: 0; height: auto; min-height: 74px; padding: 8px 6px; flex-wrap: wrap; gap: 0 .22em; white-space: normal; font-size: 27px; text-align: center; }
@@ -88,6 +92,9 @@ html[data-yer="yan"] #durBtn { right: calc(var(--yan) / 2 - 24px); top: 8px; }
 #tamam.show .yildizlar img.var { animation: zipGel 420ms var(--egri-out) both; }
 #tamam .yildizlar img:nth-child(2) { animation-delay: 160ms !important; margin-top: -8px; }
 #tamam .yildizlar img:nth-child(3) { animation-delay: 320ms !important; }
+
+html[data-yer="yan"] #tamam { min-width: 190px; padding: 8px 18px 12px; }
+html[data-yer="yan"] #tamam .yildizlar img { width: 44px; height: 44px; }
 
 /* ---------- menü ---------- */
 #menu { z-index: 10; }
@@ -129,13 +136,14 @@ button:focus-visible { outline: 4px solid #17739f; outline-offset: 3px; }
     #kahraman p { font-size: 16px; }
     #menu .oy-baslik { font-size: 27px; }
     #bahceler { gap: 4px; }
-    #bahceler button { width: min(62px, 17vw); height: min(62px, 17vw); border-width: 4px; }
+    #bahceler button { width: min(62px, 15vw); height: min(62px, 15vw); border-width: 4px; }
     #bolumler { gap: 10px 9px; }
     #bolumler button { min-height: 62px; font-size: 19px; }
     #bolumler .y img { width: 16px; height: 16px; }
     #tamam { min-width: 230px; padding: 10px 20px 14px; }
 }
-@media (max-width: 340px) { #kahraman { grid-template-columns: 62px 1fr 62px; } #kahraman img { width: 62px; height: 80px; } #menu .oy-baslik { font-size: 24px; } #kahraman p { font-size: 15px; } #bolumler { gap: 10px 8px; } #bolumler .y img { width: 14px; height: 14px; } }
+@media (max-width: 380px) { #kahraman { grid-template-columns: 72px 1fr 72px; } #kahraman img { width: 72px; height: 88px; } #menu .oy-baslik { font-size: 24px; } }
+@media (max-width: 340px) { #kahraman { grid-template-columns: 62px 1fr 62px; } #kahraman img { width: 62px; height: 80px; } #menu .oy-baslik { font-size: 23px; } #kahraman p { font-size: 15px; } #bolumler { gap: 10px 8px; } #bolumler .y img { width: 14px; height: 14px; } }
 /* yatık telefon: kahramanlar solda, bahçe ve bölümler sağda */
 @media (max-height: 480px) and (orientation: landscape) {
     #menu { padding: 6px 10px; }

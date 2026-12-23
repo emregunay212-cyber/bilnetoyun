@@ -1,5 +1,6 @@
 /* Bilgi Yılanı — beş bahçe, 25 bölüm ve soru üretimi. DOM yok: tests/bilgi-yilani-motor.mjs Node'da yükler.
    Harita 13 × 9: . boş · # engel · a/b sepet tüneli (aynı harf iki kez) · u uğur böceğinin yolu · S Kıvrık'ın başı (sağa bakar). */
+/* global module */
 'use strict';
 (function (kok, kur) {
     if (typeof module === 'object' && module.exports) module.exports = kur();

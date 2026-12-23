@@ -36,10 +36,10 @@ window.YilanCizim = (function () {
         const dik = h > w * 1.02;
         let tur, hucre, ust, bant;
         if (dik) {
-            const gen = (w - 14) / 9, normal = Math.min(gen, (h - 110 - 48 - 26) / 13), kisa = Math.min(gen, (h - 76 - 16) / 13);
+            const gen = (w - 14) / 9, normal = Math.min(gen, (h - 110 - 48 - 26) / 13), kisa = Math.min(gen, (h - 62 - 8) / 13);
             tur = normal >= Math.min(40, kisa * 0.95) ? 'dik' : 'kisa';
             hucre = tur === 'dik' ? normal : kisa;
-            ust = tur === 'dik' ? 110 : 74; bant = Math.max(8, Math.min(24, hucre * 0.4));
+            ust = tur === 'dik' ? 110 : 62; bant = Math.max(8, Math.min(24, hucre * 0.4));
         } else {
             const yan = Math.max(104, Math.min(190, w * 0.15)), kisaE = h < 500;
             tur = kisaE ? 'yan' : 'genis';
@@ -108,10 +108,15 @@ window.YilanCizim = (function () {
     const susVar = (ad) => !!GORSEL.resim(window.OYUN_GORSEL['bilgi-yilani'].kare[ad][0]);
     function susCiz(c) {
         if (V.tur === 'dik' || V.tur === 'kisa') {                    // alttaki boş şerit
-            const alt = V.h - (V.y0 + V.hucre * V.sat + V.bant), y = V.h - Math.max(18, alt * 0.30);
-            if (V.tur === 'kisa' || alt < 96) return;
-            const [a, , e] = SUS[V.bahce], k = Math.min(1, alt / 120);
-            GORSEL.ciz(c, a[0], V.w * 0.18, y, k, { don: -0.08 }); GORSEL.ciz(c, e[0], V.w * 0.84, y, k, { don: 0.08 });
+            const ust = V.y0 + V.hucre * V.sat + V.bant + 52, yer = V.h - ust - 8, [a, , e] = SUS[V.bahce];
+            if (V.tur === 'kisa' || yer < 56) return;
+            for (const [ad, x] of [[a[0], 0.2], [e[0], 0.8]]) {
+                const o = GORSEL.olcu(ad);
+                if (!o || !susVar(ad)) continue;
+                const k = Math.min(1.2, yer / o.h), y = ust - o.y * k + (yer - o.h * k) / 2;
+                golge(c, V.w * x + 4, y + o.h * 0.20 * k, o.w * 0.46 * k, o.h * 0.30 * k, 0.13);
+                GORSEL.ciz(c, ad, V.w * x, y, k);
+            }
             return;
         }
         const gen = V.x0 - V.bant;
@@ -272,7 +277,7 @@ window.YilanCizim = (function () {
     /** Yazıya yer: alanın içinde meyveden ve baştan en uzak yatay şerit (dar ekranda ipucu buraya konur) */
     function bosSerit(D) {
         let en = 0, eu = -1;
-        const L = [...D.meyveler.map((m) => ekranY(m.x, m.y)), ekranY(D.dugum[0].x, D.dugum[0].y)];
+        const L = [...D.meyveler.map((m) => ekranY(m.x, m.y)), ...D.dugum.slice(0, D.boy).map((n) => ekranY(n.x, n.y))];
         for (let j = 1; j < V.sat; j++) { const y = V.y0 + j * V.hucre, u = Math.min(...L.map((q) => Math.abs(q - y)), V.hucre * 2.2); if (u > eu + 1) { eu = u; en = y; } }
         return en;
     }
@@ -326,13 +331,13 @@ window.YilanCizim = (function () {
         GORSEL.ciz(cx, 'sepet_0', x, y, k);
         if (D.durum === 'bitti') {
             G.cikis = Math.min(1, (G.cikis || 0) + dt / 0.45);
-            const q = az ? 1 : zipla(G.cikis), o = GORSEL.olcu('bas_mutlu');
-            if (o) {
-                const by = y - 16 * k - 10 * k * q + (az ? 0 : 2.5 * k * Math.sin(t * 6));
-                cx.save(); cx.beginPath(); cx.rect(x - 90 * k, y - 140 * k, 180 * k, 140 * k + 6 * k); cx.ellipse(x, y - 16 * k, 50 * k, 32 * k, 0, 0, PI2); cx.clip();
-                GORSEL.ciz(cx, 'sapka', x, by - 21 * k * q, k * 1.02 * q, { don: 0.12 * Math.sin(t * 6) });
-                GORSEL.ciz(cx, 'bas_mutlu', x, by, k * 1.04 * q, { don: Math.PI / 2 });
-                GORSEL.ciz(cx, 'sapka', x, by - 22 * k * q, k * 1.02 * q, { don: 0.12 * Math.sin(t * 6) });
+            const q = az ? 1 : zipla(G.cikis);
+            {
+                // sepetin içinden büyüyerek çıkar, sevinçle sallanır
+                const by = y - 14 * k - 6 * k * q + (az ? 0 : 2.5 * k * Math.sin(t * 6)), kb = k * (0.35 + 0.61 * q), sal = az ? 0 : 0.07 * Math.sin(t * 6);
+                cx.save(); cx.globalAlpha = Math.min(1, G.cikis * 4);
+                GORSEL.ciz(cx, 'bas_mutlu', x, by, kb, { don: Math.PI / 2 + sal });
+                GORSEL.ciz(cx, 'sapka', x + 21 * kb * sal, by - 21 * kb, kb, { don: 1.6 * sal });
                 cx.restore();
             }
         }
@@ -426,8 +431,8 @@ window.YilanCizim = (function () {
         yanSepet();
         c.save(); c.beginPath(); c.rect(V.x0, V.y0, V.hucre * V.sut, V.hucre * V.sat); c.clip();
         tuneller(D, false);
-        ugur(D, t);
         yilanCiz(D, t);
+        ugur(D, t);                                                    // üstte: Kıvrık'ın üstünden yürüyüp geçebilir
         tuneller(D, true);
         ipucu(D, t);
         c.restore();
