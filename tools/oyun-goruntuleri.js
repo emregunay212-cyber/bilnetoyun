@@ -101,6 +101,20 @@ const ADIMLAR = {
               V.s = Math.min(V.w / 14.6, gor / 7.4); V.x0 = 3.1; V.yer = gor - V.s * 1.05; G.t = 2; draw();
             })()`,
     },
+    'labirent-avcisi': {                                        // Zıp sıradaki harfin yanında, Uykulu Bulut üstünde; sahne her çekimde aynı
+        kur: `(async () => {
+              await Sahne.G.hazir;
+              const r = Math.random; let t = 7; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              startLevel(3); await Sahne.yukle('bahce'); await document.fonts.ready; Math.random = r;
+              ilkAdim(); document.getElementById('toast').classList.remove('show');
+              window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 60));
+              const D = G.D, W = D.L.W, k = [...Motor.kelime(D)], z = D.zip.i;
+              D.hNo = 2; kelimeGoster();
+              D.taslar.splice(0, D.taslar.length, ...D.taslar.filter((o) => o.h !== k[0] && o.h !== k[1])); for (const o of D.taslar) o.yas = 1;
+              D.taslar.find((o) => o.h === k[2]).i = z + 1; D.bulutlar[0].i = z - W; D.bulutlar[0].y = -1;
+              Sahne.ciz(D, { t: 1.2, zipT: 0, zip: 'sevinc', yol: 0.3, balon: '', kol: null, durgun: true });
+              })()`,
+    },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

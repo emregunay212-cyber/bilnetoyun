@@ -250,6 +250,13 @@ const ModulAdi = (() => {
 - **Bölüm değişince:** `node tests/fizik-firlatma-motor.mjs` (yığın dengede mi, `atis` hakkında çözülüyor mu); çözüm `COZUM` listesinde.
 - Palamut soruyla kazanılır; bitince oyun BİTMEZ, bir soru daha gelir. Kayıt anahtarı `fizikfirlatma_stats` değişmez.
 
+### Labirent Avcısı (`games/labirent-avcisi/`, 23 Ara 2026 baştan yazıldı: 5 dünya × 4 = 20 bölüm)
+
+- **DOM'suz dosyalar** (Node'da da çalışır): `js/labirent.js` (tohumlu labirent, yol arama, adil yerleşim), `js/bolumler.js` (dünyalar, bölümler, kelimeler), `js/motor.js` (kural, 120 adım/sn). Sahne `js/cizim.js`, akış ve denetim `game.js`.
+- **Bölüm ya da kelime değişince:** `node tests/labirent-avcisi-motor.mjs` (bot iki yönde bitirir, yerleşim adil mi). Harf her zaman `yerBul` ile konur; elle yer verme.
+- Yeni kelime = `havuz` + `data/icons.json` "dosyalar" (`kelime/<ad>.svg`) + `npm run icons`. Resim tek kelimeyi anlatmalı; toplam resim 900 KB sınırında, eskisini çıkar.
+- Bulut yalnız son harfi uçurur, oyun kaybedilmez. Kayıt anahtarı `labirent_stats` değişmez.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

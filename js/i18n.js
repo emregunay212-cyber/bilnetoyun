@@ -130,7 +130,7 @@ const TR = {
         'lingo': 'İlk harf verildi, kelimeyi 5 denemede bul! 2 harfle başla, her bölümde bir harf artsın, 10 harfte puanını gör.',
         'sayi-ninja': 'Havadaki sayılardan kurala uyanları kes, combo yap!',
         'bilgi-kulesi': '12 soruluk kuleyi tırman — jokerler ve güvenli katlar seninle!',
-        'labirent-avcisi': 'Labirentteki harfleri sırayla topla, buluttan kaç!',
+        'labirent-avcisi': 'Resme bak, kelimenin harflerini labirentte sırayla topla!',
         'cevap-kosusu': 'Koş, engellerden kaç, yol ayrımında doğru tabelaya gir!',
         'bilgi-savunmasi': 'Soru çözerek enerji üret, canavarcıkları doyur, bahçeni koru!',
         'fizik-firlatma': 'Açıyı ve kuvveti ayarla, sapanla yıldızları topla!',

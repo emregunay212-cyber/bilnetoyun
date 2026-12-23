@@ -45,6 +45,7 @@ const ODAK = {
     'cevap-kosusu': { x: 0.5, y: 0.8, olcek: 0.72 },           // koşan Zıp + yol
     'bilgi-ciftligi': { x: 0.93, y: 0.42, olcek: 0.62 },       // şapkalı Zıp + ayçiçekleri
     'bilgi-savunmasi': { x: 0.92, y: 0.62, olcek: 0.42 },      // doyan canavarcıklar
+    'labirent-avcisi': { x: 0.72, y: 0.95, olcek: 0.42 },      // Zıp + harf taşı + Uykulu Bulut
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte

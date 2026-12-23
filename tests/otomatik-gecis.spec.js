@@ -134,7 +134,21 @@ test.describe('1) Hub oyunları (js/engine.js)', () => {
 
 test.describe('2) Kendi bölüm akışı olan iframe oyunları', () => {
     const ac = async (page, slug) => { await page.goto(`/games/${slug}/`); await page.waitForLoadState('load'); };
-    /* global G:writable, LEVELS, SCENES, startLevel, endLevel, startCase, finishCase, winWord, loseWord, state, ST, stageIndex, startChapter, setupRoom, roomClear, TOTAL_STAGES, save */
+    /* global G:writable, LEVELS, SCENES, startLevel, endLevel, startCase, finishCase, winWord, loseWord, state, ST, stageIndex, startChapter, setupRoom, roomClear, TOTAL_STAGES, save, BOLUMLER, menuye */
+
+    test('labirent-avcisi: bölüm biter → sıradaki; son bölümde pencere; menüye dönülürse geçiş olmaz', async ({ page, hatalar }) => {
+        await ac(page, 'labirent-avcisi');
+        await page.evaluate(() => { startLevel(0); endLevel(); });
+        await expect(page.locator('#toast.show')).toContainText('Sıradaki: 2. bölüm');
+        await expect.poll(() => page.evaluate(() => G.no)).toBe(1);
+        await expect(page.locator('#endVeil')).not.toHaveClass(/show/);
+        await page.evaluate(() => { endLevel(); menuye(); });
+        await page.waitForTimeout(2600);
+        expect(await page.evaluate(() => G.state), 'menüde kalır').toBe('menu');
+        await page.evaluate(() => { startLevel(BOLUMLER.length - 1); endLevel(); });
+        await expect(page.locator('#endVeil')).toHaveClass(/show/);
+        expect(hatalar).toEqual([]);
+    });
 
     test('fizik-firlatma: bölüm biter → sıradaki; son bölümde pencere; menüye dönülürse geçiş olmaz', async ({ page, hatalar }) => {
         await ac(page, 'fizik-firlatma');

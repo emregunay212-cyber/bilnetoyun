@@ -163,7 +163,7 @@ function startLevel(i) {
   $('endVeil').classList.remove('show'); $('pauseVeil').classList.remove('show'); $('kart').classList.remove('show');
   $('lvlChip').textContent = i + 1; $('lvlAd').textContent = DUNYALAR[b.dunya].ad;
   $('kelimeHedef').textContent = b.kac > 1 ? `${b.kac} kelimeyi bul` : 'Kelimeyi bul';
-  $('bulutHedef').textContent = b.bulut.length ? `Buluta en çok ${b.kac} kez yakalan` : 'Bulut yok, rahat ol';
+  $('bulutHedef').textContent = b.bulut.length ? `Buluta en çok ${b.kac} yakalanma` : 'Bulut yok, rahat ol';
   G.D.kelimeler.forEach((k) => { new Image().src = resim(k); });
   kelimeGoster(); yildizGoster(); yerlesim();
   G.D.olaylar.length = 0;
