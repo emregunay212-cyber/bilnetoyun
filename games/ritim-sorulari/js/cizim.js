@@ -95,11 +95,11 @@ const RitimCizim = (() => {
     c.setTransform(oran, 0, 0, oran, 0, 0);
     perdeAlan(c, 0, w, V.yer + 4, 'arka');
     // dekor: kontrplak tepeler ya da gece dağı
-    const dk = V.mod === 'tek' ? 1.55 * V.s : V.mod === 'iki' ? Math.min(w / 450, V.yer / 300) : Math.min(w / 700, V.yer / 210), dad = 'dekor_' + S.dekor;
+    const dk = V.mod === 'tek' ? 1.7 * V.s : V.mod === 'iki' ? Math.min(w / 450, V.yer / 300) : w / 640, dad = 'dekor_' + S.dekor, dy = V.yer + 4 + (V.mod === 'yatik' ? 50 * dk : 0);      // yatay telefonda dekor zeminin ardına iner: güneşi şeridin altında kalır
     yukle(dad);
-    if (tek(c, dad, w / 2, V.yer + 4, dk)) {                         // iki yana aynadaki eşi: tepeler kenarda kesilmez
+    if (tek(c, dad, w / 2, dy, dk)) {                         // iki yana aynadaki eşi: tepeler kenarda kesilmez
       const dg = (T.tek[dad][2] - 11) * dk;
-      for (const yon of [-1, 1]) tek(c, dad, w / 2 + yon * dg, V.yer + 4, dk, { aynala: true });
+      for (const yon of [-1, 1]) tek(c, dad, w / 2 + yon * dg, dy, dk, { aynala: true });
     }
     // sahne ışığının sıcak halkası
     let g = c.createRadialGradient(w / 2, V.yer, 10, w / 2, V.yer, Math.max(w * 0.42, 220));

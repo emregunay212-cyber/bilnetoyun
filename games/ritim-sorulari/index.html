@@ -108,11 +108,11 @@ html,body{height:100%;overflow:hidden;background:#1f5c63;touch-action:none;-webk
 .kapali #tabela,.kapali #davullar,.kapali #kutla{opacity:0;transition-duration:120ms}
 #kutla{position:absolute;left:0;right:0;display:none;justify-content:center;gap:6px;z-index:5;pointer-events:none}
 #kutla.show{display:flex}
-#kutla img{width:clamp(54px,15vw,110px);height:auto;animation:yildizGel 420ms var(--egri-out) backwards}
-#kutla img:nth-child(1),#kutla img:nth-child(3){margin-top:16px}
+#kutla img{width:var(--yildiz,70px);height:auto;animation:yildizGel 420ms var(--egri-out) backwards}
+#kutla img:nth-child(1),#kutla img:nth-child(3){margin-top:calc(var(--yildiz,70px)*.16)}
 #kutla img:nth-child(2){animation-delay:140ms}#kutla img:nth-child(3){animation-delay:280ms}
 @keyframes yildizGel{from{opacity:0;transform:scale(.4) translateY(30px)}}
-.oy-govde #toast{top:auto;bottom:max(14px,3vh)}
+.oy-govde .edu-toast{top:auto;bottom:max(14px,3vh);font-size:clamp(16px,.95vw,26px)}
 #sayim{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:5;display:none;font:700 80px/1 Fredoka,sans-serif;color:#ffd35c;-webkit-text-stroke:3px #7a3a00;pointer-events:none}
 #sayim.show{display:block}
 

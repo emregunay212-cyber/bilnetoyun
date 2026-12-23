@@ -286,7 +286,7 @@ function kutla() {
   C.olay.alkis(4); C.olay.seyirci(M.gecilen(STATS), G.yeniSeyirci); Ses.alkis();
   Ses.akor(G.O.muzikSon);
   [...k.children].forEach((r, i) => r.classList.toggle('bos', i >= z.yildiz));
-  k.style.top = V.tabela.y + V.tabela.h * 0.62 + 'px'; k.classList.add('show');
+  k.classList.add('show');
   EduKit.toast(`${sarki().ad} tamam! ${z.dogru} / 12`, 3000);
 }
 function bitti(z) {
@@ -407,10 +407,10 @@ function boyut() {
   }
   sayiBoyu(); if ($('tabela').firstChild) tabelaSigdir();
   if (G.durum === 'menu') menuCiz();
-  $('kutla').style.top = V.tabela.y + V.tabela.h * 0.62 + 'px';
   // geri sayım tabelayla davulların arasında durur: davuldaki sayılara karışmaz
   const ust_ = Math.max(V.tabela.y + V.tabela.h / 2, V.hud), alt_ = Math.min(...V.davul.map((d) => d.y - 42 * d.k));
   Object.assign($('sayim').style, { top: (ust_ + alt_) / 2 + 'px', fontSize: Math.min(170, (alt_ - ust_) * 0.8) + 'px' });
+  $('kutla').style.top = ust_ + 5 + 'px'; $('kutla').style.setProperty('--yildiz', Math.min(w * 0.17, 180, Math.max(44, (alt_ - ust_) * 0.5)) + 'px');
 }
 addEventListener('resize', boyut);
 $('bOyna').addEventListener('click', () => { Ses.init(); basla(); });
