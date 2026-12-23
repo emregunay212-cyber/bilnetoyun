@@ -432,7 +432,7 @@ Site sahibinin kuralı: "Resimler asla çocukların bakmaması gereken bir resim
 Her satır, damgaya büyütülmüş hâliyle GÖZLE bakılıp uygun bulunduğu için vardır (`tuval-damga.py bak`, sonra `onayla`). Özet, damganın karelerinden
 çıkar: kareler değişirse onay düşer. Bu listede olmayan damga `tuval-damgalar.js`'e giremez; `tests/tuval-damga-motor.mjs` denetler.
 Yasak: silah, bıçak, bomba, kan, yara, kurukafa, mezar, hayalet, korkutucu ya da öfkeli yüz, kavga; çıplaklık, öpüşme, dudak, el hareketi, çift anlamlı emoji;
-dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak; marka, bilinen karakter; para. Şüphe varsa damga konmaz.
+dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (tek istisna: sahibinin istediği Türk bayrağı); marka, bilinen karakter; para. Şüphe varsa damga konmaz.
 
 | id | kaynak | özet | bakıldı |
 |---|---|---|---|
