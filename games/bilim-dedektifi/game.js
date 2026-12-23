@@ -251,9 +251,10 @@ function bilgi(tur, ad, yazi, sure = 4) {
   g.className = '';
   void g.offsetWidth;                                     // aynı renkte iki bilgi üst üste gelince yine kıpırdasın
   g.className = tur;
-  const basta = yazi.startsWith(ad);                       // cümle zaten adla başlıyorsa ad iki kez yazılmaz
-  b.textContent = basta || /[.!?]$/.test(ad) ? ad : ad + '.';
-  i.replaceChildren(b, basta ? yazi.slice(ad.length) : ` ${yazi}`);
+  // cümle zaten adla başlıyorsa ad iki kez yazılmaz; koyu yazı ekiyle birlikte sözcüğün sonuna dek sürer ("Salyangozun")
+  const basta = yazi.startsWith(ad), son_ = basta ? ad.length + /^[\p{L}’']*/u.exec(yazi.slice(ad.length))[0].length : 0;
+  b.textContent = basta ? yazi.slice(0, son_) : /[.!?]$/.test(ad) ? ad : ad + '.';
+  i.replaceChildren(b, basta ? yazi.slice(son_) : ` ${yazi}`);
   G.bilgiKalan = sure;
 }
 let zipSon = '';
