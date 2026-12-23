@@ -23,15 +23,18 @@
     const TASINI = { p: 'Piyonunu', n: 'Atını', b: 'Filini', r: 'Kaleni', q: 'Vezirini', k: 'Şahını' };
 
     // g: hamleye eklenen rastlantı, rast: tamamen rastgele oynama olasılığı, dik: tehlikeyi görme, mat: matı görme
+    // sf: Stockfish ayarı, dalgin: hamlenin DALGIN huyuyla oynanma olasılığı (motor en zayıf ayarında bile çocuğa göre çok güçlüdür)
+    // Ayarlar robot çocuklarla ölçüldü (MAC=12 node tests/satranc-motor.mjs): taş kaptırmayan çocuk hepsini yenebilir, basamak azar azar dikleşir
     const RAKIPLER = [
         { id: 'panda', ad: 'Panda', kisa: 'Uykucu', huy: 'Uykucu. Çoğu hamlesini rastgele yapar.', yendin: "Panda'yı yendin!", kazandi: 'Bu sefer Panda kazandı. İyi oynadın!', selam: 'Esniyorum... Sen başla!', h: { rast: 0.75, dik: 0, mat: 0, g: 0.2 } },
         { id: 'tavsan', ad: 'Tavşan', kisa: 'Aceleci', huy: 'Aceleci. Gördüğü taşı hemen yer.', yendin: "Tavşan'ı yendin!", kazandi: 'Bu sefer Tavşan kazandı. İyi oynadın!', selam: 'Hadi hadi! Sen başla!', h: { rast: 0.2, dik: 0, mat: 0.3, g: 0.5 } },
         { id: 'kedi', ad: 'Kedi', kisa: 'Meraklı', huy: 'Meraklı. Bazen taşını açıkta unutur.', yendin: "Kedi'yi yendin!", kazandi: 'Bu sefer Kedi kazandı. İyi oynadın!', selam: 'Ne oynayacaksın acaba? Sen başla!', h: { rast: 0.12, dik: 0.75, mat: 0.6, g: 0.4 } },
-        { id: 'kaplumbaga', ad: 'Kaplumbağa', kisa: 'Sabırlı', huy: 'Sabırlı. Taşlarını iyi korur.', yendin: "Kaplumbağa'yı yendin!", kazandi: 'Bu sefer Kaplumbağa kazandı. İyi oynadın!', selam: 'Acele yok. Sen başla!', h: { rast: 0, dik: 1, mat: 1, g: 0.15 } },
-        { id: 'penguen', ad: 'Penguen', kisa: 'Dikkatli', huy: 'Dikkatli. Birkaç hamle ilerisini düşünür.', yendin: "Penguen'i yendin!", kazandi: 'Bu sefer Penguen kazandı. İyi oynadın!', selam: 'Dikkatle bakıyorum. Sen başla!', sf: { beceri: 3, derinlik: 5, ms: 400 } },
-        { id: 'baykus', ad: 'Baykuş', kisa: 'Öğretmen', huy: 'Öğretmen. Odanın ustası.', yendin: "Baykuş'u yendin!", kazandi: 'Bu sefer Baykuş kazandı. İyi oynadın!', selam: 'Bakalım neler öğrendin. Sen başla!', sf: { beceri: 12, derinlik: 12, ms: 900 } },
+        { id: 'kaplumbaga', ad: 'Kaplumbağa', kisa: 'Sabırlı', huy: 'Sabırlı. Taşlarını iyi korur.', yendin: "Kaplumbağa'yı yendin!", kazandi: 'Bu sefer Kaplumbağa kazandı. İyi oynadın!', selam: 'Acele yok. Sen başla!', h: { rast: 0.1, dik: 0.9, mat: 0.95, g: 0.3 } },
+        { id: 'penguen', ad: 'Penguen', kisa: 'Dikkatli', huy: 'Dikkatli. Birkaç hamle ilerisini düşünür.', yendin: "Penguen'i yendin!", kazandi: 'Bu sefer Penguen kazandı. İyi oynadın!', selam: 'Dikkatle bakıyorum. Sen başla!', sf: { beceri: 0, derinlik: 2, ms: 200 }, dalgin: 0.2 },
+        { id: 'baykus', ad: 'Baykuş', kisa: 'Öğretmen', huy: 'Öğretmen. Odanın ustası.', yendin: "Baykuş'u yendin!", kazandi: 'Bu sefer Baykuş kazandı. İyi oynadın!', selam: 'Bakalım neler öğrendin. Sen başla!', sf: { beceri: 1, derinlik: 3, ms: 250 }, dalgin: 0.12 },
     ];
     const YEDEK = { rast: 0, dik: 1, mat: 1, g: 0.05 };       // Stockfish yoksa Penguen ve Baykuş, bir de ipucu
+    const DALGIN = { rast: 0, dik: 0, mat: 0, g: 0.8 };       // makul görünen ama tehlikeye bakmadan oynanan hamle
     const rakip = (id) => RAKIPLER.find((r) => r.id === id) || null;
 
     // ---------------------------------------------------------------- hamle seçici
@@ -138,6 +141,13 @@
         if (g.in_threefold_repetition()) return 'Aynı durum üç kez oldu.';
         if (g.in_draw()) return '50 hamledir taş alınmadı.';
         return '';
+    }
+
+    /** Beraberliğin yıldızı: yalnız taşı rakibininkinden az olmayana. Taşlarını kaptırıp pat olan çocuk rakibi geçmiş sayılmaz. T: chess.board() */
+    function berabereYildizi(T) {
+        let f = 0;
+        T.forEach((s) => s.forEach((t) => { if (t) f += t.color === 'w' ? DEGER[t.type] : -DEGER[t.type]; }));
+        return f >= 0 ? 1 : 0;
     }
 
     // ---------------------------------------------------------------- Taş Okulu
@@ -291,7 +301,7 @@
 
     /** Sıradaki durak: { tur: 'mac' (yarım maç) | 'okul' | 'rakip', id }. Hiçbir şey kilitli değildir, bu yalnız öneridir. */
     function siradaki(kayit) {
-        if (kayit.mac) return { tur: 'mac', id: kayit.mac.r };
+        if (kayit.son) return { tur: 'mac', id: kayit.son };
         const yeni = RAKIPLER.find((r) => !kayit.rakip[r.id]);
         const tas = TAS_DERSI.find((b) => !kayit.okul[b.id]), mat = MAT_DERSI.find((b) => !kayit.okul[b.id]);
         if (tas && !say(kayit.rakip)) return { tur: 'okul', id: tas.id };
@@ -301,19 +311,29 @@
         return { tur: 'rakip', id: (az || RAKIPLER[5]).id };
     }
 
+    /** Yarım maçlar rakip başına durur, `son` en son oynananı. h boşsa o rakibin yarım maçı silinir. */
+    function yarimYaz(kayit, rid, h, y) {
+        if (h) { kayit.yarim[rid] = { h, y }; kayit.son = rid; return; }
+        delete kayit.yarim[rid];
+        if (kayit.son === rid) kayit.son = null;
+    }
+
     const yildizi = (v) => Math.max(0, Math.min(3, Math.floor(v) || 0));
     /** metin: localStorage içeriği (bozuk olabilir); eski: hub'daki 1. seviye yıldızı (eski sürümde "bilgisayarı yendi") → Panda. */
     function kayitOku(metin, eski) {
-        const K = { v: 1, rakip: {}, okul: {}, mac: null };
+        const K = { v: 1, rakip: {}, okul: {}, yarim: {}, son: null };
         try {
             const o = JSON.parse(metin || 'null');
             if (o && typeof o === 'object') {
                 RAKIPLER.forEach((r) => { const y = yildizi(o.rakip && o.rakip[r.id]); if (y) K.rakip[r.id] = y; });
                 BULMACALAR.forEach((b) => { const y = yildizi(o.okul && o.okul[b.id]); if (y) K.okul[b.id] = y; });
-                const m = o.mac;
-                if (m && typeof m === 'object' && rakip(m.r) && typeof m.h === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?( [a-h][1-8][a-h][1-8][qrbn]?)*$/.test(m.h)) {
-                    K.mac = { r: m.r, h: m.h, y: Math.max(0, Math.floor(m.y) || 0) };
-                }
+                const al = (r, m) => {
+                    if (!rakip(r) || !m || typeof m.h !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?( [a-h][1-8][a-h][1-8][qrbn]?)*$/.test(m.h)) return;
+                    yarimYaz(K, r, m.h, Math.max(0, Math.floor(m.y) || 0));
+                };
+                RAKIPLER.forEach((r) => al(r.id, o.yarim && o.yarim[r.id]));
+                K.son = K.yarim[o.son] ? o.son : null;
+                if (o.mac) al(o.mac.r, o.mac);            // önceki biçim: tek yarım maç
             }
         } catch (e) { /* bozuk kayıt: baştan */ }
         if (!K.rakip.panda && yildizi(eski)) K.rakip.panda = yildizi(eski);
@@ -321,9 +341,9 @@
     }
 
     return {
-        DEGER, AD, TASINI, RAKIPLER, YEDEK, OKUL, BULMACALAR, TAS_DERSI, MAT_DERSI, DERS_PAY,
-        rakip, bulmaca, vurulur, saldiranlar, acikta, dusun, sec, hamleSozu, berabere,
+        DEGER, AD, TASINI, RAKIPLER, YEDEK, DALGIN, OKUL, BULMACALAR, TAS_DERSI, MAT_DERSI, DERS_PAY,
+        rakip, bulmaca, vurulur, saldiranlar, acikta, dusun, sec, hamleSozu, berabere, berabereYildizi,
         dersKur, dersHamleler, dersOyna, dersBitti, dersCoz, dersBittiHak, dersVurur, dersYildiz,
-        macYildizi, okulYildizi, siradaki, kayitOku,
+        macYildizi, okulYildizi, siradaki, yarimYaz, kayitOku,
     };
 });

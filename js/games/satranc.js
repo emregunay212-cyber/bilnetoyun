@@ -3,7 +3,7 @@
    --------------------------------------------
    Üç ekran: menü · ders (Baykuş'un Taş Okulu: 24 taş + 6 mat bulmacası) · maç (altı huyda rakip, çocuk hep beyaz).
    Kural, huylar, yıldız, kayıt: satranc-kural.js · tahta, dokunma, kayma: satranc-tahta.js · Stockfish: satranc-engine.js
-   Kayıt: satranc_ilerleme = { v:1, rakip:{ panda:3 }, okul:{ 'kale-1':3 }, mac:{ r:'kedi', h:'e2e4 e7e5', y:2 } }
+   Kayıt: satranc_ilerleme = { v:1, rakip:{ panda:3 }, okul:{ 'kale-1':3 }, yarim:{ kedi:{ h:'e2e4 e7e5', y:2 } }, son:'kedi' }
    Hub seviyesi: 1-6 rakipler, 7 Taş Okulu. Yıldız kazanıldığı ANDA yazılır (onLevelPick + onLevelRepeat: pencere açılmaz).
    Süre ve sayaç yok; bu yüzden mola da yok. Klavye: oklar, Enter/Boşluk, Geri tuşu (geri al), I (ipucu).
    ============================================ */
@@ -49,7 +49,16 @@ const Satranc = (() => {
         e.addEventListener('click', (o) => { if (!o.detail || !islendi) f(o); });
     }
     const yol = (ad) => OyunGorsel.yol('satranc', ad);
-    const ikon = (ad, sinif) => h('img', { src: OyunGorsel.yol('ortak', ad), alt: '', class: 'st-ikon st-i-' + ad + ' ' + (sinif || ''), draggable: 'false' });
+    const bozuk = new Set();            // inmeyen resimler: ikinci kez istenmez
+    /** Simge inmezse kırık resim kutusu durmaz: yıldız çizgi resmine döner, ötekinin yerine `yedek` yazılır ya da kalkar (yazısı zaten yanında). */
+    function ikon(ad, sinif, yedek) {
+        const e = h('img', { alt: '', class: 'st-ikon st-i-' + ad + ' ' + (sinif || ''), draggable: 'false' });
+        const olmadi = () => { e.onerror = null; if (ad === 'yildiz') e.src = SatrancTahta.YILDIZ; else e.replaceWith(yedek || ''); };
+        if (bozuk.has(ad)) { if (ad !== 'yildiz') return yedek || ''; olmadi(); return e; }
+        e.onerror = () => { bozuk.add(ad); olmadi(); };
+        e.src = OyunGorsel.yol('ortak', ad);
+        return e;
+    }
     const ses = (ad) => { try { AudioManager.play(ad); } catch (e) { /* ses yok: oyun sürer */ } };
     const bildir = (m) => { if (window.HubToast) HubToast.show(m); };
     /** Ekran değişince kendiliğinden iptal olan zamanlayıcı. */
@@ -113,14 +122,18 @@ const Satranc = (() => {
     }
     function yerlesim() {
         if (!el.kok) return;
-        const w = el.kok.clientWidth, y = el.kok.clientHeight;
+        const w = el.kok.clientWidth, y = el.kok.clientHeight, k = el.kok;
         if (!w || !y) return;
-        const dik = w / y < 1.05, k = el.kok, dar = dik && (w < 350 || y < 620);
+        // Paneller tahtanın yanında mı, altında ve üstünde mi: tahtayı büyük yapan düzen seçilir (kareye yakın pencerede dik olan)
+        const kucuk = w < 350 || y < 620, basik = y < 460;
+        const dikAlan = Math.min(w - 8, y - (kucuk ? 196 : 230), 1160);
+        const yatayAlan = Math.min(y - (basik ? 8 : 16), w - Math.max(300, Math.min(w < 1200 ? 500 : 460, w * 0.46)), 1160);
+        const dik = dikAlan > yatayAlan, alan = dik ? dikAlan : yatayAlan;
         k.dataset.duzen = dik ? 'dik' : 'yatay';
-        k.classList.toggle('basik', !dik && y < 460);
-        k.classList.toggle('dar', dar);
-        if (tasIndi) k.querySelector('.st-oda').style.backgroundImage = `url("${yol(dik ? 'oda_dik' : 'oda_yatay')}")`;
-        const alan = dik ? Math.min(w - 8, y - (dar ? 196 : 230), 1160) : Math.min(y - (y < 460 ? 8 : 16), w - (w < 1200 && y >= 460 ? 520 : 460), 1160);
+        k.classList.toggle('basik', !dik && basik);
+        k.classList.toggle('ince', !dik && (w - alan) / 2 < 245);       // yan paneller dar: düğmede simge üstte, yazılar küçük
+        k.classList.toggle('dar', dik && kucuk);
+        if (tasIndi) SatrancTahta.resim(yol(dik ? 'oda_dik' : 'oda_yatay'), (u) => { if ((k.dataset.duzen === 'dik') === dik) k.querySelector('.st-oda').style.backgroundImage = u; });
         let cer = 20, kare = Math.floor((alan - 40) / 8);
         if (kare < 60) { cer = 4; kare = Math.floor((alan - 8) / 8); }
         k.style.setProperty('--kare', kare + 'px');
@@ -128,18 +141,20 @@ const Satranc = (() => {
         k.classList.toggle('harfli', cer === 20);
         k.style.setProperty('--boy', y + 'px');
     }
-    /** Resim inmezse kırık simge görünmesin. */
+    /** Resim inmezse kırık simge görünmez; yalnız bir duruş inmediyse rakip bekleme duruşunda kalır. */
     function rakipResmi(rid, durus, sinif) {
-        const r = h('img', { class: sinif || '', alt: '', draggable: 'false', fetchpriority: 'low', src: yol(rid + '_' + durus) });
-        r.onerror = () => { r.style.visibility = 'hidden'; };
+        const r = h('img', { class: sinif || '', alt: '', draggable: 'false', fetchpriority: 'low' });
+        const koy = (ad) => { r.dataset.resim = ad; if (bozuk.has(ad)) r.style.visibility = 'hidden'; else r.src = yol(ad); };
+        r.onerror = () => { bozuk.add(r.dataset.resim); koy(rid + '_bekle'); };
+        koy(rid + '_' + durus);
         return r;
     }
 
     // ---------------------------------------------------------------- menü
     function menu() {
         temizle();
-        const S = K.siradaki(kayit), okulda = S.tur === 'okul', yeni = !Object.keys(kayit.okul).length && !Object.keys(kayit.rakip).length && !kayit.mac;
-        const alt = okulda ? 'Taş Okulu: ' + K.OKUL.find((g) => g.id === K.bulmaca(S.id).grup).ad : S.tur === 'mac' ? K.rakip(S.id).ad + ' ile yarım maç' : 'Sıradaki rakip: ' + K.rakip(S.id).ad;
+        const S = K.siradaki(kayit), okulda = S.tur === 'okul', yeni = !Object.keys(kayit.okul).length && !Object.keys(kayit.rakip).length && !Object.keys(kayit.yarim).length;
+        const alt = okulda ? 'Taş Okulu: ' + K.OKUL.find((g) => g.id === K.bulmaca(S.id).grup).ad : kayit.yarim[S.id] ? K.rakip(S.id).ad + ' ile yarım maç' : 'Sıradaki rakip: ' + K.rakip(S.id).ad;
         el.basla = h('button', { type: 'button', class: 'st-basla', bas: () => { ses('tap'); git(S); } }, ikon('oynat'), h('span', {}, h('b', { text: yeni ? 'Başla' : 'Devam et' }), h('small', { text: alt })));
         const okul = h('section', { class: 'st-okul st-kart' + (okulda ? ' siradaki' : ''), 'aria-label': 'Taş Okulu' },
             h('div', { class: 'st-okul-bas' }, rakipResmi('baykus', 'bekle', 'st-okul-resim'), h('div', {}, h('h2', { text: 'Taş Okulu' }), h('p', { text: 'Baykuş taşları öğretiyor.' }))),
@@ -147,10 +162,10 @@ const Satranc = (() => {
                 const n = g.dizi.filter((b) => kayit.okul[b.id]).length, ilk = g.dizi.find((b) => !kayit.okul[b.id]) || g.dizi[0];
                 const r = ChessEngine.tasOgesi(g.tas, 'st-grup-tas');
                 return h('button', { type: 'button', class: 'st-grup' + (n === g.dizi.length ? ' tamam' : '') + (okulda && K.bulmaca(S.id).grup === g.id ? ' siradaki' : ''), 'data-grup': g.id, 'aria-label': `${g.ad}: ${g.dizi.length} bulmacadan ${n} tanesi bitti`, bas: () => { ses('tap'); ders(ilk.id); } },
-                    r, h('span', { class: 'st-grup-ad', text: g.ad }), h('span', { class: 'st-grup-sayi' }, n === g.dizi.length ? ikon('tik') : n + '/' + g.dizi.length));
+                    r, h('span', { class: 'st-grup-ad', text: g.ad }), h('span', { class: 'st-grup-sayi' }, n === g.dizi.length ? ikon('tik', '', n + '/' + n) : n + '/' + g.dizi.length));
             })));
         const rakipler = h('section', { class: 'st-rakipler', 'aria-label': 'Rakipler' }, K.RAKIPLER.map((r) => {
-            const yarim = kayit.mac && kayit.mac.r === r.id;
+            const yarim = !!kayit.yarim[r.id];
             return h('button', { type: 'button', class: 'chess-diff-card st-rakip-kart st-kart' + (S.tur !== 'okul' && S.id === r.id ? ' siradaki' : ''), 'data-rakip': r.id, bas: () => { ses('tap'); mac(r.id, yarim); } },
                 h('span', { class: 'st-rakip-cerceve' }, rakipResmi(r.id, 'bekle')),
                 h('span', { class: 'st-rakip-yazi' }, h('b', { text: r.ad }), h('span', { class: 'st-huy', text: yarim ? 'Yarım maç: devam et' : r.huy }), h('span', { class: 'st-huy-kisa', text: yarim ? 'Yarım maç' : r.kisa }), yildizlar(kayit.rakip[r.id] || 0)));
@@ -159,7 +174,7 @@ const Satranc = (() => {
         el.basla.focus({ preventScroll: true });
     }
     function git(S) {
-        if (S.tur === 'okul') ders(S.id); else mac(S.id, S.tur === 'mac');
+        if (S.tur === 'okul') ders(S.id); else mac(S.id, true);
     }
 
     // ---------------------------------------------------------------- ders ve maç ekranının ortak iskeleti
@@ -179,10 +194,14 @@ const Satranc = (() => {
         el.ben = h('section', { class: 'st-ben' }, h('div', { class: 'st-ben-ust st-kart' }, el.sira, el.ek, el.tepsiB), el.dugmeler);
         T = SatrancTahta.kur(el.orta, K_);
         sahne('oyun', el.karsi, el.orta, el.ben);
-        ['dusun', 'mutlu'].forEach((d) => { new Image().src = yol(rid + '_' + d); });       // duruşlar ilk hamleden önce insin
+        ['dusun', 'mutlu'].map((d) => rid + '_' + d).filter((a) => !bozuk.has(a)).forEach((a) => { const r = new Image(); r.onerror = () => bozuk.add(a); r.src = yol(a); });       // duruşlar ilk hamleden önce insin
         el.rid = rid;
     }
-    function durus(d) { const y = yol(el.rid + '_' + d); if (el.rakip.getAttribute('src') !== y) el.rakip.src = y; el.karsi.dataset.durus = d; }
+    function durus(d) {
+        const ad = el.rid + '_' + d;
+        if (el.rakip.dataset.resim !== ad && !bozuk.has(ad)) { el.rakip.dataset.resim = ad; el.rakip.style.visibility = ''; el.rakip.src = yol(ad); }
+        el.karsi.dataset.durus = d;
+    }
     function soyle(m) { if (el.balon.textContent !== m) { el.balon.textContent = m; el.balon.classList.remove('yeni'); void el.balon.offsetWidth; el.balon.classList.add('yeni'); } }
     function dugmeler(L) { el.dugmeler.replaceChildren(...L.filter(Boolean)); el.dugmeler.dataset.sayi = el.dugmeler.childElementCount; }
     const kilitle = (e, k) => { if (e) e.disabled = !!k; };
@@ -207,10 +226,11 @@ const Satranc = (() => {
     const sahKaresi = (g, renk) => SatrancTahta.kareler.find((k) => { const t = g.get(k); return t && t.type === 'k' && t.color === renk; });
     const karelerim = (g, renk) => SatrancTahta.kareler.filter((k) => { const t = g.get(k); return t && t.color === renk; });
 
+    /** devam: bu rakiple yarım maç varsa oradan sürer. */
     function mac(rid, devam) {
         temizle();
         R = K.rakip(rid); B = null; D = null;
-        const y = devam && kayit.mac && kayit.mac.r === rid ? kayit.mac : null;
+        const y = devam ? kayit.yarim[rid] : null;
         liste = []; yardim = y ? y.y : 0; sonIpucu = -1; isikSoylendi = false;
         oyun = ChessEngine.createGame();
         if (y) for (const u of y.h.split(' ')) { if (!oyun.move(coz(u))) break; liste.push(u); }
@@ -229,7 +249,7 @@ const Satranc = (() => {
         tepsiler();
         if (oyun.turn() === 'w') { benimSira(liste.length ? 'Kaldığımız yerden devam!' : R.selam); T.tahta.dataset.son = 'rakip'; } else rakipOyna();
     }
-    function macKaydet() { kayit.mac = liste.length ? { r: R.id, h: liste.join(' '), y: yardim } : null; kaydet(); }
+    function macKaydet() { K.yarimYaz(kayit, R.id, liste.join(' '), yardim); kaydet(); }
 
     /** İki tepsi: kim neyi aldı. Sayılar tahtadan değil hamle geçmişinden çıkar (piyon dönüşümü şaşırtmaz). */
     function tepsiler() {
@@ -342,9 +362,10 @@ const Satranc = (() => {
         dusunuyor();
         durus('dusun');
         let m = null;
-        try { m = R.sf ? await motorHamlesi(R.sf, EN_COK, gecen) : null; } catch (e) { m = null; }
+        const dalgin = R.sf && Math.random() < R.dalgin;
+        try { m = R.sf && !dalgin ? await motorHamlesi(R.sf, EN_COK, gecen) : null; } catch (e) { m = null; }
         if (o !== oturum) return;
-        if (!m) m = await kendiHamlesi(R.sf ? K.YEDEK : R.h, Math.max(300, EN_COK - gecen()));
+        if (!m) m = await kendiHamlesi(dalgin ? K.DALGIN : R.h || K.YEDEK, Math.max(300, EN_COK - gecen()));
         if (o !== oturum) return;
         await bekle(EN_AZ - gecen());
         await gorunur();                               // sekme gizliyken oynamaz: çocuk hamleyi görsün
@@ -405,7 +426,7 @@ const Satranc = (() => {
             sonra(() => { emin = false; if (el.bastanD) { yazi.textContent = 'Baştan başla'; el.bastanD.classList.remove('emin'); } }, 3000);
             return;
         }
-        kayit.mac = null; kaydet();
+        K.yarimYaz(kayit, R.id, ''); kaydet();
         mac(R.id, false);
     }
 
@@ -435,11 +456,11 @@ const Satranc = (() => {
 
     function macBitti() {
         sira = 'bitti';
-        kayit.mac = null;
+        K.yarimYaz(kayit, R.id, '');
         el.kok.classList.add('bitti');
         el.kok.dataset.sira = 'yok';
         const mat = oyun.in_checkmate(), kazandi = mat && oyun.turn() === 'b', no = rakipNo(R), o = oturum;
-        const y = kazandi ? K.macYildizi(yardim) : mat ? 0 : 1;
+        const y = kazandi ? K.macYildizi(yardim) : mat ? 0 : K.berabereYildizi(oyun.board());
         if (y > (kayit.rakip[R.id] || 0)) kayit.rakip[R.id] = y;
         kaydet();
         if (y) hubYildizi(no, y);
@@ -473,9 +494,9 @@ const Satranc = (() => {
             sonra(gec, 5200);
             return;
         }
-        soyle(mat ? R.kazandi : K.berabere(oyun));
-        el.ek.replaceChildren(mat ? h('span', { class: 'st-yildiz-not', text: 'Bir daha dene!' }) : yildizlar(y, 'kutla'));
-        ses(mat ? 'whoosh' : 'success');
+        soyle(mat ? R.kazandi : K.berabere(oyun) + (y ? '' : ' Benim taşım daha çoktu.'));
+        el.ek.replaceChildren(y ? yildizlar(y, 'kutla') : h('span', { class: 'st-yildiz-not', text: 'Bir daha dene!' }));
+        ses(y ? 'success' : 'whoosh');
         el.geriD.disabled = false;
         el.geriD.querySelector('span').textContent = 'Geri al';
         dugmeler([dugme('Bir daha dene', 'tekrar', () => { ses('tap'); mac(R.id, false); }, 'ana'), el.geriD, dugme('Menü', 'ev', () => { ses('tap'); menu(); })]);
@@ -607,7 +628,7 @@ const Satranc = (() => {
     function dersSiradaki() {
         const g = grubu(B), n = K.OKUL.indexOf(g);
         if (B.no < g.dizi.length - 1) return { ders: g.dizi[B.no + 1].id };
-        const S = K.siradaki(Object.assign({}, kayit, { mac: null }));
+        const S = K.siradaki(Object.assign({}, kayit, { son: null }));
         const sonraki = K.OKUL[n + 1];
         if (sonraki && sonraki.id !== 'mat') return { ders: (sonraki.dizi.find((b) => !kayit.okul[b.id]) || sonraki.dizi[0]).id };
         if (S.tur === 'okul') return S.id === B.id ? null : { ders: S.id };
@@ -615,7 +636,7 @@ const Satranc = (() => {
     }
     function dersSonra() {
         const s = dersSiradaki();
-        if (s && s.ders) ders(s.ders); else if (s && s.rakip) mac(s.rakip, !!kayit.mac && kayit.mac.r === s.rakip); else menu();
+        if (s && s.ders) ders(s.ders); else if (s && s.rakip) mac(s.rakip, true); else menu();
     }
 
     // mat bulmacası: gerçek kurallar (chess.js), tek hamle

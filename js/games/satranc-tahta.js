@@ -24,13 +24,19 @@ const SatrancTahta = (() => {
     const sut = (k) => k.charCodeAt(0) - 97, sat = (k) => 8 - +k[1];
     const kareler = [];
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) kareler.push(String.fromCharCode(97 + c) + (8 - r));
+    // Yıldız resmi inmezse derslerin hedefi görünmez kalmasın: aynı renkte çizgi yıldız (dosya istemez)
+    const YILDIZ = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.1.8-5.3 4.8 1.5 7L12 17.6l-6.3 3.6 1.5-7L1.900 9.400 9 8.600z" fill="#FFCB2E" stroke="#A8620A" stroke-width="1.400" stroke-linejoin="round"/></svg>');
     const azHareket = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-    /** Tahta resmi ancak inince konur: inmezse CSS'teki düz renkli kareler kalır (çevrim içi sürüm de kullanır). */
-    function tahtaResmi(e) {
+    /** Resim ancak inince konur: inmezse CSS'teki düz renkler kalır ve aynı adrese ikinci istek gitmez. koy('url("…")') */
+    const inen = new Map();                // adres → indi mi
+    function resim(adres, koy) {
+        const url = `url("${adres}")`;
+        if (inen.has(adres)) { if (inen.get(adres)) koy(url); return; }
         const r = new Image();
-        r.onload = () => { e.style.backgroundImage = `url("${r.src}")`; };
-        r.src = OyunGorsel.yol('satranc', 'tahta');
+        r.onload = () => { inen.set(adres, true); koy(url); };
+        r.onerror = () => inen.set(adres, false);
+        r.src = adres;
     }
 
     function kur(kok, K) {
@@ -66,7 +72,12 @@ const SatrancTahta = (() => {
             cer.append(d);
         });
         kok.append(cer);
-        try { tahtaResmi(tahta); cer.style.borderImageSource = `url("${OyunGorsel.yol('satranc', 'cerceve')}")`; tahta.style.setProperty('--st-yildiz', `url("${OyunGorsel.yol('ortak', 'yildiz')}")`); } catch (e) { /* tablo yok: düz renk tahta */ }
+        tahta.style.setProperty('--st-yildiz', `url("${YILDIZ}")`);
+        try {
+            resim(OyunGorsel.yol('ortak', 'yildiz'), (u) => tahta.style.setProperty('--st-yildiz', u));
+            resim(OyunGorsel.yol('satranc', 'tahta'), (u) => { tahta.style.backgroundImage = u; });
+            resim(OyunGorsel.yol('satranc', 'cerceve'), (u) => { cer.style.borderImageSource = u; });
+        } catch (e) { /* tablo yok: düz renk tahta */ }
 
         // ------------------------------------------------------------ taşlar
         const yerlestir = (e, k) => { e.style.left = sut(k) * 12.5 + '%'; e.style.top = sat(k) * 12.5 + '%'; };
@@ -339,5 +350,5 @@ const SatrancTahta = (() => {
         };
     }
 
-    return { kur, kareler };
+    return { kur, kareler, resim, YILDIZ };
 })();

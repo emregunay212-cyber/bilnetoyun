@@ -4,14 +4,18 @@
      • Taş Okulu: 24 taş bulmacasının en kısa çözümü bağımsız aramayla yazılan sayıya eşit; şah tehlikeli kareye giremez;
        çıkmaza giren her durum kendini yeniler; 6 mat bulmacasında tek hamlede mat eden taş(lar) belli
      • rastgele basan robot okulda ortalama 1,6 yıldızı geçemez
-     • rakipler sıralı: her biri bir öncekini yener; rastgele oynayan Panda'yı yenemez; motor yokken yedek de oynar
+     • rakipler sıralı: her biri bir öncekini yener; rastgele oynayan çocuk Panda'dan yıldız alamaz (berabere bitirerek de);
+       motor yokken yedek de oynar
      • süresi dolan motor isteğinin geç yanıtı yeni isteğe karışmaz; motor susarsa söz yine çözülür
      • yıldız, sıradaki durak, kayıt (bozuk kayıt, eski hub yıldızı), beraberlik nedeni, sözlerin ekleri
-   Çalıştırma: node tests/satranc-motor.mjs            (uzun maç ölçümü: MAC=40 node tests/satranc-motor.mjs)
+   Çalıştırma: node tests/satranc-motor.mjs
+   Zorluk ayarı değişince: MAC=12 node tests/satranc-motor.mjs   (birkaç dakika: robot çocuklar altı rakiple, rakipler birbiriyle
+   oynar; Penguen ve Baykuş gerçek Stockfish ile. Yalnız yazdırır, sınırlar gevşektir: maç sayısı az, şans payı büyük)
    ============================================ */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { Worker as Isci } from 'node:worker_threads';
 const gerek = createRequire(import.meta.url), dosya = (y) => fs.readFileSync(new URL('../' + y, import.meta.url), 'utf8');
 const K = gerek('../js/games/satranc-kural.js');
 const cm = { exports: {} };
@@ -126,20 +130,80 @@ for (let i = 1; i < 4; i++) {
 {
     const rast = { rast: 1, dik: 0, mat: 0, g: 0 };
     let yendi = 0;
-    const PM = process.env.MAC ? 20 : 8;
-    for (let k = 0; k < PM; k++) {
+    const PM = process.env.MAC ? 40 : 10;
+    let berabere = 0, yildizli = 0;
+    for (let k = 0; k < PM; k++) {                     // maç sonuna kadar: berabere bitiren de rakibi geçebilir
         const g = new Chess();
-        for (let n = 0; n < 120 && !g.game_over(); n++) g.move(K.sec(g, n % 2 ? K.RAKIPLER[0].h : rast, R));
-        if (g.in_checkmate() && g.turn() === 'b') yendi++;
+        for (let n = 0; n < 600 && !g.game_over(); n++) g.move(K.sec(g, n % 2 ? K.RAKIPLER[0].h : rast, R));
+        if (g.in_checkmate()) { if (g.turn() === 'b') yendi++; } else if (g.game_over()) { berabere++; yildizli += K.berabereYildizi(g.board()); }
     }
-    console.log(`rastgele oynayan Panda'yı ${PM} maçta ${yendi} kez mat etti`);
-    bak(yendi <= PM / 10, 'rastgele oynayan Panda\'yı yenemez');
+    console.log(`rastgele oynayan: Panda'yla ${PM} maçta ${yendi} mat, ${berabere} berabere; yıldız aldığı ${yendi + yildizli}`);
+    bak(yendi + yildizli <= PM / 10, 'rastgele oynayan çocuk Panda\'dan yıldız alamaz');
 }
-{   // Kaplumbağa ve yedek: tek hamlede matı hep görür, bedava taşı alır, vezirini açıkta bırakmaz
-    for (const h of [K.RAKIPLER[3].h, K.YEDEK]) for (let i = 0; i < 6; i++) {
-        esit(K.sec(new Chess(K.MAT_DERSI[0].fen), h, R).to, 'a8', 'matı görür');
-        esit(K.sec(new Chess('4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1'), h, R).to, 'd5', 'bedava veziri alır');
+for (const [fen, y, ne] of [
+    ['7k/5Q2/6K1/8/8/8/8/8 b - - 0 1', 1, 'kazanırken pat eden'],
+    ['7k/8/6K1/8/8/8/8/8 b - - 0 1', 1, 'eşit taş'],
+    ['8/8/8/8/8/1q6/8/K1k5 w - - 0 1', 0, 'taşları bitip pat olan'],
+    ['7k/8/6K1/8/8/8/p7/P7 b - - 0 1', 1, 'birer piyon'],
+    ['7k/n7/6K1/8/8/8/P7/8 b - - 0 1', 0, 'piyona karşı at'],
+]) esit(K.berabereYildizi(new Chess(fen).board()), y, 'berabere yıldızı: ' + ne);
+for (let i = 0; i < 6; i++) {       // yedek (ipucunu da verir): tek hamlede matı hep görür, bedava taşı alır
+    esit(K.sec(new Chess(K.MAT_DERSI[0].fen), K.YEDEK, R).to, 'a8', 'yedek matı görür');
+    esit(K.sec(new Chess('4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1'), K.YEDEK, R).to, 'd5', 'yedek bedava veziri alır');
+}
+esit(K.RAKIPLER.filter((r) => !!r.h === !!r.sf || (r.sf && !(r.dalgin > 0))).map((r) => r.ad), [], 'her rakibin tek motoru var, Stockfish\'liler arada dalar');
+if (process.env.MAC) {
+    // Robot çocuk: bir hamle ileri bakar, taşını bedavaya kaptırmaz, bedava taşı alır; `bilen` olasılıkla böyle, yoksa rastgele oynar
+    const cocuk = (bilen) => (g) => {
+        const M = g.moves({ verbose: true });
+        if (R() >= bilen) return M[Math.floor(R() * M.length)];
+        let en = -1e9, s = null;
+        const T = g.board().flat().filter(Boolean), kalan = T.filter((t) => t.color !== g.turn()).length;
+        for (const q of M) {
+            let p = R() * 0.4 + (q.captured ? K.DEGER[q.captured] : 0) + (q.promotion ? (q.promotion === 'q' ? 8 : -2) : 0) + (q.piece === 'p' ? 0.05 * (g.turn() === 'w' ? +q.to[1] : 9 - +q.to[1]) : 0) + (/[nb]/.test(q.piece) && /[18]/.test(q.from[1]) ? 0.3 : 0);
+            g.move(q);
+            if (g.in_checkmate()) { g.undo(); return q; }
+            if (g.in_stalemate() || g.in_threefold_repetition()) p -= 15;
+            const Y = g.moves({ verbose: true }), B = g.board();
+            p -= Y.reduce((k, y) => Math.max(k, /#/.test(y.san) ? 99 : y.captured ? K.DEGER[y.captured] - (K.vurulur(B, y.to, y.color === 'w' ? 'b' : 'w') ? K.DEGER[y.piece] : 0) : 0), 0);
+            if (kalan <= 4) p -= 0.05 * Y.length;       // az taşla: rakip şahı sıkıştır
+            g.undo();
+            if (p > en) { en = p; s = q; }
+        }
+        return s;
+    };
+    const yol = new URL('../js/lib/stockfish.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+    const isci = new Isci(`const { parentPort } = require('worker_threads'), fs = require('fs'), yol = ${JSON.stringify(yol)};
+        global.postMessage = (m) => parentPort.postMessage(m); global.require = require; global.__filename = yol; global.__dirname = require('path').dirname(yol);
+        (0, eval)(fs.readFileSync(yol, 'utf8')); parentPort.on('message', (d) => global.onmessage({ data: d }));`, { eval: true });
+    let bekle = null;
+    isci.on('message', (m) => { if (bekle && String(m).startsWith(bekle[0])) { const b = bekle; bekle = null; b[1](String(m)); } });
+    const sor = (ne, ...k) => new Promise((r) => { bekle = [ne, r]; k.forEach((q) => isci.postMessage(q)); });
+    await sor('uciok', 'uci');
+    const rakip = (r) => async (g) => {
+        if (r.h) return K.sec(g, r.h, R);
+        if (R() < r.dalgin) return K.sec(g, K.DALGIN, R);
+        const u = (await sor('bestmove', 'setoption name Skill Level value ' + r.sf.beceri, 'position fen ' + g.fen(), `go depth ${r.sf.derinlik} movetime ${r.sf.ms}`)).split(' ')[1];
+        return { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] };
+    };
+    const karsilas = async (a, b, n) => {      // a hep beyaz (çocuk gibi)
+        let p = 0;
+        for (let k = 0; k < n; k++) {
+            const g = new Chess();
+            while (!g.game_over() && g.history().length < 240) g.move(await (g.turn() === 'w' ? a : b)(g));
+            p += g.in_checkmate() ? (g.turn() === 'b' ? 1 : 0) : 0.5;
+        }
+        return Math.round(100 * p / n);
+    };
+    const tablo = [];
+    for (const [i, r] of K.RAKIPLER.entries()) {
+        const s = { rakip: r.ad, 'dikkatli çocuk %': await karsilas(cocuk(1), rakip(r), N), '%75 çocuk %': await karsilas(cocuk(0.75), rakip(r), N), 'bir önceki rakibe karşı %': i ? await karsilas(rakip(r), rakip(K.RAKIPLER[i - 1]), N) : '' };
+        console.log(JSON.stringify(s)); tablo.push(s);
     }
+    isci.terminate();
+    bak(tablo.every((s) => s['dikkatli çocuk %'] >= 35), 'taş kaptırmayan çocuk her rakibi yenebilir');
+    bak(tablo.slice(0, 4).every((s) => s['%75 çocuk %'] >= 25), 'dört hamlede bir yanılan çocuk ilk dört rakibi yenebilir');
+    bak(tablo.slice(1).every((s) => s['bir önceki rakibe karşı %'] >= 55), 'her rakip bir öncekinden güçlü');
 }
 
 // ---------------------------------------------------------------- 3) Stockfish isteklerinin sırası (sahte işçi)
@@ -201,13 +265,19 @@ esit([[0, 0], [1, 0], [2, 0], [0, 1], [3, 0], [1, 1], [0, 2]].map((a) => K.dersY
     esit(K.siradaki({ ...okul(24), rakip: { panda: 2 } }), { tur: 'okul', id: 'mat-1' }, 'Panda\'dan sonra mat bulmacaları');
     esit(K.siradaki({ ...okul(30), rakip: { panda: 2 } }), { tur: 'rakip', id: 'tavsan' }, 'sonra Tavşan');
     esit(K.siradaki({ ...bos, rakip: { panda: 1 } }), { tur: 'rakip', id: 'tavsan' }, 'okulsuz Panda\'yı yenen');
-    esit(K.siradaki({ ...bos, mac: { r: 'kedi', h: 'e2e4', y: 0 } }), { tur: 'mac', id: 'kedi' }, 'yarım maç');
+    esit(K.siradaki({ ...bos, yarim: { kedi: { h: 'e2e4', y: 0 } }, son: 'kedi' }), { tur: 'mac', id: 'kedi' }, 'yarım maç');
     esit(K.siradaki({ ...okul(30), rakip: { panda: 3, tavsan: 3, kedi: 2, kaplumbaga: 3, penguen: 1, baykus: 1 } }), { tur: 'rakip', id: 'kedi' }, 'hepsi yenilince yıldızı eksik olan');
     esit([0, 9, 10, 20, 29, 30].map((n) => K.okulYildizi(okul(n))), [0, 0, 1, 2, 2, 3], 'okulun hub yıldızı');
     esit(K.kayitOku(null, 3).rakip, { panda: 3 }, 'eski hub yıldızı Panda\'ya');
     esit(K.kayitOku('{"rakip":{"panda":1}}', 3).rakip, { panda: 1 }, 'yeni kayıt varsa eskisi karışmaz');
     for (const k of ['{', '[]', '"x"', '5', '{"rakip":5,"okul":"a","mac":{"r":"kedi","h":"zz"}}', '{"mac":{"r":"yok","h":"e2e4"}}']) esit(K.kayitOku(k), bos, 'bozuk kayıt: ' + k);
-    esit(K.kayitOku('{"okul":{"kale-1":9,"yok-1":3},"mac":{"r":"kedi","h":"e2e4 e7e5","y":2}}'), { v: 1, rakip: {}, okul: { 'kale-1': 3 }, mac: { r: 'kedi', h: 'e2e4 e7e5', y: 2 } }, 'kayıt okunur, fazlası atılır');
+    esit(K.kayitOku('{"okul":{"kale-1":9,"yok-1":3},"mac":{"r":"kedi","h":"e2e4 e7e5","y":2}}'), { v: 1, rakip: {}, okul: { 'kale-1': 3 }, yarim: { kedi: { h: 'e2e4 e7e5', y: 2 } }, son: 'kedi' }, 'kayıt okunur, fazlası atılır');
+    const Y = K.kayitOku('{"yarim":{"kedi":{"h":"e2e4","y":1},"panda":{"h":"d2d4 d7d5"},"yok":{"h":"e2e4"},"tavsan":{"h":"zz"}},"son":"tavsan"}');
+    esit([Y.yarim, Y.son], [{ panda: { h: 'd2d4 d7d5', y: 0 }, kedi: { h: 'e2e4', y: 1 } }, null], 'yarım maçlar rakip başına okunur, bozuk olan atılır');
+    K.yarimYaz(Y, 'tavsan', 'e2e4', 0); K.yarimYaz(Y, 'panda', '', 0);
+    esit([Object.keys(Y.yarim).sort(), Y.son], [['kedi', 'tavsan'], 'tavsan'], 'bir rakibin maçı bitince ötekiler durur');
+    K.yarimYaz(Y, 'tavsan', '', 0);
+    esit(K.siradaki({ ...Y, rakip: { panda: 1 } }), { tur: 'rakip', id: 'tavsan' }, 'son oynanan bitince eski yarım maça zorla dönülmez');
 }
 {
     const son = (fen, m) => { const g = new Chess(fen); return K.hamleSozu(g.move(m)); };
