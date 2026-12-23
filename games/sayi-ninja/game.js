@@ -42,7 +42,7 @@ async function loadStats() {
 function saveStats() { try { window.storage.set(STATS_KEY, JSON.stringify(STATS)).catch(() => {}); } catch (e) { /* depolama kapalı */ } }
 
 /* ── Durum ── */
-const G = { durum: 'menu', bahce: 1, no: 1, O: null, t: 0, sonTs: 0, etiketler: [], ucan: [], dizi: 0, sira: 0, imlec: null, parmak: null, durakli: false, nesil: 0, kutla: 0 };
+const G = { durum: 'menu', bahce: 1, no: 1, O: null, t: 0, sonTs: 0, etiketler: [], ucan: [], dizi: 0, sira: 0, imlec: null, parmak: null, durakli: false, nesil: 0, kutla: 0, hak: 0, kalma: {} };      // kalma: bölüm → art arda kaç kez kalındı (yalnız bellekte)
 const bolum = () => bul(G.bahce, G.no);
 const slug = () => BAHCELER[G.bahce - 1].slug;
 function sonra(ms, is) { const n = G.nesil; setTimeout(() => { if (n === G.nesil) is(); }, ms); }
@@ -98,20 +98,25 @@ function menuye() {
 /* ── Bölüm ── */
 function basla() {
   G.nesil++;
-  Object.assign(G, { durum: 'oyun', O: M.kur(bolum(), V.alan), etiketler: [], ucan: [], dizi: 0, sira: 0, imlec: null, parmak: null, durakli: false, kutla: 0 });
+  Object.assign(G, { durum: 'oyun', O: M.kur(bolum(), V.alan, Math.random, G.kalma[bolum().no] || 0), hak: M.HAK, etiketler: [], ucan: [], dizi: 0, sira: 0, imlec: null, parmak: null, durakli: false, kutla: 0 });
   ['durVeil', 'sonVeil'].forEach((i) => $(i).classList.remove('show'));
+  $('kuralKart').classList.remove('molada');
   C.parcaSil(); C.zipSifirla();
   C.bahceYukle(slug()).catch(() => {});
   if (G.no === 5 && G.bahce < 5) C.bahceYukle(BAHCELER[G.bahce].slug).catch(() => {});       // sıradaki bahçe önden iner
   $('bolumNo').textContent = `${G.bahce}-${G.no}`; $('bolumAd').textContent = bolum().ad;
+  $('dalgalar').replaceChildren(...bolum().dalgalar.map(() => oge('i')));
   ekran('screen-game'); olaylar(); gosterge();
 }
 function gosterge() {
   const O = G.O;
   if (!O) return;
-  $('yanan').textContent = O.yakilan; $('hedef').textContent = M.hedef(O.bolum);
-  $('fenerCip').classList.toggle('tamam', O.yakilan >= M.hedef(O.bolum));
-  $('puan').textContent = O.puan;
+  $('yanan').textContent = O.yakilan; $('puan').textContent = O.puan; $('hak').textContent = O.hak;
+  const cip = $('hakCip'), biten = O.dalgaNo + (O.faz === 'ara' || O.faz === 'bitti' ? 1 : 0);
+  if (O.hak !== G.hak) { cip.classList.remove('azaldi', 'artti'); void cip.offsetWidth; cip.classList.add(O.hak < G.hak ? 'azaldi' : 'artti'); G.hak = O.hak; }
+  cip.classList.toggle('son', O.hak <= 1);
+  [...$('dalgalar').children].forEach((n, i) => { n.className = i < biten ? 'bitti' : i === Math.max(0, biten) ? 'simdi' : ''; });
+  $('dalgalar').setAttribute('aria-label', `${O.bolum.dalgalar.length} dalganın ${Math.max(0, biten)} tanesi bitti`);
 }
 function kuralGoster(K, ilk) {
   const b = G.O.bolum;
@@ -125,6 +130,13 @@ function kuralGoster(K, ilk) {
   $('kuralKart').classList.add('show'); $('kural').classList.add('gizli');
   Ses.kural();
 }
+/** Zıp'ın üstündeki bilgi yazısı; yenisi eskisinin yerine geçer. satirlar: [yazı, palamutlu mu] */
+function bilgi(sure, ...satirlar) {
+  G.ucan = G.ucan.filter((u) => !u.bilgi);
+  if (!V.dik) satirlar = [[satirlar.map((x) => x[0]).join('. '), satirlar[0][1]]];              // geniş ekranda fenerlerin üstüne binmesin: durağın önünde tek satır
+  satirlar.forEach(([s, palamut], i) => G.ucan.push({ s, palamut, x: V.w / 2, y: !V.dik ? V.h - (V.yatik ? 22 : 34) : V.durakY - 74 * V.zk - (satirlar.length - 1 - i) * 42, t: 0.9 - sure, bilgi: true }));
+}
+const HAK_YAZI = { yanlis: '−1', temiz: 'Yanlışsız dalga: +1', bos: 'Hiç fener yanmadı: −1' };
 function olaylar() {
   const O = G.O;
   for (const o of O.olaylar.splice(0)) {
@@ -134,7 +146,11 @@ function olaylar() {
       Ses.yan(G.dizi++); C.zipGonder(o.f); C.isilti(o.x, o.y, 10);
       G.ucan.push({ s: '+' + o.puan, x: o.x + V.r * 1.35, y: o.y - V.r * 0.55, t: 0 });      // Zıp fenerin tepesine konar, yazı yanda kalır
     } else if (o.tip === 'yanlis') { G.dizi = 0; Ses.yanlis(); C.zipHis('saskin'); G.etiketler.push({ s: o.neden, f: o.f, t: 0, son: 1.6 }); } else if (o.tip === 'koptu') C.serit.kopuk = true;
-    else if (o.tip === 'kacti') { G.dizi = 0; if (!o.dagildi) G.etiketler.push({ s: 'Kaçtı: ' + o.f.yazi, f: o.f, t: 0, son: 1.25, renk: 'rgba(138,84,0,.95)' }); } else if (o.tip === 'dagildi') G.ucan.push({ s: 'Fenerler dağıldı', x: V.w / 2, y: V.durakY - 74 * V.zk, t: -0.5, bilgi: true });
+    else if (o.tip === 'kacti') { G.dizi = 0; G.etiketler.push({ s: 'Kaçtı: ' + o.f.yazi, f: o.f, t: 0, son: 1.25, renk: 'rgba(138,84,0,.95)' }); } else if (o.tip === 'hak') bilgi(o.k > 0 ? 1.5 : 1.3, [HAK_YAZI[o.neden], true]);
+    else if (o.tip === 'dagildi') {
+      const L = o.kalan.slice(0, 4).join(', ') + (o.kalan.length > 4 ? '…' : '');
+      bilgi(2.1, [o.hakBitti ? 'Palamut bitti' : `${o.yanlis} yanlış oldu`, true], ...(L ? [[(o.kalan.length > 1 ? 'Bunlar yanacaktı: ' : 'Bu yanacaktı: ') + L, false]] : []));
+    }
     else if (o.tip === 'zincir') { Ses.zincir(o.n); G.ucan.push({ s: `${o.n}'${LI[o.n] || 'li'} zincir +${o.puan}`, x: o.x, y: o.y + V.r * 2.1, t: -0.25, buyuk: true }); C.isilti(o.x, o.y, 14, 1.3); } else if (o.tip === 'bitti') bitti(o.sonuc);
     gosterge();
   }
@@ -144,6 +160,7 @@ function bitti(S) {
   G.durum = 'sonuc';
   STATS.plays++; STATS.cuts += S.yakilan; STATS.best[tier] = Math.max(STATS.best[tier] || 0, S.puan);
   if (S.yildiz > (STATS.bolum[anahtar] || 0)) STATS.bolum[anahtar] = S.yildiz;
+  G.kalma[anahtar] = S.gecti ? 0 : (G.kalma[anahtar] || 0) + 1;
   saveStats();
   BilnetBridge.submitScore({ gameId: 'sayi-ninja', score: S.puan, tier, stats: { cuts: S.yakilan, badCuts: S.yanlis, maxCombo: S.enKombo } });
   if (S.gecti) {
@@ -161,12 +178,13 @@ function sonPencere(S) {
   const L = $('sonListe'); L.textContent = '';
   $('sonVeil').classList.toggle('gecti', S.gecti);
   if (S.gecti) {
-    const top = Object.values(STATS.bolum).reduce((s, v) => s + v, 0);
-    $('sonBas').textContent = 'Bütün bahçeler ışıl ışıl!';
-    $('sonMetin').textContent = `25 bölümü bitirdin. 75 yıldızın ${top} tanesi senin.`;
+    const top = Object.values(STATS.bolum).reduce((s, v) => s + v, 0), eksik = BOLUMLER.length - Object.keys(STATS.bolum).length;
+    // Eski oyuncu bahçeleri açık bulur: son bölümü geçmiş ama öncekileri oynamamış olabilir
+    $('sonBas').textContent = eksik ? 'Fener Şenliği ışıl ışıl!' : 'Bütün bahçeler ışıl ışıl!';
+    $('sonMetin').textContent = eksik ? `Son bölümü geçtin! ${eksik} bölüm daha seni bekliyor.` : `25 bölümü bitirdin. 75 yıldızın ${top} tanesi senin.`;
   } else {
     $('sonBas').textContent = 'Bir daha dene!';
-    $('sonMetin').textContent = S.cokYanlis ? 'Çok yanlış fener oldu. Önce kuralı oku, sonra dokun.' : `${S.yakilan} fener yaktın, ${M.hedef(bolum())} fener gerekiyordu.`;
+    $('sonMetin').textContent = `Palamutların bitti, ${bolum().dalgalar.length - S.dalga} dalga kalmıştı. ${S.yanlis ? 'Önce kuralı oku, sonra dokun.' : 'Kurala uyan fenerlere dokun.'}`;
     const satir = (a, b) => L.append(oge('li', '', oge('b', '', a), ' ' + b));
     [...new Map(S.yanlislar.map((y) => [y.yazi, y.neden])).values()].slice(0, 3).forEach((n) => satir('Yanlış:', n));
     if (S.kacanlar.length) satir('Kaçanlar:', [...new Set(S.kacanlar)].slice(0, 6).join(', '));
@@ -176,14 +194,15 @@ function sonPencere(S) {
 }
 
 /* ── Duraklatma ── */
-function duraklat() { if (G.durum !== 'oyun' || G.durakli) return; G.durakli = true; birak(); $('durVeil').classList.add('show'); $('bDevam').focus({ preventScroll: true }); }
-function devam() { G.durakli = false; $('durVeil').classList.remove('show'); G.sonTs = performance.now(); }
+function duraklat() { if (G.durum !== 'oyun' || G.durakli) return; G.durakli = true; birak(); $('durVeil').classList.add('show'); $('kuralKart').classList.add('molada'); $('bDevam').focus({ preventScroll: true }); }
+function devam() { G.durakli = false; $('durVeil').classList.remove('show'); $('kuralKart').classList.remove('molada'); G.sonTs = performance.now(); }
 
 /* ── Giriş: fare, parmak, klavye ── */
 function birak() { if (G.O) { M.birak(G.O); olaylar(); } G.parmak = null; }
 cv.addEventListener('pointerdown', (e) => {
   Ses.init();
-  if (G.durum !== 'oyun' || G.durakli || G.parmak !== null) return;
+  if (G.durum !== 'oyun' || G.durakli) return;
+  if (G.parmak !== null) birak();                                   // kenarda duran parmak oyunu kilitlemesin: yeni dokunan onun yerini alır
   G.parmak = e.pointerId; G.imlec = null;
   try { cv.setPointerCapture(e.pointerId); } catch (x) { /* eski tarayıcı */ }
   C.serit.nok = []; C.serit.kopuk = false;
@@ -248,7 +267,7 @@ function ciz(dt) {
   G.etiketler = G.etiketler.filter((e) => e.t < e.son);
   for (const u of G.ucan) {
     u.t += dt; const a = EduKit.clamp((0.9 - u.t) / 0.3, 0, 1);
-    if (u.bilgi) { C.etiket(c2, u.s, u.x, u.y, a); continue; }
+    if (u.bilgi) { C.etiket(c2, u.s, u.x, u.y, a, null, u.palamut); continue; }
     const p = u.buyuk ? EduKit.clamp(V.w * 0.05, 22, 32) : EduKit.clamp(V.r * 0.6, 18, 28);
     c2.save(); c2.globalAlpha = a; c2.font = `700 ${p}px Fredoka, Nunito, sans-serif`; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.lineJoin = 'round';
     const x = EduKit.clamp(u.x, c2.measureText(u.s).width / 2 + 8, V.w - c2.measureText(u.s).width / 2 - 8), y = u.y - Math.max(0, u.t) * 34;

@@ -2,7 +2,7 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['sayi-ninja'] = {
-    surum: '3e84d7d3a8',
+    surum: '29c3cded33',
     sayfalar: ["fener", "ufak", "zip"],
     tek: {"durak_akca": [330, 293, 126, 112, 63, 20], "durak_bambu": [330, 300, 110, 100, 55, 14], "durak_gol": [330, 303, 122, 112, 61, 18], "durak_kiraz": [300, 330, 100, 110, 50, 14], "durak_senlik": [330, 330, 110, 110, 55, 14], "on_akca": [1536, 130, 1536, 130, 768.0, 44], "on_bambu": [1536, 130, 1536, 130, 768.0, 44], "on_gol": [1536, 130, 1536, 130, 768.0, 44], "on_kiraz": [1536, 130, 1536, 130, 768.0, 44], "on_senlik": [1536, 130, 1536, 130, 768.0, 44], "uzak_akca": [1536, 560, 1536, 560, 768, 548], "uzak_bambu": [1536, 560, 1536, 560, 768, 548], "uzak_gol": [1536, 560, 1536, 560, 768, 548], "uzak_kiraz": [1536, 560, 1536, 560, 768, 548], "uzak_senlik": [1536, 560, 1536, 560, 768, 548], "yan_akca": [390, 930, 260, 620, 10, 612], "yan_bambu": [390, 930, 260, 620, 10, 612], "yan_gol": [390, 930, 260, 620, 10, 612], "yan_kiraz": [390, 930, 260, 620, 10, 612], "yan_senlik": [390, 930, 260, 620, 10, 612]},
     kare: {

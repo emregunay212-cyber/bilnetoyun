@@ -1,9 +1,11 @@
 // Sayı Ninja: dokunma, kaydırma, klavye, bölüm akışı, kayıt, her ekranda sığma. Kurallar ve denge: sayi-ninja-motor.mjs
 'use strict';
 const { test, expect } = require('@playwright/test');
+const { seedGuest } = require('./helpers/guest-seed');
 
 /* global G, M, V, STATS, SayiCizim, basla */
-const EKRANLAR = [[1366, 768], [1280, 720], [390, 780], [360, 640], [320, 568], [844, 390]];
+// İlk altısı ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
+const EKRANLAR = [[1366, 768], [1280, 720], [390, 780], [360, 640], [320, 568], [844, 390], [390, 724], [320, 512], [844, 344], [640, 314], [568, 274]];
 async function ac(page) {
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
@@ -19,10 +21,10 @@ const havada = (page, n = 3) => page.waitForFunction((k) => G.O && G.O.faz === '
 const fener = (page, dogru) => page.evaluate((d) => { const f = G.O.fenerler.filter((x) => x.durum === 'ucus' && x.dogru === d).sort((a, b) => a.t - b.t)[0]; return f && { id: f.id, x: f.x, y: f.y, yazi: f.yazi }; }, dogru);
 const sayac = (page) => page.evaluate(() => [G.O.yakilan, G.O.yanlis]);
 const sec = (page, b, n) => page.evaluate(([x, y]) => { G.bahce = x; G.no = y; basla(); }, [b, n]);
-/** Bölümü son dalgası bitmiş gibi sonuca götürür */
-const sonuca = (page, yakilan, yanlis = 0) => page.evaluate(([y, z]) => {
-    const O = G.O; O.toplam = 20; O.yakilan = y; O.yanlis = z; O.puan = y * 50; O.dalgaNo = O.bolum.dalgalar.length - 1; O.fenerler = []; O.kuyruk = []; O.faz = 'ara'; O.fazT = 9;
-}, [yakilan, yanlis]);
+/** Bölümü son dalgası bitmiş gibi sonuca götürür; hak 0 ise palamutu bitmiş gibi */
+const sonuca = (page, yakilan, yanlis = 0, hak = 5) => page.evaluate(([y, z, h]) => {
+    const O = G.O; O.toplam = 20; O.yakilan = y; O.yanlis = z; O.hak = h; O.hakBitti = !h; O.dalgaYakilan = O.dalgaYanlis = 1; O.puan = y * 50; O.dalgaNo = O.bolum.dalgalar.length - 1; O.fenerler = []; O.kuyruk = []; O.faz = 'ara'; O.fazT = 9;
+}, [yakilan, yanlis, hak]);
 
 test('fare: tek tık feneri yakar, yanlış fener nedenini söyler', async ({ page }) => {
     const hatalar = await ac(page);
@@ -36,11 +38,14 @@ test('fare: tek tık feneri yakar, yanlış fener nedenini söyler', async ({ pa
     await page.mouse.click(d.x, d.y);
     expect(await sayac(page)).toEqual([1, 0]);
     await expect(page.locator('#yanan')).toHaveText('1');
+    await expect(page.locator('#hak')).toHaveText('5');
+    await expect(page.locator('#dalgalar i')).toHaveCount(8);
     const y = await fener(page, false);
     await page.mouse.click(y.x, y.y);
     expect(await sayac(page)).toEqual([1, 1]);
     expect(await page.evaluate(() => G.etiketler.map((e) => e.s))).toEqual([`${y.yazi} tek sayı`]);
     expect(await page.evaluate(() => G.O.puan), 'yanlışta puan eksilmez').toBe(25);
+    await expect(page.locator('#hak'), 'yanlış bir palamut götürür, sayaç hep görünür').toHaveText('4');
     expect(hatalar).toEqual([]);
 });
 
@@ -121,16 +126,94 @@ test('kalınca kaçanlar ve nedenler yazar, aynı bölüm yeniden başlar; son b
     const hatalar = await ac(page);
     await page.locator('#bOyna').click();
     await page.evaluate(() => { G.O.kacanlar = ['8', '12']; G.O.yanlislar = [{ yazi: '13', neden: '13 tek sayı' }]; });
-    await sonuca(page, 6);
+    await sonuca(page, 6, 5, 0);
     await expect(page.locator('#sonVeil')).toHaveClass(/show/);
     await expect(page.locator('#sonBas')).toHaveText('Bir daha dene!');
+    await expect(page.locator('#sonMetin'), 'neden kaldığı yazar').toContainText('Palamutların bitti');
     await expect(page.locator('#sonListe')).toContainText('13 tek sayı');
     await expect(page.locator('#sonListe')).toContainText('8, 12');
     await page.locator('#bTekrar').click();
     expect(await page.evaluate(() => [G.bahce, G.no, G.durum, G.O.yakilan])).toEqual([1, 1, 'oyun', 0]);
+    // Eski oyuncu bahçeleri açık bulur: 5-5'i geçmek 25 bölümü bitirmek değildir
+    await sec(page, 5, 5);
+    await sonuca(page, 20);
+    await expect(page.locator('#sonVeil')).toHaveClass(/gecti/, { timeout: 6000 });
+    await expect(page.locator('#sonBas')).toHaveText('Fener Şenliği ışıl ışıl!');
+    await expect(page.locator('#sonMetin')).toHaveText('Son bölümü geçtin! 24 bölüm daha seni bekliyor.');
+    await page.evaluate(() => { for (let b = 1; b <= 5; b++) for (let n = 1; n <= 5; n++) STATS.bolum[`${b}-${n}`] = 3; });
     await sec(page, 5, 5);
     await sonuca(page, 20);
     await expect(page.locator('#sonBas')).toHaveText('Bütün bahçeler ışıl ışıl!', { timeout: 6000 });
+    await expect(page.locator('#sonMetin')).toHaveText('25 bölümü bitirdin. 75 yıldızın 75 tanesi senin.');
+    expect(hatalar).toEqual([]);
+});
+
+test('ikinci yanlışta nedeni ve yanacak olanlar yazar; dağılan fener yanmış gibi görünmez', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.locator('#bOyna').click();
+    await havada(page, 4);
+    for (let i = 0; i < 2; i++) { await page.waitForFunction(() => G.O.sonuk <= 0); const y = await fener(page, false); await page.mouse.click(y.x, y.y); }
+    const D = await page.evaluate(() => {
+        const F = G.O.fenerler.filter((f) => f.dogru), cizilen = [], asil = SayiCizim.GORSEL.ciz;
+        SayiCizim.GORSEL.ciz = (c, ad) => { cizilen.push(ad); };
+        const c = document.createElement('canvas').getContext('2d');
+        for (const t of [0.05, 0.2, 0.4, 0.6, 0.8]) SayiCizim.fenerler(c, { ...G.O, fenerler: F.map((f) => ({ ...f, durumT: t })) }, 0);
+        SayiCizim.GORSEL.ciz = asil;
+        return { yazi: G.ucan.filter((u) => u.bilgi).map((u) => u.s).join(' | '), sayilar: F.map((f) => f.yazi), cizilen: [...new Set(cizilen)] };
+    });
+    expect(D.sayilar.length).toBeGreaterThan(0);
+    expect(D.yazi).toContain('2 yanlış oldu');
+    for (const s of D.sayilar) expect(D.yazi).toContain(s);
+    expect(D.cizilen.filter((a) => a.includes('yanik')), 'altın yalnız yakılan fenerindir').toEqual([]);
+    expect(hatalar).toEqual([]);
+});
+
+test('palamut bitince bölüm o anda biter, sona kadar oynatılmaz', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.locator('#bOyna').click();
+    await havada(page);
+    await page.evaluate(() => { G.O.hak = 1; });
+    const y = await fener(page, false);
+    await page.mouse.click(y.x, y.y);
+    await expect(page.locator('#hak')).toHaveText('0');
+    await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 6000 });
+    await expect(page.locator('#sonMetin')).toHaveText('Palamutların bitti, 8 dalga kalmıştı. Önce kuralı oku, sonra dokun.');
+    expect(hatalar).toEqual([]);
+});
+
+test('iki kez kalınan bölümde fenerler sessizce uzun kalır; kayıtta ve ekranda izi yok', async ({ page }) => {
+    const hatalar = await ac(page);
+    const uzama = () => page.evaluate(() => G.O.uzama);
+    await sec(page, 1, 1); expect(await uzama()).toBe(1);
+    for (const beklenen of [1, 1.15, 1.3]) {
+        await sonuca(page, 3, 5, 0);
+        await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 6000 });
+        await page.locator('#bTekrar').click(); expect(await uzama()).toBe(beklenen);
+    }
+    await sec(page, 1, 2); expect(await uzama(), 'öbür bölüm etkilenmez').toBe(1);
+    await sec(page, 1, 1); await sonuca(page, 19); await page.waitForFunction(() => G.durum === 'sonuc');
+    await sec(page, 1, 1); expect(await uzama(), 'geçince sıfırlanır').toBe(1);
+    expect(await page.evaluate(() => Object.keys(STATS).sort())).toEqual(['acik', 'best', 'bolum', 'cuts', 'plays']);
+    expect(hatalar).toEqual([]);
+});
+
+test('kenarda duran parmak oyunu kilitlemez; ışık sönükken fenerler solar', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.locator('#bOyna').click();
+    await havada(page);
+    const d = await fener(page, true);
+    await page.evaluate(([x, y]) => {
+        const cv = document.getElementById('cv'), bas = (id, a, b) => cv.dispatchEvent(new PointerEvent('pointerdown', { pointerId: id, clientX: a, clientY: b, bubbles: true, pointerType: 'touch' }));
+        bas(51, 4, innerHeight - 4); bas(52, x, y);
+    }, [d.x, d.y]);
+    expect(await sayac(page)).toEqual([1, 0]);
+    const solgun = await page.evaluate(() => {
+        const asil = SayiCizim.GORSEL.ciz, c = document.createElement('canvas').getContext('2d'), f = G.O.fenerler.find((x) => x.durum === 'ucus'); let a = 0;
+        SayiCizim.GORSEL.ciz = (k) => { a = k.globalAlpha; };
+        const olc = (sonuk) => { SayiCizim.fenerler(c, { ...G.O, sonuk, fenerler: [f] }, 0); return a; }, s = [olc(0), olc(0.4)];
+        SayiCizim.GORSEL.ciz = asil; return s;
+    });
+    expect(solgun[0]).toBe(1); expect(solgun[1]).toBeLessThan(0.75);
     expect(hatalar).toEqual([]);
 });
 
@@ -169,7 +252,8 @@ for (const [w, h] of EKRANLAR) {
             await page.waitForTimeout(320); await icinde('#kuralKart');
             await page.evaluate(() => { document.getElementById('kuralKart').classList.remove('show'); document.getElementById('kural').classList.remove('gizli'); });
             await page.waitForTimeout(320);
-            await icinde('#kural'); await icinde('#screen-game .oy-cip:visible'); await icinde('.oy-yuvarlak:visible');
+            await icinde('#kural'); await icinde('#screen-game .oy-cip:visible'); await icinde('.oy-yuvarlak:visible'); await icinde('#hakCip');
+            for (const b of await page.locator('.oy-yuvarlak:visible').all()) { const k = await b.boundingBox(); expect(k.width, 'mola ve ev düğmesi ezilmez').toBeGreaterThanOrEqual(43.5); expect(Math.abs(k.width - k.height), 'düğme yuvarlak').toBeLessThanOrEqual(1); }
             const k = await page.evaluate(() => { const e = document.getElementById('kural'), c = e.getBoundingClientRect(); return { boy: parseFloat(getComputedStyle(e).fontSize), satir: c.height, tasma: e.scrollWidth - e.clientWidth, ust: V.ust, alt: c.bottom, cakisan: [...document.querySelectorAll('#screen-game .oy-cip, .oy-yuvarlak')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.left < c.right - 1 && r.right > c.left + 1 && r.top < c.bottom - 1 && r.bottom > c.top + 1; }).length }; });
             expect(k.boy, 'kural yazısı').toBeGreaterThanOrEqual(20); expect(k.tasma, 'kural tek satır').toBeLessThanOrEqual(0);
             expect(k.cakisan, 'kural göstergelerin üstüne binmez').toBe(0); expect(k.alt, 'fenerler kuralın altında').toBeLessThanOrEqual(k.ust + 4);
@@ -198,3 +282,17 @@ test('ekran dönünce fenerler ekranda kalır, bölüm sürer', async ({ page })
     for (const [x, y, w, h] of F) { expect(x).toBeGreaterThan(20); expect(x).toBeLessThan(w - 20); expect(y).toBeGreaterThan(20); expect(y).toBeLessThan(h + 60); }
     expect(hatalar).toEqual([]);
 });
+
+for (const [w, h, ust] of [[390, 780, 56], [360, 640, 56], [320, 568, 56], [844, 390, 46], [568, 320, 46]]) {
+    test(`${w}×${h}: site içinde oyun ekranı doldurur, altta boş şerit kalmaz`, async ({ page, context }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await seedGuest(context, ['sayi-ninja', 'mp:sayi-ninja']);
+        await page.goto('/?oyun=sayi-ninja');
+        const c = page.locator('iframe.sn-iframe');
+        await expect(c).toBeVisible({ timeout: 15000 });
+        await expect.poll(async () => { const k = await c.boundingBox(); return k && [Math.round(k.x), Math.round(k.width), Math.round(h - k.y - k.height)]; }).toEqual([0, w, 0]);
+        const k = await c.boundingBox();
+        expect(k.y, 'üst çubuğun altından başlar').toBeLessThanOrEqual(ust + 1);
+        expect(await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight), 'sayfa kaymaz').toBeLessThanOrEqual(0);
+    });
+}

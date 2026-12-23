@@ -160,7 +160,7 @@
             const s = f.durumT;
             if (f.durum === 'ucus') {
                 const don = O.alan.salinim ? Math.cos(O.t * 1.7) * 0.07 : Math.sin(O.t * 1.3 + f.faz) * 0.025;
-                fener(c, f, f.x, f.y, r, { don, yazi: M.acikMi(f), enAz: true, k: f.ac && M.acikMi(f) ? 1 + 0.12 * Math.max(0, 1 - (f.t - f.ac) / 0.18) : 1 });
+                fener(c, f, f.x, f.y, r, { don, alfa: 1 - 0.45 * Math.min(1, O.sonuk / 0.12), yazi: M.acikMi(f), enAz: true, k: f.ac && M.acikMi(f) ? 1 + 0.12 * Math.max(0, 1 - (f.t - f.ac) / 0.18) : 1 });
                 if (!M.acikMi(f)) { c.fillStyle = 'rgba(34,49,58,.5)'; for (let i = -1; i < 2; i++) { c.beginPath(); c.arc(f.x + i * r * 0.34, f.y, r * 0.09 * (1 + 0.4 * Math.sin(t * 9 + i)), 0, 7); c.fill(); } }
             } else if (f.durum === 'yandi') {
                 const g = gokYeri(f.sira || 0), u = clamp((s - 0.38) / (M.SURE.yanma - 0.38), 0, 1), e = u * u * (3 - 2 * u), hedefK = g.k * (V.yatik ? 0.8 : 1.05) / (r / 34);
@@ -169,19 +169,34 @@
             } else if (f.durum === 'sondu') {
                 const u = clamp((s - 1.05) / (M.SURE.sonme - 1.05), 0, 1), dus = Math.min(1, s / 0.5);
                 fener(c, f, f.x, f.y + r * (0.18 * dus + 0.7 * u * u), r, { alfa: (1 - 0.42 * dus) * (1 - u), don: Math.sin(s * 9) * 0.10 * Math.max(0, 1 - s / 0.6) });
-            } else if (f.durum === 'kacti') {
-                const u = clamp((s - 0.95) / (M.SURE.kacis - 0.95), 0, 1);
-                fener(c, f, f.x, f.y, r, { yanik: 0.55 + 0.3 * Math.sin(s * 9), alfa: 1 - u });
+            } else if (f.durum === 'kacti' || f.durum === 'dagildi') {
+                // Yanacaktı ama yanmadı: altın yalnız yakılanındır, bu fener sönük kalır ve kesik çizgili halkayla gösterilir
+                const son = f.durum === 'kacti' ? M.SURE.kacis : M.SURE.dagilma, u = clamp((s - son + 0.4) / 0.4, 0, 1);
+                fener(c, f, f.x, f.y, r, { alfa: 1 - u });
+                halka(c, f, r, s, 1 - u);
             } else if (f.durum === 'gecti') fener(c, f, f.x, f.y - r * 0.3 * (s / M.SURE.gecis), r, { alfa: 1 - s / M.SURE.gecis });
         }
     }
-    /** Fenerin yanındaki kısa açıklama; ekran dışına taşmaz */
-    function etiket(c, s, x, y, alfa, renk) {
-        const p = clamp(V.r * 0.46, 17, 22);
+    function halka(c, f, r, s, alfa) {
+        const B = M.BICIM[f.b], rx = B.w * r + 8, ry = B.h * r + 8;
+        c.save(); c.globalAlpha *= alfa * Math.min(1, s / 0.15);
+        c.beginPath(); c.ellipse(f.x, f.y, rx, ry, 0, 0, 7);
+        c.strokeStyle = 'rgba(34,49,58,.55)'; c.lineWidth = 7; c.stroke();
+        c.setLineDash([11, 9]); c.lineDashOffset = DURGUN.matches ? 0 : -s * 26; c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke();
+        c.restore();
+    }
+    const PALAMUT = new Image();
+    PALAMUT.src = OyunGorsel.yol(AD, 'palamut');
+    /** Fenerin yanındaki kısa açıklama; ekran dışına taşmaz, uzun yazı küçülür. palamut: yazının başına palamut koyar */
+    function etiket(c, s, x, y, alfa, renk, palamut) {
+        let p = clamp(V.r * 0.46, 17, 22);
         c.save(); c.globalAlpha = alfa; c.font = `700 ${p}px Nunito, system-ui, sans-serif`;
-        const w = c.measureText(s).width + 26, h = p * 1.75, X = clamp(x, w / 2 + 6, V.w - w / 2 - 6), Y = clamp(y, V.ust + h / 2, V.h - h / 2 - 6);
+        const im = palamut && PALAMUT.naturalWidth ? p * 1.25 : 0, ek = im ? im + 5 : 0, en = c.measureText(s).width;
+        if (en + ek + 38 > V.w) { p = Math.max(14, p * (V.w - 38 - ek) / en); c.font = `700 ${p}px Nunito, system-ui, sans-serif`; }
+        const w = c.measureText(s).width + ek + 26, h = p * 1.75, X = clamp(x, w / 2 + 6, V.w - w / 2 - 6), Y = clamp(y, V.ust + h / 2, V.h - h / 2 - 6);
         c.fillStyle = renk || 'rgba(34,49,58,.94)'; c.beginPath(); c.roundRect(X - w / 2, Y - h / 2, w, h, h / 2); c.fill();
-        c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, X, Y + p * 0.05);
+        c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, X + ek / 2, Y + p * 0.05);
+        if (im) { const iw = im * PALAMUT.naturalWidth / PALAMUT.naturalHeight; c.drawImage(PALAMUT, X - w / 2 + 12, Y - im / 2, iw, im); }
         c.restore();
     }
 

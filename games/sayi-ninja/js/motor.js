@@ -3,7 +3,7 @@
    --------------------------------------------
    Kural kimliği yazıdır: 'cift:20', 'kat:5:50', 'sonuc:12', 'asal:40', 'kbuyuk:1/2' …  Motor.kural(kimlik) → { metin, ornek, dogru[], yanlis[], test, neden }
    Fener doğduğu kuralı taşır ve hep o kuralla yargılanır; kural değişirken havada fener yoktur.
-   Oyun:  O = Motor.kur(bolum, alan, rastgele?)       alan: { w, h, ust, alt, r } css pikseli (ust: göstergelerin altı, alt: zemin çizgisi, engel: { x, w, ust } Zıp'ın durduğu yer)
+   Oyun:  O = Motor.kur(bolum, alan, rastgele?, kalma?)  kalma: bu bölümde kaç kez kalındı (2'den sonra uçuş uzar). alan: { w, h, ust, alt, r } css pikseli (ust: göstergelerin altı, alt: zemin çizgisi, engel: { x, w, ust } Zıp'ın durduğu yer)
           Motor.adim(O, dt)                           zamanı ilerletir; O.olaylar'a { tip, … } ekler
           Motor.dokun / kaydir / birak(O, x, y)       parmak; Motor.yak(O, fener) klavye
    Konumlar oranla tutulur (hx, hy: 0-1), ekran değişince fener aynı yerde kalır.
@@ -38,9 +38,10 @@
         10: { d: ['5 + 5', '6 + 4', '7 + 3', '8 + 2', '9 + 1', '4 + 6', '3 + 7', '12 − 2', '13 − 3', '15 − 5', '16 − 6', '18 − 8', '11 − 1', '14 − 4', '17 − 7', '19 − 9'], y: ['6 + 5', '7 + 4', '8 + 3', '5 + 4', '6 + 3', '9 + 2', '7 + 2', '12 − 3', '13 − 4', '15 − 6', '15 − 4', '16 − 5', '18 − 9', '14 − 3', '11 − 2', '17 − 6', '19 − 8'] },
         24: { d: ['4 × 6', '6 × 4', '3 × 8', '8 × 3', '12 × 2', '20 + 4', '15 + 9', '18 + 6', '16 + 8', '30 − 6', '28 − 4', '26 − 2', '32 − 8', '29 − 5'], y: ['5 × 5', '4 × 5', '5 × 4', '3 × 7', '7 × 3', '3 × 9', '9 × 3', '4 × 7', '6 × 5', '8 × 4', '6 × 3', '18 + 4', '15 + 8', '20 + 5', '16 + 9', '19 + 6', '30 − 5', '28 − 5', '32 − 9', '26 − 3'] },
     };
-    // 2-10 arası paydalı kesirde "neden": eşitse öyle der, değilse karşılaştırır
-    function kesirNeden(f, a, b) {
+    // 2-10 arası paydalı kesirde "neden": eşitse öyle der, değilse karşılaştırır. istenen: 'büyük' | 'küçük'
+    function kesirNeden(f, a, b, istenen) {
         const k = kars(f, a, b), ad = a + '/' + b;
+        if (f.yazi === ad) return `${ad}${YE[ad] || "'e"} eşit, ${istenen} değil`;
         if (k === 0) return `${f.yazi} = ${ad}, eşit`;
         return `${f.yazi}, ${ad}${DEN[ad]} ${k > 0 ? 'büyük' : 'küçük'}`;
     }
@@ -55,8 +56,8 @@
         kare: () => ({ metin: '*KARE* sayıları yak', bilgi: 'Kare sayı: bir sayının kendisiyle çarpımı.', ornek: [[9, 25], [12]], test: (f) => kareMi(f.deger), havuz: [1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 2, 3, 5, 6, 8, 10, 12, 14, 15, 18, 20, 24, 27, 30, 32, 35, 40, 48, 50, 54, 63, 72, 80, 90].map(sayi), neden: (f) => { const a = Math.floor(Math.sqrt(f.deger)); return `${f.yazi} kare değil: ${a}×${a}=${a * a}, ${a + 1}×${a + 1}=${(a + 1) * (a + 1)}`; } }),
         asal: (m) => ({ metin: '*ASAL* sayıları yak', bilgi: 'Asal sayı yalnız 1\'e ve kendisine bölünür.', ornek: [[5, 13], [9]], test: (f) => asalMi(f.deger), havuz: aralik(1, m).map(sayi), neden: (f) => { if (f.deger === 1) return '1 asal değildir'; const p = enKucukBolen(f.deger); return `${f.yazi} = ${p} × ${f.deger / p}, asal değil`; } }),
         bilesik: (m) => ({ metin: '*BİLEŞİK* sayıları yak', bilgi: 'Bileşik sayı başka sayılara da bölünür: 6 = 2 × 3.', ornek: [[6, 15], [7]], test: (f) => f.deger > 1 && !asalMi(f.deger), havuz: aralik(1, m).map(sayi), neden: (f) => (f.deger === 1 ? '1 bileşik değildir' : `${f.yazi} asal sayı`) }),
-        kbuyuk: (k) => { const [a, b] = k.split('/').map(Number); return { metin: `{${k}}${DEN[k]} *BÜYÜK* kesirleri yak`, bilgi: `${k}${YE[k] || "'e"} eşit olanlar sayılmaz.`, ornek: k === '1/2' ? [['3/4', '5/6'], ['2/4']] : [['4/5', '9/10'], ['6/8']], test: (f) => kars(f, a, b) > 0, havuz: KESIRLER, neden: (f) => kesirNeden(f, a, b) }; },
-        kkucuk: (k) => { const [a, b] = k.split('/').map(Number); return { metin: `{${k}}${DEN[k]} *KÜÇÜK* kesirleri yak`, bilgi: `${k}${YE[k]} eşit olanlar sayılmaz.`, ornek: [['1/4', '2/6'], ['2/4']], test: (f) => kars(f, a, b) < 0, havuz: KESIRLER, neden: (f) => kesirNeden(f, a, b) }; },
+        kbuyuk: (k) => { const [a, b] = k.split('/').map(Number); return { metin: `{${k}}${DEN[k]} *BÜYÜK* kesirleri yak`, bilgi: `${k}${YE[k] || "'e"} eşit olanlar sayılmaz.`, ornek: k === '1/2' ? [['3/4', '5/6'], ['2/4']] : [['4/5', '9/10'], ['6/8']], test: (f) => kars(f, a, b) > 0, havuz: KESIRLER, neden: (f) => kesirNeden(f, a, b, 'büyük') }; },
+        kkucuk: (k) => { const [a, b] = k.split('/').map(Number); return { metin: `{${k}}${DEN[k]} *KÜÇÜK* kesirleri yak`, bilgi: `${k}${YE[k]} eşit olanlar sayılmaz.`, ornek: [['1/4', '2/6'], ['2/4']], test: (f) => kars(f, a, b) < 0, havuz: KESIRLER, neden: (f) => kesirNeden(f, a, b, 'küçük') }; },
         kesit: (k) => { const [a, b] = k.split('/').map(Number); return { metin: `{${k}}${YE[k]} *EŞİT* kesirleri yak`, bilgi: 'Üstteki sayı, alttakinin yarısı olmalı.', ornek: [['2/4', '5/10'], ['2/3']], test: (f) => kars(f, a, b) === 0, havuz: KESIRLER.filter((f) => f.yazi !== k), neden: (f) => kesirNeden(f, a, b) }; },
     };
     const SAKLI = {};
@@ -179,14 +180,18 @@
     }
 
     /* ── Oyun ── */
-    const SURE = { basla: 1.7, degis: 1.5, ara: 1.5, yanma: 1.5, sonme: 1.6, kacis: 1.35, gecis: 0.45, sonuk: 0.5 };
-    const GECME = 0.6, YANLIS_SINIR = 6, DAGILMA = 2;                      // bir dalgada bu kadar yanlışta fenerler dağılır, sıradaki dalga gelir
+    const SURE = { basla: 1.7, degis: 1.5, ara: 1.5, yanma: 1.5, sonme: 1.6, kacis: 1.35, dagilma: 2.0, gecis: 0.45, sonuk: 0.5 };
+    const DAGILMA = 2;                                   // bir dalgada bu kadar yanlışta fenerler dağılır, sıradaki dalga gelir
+    // Bölüm palamut bitmeden 8 dalgayı tamamlayınca geçilir; palamut hep ekrandadır, başka gizli sınır yoktur.
+    // Yanlış fener 1 götürür, hiç dokunulmayan dalga 1 götürür, yanlışsız dalga 1 getirir. Sayılar robotlarla ölçüldü (karalayan ≤ %1)
+    const HAK = 5, HAK_EN = 7;
+    const UZAMA = [1, 1, 1.15, 1.3];                     // aynı bölümde 2. ve 3. kalıştan sonra fenerler sessizce daha uzun kalır
 
-    function kur(bolum, alan, rastgele) {
+    function kur(bolum, alan, rastgele, kalma = 0) {
         const R = rastgele || Math.random;
         const O = {
             bolum, alan: { ...alan }, R, t: 0, faz: 'kural', fazT: 0, dalgaNo: -1, kural: null, fenerler: [], kuyruk: [], serit: null, no: 1,
-            puan: 0, kombo: 0, enKombo: 0, sonuk: 0, dalgaYanlis: 0, yakilan: 0, yanlis: 0, toplam: 0, kacanlar: [], yanlislar: [], son: [], olaylar: [], sonuc: null,
+            puan: 0, kombo: 0, enKombo: 0, sonuk: 0, dalgaYanlis: 0, dalgaYakilan: 0, yakilan: 0, yanlis: 0, toplam: dogruSay(bolum), hak: HAK, hakBitti: false, uzama: UZAMA[Math.min(kalma, UZAMA.length - 1)], kacanlar: [], yanlislar: [], son: [], olaylar: [], sonuc: null,
         };
         O.alan.salinim = bolum.ruzgar ? salinimBoyu(O.alan, bolum.ruzgar) : 0;
         O.kural = kural(kuralNo(bolum, 0));
@@ -197,15 +202,23 @@
     const salinimBoyu = (a, g) => Math.min(26, a.w * 0.035) * g;
     function alanDegis(O, alan) {
         O.alan = { ...alan, salinim: O.bolum.ruzgar ? salinimBoyu(alan, O.bolum.ruzgar) : 0 };
-        const U = O.fenerler.filter((f) => f.durum === 'ucus');
-        ayir(U, O.alan);
+        // Havadakiler ile aynı öbekte sırasını bekleyenler birlikte ayrılır; yeni ekrana çok gelen bekleyenler ayrı öbek olur
+        const havada = O.fenerler.filter((f) => f.durum === 'ucus'), on = (O.kuyruk[0] || []).filter((f) => f.durum === 'bekliyor');
+        const tasan = on.splice(Math.max(0, tavan(O.alan, havada.concat(on).some((f) => f.b === 'genis')) - havada.length));
+        if (tasan.length) {
+            const d0 = Math.min(...tasan.map((f) => f.dogus));
+            for (const f of tasan) f.dogus -= d0;
+            O.kuyruk.splice(0, 1, O.kuyruk[0].filter((f) => !tasan.includes(f)), tasan);
+        }
+        ayir(havada.concat(on), O.alan);
+        for (const obek of O.kuyruk.slice(1)) ayir(obek, O.alan);
     }
 
     /** Dalgayı kurar: diziliş + desen ('oxxo': o doğru, x çeldirici) → sıraya giren fenerler */
     function dalgaKur(O, d) {
         const b = O.bolum, [diz, desen] = b.dalgalar[d].split(' '), n = desen.length, K = O.kural, S = secici(O.R);
         const ayna = O.R() < 0.5, u = b.dalgalar.length < 2 ? 0 : d / (b.dalgalar.length - 1);
-        const T = b.ucus[0] + (b.ucus[1] - b.ucus[0]) * u, pasta = K.dogru[0].tur === 'kesir' && d < (b.pasta || 0);
+        const T = (b.ucus[0] + (b.ucus[1] - b.ucus[0]) * u) * O.uzama, pasta = K.dogru[0].tur === 'kesir' && d < (b.pasta || 0);
         const F = [];
         for (let i = 0; i < n; i++) {
             const dogru = desen[i] === 'o', ic = uret(K, dogru, O.R, O.son, F.map((f) => f.yazi));
@@ -216,7 +229,7 @@
             const en = Math.min(14, Math.floor(Math.min(K.dogru.length, K.yanlis.length) * 0.75));
             while (O.son.length > Math.max(3, en)) O.son.shift();
         }
-        O.toplam += F.filter((f) => f.dogru).length; O.dalgaYanlis = 0;
+        O.dalgaYanlis = O.dalgaYakilan = 0;
         // Dar ekranda kalabalık dalga öbek öbek yükselir
         const en = tavan(O.alan, F.some((f) => f.b === 'genis')), obekSay = Math.ceil(n / en), obekN = Math.ceil(n / obekSay);
         O.kuyruk = [];
@@ -242,7 +255,7 @@
     function konum(O, f) {
         const a = O.alan, S = sinir(a), B = BICIM[f.b], u = f.t / f.T;
         const tx = S.x0(f.b) + f.hx * (S.x1(f.b) - S.x0(f.b)), ty = S.y0(f.b) + f.hy * (S.y1(f.b) - S.y0(f.b));
-        const y0 = a.alt + (B.u + 0.5) * a.r, yp = a.alt - 0.55 * a.r;      // y0: çalının altında; yp: kaçan doğru fenerin parladığı yer
+        const y0 = a.alt + (B.u + 0.5) * a.r, yp = a.alt - 0.55 * a.r;      // y0: çalının altında; yp: kaçan doğru fenerin gösterildiği yer
         const h = yukseklik(u), alt = u < 0.5 ? y0 : f.dogru ? yp : y0;
         let x = tx, y = alt + (ty - alt) * h;
         if (u < 0.30) x = tx + (a.w / 2 - tx) * 0.16 * (1 - h);         // ortadan hafifçe açılarak yükselir
@@ -260,7 +273,7 @@
         if (O.faz !== 'dalga' || O.sonuk > 0 || !dokunulur(O, f)) return null;
         if (f.kural.test(f)) {
             O.kombo = Math.min(4, O.kombo + 1); O.enKombo = Math.max(O.enKombo, O.kombo);
-            O.yakilan++; O.puan += 25 * O.kombo;
+            O.yakilan++; O.dalgaYakilan++; O.puan += 25 * O.kombo;
             bitti(O, f, 'yandi');
             O.olaylar.push({ tip: 'yandi', f, x: f.x, y: f.y, puan: 25 * O.kombo, kombo: O.kombo });
             return true;
@@ -269,19 +282,28 @@
         O.yanlislar.push({ yazi: f.yazi, neden: f.kural.neden(f) });
         bitti(O, f, 'sondu');
         O.olaylar.push({ tip: 'yanlis', f, x: f.x, y: f.y, neden: f.kural.neden(f) });
-        if (++O.dalgaYanlis >= DAGILMA) dagit(O);
+        O.dalgaYanlis++;
+        hakDegis(O, -1, 'yanlis');
+        if (O.hakBitti || O.dalgaYanlis >= DAGILMA) dagit(O);
         return false;
     }
-    /** Dalga dağılır: kalan doğrular altın parlayıp gösterilir (kaçan sayılır), çeldiriciler solar. Karalayan böylece kazanamaz. */
+    function hakDegis(O, k, neden) {
+        const n = Math.max(0, Math.min(HAK_EN, O.hak + k));
+        if (n === O.hak) return;
+        O.hak = n; O.hakBitti = n === 0;
+        O.olaylar.push({ tip: 'hak', k, neden });
+    }
+    /** Dalga dağılır: havadaki doğrular yanmadan işaretlenip gösterilir (kaçan sayılır), çeldiriciler solar. Karalayan böylece kazanamaz. */
     function dagit(O) {
+        const yanacakti = [];
         const kalan = O.fenerler.filter((f) => f.durum === 'ucus').concat(O.kuyruk.flat().filter((f) => f.durum === 'bekliyor'));
         for (const f of kalan) {
             const havada = f.durum === 'ucus';
-            if (f.dogru) { O.kacanlar.push(f.yazi); if (havada) O.olaylar.push({ tip: 'kacti', f, x: f.x, y: f.y, dagildi: true }); }
-            bitti(O, f, f.dogru && havada ? 'kacti' : 'gecti');
+            if (f.dogru) { O.kacanlar.push(f.yazi); if (havada) yanacakti.push(f.yazi); }
+            bitti(O, f, f.dogru && havada ? 'dagildi' : 'gecti');
         }
         O.kuyruk = [];
-        O.olaylar.push({ tip: 'dagildi' });
+        O.olaylar.push({ tip: 'dagildi', kalan: yanacakti, yanlis: O.dalgaYanlis, hakBitti: O.hakBitti });
     }
     // Elipsle doğru parçası: elips birim çembere ölçeklenir. Döner: ilk değdiği yer (0-1) ya da -1
     function deger(x1, y1, x2, y2, f, r, pay) {
@@ -340,7 +362,7 @@
                 }
             }
         }
-        O.fenerler = O.fenerler.filter((f) => !(f.durum === 'indi' || (f.durum === 'yandi' && f.durumT > SURE.yanma) || (f.durum === 'sondu' && f.durumT > SURE.sonme) || (f.durum === 'kacti' && f.durumT > SURE.kacis) || (f.durum === 'gecti' && f.durumT > SURE.gecis)));
+        O.fenerler = O.fenerler.filter((f) => !(f.durum === 'indi' || (f.durum === 'yandi' && f.durumT > SURE.yanma) || (f.durum === 'sondu' && f.durumT > SURE.sonme) || (f.durum === 'kacti' && f.durumT > SURE.kacis) || (f.durum === 'dagildi' && f.durumT > SURE.dagilma) || (f.durum === 'gecti' && f.durumT > SURE.gecis)));
 
         if (O.faz === 'kural') {
             if (O.fazT >= (O.dalgaNo < 0 ? SURE.basla : SURE.degis)) { O.dalgaNo++; dalgaKur(O, O.dalgaNo); gec(O, 'dalga'); O.olaylar.push({ tip: 'dalga', no: O.dalgaNo }); }
@@ -358,11 +380,12 @@
                 for (const f of havada) if (f.durum === 'ucus') bitti(O, f, 'gecti');
                 O.kuyruk = [];
                 birak(O);
+                if (!O.dalgaYakilan && !O.dalgaYanlis) hakDegis(O, -1, 'bos'); else if (!O.dalgaYanlis) hakDegis(O, 1, 'temiz');
                 gec(O, 'ara');
             }
         } else if (O.faz === 'ara') {
-            if (O.fazT >= SURE.ara && !O.fenerler.some((f) => (f.durum === 'kacti' && f.durumT < 1.0) || (f.durum === 'sondu' && f.durumT < 1.1))) {
-                if (O.dalgaNo + 1 >= O.bolum.dalgalar.length) { gec(O, 'bitti'); O.fenerler = O.fenerler.filter((f) => f.durum === 'yandi'); O.sonuc = sonuc(O); O.olaylar.push({ tip: 'bitti', sonuc: O.sonuc }); return; }
+            if (O.fazT >= SURE.ara && !O.fenerler.some((f) => (f.durum === 'kacti' && f.durumT < 1.0) || (f.durum === 'dagildi' && f.durumT < 1.7) || (f.durum === 'sondu' && f.durumT < 1.1))) {
+                if (O.hakBitti || O.dalgaNo + 1 >= O.bolum.dalgalar.length) { gec(O, 'bitti'); O.fenerler = O.fenerler.filter((f) => f.durum === 'yandi'); O.sonuc = sonuc(O); O.olaylar.push({ tip: 'bitti', sonuc: O.sonuc }); return; }
                 const sonraki = kuralNo(O.bolum, O.dalgaNo + 1);
                 if (sonraki !== O.kural.kimlik) { O.kural = kural(sonraki); O.son = []; O.fenerler = O.fenerler.filter((f) => f.durum === 'yandi'); gec(O, 'kural'); O.olaylar.push({ tip: 'kural', kural: O.kural, ilk: false }); } else { O.dalgaNo++; dalgaKur(O, O.dalgaNo); gec(O, 'dalga'); O.olaylar.push({ tip: 'dalga', no: O.dalgaNo }); }
             }
@@ -370,15 +393,14 @@
     }
     function gec(O, faz) { O.faz = faz; O.fazT = 0; }
 
-    const cokYanlis = (O) => O.yanlis > YANLIS_SINIR;            // sınırlar robotlarla ölçüldü: tests/sayi-ninja-motor.mjs
+    /** Bölüm sonunda palamutu kalan geçer; yıldızı yaktığı fenerler ve yanlışları belirler */
     function sonuc(O) {
-        const oran = O.toplam ? O.yakilan / O.toplam : 0, cok = cokYanlis(O), gecti = oran >= GECME && !cok;
+        const oran = O.yakilan / O.toplam, gecti = !O.hakBitti;
         const yildiz = !gecti ? 0 : oran >= 0.92 && O.yanlis <= 1 ? 3 : oran >= 0.8 && O.yanlis <= 4 ? 2 : 1;
-        return { gecti, yildiz, oran, yakilan: O.yakilan, toplam: O.toplam, yanlis: O.yanlis, cokYanlis: cok, puan: O.puan, enKombo: O.enKombo, kacanlar: O.kacanlar.slice(), yanlislar: O.yanlislar.slice() };
+        return { gecti, yildiz, oran, yakilan: O.yakilan, toplam: O.toplam, yanlis: O.yanlis, dalga: O.dalgaNo + (O.hakBitti ? 0 : 1), puan: O.puan, enKombo: O.enKombo, kacanlar: O.kacanlar.slice(), yanlislar: O.yanlislar.slice() };
     }
-    /** Bölümü geçmek için yakılması gereken fener (dalgaların desenlerinden) */
+    /** Bölümde yanacak bütün fenerler (dalgaların desenlerinden) */
     const dogruSay = (b) => b.dalgalar.reduce((s, d) => s + d.split(' ')[1].split('o').length - 1, 0);
-    const hedef = (b) => Math.ceil(GECME * dogruSay(b) - 1e-9);
 
     /** Klavye: (x, y)'den yöne en yakın dokunulur fener. yon: [dx, dy] ya da null (en yakın) */
     function enYakin(O, x, y, yon, haric) {
@@ -416,6 +438,6 @@
         return [1, 1];
     }
 
-    const Motor = { kural, coz, uret, asalMi, kareMi, kars, BICIM, DIZI, PAY, SURE, GECME, YANLIS_SINIR, DAGILMA, BASAMAK, tavan, sinir, ayir, kur, adim, dokun, kaydir, birak, yak, konum, dokunulur, acikMi, enYakin, alanDegis, sonuc, dogruSay, hedef, cokYanlis, kayitOku, bahceAcik, bolumAcik, siradaki };
+    const Motor = { kural, coz, uret, asalMi, kareMi, kars, BICIM, DIZI, PAY, SURE, HAK, HAK_EN, DAGILMA, BASAMAK, tavan, sinir, ayir, kur, adim, dokun, kaydir, birak, yak, konum, dokunulur, acikMi, enYakin, alanDegis, sonuc, dogruSay, kayitOku, bahceAcik, bolumAcik, siradaki };
     if (typeof module !== 'undefined' && module.exports) module.exports = Motor; else kok.SayiMotor = Motor;
 }(typeof window !== 'undefined' ? window : globalThis));

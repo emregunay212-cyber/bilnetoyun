@@ -10,7 +10,7 @@ const test = (ad, f) => { try { f(); gecen++; console.log('  ok  ' + ad); } catc
 const tohum = (s) => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // Sahne kutuları: oyundaki yerleşimle aynı oranlar (ust: göstergelerin altı, alt: zemin)
-const EKRAN = { pc: [1334, 676], dar: [1248, 634], tel: [358, 624], kucuk: [328, 512], mini: [288, 454], yatay: [828, 328] };   // iframe'in gerçek iç ölçüleri
+const EKRAN = { pc: [1334, 676], dar: [1248, 628], tel: [390, 724], kucuk: [360, 584], mini: [320, 512], yatay: [844, 344], yatayK: [640, 314], yatayMini: [568, 274] };   // iframe'in gerçek iç ölçüleri (css/sayi-ninja.css)
 // js/cizim.js yerlesim() ile aynı hesap
 const alan = ([w, h]) => {
     const k = Math.min(w, h), yatik = h <= 430, yer = Math.round(h * (yatik ? 0.92 : 0.90)), zk = Math.max(1.3, Math.min(2.45, k / 285)), durak = yer - 24 * zk;
@@ -54,6 +54,8 @@ function oyna(b, ekran, R, karar, denetle) {
     }
     return { O, sure: n / 60 };
 }
+// Yalnız dalgalara bakılan testler: kimse dokunmaz, palamut dolu tutulur ki 8 dalganın hepsi gelsin
+const seyret = (O) => { O.hak = M.HAK; };
 // Okuyup karar veren çocuk: isabet olasılığıyla doğru değerlendirir, fener başına ~0,45 sn harcar
 function cocuk(R, isabet, hiz = 0.45) {
     let bekle = 0; const gordu = new Map();
@@ -64,6 +66,21 @@ function cocuk(R, isabet, hiz = 0.45) {
         if (!f) return;
         gordu.set(f.id, 1); bekle = hiz;
         if ((R() < isabet) === f.dogru) { M.dokun(O, f.x, f.y); M.birak(O); }
+    };
+}
+// Yavaş düşünen çocuk (denetçinin robotu): feneri görür, karar verene kadar başka fenere bakmaz, SONRA dokunur
+function dusunen(R, isabet, karar, tepki = 0.35) {
+    let is = null, t = 0; const gordu = new Set();
+    return (O, dt) => {
+        if (O.faz !== 'dalga') { is = null; return; }
+        if (is) {
+            t -= dt;
+            if (is.durum !== 'ucus') { is = null; return; }
+            if (t <= 0) { const f = is; is = null; if ((R() < isabet) === f.dogru) { M.dokun(O, f.x, f.y); M.birak(O); } }
+            return;
+        }
+        const f = O.fenerler.filter((x) => M.dokunulur(O, x) && x.t > x.ac + tepki && !gordu.has(x.id)).sort((a, b) => b.t / b.T - a.t / a.T)[0];
+        if (f) { gordu.add(f.id); is = f; t = karar; }
     };
 }
 // Bakmadan karalayan: parmağını hiç kaldırmadan ya da kısa aralarla ekranı tarar
@@ -105,6 +122,8 @@ test('Her yanlış için kısa ve doğru bir neden var', () => {
     assert.equal(M.kural('asal:40').neden(M.coz('21')), '21 = 3 × 7, asal değil');
     assert.equal(M.kural('asal:40').neden(M.coz('1')), '1 asal değildir');
     assert.equal(M.kural('kbuyuk:1/2').neden(M.coz('3/6')), '3/6 = 1/2, eşit');
+    assert.equal(M.kural('kbuyuk:1/2').neden(M.coz('1/2')), "1/2'ye eşit, büyük değil");
+    assert.equal(M.kural('kkucuk:1/2').neden(M.coz('1/2')), "1/2'ye eşit, küçük değil");
     assert.equal(M.kural('buyuk:10:30').neden(M.coz('10')), "10, 10'dan büyük değil");
     assert.equal(M.kural('sonuc:12').neden(M.coz('3 × 5')), '3 × 5 = 15');
     assert.equal(M.kural('kat:5:50').neden(M.coz('13')), "13, 5'in katı değil");
@@ -128,7 +147,8 @@ test('5 bahçe × 5 bölüm × 8 dalga; her dalgada en az 2 doğru ve 2 çeldiri
 test('Oyunda doğan dalgalar da öyle; aynı dalgada aynı yazı iki kez çıkmaz', () => {
     for (const [i, b] of T.BOLUMLER.entries()) for (const e of ['pc', 'mini']) {
         const dalga = {};
-        oyna(b, e, tohum(500 + i), (O) => { for (const o of O.olaylar) if (o.tip === 'dogdu') (dalga[O.dalgaNo] ||= []).push(o.f); });
+        oyna(b, e, tohum(500 + i), (O) => {
+            seyret(O); for (const o of O.olaylar) if (o.tip === 'dogdu') (dalga[O.dalgaNo] ||= []).push(o.f); });
         assert.equal(Object.keys(dalga).length, 8);
         for (const [n, F] of Object.entries(dalga)) {
             assert.equal(F.length, b.dalgalar[n].split(' ')[1].length, `${b.no} dalga ${n} ${e}`);
@@ -141,6 +161,7 @@ test('Oyunda doğan dalgalar da öyle; aynı dalgada aynı yazı iki kez çıkma
 test('Kural değişirken havada fener kalmaz ve her fener doğduğu kuralla yargılanır', () => {
     let degisim = 0;
     for (const [i, b] of T.BOLUMLER.entries()) oyna(b, 'tel', tohum(900 + i), (O) => {
+        seyret(O);
         if (O.faz === 'kural') { assert.ok(!O.fenerler.some((f) => f.durum === 'ucus'), b.no); if (O.olaylar.some((o) => o.tip === 'kural' && !o.ilk)) degisim++; }
         for (const f of O.fenerler) if (f.durum === 'ucus') assert.equal(f.kural, O.kural);
     });
@@ -148,9 +169,9 @@ test('Kural değişirken havada fener kalmaz ve her fener doğduğu kuralla yarg
 });
 
 console.log('Yerleşim');
-test('6 ekranda tepedeki fenerler ekranda kalır, üst üste binmez', () => {
+test('8 ekranda tepedeki fenerler ekranda kalır, üst üste binmez', () => {
     let en = 0, ad = '', zip = 0, zipAd = '';
-    for (const [i, b] of T.BOLUMLER.entries()) for (const e of Object.keys(EKRAN)) oyna(b, e, tohum(1300 + i), () => {}, (O) => {
+    for (const [i, b] of T.BOLUMLER.entries()) for (const e of Object.keys(EKRAN)) oyna(b, e, tohum(1300 + i), seyret, (O) => {
         const A = O.alan, U = O.fenerler.filter((f) => f.durum === 'ucus' && f.t / f.T > 0.30 && f.t / f.T < 0.70);
         for (const f of U) {
             const B = M.BICIM[f.b];
@@ -168,6 +189,27 @@ test('6 ekranda tepedeki fenerler ekranda kalır, üst üste binmez', () => {
     assert.ok(en <= 9, `en çok binme ${en.toFixed(1)} px (${ad})`);
     assert.ok(zip <= 20, `Zıp sayıyı kapatıyor: ${zip.toFixed(1)} px (${zipAd})`);
 });
+// Dalganın ortasında ekran döner: havadakiler de henüz doğmamış olanlar da yeni ekrana göre ayrılmalı
+test('Ekran dönünce o dalganın fenerleri üst üste binmez', () => {
+    for (const [x, y] of [['tel', 'yatay'], ['yatay', 'tel'], ['mini', 'yatayMini'], ['yatayMini', 'mini']]) {
+        let n = 0, binen = 0, en = 0, ad = '';
+        for (const [i, b] of T.BOLUMLER.entries()) for (let k = 0; k < 24; k++) {
+            const R = tohum(i * 97 + k * 7 + 5), O = M.kur(b, alan(EKRAN[x]), R), d = k % 8, bekle = 0.2 + R() * 1.6;
+            while (!(O.dalgaNo === d && O.faz === 'dalga' && O.fazT > bekle)) { seyret(O); M.adim(O, 1 / 60); }
+            M.alanDegis(O, alan(EKRAN[y])); n++;
+            let m = 0;
+            while (O.faz === 'dalga' && O.dalgaNo === d) {
+                M.adim(O, 1 / 60);
+                const U = O.fenerler.filter((f) => f.durum === 'ucus' && f.t / f.T > 0.30 && f.t / f.T < 0.70), r = O.alan.r;
+                for (let p = 0; p < U.length; p++) for (let q = p + 1; q < U.length; q++) { const a = M.BICIM[U[p].b], c = M.BICIM[U[q].b]; m = Math.max(m, Math.min((a.w + c.w) * r - Math.abs(U[p].x - U[q].x), (a.h + c.h) * r - Math.abs(U[p].y - U[q].y)) / r); }
+            }
+            if (m > 0.35) binen++;
+            if (m > en) { en = m; ad = `${b.no} dalga ${d}`; }
+        }
+        console.log(`       ${x} → ${y}: ${n} dönüşte ${binen} binme, en çok ${en.toFixed(2)} yarıçap (${ad})`);
+        assert.equal(binen, 0, `${x} → ${y} ${ad}`);
+    }
+});
 
 const kurDalga = (no = '1-1') => { const O = M.kur(T.BOLUMLER.find((b) => b.no === no), alan(EKRAN.pc), tohum(5)); while (!(O.faz === 'dalga' && O.fenerler.filter((f) => f.durum === 'ucus' && f.t > 1.2).length >= 4)) M.adim(O, 1 / 60); O.olaylar.length = 0; return O; };
 console.log('Denge');
@@ -175,11 +217,34 @@ const dene = (b, e, i, kur) => { const R = tohum(i * 7919 + 13); return M.sonuc(
 test('Kusursuz oyuncu her bölümde 3 yıldız alır (telefon ve bilgisayar)', () => {
     for (const [i, b] of T.BOLUMLER.entries()) for (const e of ['tel', 'mini', 'pc', 'yatay']) { const s = dene(b, e, i, (R) => cocuk(R, 1, 0.3)); assert.equal(s.yildiz, 3, `${b.no} ${e} ${s.yakilan}/${s.toplam} yanlış ${s.yanlis}`); }
 });
+// Palamut hep ekrandadır; bölümü başka hiçbir şey bırakmaz. (Denetim: hedefi doldurup gizli yanlış sınırından kalma.)
+test('Palamutu biten kalır, bitmeyen kesin geçer; yanlışlar yıldızı düşürür', () => {
+    let kalan = 0, gecen2 = 0;
+    for (const [i, b] of T.BOLUMLER.entries()) for (const isabet of [0.55, 0.7, 0.85]) {
+        const { O } = oyna(b, 'tel', tohum(i + 41), cocuk(tohum(i * 3 + 1), isabet, 0.5)), s = M.sonuc(O);
+        assert.equal(s.gecti, O.hak > 0, b.no); assert.ok(s.gecti ? s.yildiz >= 1 && O.dalgaNo === 7 : s.yildiz === 0, b.no);
+        if (s.gecti) gecen2++; else kalan++;
+    }
+    assert.ok(kalan > 5 && gecen2 > 20, `${kalan} ${gecen2}`);
+    // Bütün doğruları yakıp her dalgada bir yanlış yapan çocuk da ancak palamutu bitince kalır, o anda biter
+    const { O } = oyna(T.BOLUMLER[0], 'tel', tohum(8), (o) => { const f = o.fenerler.find((x) => M.dokunulur(o, x) && x.dogru === o.dalgaYanlis > 0); if (f) { M.dokun(o, f.x, f.y); M.birak(o); } });
+    assert.equal(O.yanlis, 5); assert.equal(O.dalgaNo, 4); assert.equal(O.hak, 0);
+});
+test('Palamut: 5 ile başlanır, yanlış 1 götürür, yanlışsız dalga 1 getirir (en çok 7), boş dalga 1 götürür', () => {
+    const O = kurDalga(), bas = (o, dogru) => { const f = o.fenerler.find((x) => x.dogru === dogru && M.dokunulur(o, x)); if (f && o.sonuk <= 0) { M.dokun(o, f.x, f.y); M.birak(o); } };
+    const temiz = (o) => { const d = o.dalgaNo; o.olaylar.length = 0; while (o.dalgaNo === d) { M.adim(o, 1 / 60); bas(o, true); } return o.olaylar.filter((x) => x.tip === 'hak').map((x) => x.k + x.neden); };
+    assert.equal(O.hak, 5);
+    bas(O, false); assert.equal(O.hak, 4);
+    assert.deepEqual(temiz(O), []); assert.equal(O.hak, 4, 'yanlış olan dalga palamut getirmez');
+    for (const n of [5, 6, 7]) { assert.deepEqual(temiz(O), ['1temiz']); assert.equal(O.hak, n); }
+    assert.deepEqual(temiz(O), []); assert.equal(O.hak, 7, 'en çok 7');
+    const B = kurDalga(); while (B.dalgaNo === 0) M.adim(B, 1 / 60); assert.equal(B.hak, 4);
+});
 test('Hiç dokunmayan geçemez', () => { for (const [i, b] of T.BOLUMLER.entries()) assert.equal(dene(b, 'tel', i, () => () => {}).yildiz, 0); });
-test('Karalayan robot: hızlı ve yavaş tarama 2700 denemede en çok %1 geçer, 3 yıldız hiç alamaz', () => {
+test('Karalayan robot: hızlı ve yavaş tarama 7200 denemede en çok %1 geçer, 3 yıldız hiç alamaz', () => {
     // Şans payı sıfır değildir: 4 fenerli dalgada rastgele tarama bazen önce doğrulara denk gelir. Eski oyunda karalamak hep kazandırıyordu.
     let n = 0, gecti = 0; const L = [];
-    for (const [i, b] of T.BOLUMLER.entries()) for (const t of [500, 9001, 31337]) for (const e of ['tel', 'pc', 'yatay']) for (const h of [1.5, 4, 9, 20]) for (const bir of [0.12, 0.5, 99]) {
+    for (const [i, b] of T.BOLUMLER.entries()) for (const t of [500, 9001, 31337, 77, 4242, 60606, 7, 1903]) for (const e of ['tel', 'pc', 'yatay']) for (const h of [1.5, 4, 9, 20]) for (const bir of [0.12, 0.5, 99]) {
         const R = tohum(i * 7919 + t), s = M.sonuc(oyna(b, e, R, karala(R, h, bir)).O); n++;
         if (s.gecti) { gecti++; L.push(`${b.no} ${e} hız ${h}`); assert.ok(s.yildiz < 3, L.at(-1)); }
     }
@@ -192,6 +257,15 @@ test('%75 isabetli çocuk ilk 10 bölümü çoğunlukla geçer; %90 isabetli hep
     console.log('       ' + L.map(([n, a, c]) => `${n} ${Math.round(a * 100)}/${Math.round(c * 100)}`).join('  '));
     for (const [n, a, c] of L) { if (n[0] <= '2') assert.ok(a >= 0.7, `${n} %75: ${a}`); assert.ok(c >= 0.85, `${n} %90: ${c}`); }
 });
+test('1 sn düşünen, %85 isabetli çocuk: 4. bahçe dahil her bölümü en az %75 geçer', () => {
+    const L = T.BOLUMLER.map((b, i) => { let g = 0; for (let k = 0; k < 60; k++) if (dene(b, 'tel', i * 90 + k, (R) => dusunen(R, 0.85, 1.0)).gecti) g++; return [b.no, g / 60]; });
+    console.log('       ' + L.map(([n, a]) => `${n} ${Math.round(a * 100)}`).join('  '));
+    for (const [n, a] of L) assert.ok(a >= 0.75, `${n}: ${a}`);
+});
+test('Kolaylık: iki kez kalınan bölümde uçuş %15, sonra %30 uzar; ilk iki denemede aynıdır', () => {
+    const T0 = (kolay) => { const O = M.kur(T.BOLUMLER.find((b) => b.no === '4-3'), alan(EKRAN.tel), tohum(5), kolay); while (O.faz !== 'dalga') M.adim(O, 1 / 60); return O.kuyruk[0][0].T; };
+    assert.deepEqual([0, 1, 2, 3, 9].map((k) => +(T0(k) / T0()).toFixed(3)), [1, 1, 1.15, 1.3, 1.3]);
+});
 test('Bölüm süresi: okuyarak oynayan çocukta 35-90 sn', () => {
     const S = [];
     for (const [i, b] of T.BOLUMLER.entries()) for (const e of ['pc', 'mini']) { const { sure } = oyna(b, e, tohum(i + 1), cocuk(tohum(i), 0.9, 0.9)); S.push(sure); assert.ok(sure >= 35 && sure <= 90, `${b.no} ${e} ${sure.toFixed(0)} sn`); }
@@ -203,7 +277,9 @@ test('Bir dalgada ikinci yanlışta fenerler dağılır, kalan doğrular kaçan 
     assert.equal(M.dokun(O, b.x, b.y), null, 'ışık sönükken dokunuş sayılmaz'); M.birak(O);
     for (let i = 0; i < 34; i++) M.adim(O, 1 / 60);
     assert.equal(M.dokun(O, b.x, b.y), false);
-    assert.ok(O.olaylar.some((o) => o.tip === 'dagildi')); assert.equal(O.kacanlar.length, 2);
+    const D = O.olaylar.find((o) => o.tip === 'dagildi'); assert.ok(D); assert.equal(O.kacanlar.length, 2);
+    assert.deepEqual(D.kalan.slice().sort(), O.kacanlar.slice().sort(), 'yanacak olanların sayısı olayda gelir'); assert.equal(D.yanlis, 2);
+    assert.equal(O.fenerler.filter((f) => f.durum === 'dagildi').length, 2, 'dağılan doğru fenerin ayrı durumu var'); assert.ok(!O.fenerler.some((f) => f.durum === 'kacti'));
     assert.ok(!O.fenerler.some((f) => f.durum === 'ucus'));
     for (let i = 0; i < 60 * 6 && O.dalgaNo < 1; i++) M.adim(O, 1 / 60);
     assert.equal(O.dalgaNo, 1);
