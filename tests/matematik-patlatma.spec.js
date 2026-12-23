@@ -294,7 +294,7 @@ test('hub: oyun çerçevede açılır, klavye tıklamadan çalışır', async ({
     await page.goto('/?oyun=matematik-patlatma');
     const f = page.frameLocator('.mtp-iframe');
     await expect(f.locator('#bOyna')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('.mtp-iframe')).toHaveAttribute('src', /v=2/);
+    await expect(page.locator('.mtp-iframe')).toHaveAttribute('src', /[?](v=2|h=)/);
     await expect(f.locator('#bOyna')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(f.locator('#screen-game')).toHaveClass(/show/);
