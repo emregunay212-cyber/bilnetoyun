@@ -1,5 +1,5 @@
-/* OYUN: Sayı Ninja — kurala uyanı kes (Faz 5 / 4.14)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/sayi-ninja/index.html),
+/* OYUN: Sayı Ninja — fener bahçesinde kurala uyan fenerleri yak (Faz 5 / 4.14)
+   Eğitsel seri — bağımsız HTML oyunu (games/sayi-ninja/),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const SayiNinja = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/sayi-ninja/index.html?v=1';
+        iframe.src = 'games/sayi-ninja/index.html?v=2';
         iframe.className = 'sn-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');
