@@ -293,6 +293,12 @@ img.is-bos { filter: grayscale(1); opacity: 0.3; }
 [data-duzen="yan"].is-dar .bl-sag .bl-dugme { justify-content: center; }
 [data-duzen="yan"].is-dar .bl-sag .bl-dugme span { display: none; }
 [data-duzen="yan"].is-dar .bl-sag .bl-dugme img { width: 28px; height: 28px; }
+/* 568×320: etiket 61 px; bölüm ve labirent adları kesilmesin, noktalar yassılmasın */
+[data-duzen="yan"].is-dar .bl-etiket__bas { padding-inline: 2px; }
+[data-duzen="yan"].is-dar .bl-ad { padding-inline: 0; font-size: 12px; }
+[data-duzen="yan"].is-dar .bl-noktalar { padding-inline: 2px; gap: 4px; }
+[data-duzen="yan"].is-dar .bl-noktalar i { flex: none; width: 8px; height: 8px; }
+[data-duzen="yan"].is-dar .bl-noktalar i.is-simdi { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px var(--bl-koyu); }
 
 /* ---- Pencereler: mola, harita, devam kartı ---- */
 .bl-perde { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; background: rgba(34, 56, 74, 0.5); cursor: default; animation: bl-perde 140ms ease-out; }
@@ -332,7 +338,7 @@ img.is-bos { filter: grayscale(1); opacity: 0.3; }
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 64px;
+    width: min(64px, calc((100vw - 150px) / 10));      /* iki sütun, on kare: dar pencerede sağdakiler dışarıda kalmasın */
     height: 58px;
     padding: 0;
     border: 3px solid var(--bl-renk);
@@ -390,6 +396,15 @@ img.is-bos { filter: grayscale(1); opacity: 0.3; }
     .bl-kare { width: 54px; height: 44px; gap: 0; border-width: 2px; }
     .bl-kare b { font-size: 16px; }
     .bl-kare__yildiz img { width: 14px; height: 14px; }
+}
+/* Küçük yatay telefon (568×320): on kare de ekranda, parmakla yana kaydırma yok */
+@media (max-height: 430px) and (max-width: 660px) {
+    .bl-perde--harita .bl-panel { padding: 6px 10px 8px; }
+    .bl-perde--harita .bl-panel__baslik { margin: 5px 52px; font-size: 18px; }
+    .bl-harita { gap: 5px 14px; }
+    .bl-harita__bolum { gap: 2px; }
+    .bl-harita__sira { gap: 5px; }
+    .bl-kare { width: min(54px, calc((100vw - 84px) / 10)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

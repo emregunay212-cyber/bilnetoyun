@@ -31,6 +31,7 @@ window.BalonSahne = (() => {
     const BALON = ['#FF5E7E', '#FFB547', '#58C86B', '#4FA8F5', '#B27BF0'];
     const kis = (v, a, b) => (v < a ? a : v > b ? b : v);
     const rasgele = (a, b) => a + Math.random() * (b - a);
+    const INMEDI = {};                                  // resim dosyası → inemediği an (bölüm değişince de hatırlanır)
 
     // ---- Yerleşim (saf: motor testi de çağırır). w×h oyun alanı, kutu: dik telefonda görünecek x aralığı ----
     function yerlesim(w, h, kutu) {
@@ -64,14 +65,22 @@ window.BalonSahne = (() => {
 
     // t: { kok, wrap, arka, duvar, hareket, yastik } · K: kurallar · F: fizik
     function ac(t, F, K) {
-        const G = window.OyunGorsel && (window.OYUN_GORSEL || {})['balon-labirenti'] ? OyunGorsel.ac('balon-labirenti', { once: ['oyun', 'masa'] }) : null;
-        if (G) G.hazir.catch(() => {});                 // resim gelmezse düz çizimle oynanır; söz yakalanmazsa site "işlem tamamlanamadı" der
+        const G = window.OyunGorsel && (window.OYUN_GORSEL || {})['balon-labirenti'] ? OyunGorsel.ac('balon-labirenti', { once: [] }) : null;        // sayfaları kur() ister
         const tablo = G ? window.OYUN_GORSEL['balon-labirenti'] : null;
         const A = t.arka.getContext('2d'), D = t.duvar.getContext('2d'), C = t.hareket.getContext('2d'), Y = t.yastik.getContext('2d');
         let g = null, dpr = 1, lab = null, bolum = 1, kapandi = false, dogum = 0;
         let parca = [], iz = [], onceki = [], carpmalar = [], ezik = null, yastikAnahtar = '';
 
-        const ciz = (c, ad, x, y, k, a) => !!G && G.var(ad) && G.ciz(c, ad, x, y, k, a);
+        // İnemeyen dosya 4 saniye sonra yeniden istenir (labirent ve bölüm değişse de); o arada düz çizimle oynanır
+        const dinlen = (s) => Date.now() - INMEDI[s] < 4000, soruldu = {};
+        const yukle = (s) => (dinlen(s) ? Promise.reject(new Error('az önce inmedi: ' + s)) : G.yukle(s).catch((e) => { INMEDI[s] = Date.now(); throw e; }));
+        const ciz = (c, ad, x, y, k, a) => {
+            if (!G || !G.var(ad)) return false;
+            const s = tablo.kare[ad][0];
+            if (G.resim(s)) return G.ciz(c, ad, x, y, k, a);
+            if (!(Date.now() < soruldu[s])) { soruldu[s] = Date.now() + 500; yukle(s).catch(() => {}); }        // her karede sorulur
+            return false;
+        };
         const tek = (c, ad, x, y, k) => {
             const r = G && G.resim(ad), o = r && tablo.tek[ad];
             if (!r) return false;
@@ -256,8 +265,8 @@ window.BalonSahne = (() => {
             const gerek = ['duvar' + bolum, 'masa', 'oyun'];
             const susler = ['eskiz_' + bolum].concat(BOLUM[bolum - 1].sus);
             const ciz2 = () => { if (!kapandi && lab.bolum === m.bolum) duragan(); };
-            susler.forEach((ad) => G.yukle(ad).then(ciz2, () => {}));
-            return Promise.all(gerek.map((ad) => G.yukle(ad))).then(ciz2, ciz2);
+            susler.forEach((ad) => yukle(ad).then(ciz2, () => {}));
+            return Promise.all(gerek.map(yukle)).then(ciz2, ciz2);
         }
 
         // ── Olaylar ──
@@ -552,7 +561,7 @@ window.BalonSahne = (() => {
         if (gozcu) gozcu.observe(t.kok); else window.addEventListener('resize', boyutla);
         function kapat() { kapandi = true; if (gozcu) gozcu.disconnect(); else window.removeEventListener('resize', boyutla); }
 
-        return { kur, boyutla, kareCiz, ilerlet, patla, kutla, carp, izEkle, izKapat, dunyaya, cekisOlcegi, sinir, kapat, yer: () => g, oge: (ad, boy, sinif) => (G ? G.oge(ad, boy, sinif) : null), resimli: () => !!(G && G.resim('oyun')) };
+        return { kur, boyutla, kareCiz, ilerlet, patla, kutla, carp, izEkle, izKapat, dunyaya, cekisOlcegi, sinir, kapat, yer: () => g, oge: (ad, boy, sinif) => (G && !dinlen('oyun') ? G.oge(ad, boy, sinif) : null), resimli: () => !!(G && G.resim('oyun')) };
     }
 
     return { ac, yerlesim, yastikYazilari, BOLUM };

@@ -39,6 +39,9 @@ const BalonLabirenti = (() => {
     let ipucuSon = 0, hub = 0;    // kısa ipucunun kalkacağı an (bosta) · hub'da yıldızı olan en ileri bölüm
     let sonTapMs = 0, sonPopMs = 0, tostT = 0;
     const dinle = [];             // [hedef, olay, işlev]
+    const parmaklar = new Map();  // nişan sırasında sahneye konan parmaklar: pointerId → { x0, y0, x, y, olcek }; biri `aim`dir
+    let ikinci = null, sonTik = { t: -1e4 };        // düğmeye konan ikinci parmak · son düğme basışı (yer, an, düğme)
+    const ikonInmedi = {};        // ortak ikon → inemediği an
 
     const kis = (v, a, b) => (v < a ? a : v > b ? b : v);
     const ses = (ad) => { try { AudioManager.play(ad); } catch (e) { /* ses yok */ } };
@@ -56,8 +59,10 @@ const BalonLabirenti = (() => {
     // Ortak ikon; inmezse kırık resim kutusu yerine aynı işi gören yazı işareti
     const YEDEK = { bayrak: '☰', tekrar: '↻', duraklat: 'II', oynat: '›', carpi: '×', yildiz: '★', kilit: '' };
     function ikon(ad, sinif) {
+        const yedek = () => h('i', { class: 'bl-yedek bl-yedek--' + ad + (sinif ? ' ' + sinif : ''), 'aria-hidden': 'true' }, YEDEK[ad]);
+        if (Date.now() - ikonInmedi[ad] < 4000) return yedek();       // az önce inmedi: harita her açılışta yeniden istemesin
         const r = h('img', { src: OyunGorsel.yol('ortak', ad), alt: '', draggable: 'false', class: sinif });
-        r.addEventListener('error', () => r.replaceWith(h('i', { class: 'bl-yedek bl-yedek--' + ad + (sinif ? ' ' + sinif : ''), 'aria-hidden': 'true' }, YEDEK[ad])), { once: true });
+        r.addEventListener('error', () => { ikonInmedi[ad] = Date.now(); r.replaceWith(yedek()); }, { once: true });
         return r;
     }
     const dugme = (sinif, ik, yazi, ad, on) => h('button', { type: 'button', class: sinif, 'aria-label': ad || yazi, on }, ik && ikon(ik), yazi && h('span', null, yazi));
@@ -135,6 +140,7 @@ const BalonLabirenti = (() => {
         rafId = 0;
         for (const [hedef, olay, is] of dinle) hedef.removeEventListener(olay, is);
         dinle.length = 0;
+        parmaklar.clear(); ikinci = null;
         if (sahne) sahne.kapat();
         if (dev && window.__blDebug) delete window.__blDebug;
         if (container) container.innerHTML = '';
@@ -244,7 +250,8 @@ const BalonLabirenti = (() => {
 
     // Aynı labirentte nişana dön
     function hazirla() {
-        shot = onceki = null; gorselKalan = 0; aim = klavye = onizleme = null; onizlemeAnahtar = '';
+        shot = onceki = null; gorselKalan = 0; klavye = onizleme = null; onizlemeAnahtar = '';
+        nisanBirak();
         state = 'hazir'; bosta = 0; gelis = 0;
         dom.wrap.dataset.durum = 'nisan';
         const k = K.kademe(iska);
@@ -266,7 +273,8 @@ const BalonLabirenti = (() => {
         onceki = { x: shot.x, y: shot.y, spin: 0 };
         state = 'ucus';
         dom.wrap.dataset.durum = 'ucus';
-        aim = klavye = onizleme = ipucu = null;
+        klavye = onizleme = ipucu = null;
+        nisanBirak();
         delete dom.wrap.dataset.ipucu; delete dom.wrap.dataset.kademe;
         yayT = 0; yayGuc = kis(uz * 0.35, 8, 34);
         sahne.izKapat(false);
@@ -346,13 +354,13 @@ const BalonLabirenti = (() => {
             sahne.kur(labirent, saat);
             hazirla();
             bilgi('Baştan! Yine 3 yıldız alabilirsin.');
-        } else if (state === 'hazir') { aim = klavye = onizleme = null; okumaGuncelle(null); }
+        } else if (state === 'hazir') { klavye = onizleme = null; nisanBirak(); okumaGuncelle(null); }
     }
 
     // ---- Paneller: duraklat, harita, devam kartı (açıkken oyun saati durur) ----
     function panelAc(tur, baslik, ...icerik) {
         panelKapat(true);
-        aim = null; onizleme = null;
+        nisanBirak(); onizleme = null;
         if (state === 'hazir' && !klavye) okumaGuncelle(null);
         const bas = h('h2', { class: 'bl-panel__baslik', id: 'bl-panel-baslik' }, baslik);
         panel = { tur, el: h('div', { class: 'bl-perde bl-perde--' + tur }, h('div', { class: 'bl-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'bl-panel-baslik' }, bas, ...icerik)) };
@@ -432,8 +440,11 @@ const BalonLabirenti = (() => {
         if (uz > S.CEKME_MAX) { dx *= S.CEKME_MAX / uz; dy *= S.CEKME_MAX / uz; }
         return { dx, dy };
     }
-    // Tuvalde duran parmak (tableti tutan başparmak) nişanı tutmasın: çekilmiyorsa sıra yeni parmağın
-    const duruyor = () => Math.hypot(aim.x - aim.x0, aim.y - aim.y0) < 24;
+    // Tuvalde duran parmak (tableti tutan başparmak, avuç) nişanı tutmasın: çekilmiyorsa sıra yeni parmağın; o da çekilmezse
+    // nişan daha çok çekilenindir (topta bekleyen parmağın yanına avuç konunca çekiş boşa gitmesin)
+    const uzak = (p) => Math.hypot(p.x - p.x0, p.y - p.y0);
+    const duruyor = () => uzak(aim) < 24;
+    const nisanBirak = () => { aim = null; parmaklar.clear(); };
     const nisan = () => { if (!aim) return klavye; const c = cekis(); return F.pullToShot(c.dx, c.dy); };
     // Çizimde top görünen alanın dışına çekilmez (yön aynı kalır; kuvveti sayı ve halka gösterir)
     function cekisCizim(c) {
@@ -451,36 +462,65 @@ const BalonLabirenti = (() => {
         const bag = (hedef, olay, is, sec) => { hedef.addEventListener(olay, is, sec); dinle.push([hedef, olay, is]); };
         const yer = (e) => { const r = dom.sahne.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
         bag(dom.sahne, 'pointerdown', (e) => {
-            if (panel || state !== 'hazir' || (aim && !duruyor()) || (e.button !== undefined && e.button > 0) || e.target.closest('button, .bl-panel')) return;
-            const [x, y] = yer(e);
-            aim = { x0: x, y0: y, x, y, olcek: sahne.cekisOlcegi(y), pointerId: e.pointerId };
+            if (panel || state !== 'hazir' || (e.button !== undefined && e.button > 0) || e.target.closest('button, .bl-panel')) return;
+            const [x, y] = yer(e), p = { x0: x, y0: y, x, y, olcek: sahne.cekisOlcegi(y) };
+            parmaklar.set(e.pointerId, p);
+            e.preventDefault();
+            if (aim && !duruyor()) return;                      // süren çekiş ikinci parmakla bozulmaz
+            aim = p;
             klavye = null; bosta = 0;
             tostKapat();
             dom.sahne.classList.remove('is-klavye');
             try { dom.sahne.setPointerCapture(e.pointerId); } catch (err) { /* desteklenmiyor */ }
             odakla();
-            e.preventDefault();
         });
         bag(dom.sahne, 'pointermove', (e) => {
-            if (!aim || e.pointerId !== aim.pointerId) return;
-            [aim.x, aim.y] = yer(e);
+            const p = parmaklar.get(e.pointerId);
+            if (!p) return;
+            [p.x, p.y] = yer(e);
+            if (p !== aim) {
+                if (aim && !(duruyor() && uzak(p) > uzak(aim))) return;
+                aim = p; bosta = 0;
+            }
             okumaGuncelle(nisan());
             e.preventDefault();
         });
         bag(dom.sahne, 'pointerup', (e) => {
-            if (!aim || e.pointerId !== aim.pointerId) return;
-            [aim.x, aim.y] = yer(e);
+            const p = parmaklar.get(e.pointerId);
+            parmaklar.delete(e.pointerId);
+            if (!p || p !== aim) return;
+            [p.x, p.y] = yer(e);
             const a = nisan();
             if (a) atesle(a); else { aim = null; okumaGuncelle(null); }
             e.preventDefault();
         });
-        const birak = (e) => { if (aim && e.pointerId === aim.pointerId) { aim = null; if (state === 'hazir') okumaGuncelle(null); } };
+        const birak = (e) => { const p = parmaklar.get(e.pointerId); parmaklar.delete(e.pointerId); if (p && p === aim) { aim = null; if (state === 'hazir') okumaGuncelle(null); } };
         bag(dom.sahne, 'pointercancel', birak);
         bag(dom.sahne, 'lostpointercapture', birak);
         bag(dom.sahne, 'contextmenu', (e) => e.preventDefault());
+        // Bir parmak ekranda dururken (tableti tutan el) tarayıcı öbür parmağın dokunuşundan "click" üretmez: düğmeler yine çalışsın.
+        // Düğmenin üstünde uzun duran parmak (yine tutan el) kalkınca basmış sayılmaz
+        const dugmesi = (e) => { const d = document.elementFromPoint(e.clientX, e.clientY); return d && dom.sahne.contains(d) && d.closest('button:not(:disabled)'); };
+        bag(dom.sahne, 'pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) ikinci = { id: e.pointerId, d: dugmesi(e), t: e.timeStamp }; });
+        bag(dom.sahne, 'pointerup', (e) => {
+            const q = ikinci;
+            if (!q || e.pointerId !== q.id) return;
+            ikinci = null;
+            if (q.d && q.d === dugmesi(e) && e.timeStamp - q.t < 900) q.d.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: e.clientX, clientY: e.clientY }));
+        });
+        // Aynı yere hızlı ikinci dokunuş, ilkinin açtığı pencerede altına denk gelen düğmeye basmış sayılmaz (Mola › Bölümler çift
+        // dokununca haritadan başka labirente gidiyordu). Klavye basışında detail 0'dır
+        bag(dom.sahne, 'click', (e) => {
+            if (!e.detail) return;
+            const d = e.target.closest('button'), t = performance.now(), s = sonTik;
+            if (t - s.t < 350 && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 24 && (d !== s.d || (s.kod && e.isTrusted))) { e.stopPropagation(); e.preventDefault(); return; }
+            if (d) sonTik = { t, x: e.clientX, y: e.clientY, d, kod: !e.isTrusted };
+        }, true);
         bag(document, 'keydown', tus);
         bag(document, 'visibilitychange', () => {
-            if (document.hidden) { if (state === 'ucus' && !panel) duraklat(); aim = null; } else { lastTime = performance.now(); accum = 0; }
+            if (!document.hidden) { lastTime = performance.now(); accum = 0; return; }
+            if (state === 'ucus' && !panel) duraklat();
+            if (aim) { nisanBirak(); okumaGuncelle(null); }         // yarım kalan çekişin "açı · kuvvet" kutusu dönünce ekranda kalmasın
         });
         if (mq && mq.addEventListener) bag(mq, 'change', (e) => { azHareket = e.matches; });
     }
@@ -498,7 +538,7 @@ const BalonLabirenti = (() => {
         if (state !== 'hazir') { if (k.startsWith('Arrow') || (k === ' ' && !dugmede)) e.preventDefault(); return; }
         if (k.startsWith('Arrow')) {
             e.preventDefault();
-            aim = null; bosta = 0;
+            nisanBirak(); bosta = 0;
             tostKapat();
             const n = klavye || sonAtis || K.basNisan(labirent), da = e.shiftKey ? 15 : 3, dk = e.shiftKey ? 20 : 5;
             klavye = {
@@ -508,6 +548,7 @@ const BalonLabirenti = (() => {
             okumaGuncelle(klavye);
         } else if ((k === 'Enter' || k === ' ') && !dugmede) {
             e.preventDefault();
+            if (e.repeat) return;                               // basılı kalan tuş hem nişanı açıp hem atmasın
             if (klavye) atesle({ aci: klavye.aci, kuvvet: klavye.kuvvet });
             else { const n = sonAtis || K.basNisan(labirent); klavye = { aci: n.aci, kuvvet: n.kuvvet }; tostKapat(); okumaGuncelle(klavye); }
         }

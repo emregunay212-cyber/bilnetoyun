@@ -9,6 +9,7 @@
       kesişmez, bölüm-mekanik kapıları).
    4) Canlı akış: çekiş, ıska, ipucu, klavye, hub'a dönüş. 5) Yenilenen kısım: kayıt ve "Devam et", harita, yardım
       kademeleri, duraklatma, bölümün kendiliğinden geçişi, üç dik telefonda gerçek dokunuşla çözüm, masaüstü genişliği.
+   6) Son bakış: iki parmak, çift dokunuş, yarım kalan çekiş, basılı tuş, inmeyen resimde istek sayısı.
    Zorluk tablosu ve kurallar tarayıcısız: tests/balon-labirenti-motor.mjs.
    Saf dosyalar `vm.runInNewContext` ile `{ window: {} }` içinde koşar: document/performance yok →
    DOM'a dokunan kod burada fırlatır (saflık kontrolü). Canlı akış testleri (4-5) tarayıcıda koşar.
@@ -784,7 +785,7 @@ test.describe('Balon Labirenti — son dokunuş', () => {
         errors.assertClean();
     });
 
-    for (const [w, h] of [[1366, 625], [2560, 1300], [320, 568]]) {
+    for (const [w, h] of [[1366, 625], [2560, 1300], [320, 568], [568, 320], [700, 600]]) {
         test(`${w}×${h}: gösterge, harita, mola ve "Devam et" kartı kesilmez`, async ({ context, page, errors }) => {
             await page.setViewportSize({ width: w, height: h });
             await kayitKoy(context, HEPSI_ACIK);
@@ -794,11 +795,16 @@ test.describe('Balon Labirenti — son dokunuş', () => {
             }).map((e) => e.className), secim);
             await page.goto('/');
             await openGame(page);
+            await labirenteGit(page, 'b3-2');                            // tek sözcüklü en uzun ad: bölünemez
+            expect(await kesik('.bl-etiket, .bl-ad')).toEqual([]);
             await labirenteGit(page, 'b4-3');                            // adı en uzun labirent
             expect(await kesik('.bl-wrap, .bl-sol, .bl-ad, .bl-etiket, .bl-kalan, .bl-sag button, .bl-okuma, .bl-yastik')).toEqual([]);
             await page.locator('.bl-harita-ac').click();
             expect(await kesik('.bl-panel, .bl-panel button, .bl-harita__bolum')).toEqual([]);
+            const elHizi = () => page.waitForTimeout(400);               // dar ekranda düğmeler üst üste denk gelir: 350 ms içindeki ikinci basış çift dokunuş sayılır
+            await elHizi();
             await page.locator('.bl-kapat').click();
+            await elHizi();
             await page.locator('.bl-dur').click();
             await expect(page.locator('.bl-panel')).toContainText('Mola');
             expect(await kesik('.bl-panel, .bl-panel button')).toEqual([]);
@@ -815,5 +821,139 @@ test.describe('Balon Labirenti — son dokunuş', () => {
         expect(await page.evaluate(() => window.__ton)).toBe(0);
         const engelli = await page.evaluate(() => ['.bl-canvas', '.bl-hareket', '.bl-dur img', '.bl-sol'].map((q) => !document.querySelector(q).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))));
         expect(engelli).toEqual([true, true, true, true]);
+    });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Son bakış: iki parmak, çift dokunuş, yarım kalan çekiş, basılı tuş, inmeyen resim
+async function telefon(browser, baseURL, [width, height], il) {
+    const c = await browser.newContext({ viewport: { width, height }, hasTouch: true, baseURL, reducedMotion: 'reduce' });
+    await seedGuest(c, allLockKeys);
+    await c.route(/https:\/\/www\.gstatic\.com\/firebasejs\//, (route) => route.abort());
+    await c.addInitScript(FIREBASE_STUB);
+    if (il) await kayitKoy(c, il);
+    const page = await c.newPage();
+    await openGame(page);
+    return { c, page };
+}
+// Parmaklar: Chromium'da gerçek dokunma (CDP; touchEnd listesi kalkan parmaktır), WebKit'te aynı işaretçi olayları
+async function parmaklar(c, page, browserName) {
+    const cdp = browserName === 'chromium' ? await c.newCDPSession(page) : null, P = new Map();
+    const elle = (tur, id) => page.evaluate(([t, n, ilk]) => {
+        window.__hedef = window.__hedef || {};
+        const h = t === 'pointerdown' ? (window.__hedef[n.id] = document.elementFromPoint(n.x, n.y)) : window.__hedef[n.id];
+        h.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: n.id, pointerType: 'touch', isPrimary: ilk, clientX: n.x, clientY: n.y, button: t === 'pointermove' ? -1 : 0 }));
+    }, [tur, P.get(id), [...P.keys()][0] === id]);
+    const yolla = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const o = {
+        async koy(id, x, y) { P.set(id, { x, y, id }); await (cdp ? yolla('touchStart', [...P.values()]) : elle('pointerdown', id)); },
+        async oynat(id, x, y) { P.set(id, { x, y, id }); await (cdp ? yolla('touchMove', [...P.values()]) : elle('pointermove', id)); },
+        async kaldir(id) { const q = P.get(id); if (!cdp) await elle('pointerup', id); P.delete(id); if (cdp) await yolla('touchEnd', P.size ? [q] : []); },
+        async dokun(id, secim, sure = 40) {
+            const b = await page.locator(secim).boundingBox();
+            await o.koy(id, b.x + b.width / 2, b.y + b.height / 2);
+            await page.waitForTimeout(sure);
+            await o.kaldir(id);
+        },
+    };
+    return o;
+}
+
+test.describe('Balon Labirenti — son bakış', () => {
+    test('ekranda duran parmak varken düğmeler öteki parmakla çalışır; kilitli kare ve uzun duran parmak basmaz', async ({ browser, browserName, baseURL }) => {
+        const { c, page } = await telefon(browser, baseURL, [1024, 768], { v: 1, lab: { 'b1-1': 3 }, son: 'b1-2' });
+        const p = await parmaklar(c, page, browserName), s = await page.locator('.bl-sahne').boundingBox(), panel = page.locator('.bl-panel');
+        await p.koy(1, s.x + 40, s.y + s.height - 30);                   // tableti tutan el
+        await p.dokun(2, '.bl-dur');
+        await expect(panel).toContainText('Mola');
+        await p.dokun(2, '.bl-dugme--ana');
+        await expect(panel).toHaveCount(0);
+        await p.dokun(2, '.bl-harita-ac');
+        await expect(panel).toContainText('Bölümler');
+        await p.dokun(2, '[data-lab="b3-3"]');                          // kilitli
+        await expect(panel).toBeVisible();
+        await p.dokun(2, '[data-lab="b1-1"]');
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '1/5');
+        await expect(panel).toHaveCount(0);
+        await p.dokun(2, '.bl-dur', 1100);                              // düğmenin üstünde duran el
+        await expect(panel).toHaveCount(0);
+        await p.kaldir(1);
+        await page.locator('.bl-dur').tap();                            // tek parmak yine bir kez basar
+        await expect(panel).toContainText('Mola');
+        await c.close();
+    });
+
+    test('topta bekleyen parmağın yanına avuç konunca çekiş boşa gitmez', async ({ browser, browserName, baseURL }) => {
+        const { c, page } = await telefon(browser, baseURL, [390, 780]);
+        const p = await parmaklar(c, page, browserName), f = await firlatici(page), rad = f.cozum.aci * Math.PI / 180, uz = f.cozum.kuvvet * 1.4 * f.o;
+        await p.koy(1, f.x, f.y);
+        await page.waitForTimeout(300);
+        await p.koy(2, 50, 750);                                        // avuç
+        for (let i = 1; i <= 8; i++) await p.oynat(1, f.x - Math.cos(rad) * uz * i / 8, f.y + Math.sin(rad) * uz * i / 8);
+        await expect(okuma(page)).toContainText('kuvvet ' + f.cozum.kuvvet);
+        await p.oynat(2, 56, 750);                                      // kıpırdayan avuç nişanı almaz
+        await expect(okuma(page)).toContainText('kuvvet ' + f.cozum.kuvvet);
+        await p.kaldir(1);
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
+        await p.kaldir(2);
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5', { timeout: 5000 });
+        await c.close();
+    });
+
+    test('Mola\'da "Bölümler"e çift dokununca haritadaki kareye basılmış olmaz', async ({ browser, browserName, baseURL }) => {
+        const { c, page } = await telefon(browser, baseURL, [390, 780], HEPSI_ACIK);
+        await page.locator('.bl-dur').tap();
+        const b = await page.locator('.bl-perde--dur .bl-dugme:not(.bl-dugme--ana)').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+        if (browserName === 'chromium') { await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y); } else await page.mouse.click(x, y, { clickCount: 2 });
+        await page.waitForTimeout(500);
+        await expect(page.locator('.bl-perde--harita')).toBeVisible();
+        await expect(wrap(page)).toHaveAttribute('data-bolum', '1');
+        await page.locator('[data-lab="b2-2"]').tap();                  // sonraki gerçek dokunuş çalışır
+        await expect(wrap(page)).toHaveAttribute('data-bolum', '2');
+        await c.close();
+    });
+
+    test('çekerken sekme gizlenirse "açı · kuvvet" kutusu dönünce ekranda kalmaz', async ({ page, errors }) => {
+        await openGame(page);
+        const f = await firlatici(page);
+        await page.mouse.move(f.x, f.y);
+        await page.mouse.down();
+        await page.mouse.move(f.x - 80, f.y + 60, { steps: 5 });
+        await expect(okuma(page)).toContainText('kuvvet');
+        await page.evaluate(() => {
+            for (const gizli of [true, false]) {
+                Object.defineProperty(document, 'hidden', { configurable: true, get: () => gizli });
+                document.dispatchEvent(new Event('visibilitychange'));
+            }
+        });
+        await page.mouse.up();
+        await expect(okuma(page)).not.toContainText('kuvvet', { timeout: 2000 });
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan');
+        errors.assertClean();
+    });
+
+    test('basılı tutulan Enter nişanı açar, topu atmaz', async ({ page, errors }) => {
+        await openGame(page);
+        for (let i = 0; i < 6; i++) await page.keyboard.down('Enter');   // ilkinden sonrakiler tuş tekrarıdır
+        await page.keyboard.up('Enter');
+        await expect(okuma(page)).toContainText('kuvvet');
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan');
+        await page.keyboard.press('Enter');
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'ucus');
+        errors.assertClean();
+    });
+
+    test('resimler inmezken harita ve bölümler gezilince aynı dosya 5 saniyede en çok 2 kez istenir', async ({ context, page }) => {
+        await kayitKoy(context, HEPSI_ACIK);
+        const istek = {};
+        await context.route(/assets\/images\/oyun\//, (route) => { const u = new URL(route.request().url()).pathname; (istek[u] = istek[u] || []).push(Date.now()); return route.abort(); });
+        await openGame(page);
+        await page.waitForTimeout(300);
+        for (let i = 0; i < 3; i++) { await page.locator('.bl-harita-ac').click(); await page.waitForTimeout(150); await page.locator('.bl-kapat').click(); await page.waitForTimeout(400); }
+        for (const id of ['b4-1', 'b5-1', 'b6-1']) { await labirenteGit(page, id); await page.waitForTimeout(200); }
+        const cok = Object.entries(istek).filter(([, l]) => l.some((t, i) => l[i + 2] - t < 5000)).map(([u, l]) => u.split('/').pop() + ' ' + l.length);
+        expect(cok).toEqual([]);
+        await cek(page);                                                // yine oynanır
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 20000 });
     });
 });
