@@ -1,0 +1,394 @@
+// Kesir 2048 "Pizzacı Zıp": kaydırma, servis, klavye, bölüm akışı, kayıt, dilimin doğruluğu, her ekranda sığma. Kurallar ve denge: kesir-2048-motor.mjs
+'use strict';
+const { test, expect } = require('@playwright/test');
+const { seedGuest } = require('./helpers/guest-seed');
+
+/* global G, STATS, KesirCizim, KesirMotor, KesirBolumler, EduKit, basla, hamle, menuye, siparis, gosterge, serit, islemYaz */
+const T = 24;
+// İlk sekizi ekranın kendisi, sonrakiler iframe'e kalan yer (hub çubuğu düşülmüş)
+const EKRANLAR = [[1366, 768], [1366, 625], [1920, 945], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390], [1334, 533], [768, 968], [390, 724], [320, 512], [844, 344], [667, 329], [568, 274]];
+async function ac(page, resimsiz) {
+    const hatalar = [];
+    page.on('pageerror', (e) => hatalar.push(e.message));
+    if (!resimsiz) {
+        page.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
+        page.on('response', (r) => { if (r.status() >= 400) hatalar.push(r.status() + ' ' + r.url()); });
+    }
+    await page.goto('/games/kesir-2048/index.html');
+    await expect(page.locator('.dukkan')).toHaveCount(4);
+    if (!resimsiz) await page.waitForFunction(() => KesirCizim.surum >= 6);
+    return hatalar;
+}
+/** Bölümü sabit tezgâhla kurar: hucre [değer | 0], siparis [değer] */
+const kur = (page, ad, hucre, istek) => page.evaluate(([a, H, L]) => {
+    const Mo = KesirMotor; basla(a, 7); const S = G.S;
+    if (H) S.hucre = H.map((v, i) => (v ? { id: 900 + i, v, payda: Mo.sadePayda(v), tur: 'domates' } : null));
+    if (L) { S.sip = L.map((v, no) => ({ no, v, payda: v === 24 ? 1 : Mo.sadePayda(v) })); KesirCizim.musterileriKur(S, 0); }
+    siparis(); gosterge();
+}, [ad, hucre, istek]);
+const yer = (page, i) => page.evaluate((k) => KesirCizim.merkez(k), i);
+const ozet = (page) => page.evaluate(() => { const S = G.S; return { hamle: S.hamle, zeytin: S.zeytin, sip: S.sip.length, durum: S.durum, dolu: S.hucre.filter(Boolean).length }; });
+const YON = { sag: [1, 0], sol: [-1, 0], yukari: [0, -1], asagi: [0, 1] };
+async function kaydir(page, yon, birak = true) {
+    const { width: w, height: h } = page.viewportSize(), [dx, dy] = YON[yon], x = w / 2, y = h * 0.62;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx * 75, y + dy * 75, { steps: 4 });
+    if (birak) await page.mouse.up();
+}
+const tikla = async (page, i) => { await page.waitForTimeout(160); await page.mouse.click(...await yer(page, i)); };
+const kuyruk = (page) => page.evaluate(async () => { const r = await window.storage.get('bilnet_score_queue'); return r && r.value ? JSON.parse(r.value) : []; });
+
+test('fare: 1-1 kaydır, dokun, kaydır; parmak kalkmadan birleşir, sıradaki bölüm kendiliğinden gelir, kayıt kalıcı', async ({ page }) => {
+    const hatalar = await ac(page);
+    await expect(page.locator('.bolumDugme:enabled')).toHaveCount(1);
+    await page.locator('#bOyna').click();
+    await expect(page.locator('#serit')).toHaveText('Kaydır, dilimler birleşsin.');
+    await expect(page.locator('#balonIc')).toHaveAttribute('aria-label', 'Sipariş: bir tam pizza');
+    expect(await page.evaluate(() => KesirCizim.V.el.tip), 'el kaydırmayı gösterir').toBe('kaydir');
+    await kaydir(page, 'sag', false);
+    expect((await ozet(page)).hamle, 'parmak kalkmadan işler').toBe(1);
+    await page.mouse.up();
+    expect((await ozet(page)).hamle, 'bir dokunuşta bir hamle').toBe(1);
+    await expect(page.locator('#balonIc')).toHaveAttribute('aria-label', 'Sipariş: yarım');
+    await expect(page.locator('#serit .kesir')).toHaveCount(3);
+    await expect(page.locator('#serit')).toHaveText('12+12=1');
+    const el = await page.evaluate(() => KesirCizim.V.el);
+    expect(el.tip, 'el dokunmayı gösterir').toBe('dokun');
+    await tikla(page, el.i);
+    expect(await ozet(page)).toMatchObject({ sip: 1, zeytin: 4 });
+    for (let k = 0; k < 6 && (await ozet(page)).durum === 'oyun'; k++) for (const y of ['sag', 'asagi', 'sol', 'yukari']) { if ((await ozet(page)).durum === 'oyun') await kaydir(page, y); }
+    expect((await ozet(page)).durum).toBe('kazandi');
+    await expect(page.locator('.edu-toast.show')).toContainText('Bölüm tamam! Sıradaki: 1-2');
+    await expect(page.locator('#sonVeil')).not.toHaveClass(/show/);
+    await expect.poll(() => page.evaluate(() => `${G.B.ad} ${G.durum}`), { timeout: 8000 }).toBe('1-2 oyun');
+    await page.locator('#bDur').click(); await page.locator('#bCik').click();
+    await expect(page.locator('.bolumDugme:enabled')).toHaveCount(2);
+    await expect(page.locator('#oynaYazi')).toHaveText('Oyna · 1-2');
+    await page.reload();
+    await expect(page.locator('.bolumDugme:enabled'), 'kayıt kalıcı').toHaveCount(2);
+    expect(await page.evaluate(() => [STATS.plays, STATS.bolum['1-1'] >= 1, STATS.tams >= 2, STATS.best[1] >= 100])).toEqual([1, true, true, true]);
+    expect(hatalar).toEqual([]);
+});
+
+test('bölüm kazanılınca hemen çıkılsa da yıldız ve puan yazılmıştır, iki kez yazılmaz', async ({ page }) => {
+    const hatalar = await ac(page);
+    await kur(page, '2-1', [6, 0, 3, 0, 0, 0, 0, 0, 0], [6]);
+    await page.evaluate(() => { STATS.bolum['2-1'] = 0; });
+    await tikla(page, 0);
+    await page.evaluate(() => menuye());                              // kutlamayı beklemeden
+    const S = await page.evaluate(async () => JSON.parse((await window.storage.get('kesir2048_stats')).value));
+    expect([S.plays, S.bolum['2-1'], S.son]).toEqual([1, 3, '2-2']);
+    await page.waitForTimeout(3200);
+    const q = await kuyruk(page);
+    expect(q).toHaveLength(1);
+    expect(q[0]).toMatchObject({ gameId: 'kesir-2048', tier: 2, stats: { tams: 0 } });
+    expect(typeof q[0].stats.maxTile).toBe('number');
+    expect(await page.evaluate(() => [G.durum, STATS.plays]), 'menüden kendiliğinden bölüme atlamaz').toEqual(['menu', 1]);
+    expect(hatalar).toEqual([]);
+});
+
+test('yanlış dilim: bir zeytin gider, iki kesir yazar, balonda resim açılır; dört yanlışta neyi karıştırdığı resimle görünür', async ({ page }) => {
+    const hatalar = await ac(page);
+    await kur(page, '2-5', [6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [12, T]);
+    await expect(page.locator('#balonIc canvas'), 'bu bölümde yalnız sayı').toHaveCount(0);
+    await tikla(page, 0);
+    expect(await ozet(page)).toMatchObject({ zeytin: 3, sip: 3 });
+    await expect(page.locator('#serit')).toHaveText('Bu 14. Müşteri 12 istiyor.');
+    await expect(page.locator('#serit canvas')).toHaveCount(2);
+    await expect(page.locator('#balonIc canvas'), 'yanlıştan sonra resim açılır').toHaveCount(1);
+    await expect(page.locator('#zeytinler .gitti')).toHaveCount(1);
+    await page.mouse.click(...await yer(page, 0));
+    expect((await ozet(page)).zeytin, 'çift dokunuş iki hak götürmez').toBe(3);
+    for (let z = 2; z >= 0; z--) { await page.waitForFunction(() => performance.now() > G.kilit); await tikla(page, z ? 0 : 15); expect((await ozet(page)).zeytin).toBe(z); }
+    await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 6000 });
+    await expect(page.locator('#sonBas')).toHaveText('Zeytinler bitti!');
+    await expect(page.locator('.cift')).toHaveCount(2);
+    await expect(page.locator('.cift .kesir').first()).toHaveAttribute('aria-label', 'dörtte bir');
+    expect(await kuyruk(page), 'kalınan bölüm puan göndermez').toEqual([]);
+    await page.keyboard.press('Enter');
+    expect(await ozet(page)).toMatchObject({ zeytin: 4, hamle: 0, durum: 'oyun' });
+    expect(await page.evaluate(() => G.B.ad)).toBe('2-5');
+    expect(hatalar).toEqual([]);
+});
+
+test('bütün pizza isteyene dilim verilmez, hak gitmez; denk kesir kabul edilir ve eşitlik yazar', async ({ page }) => {
+    const hatalar = await ac(page);
+    await kur(page, '4-5', [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [T, 12, T]);
+    await tikla(page, 0);
+    await expect(page.locator('#serit')).toHaveText('Bu müşteri bütün pizza istiyor. Kaydır.');
+    expect((await ozet(page)).zeytin).toBe(4);
+    await page.evaluate(() => { G.S.sip = [{ no: 0, v: 12, payda: 8 }, { no: 1, v: 24, payda: 1 }]; siparis(); });
+    await expect(page.locator('#balonIc')).toHaveAttribute('aria-label', 'Sipariş: sekizde dört');
+    await tikla(page, 0);
+    await expect(page.locator('#serit')).toHaveText('12=48');
+    expect(await ozet(page)).toMatchObject({ zeytin: 4, sip: 1 });
+    expect(hatalar).toEqual([]);
+});
+
+test('parmaklar: duran parmak engel olmaz ve kalkınca servis yapmaz; titrek ve uzun dokunuş hiçbir şey yapmaz', async ({ page }) => {
+    const hatalar = await ac(page);
+    await kur(page, '1-6', [12, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [12, T, 12, T]);
+    const p = (tur, id, x, y) => page.evaluate(([t, i, a, b]) => { document.getElementById('cv').dispatchEvent(new PointerEvent(t, { pointerId: i, clientX: a, clientY: b, bubbles: true, cancelable: true, pointerType: 'touch', button: 0 })); }, [tur, id, x, y]);
+    const [x, y] = await yer(page, 0), [ux, uy] = await yer(page, 9);
+    // 12 px titreyen parmak: ne hamle ne servis
+    await p('pointerdown', 5, x, y); await p('pointermove', 5, x + 12, y + 3); await p('pointerup', 5, x + 12, y + 3);
+    expect(await ozet(page)).toMatchObject({ hamle: 0, sip: 4, dolu: 2 });
+    // tarayıcının iptal ettiği dokunuş
+    await p('pointerdown', 6, x, y); await p('pointercancel', 6, x, y); await p('pointerup', 6, x, y);
+    expect(await ozet(page)).toMatchObject({ hamle: 0, sip: 4 });
+    // başparmak dilimin üstünde duruyor, öteki parmak kaydırıyor
+    await p('pointerdown', 7, x, y); await page.waitForTimeout(300);
+    await p('pointerdown', 8, ux, uy); await p('pointermove', 8, ux + 80, uy + 4);
+    expect((await ozet(page)).hamle, 'öteki parmak kaydırır').toBe(1);
+    await p('pointermove', 8, ux + 200, uy + 4); await p('pointerup', 8, ux + 200, uy + 4);
+    expect((await ozet(page)).hamle, 'tek kaydırma tek hamle').toBe(1);
+    await page.waitForTimeout(400);
+    await p('pointerup', 7, x, y);
+    expect(await ozet(page), 'duran parmağın kalkması servis değildir').toMatchObject({ hamle: 1, sip: 4, zeytin: 4 });
+    // kısa ve kıpırtısız dokunuş verir
+    const i = await page.evaluate(() => G.S.hucre.findIndex((t) => t && t.v === 12)), [a, b] = await yer(page, i);
+    await p('pointerdown', 9, a, b); await p('pointermove', 9, a + 4, b + 2); await p('pointerup', 9, a + 4, b + 2);
+    expect((await ozet(page)).sip).toBe(3);
+    expect(await page.evaluate(() => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.getElementById('cv').dispatchEvent(e); return e.defaultPrevented; }), 'uzun basınca menü açılmaz').toBe(true);
+    expect(hatalar).toEqual([]);
+});
+
+test('klavye: menüde Enter başlatır; oklar, WASD imleci, boşluk, Z ve P', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => [G.durum, G.B.ad])).toEqual(['oyun', '1-1']);
+    await page.keyboard.press('ArrowRight');
+    expect((await ozet(page)).hamle).toBe(1);
+    const h = await page.evaluate(() => G.S.hucre.findIndex(Boolean));
+    await page.keyboard.press('Space');
+    expect((await ozet(page)).sip, 'ilk basış yalnız imleci gösterir').toBe(2);
+    expect(await page.evaluate(() => KesirCizim.V.imlec)).toBe(h);
+    await page.keyboard.press('d'); await page.keyboard.press('a');
+    expect(await page.evaluate(() => KesirCizim.V.imlec % 3)).toBe(Math.max(0, h % 3 === 2 ? 1 : h % 3));
+    await page.evaluate((i) => { KesirCizim.V.imlec = i; }, h);
+    await page.keyboard.press('Space');
+    expect((await ozet(page)).sip).toBe(1);
+    const oncesi = await page.evaluate(() => { G.S.durum = 'oyun'; return JSON.stringify(G.S.hucre); });
+    const yon = await page.evaluate(() => ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'][['yukari', 'asagi', 'sol', 'sag'].findIndex((y) => { const r = KesirMotor.dene(G.S.hucre, 3, 3, ...KesirMotor.YON[y]); return r.oynadi && !r.birlesen.length; })]);
+    await page.keyboard.press(yon);
+    await page.keyboard.press('z');
+    expect(await page.evaluate(() => JSON.stringify(G.S.hucre))).toBe(oncesi);
+    await expect(page.locator('#geriSay')).toHaveText('2');
+    await page.keyboard.press('p');
+    await expect(page.locator('#durVeil')).toHaveClass(/show/);
+    await expect(page.locator('#durBas')).toHaveText('Mola');
+    const n = (await ozet(page)).hamle;
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowRight');
+    expect((await ozet(page)).hamle, 'molada hamle yok').toBe(n);
+    await page.keyboard.press('p');
+    await expect(page.locator('#durVeil')).not.toHaveClass(/show/);
+    expect(hatalar).toEqual([]);
+});
+
+test('hızlı basınca hamle yutulmaz: her geçerli tuş bir hamle ve bir yeni dilim', async ({ page }) => {
+    const hatalar = await ac(page);
+    await kur(page, '4-6', null, Array(60).fill(T));
+    const S = await page.evaluate(() => {
+        const ilk = G.S.hucre.filter(Boolean).length; let n = 0, dogan = 0; const asil = KesirMotor.kaydir;
+        KesirMotor.kaydir = (s, y) => { const r = asil(s, y); if (r.oynadi) { n++; if (r.dogan) dogan++; } return r; };
+        for (let k = 0; n < 40 && k < 400; k++) window.dispatchEvent(new KeyboardEvent('keydown', { key: ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp'][k % 4], bubbles: true }));
+        KesirMotor.kaydir = asil;
+        return { ilk, n, dogan, hamle: G.S.hamle, dolu: G.S.hucre.filter(Boolean).length, bir: G.S.birlesme, tam: G.S.tam, kur: G.S.kurtarma };
+    });
+    expect([S.n, S.dogan, S.hamle]).toEqual([40, 40, 40]);
+    expect(S.dolu).toBe(S.ilk + 40 - S.bir - S.tam - 2 * S.kur);
+    expect(hatalar).toEqual([]);
+});
+
+test('ilk bölüm yazı okumadan, yalnız el işareti izlenerek 15 saniyede biter', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.locator('#bOyna').click();
+    const t = Date.now();
+    for (let k = 0; k < 14 && (await ozet(page)).durum === 'oyun'; k++) {
+        await page.waitForTimeout(500);
+        const el = await page.evaluate(() => KesirCizim.V.el && { ...KesirCizim.V.el });
+        if (el && el.tip === 'dokun') await tikla(page, el.i);
+        else if (el) { const [a, b] = [await yer(page, el.a), await yer(page, el.b)]; await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move(...b, { steps: 6 }); await page.mouse.up(); } else await kaydir(page, ['sag', 'asagi', 'sol', 'yukari'][k % 4]);
+    }
+    expect((await ozet(page)).durum).toBe('kazandi');
+    expect(Date.now() - t).toBeLessThan(15000);
+    expect(hatalar).toEqual([]);
+});
+
+test('dilim doğru: alanı bütünün değer/24 kadarı; kesir yazısı dilimi örtmez', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.evaluate(() => basla('4-6', 3));
+    const L = await page.evaluate(() => {
+        const C = KesirCizim, Mo = KesirMotor, { V, PZ } = C, asil = V.hs, hs = V.hs = 420, N = Math.ceil(hs * 1.4), o = N / (hs * 1.4), R = hs * PZ.r;      // büyük çizilir: kenar yumuşatması alanı şişirmesin
+        const say = (ciz) => { const t = document.createElement('canvas'); t.width = t.height = N; const c = t.getContext('2d'); c.setTransform(o, 0, 0, o, N / 2, N / 2); ciz(c); const d = c.getImageData(0, 0, N, N).data, S = new Uint8Array(N * N); let n = 0; for (let i = 0; i < S.length; i++) if (d[i * 4 + 3] > 127) { S[i] = 1; n++; } return [n, S]; };
+        const dilim = (v, p) => say((c) => c.drawImage(C.dilimTuval(v, p, 'domates', R), hs * PZ.x - R * 1.15, hs * PZ.y - R * 1.15, R * 2.3, R * 2.3));
+        const tam = dilim(24, 1)[0];
+        const L = [[3, 8], [4, 6], [6, 4], [6, 8], [8, 3], [8, 6], [9, 8], [12, 2], [12, 4], [12, 6], [12, 8], [15, 8], [16, 3], [16, 6], [18, 4], [18, 8], [20, 6], [21, 8]].map(([v, p]) => {
+            const [n, S] = dilim(v, p), [, w, h] = C.etiketTuval(v, p);
+            const E = say((c) => c.fillRect(-hs * 0.485 + 3, hs * 0.485 - h + 3, w - 6, h - 6))[1];
+            let ort = 0; for (let i = 0; i < S.length; i++) if (S[i] && E[i]) ort++;
+            return { v, p, oran: n / tam, fark: Math.abs(n / tam - v / 24), orten: ort / n, okunus: Mo.okunus(...Mo.yaz(v, p)) };
+        });
+        V.hs = asil; return L;
+    });
+    for (const d of L) { expect(d.fark, `${d.okunus}: ${d.oran.toFixed(3)}`).toBeLessThanOrEqual(0.015); expect(d.orten, d.okunus + ' yazısı dilimi örter').toBeLessThanOrEqual(d.v <= 18 ? 0.004 : 0.12); }
+    expect(hatalar).toEqual([]);
+});
+
+test('ekran dönünce tezgâh ve etiketler aynı kalır; kutlama sırasında dönerse ya da P\'ye basılırsa mola', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 });
+    const hatalar = await ac(page);
+    await kur(page, '4-1', null, [12, T]);
+    await page.evaluate(() => { G.S.hucre[0] = { id: 77, v: 12, payda: 4, tur: 'domates' }; });
+    const once = await page.evaluate(() => JSON.stringify(G.S.hucre));
+    await page.setViewportSize({ width: 780, height: 390 });
+    await expect.poll(() => page.evaluate(() => KesirCizim.V.bicim)).toBe('yatik');
+    expect(await page.evaluate(() => JSON.stringify(G.S.hucre))).toBe(once);
+    await tikla(page, 0);                                             // iki dörtte = yarım, kabul
+    expect((await ozet(page)).sip).toBe(1);
+    await page.evaluate(() => { G.S.sip = [{ no: 0, v: 12, payda: 2 }]; G.S.hucre[5] = { id: 78, v: 12, payda: 2, tur: 'domates' }; });
+    await tikla(page, 5);
+    await page.waitForFunction(() => G.kaz > 0);
+    await page.setViewportSize({ width: 390, height: 780 });
+    await expect(page.locator('#durVeil')).toHaveClass(/show/);
+    await page.waitForTimeout(2600);
+    expect(await page.evaluate(() => G.B.ad), 'molada sıradaki bölüme geçmez').toBe('4-1');
+    await page.locator('#bDevam').click();
+    await expect.poll(() => page.evaluate(() => `${G.B.ad} ${G.durum}`), { timeout: 8000 }).toBe('4-2 oyun');
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await expect(page.locator('#durVeil'), 'sekme gizlenince mola').toHaveClass(/show/);
+    expect(hatalar).toEqual([]);
+});
+
+test('eski kayıt korunur, bozuk kayıt oyunu durdurmaz', async ({ page }) => {
+    await page.addInitScript(() => { const k = sessionStorage.getItem('kayit'); if (k !== null && !sessionStorage.getItem('kondu')) { localStorage.setItem('kesir2048_stats', k); sessionStorage.setItem('kondu', '1'); } });
+    const hatalar = await ac(page);
+    const koy = async (k) => { await page.evaluate((x) => { sessionStorage.setItem('kayit', x); sessionStorage.removeItem('kondu'); }, k); await page.reload(); await expect(page.locator('.dukkan')).toHaveCount(4); };
+    await koy(JSON.stringify({ plays: 7, merges: 140, tams: 9, best: { 1: 400, 2: 90, 3: 0, 4: 12 } }));
+    await expect.poll(() => page.evaluate(() => [STATS.plays, STATS.merges, STATS.tams, STATS.best[1], STATS.best[4]])).toEqual([7, 140, 9, 400, 12]);
+    await kur(page, '1-2', [6, 0, 0, 0, 0, 0, 0, 0, 0], [6]);
+    await tikla(page, 0);
+    expect(await page.evaluate(async () => { const S = JSON.parse((await window.storage.get('kesir2048_stats')).value); return [S.plays, S.merges, S.tams, S.best[1], S.bolum['1-2']]; })).toEqual([8, 140, 9, 400, 3]);
+    for (const k of ['null', '[]', '"x"', '{"best":null,"bolum":{"1-1":99,"9-9":3},"plays":"çok","son":"9-9"}', '{bozuk']) {
+        await koy(k);
+        await expect(page.locator('#oynaYazi')).toHaveText('Oyna · 1-1');
+        await page.locator('#bOyna').click();
+        expect(await page.evaluate(() => [G.durum, STATS.plays, Math.max(0, ...Object.values(STATS.bolum)) <= 3])).toEqual(['oyun', 0, true]);
+    }
+    expect(hatalar).toEqual([]);
+});
+
+test('resimler inmezse bölüm yine oynanır, aynı resim en çok üç kez istenir', async ({ page }) => {
+    const istek = {};
+    await page.route(/\.webp/, (r) => { const u = r.request().url().split('?')[0]; istek[u] = (istek[u] || 0) + 1; return r.abort(); });
+    const hatalar = await ac(page, true), t = Date.now();
+    await page.locator('#bOyna').click();
+    await kaydir(page, 'sag');
+    await tikla(page, await page.evaluate(() => KesirCizim.V.el.i));
+    for (let k = 0; k < 8 && (await ozet(page)).durum === 'oyun'; k++) await kaydir(page, ['sag', 'asagi', 'sol', 'yukari'][k % 4]);
+    expect((await ozet(page)).durum).toBe('kazandi');
+    expect(await page.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, R = new Set(); for (let i = 0; i < d.length; i += 4000) R.add(d[i] + ',' + d[i + 1]); return R.size; }), 'boş ekran değil').toBeGreaterThan(20);
+    await expect.poll(() => Date.now() - t, { timeout: 15000 }).toBeGreaterThan(10000);
+    expect(Object.keys(istek).length).toBeGreaterThan(5);
+    expect(Object.entries(istek).filter(([, n]) => n > 3)).toEqual([]);
+    expect(hatalar).toEqual([]);
+});
+
+test('ses ilk girişte açılır', async ({ page }) => {
+    const hatalar = await ac(page);
+    test.skip(!await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext)), 'bu tarayıcı derlemesinde ses yok');
+    expect(await page.evaluate(() => EduKit.audio.context())).toBeNull();
+    await page.locator('#bOyna').click();
+    await expect.poll(() => page.evaluate(() => EduKit.audio.context() && EduKit.audio.context().state)).toBe('running');
+    expect(await page.evaluate(() => { const c = EduKit.audio.context(), asil = c.createOscillator.bind(c); let n = 0; c.createOscillator = () => { n++; return asil(); }; hamle('sag'); return n; }), 'hamle ses çıkarır').toBeGreaterThan(0);
+    expect(hatalar).toEqual([]);
+});
+
+for (const [w, h] of EKRANLAR) {
+    test(`${w}×${h}: menü, tezgâh, sipariş, zeytinler ve pencereler sığar; yazılar okunur`, async ({ page }) => {
+        test.slow();
+        await page.setViewportSize({ width: w, height: h });
+        const hatalar = await ac(page);
+        const bak = (sec, enAz) => page.evaluate(([s, n]) => {
+            const K = [];
+            document.querySelectorAll(s).forEach((e) => {
+                const r = e.getBoundingClientRect(), ad = (e.id || e.className) + ' ' + e.textContent.slice(0, 20);
+                if (!r.width || getComputedStyle(e).visibility === 'hidden') return;
+                if (r.left < -0.6 || r.top < -0.6 || r.right > innerWidth + 0.6 || r.bottom > innerHeight + 0.6) K.push(`${ad} taşıyor ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
+                if (n && Math.min(r.width, r.height) < n - 0.5) K.push(`${ad} küçük ${Math.round(r.width)}×${Math.round(r.height)}`);
+            });
+            return K;
+        }, [sec, enAz]);
+        const yazilar = () => page.evaluate(() => {
+            const K = [], y = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (y.nextNode()) {
+                const e = y.currentNode.parentElement; if (!y.currentNode.data.trim() || e.closest('script,style') || !e.getClientRects().length) continue;
+                const p = parseFloat(getComputedStyle(e).fontSize), z = e.closest('.kesir') ? 16 : 14;
+                if (p < z - 0.01) K.push(`${y.currentNode.data} ${p}px`);
+                if (/\p{Extended_Pictographic}/u.test(y.currentNode.data)) K.push('emoji: ' + y.currentNode.data);
+            }
+            return K;
+        });
+        const cakisan = () => page.evaluate(() => window.cakisan());
+        await page.evaluate(() => { window.cakisan = () => {
+            const V = KesirCizim.V, kut = (s) => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return r && r.width && getComputedStyle(e).visibility !== 'hidden' ? [r.left, r.top, r.right, r.bottom] : null; };
+            const L = { tezgah: [V.bx, V.by, V.bx + V.B, V.by + V.B], dur: kut('#bDur'), bolum: kut('#bolumCip'), zeytin: kut('#zeytinler'), geri: kut('#bGeri'), serit: kut('#serit'), balon: kut('#balonIc'), sirada: kut('#sirada') }, K = [], A = Object.keys(L);
+            for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = L[A[i]], b = L[A[j]]; if (a && b && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) K.push(A[i] + ' × ' + A[j]); }
+            if (V.bx < 0 || V.by < 0 || V.bx + V.B > innerWidth || V.by + V.B > innerHeight) K.push('tezgâh taşıyor');
+            const s = document.getElementById('serit'); if (s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1) K.push(`şerit taşıyor: ${s.textContent} ${s.scrollWidth}/${s.clientWidth} ${s.scrollHeight}/${s.clientHeight}`);
+            for (const k of ['balonIc']) { const e = document.getElementById(k); if (e.scrollWidth > e.clientWidth + 1) K.push(k + ' taşıyor'); }
+            if (V.hs < 44) K.push('hücre küçük ' + V.hs);
+            const [x, y] = KesirCizim.merkez(0); if (x - V.hs * 0.5 < V.bx || y - V.hs * 0.5 < V.by) K.push('taş çerçeveye taşar');
+            return K;
+        }; });
+        expect(await bak('#screen-menu .oy-kart')).toEqual([]); expect(await bak('.dukkan, .bolumDugme, #bOyna', 43.5)).toEqual([]); expect(await yazilar()).toEqual([]);
+        for (let i = 0; i < 24; i++) {
+            const [ad, K] = await page.evaluate((k) => {              // bölümün her siparişi
+                const a = KesirBolumler.BOLUM[k].ad, L = []; basla(a, k);
+                for (;;) { window.cakisan().forEach((x) => L.push(`${G.S.sip.length} sipariş kala: ${x}`)); if (G.S.sip.length < 2) break; G.S.sip.shift(); siparis(); }
+                return [a, L];
+            }, i);
+            expect(K, ad).toEqual([]);
+            if (i % 5 === 0) { expect(await bak('.hud button', 43.5), ad).toEqual([]); expect(await bak('#serit, #balonIc, #sirada, .hud > *'), ad).toEqual([]); expect(await yazilar(), ad).toEqual([]); }
+        }
+        // en uzun şeritler
+        await kur(page, '4-6', [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [T, 12]);
+        await tikla(page, 0); expect(await cakisan(), 'bütün pizza').toEqual([]);
+        await page.evaluate(() => { serit('Tezgâh doldu. Zıp iki dilimi kaldırdı.'); }); expect(await cakisan()).toEqual([]);
+        await page.evaluate(() => { serit(islemYaz([[1, 8], '+', [1, 8], '=', [2, 8], '=', [1, 4]])); }); expect(await cakisan()).toEqual([]);
+        await page.evaluate(() => { G.S.sip = [{ no: 0, v: 9, payda: 8 }, { no: 1, v: 12, payda: 2 }]; siparis(); });
+        await tikla(page, 0); expect((await ozet(page)).zeytin).toBe(3); expect(await cakisan(), 'yanlış').toEqual([]); expect(await yazilar()).toEqual([]);
+        // pencereler
+        for (const k of [15, 0, 15]) { await page.waitForFunction(() => performance.now() > G.kilit); await tikla(page, k); }
+        await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 6000 }); await page.waitForTimeout(350);
+        await expect(page.locator('.cift')).toHaveCount(2);
+        expect(await bak('#sonVeil .oy-kart, #sonVeil .oy-kart > *')).toEqual([]); expect(await bak('#sonVeil button', 43.5)).toEqual([]); expect(await yazilar()).toEqual([]);
+        await kur(page, '4-6', [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], [12]);
+        await page.keyboard.press('p'); await page.waitForTimeout(350);
+        expect(await bak('#durVeil .oy-kart, #durVeil .oy-kart > *')).toEqual([]); expect(await bak('#durVeil button', 43.5)).toEqual([]);
+        await page.keyboard.press('p'); await tikla(page, 0);
+        await page.waitForFunction(() => G.kaz > 0); expect(await bak('#kutlaY, .edu-toast')).toEqual([]);
+        await expect(page.locator('#sonVeil')).toHaveClass(/gecti/, { timeout: 8000 }); await page.waitForTimeout(350);
+        expect(await bak('#sonVeil .oy-kart, #sonVeil .oy-kart > *')).toEqual([]);
+        expect(hatalar).toEqual([]);
+    });
+}
+
+for (const [w, h, ust] of [[1366, 768, 0], [390, 780, 56], [320, 568, 56], [844, 390, 46]]) {
+    test(`${w}×${h}: site içinde açılır, klavye odağı oyundadır, telefonda boş şerit kalmaz`, async ({ page, context }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await seedGuest(context, ['kesir-2048', 'mp:kesir-2048']);
+        await page.goto('/?oyun=kesir-2048');
+        const f = page.locator('iframe.k2-iframe'), c = page.frameLocator('iframe.k2-iframe');
+        await expect(f).toBeVisible({ timeout: 15000 });
+        if (ust) {
+            await expect.poll(async () => { const k = await f.boundingBox(); return k && [Math.round(k.x), Math.round(k.width), Math.round(h - k.y - k.height)]; }).toEqual([0, w, 0]);
+            expect((await f.boundingBox()).y, 'üst çubuğun altından başlar').toBeLessThanOrEqual(ust + 1);
+        }
+        expect(await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight), 'sayfa kaymaz').toBeLessThanOrEqual(0);
+        await expect(c.locator('.dukkan')).toHaveCount(4);
+        await c.locator('#bOyna').click();
+        await expect(c.locator('#serit')).toHaveText('Kaydır, dilimler birleşsin.');
+        await page.keyboard.press('ArrowRight');
+        await expect(c.locator('#balonIc'), 'odak oyunda').toHaveAttribute('aria-label', 'Sipariş: yarım');
+    });
+}
