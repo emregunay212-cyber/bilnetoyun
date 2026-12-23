@@ -8,6 +8,8 @@ const { seedGuest } = require('./helpers/guest-seed');
 const EKRANLAR = [[1334, 676, 74], [1334, 533, 60], [1248, 508, 58], [1888, 853, 100], [2528, 1208, 125], [390, 724, 52], [360, 584, 48], [320, 512, 44], [844, 344, 46], [640, 314, 38], [568, 274, 36], [768, 968, 70]];
 const YOL = '/games/kelime-balonu/index.html';
 
+test.use({ reducedMotion: 'no-preference' });                          // çocuğun gördüğü hareketle; azaltılmışı kendi testinde
+
 async function ac(page, once) {
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
@@ -21,9 +23,10 @@ async function ac(page, once) {
 }
 /** Bölümü açar; kelime verilirse o kelimeyle başlayana kadar yeniden kurar */
 const sec = (page, no, en) => page.evaluate(([n, e]) => { for (let i = 0; i < 200; i++) { basla(n); if (!e || G.O.kel.en === e) return; } throw new Error(e + ' gelmedi'); }, [no, en || '']);
-/** Sıradaki doğru harfin (ya da yanlış bir köpüğün) ekrandaki yeri */
-const dogru = (page) => page.evaluate(() => { const b = KBMotor.dogruKopuk(G.O), [x, y] = KBCizim.yeri(b); return { x, y, h: b.h, id: b.id }; });
-const yanlis = (page) => page.evaluate(() => { const E = KBMotor.erisim(G.O.T), b = G.O.T.b.find((q) => q.h !== G.O.kalan[0].h && E.has(q)), [x, y] = KBCizim.yeri(b); return { x, y, h: b.h, id: b.id }; });
+/** Sıradaki doğru harfin (ya da yanlış bir köpüğün) ekranda göründüğü yer; yükselen köpük yerine varana kadar bekler */
+const cikti = (page) => page.waitForFunction(() => G.O.T.b.every((b) => { const k = KBCizim.KP.get(b.id); return !k || k.t > 0.6; }), null, { timeout: 10000 });
+const dogru = async (page) => { await cikti(page); return page.evaluate(() => { const b = KBMotor.dogruKopuk(G.O), [x, y] = KBCizim.konum(b); return { x, y, h: b.h, id: b.id }; }); };
+const yanlis = async (page) => { await cikti(page); return page.evaluate(() => { const E = KBMotor.erisim(G.O.T), b = G.O.T.b.find((q) => q.h !== G.O.kalan[0].h && E.has(q)), [x, y] = KBCizim.konum(b); return { x, y, h: b.h, id: b.id }; }); };
 const sayac = (page) => page.evaluate(() => [G.O.dogru, G.O.yanlis, G.O.damla]);
 const kayit = (page) => page.evaluate(() => [JSON.parse(localStorage.getItem('kelimebalonu_stats') || '{}'), JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]')]);
 /** Bölümü son kelimenin son harfine getirir (sonu ikiz harfli kelime tek atışta biter: öyleyse yeniden kurar) */
@@ -133,7 +136,7 @@ test.describe('dokunmatik', () => {
         await page.locator('#bOyna').tap();
         await oyna(page, (d) => page.touchscreen.tap(d.x, d.y));
         await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 9000 }).toBe('1-2 oyun');
-        const n = await page.evaluate(() => G.O.kalan.length);        // köpükler daha yükselirken
+        const n = await page.evaluate(() => G.O.kalan.length);        // atışlar daha yoldayken
         for (let i = 0; i < n && await page.evaluate(() => G.O.durum === 'oyun'); i++) { const d = await dogru(page); await page.touchscreen.tap(d.x, d.y); }
         expect(await page.evaluate(() => [G.O.kelime, G.O.yanlis])).toEqual([1, 0]);
         await expect.poll(() => page.evaluate(() => G.O.k), { timeout: 8000 }).toBe(1);
@@ -150,7 +153,7 @@ const orta = (page, s) => page.locator(s).first().evaluate((e) => { const r = e.
 test('duran parmak: boş yerde dururken öbür parmak oynar; kıpırdamadan kalkınca atış olmaz', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 724 });
     const hatalar = await ac(page);
-    await sec(page, '1-1');
+    await sec(page, '1-1', 'cat');
     const [bx, by] = await page.evaluate(() => { const V = KBCizim.V; return [V.bx + 30, V.by + V.D * 3.4]; });
     await parmak(page, 'pointerdown', 51, bx, by, true);
     const d = await dogru(page);
@@ -277,7 +280,8 @@ test('son harf atıldığı anda kazanılır: hemen çıkan bölümünü kaybetm
     await page.mouse.click(d.x, d.y);
     let [k, q] = await kayit(page);                                    // köpük daha yolda
     expect([k.plays, k.words, k.best[1], k.best[4], k.bolum['1-1'], q.length]).toEqual([8, 41, 900, 2400, 3, 1]);
-    expect(Object.keys(k).sort()).toEqual(['best', 'bolum', 'bubbles', 'plays', 'son', 'words']);
+    expect(Object.keys(k).sort()).toEqual(['best', 'bolum', 'bubbles', 'ogrenilen', 'plays', 'son', 'words']);
+    expect(k.ogrenilen).toEqual(['cat']);
     await expect(page.locator('.edu-toast.show')).toContainText('Bölüm tamam!', { timeout: 6000 });
     expect((await kayit(page))[1]).toHaveLength(1);
     await page.reload();
@@ -402,8 +406,7 @@ test('ağ yavaşken Oyna\'ya hemen basan çocuk boş ekran görmez, oynar', asyn
     const d = await dogru(page);
     await page.mouse.click(d.x, d.y);
     expect(await sayac(page)).toEqual([1, 0, 5]);
-    const dolu = await page.evaluate(([x, y]) => { const o = KBCizim.V.dpr, p = cv.getContext('2d').getImageData((x - 40) * o, (y - 40) * o, 80 * o, 80 * o).data, R = new Set(); for (let i = 0; i < p.length; i += 4) R.add(p[i] >> 4 << 8 | p[i + 1] >> 4 << 4 | p[i + 2] >> 4); return R.size; }, await page.evaluate(() => KBCizim.yeri(G.O.T.b[0])));
-    expect(dolu, 'köpük düz şekille çizilir').toBeGreaterThan(3);
+    await expect.poll(() => page.evaluate(() => { const [x, y] = KBCizim.konum(G.O.T.b[0]); const o = KBCizim.V.dpr, p = cv.getContext('2d').getImageData((x - 40) * o, (y - 40) * o, 80 * o, 80 * o).data, R = new Set(); for (let i = 0; i < p.length; i += 4) R.add(p[i] >> 4 << 8 | p[i + 1] >> 4 << 4 | p[i + 2] >> 4); return R.size; }), 'köpük düz şekille çizilir').toBeGreaterThan(3);
     birak();
     await page.evaluate(() => KBCizim.GORSEL.hazir);
     await expect(page.locator('.yuva .mandal.resimli').first()).toBeAttached({ timeout: 8000 });
@@ -416,7 +419,7 @@ test('ekran dönünce harfler aynı kalır, bölüm sürer', async ({ page }) =>
     const hatalar = await ac(page);
     for (const no of ['1-3', '4-6']) {
         await page.setViewportSize({ width: 390, height: 780 });
-        await sec(page, no);
+        do await sec(page, no); while (await page.evaluate(() => new Set(G.O.kalan.map((k) => k.h)).size < 2));      // en az iki ayrı harf: ikiz tek atışta biter
         const d = await dogru(page); await page.mouse.click(d.x, d.y);
         const oku = () => page.evaluate(() => ({ kel: G.O.kel.en, dolu: G.O.yuva.map((y) => (y.dolu ? y.h : '_')).join(''), dogru: G.O.dogru, damla: G.O.damla, disari: G.O.T.b.map((b) => KBCizim.yeri(b)).filter(([x, y]) => x < 15 || y < 15 || x > innerWidth - 15 || y > KBCizim.V.ring.y - 10).length, gerekli: G.O.kalan.every((k) => G.O.T.b.some((b) => b.h === k.h)) }));
         const once = await oku();
@@ -444,6 +447,52 @@ test('son bölüm: kart kalan bölümleri, hepsi bitince kutlamayı söyler', as
     await page.locator('#bSonMenu').click();
     await expect(page.locator('#toplam')).toHaveText('72 / 72');
     await expect(page.locator('.bez:enabled')).toHaveCount(24);
+    expect(hatalar).toEqual([]);
+});
+
+test('kelime dolabı: kurulan kelime girer, dokununca okunur; ötekiler soru işaretli; kapanınca Enter yine başlatır', async ({ page }) => {
+    const hatalar = await ac(page, () => {
+        window.__oku = []; window.SpeechSynthesisUtterance = function (s) { this.text = s; };
+        Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [{ lang: 'en-US', localService: true }], cancel() {}, speak(u) { window.__oku.push(u.text); }, addEventListener() {} } });
+    });
+    await expect(page.locator('#bDolap'), 'hiç kelime yokken düğme yok').toBeHidden();
+    await sec(page, '1-1', 'sun');
+    await page.evaluate(() => { while (G.O.kalan.length) at(KBMotor.dogruKopuk(G.O)); });
+    await page.locator('#bDur').click(); await page.locator('#bMenu').click();
+    await expect(page.locator('#dolapSay')).toHaveText('1');
+    await page.locator('#bDolap').click();
+    await expect(page.locator('#dolap')).toHaveClass(/show/);
+    await expect(page.locator('#dolapSayi')).toHaveText('1 / 64');
+    await expect(page.locator('.kelime')).toHaveCount(64);
+    await expect(page.locator('button.kelime')).toHaveText(['sungüneş']);
+    expect(await page.locator('.kelime.yok').first().textContent(), 'kurulmayan kelime yazmaz').toBe('?');
+    await page.evaluate(() => { window.__oku = []; });
+    await page.locator('button.kelime').click();
+    expect(await page.evaluate(() => window.__oku)).toEqual(['sun']);
+    await page.mouse.move(400, 400); await page.mouse.wheel(0, 600);
+    await expect.poll(() => page.evaluate(() => document.getElementById('dolapListe').scrollTop), 'liste kayar').toBeGreaterThan(50);
+    await page.keyboard.press('ArrowRight');
+    expect(await page.evaluate(() => G.durum), 'dolap açıkken oyun tuşları çalışmaz').toBe('menu');
+    await page.locator('#bDolapKapa').click();
+    await expect(page.locator('#dolap')).not.toHaveClass(/show/);
+    await page.reload(); await expect(page.locator('#dolapSay'), 'kayıt kalıcı').toHaveText('1');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => G.durum)).toBe('oyun');
+    expect(hatalar).toEqual([]);
+});
+
+test('3. ipte rüzgâr: köpük görünen yerinden vurulur', async ({ page }) => {
+    const hatalar = await ac(page);
+    await sec(page, '3-5');
+    await cikti(page);
+    await page.waitForFunction(() => { const b = KBMotor.dogruKopuk(G.O), p = KBCizim.konum(b), q = KBCizim.yeri(b); return KBCizim.saat > 0 && Math.abs(p[0] - q[0]) > KBCizim.V.D * 0.08; }, null, { timeout: 15000 });
+    for (let i = 0; i < 3; i++) {
+        if (await page.evaluate(() => G.O.durum !== 'oyun')) break;
+        const [x, y, sag, n] = await page.evaluate(() => { const b = KBMotor.dogruKopuk(G.O), p = KBCizim.konum(b), q = KBCizim.yeri(b); return [p[0], p[1], Math.sign(p[0] - q[0]) * KBCizim.V.D * 0.4, G.O.dogru]; });
+        await page.mouse.click(x + sag, y);
+        expect(await page.evaluate(() => G.O.dogru), 'salınan köpüğün kenarı da vurur').toBeGreaterThan(n);
+    }
+    expect(await page.evaluate(() => G.O.yanlis)).toBe(0);
     expect(hatalar).toEqual([]);
 });
 
@@ -480,6 +529,15 @@ const binen = (page) => page.evaluate(() => {
     for (const b of G.O.T.b) { const [x, y] = KBCizim.yeri(b); if (x - r < -1 || x + r > innerWidth + 1) H.push('köpük taştı ' + b.h); for (const [a, p] of L) if (x + r - pay > p.left && x - r + pay < p.right && y + r - pay > p.top && y - r + pay < p.bottom) H.push(a + ' × köpük ' + b.h); }
     return H;
 });
+/** Kelime dolabı: kart ekranda, sözler kutusunda, yazılar okunur boyda */
+const dolapta = (page) => page.evaluate(() => {
+    const H = [], k = document.querySelector('#dolap .oy-kart').getBoundingClientRect(), L = document.getElementById('dolapListe');
+    if (k.left < -1 || k.top < -1 || k.right > innerWidth + 1 || k.bottom > innerHeight + 1) H.push('kart taşıyor');
+    if (L.scrollWidth > L.clientWidth + 1) H.push('liste yana kayıyor'); if (L.clientHeight < 90) H.push('liste basık ' + L.clientHeight);
+    for (const e of L.querySelectorAll('.kelime')) { if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) H.push(e.textContent + ' sığmıyor'); for (const s of e.querySelectorAll('b, span')) { const q = document.createRange(); q.selectNodeContents(s); if (q.getBoundingClientRect().width > e.clientWidth) H.push(s.textContent + ' taşıyor'); } }
+    const u = document.getElementById('dolapUst'), b = document.getElementById('bDolapKapa').getBoundingClientRect(); if (u.scrollWidth > u.clientWidth + 1 || Math.min(b.width, b.height) < 43.5 || document.getElementById('dolapSayi').getClientRects()[0].height > 34) H.push('üst satır');
+    return H;
+});
 for (const [w, h, enAz] of EKRANLAR) {
     test(`${w}×${h}: menü, sekiz harfli kelime, şerit ve kartlar sığar; yazılar okunur`, async ({ page }) => {
         const bos = async (f, ad) => { let L; for (let i = 0; i < 25; i++) { L = await f(page); if (!L.length) return; await page.waitForTimeout(60); } expect.soft(L, ad).toEqual([]); };   // açılış hareketi bitene kadar bakar
@@ -497,6 +555,10 @@ for (const [w, h, enAz] of EKRANLAR) {
                 await bos(binen, no + aralik);
             }
             expect(await page.evaluate(() => KBCizim.V.D)).toBeGreaterThanOrEqual(enAz);
+            await page.evaluate(() => { S.ogrenilen = Object.keys(KBKelimeler.TR); menuye(); document.getElementById('bDolap').click(); });
+            await bos(dolapta, 'dolap' + aralik);
+            await page.evaluate(() => document.getElementById('bDolapKapa').click());
+            await bos(denetle, 'dolap düğmeli menü' + aralik);
             // uzun kelimenin açık hâli ve en uzun Türkçe
             for (const en of ['umbrella', 'rainbow']) {
                 await sec(page, '4-6', en); await page.evaluate(() => { while (G.O.kalan.length) at(KBMotor.dogruKopuk(G.O)); });

@@ -49,7 +49,18 @@
     <span class="oy-cip" id="toplamCip" hidden><img class="oy-ikon" data-ikon="yildiz" alt="Yıldız"><span id="toplam"></span></span>
   </div>
   <div id="menuIpler"></div>
-  <button type="button" class="oy-dugme" id="bOyna"><img class="oy-ikon" data-ikon="oynat" alt=""><span id="oynaYazi">Oyna: 1-1</span></button>
+  <div id="menuAlt">
+    <button type="button" class="oy-dugme" id="bOyna"><img class="oy-ikon" data-ikon="oynat" alt=""><span id="oynaYazi">Oyna: 1-1</span></button>
+    <button type="button" class="oy-cip" id="bDolap" hidden><img class="oy-ikon" data-ikon="kitap" alt=""><span id="dolapSay"></span></button>
+  </div>
+</div>
+
+<!-- kelime dolabı: kurulan kelimeler; dokununca okunur -->
+<div class="oy-perde" id="dolap" role="dialog" aria-modal="true" aria-labelledby="dolapBas">
+  <div class="oy-kart">
+    <div id="dolapUst"><h2 class="oy-baslik" id="dolapBas">Kelimelerim</h2><span id="dolapSayi"></span><button type="button" class="oy-yuvarlak" id="bDolapKapa" aria-label="Kapat"><img class="oy-ikon" data-ikon="carpi" alt=""></button></div>
+    <div id="dolapListe"></div>
+  </div>
 </div>
 
 <div id="kutla" aria-hidden="true"></div>

@@ -227,6 +227,7 @@
     const Y = Object.assign({}, k, { plays: s(k.plays), words: s(k.words), bubbles: s(k.bubbles), best: {}, bolum: {}, son: B.bul(k.son) ? k.son : '' });
     for (const t of [1, 2, 3, 4]) Y.best[t] = s(eb[t]);
     for (const b of B.BOLUMLER) if (s(bl[b.no])) Y.bolum[b.no] = Math.min(3, s(bl[b.no]));
+    Y.ogrenilen = [...new Set(Array.isArray(k.ogrenilen) ? k.ogrenilen : [])].filter((e) => typeof e === 'string' && Object.hasOwn(B.TR, e));
     return Y;
   }
   /** Her ipin ilk bölümü baştan açık; öbürleri önceki geçilince */

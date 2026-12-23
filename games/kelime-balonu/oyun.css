@@ -108,7 +108,22 @@ h1 { font-weight: 700; font-size: var(--hf, 38px); line-height: 1.1; color: var(
 .bez.siradaki { animation: siraSalla 1500ms ease-in-out infinite; filter: drop-shadow(0 0 2px #b52e72) drop-shadow(0 0 5px #ff8fc0); }
 @media (hover: hover) and (pointer: fine) { .bez:not(.kilitli):hover { transform: rotate(4deg) scale(1.06); } }
 .bez:not(.kilitli):active { transform: scale(.94); }
-#bOyna { margin-top: var(--ou, 12px); flex: none; }
+#menuAlt { position: relative; display: flex; align-items: center; gap: 6px; margin-top: var(--ou, 12px); flex: none; }
+#bDolap { position: absolute; left: calc(100% + 10px); min-height: 50px; padding: 3px 12px 3px 6px; gap: 4px; border: 0; cursor: pointer; font-size: 18px; }
+#bDolap:active { transform: translateY(2px); }
+
+/* ── kelime dolabı ── */
+#dolap .oy-kart { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: min(960px, 100%); max-width: none; height: min(760px, 100%); padding: 12px 12px 14px; overflow: hidden; }
+#dolapUst { display: flex; align-items: center; gap: 12px; flex: none; padding: 0 4px; } #dolapUst h2 { margin: 0; } #dolapSayi { margin-right: auto; white-space: nowrap; font: 600 20px/1 Fredoka, Nunito, sans-serif; color: #5d4f74; }
+#dolapListe { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 4px 6px; }
+#dolapListe h3 { margin: 8px 0 6px; font: 600 16px/1.2 Fredoka, Nunito, sans-serif; color: #5d4f74; text-align: left; }
+.raf { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 7px; }
+.kelime { display: grid; justify-items: center; align-content: center; gap: 1px; height: 98px; padding: 4px 2px; border: 0; border-radius: 12px; font: 700 14px/1.15 Nunito, sans-serif; color: var(--yazi); box-shadow: inset 0 0 0 2px rgba(43, 35, 80, .12); touch-action: pan-y; }
+button.kelime { cursor: pointer; } button.kelime:active { transform: scale(.96); }
+.kelime img { width: 46px; height: 46px; pointer-events: none; } .kelime b { font: 600 18px/1.1 Fredoka, Nunito, sans-serif; }
+.kelime.yok { background: #efebe4; } .kelime.yok b { font-size: 26px; color: #665d73; }
+.kelime.salla { animation: ruzgar 600ms ease-in-out; }
+.dar #dolapUst h2 { font-size: 22px; } .dar #dolapSayi { font-size: 18px; } .dar .raf { grid-template-columns: repeat(3, 1fr); gap: 5px; }
 
 /* ── kutlama ve kartlar ── */
 #kutla { position: fixed; transform: translateX(-50%); z-index: 7; display: none; justify-content: center; gap: 6px; pointer-events: none; }
@@ -144,7 +159,8 @@ h1 { font-weight: 700; font-size: var(--hf, 38px); line-height: 1.1; color: var(
 .kisa #bolumCip { position: fixed; top: 6px; right: 6px; }
 .kisa #damlaCip { position: fixed; left: 5px; bottom: 5px; flex-wrap: wrap; justify-content: center; width: 78px; padding: 5px 6px; border-radius: 18px; } .kisa #damlaCip img { width: 21px; height: 23px; }
 .kisa #puanCip { position: fixed; right: 5px; bottom: 7px; }
-.yanda #bOyna { align-self: flex-start; margin-left: 6px; padding-left: 22px; padding-right: 22px; font-size: 20px; }
+.yanda #menuAlt { align-self: flex-start; } .yanda #bOyna { padding-left: 18px; padding-right: 18px; font-size: 20px; } .yanda #bDolap { position: static; }
+.dar.yanda #bOyna { padding-left: 12px; padding-right: 14px; font-size: 19px; } .dar.yanda #bDolap { padding: 2px 9px 2px 4px; }
 .dar .oy-yuvarlak { width: 44px; height: 44px; }
 .dar #ust { padding: 3px 5px; } .dar #ustSol { gap: 5px; }
 .dar .oy-cip { min-height: 38px; } .dar #bolumCip { padding: 2px 10px; } .dar #damlaCip { padding: 2px 7px; } .dar #damlaCip img { width: 19px; } .dar #puanCip { padding: 2px 10px 2px 4px; font-size: 16px; }
@@ -153,4 +169,4 @@ h1 { font-weight: 700; font-size: var(--hf, 38px); line-height: 1.1; color: var(
 .buyuk .oy-cip { min-height: 54px; font-size: 24px; } .buyuk #bolumCip { font-size: 28px; } .buyuk #damlaCip img { width: 30px; height: 34px; } .buyuk #ustSol { width: 270px; } .buyuk .oy-cip .oy-ikon { width: 40px; height: 40px; }
 .buyuk .oy-dugme { font-size: 28px; min-height: 76px; padding: 14px 46px; } .buyuk #serit { font-size: 30px; }
 @media (max-height: 480px) { .oy-metin { font-size: 15px; } #sonKelime img { width: 44px; height: 44px; } #sonKelime { padding: 2px 14px; font-size: 21px; } .oy-perde .oy-kart { gap: 4px; } }
-@media (prefers-reduced-motion: reduce) { .yuva.sira, .bez.siradaki, #carsaf.ruzgar, .yuva.ruzgar, .yuva.kondu, #damlaCip.azaldi, #kutla img { animation: none; } #serit { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .yuva.sira, .bez.siradaki, #carsaf.ruzgar, .yuva.ruzgar, .yuva.kondu, .kelime.salla, #damlaCip.azaldi, #kutla img { animation: none; } #serit { transition: none; } }

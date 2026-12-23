@@ -51,7 +51,7 @@ const BilnetBridge = {
   },
 };
 const STATS_KEY = 'kelimebalonu_stats';
-let S = M.kayit(null);                                // { plays, words, bubbles, best{1-4}, bolum{'1-1': yıldız}, son }
+let S = M.kayit(null);                                // { plays, words, bubbles, best{1-4}, bolum{'1-1': yıldız}, son, ogrenilen[en] }
 async function yukle() { try { const r = await window.storage.get(STATS_KEY); S = M.kayit(r && r.value); } catch (e) { /* depolama kapalı */ } if (G.durum === 'menu') { G.no = M.siradakiBolum(S); menuCiz(); } }
 function yaz() { try { window.storage.set(STATS_KEY, JSON.stringify(S)); } catch (e) { /* depolama kapalı */ } }
 
@@ -94,11 +94,29 @@ function menuCiz() {
   if (y0) { const e = D.querySelector(`[data-no="${y0}"]`); if (e && !e.disabled) e.focus({ preventScroll: true }); }
   $('oynaYazi').textContent = 'Oyna: ' + G.no;
   const top = Object.values(S.bolum).reduce((a, v) => a + v, 0); $('toplam').textContent = `${top} / ${B.BOLUMLER.length * 3}`; $('toplamCip').hidden = !top;
+  const n = S.ogrenilen.length; $('bDolap').hidden = !n; $('dolapSay').textContent = n; $('bDolap').setAttribute('aria-label', `Kelimelerim: ${n} kelime`);
 }
+/** Kelime dolabı: kurulan kelimeler kendi renginde, ötekiler soru işaretli */
+function dolapAc() {
+  Ses.init(); $('dolapSayi').textContent = `${S.ogrenilen.length} / ${Object.keys(B.TR).length}`;
+  $('dolapListe').replaceChildren(...B.IPLER.flatMap((p) => {
+    const d = oge('div', 'raf');
+    d.append(...B.OBEK[p.no].flat().map((en, i) => {
+      const var_ = S.ogrenilen.includes(en), e = oge(var_ ? 'button' : 'span', 'kelime' + (var_ ? '' : ' yok'));
+      if (!var_) { e.append(oge('b', '', '?')); return e; }
+      const r = oge('img'), b = oge('b', '', en); e.type = 'button'; e.style.backgroundColor = PASTEL[i % 8]; r.src = RESIM + en + '.svg'; r.alt = ''; r.draggable = false; r.onerror = () => r.remove(); b.lang = 'en'; e.append(r, b, oge('span', '', B.TR[en]));
+      e.addEventListener('click', () => { e.classList.remove('salla'); void e.offsetWidth; e.classList.add('salla'); Ses.pit(i % 6); oku(en); });
+      return e;
+    }));
+    return [oge('h3', '', `${p.ad} · ${p.harf}`), d];
+  }));
+  $('dolap').classList.add('show'); $('dolapListe').scrollTop = 0; $('bDolapKapa').focus({ preventScroll: true });
+}
+function dolapKapa() { sus(); $('dolap').classList.remove('show'); $('bDolap').focus({ preventScroll: true }); }
 function menuye() {
   sus(); bildirimKapa(); IS = []; nesil++; G.durum = 'menu'; G.O = null; G.oyunda = false; G.durdu = false; sifirla(); C.temizle(); C.zipHis('zip_dur_0', 0);
   G.no = M.siradakiBolum(S); G.ip = B.bul(G.no).ip;
-  for (const i of ['durPerde', 'sonPerde', 'serit', 'kutla']) $(i).classList.remove('show');
+  for (const i of ['durPerde', 'sonPerde', 'serit', 'kutla', 'dolap']) $(i).classList.remove('show');
   $('ipler').hidden = $('ust').hidden = true; $('menu').hidden = false; menuCiz(); boyut();
 }
 const bildirimKapa = () => { const e = document.querySelector('.edu-toast'); if (e) e.classList.remove('show'); };
@@ -168,7 +186,7 @@ function at(b, y) {
   for (const o of L) {                                                                           // harf değişen köpük hemen köpürür: çocuk hep doğru harfi görür
     if (o.tip === 'takas') o.kopukler.forEach(C.degis);
     if (o.tip === 'patladi' || o.tip === 'ikiz') o.yuvalar.forEach((i) => { const e = $('yuvalar').children[i]; if (e) e.dataset.yolda = '1'; });
-    if (o.tip === 'kelimeBitti') { S.words++; S.bubbles += O.kopuk - G.sakli.bubbles; G.sakli.bubbles = O.kopuk; }
+    if (o.tip === 'kelimeBitti') { if (!S.ogrenilen.includes(o.kelime.en)) S.ogrenilen.push(o.kelime.en); S.words++; S.bubbles += O.kopuk - G.sakli.bubbles; G.sakli.bubbles = O.kopuk; }
     if (o.tip === 'bolumBitti') kazan(O, o.yildiz); else if (o.tip === 'bitti') S.plays++;
   }
   if (L.some((o) => o.tip === 'kelimeBitti' || o.tip === 'bitti')) yaz();
@@ -296,6 +314,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const odak = document.activeElement, dugme = odak && odak.tagName === 'BUTTON' && odak.getClientRects().length > 0, sec = e.key === 'Enter' || e.key === ' ', yon = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
   if (G.durum === 'menu') {
+    if ($('dolap').classList.contains('show')) return;                                            // dolapta Tab, Enter ve kaydırma tarayıcının işi
     if (sec && !dugme && !e.repeat) { e.preventDefault(); $('bOyna').click(); } else if (yon) { const L = [...document.querySelectorAll('.bez:not(:disabled)')], i = L.indexOf(odak); L[(i < 0 ? Math.max(0, L.findIndex((x) => x.dataset.no === G.no)) : i + yon + L.length) % L.length].focus({ preventScroll: true }); e.preventDefault(); }
     return;
   }
@@ -359,6 +378,7 @@ function dongu(ts) {
 
 /* ── Kurulum ── */
 $('bOyna').addEventListener('click', () => { Ses.init(); basla(G.no); });
+$('bDolap').addEventListener('click', dolapAc); $('bDolapKapa').addEventListener('click', dolapKapa);
 $('bDur').addEventListener('click', () => { Ses.init(); durdur(); });
 $('bDevam').addEventListener('click', devam);
 $('bBastan').addEventListener('click', () => basla(G.no));

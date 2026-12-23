@@ -10,6 +10,7 @@ window.KBCizim = (function () {
   const M = KBMotor, GORSEL = OyunGorsel.ac('kelime-balonu', { once: ['zip', 'kopuk', 'bahce', 'bez'] });
   const AZ = window.matchMedia('(prefers-reduced-motion: reduce)');
   const YAZI = '#2b2350', V = { w: 0, h: 0, dpr: 1, mod: 'dik', sutun: 7, boy: 8, D: 50, bx: 0, by: 0, ring: { x: 0, y: 0 }, kz: 1.6, kt: 0.8, yer: 0 };
+  let saat = 0;
   const kis = (v, a, b) => Math.max(a, Math.min(b, v));
   const ORTU = { 1: ['#fff3d6', 0.10], 2: ['#ffffff', 0], 3: ['#ffc27a', 0.17], 4: ['#7d6ac4', 0.20] };       // ipler günün saatidir: sabah, öğle, ikindi, akşamüstü
 
@@ -29,7 +30,7 @@ window.KBCizim = (function () {
       K.ck = ch / 90; K.carsaf = { x: 0, y: us + mn, w: 0, h: ch, orta: w / 2 }; K.halat1 = { x: -4, y: us + mn - 3, w: w + 8 };
       const y2 = us + mn + ch + mn + (kucuk ? 5 : 9); K.yuva = { x: 0, y: y2, w, yw, yh, yb }; K.halat2 = { x: -4, y: y2 - 3, w: w + 8 }; K.mn = mn;
       ust = y2 + yh + (kucuk ? 6 : 12); V.kz = kis(Math.min(w / 172, h / 310), 1.5, 4); V.kt = V.kz * 0.38; kenar = 4; if (kucuk) { V.kz = kis(h / 370, 1.3, 1.6); V.kt = V.kz * 0.36; }
-      V.yanda = menu && h < 640; if (V.yanda) { x0 = w * 0.58; V.kz = 1.3; V.kt = 0.46; }                      // kısa telefon menüsü: Zıp düğmenin sağında
+      V.yanda = menu && h < 640; if (V.yanda) { x0 = w * (w < 345 ? 0.7 : 0.62); V.kz = w < 345 ? 1.05 : 1.25; V.kt = V.kz * 0.36; }                      // kısa telefon menüsü: Zıp düğmenin sağında
     } else if (V.mod === 'yatik') {
       const sol = Math.round(kis(w * 0.235, 146, 210)), kucuk = h < 300, yh = kucuk ? 36 : 45, yb = kucuk ? 3 : 5, yw = Math.floor(Math.min(yh, (w - sol - 16 - yb * (n - 1)) / n)), mn = kucuk ? 8 : 9;
       const cy = 48 + mn, ch = h - cy - 40;
@@ -55,13 +56,18 @@ window.KBCizim = (function () {
   }
   const ekr = (x, y) => [V.bx + x * V.D, V.by + y * V.D];                 // tahta birimi → ekran
   const yeri = (b) => { const q = M.yer(b); return ekr(q.x, q.y); };
+  /** 3. ipte rüzgâr: küme ağır ağır salınır. Yalnız görünüş; atış hedefi aynı köpüktür, dokunuş da salınan yerine bakar (bul) */
+  const esinti = (b) => (V.ruzgar && !AZ.matches ? Math.sin(saat * 0.85 + b.r * 0.5) * V.D * (V.mod === 'dik' ? 0.07 : 0.13) : 0);
   /** Ekran noktası tahtada hangi yöne bakıyor (nişan açısı); halkanın altındaysa null */
   function aci(px, py) { const dx = px - V.ring.x, dy = V.ring.y - py; if (dy < V.D * 0.25) return null; return kis(Math.atan2(dy, dx), 0.12, Math.PI - 0.12); }
-  /** Dokunulan köpük: yarıçapın biraz dışı da sayılır, en yakın olan seçilir */
+  /** Dokunulan köpük: yarıçapın biraz dışı da sayılır, en yakın olan seçilir. Önce GÖRÜNEN yere bakılır (yükselen, rüzgârda salınan); orada köpük yoksa varacağı yere */
   function bul(L, px, py) {
-    let en = null, k = (Math.max(22, V.D * 0.56)) ** 2;
-    for (const b of L) { const [x, y] = yeri(b), d = (x - px) ** 2 + (y - py) ** 2; if (d < k) { k = d; en = b; } }
-    return en;
+    for (const gorunen of [true, false]) {
+      let en = null, k = (Math.max(22, V.D * 0.56)) ** 2;
+      for (const b of L) { const g = KP.get(b.id); if (gorunen && (!g || g.t < 0)) continue; const [x, y] = gorunen ? konum(g, saat) : yeri(b), d = (x - px) ** 2 + (y - py) ** 2; if (d < k) { k = d; en = b; } }
+      if (en) return en;
+    }
+    return null;
   }
 
   /* ── Sahne (değişmeyen) ── */
@@ -117,18 +123,18 @@ window.KBCizim = (function () {
   }
 
   /* ── Köpükler: görünen küme. Kural anında değişir, buradaki köpük olayını sonradan oynar ── */
-  const KP = new Map();
+  const KP = new Map(), YUKSEL = 0.55;                                     // köpüğün leğenden yerine çıkışı, saniye
   const olcek = () => V.D * 0.94 / 64;
   function kur(L, hemen) {                                                 // yeni tahta: köpükler leğenden yükselir
     KP.clear();
-    L.slice().sort((a, b) => a.r - b.r || a.c - b.c).forEach((b, i) => KP.set(b.id, { b, h: b.h, t: hemen || AZ.matches ? 9 : -i * 0.028, sars: 0, parla: 0, faz: (b.id * 1.7) % 6.28, cesit: (b.id * 7) % 3, buyu: 1 }));
+    L.slice().sort((a, b) => a.r - b.r || a.c - b.c).forEach((b, i) => KP.set(b.id, { b, h: b.h, t: hemen || AZ.matches ? 9 : -i * 0.02, sars: 0, parla: 0, faz: (b.id * 1.7) % 6.28, cesit: (b.id * 7) % 3, buyu: 1 }));
   }
   const PATLAK = [], UCAN = [], HARFLER = [], TANE = [], ETIKET = [], ATIS = [];
   const temizle = () => { KP.clear(); for (const h of HARFLER) h.e.remove(); for (const L of [PATLAK, UCAN, HARFLER, TANE, ETIKET, ATIS]) L.length = 0; };
   function konum(k, t) {
     const [x, y] = yeri(k.b);
-    if (k.t >= 0.62) return [x + (AZ.matches ? 0 : Math.sin(t * 1.1 + k.faz) * V.D * 0.012), y + (AZ.matches ? 0 : Math.cos(t * 0.9 + k.faz * 1.3) * V.D * 0.016)];
-    const u = kis(k.t / 0.62, 0, 1), e = 1 - (1 - u) ** 3, sx = V.ring.x + Math.sin(k.faz * 3) * V.D * 0.9, sy = V.yer - 58 * V.kt;
+    if (k.t >= YUKSEL) return [x + esinti(k.b) * Math.min(1, k.t - YUKSEL) + (AZ.matches ? 0 : Math.sin(t * 1.1 + k.faz) * V.D * 0.012), y + (AZ.matches ? 0 : Math.cos(t * 0.9 + k.faz * 1.3) * V.D * 0.016)];
+    const u = kis(k.t / YUKSEL, 0, 1), e = 1 - (1 - u) ** 3, sx = V.ring.x + Math.sin(k.faz * 3) * V.D * 0.9, sy = V.yer - 58 * V.kt;
     return [sx + (x - sx) * e + Math.sin(u * 5 + k.faz) * V.D * 0.22 * (1 - u), sy + (y - sy) * e];
   }
   function kopukCiz(c, x, y, k, cesit, alfa) {
@@ -183,7 +189,8 @@ window.KBCizim = (function () {
 
   /* ── Nişan yolu: noktalar çarpacağı köpükte biter ── */
   function yolCiz(c, r, t) {
-    const P = r.noktalar.map((q) => ekr(q[0], q[1])), ad = Math.max(9, V.D * 0.24), b = Math.max(2.5, V.D * 0.052);
+    const P = r.noktalar.map((q) => ekr(q[0], q[1])); if (r.hedef) P[P.length - 1][0] += esinti(r.hedef);
+    const ad = Math.max(9, V.D * 0.24), b = Math.max(2.5, V.D * 0.052);
     let kay = AZ.matches ? ad : (t * V.D * 1.3) % ad;
     for (let i = 1; i < P.length; i++) {
       const [x, y] = P[i - 1], dx = P[i][0] - x, dy = P[i][1] - y, uz = Math.hypot(dx, dy); let s = kay;
@@ -194,10 +201,9 @@ window.KBCizim = (function () {
   }
   function halka(c, x, y, r, renk, kal) { c.strokeStyle = '#fff'; c.lineWidth = kal + 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.strokeStyle = renk; c.lineWidth = kal; c.stroke(); }
 
-  let saat = 0;
   /** G: { ip, oyunda, hedef (nişandaki/klavyedeki köpük), yol, ipucu (köpük), el (köpük) } */
   function ciz(c, G, dt) {
-    saat += dt; const t = saat;
+    saat += dt; const t = saat; V.ruzgar = G.oyunda && G.ip === 3;
     sahne(G.ip, G.oyunda);
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(SAHNE, 0, 0); c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
     const ok = olcek(), hb = Math.round(V.D * 0.56);

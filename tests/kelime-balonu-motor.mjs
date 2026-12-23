@@ -130,6 +130,7 @@ dene('Kayıt: eski alanlar korunur, bozuk kayıt açılır, sıradaki bölüm do
   assert.ok(M.acik(S, '3-1') && !M.acik(S, '3-2'));
   const D = M.kayit({ bolum: Object.fromEntries(B.BOLUMLER.map((b) => [b.no, b.no === '2-4' ? 1 : 3])), son: '4-6' }); assert.equal(M.siradakiBolum(D), '2-4');
   assert.equal(M.siradakiBolum(M.kayit({ bolum: { '3-1': 2 }, son: '3-1' })), '3-2');
+  assert.deepEqual(M.kayit({ ogrenilen: ['cat', 'cat', 'yok', 5, 'toString', 'umbrella'] }).ogrenilen, ['cat', 'umbrella']); assert.deepEqual(S.ogrenilen, []);
 });
 console.log(`${gecen} geçti, ${kalan} düştü`);
 process.exit(kalan ? 1 : 0);
