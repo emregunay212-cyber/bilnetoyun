@@ -1,0 +1,15 @@
+{
+  "sayfa": {
+    "kopuk": ["on_*", "yan_*", "arka_*", "bip_*", "sevinc_*", "topla"],
+    "kum": ["kare*", "oluk", "simit", "kapi*", "dugme*", "inci", "inci_yuva", "sandik_*"],
+    "deniz": ["kaya_*", "mercan_*", "yosun_*", "kristal_*", "balik_*", "s_*", "baloncuk"],
+    "hazine": ["hazine_*"]
+  },
+  "kontur": {
+    "on_*": [1.2, "#14354d"], "yan_*": [1.2, "#14354d"], "arka_*": [1.2, "#14354d"], "bip_*": [1.2, "#14354d"], "sevinc_*": [1.2, "#14354d"], "topla": [1.2, "#14354d"],
+    "inci": [1.0, "#b4486f"], "inci_yuva": [1.0, "#7d2145"], "sandik_*": [1.1, "#4a2210"], "kapi1_*": [1.0, "#33206b"], "kapi2_*": [1.0, "#7a3306"], "dugme1_*": [1.0, "#33206b"], "dugme2_*": [1.0, "#7a3306"],
+    "kaya_*": [1.0, "#2c4256"], "mercan_0": [1.0, "#7d1f1c"], "mercan_1": [1.0, "#7a3a0c"], "mercan_2": [1.0, "#7a1f4e"], "mercan_3": [0.8, "#42206f"], "yosun_0": [1.0, "#0e4a3a"], "yosun_1": [1.0, "#2c1b5c"], "kristal_*": [1.0, "#34407a"]
+  },
+  "tek": { "arka": [76, 1536] },
+  "html": { "kopuk_portre": 420, "i_paket": 112, "i_harita": 112 }
+}

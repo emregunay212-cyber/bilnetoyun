@@ -1,9 +1,7 @@
 /* ============================================
-   OYUN: Matematik Kafe — günlük hayat problemleri + numpad (Faz 2 / 4.5, Cafe World esinli)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu, siteye iframe ile gömülür
-   (bkz. games/matematik-kafe/index.html). Kayıt/istatistik window.storage
-   köprüsüyle localStorage'a; Google girişte gameSaves bulut senkronu.
-   Yıldız vermez (eğitsel seri kilitsiz).
+   OYUN: Matematik Kafe — Zıp'ın kafesinde kasa: 5 bölüm, 20 gün (fiyat, para üstü, tarif, indirim, KDV)
+   Oyunun kendisi games/matematik-kafe/ klasöründe, siteye iframe ile gömülür.
+   Kayıt: matkafe_stats (localStorage; Google girişte gameSaves ile bulut).
    ============================================ */
 
 const MatematikKafe = (() => {
@@ -23,7 +21,7 @@ const MatematikKafe = (() => {
         clear(gameArea);
 
         iframe = document.createElement('iframe');
-        iframe.src = 'games/matematik-kafe/index.html?v=1';
+        iframe.src = 'games/matematik-kafe/index.html?v=2';
         iframe.className = 'mk-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');

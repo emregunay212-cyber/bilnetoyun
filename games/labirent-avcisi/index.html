@@ -6,94 +6,82 @@
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://bilnetoyun.com/oyunlar/labirent-avcisi/">
 <title>Labirent Avcısı — Harfleri Sırayla Topla!</title>
-<!-- Portal standardı: tek dosya, harici bağımlılık YOK. Eğitsel seri Faz 5 / 4.17
-     (Pac-Man esinli — hayalet yerine UNUTKANLIK BULUTU: korkutmaz, komiktir).
-     Tasarım: EGITSEL-OYUN-PLANI §4.17 -->
+<!-- Kâşif Zıp labirentte kelimenin harflerini sırayla toplar; Unutkanlık Bulutu değerse son harf uçar.
+     Labirent: js/labirent.js, bölüm ve kelimeler: js/bolumler.js, kural: js/motor.js, sahne: js/cizim.js. -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
-<style>
-:root{
-  --bg1:#101a33; --bg2:#0a1122; --wall:#2a4a8a; --panel:#1c2f52; --ink:#f0f5ff; --ink-dim:#a4b8d8;
-  --gold:#ffd23f; --hot:#ff7a59; --ok:#5fd68b;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:none}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
-.screen.show{display:flex}
-#screen-menu h1{font-size:clamp(26px,7vw,44px);text-shadow:0 3px 0 rgba(0,0,0,.5)}
-#screen-menu .sub{opacity:.9;margin:6px 0 14px;font-size:clamp(13px,3.5vw,16px);max-width:480px;color:var(--ink-dim)}
-.tierGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(440px,94vw);margin-bottom:12px}
-.tierBtn{background:var(--panel);color:var(--ink);padding:12px 8px;font-size:15px;font-weight:700;border:3px solid transparent;display:flex;flex-direction:column;gap:3px}
-.tierBtn small{font-weight:400;font-size:11.5px;color:var(--ink-dim)}
-.tierBtn.on{border-color:var(--hot);transform:scale(1.03)}
-.bigBtn{background:var(--hot);color:#fff;font-size:18px;font-weight:800;padding:14px 32px;box-shadow:0 4px 0 #c2503a}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #c2503a}
-.ghost{background:transparent;color:var(--ink-dim);font-size:13px;padding:8px;text-decoration:underline}
-#bestLine{font-size:13px;color:var(--ink-dim);margin-top:8px;min-height:17px}
-#screen-game{padding:0;justify-content:flex-start}
-#topBar{width:100%;background:var(--panel);padding:7px 10px;display:flex;flex-direction:column;gap:4px;z-index:5}
-#hudRow{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800}
-.chip{background:rgba(0,0,0,.3);border-radius:9px;padding:4px 10px;white-space:nowrap}
-#wordLine{font-size:clamp(15px,4.5vw,20px);font-weight:900;color:var(--gold);text-align:center;letter-spacing:2px}
-#cvWrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:6px}
-#cv{border-radius:14px;touch-action:none;box-shadow:0 6px 24px rgba(0,0,0,.45)}
-#screen-result #resEmoji{font-size:52px}
-#resScore{font-size:clamp(32px,9vw,48px);font-weight:900;color:var(--gold)}
-#resStats{background:var(--panel);border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:420px}
-#eduLine{font-weight:800}
-#pauseVeil{position:fixed;inset:0;background:rgba(5,10,22,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:20;padding:20px;text-align:center}
-#pauseVeil.show{display:flex}
-</style>
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
+<link rel="stylesheet" href="css/oyun.css">
 </head>
-<body>
+<body class="oy-govde">
+
+<canvas id="cv" role="img" aria-label="Labirent: Zıp, harf taşları ve bulutlar"></canvas>
 
 <div class="screen show" id="screen-menu">
-  <h1>👻 LABİRENT AVCISI 🟡</h1>
-  <p class="sub">Labirente harfler serpildi — hedef kelimeyi SIRAYLA topla! Yanlış harfe değersen sıra başa döner. Unutkanlık Bulutu 🌫️ değerse 3 saniye kontroller TERS döner (korkma, komiktir 😄). Kapsül ⚡ bulutları 5 sn dondurur!</p>
-  <div class="tierGrid">
-    <button class="tierBtn on" data-t="1">🏕️ Etek<small>1 bulut · kısa kelimeler</small></button>
-    <button class="tierBtn" data-t="2">⛰️ Yamaç<small>2 bulut</small></button>
-    <button class="tierBtn" data-t="3">🧗 Tırmanış<small>2 hızlı bulut · uzun kelime</small></button>
-    <button class="tierBtn" data-t="4">🏔️ Zirve<small>3 bulut + SAHTE harfler</small></button>
+  <div id="menuBas">
+    <img id="menuZip" data-gorsel="labirent-avcisi/zip_portre" alt="Kâşif sincap Zıp">
+    <div id="menuYazi">
+      <h1 class="oy-baslik">Labirent Avcısı</h1>
+      <p id="menuAlt">Harfleri sırayla topla, buluta yakalanma!</p>
+      <button class="oy-dugme" id="bPlay"><img class="oy-ikon" data-ikon="oynat" alt=""><span id="bPlayYazi">Başla</span></button>
+    </div>
   </div>
-  <button class="bigBtn" id="bPlay">🟡 BAŞLA</button>
-  <div id="bestLine"></div>
+  <div id="dunyalar"></div>
+  <div class="oy-kucuk" id="bestLine"></div>
 </div>
 
 <div class="screen" id="screen-game">
-  <div id="topBar">
-    <div id="hudRow">
-      <span class="chip" id="scoreChip">⭐ 0</span>
-      <span class="chip" id="wordChip">📚 0/3</span>
-      <button class="chip" id="bPause">⏸️</button>
+  <div id="defter">
+    <div id="ustSira">
+      <span id="bolumAd"><b id="lvlChip">1</b><span id="lvlAd"></span></span>
+      <button class="oy-yuvarlak" id="bPause" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
     </div>
-    <div id="wordLine">K E D İ</div>
+    <div id="kelime">
+      <div id="resimKutu"><img id="kResim" alt=""><span id="kSayac"></span></div>
+      <div id="kutular" role="status" aria-live="polite"></div>
+    </div>
+    <div id="yildizlar">
+      <span class="hedef"><img data-ikon="yildiz" alt="Yıldız"><span id="kelimeHedef"></span></span>
+      <span class="hedef"><img data-ikon="yildiz" alt="Yıldız"><span>En çok 1 yanlış harf</span></span>
+      <span class="hedef"><img data-ikon="yildiz" alt="Yıldız"><span id="bulutHedef"></span></span>
+    </div>
   </div>
-  <div id="cvWrap"><canvas id="cv"></canvas></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="kart" aria-hidden="true"><img id="kartResim" alt=""><b id="kartYazi"></b><span id="kartYildiz"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span></div>
 </div>
 
-<div id="pauseVeil">
-  <h2 style="font-size:26px">⏸️ Mola!</h2>
-  <p style="color:var(--ink-dim)">Bulutlar da dinleniyor.</p>
-  <button class="bigBtn" id="bResume">▶️ Devam Et</button>
-  <button class="ghost" id="bQuit">🏠 Menü</button>
+<div class="oy-perde" id="pauseVeil" role="dialog" aria-labelledby="pauseBas">
+  <div class="oy-kart">
+    <h2 class="oy-baslik" id="pauseBas">Mola</h2>
+    <p class="oy-metin">Bulutlar da dinleniyor.</p>
+    <button class="oy-dugme yesil" id="bResume"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button>
+    <div>
+      <button class="oy-sessiz" id="bBastan"><img class="oy-ikon" data-ikon="tekrar" alt=""> Baştan başla</button>
+      <button class="oy-sessiz" id="bQuit"><img class="oy-ikon" data-ikon="ev" alt=""> Bölümler</button>
+    </div>
+  </div>
 </div>
 
-<div class="screen" id="screen-result">
-  <div id="resEmoji">🏆</div>
-  <h1 style="font-size:25px" id="resTitle">Bölüm Tamam!</h1>
-  <div id="resScore">0</div>
-  <div id="resStats"></div>
-  <div id="eduLine"></div>
-  <button class="bigBtn" id="bAgain" style="margin-top:12px">🔄 Tekrar Oyna</button>
-  <button class="ghost" id="bMenu">🏠 Menü</button>
+<div class="oy-perde" id="endVeil" role="dialog" aria-labelledby="endTitle">
+  <div class="oy-kart">
+    <img class="zip" data-gorsel="labirent-avcisi/zip_portre" alt="">
+    <h2 class="oy-baslik" id="endTitle">Bütün labirentleri çözdün!</h2>
+    <div class="oy-ozet" id="endOzet"></div>
+    <button class="oy-dugme" id="endMenu"><img class="oy-ikon" data-ikon="ev" alt=""> Bölümler</button>
+  </div>
 </div>
 
 <!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;
      Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
      Satır içi script yok (CSP). Oyun kodu: game.js -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/labirent-avcisi.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
+<script src="js/labirent.js"></script>
+<script src="js/bolumler.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/cizim.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

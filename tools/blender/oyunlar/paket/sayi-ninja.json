@@ -1,0 +1,48 @@
+{
+  "sayfa": {
+    "zip": [
+      "zip_*"
+    ],
+    "fener": [
+      "fener_*"
+    ],
+    "ufak": [
+      "yaprak_*",
+      "kiraz_*",
+      "parilti_*"
+    ]
+  },
+  "kontur": {
+    "zip_*": [
+      1.1,
+      "#3a2430"
+    ],
+    "fener_*": [
+      0.8,
+      "#5b4030"
+    ]
+  },
+  "tek": {
+    "uzak_*": [
+      72,
+      1536
+    ],
+    "yan_*": [
+      75,
+      390
+    ],
+    "on_*": [
+      74,
+      1536
+    ],
+    "durak_*": [
+      84,
+      330
+    ]
+  },
+  "html": {
+    "simge_*": 120,
+    "zip_sevinc_1": 300,
+    "fener_yuvarlak_yanik": 110, "palamut": 70
+  }
+}

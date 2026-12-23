@@ -1,7 +1,7 @@
 """Blender'dan çıkan PNG'leri oyunun kullandığı WebP sayfalarına dizer ve parça tablosunu (js/gorsel/<oyun>.js) yazar.
 
 python -X utf8 tools/blender/oyunlar/paketle.py <oyun> <render klasörü> [<render klasörü 2> ...]
-Hangi parçanın nereye gideceği paket.json'dadır. Tabloyu js/oyun-gorsel.js okur.
+Hangi parçanın nereye gideceği paket.json'dadır; oyunun kendi dosyası varsa (paket/<oyun>.json) o okunur. Tabloyu js/oyun-gorsel.js okur.
 """
 import fnmatch
 import glob
@@ -67,7 +67,8 @@ def sayfa(ad, kareler, hedef, en=2048):
 
 def main():
     oyun, klasorler = sys.argv[1], sys.argv[2:]
-    P = json.load(open(os.path.join(BURASI, 'paket.json'), encoding='utf-8'))[oyun]
+    kendi = os.path.join(BURASI, 'paket', oyun + '.json')
+    P = json.load(open(kendi, encoding='utf-8')) if os.path.exists(kendi) else json.load(open(os.path.join(BURASI, 'paket.json'), encoding='utf-8'))[oyun]
     hedef = os.path.join(KOK, 'assets', 'images', 'oyun', oyun)
     os.makedirs(hedef, exist_ok=True)
     parca = {}

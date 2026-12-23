@@ -35,7 +35,7 @@ const ODAK = {
     'ates-buz': { x: 0.094, y: 1, olcek: 0.3 },               // Ateş ve Buz yan yana
     'space-waves': { x: 0 },                                   // gemi solda
     'ritim-kosusu': { x: 0.3 },                                // küp + engel
-    'sayi-ninja': { x: 0.7 },                                  // sayı topları + "ÇİFT sayıları kes!"
+    'sayi-ninja': { x: 0.38, y: 0.02, olcek: 0.6 },   // fenere konmuş Zıp + yanan 15 ve 40
     'zipla-topla': { x: 0.34, y: 0.51, olcek: 0.5 },          // sincap Zıp + palamutlar
     'penalti': { x: 0.42, y: 0.97, olcek: 0.62 },             // Zıp + top + kaleci
     'lego-world': { x: 0.57, y: 0.1, olcek: 0.62 },           // okul + Zıp
@@ -45,6 +45,15 @@ const ODAK = {
     'cevap-kosusu': { x: 0.5, y: 0.8, olcek: 0.72 },           // koşan Zıp + yol
     'bilgi-ciftligi': { x: 0.93, y: 0.42, olcek: 0.62 },       // şapkalı Zıp + ayçiçekleri
     'bilgi-savunmasi': { x: 0.92, y: 0.62, olcek: 0.42 },      // doyan canavarcıklar
+    'labirent-avcisi': { x: 0.72, y: 0.95, olcek: 0.42 },      // Zıp + harf taşı + Uykulu Bulut
+    'bilgi-yilani': { x: 0.56, y: 0.43, olcek: 0.65 },           // Kıvrık + elma
+    'lego-macerasi': { x: 0, y: 1, olcek: 0.98 },               // vinç + Zıp + şato
+    'bilim-dedektifi': { x: 0.33, y: 0.7, olcek: 0.54 },      // büyüteçteki baykuş
+    'matematik-kafe': { x: 0.006, y: 0.84, olcek: 0.52 },       // tepsinin başındaki panda
+    'kelime-canavarlari': { x: 0.145, y: 0.85, olcek: 0.62 },   // sevinen Lokma
+    'kod-macerasi': { x: 0.117, y: 0.47, olcek: 0.68 },
+    'tuval': { x: 0.02 },
+    'balon-labirenti': { x: 0.66, y: 0.88, olcek: 0.68 },
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte
@@ -56,7 +65,7 @@ const ODAK = {
     'desen': { x: 0.5, y: 0, olcek: 0.75 },                   // desen sırası + seçenekler
     'renk-eslestirme': { x: 0.5, y: 0, olcek: 0.75 },         // renk noktası + kartlar
     'sayi-sayma': { x: 0.5, y: 0, olcek: 0.76 },              // elmalar + sayılar
-    'kelime-kurtarma': { x: 0.5, y: 0.12, olcek: 0.6 },       // balonlar + ayı
+    'kelime-kurtarma': { x: 0, y: 1, olcek: 0.86 },       // balonlu sepet + tavşanlı ada
     'matematik': { x: 0.5, y: 0, olcek: 0.8 },                // işlem + cevaplar
 };
 

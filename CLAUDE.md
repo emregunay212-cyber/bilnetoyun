@@ -250,6 +250,92 @@ const ModulAdi = (() => {
 - **Bölüm değişince:** `node tests/fizik-firlatma-motor.mjs` (yığın dengede mi, `atis` hakkında çözülüyor mu); çözüm `COZUM` listesinde.
 - Palamut soruyla kazanılır; bitince oyun BİTMEZ, bir soru daha gelir. Kayıt anahtarı `fizikfirlatma_stats` değişmez.
 
+### Labirent Avcısı (`games/labirent-avcisi/`, 23 Ara 2026 baştan yazıldı: 5 dünya × 4 = 20 bölüm)
+
+- **DOM'suz dosyalar** (Node'da da çalışır): `js/labirent.js` (tohumlu labirent, yol arama, adil yerleşim), `js/bolumler.js` (dünyalar, bölümler, kelimeler), `js/motor.js` (kural, 120 adım/sn). Sahne `js/cizim.js`, akış ve denetim `game.js`.
+- **Bölüm ya da kelime değişince:** `node tests/labirent-avcisi-motor.mjs` (bot iki yönde bitirir, yerleşim adil mi). Harf her zaman `yerBul` ile konur; elle yer verme.
+- Yeni kelime = `havuz` + `data/icons.json` "dosyalar" (`kelime/<ad>.svg`) + `npm run icons`. Resim tek kelimeyi anlatmalı; toplam resim 900 KB sınırında, eskisini çıkar.
+- Bulut yalnız son harfi uçurur, oyun kaybedilmez. Kayıt anahtarı `labirent_stats` değişmez.
+
+### Kelime Kurtarma (`games/kelime-kurtarma/`, 23 Ara 2026 baştan yazıldı: 6 rota × 3 durak, 162 kelime)
+- `js/kelimeler.js` banka (ROTALAR, YAVRULAR) · `js/motor.js` kural ve kayıt (DOM'suz) · `js/cizim.js` sahne · `game.js` akış ve yerleşim.
+- Yerleşim `yerlesim()` ile hesaplanır (dik / yatay / geniş); taş, kutu ve resim boyu CSS'e elle yazılmaz. İstenen ekranlarda taş ≥44 px.
+- Kelime eklerken: ipucu cevabı içermez, aynı harf sayısında ikinci bir doğru cevabı olmaz (olursa `ESLER` + testte `AYIRT`), resimli rotada ikonu `data/icons.json` "dosyalar"da olur, atasözü gerçek olmalı → `node tests/kelime-kurtarma-motor.mjs`.
+- Kayıt: `plays/saved/best` eskiden kalma, silinmez; `durak, yavru, gorulen, yarim, eskiAcik` yanına eklendi.
+- Çizim: `tools/blender/oyunlar/kelime-kurtarma.py` → `paketle.py`. **Test:** `npm run test:kelime-kurtarma`.
+
+### Sayı Ninja (`games/sayi-ninja/`, 23 Ara 2026 baştan yazıldı: 5 bahçe × 5 bölüm)
+- **Saf motor** `js/motor.js` (DOM yok): kural kimliği yazıdır (`kat:5:50`, `kbuyuk:1/2`); her fener doğduğu kuralı taşır. Bölümler `js/bolumler.js` (dalga = 'diziliş desen', o doğru / x çeldirici), çizim `js/cizim.js`, akış `game.js`.
+- **Kural, bölüm ya da sınır değişince:** `node tests/sayi-ninja-motor.mjs` (bağımsız doğruluk ölçütü, binme, robot dengesi). Bölüm, palamut (`HAK` 5, en çok `HAK_EN` 7) bitmeden 8 dalga tamamlanınca geçilir; iki kez kalan 6 ile başlar (`KOLAY_KALMA`). `HAK`, `DAGILMA`, `SURE.sonuk` robotlarla ölçüldü; gözle değiştirme.
+- Ekran yerleşimi `cizim.js` `yerlesim()`'de; aynı hesap motor testindeki `alan()`'da da var, birlikte değişir.
+- İçerik: kesme, bıçak, kılıç, patlama, dinî yapı yok. Kayıt anahtarı `sayininja_stats` değişmez.
+
+### Bilgi Yılanı (`games/bilgi-yilani/`, 23 Ara 2026 baştan yazıldı: 5 bahçe × 5 = 25 bölüm)
+- Kural `js/motor.js` (DOM'suz, hep 13 × 9), bölüm + soru `js/bolumler.js`, çizim `js/cizim.js`, akış `game.js`. Dik ekranda yalnız çizim ve girdi satır-sütun değiştirir (`Motor.cevir`): kural haritasını ekrana göre kurma.
+- Baş `p` (0..1) ile akar: p = 0,5'te hücreye girer (yer / çarpar), p = 1'de yerleşir. Süre olay olay bölünür; 30/60/144 Hz aynı sonucu verir. Geç dönüşün farkı `D.kay`da erir.
+- Gövde `govde` parçasının ortasındaki 64 pikselden ince dilimlerle çizilir (benek aralığı = 1 hücre): parçayı değiştirirsen aralığı koru.
+- Kayıt `bilgiyilani_stats` = {plays, correct, wrong, longest, best{1..4}, bolum{'1-1': yıldız}}; `bolum` değeri 0 = açık ama bitmedi.
+- Komut beklenen hiçbir anda dört yön birden reddedilmemeli; bu tuşta, kaydırmada, kısa dokunuşta ve farede (`game.js` `dokun`) ayrı ayrı sınanır.
+- `oku` (okurken çarpma yaprak götürmez: çitte durur, gövdesinden geri kayar) ile `koruma` (çarpmadan sonra 1,5 sn) ayrı sayaçtır.
+- Bölüm ya da soru değişince `node tests/bilgi-yilani-motor.mjs` (~15 sn; bot 25 bölümü iki yönde bitirir; kilit, yanıt sırası, öndeki meyve ve zorluk basamağı da orada). Test kancası `window.Oyun` (`basla(n)`, `O.D`).
+
+### LEGO Macerası = "Vinç Ustası Zıp" (hub modülü, 23 Ara 2026 baştan yazıldı: 6 proje × 4 iş)
+- Dosya sırası: `-motor.js` (saf kurallar, `VincMotor`) → `-isler.js` (24 iş, `VincIsler`) → `-cizim.js` (`VincSahne`: tuval) → modül. CSS kendi dosyasında; Kod Macerası ile ortak kod yok.
+- İş değişince `node tests/lego-macerasi-motor.mjs`: kayıtlı `cozum` çalıştırılır, tam aramayla en kısa mı bakılır.
+- Hata cümlesi, ipucu ya da parça adı değişince de aynı test çalışır: cümledeki her söz plandan hesaplanıp karşılaştırılır; ipucu `[yön, yaklaştırma]`, çözümü söyleyemez.
+- Ampulün 3. basamağı (`ipucuVer`) sıradaki blokları gösterir ve imleci oraya taşır; söz tek satır kalmalı, yoksa telefonda sahne küçülür (spec bakar).
+- Kayıt `legomacerasi_ilerleme` = `{v:1, is:{'1-1':3,…}, son:'2-3'}`; hub seviyesi = proje.
+- Gök ve yer iki tuvalde önbellekli (`katmanHazirla`): arkada kımıldayan bir şey eklenecekse `arkaCiz`e yazılır, `yerCiz`e değil.
+- Resim inmezse düz şekillerle oynanır. Çizim: `tools/blender/oyunlar/lego-macerasi.py`, paket tanımı `paket/lego-macerasi.json`.
+
+### Bilim Dedektifi (`games/bilim-dedektifi/`, 23 Ara 2026 baştan yazıldı: 8 salon × 2 = 16 vaka)
+
+- **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): yerleşim, örtü, büyüteç, sınav. Bütün bekleyişler `Vaka.ilerle(dt)` ile akar. Çizim `js/cizim.js`, akış `game.js`.
+- **Okuma ve dokunma süreleri** `motor.js` `AYAR`'da (`OKU_*`, `ORTU_KILIT`, `SORU_KILIT`): motor testi her yazının sözcük başına en az 0,3 sn kaldığını denetler.
+- **İçerik** `js/vakalar.js`: her nesnenin iki vakada da gerekçe cümlesi var; tartışmalı nesne `gizle` ile o vakada hiç çıkmaz.
+- **İçerik ya da resim değişince:** `node tests/bilim-dedektifi-motor.mjs` (16 bin yerleşim: hedef görünür mü, çakışma, taşma, tek doğru şık). Resmin boyu yerleşimi değiştirir.
+- Salon kapısı iki vakada da görünür: simgesi ikisinde de tarafsız olmalı. Kayıt anahtarı `bilimdedektifi_stats` değişmez.
+
+### Matematik Kafe (`games/matematik-kafe/`, 23 Ara 2026 baştan yazıldı: 5 bölüm, 20 gün)
+
+- **Saf kurallar** `js/gunler.js` (ürün, tarif, 20 gün) ve `js/motor.js` (tohumlu pano, sipariş, fiş adımları, yıldız, kayıt; DOM yok). Sahne `js/cizim.js` (`KafeSahne`), akış `game.js`.
+- **Gün ya da sipariş türü değişince:** `node tests/matematik-kafe-motor.mjs`; sonra spec'in "ekranda yirmi günün" testleri (uzun ad ve yeni etiket küçük ekranda taşar).
+- Örnekte satılan ürün adı geçmez (elma, muz) ve her günün `ornek` ile `yedek`i ayrı sonuç verir; motor testi ikisini de denetler.
+- Sahne yalnız değişen parçaları boyar: `cizim.js`'te yeni bir şey çizilecekse `listeKur` içinde `parca`/`koy` ile listeye girer, `ciz()`'e doğrudan yazılmaz.
+- Süre müşteriyi göndermez, yalnız bahşişi azaltır; iki yanlışta çözüm fişte yazar. Gün arasında pencere YOK, yalnız 20. günden sonra.
+- Kayıt anahtarı `matkafe_stats` ve `best[1..4]` değişmez (rozetler okur); günler `gun` altında `"bölüm-gün"`.
+
+### Kelime Canavarları (`games/kelime-canavarlari/`, 23 Ara 2026 baştan yazıldı)
+
+- Kurallar `js/motor.js` (DOM'suz), kelimeler `js/kelimeler.js`, çizim `js/cizim.js`, akış `game.js`. Süre yoktur; bütün beklemeler oyun saatindeki `sonra()` ile yapılır (`setTimeout` değil), yoksa gizli sekmede ilerler.
+- Büyüme eşikleri `Motor.ESIK` = 5/15/35; kayıt `kelimecanavar_save` = `{counts, hybrids, solved, wrong, bilgi, profesor}`; parti kimlikleri (`animals+food` …) değişmez.
+- Yeni kelime: `BANKA`'ya satır + `kelime/<en>.svg` (`data/icons.json` "dosyalar"); birbirine karışan çiftler `KARISIR`'a, resmi başka kelimeye de uyuyorsa motor testindeki `GORUNEN`'e. Yanlış renkli ikon `BOYA` ile düzelir, dosyaya dokunulmaz.
+- Yeni soru 0,4 sn kilitli açılır (çift dokunma yanıt sayılmasın); sığma testi hub'dan açar, oyunu doğrudan açıp ölçme.
+- Canavar yeniden çizilince omuz/ağız yeri `capa.json`'dan `cizim.js` CAPA tablosuna taşınır. Test: `npm run test:canavar`.
+
+### Kod Macerası (tek kişilik, 23 Ara 2026 baştan yazıldı: 6 dünya, 30 bölüm)
+
+- Kod Macerası tek kişilik (hub modülü) dört dosyadır: `-motor.js` (`KmMotor`, saf kural ve çözücü) → `-bolumler.js` (`KmBolumler`, 6×5 bölüm) → `-cizim.js` (`KmCizim.kur(tuval)`; üç tuval: zemin, ışık, nesne) → `kod-macerasi.js`. CSS `css/kod-macerasi-solo.css` (`kms-`). `css/kod-macerasi.css`, `-shared.js` ve `-mp.js` YALNIZ online sürümündür.
+- Bölüm değişirse `node tests/kod-macerasi-motor.mjs` (çözülebilirlik, en kısa çözüm, yuva sayısı). Kayıt `kodmacerasi_ilerleme` = `{v:1, bolum:{'1-1':3,…}}`.
+
+### Tuval (çizim aracı, 23 Ara 2026) ve Çizim Kutusu
+
+- **Tuval (hub modülü):** motor `js/games/tuval-motor.js` (DOM'suz), kâğıt ve parmak `tuval-kagit.js`, arayüz `tuval.js`, renk ve fikirler `tuval-veri.js`; damgalar üretilir (`tools/tuval-damga.py`), elle düzenlenmez. Kayıt `tuval_cizimler` (en çok 24), ayar `tuval_ayar`; ikisi de `Auth`'un `cizimleriDevral`'ı ile girişte silinir (misafirde her girişte, Google'da başka hesap girince; yenileme sayılmaz). Boyamada çizgi en üst kattır ve kilitlidir (`T.boyaKati()`), boya hep altına gider; kayıtta `c: 2` (eski `c: 1` açılırken çevrilir), `y` = resimde yazı var (gönderirken ad sorusu bundan çıkar). Dışarıdan resim yükleme, arama ve paylaşma bilerek YOK.
+- Değişince `npm run test:tuval` (motor + `tests/tuval.spec.js` + `tests/tuval-saglam.spec.js`). Node'da `require` yolları uzantısız yazılır (build:check yerel başvuru sanır).
+- **Çizim Kutusu:** Tuval'de çocuk isterse resmini gönderir (`js/games/tuval-gonder.js`), yönetici `admin.html`'de bakar, beğenir, parça ayırır (`js/admin-cizimler.js`, `js/cizim-parca.js`). RTDB: `cizimler`, `cizimParcalari`.
+- **Açma/kapama:** `js/games/tuval-veri.js` `GONDERME_ACIK` (şimdi `false`: düğme yok, istek yok). Gizlilik sayfasının "Çizim Kutusu" metni bu satıra bağlıdır (`seo/games_data.py`), ikisi birlikte açılır. Açmadan önce okul yönetiminin metin onayı ve `firebase deploy --only database` gerekir; sonra `true` + `python -X utf8 seo/build_seo.py`. Testler özelliği `window.__tuvalGonderDene` ile açar.
+- Gönderme kimliksiz REST POST'tur, SDK değildir: giriş yapmış çocuğun hesabı isteğe karışmasın. Kayda ad, uid, cihaz bilgisi EKLENMEZ; kural `$other: false` ile reddeder.
+- Kayıtlar yabancı veridir: panelde `innerHTML` yok, her kayıt `TuvalMotor.duzOku` ile çözülür.
+- Kural değişirse `node tests/tuval-kutu-motor.mjs` (kural metnini dosyadan okuyup çalıştırır). Sayı sınırı yalnız cihazdadır.
+
+### Balon Labirenti (23 Ara 2026 yeniden çizildi)
+
+- Balon Labirenti beş dosyadır, sıra: `-fizik.js` (deterministik, DOKUNMA: parmak izi motor testinde) → `-levels.js` (30 labirent) → `-kural.js` (saf: yıldız, kayıt, yardım, önizleme) → `-cizim.js` (`BalonSahne`: yerleşim + çizim) → modül.
+- Labirent değişirse: `node tools/balon-labirenti-coz.js <id> --yaz`, sonra `node tests/balon-labirenti-motor.mjs` (zorluk tablosunu basar; bölüm 1 ≥ %6, 2-3 ≥ %3, 4-6 ≥ %1,5) ve `TAM=1 node tests/balon-labirenti-motor.mjs` (birkaç dakika: aynı bölümde ortak atış kalmasın).
+- Kayıt `balonlabirenti_ilerleme` = `{v:1, lab:{'b1-1':3,…}, son:'b3-2'}`; `son` geri gitmez, 30 labirent bitince `b1-1` olur.
+- Üç düzen var (`data-duzen`): `yan` (geniş), `ust` (tablet), `dik` (telefon: nişan yastığı). Hub'ın dik telefonda döndürme kuralı bu oyunda geçerli değildir.
+- Çizimler inmezse düz çizimle oynanır; `.bl-wrap` içinde TEK kanvas kalmalı (testler ona bakar).
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.
@@ -357,6 +443,8 @@ const ModulAdi = (() => {
 
 ### Oyun açıkken jeton bildirimi üstte (`#meta-toast`, 9 Ara 2026)
 
+- **Hesap kaydı** (`js/auth.js` + `js/bilnet-meta.js`, test `tests/auth-kayit.spec.js`): oturum değişince jeton, seri ve rozet yerelden baştan okunur. Buluta yalnız hesabın kaydı inmişse ve yereldeki kayıt o hesabınsa yazılır (`localStorage bo_kayit_sahip`). Bu iki koşulu kaldıran değişiklik, yeni cihazda giren çocuğun buluttaki jetonunu siler.
+- **Ses düğmesi** çerçevedeki oyunu ses çıkışından kısar (`js/app.js`); oyun kendi ses ayarını hub'a bağlamaz. **İnemeyen resim** `js/oyun-gorsel.js`'te 4 saniyede bir yeniden istenir: çizim döngüsüne kendi `Image` isteğini yazma.
 - `js/bilnet-meta.js` bildirimi ("Günlük giriş +5", "+N jeton kazandın", rozet) hub'da ekranın altında, **oyun görünümünde üstte** (oyun araç
   çubuğunun üstünde) belirir: altta oyunların kendi parçaları durur (Donanım Dağı / On Parmak kelime panosu ve ekran klavyesi). Günün ilk girişinde
   `?oyun=` bağlantısıyla açılan oyunda bildirim 3 sn kelimeyi ve klavyenin alt sırasını örtüyordu.
@@ -560,7 +648,7 @@ const ModulAdi = (() => {
 ### Yeni oyun ekleme (README "Yeni oyun ekleme" + düzeltme)
 
 README "Yeni oyun ekleme" (B2a sonrası) güncel; kısa sıra:
-1. `js/games/<slug>.js` (+ `css/<slug>.css`) — yukarıdaki sözleşme; modül adı `eslint.config.js gameModuleGlobals`'a. Modül birden çok dosyaysa (örn. Balon Labirenti: `balon-labirenti-fizik.js` → `balon-labirenti-levels.js` → `balon-labirenti.js`) yardımcı dosyalar `window.X` yayımlar (eslint globali gerekmez) ve `files.js` sırası yükleme sırasıdır.
+1. `js/games/<slug>.js` (+ `css/<slug>.css`) — yukarıdaki sözleşme; modül adı `eslint.config.js gameModuleGlobals`'a. Modül birden çok dosyaysa (örn. Balon Labirenti: `balon-labirenti-fizik.js` → `-levels.js` → `-kural.js` → `-cizim.js` → `balon-labirenti.js`) yardımcı dosyalar `window.X` yayımlar (eslint globali gerekmez) ve `files.js` sırası yükleme sırasıdır.
 2. `data/games.json` kaydı (hub sırasında; `stars` 0 = kilitsiz; `online` varsa `order`; **`added`** = eklendiği gün, "Yeni Oyunlar" rafı buna bakar; **`anlat`** = ana sayfadaki Zıp oyunu bununla bulur, en az 2 kavram; **`gorunus`** = adını bilmeyen çocuk nasıl tarif eder, `tests/zip-tarif.txt`'ye de 3-4 tarif) → `npm run catalog`.
 3. Kategori şeridi otomatik (`data-section` → `var(--kat-<bölüm>)`, B2b; `css/hub.css`'e satır eklenmez, yeni renk adı AÇILMAZ) · `js/i18n.js` `TR.instructions` (yönerge varsa). Yaş rafı `age`'den türer (raf listesi `data/games.json shelves`).
 4. Hub ikonu **hazır ikon setinden** (elle çizim YOK, emoji seti YOK): `data/icons.json` "ikonlar"a `{ "<slug>": { "ad": "<ikon adı>" } }` → `npm run icons`

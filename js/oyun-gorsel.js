@@ -23,7 +23,7 @@ window.OyunGorsel = (function () {
 
     function ac(oyun, ayar) {
         var T = window.OYUN_GORSEL[oyun];
-        var resimler = {}, sozler = {};
+        var resimler = {}, sozler = {}, bekle = {};
 
         function yukle(ad) {
             if (!sozler[ad]) {
@@ -46,7 +46,11 @@ window.OyunGorsel = (function () {
             var p = T.kare[ad];
             if (!p) return false;
             var r = resimler[p[0]];
-            if (!r) { yukle(p[0]).catch(function () {}); return false; }
+            if (!r) {
+                // Her karede sorulur: inemeyen resim en çok 4 saniyede bir yeniden istenir (yoksa saniyede 60 istek gider)
+                if (!(Date.now() < bekle[p[0]])) { bekle[p[0]] = Date.now() + 4000; yukle(p[0]).catch(function () {}); }
+                return false;
+            }
             if (!a) {
                 ctx.drawImage(r, p[1], p[2], p[3], p[4], x + p[5] * k, y + p[6] * k, p[7] * k, p[8] * k);
                 return true;

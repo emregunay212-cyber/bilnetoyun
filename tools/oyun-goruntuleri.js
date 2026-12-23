@@ -59,7 +59,6 @@ const ADIMLAR = {
     'bilgi-savunmasi': { tam: true,                            // iki dostla başlar; canavarcıklar bahçeye girsin
         tikla: ['#bPlay', '.shopBtn[data-k="fistikci"]', '.cellF[data-r="1"][data-c="1"]', '.cellF[data-r="3"][data-c="0"]'], ara: 350, sonra: 11000,
     },
-    'bilim-dedektifi': { tikla: ['.caseCard'] },
     'boyama': { tikla: ['.boyama-gallery-card >> nth=2'] },
     'klavye-kasifi': { tikla: ['.kk-picker__bolum'] },
     'labirent-dunyasi': { bekle: '.ld[data-durum="tanitim"]', tikla: ['.ld-basla'], sonra: 2500 },   // 3B sahne yazılım WebGL'de yavaş yüklenir
@@ -101,6 +100,103 @@ const ADIMLAR = {
               V.s = Math.min(V.w / 14.6, gor / 7.4); V.x0 = 3.1; V.yer = gor - V.s * 1.05; G.t = 2; draw();
             })()`,
     },
+    'labirent-avcisi': {                                        // Zıp sıradaki harfin yanında, Uykulu Bulut üstünde; sahne her çekimde aynı
+        kur: `(async () => {
+              await Sahne.G.hazir;
+              const r = Math.random; let t = 7; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              startLevel(3); await Sahne.yukle('bahce'); await document.fonts.ready; Math.random = r;
+              ilkAdim(); document.getElementById('toast').classList.remove('show');
+              window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 60));
+              const D = G.D, W = D.L.W, k = [...Motor.kelime(D)], z = D.zip.i;
+              D.hNo = 2; kelimeGoster();
+              D.taslar.splice(0, D.taslar.length, ...D.taslar.filter((o) => o.h !== k[0] && o.h !== k[1])); for (const o of D.taslar) o.yas = 1;
+              D.taslar.find((o) => o.h === k[2]).i = z + 1; D.bulutlar[0].i = z - W; D.bulutlar[0].y = -1;
+              Sahne.ciz(D, { t: 1.2, zipT: 0, zip: 'sevinc', yol: 0.3, balon: '', kol: null, durgun: true });
+              })()`,
+    },
+    'kelime-kurtarma': { tam: true,                            // üçüncü kelime yarım, tavşan adada bekliyor
+        kur: `(async () => {
+              await GORSEL.hazir; durakAc(4); D.no = 2; Sahne.S.ilerle = 2;
+              D.kelime = rota().duraklar[1].find((x) => x.w === 'HAVUÇ'); D.havuz = M.havuz('HAVUÇ', rota().dil, rota().celdirici, () => 0.42); kelimeGoster();
+              for (const h of 'HAV') harfBas(h);
+            })()` },
+    'sayi-ninja': { tam: true, sonra: 900, kur: `let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; G.bahce = 2; G.no = 1; basla(); const O = G.O; O.dalgaNo = 2; while (O.fenerler.length < 5 || O.fenerler.at(-1).t < 0.9) M.adim(O, 1 / 60); olaylar(); for (const f of O.fenerler.filter((x) => x.dogru).slice(0, 2)) M.yak(O, f); olaylar(); setTimeout(() => { G.durakli = true; }, 330);` },
+    'bilgi-yilani': { tam: true,                               // Kıvrık 20'li elmaya uzanmış, kumsal
+        kur: `(async () => {
+                const r = Math.random; let t = 5; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+                Oyun.basla(6); Math.random = r; await YilanCizim.bahceYukle(1);
+                document.getElementById('soz').style.display = 'none';
+                const D = Oyun.O.D, C = YilanCizim, s = { x: 1, y: 0 }, a = { x: 0, y: 1 };
+                D.dugum = [[6, 4, s], [5, 4, s], [4, 4, a], [4, 3, s], [3, 3, s], [2, 3, a], [2, 2, a], [2, 1, a]].map(([x, y, d]) => ({ x, y, gx: x, gy: y, d }));
+                D.boy = 7; C.G.boy = 7; D.yon = s; D.p = 0.35; D.durum = 'yuru';
+                D.soru.s = '5 × 4 = ?'; D.meyveler = [[8, 4, 20, 0], [10, 1, 25, 3], [6, 7, 16, 6]].map(([x, y, deger, tur], i) => ({ x, y, deger, tur, dogru: !i, no: 90 + i }));
+                document.getElementById('soru').innerHTML = '<span>5</span><span>×</span><span>4</span><span>=</span><span class="bilinmez">?</span>';
+                [5, 2, 4, 7].forEach((m) => { Oyun.O.toplanan.push(m); C.sepeteDustu(m); }); document.getElementById('sayi').textContent = '4/8';
+                window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 80));
+                for (let i = 0; i < 40; i++) C.ciz(D, 1 + i / 60, 1 / 60);
+              })()`,
+    },
+    'lego-macerasi': { bekle: '.vu-wrap.hazir',                 // vinç kapıyı iki kulenin arasına indiriyor
+        kur: `(async () => {
+              const is = {}; for (let i = 0; i < 19; i++) is[(i >> 2) + 1 + '-' + (i % 4 + 1)] = 3;
+              localStorage.setItem('legomacerasi_ilerleme', JSON.stringify({ v: 1, is, son: '5-4' }));
+              const alan = document.getElementById('game-area'), bas = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+              LegoMacerasi.destroy(); LegoMacerasi.init(alan, 5, { onCorrect() {}, onWrong() {}, onComplete() {} });
+              while (!alan.querySelector('.vu-wrap.hazir')) await new Promise((f) => setTimeout(f, 50));
+              { const a = alan.querySelector('.vu-ana'); if (a) a.click(); } await new Promise((f) => setTimeout(f, 400));
+              for (const k of ['t', 'a', 'ArrowLeft', 'b', 'ArrowRight', 't', 'ArrowLeft', 't', 'a', 'ArrowLeft', 'ArrowLeft', 'b', 'ArrowRight', 'ArrowRight', 't']) bas(k);
+              await new Promise((f) => setTimeout(f, 300)); alan.querySelector('.vu-oynat').click();
+              const S = LegoMacerasi.durum().sahne; let n = 0;
+              for (let i = 0, once = null; i < 4000 && n < 3; i++) { S.hizlandir(0.05); await null; const t = S.durum().tasi; if (t && !once) n++; once = t; }
+              for (let i = 0; i < 24; i++) { S.hizlandir(0.05); await null; }
+              window.requestAnimationFrame = () => 0;
+            })()`,
+    },
+    'bilim-dedektifi': { tam: true,                             // orman salonu: Zıp üç kanıt bulmuş, büyüteç baykuşun üstünde; her çekimde aynı
+        kur: `(async () => {
+              const r = Math.random; let t = 140; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              startCase(SCENES[0]); Math.random = r; G.tanit = G.ilkBilgi = 0;
+              while (!G.hazir) await new Promise((f) => setTimeout(f, 50));
+              await document.fonts.ready;
+              const L = G.vaka.nesne, no = (id) => L.findIndex((n) => n.id === id);
+              for (const id of ['tilki', 'kurbaga', 'kirpi']) nesneSec(no(id));
+              await new Promise((f) => setTimeout(f, 1500));
+              G.bilgiKalan = 0; gorevYaz(); zipKoy('zip_bak'); G.zipKalan = 99; document.getElementById('ucan').replaceChildren();
+              const i = no('baykus'), k = M.gorunenKutu(G.vaka, i, C.S.g.yon, C.S.g.olcek);
+              Object.assign(B, { acik: true, tur: 'fare', x: k.cx, y: k.cy, hedef: { tur: 'nesne', i }, sure: 1 });
+              await new Promise((f) => setTimeout(f, 300)); window.requestAnimationFrame = () => 0;
+              })()`,
+    },
+    'matematik-kafe': {                                         // panda ısmarlıyor, arkasında tavşan ile baykuş; pano ve sıra her çekimde aynı
+        kur: `(async () => {
+              await GOR.hazir;
+              G.tohum = 7; gunBasla(8); G.turler = ['panda', 'tavsan', 'baykus', 'penguen', 'kedi', 'rakun', 'panda', 'kedi']; G.isler = [];
+              document.getElementById('afis').hidden = true; siradaki(); G.isler = [];
+              for (let i = 0; i < 80; i++) S.ilerle(0.05);
+              siparisAc(); for (let i = 0; i < 40; i++) S.ilerle(0.05);
+              await new Promise((f) => setTimeout(f, 500));
+              window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 60)); S.ciz();
+            })()`,
+    },
+    'kelime-canavarlari': { tam: true, sonra: 2600, kur: "(async () => { const B = (ms) => new Promise((r) => setTimeout(r, ms)); S = Motor.kayit({ counts: { food: 40 } }); for (const w of Kelimeler.KAT.food) S.bilgi[w] = 2; evYaz(); odaAc('food'); while (G.gecis || !G.O) await B(50); G.nesil++; tanitKapat(); G.O.evre = 0; G.O.gecen = 2; G.O.kuyruk = ['apple', 'cherry', 'cake', 'milk']; G.O.soru = null; soruGetir(); await B(900); G.monlar[0].mutlu = 9; })()" },
+    'kod-macerasi': {                                           // Köpük inciye yürürken durur; süsler her çekimde aynı
+        bekle: '.kms-wrap.hazir',
+        kur: `(async () => {
+                const r = Math.random; let t = 7;
+                Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+                GameEngine.startGame(KodMacerasi, 2);
+                while (!KodMacerasi.bak() || !KodMacerasi.bak().hazir) await new Promise((c) => setTimeout(c, 30));
+                const bas = (key) => document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                const TUS = { U: 'ArrowUp', R: 'ArrowRight', D: 'ArrowDown', L: 'ArrowLeft' };
+                KmBolumler[1].bolumler[0].cozum.split('').forEach((c) => bas(TUS[c])); bas('Enter');
+                const x = { ...KodMacerasi.bak().robot }, yol = () => { const n = KodMacerasi.bak().robot; return Math.abs(n.x - x.x) + Math.abs(n.y - x.y); };
+                while (yol() < 1.45) await new Promise((c) => requestAnimationFrame(c));
+                window.requestAnimationFrame = () => 0; Math.random = r;
+              })()`,
+    },
+    'tuval': { bekle: '.tv-kagit', tikla: ['.tv [aria-label="Resimlerim"]', '.tv-pencere [aria-label="Boş kâğıt"]', '.tv-boy >> nth=2'],   // balık kâğıtta
+    kur: `(() => { const { T, K } = Tuval.durum(), k = TuvalMotor.duzOku({ v: 1, en: 32, boy: 32, hiz: 1, p: '6cc9f5,ffffff,1f1f2b,2b7de0,ffd21f,ff7ab8,2fae4b', k: '2r.1,2.2,t.1,1.2,2.1,1.2,s.1,1.2,2.1,1.2,1.1,1.2,5.1,1.3,l.1,2.2,7.1,1.3,1.4,1.3,t.1,1.3,2.4,2.3,q.1,1.3,5.4,1.3,h.1,1.2,6.1,7.3,1.1,1.3,9.1,1.3,b.1,3.3,6.5,3.3,7.1,2.3,a.1,1.3,c.5,1.3,5.1,2.3,a.1,1.3,1.5,3.2,a.5,1.3,2.1,2.3,1.4,1.3,a.1,1.3,1.5,2.3,1.2,4.5,1.4,5.5,1.3,1.1,1.3,3.4,1.3,9.1,1.3,2.5,2.3,1.2,b.5,1.3,3.4,1.3,a.1,1.3,6.5,1.4,5.5,1.4,3.5,1.3,3.4,1.3,a.1,1.3,4.5,2.6,a.5,1.3,3.4,1.3,a.1,2.3,2.5,1.3,5.5,1.4,6.5,1.3,3.4,1.3,b.1,4.3,b.5,1.3,1.1,1.3,3.4,1.3,6.1,1.7,3.1,1.3,5.5,1.4,5.5,1.4,2.5,1.3,2.1,2.3,1.4,1.3,6.1,1.7,4.1,1.3,c.5,1.3,5.1,2.3,6.1,1.7,5.1,3.3,6.5,3.3,7.1,2.3,5.1,1.7,8.1,7.3,a.1,1.3,4.1,1.7,b.1,1.3,2.4,1.3,g.1,1.7,3.1,1.7,7.1,1.3,1.4,1.3,i.1,1.7,2.1,1.7,8.1,1.3,j.1,1.7,2.1,1.7,k.1,1.7,2.1,1.7,4.1,1.7,1.1,1.7,l.1,1.7,2.1,1.7,2.1,2.5,1.7,1.5,1.7,l.5,1.7,2.5,1.7,2q.5' }).kareler[0], p = TuvalMotor.parca(32, 32); k.forEach((r, i) => { if (r) p.px[i] = TuvalMotor.renk(r); }); T.yapistir([{ p, x: 0, y: 0 }]); document.querySelector('.tv-ipucu-el')?.remove(); K.kirlet(); })()` },
+    'balon-labirenti': { bekle: '.bl-wrap[data-durum="nisan"]', kur: "GameEngine.startGame(GameEngine.getCurrentGame(), 5)", sonra: 1600 },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

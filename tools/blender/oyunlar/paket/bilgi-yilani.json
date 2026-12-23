@@ -1,0 +1,18 @@
+{
+ "_not": "Hücre 64 çizim pikseli. Kenar şeritleri ve çit döşenir: kontur verilmez (ek yerinde çizgi olur). govde: oyunda ortasındaki 64 pikselden dilim alınır.",
+ "sayfa": {
+  "kivrik": ["bas_*", "sapka", "govde", "k_*", "yaprak"],
+  "meyve": ["m_*", "sepet_*", "tunel_*", "ugur_*"],
+  "bahce": ["kale_*", "saksi_*", "yastik_*", "kasa_*", "cit_*", "kenar_*", "kose_*"],
+  "sus": ["s_*"]
+ },
+ "kontur": {
+  "bas_*": [2.6, "#2f1c78"], "sapka": [2.0, "#8a5a17"], "govde": [2.6, "#2f1c78"], "yaprak": [2.4, "#1c5a2c"],
+  "m_elma": [2.4, "#7a1018"], "m_armut": [2.4, "#5a6a10"], "m_portakal": [2.4, "#9c4a06"], "m_limon": [2.4, "#94700a"], "m_cilek": [2.4, "#7d0c28"], "m_karpuz": [2.4, "#114a22"], "m_uzum": [2.4, "#5c0f3c"], "m_seftali": [2.4, "#a03a30"],
+  "k_*": [3, "#5a2a1c"], "sepet_*": [2.6, "#5e3610"], "tunel_*": [2.2, "#5e3610"], "ugur_*": [2.4, "#4a1018"],
+  "kale_*": [2.4, "#7a4c16"], "saksi_*": [2.4, "#5a2a1c"], "yastik_*": [2.4, "#3c1a2c"], "kasa_*": [2.4, "#43220c"], "cit_kose": [1.8, "#6b4622"],
+  "s_*": [2.0, "#4a3a4a"]
+ },
+ "tek": {"zemin_*": [82, 512], "dis_*": [76, 384]},
+ "html": {"kivrik_on": 420, "kivrik_mutlu": 420, "zip_sepet_*": 380, "yaprak": 64, "sepet_1": 128, "k_*": 72}
+}

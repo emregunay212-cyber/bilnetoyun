@@ -6,6 +6,75 @@
       ".read": true,
       ".write": "auth != null && auth.token.email === 'admin@bilnetoyun.com'"
     },
+    "cizimler": {
+      ".read": "auth != null && auth.token.email === 'admin@bilnetoyun.com'",
+      ".indexOn": [
+        "t",
+        "d"
+      ],
+      "$id": {
+        ".write": "(!data.exists() && newData.exists()) || (auth != null && auth.token.email === 'admin@bilnetoyun.com')",
+        ".validate": "$id.matches(/^-[A-Za-z0-9_-]{19}$/) && newData.hasChildren(['v','en','boy','hiz','p','k','t'])",
+        "v": {
+          ".validate": "newData.isNumber() && newData.val() === 1"
+        },
+        "en": {
+          ".validate": "newData.isNumber() && newData.val() >= 16 && newData.val() <= 64 && newData.val() % 1 === 0"
+        },
+        "boy": {
+          ".validate": "newData.isNumber() && newData.val() >= 16 && newData.val() <= 64 && newData.val() % 1 === 0"
+        },
+        "hiz": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2 && newData.val() % 1 === 0"
+        },
+        "p": {
+          ".validate": "newData.isString() && newData.val().length >= 6 && newData.val().length <= 1784 && newData.val().matches(/^[0-9a-f]{6}(,[0-9a-f]{6})*$/)"
+        },
+        "k": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 24000 && newData.val().matches(/^[0-9a-z]{1,3}[.][0-9a-z.,|]*$/) && newData.val().matches(/[.][0-9a-z]{1,2}$/) && !newData.val().matches(/[0-9a-z]{4}/) && !newData.val().matches(/[.][0-9a-z]{3}/) && !newData.val().matches(/[.,|][.,|]/) && !newData.val().matches(/[.][0-9a-z]*[.]/) && !newData.val().matches(/[,|][0-9a-z]*[,|]/) && !newData.val().matches(/[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*[|][^|]*/)"
+        },
+        "t": {
+          ".validate": "newData.val() == now"
+        },
+        "d": {
+          ".validate": "auth != null && auth.token.email === 'admin@bilnetoyun.com' && newData.val() === 'b'"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "cizimParcalari": {
+      ".read": "auth != null && auth.token.email === 'admin@bilnetoyun.com'",
+      "$id": {
+        ".write": "auth != null && auth.token.email === 'admin@bilnetoyun.com'",
+        ".validate": "$id.matches(/^[a-z0-9-]{3,48}$/) && newData.hasChildren(['ad','grup','en','boy','p','k','t'])",
+        "ad": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+        },
+        "grup": {
+          ".validate": "newData.isString() && newData.val().matches(/^(yuz|parca|zip|hayvan|yiyecek|doga|tasit|esya|giyim|sekil|kisi|karo|harf)$/)"
+        },
+        "en": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 64 && newData.val() % 1 === 0"
+        },
+        "boy": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 64 && newData.val() % 1 === 0"
+        },
+        "p": {
+          ".validate": "newData.isString() && newData.val().length >= 6 && newData.val().length <= 1784 && newData.val().matches(/^[0-9a-f]{6}(,[0-9a-f]{6})*$/)"
+        },
+        "k": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 24000 && newData.val().matches(/^[0-9a-z]{1,3}[.][0-9a-z.,]*$/) && newData.val().matches(/[.][0-9a-z]{1,2}$/) && !newData.val().matches(/[0-9a-z]{4}/) && !newData.val().matches(/[.][0-9a-z]{3}/) && !newData.val().matches(/[.,|][.,|]/) && !newData.val().matches(/[.][0-9a-z]*[.]/) && !newData.val().matches(/[,|][0-9a-z]*[,|]/)"
+        },
+        "t": {
+          ".validate": "newData.val() == now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "leaderboards": {
       ".read": false,
       "space-waves": {

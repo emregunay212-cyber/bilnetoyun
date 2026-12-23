@@ -1,402 +1,423 @@
-"use strict";
-/* ================= CONFIG (EGITSEL-OYUN-PLANI §4.17 — aynen) ================= */
-const CONFIG = {
-  LETTER_POINT: 40,            // kelime tamamlama: harf × 40
-  WORDS_PER_LEVEL: 3,          // bölüm: 3 kelime tamamlanınca biter
-  REVERSE_MS: 3000,            // bulut teması: 3 sn kontrol tersine döner
-  FREEZE_MS: 5000,             // güç kapsülü: 5 sn bulutları dondurur
-  PLAYER_SPEED: 4.6,           // hücre/sn
-  TIERS: {
-    1: { clouds: 1, cloudSpeed: 2.2, fake: false, words: ['KEDİ','TOP','SU','BAL','AY'] },
-    2: { clouds: 2, cloudSpeed: 2.5, fake: false, words: ['KALEM','ÇİÇEK','GÜNEŞ','DENİZ','KİTAP'] },
-    3: { clouds: 2, cloudSpeed: 3.1, fake: false, words: ['ORMAN','YILDIZ','TAVŞAN','BAYRAK','OKYANUS'] },
-    4: { clouds: 3, cloudSpeed: 3.3, fake: true,  words: ['GÖKYÜZÜ','ÖĞRETMEN','KELEBEK','ARMAĞAN','BİLGİSAYAR'] },
-  },
+'use strict';
+/* Labirent Avcısı — akış, denetim, defter (kelime ve yıldızlar), kayıt, ses.
+   Kural: js/motor.js · labirent: js/labirent.js · bölüm ve kelimeler: js/bolumler.js · sahne: js/cizim.js */
+/* global Bolumler, LabirentMotor, Sahne, OyunGorsel */
+const { DUNYALAR, BOLUMLER, dosya } = Bolumler, Motor = LabirentMotor;
+const { shuffle, clamp } = EduKit;
+const GECIS_MS = 2000;                       // bölüm bitti yazısı → sıradaki bölüm
+const DURGUN = matchMedia('(prefers-reduced-motion: reduce)');
+const KART = {                               // dünya kartı renkleri: açık, orta, koyu
+  bahce: ['#d9f0bd', '#8cc65a', '#2f6b22'], oyuncak: ['#ffe1b0', '#f2a94e', '#8a4a06'], kar: ['#d6eafc', '#7db8ea', '#1d5790'],
+  kristal: ['#e6dafb', '#a98be0', '#53308f'], kitap: ['#f3dcc4', '#c98d5c', '#6e3b1a'],
 };
-/* 3 hazır harita rotasyonu (15×17 — 1 duvar, 0 yol) §4.17 */
-const MAPS = [
-[
-"111111111111111",
-"100000001000001",
-"101111101011101",
-"101000000010001",
-"101011111010111",
-"100010001000001",
-"111010101011101",
-"100000100000001",
-"101110101111101",
-"100010100010001",
-"101010111010101",
-"101000001010001",
-"101011101011101",
-"100000001000001",
-"101111111011101",
-"100000000000001",
-"111111111111111"],
-[
-"111111111111111",
-"100010000010001",
-"101010111010101",
-"101000101000101",
-"101110101011101",
-"100000000000001",
-"101011111110101",
-"101000001000101",
-"101110101011101",
-"100000100000001",
-"111010101011111",
-"100010001000001",
-"101111111010101",
-"101000000010101",
-"101011111110101",
-"100000000000001",
-"111111111111111"],
-[
-"111111111111111",
-"100000100000001",
-"101110101111101",
-"100010001000101",
-"111011111010101",
-"100000001010001",
-"101111101011101",
-"100000000000001",
-"101011111110101",
-"101010000010101",
-"101010111010101",
-"100010101000001",
-"111010101111101",
-"100010000000001",
-"101111101111101",
-"100000000000001",
-"111111111111111"],
-];
-const { randInt: rnd, pick } = EduKit;   // paylaşılan yardımcılar (games/_shared/edu-kit.js)
-const TR_ALL = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+const SUS = { bahce: 'sus_bahce_0', oyuncak: 'sus_oyuncak_0', kar: 'sus_kar_1', kristal: 'sus_kristal_0', kitap: 'sus_kitap_1' };
 
-/* ================= Audio ================= */
-const Audio2 = (() => {
-  const { init, tone } = EduKit.audio;   // tek AudioContext + ilk jestte resume (games/_shared/edu-kit.js)
-  return { init,
-    pick: i => tone(500+i*60,0.08,'triangle',0.06),
-    bad: () => tone(180,0.22,'sawtooth',0.05),
-    cloud: () => { tone(260,0.18,'sine',0.06); tone(200,0.25,'sine',0.06,0.14); },
-    word: () => [523,659,784].forEach((f,i)=>tone(f,0.13,'triangle',0.07,i*0.1)),
-    cap: () => { tone(700,0.1,'square',0.05); tone(900,0.12,'square',0.05,0.08); },
-    fanfare: () => [523,659,784,1046].forEach((f,i)=>tone(f,0.15,'triangle',0.07,i*0.11)) };
+/* ── Ses ── */
+const Ses = (() => {
+  const { init, tone } = EduKit.audio, GAM = [523, 587, 659, 698, 784, 880, 988, 1046];
+  return {
+    init,
+    harf: (n) => { tone(GAM[n % 8], 0.13, 'triangle', 0.08); tone(GAM[n % 8] * 1.5, 0.1, 'triangle', 0.04, 0.06); },
+    yanlis: () => tone(210, 0.2, 'sine', 0.06),
+    bulut: () => { tone(440, 0.14, 'sine', 0.07); tone(330, 0.16, 'sine', 0.07, 0.11); tone(247, 0.22, 'sine', 0.06, 0.24); },
+    kure: () => [1319, 1568, 2093].forEach((f, i) => tone(f, 0.16, 'sine', 0.05, i * 0.07)),
+    cozul: () => tone(620, 0.12, 'sine', 0.03),
+    kovuk: () => { tone(300, 0.12, 'triangle', 0.06); tone(500, 0.14, 'triangle', 0.06, 0.32); },
+    gecit: () => tone(240, 0.09, 'triangle', 0.05),
+    kelime: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.15, 'triangle', 0.07, i * 0.09)),
+    bitti: () => [523, 659, 784, 1046, 1319].forEach((f, i) => tone(f, 0.18, 'triangle', 0.08, i * 0.11)),
+  };
 })();
+
+/* ── Kayıt: eski alanlar (plays, words, best) korunur, ilerleme aynı anahtarın içindedir ── */
 const BilnetBridge = {
   QUEUE_KEY: 'bilnet_score_queue',
-  async submitScore(p){ const rec={...p,ts:Date.now()};
-    try{ const r=await window.storage.get(this.QUEUE_KEY); const q=r&&r.value?JSON.parse(r.value):[];
-      q.push(rec); while(q.length>50)q.shift(); await window.storage.set(this.QUEUE_KEY,JSON.stringify(q)); }catch(e){} },
+  async submitScore(p) {
+    try {
+      const r = await window.storage.get(this.QUEUE_KEY), q = r && r.value ? JSON.parse(r.value) : [];
+      q.push({ ...p, ts: Date.now() });
+      while (q.length > 50) q.shift();
+      await window.storage.set(this.QUEUE_KEY, JSON.stringify(q));
+    } catch (e) { /* depolama kapalı */ }
+  },
 };
 const STATS_KEY = 'labirent_stats';
-let STATS = { plays:0, words:0, best:{1:0,2:0,3:0,4:0} };
-function loadStats(){ try{ window.storage.get(STATS_KEY).then(r=>{ if(r&&r.value){ try{ STATS=Object.assign(STATS,JSON.parse(r.value)); }catch(e){} } refreshBest(); }); }catch(e){} }
-function saveStats(){ try{ window.storage.set(STATS_KEY,JSON.stringify(STATS)); }catch(e){} }
+let STATS = { plays: 0, words: 0, best: {}, ilerleme: { acik: 1, yildiz: {} } };
+const sayi = (v, en) => (Number.isFinite(v) ? clamp(Math.floor(v), 0, en) : 0);
+function kayitOku(ham) {                     // eski ya da bozuk kayıt oyunu durdurmasın
+  let o = null;
+  try { o = JSON.parse(ham); } catch (e) { /* bozuk kayıt */ }
+  if (!o || typeof o !== 'object') return;
+  const il = o.ilerleme && typeof o.ilerleme === 'object' ? o.ilerleme : {}, yildiz = {};
+  BOLUMLER.forEach((b, i) => { const v = sayi((il.yildiz || {})[i], 3); if (v) yildiz[i] = v; });
+  STATS = { ...o, plays: sayi(o.plays, 1e9), words: sayi(o.words, 1e9), best: o.best && typeof o.best === 'object' ? o.best : {}, ilerleme: { acik: Math.max(1, sayi(il.acik, BOLUMLER.length)), yildiz } };
+}
+function loadStats() {
+  try { window.storage.get(STATS_KEY).then((r) => { if (r && r.value) kayitOku(r.value); if (G.state === 'menu') renderMenu(); }); } catch (e) { /* depolama kapalı */ }
+}
+function saveStats() { try { window.storage.set(STATS_KEY, JSON.stringify(STATS)); } catch (e) { /* depolama kapalı */ } }
 
-/* ================= Game ================= */
-const $ = id => document.getElementById(id);
-const cv = $('cv'), ctx2 = cv.getContext('2d');
-const W = 15, H = 17;
+/* ── Durum ── */
+const $ = (id) => document.getElementById(id);
+const cv = $('cv');
 const G = {
-  state:'menu', tier:1, map:null, cell:24,
-  player:{ x:1, y:1, dir:{x:0,y:0}, want:{x:0,y:0}, fx:1, fy:1 },
-  clouds:[], letters:[], capsule:null,
-  word:'', progress:0, wordsDone:0, usedWords:[],
-  score:0, reversedUntil:0, frozenUntil:0,
-  raf:0, lastTs:0,
+  state: 'menu', no: 0, D: null, basladi: false, t: 0, birikim: 0, lastTs: 0, raf: 0, nesil: 0,
+  zip: '', zipT: 0, yol: 0, balon: '', balonT: 0, sonKelime: {}, menuCizim: 0,
 };
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show')); $(id).classList.add('show'); }
-function layout(){
-  const wrap = $('cvWrap').getBoundingClientRect();
-  G.cell = Math.floor(Math.min((wrap.width-10)/W, (wrap.height-10)/H));
-  cv.width = G.cell*W; cv.height = G.cell*H;
-}
-const wall = (x,y) => x<0||x>=W||y<0||y>=H||G.map[y][x]==='1';
-function freeCells(){
-  const out=[];
-  for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (!wall(x,y)) out.push([x,y]);
-  return out;
-}
-function scatterLetters(){
-  // mevcut G.word'ün harflerini (+ Zirve'de sahteler) labirente serp
-  const T = CONFIG.TIERS[G.tier];
-  const cells = freeCells().filter(([x,y]) => Math.abs(x-G.player.fx)+Math.abs(y-G.player.fy) > 3);
-  const chosen = [];
-  G.letters = [];
-  const letters = G.word.split('');
-  if (T.fake){   // Zirve: sahte çeldirici harfler (§4.17)
-    for (let i=0;i<4;i++){
-      let L = TR_ALL[rnd(0,TR_ALL.length-1)];
-      while (letters.includes(L)) L = TR_ALL[rnd(0,TR_ALL.length-1)];
-      letters.push(L);
+function sonra(ms, is) { const n = G.nesil; setTimeout(() => { if (n === G.nesil) is(); }, ms); }   // menüye dönülünce bekleyen iş düşer
+function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === id)); }
+const resim = (kelime) => `../../assets/images/oyun/labirent-avcisi/kelime/${dosya(kelime)}.svg`;
+const img = (src, sinif) => { const r = document.createElement('img'); r.src = src; r.alt = ''; r.draggable = false; if (sinif) r.className = sinif; return r; };
+
+/* ── Menü ── */
+const siradaki = () => { const i = BOLUMLER.findIndex((b) => b.no < STATS.ilerleme.acik && !STATS.ilerleme.yildiz[b.no]); return i < 0 ? 0 : i; };
+function renderMenu() {
+  const kap = $('dunyalar'), acik = STATS.ilerleme.acik, Y = STATS.ilerleme.yildiz, sira = siradaki();
+  kap.textContent = '';
+  DUNYALAR.forEach((d, n) => {
+    const k = document.createElement('section'), h = document.createElement('h2'), g = document.createElement('div');
+    k.className = 'dunya' + (n * 4 < acik ? '' : ' kapali');
+    ['--acik', '--orta', '--koyu'].forEach((v, i) => k.style.setProperty(v, KART[d.tema][i]));
+    h.textContent = d.ad; g.className = 'bolumler';
+    for (let i = n * 4; i < n * 4 + 4; i++) {
+      const b = document.createElement('button'), st = Y[i] || 0;
+      b.type = 'button'; b.className = 'lvlBtn' + (i === sira && !st ? ' sira' : ''); b.dataset.no = i;
+      if (i < acik) {
+        b.setAttribute('aria-label', `${i + 1}. bölüm, ${d.ad}, ${st} yıldız`);
+        const y = document.createElement('span'); y.className = 'y';
+        for (let s = 0; s < 3; s++) y.append(img(OyunGorsel.yol('ortak', 'yildiz'), s < st ? '' : 'bos'));
+        b.append(String(i + 1), y);
+        b.addEventListener('click', () => { Ses.init(); startLevel(i); });
+      } else { b.disabled = true; b.setAttribute('aria-label', `${i + 1}. bölüm kilitli`); b.append(img(OyunGorsel.yol('ortak', 'kilit'))); }
+      g.append(b);
     }
-  }
-  for (const L of letters){
-    let c, guard=0;
-    do { c = pick(cells); guard++; } while (guard<80 && chosen.some(p=>p[0]===c[0]&&p[1]===c[1]));
-    chosen.push(c);
-    G.letters.push({ x:c[0], y:c[1], L });
-  }
-  const cc = pick(cells);
-  G.capsule = { x:cc[0], y:cc[1] };
-  renderWordLine();
+    k.append(img(OyunGorsel.yol('labirent-avcisi', SUS[d.tema]), 'sus'), h, g);
+    kap.append(k);
+  });
+  const toplam = Object.values(Y).reduce((s, v) => s + v, 0);
+  $('bPlayYazi').textContent = toplam ? (Y[sira] ? 'Yeniden oyna' : `${sira + 1}. bölümü oyna`) : 'Başla';
+  $('bestLine').textContent = toplam ? `Yıldız: ${toplam} / ${BOLUMLER.length * 3} · Bulduğun kelime: ${STATS.words}` : '';
 }
-function placeWord(){
-  const T = CONFIG.TIERS[G.tier];
-  let pool = T.words.filter(w=>!G.usedWords.includes(w));
-  if (!pool.length){ G.usedWords=[]; pool=T.words; }
-  G.word = pick(pool);
-  G.usedWords.push(G.word);
-  G.progress = 0;
-  scatterLetters();
+function menuye() {
+  G.nesil++;
+  $('pauseVeil').classList.remove('show'); $('endVeil').classList.remove('show'); $('toast').classList.remove('show'); $('kart').classList.remove('show');
+  G.state = 'menu'; G.D = null; birakHepsi();
+  document.body.classList.remove('oyunda');
+  renderMenu(); show('screen-menu'); yerlesim();
 }
-function renderWordLine(){
-  $('wordLine').textContent = G.word.split('').map((L,i)=> i<G.progress ? L : (i===G.progress ? '▸'+L : '·')).join(' ');
+
+/* ── Yerleşim: defter solda mı üstte mi, labirent yatık mı dik mi ── */
+function alanBul() {
+  const w = innerWidth, h = innerHeight, oyunda = G.state !== 'menu', yatik = w > h * 1.05, kok = document.documentElement.style;
+  document.body.classList.toggle('yatik', yatik);
+  const alcak = h < 345;
+  // alçak ekranda labirenti boy sınırlar: artan en deftere verilir, uzun kelimenin kutuları büyür
+  const defter = clamp(h < 480 ? Math.min(w * 0.36, w - h * 1.5 - 24) : w * 0.27, 210, w < 1500 ? 340 : 440);
+  kok.setProperty('--defter', defter + 'px');
+  kok.setProperty('--resim', clamp(h * (alcak ? 0.32 : 0.36), 84, h < 820 ? 260 : 340) + 'px');
+  let alan = { sol: 0, ust: 0, sag: w, alt: h };
+  if (oyunda) {
+    kutuBoyu();
+    const r = $('defter').getBoundingClientRect();
+    alan = yatik ? { sol: r.right + 10, ust: 8, sag: w - 8, alt: h - 8 } : { sol: 3, ust: r.bottom + 8, sag: w - 3, alt: h - 4 };
+  }
+  kok.setProperty('--alan-sol', (oyunda && yatik ? alan.sol : 0) + 'px');
+  kok.setProperty('--alan-ust', (oyunda && !yatik ? alan.ust : 0) + 'px');
+  return alan;
 }
-function startRound(){
-  const T = CONFIG.TIERS[G.tier];
-  G.state='playing';
-  show('screen-game');   // ÖNCE göster: cvWrap görünür olmalı ki layout doğru ölçsün
-  G.map = pick(MAPS);
-  layout();              // canvas boyutu artık görünür cvWrap'ten hesaplanır (0/negatif boyut bug'ı düzeltildi)
-  G.player = { fx:1, fy:1, x:1, y:1, dir:{x:0,y:0}, want:{x:0,y:0} };
-  G.score=0; G.wordsDone=0; G.usedWords=[];
-  G.reversedUntil=0; G.frozenUntil=0;
-  // bulutlar köşelerden başlar
-  const corners = [[W-2,1],[W-2,H-2],[1,H-2]];
-  G.clouds = Array.from({length:T.clouds},(_,i)=>({ fx:corners[i%3][0], fy:corners[i%3][1],
-    x:corners[i%3][0], y:corners[i%3][1], dir:{x:0,y:0} }));
-  placeWord();
-  refreshHUD();
-  G.lastTs = performance.now();
-  // endRound() loop'un İÇİNDEN return ettiği için son frame "G.raf=requestAnimationFrame" satırına
-  // ulaşamaz → G.raf bayat (ateşlenmiş) bir id'de kalır. Eski "if(!G.raf)" guard'ı bu yüzden 2. turda
-  // döngüyü hiç başlatmıyordu (boş ekran). Her tur başında bayatı iptal et, döngüyü kesin yeniden kur.
-  cancelAnimationFrame(G.raf);
-  G.raf = requestAnimationFrame(loop);
+function yerlesim() {
+  Sahne.boyut(alanBul());
+  const D = G.D;
+  if (!D) {
+    G.menuCizim = 0;
+    const yer = ['menuBas', 'dunyalar'].map((id) => { const r = $(id).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    Sahne.menu(DUNYALAR[BOLUMLER[siradaki()].dunya].tema, yer);
+    return;
+  }
+  if (Sahne.dikMi(D.b.w, D.b.h) !== D.dik) { Motor.cevir(D); birakHepsi(); }
+  Sahne.kur(D, DUNYALAR[D.b.dunya].tema);
 }
-function refreshHUD(){
-  $('scoreChip').textContent = '⭐ ' + G.score;
-  $('wordChip').textContent = `📚 ${G.wordsDone}/${CONFIG.WORDS_PER_LEVEL}`;
+/** Bölüm dik mi kurulsun? Defter açıkken labirente kalan alana bakılır (4:3 ekranda pencerenin eni boyu yanıltır) */
+function yonBul(b) { Sahne.boyut(alanBul()); return Sahne.dikMi(b.w, b.h); }
+/** Harf kutusu: en uzun kelime de tek satıra sığsın */
+function kutuBoyu() {
+  const n = $('kutular').children.length || 3, yatik = document.body.classList.contains('yatik'), en = $('kutular').clientWidth || 200;
+  $('kutular').style.setProperty('--kutu', Math.floor(clamp((en - (n - 1) * 4) / n, 20, yatik ? (innerHeight < 480 ? 40 : innerHeight < 820 ? 54 : 74) : innerHeight <= 560 ? 34 : 44)) + 'px');
 }
-/* grid tabanlı hareket (§4.17 — köşe dönüşleri kolay) */
-function stepEntity(e, speed, dt, chooser){
-  // hücre merkezindeyse yön seç
-  const atCenter = Math.abs(e.x - e.fx) < 0.02 && Math.abs(e.y - e.fy) < 0.02;
-  if (atCenter){
-    e.x = e.fx; e.y = e.fy;
-    chooser(e);
-    if (e.dir.x||e.dir.y){
-      const nx = e.fx + e.dir.x, ny = e.fy + e.dir.y;
-      if (!wall(nx,ny)){ e.fx = nx; e.fy = ny; }
-      else e.dir = {x:0,y:0};
-    }
+
+/* ── Bölüm ── */
+/** Havuzdan kelime: son oynananlar en sona kalır, böylece bölüm tekrarında yenileri gelir */
+function kelimeSec(b) {
+  const son = G.sonKelime[b.no] || [], sirali = shuffle(b.havuz).sort((x, y) => son.includes(x) - son.includes(y)), sec = sirali.slice(0, b.kac);
+  G.sonKelime[b.no] = sec.concat(son).slice(0, Math.max(b.kac, b.havuz.length - b.kac));
+  return sec.sort((x, y) => x.length - y.length);
+}
+function startLevel(i) {
+  G.nesil++;
+  const b = BOLUMLER[i], tema = DUNYALAR[b.dunya].tema;
+  G.no = i; G.state = 'playing'; G.basladi = false;
+  document.body.classList.add('oyunda'); show('screen-game');
+  G.D = Motor.kur(b, { dik: yonBul(b), tohum: 1 + Math.floor(Math.random() * 1e9), kelimeler: kelimeSec(b) });
+  Object.assign(G, { birikim: 0, zip: '', zipT: 0, balon: '', balonT: 0 });
+  birakHepsi();
+  $('endVeil').classList.remove('show'); $('pauseVeil').classList.remove('show'); $('kart').classList.remove('show');
+  $('lvlChip').textContent = i + 1; $('lvlAd').textContent = DUNYALAR[b.dunya].ad;
+  $('kelimeHedef').textContent = b.kac > 1 ? `${b.kac} kelimeyi bul` : 'Kelimeyi bul';
+  $('bulutHedef').textContent = b.bulut.length ? `Buluta en çok ${b.kac} yakalanma` : 'Bulut yok, rahat ol';
+  G.D.kelimeler.forEach((k) => { new Image().src = resim(k); });
+  kelimeGoster(); yildizGoster(); yerlesim();
+  G.D.olaylar.length = 0;
+  not(notYazisi(b));
+  Sahne.yukle(tema).catch(() => {});
+  if (b.no % 4 === 3 && DUNYALAR[b.dunya + 1]) Sahne.yukle(DUNYALAR[b.dunya + 1].tema).catch(() => {});   // sıradaki dünya önceden insin
+  basla();
+}
+function notYazisi(b) {
+  const kisa = !document.body.classList.contains('yatik') && innerHeight <= 560;      // not labirentin altında durur: tek satır olmalı
+  if (b.no === 0) {
+    if (matchMedia('(pointer: coarse)').matches) return kisa ? 'Kaydır, harfleri sırayla topla!' : 'Parmağını kaydır, Zıp yürüsün. Harfleri sırayla topla!';
+    return kisa ? 'Oklarla harfleri sırayla topla!' : 'Ok tuşlarıyla yürü. Harfleri sırayla topla!';
   }
-  const dx = e.fx - e.x, dy = e.fy - e.y;
-  const dist = Math.abs(dx)+Math.abs(dy);
-  if (dist > 0){
-    const mv = Math.min(dist, speed*dt);
-    e.x += Math.sign(dx)*Math.min(Math.abs(dx), mv);
-    e.y += Math.sign(dy)*Math.min(Math.abs(dy), mv);
+  return b.yeni ? (kisa && b.kisa || b.yeni) + '.' : `${b.no + 1}. bölüm. Hazırsan yürü!`;
+}
+/** Bölüm başındaki not ilk adıma kadar durur (oyun da ilk adımı bekler) */
+function not(m) { $('toast').classList.add('defterde'); EduKit.toast(m, 600000); }
+function ilkAdim() {
+  if (G.basladi || G.state !== 'playing') return;
+  G.basladi = true;
+  const m = $('toast').textContent, n = G.nesil;
+  setTimeout(() => { if (n === G.nesil && $('toast').textContent === m) EduKit.toast(m, 1); }, 1600);
+}
+
+/* ── Defter ── */
+function kelimeGoster() {
+  const D = G.D, k = [...Motor.kelime(D)], kap = $('kutular');
+  $('kResim').src = resim(k.join('')); $('kResim').alt = D.b.yazi === 'yok' ? 'Bu resmin adını yaz' : k.join('').toLocaleLowerCase('tr');
+  $('kSayac').textContent = D.kelimeler.length > 1 ? `${D.kNo + 1}/${D.kelimeler.length}` : '';
+  $('resimKutu').classList.remove('yeni'); void $('resimKutu').offsetWidth; $('resimKutu').classList.add('yeni');
+  kap.textContent = '';
+  k.forEach(() => { const e = document.createElement('span'); e.className = 'hk'; kap.append(e); });
+  kutuBoyu(); kutuGoster();
+}
+function kutuGoster(kondu) {
+  const D = G.D, k = [...Motor.kelime(D)];
+  [...$('kutular').children].forEach((e, i) => {
+    const dolu = i < D.hNo, gizli = D.gizli.includes(i);
+    e.className = 'hk' + (dolu ? ' dolu' : i === D.hNo ? ' sira' : '') + (i === kondu ? ' kondu' : '');
+    e.textContent = dolu ? k[i] : !gizli ? k[i] : D.b.yazi === 'gizli' ? '?' : '';
+  });
+}
+function yildizGoster() { const y = Motor.yildizlar(G.D); document.querySelectorAll('.hedef').forEach((e, i) => e.classList.toggle('gitti', !y[i])); }
+const soyle = (m, sn) => { G.balon = m; G.balonT = sn; };
+
+/* ── Motor olayları ── */
+function olaylar() {
+  const D = G.D, W = D.L.W;
+  for (const o of D.olaylar.splice(0)) {
+    const p = Motor.konum(D.L, D.zip);
+    if (o.tip === 'harf') {
+      Ses.harf(o.no);
+      Sahne.sac(p.x, p.y - 0.2, DURGUN.matches ? 3 : 9, 'yildiz', 1.5);
+      const e = $('kutular').children[o.no], nesil = G.nesil, kNo = D.kNo;
+      Sahne.harfUcur(o.h, o.i % W, Math.floor(o.i / W), () => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; },
+        () => { if (nesil === G.nesil && D.kNo === kNo) kutuGoster(D.hNo > o.no ? o.no : -1); });
+      kutuGoster();
+      if (G.balon && G.balon !== '!') G.balonT = 0;
+    } else if (o.tip === 'yanlis') {
+      Ses.yanlis(); yildizGoster();
+      soyle(o.sahte ? `${o.tas.h} bu kelimede yok` : `Önce ${o.gerek}`, 1.9);
+      $('kutular').classList.remove('titre'); void $('kutular').offsetWidth; $('kutular').classList.add('titre');
+    } else if (o.tip === 'carpti') {
+      Ses.bulut(); yildizGoster(); kutuGoster();
+      Sahne.sac(p.x, p.y, DURGUN.matches ? 3 : 10, '#e9ecff', 1.4);
+      soyle(o.harf ? `${o.harf} uçtu!` : 'Başım döndü!', 1.6);
+    } else if (o.tip === 'kelime') {
+      Ses.kelime();
+      STATS.words++;
+      if (o.son) bolumYaz(); else saveStats();
+      G.zip = 'sevinc'; G.zipT = 0; G.balonT = 0;
+      $('kartResim').src = resim(o.kelime); $('kartYazi').textContent = o.kelime;
+      $('kart').classList.remove('bitti'); $('kart').classList.add('show');
+      Sahne.sac(p.x, p.y - 0.3, DURGUN.matches ? 4 : 18, 'yildiz', 2.2);
+    } else if (o.tip === 'yeni') { $('kart').classList.remove('show'); G.zip = ''; kelimeGoster(); }
+    else if (o.tip === 'bitti') endLevel();
+    else if (o.tip === 'kure') { Ses.kure(); Sahne.sac(p.x, p.y - 0.2, DURGUN.matches ? 3 : 12, '#ffffff', 1.8); }
+    else if (o.tip === 'cozuldu') Ses.cozul();
+    else if (o.tip === 'kovuk') Ses.kovuk();
+    else if (o.tip === 'gecit') Ses.gecit();
   }
 }
-function playerChooser(p){
-  const rev = performance.now() < G.reversedUntil ? -1 : 1;
-  const want = { x: G.player.want.x*rev, y: G.player.want.y*rev };
-  if ((want.x||want.y) && !wall(p.fx+want.x, p.fy+want.y)) p.dir = want;
-}
-/* labirent-farkında takip (§4.17): eski "basit AI" (Manhattan-greedy %30) YETERSİZDİ —
-   düz mesafe duvarları yok saydığı için bulut duvar cebinde salınıp oyuncuya HİÇ
-   ulaşamıyordu; dolayısıyla temas hiç olmuyor, kontrol-ters efekti hiç tetiklenmiyordu.
-   Çözüm: BFS ile oyuncuya giden en kısa yolun İLK adımını bul (15×17 grid → çok ucuz). */
-function bfsNextStep(c){
-  const sx=c.fx, sy=c.fy, tx=G.player.fx, ty=G.player.fy;
-  if (sx===tx && sy===ty) return null;
-  const idx=(x,y)=>y*W+x, start=idx(sx,sy);
-  const prev=new Map(); prev.set(start,-1);
-  const q=[[sx,sy]]; let head=0;
-  const dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
-  while (head < q.length){
-    const [x,y]=q[head++];
-    if (x===tx && y===ty){                    // hedefe ulaştık: parent'ı start olan hücreye kadar geri izle
-      let cur=idx(x,y), cx=x, cy=y;
-      while (prev.get(cur) !== start){ cur=prev.get(cur); cx=cur%W; cy=(cur-cx)/W; }
-      return { x:Math.sign(cx-sx), y:Math.sign(cy-sy) };
-    }
-    for (const d of dirs){
-      const nx=x+d.x, ny=y+d.y;
-      if (!wall(nx,ny) && !prev.has(idx(nx,ny))){ prev.set(idx(nx,ny), idx(x,y)); q.push([nx,ny]); }
-    }
-  }
-  return null;
-}
-function cloudChooser(c){
-  if (performance.now() < G.frozenUntil){ c.dir={x:0,y:0}; return; }
-  const dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}].filter(d=>!wall(c.fx+d.x,c.fy+d.y));
-  if (!dirs.length){ c.dir={x:0,y:0}; return; }
-  if (Math.random() < 0.7){                   // çoğunlukla oyuncuyu KOVALA (gerçek yol bulma)
-    const step = bfsNextStep(c);
-    if (step && (step.x||step.y)){ c.dir = step; return; }
-  }
-  const noBack = dirs.filter(d => !(d.x===-c.dir.x && d.y===-c.dir.y));  // kalan %30: serbest dolaş (geri dönme)
-  c.dir = pick(noBack.length?noBack:dirs);
-}
-function loop(ts){
-  if (G.state!=='playing'){ G.raf=0; return; }
-  const dt = Math.min(0.05,(ts-G.lastTs)/1000||0.016);
-  G.lastTs = ts;
-  const T = CONFIG.TIERS[G.tier];
-  stepEntity(G.player, CONFIG.PLAYER_SPEED, dt, playerChooser);
-  for (const c of G.clouds) stepEntity(c, T.cloudSpeed, dt, cloudChooser);
-  // harf toplama
-  for (let i=G.letters.length-1;i>=0;i--){
-    const L = G.letters[i];
-    if (Math.abs(L.x-G.player.x)<0.4 && Math.abs(L.y-G.player.y)<0.4){
-      const need = G.word[G.progress];
-      if (L.L === need){
-        G.letters.splice(i,1);
-        G.progress++;
-        Audio2.pick(G.progress);
-        renderWordLine();
-        if (G.progress >= G.word.length){
-          G.score += G.word.length * CONFIG.LETTER_POINT;   // harf × 40 (§4.17)
-          G.wordsDone++;
-          Audio2.word();
-          refreshHUD();
-          if (G.wordsDone >= CONFIG.WORDS_PER_LEVEL) return endRound(true);
-          placeWord();
-        }
-      } else {
-        // yanlış harfe değdin: sıra sıfırlanır, harfler geri gelir (§4.17)
-        Audio2.bad();
-        G.progress = 0;
-        placeWordSamePositions();
-      }
-      break;
-    }
-  }
-  // kapsül
-  if (G.capsule && Math.abs(G.capsule.x-G.player.x)<0.4 && Math.abs(G.capsule.y-G.player.y)<0.4){
-    G.capsule = null;
-    G.frozenUntil = performance.now() + CONFIG.FREEZE_MS;   // 5 sn dondurur (§4.17)
-    Audio2.cap();
-  }
-  // bulut teması: 3 sn kontrol ters (§4.17 — korkutmaz!)
-  if (performance.now() >= G.frozenUntil){
-    for (const c of G.clouds){
-      if (Math.abs(c.x-G.player.x)<0.5 && Math.abs(c.y-G.player.y)<0.5){
-        if (performance.now() >= G.reversedUntil){
-          G.reversedUntil = performance.now() + CONFIG.REVERSE_MS;
-          Audio2.cloud();
-        }
-      }
-    }
-  }
-  draw(ts);
-  G.raf = requestAnimationFrame(loop);
-}
-function placeWordSamePositions(){
-  // yanlış harf: AYNI kelime, sıra sıfır, harfler yeniden serpilir (§4.17)
-  G.progress = 0;
-  scatterLetters();
-}
-function draw(ts){
-  const c = G.cell;
-  ctx2.fillStyle = '#0a1326';
-  ctx2.fillRect(0,0,cv.width,cv.height);
-  // duvarlar
-  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
-    if (G.map[y][x]==='1'){
-      ctx2.fillStyle = '#1d3a6e';
-      ctx2.fillRect(x*c+1, y*c+1, c-2, c-2);
-      ctx2.strokeStyle = '#2a4a8a';
-      ctx2.lineWidth = 1.5;
-      ctx2.strokeRect(x*c+2.5, y*c+2.5, c-5, c-5);
-    }
-  }
-  // harfler
-  ctx2.textAlign='center'; ctx2.textBaseline='middle';
-  for (const L of G.letters){
-    const need = G.word[G.progress] === L.L;
-    ctx2.beginPath(); ctx2.arc(L.x*c+c/2, L.y*c+c/2, c*0.34, 0, 7);
-    ctx2.fillStyle = need ? 'rgba(255,210,63,.95)' : 'rgba(255,255,255,.82)';
-    ctx2.fill();
-    if (need){ ctx2.strokeStyle='#fff'; ctx2.lineWidth=2.5; ctx2.stroke(); }
-    ctx2.fillStyle = '#16264a';
-    ctx2.font = `900 ${Math.round(c*0.42)}px system-ui`;
-    ctx2.fillText(L.L, L.x*c+c/2, L.y*c+c/2+1);
-  }
-  // kapsül
-  if (G.capsule){
-    ctx2.font = `${Math.round(c*0.6)}px system-ui`;
-    ctx2.fillText('⚡', G.capsule.x*c+c/2, G.capsule.y*c+c/2);
-  }
-  // bulutlar
-  const frozen = performance.now() < G.frozenUntil;
-  for (const cl of G.clouds){
-    ctx2.globalAlpha = frozen ? 0.45 : 1;
-    ctx2.font = `${Math.round(c*0.74)}px system-ui`;
-    ctx2.fillText(frozen ? '🧊' : '🌫️', cl.x*c+c/2, cl.y*c+c/2);
-    ctx2.globalAlpha = 1;
-  }
-  // oyuncu
-  const rev = performance.now() < G.reversedUntil;
-  ctx2.font = `${Math.round(c*0.74)}px system-ui`;
-  ctx2.fillText(rev ? '😵' : '😋', G.player.x*c+c/2, G.player.y*c+c/2);
-  ctx2.textBaseline='alphabetic';
-}
-function endRound(win){
-  if (G.state!=='playing') return;
-  G.state='result';
-  STATS.plays++; STATS.words += G.wordsDone;
-  const isBest = G.score > (STATS.best[G.tier]||0);
-  if (isBest) STATS.best[G.tier] = G.score;
+const yildizSay = (D) => Motor.yildizlar(D).filter(Boolean).length;
+/** Son kelime tamam: bölüm o an yazılır, kelime kartı ekrandayken çıkan çocuk yıldızını kaybetmez */
+function bolumYaz() {
+  const D = G.D, i = G.no, tier = Math.min(4, D.b.dunya + 1), skor = Motor.puan(D);
+  if (D.yazildi) return;
+  D.yazildi = true;
+  STATS.plays++;
+  STATS.best[tier] = Math.max(STATS.best[tier] || 0, skor);
+  STATS.ilerleme.yildiz[i] = Math.max(STATS.ilerleme.yildiz[i] || 0, yildizSay(D));
+  STATS.ilerleme.acik = Math.max(STATS.ilerleme.acik, Math.min(BOLUMLER.length, i + 2));
   saveStats();
-  BilnetBridge.submitScore({ gameId:'labirent-avcisi', score:G.score, tier:G.tier,
-    stats:{ words:G.wordsDone } });
-  $('resEmoji').textContent = isBest ? '🏆' : '🟡';
-  $('resTitle').textContent = win ? 'Bölüm Tamam!' : 'Tur Bitti!';
-  $('resScore').textContent = G.score;
-  $('resStats').innerHTML = `📚 Tamamlanan kelime: <b>${G.wordsDone}/${CONFIG.WORDS_PER_LEVEL}</b>` +
-    (isBest?`<br>🏅 <b>YENİ REKOR!</b>`:'');
-  $('eduLine').textContent = G.wordsDone>0 ? `${G.wordsDone} kelimeyi HARF SIRASIYLA topladın — yazım hafızan güçleniyor! 🎓` : 'Labirenti keşfettin — tekrar dene! 💪';
-  if (win) Audio2.fanfare();
-  show('screen-result');
-  refreshBest();
+  BilnetBridge.submitScore({ gameId: 'labirent-avcisi', score: skor, tier, stats: { words: D.kelimeler.length } });
 }
-function refreshBest(){
-  const b = STATS.best[G.tier]||0;
-  $('bestLine').textContent = b>0 ? `🏅 ${['','Etek','Yamaç','Tırmanış','Zirve'][G.tier]} rekorun: ${b}` : '';
+function endLevel() {
+  const y = yildizSay(G.D), i = G.no;
+  bolumYaz();
+  G.state = 'result'; birakHepsi();
+  Ses.bitti(); G.zip = 'sevinc'; G.zipT = 0;
+  [...$('kartYildiz').children].forEach((r, k) => r.classList.toggle('bos', k >= y));
+  $('kart').classList.add('bitti'); $('toast').classList.remove('defterde');
+  // Ara bölüm: pencere yok, sıradaki bölüm kendiliğinden. Pencere yalnız son bölümde.
+  if (i + 1 < BOLUMLER.length) {
+    EduKit.toast(`Bölüm tamam! ${'★'.repeat(y)}${'☆'.repeat(3 - y)} Sıradaki: ${i + 2}. bölüm`, GECIS_MS);
+    sonra(GECIS_MS, () => { if (G.state === 'result') startLevel(i + 1); });
+    return;
+  }
+  sonra(900, () => {
+    const toplam = Object.values(STATS.ilerleme.yildiz).reduce((s, v) => s + v, 0), oz = $('endOzet');
+    oz.textContent = '';
+    [['yildiz', `${toplam} / ${BOLUMLER.length * 3} yıldız`], ['kitap', `${STATS.words} kelime`]].forEach(([ik, m]) => { const s = document.createElement('span'); s.append(img(OyunGorsel.yol('ortak', ik), 'oy-ikon'), m); oz.append(s); });
+    $('kart').classList.remove('show');
+    $('endVeil').classList.add('show');
+    $('endMenu').focus();
+  });
 }
-/* giriş: swipe yön değiştirme (§4.17) + ok tuşları */
-let touchStart=null;
-cv.addEventListener('pointerdown', e=>{ touchStart={x:e.clientX,y:e.clientY}; });
-cv.addEventListener('pointerup', e=>{
-  if (!touchStart) return;
-  const dx=e.clientX-touchStart.x, dy=e.clientY-touchStart.y;
-  touchStart=null;
-  if (Math.abs(dx)<16 && Math.abs(dy)<16) return;
-  G.player.want = Math.abs(dx)>Math.abs(dy) ? {x:Math.sign(dx),y:0} : {x:0,y:Math.sign(dy)};
+
+/* ── Mola ── */
+function duraklat() {
+  if (G.state !== 'playing') return;
+  G.state = 'paused'; birakHepsi();
+  $('pauseVeil').classList.add('show');
+  $('bResume').focus();
+}
+function devam() {
+  if (G.state !== 'paused') return;
+  $('pauseVeil').classList.remove('show');
+  G.state = 'playing'; G.lastTs = performance.now(); G.birikim = 0;
+}
+
+/* ── Klavye: basılı tuşlar yığını, en son basılan önce gelir ── */
+const TUS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 };
+const basili = [];
+const kollar = new Map();                    // her parmağın yüzen kolu: { x, y (dayanak), dx, dy, bx, by (ilk değen yer), t0, yon, suren }
+let kol = null;                              // yönü veren parmağın kolu (en son kayan)
+function birakHepsi() { basili.length = 0; kol = null; kollar.clear(); if (G.D) Motor.iste(G.D, []); }
+addEventListener('keydown', (e) => {
+  // menüde Enter ana düğmedir: tam ekranda Tab çalışmaz, klavyeyle oynayan çocuk yine başlayabilsin
+  if (e.key === 'Enter' && G.state === 'menu' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); $('bPlay').click(); return; }
+  if (e.code === 'KeyP' && !e.repeat) { if (G.state === 'playing') duraklat(); else devam(); return; }
+  const y = TUS[e.code];
+  if (y === undefined || G.state !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  if (e.repeat || basili.includes(y)) return;
+  Ses.init();
+  basili.unshift(y); ilkAdim();
+  Motor.dokun(G.D, y); Motor.iste(G.D, basili.slice());
 });
-addEventListener('keydown', e=>{
-  const m={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},
-           KeyW:{x:0,y:-1},KeyS:{x:0,y:1},KeyA:{x:-1,y:0},KeyD:{x:1,y:0}};
-  if (m[e.code]){ e.preventDefault(); G.player.want=m[e.code]; }
-  if ((e.code==='KeyP'||e.code==='Escape')&&G.state==='playing') pauseGame();
+addEventListener('keyup', (e) => {
+  const k = basili.indexOf(TUS[e.code]);
+  if (k < 0) return;
+  basili.splice(k, 1);
+  if (G.D && G.state === 'playing') Motor.iste(G.D, basili.slice());
 });
-document.querySelectorAll('.tierBtn').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('.tierBtn').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on'); G.tier=parseInt(b.dataset.t,10); refreshBest();
-}));
-$('bPlay').addEventListener('click',()=>{ Audio2.init(); startRound(); });
-$('bAgain').addEventListener('click',startRound);
-$('bMenu').addEventListener('click',()=>{ G.state='menu'; show('screen-menu'); refreshBest(); });
-function pauseGame(){ if(G.state!=='playing')return; G.state='paused'; $('pauseVeil').classList.add('show'); }
-$('bPause').addEventListener('click',pauseGame);
-$('bResume').addEventListener('click',()=>{ if(G.state!=='paused')return; G.state='playing'; $('pauseVeil').classList.remove('show'); G.lastTs=performance.now(); if(!G.raf)G.raf=requestAnimationFrame(loop); });
-$('bQuit').addEventListener('click',()=>{ $('pauseVeil').classList.remove('show'); G.state='menu'; show('screen-menu'); refreshBest(); });
-EduKit.onHidden(() => { if (G.state === 'playing'){ pauseGame(); saveStats(); } });   // gizlenince duraklat, pagehide'da da kaydet
-addEventListener('resize',()=>{ if(G.state==='playing') layout(); });
-loadStats();
+addEventListener('blur', birakHepsi);
+
+/* ── Parmak / fare: kayar kaymaz yön; dayanak parmağı izler; hızlı fiske yol ayrımına kadar götürür.
+   Yönü en son kayan parmak verir: tableti tutan başparmak ya da ekrana konan avuç ötekini engellemez ── */
+const ESIK = 14, KOL = 44;
+function kolYonleri(dx, dy, onceki) {
+  const ax = Math.abs(dx), ay = Math.abs(dy), yx = dx > 0 ? 1 : 3, yy = dy > 0 ? 2 : 0;
+  // iki yön yakınsa eski eksende kal: köşeden kayarken titremesin
+  const yatay = onceki === undefined ? ax >= ay : onceki % 2 ? ax * 1.2 >= ay : ax >= ay * 1.2;
+  const Y = yatay ? [yx] : [yy];
+  if (Math.min(ax, ay) > ESIK * 0.8 && Math.min(ax, ay) > Math.max(ax, ay) * 0.35) Y.push(yatay ? yy : yx);
+  return Y;
+}
+function kolKur(e, suren) {
+  const k = { x: e.clientX, y: e.clientY, bx: e.clientX, by: e.clientY, dx: 0, dy: 0, t0: performance.now(), yon: undefined, suren };
+  kollar.set(e.pointerId, k);
+  try { cv.setPointerCapture(e.pointerId); } catch (x) { /* eski tarayıcı */ }
+  return k;
+}
+/** Yön bu parmağa geçer; ötekiler durdukları yerden yeniden kaymadıkça sayılmaz, kalkınca da adım attırmaz */
+function kolDevral(k) {
+  for (const o of kollar.values()) if (o !== k) Object.assign(o, { x: o.x + o.dx, y: o.y + o.dy, dx: 0, dy: 0, yon: undefined, suren: true });
+  kol = k;
+}
+cv.addEventListener('pointerdown', (e) => {
+  if (G.state !== 'playing' || e.button > 0) return;
+  Ses.init();
+  kolKur(e, false);
+});
+cv.addEventListener('pointermove', (e) => {
+  if (G.state !== 'playing') return;
+  // bölüm değişirken parmak ekranda kaldıysa kol bu noktadan yeniden kurulur
+  const k = kollar.get(e.pointerId) || (e.buttons & 1 ? kolKur(e, true) : null);
+  if (!k) return;
+  let dx = e.clientX - k.x, dy = e.clientY - k.y;
+  const b = Math.hypot(dx, dy);
+  if (b > KOL) { k.x += dx * (1 - KOL / b); k.y += dy * (1 - KOL / b); dx = e.clientX - k.x; dy = e.clientY - k.y; }
+  k.dx = dx; k.dy = dy;
+  if (Math.hypot(dx, dy) < ESIK) return;
+  if (kol !== k) kolDevral(k);
+  const Y = kolYonleri(dx, dy, k.yon);
+  k.yon = Y[0]; ilkAdim();
+  Motor.iste(G.D, Y);
+});
+function kolBirak(e, tamam) {
+  const k = kollar.get(e.pointerId), yonVeren = !!k && k === kol;
+  if (!k) return;
+  kollar.delete(e.pointerId);
+  if (yonVeren) kol = null;
+  if (!G.D || G.state !== 'playing') return;
+  if (yonVeren) Motor.iste(G.D, []);
+  if (!tamam) return;
+  const sure = performance.now() - k.t0;
+  if (yonVeren) { if (sure < 260) Motor.fiske(G.D, k.yon); return; }
+  if (kol || k.suren || sure > 400) return;             // dokunma: Zıp'ın o yanına bir adım
+  const p = Motor.konum(G.D.L, G.D.zip), dx = k.bx - Sahne.ex(p.x), dy = k.by - Sahne.ey(p.y);
+  if (Math.hypot(dx, dy) < 12) return;
+  ilkAdim(); Motor.dokun(G.D, Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+}
+cv.addEventListener('pointerup', (e) => kolBirak(e, true));
+cv.addEventListener('pointercancel', (e) => kolBirak(e, false));
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* ── Döngü: sabit adım ── */
+function basla() { G.lastTs = performance.now(); if (!G.raf) G.raf = requestAnimationFrame(loop); }
+function loop(ts) {
+  const dt = clamp((ts - G.lastTs) / 1000, 0, 0.1);
+  G.lastTs = ts;
+  if (G.state === 'playing' || G.state === 'result') {
+    G.t += dt; G.zipT += dt;
+    if (G.state === 'playing') {
+      if (G.basladi) {
+        G.birikim += dt;
+        while (G.birikim >= Motor.DT && G.state === 'playing') {
+          G.birikim -= Motor.DT;
+          Motor.adim(G.D);
+          if (G.D.zip.y >= 0) G.yol += Motor.DT * 1.35;
+          if (G.D.olaylar.length) olaylar();
+        }
+      } else for (const t of G.D.taslar) t.yas += dt;
+    }
+    if (G.balonT > 0 && (G.balonT -= dt) <= 0) G.balon = '';
+    Sahne.ilerle(dt);
+  }
+  if (G.state === 'menu') { if (ts - G.menuCizim > 250) { G.menuCizim = ts; Sahne.ciz(null); } }   // menü durgun: pil harcanmasın
+  else Sahne.ciz(G.D, { t: G.t, zipT: G.zipT, zip: G.zip, yol: G.yol, balon: G.balonT > 0 ? G.balon : '', kol, durgun: DURGUN.matches });
+  G.raf = requestAnimationFrame(loop);
+}
+
+/* ── Düğmeler ── */
+$('bPlay').addEventListener('click', () => { Ses.init(); startLevel(siradaki()); });
+$('bPause').addEventListener('click', () => { if (G.state === 'playing') duraklat(); });
+$('bResume').addEventListener('click', devam);
+$('bBastan').addEventListener('click', () => startLevel(G.no));
+$('bQuit').addEventListener('click', menuye);
+$('endMenu').addEventListener('click', menuye);
+EduKit.onHidden(() => { duraklat(); saveStats(); });
+addEventListener('resize', yerlesim);
+loadStats(); renderMenu(); yerlesim();
+if (document.fonts && document.fonts.load) document.fonts.load('900 30px Nunito', 'ĞŞİ').catch(() => {});
+Sahne.G.hazir.then(basla, basla);

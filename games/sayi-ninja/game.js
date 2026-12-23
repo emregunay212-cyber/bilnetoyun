@@ -1,335 +1,324 @@
-"use strict";
-/* ================= CONFIG (EGITSEL-OYUN-PLANI §4.14 — aynen) ================= */
-const CONFIG = {
-  ROUND_SEC: 75,
-  RULE_EVERY: 15,             // kural her 15 sn'de değişir
-  SPAWN_START: 1.5,           // nesne/sn
-  SPAWN_MAX: 3,
-  CUT_POINT: 25,              // 25 p × combo
-  COMBO_MAX: 4,
-  MULTI_BONUS: 2,             // tek harekette 3+ doğru = ×2
-  CLOUD_SHAKE_MS: 3000,       // çeldirici bulut: 3 sn ekran sallanır (yumuşak ceza)
-  GRAVITY: 760,
-};
-const { randInt: rnd, pick } = EduKit;   // paylaşılan yardımcılar (games/_shared/edu-kit.js)
-const isPrime = n => { if (n<2) return false; for (let i=2;i*i<=n;i++) if (n%i===0) return false; return true; };
-const isSquare = n => Number.isInteger(Math.sqrt(n));
+'use strict';
+/* Sayı Ninja — menü, bölüm akışı, giriş, kayıt. Kurallar ve fizik js/motor.js'te (DOM'suz), bölümler js/bolumler.js'te, çizim js/cizim.js'te. */
+/* global SayiMotor, SayiBolumler, SayiCizim, OyunGorsel */
+const M = SayiMotor, C = SayiCizim, { V } = C, { BAHCELER, BOLUMLER, bul } = SayiBolumler;
+const LI = { 3: 'lü', 4: 'lü', 6: 'lı', 9: 'lu' };
+const GECIS_MS = 2400;          // bölüm bitti yazısı → sıradaki bölüm
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), c2 = cv.getContext('2d');
 
-/* ================= KURAL MOTORU (üretici + doğrulayıcı çifti — §4.14 rules.js yaklaşımı) ================= */
-const RULES = {
-  1: [
-    { ad: 'ÇİFT sayıları kes!', gen: ok => { const n = rnd(1,25)*2 - (ok?0:1); return { t:String(n), v:n }; }, test: o => o.v % 2 === 0 },
-    { ad: 'TEK sayıları kes!',  gen: ok => { const n = rnd(1,25)*2 - (ok?1:0); return { t:String(n), v:n }; }, test: o => o.v % 2 === 1 },
-    { ad: "10'dan BÜYÜK sayıları kes!", gen: ok => { const n = ok ? rnd(11,40) : rnd(1,10); return { t:String(n), v:n }; }, test: o => o.v > 10 },
-  ],
-  2: [
-    { ad: "3'ün katlarını kes!", gen: ok => { let n = rnd(1,12)*3; if(!ok){ n += pick([1,2]); } return { t:String(n), v:n }; }, test: o => o.v % 3 === 0 },
-    { ad: "5'in katlarını kes!", gen: ok => { let n = rnd(1,10)*5; if(!ok){ n += pick([1,2,3,4]); } return { t:String(n), v:n }; }, test: o => o.v % 5 === 0 },
-    { ad: "4'ün katlarını kes!", gen: ok => { let n = rnd(1,10)*4; if(!ok){ n += pick([1,2,3]); } return { t:String(n), v:n }; }, test: o => o.v % 4 === 0 },
-    { ad: "20'den KÜÇÜK sayıları kes!", gen: ok => { const n = ok ? rnd(1,19) : rnd(20,50); return { t:String(n), v:n }; }, test: o => o.v < 20 },
-  ],
-  3: [
-    { ad: 'ASAL sayıları kes!', gen: ok => { const P=[2,3,5,7,11,13,17,19,23,29]; const C=[4,6,8,9,10,12,14,15,16,18,20,21,22]; const n = ok?pick(P):pick(C); return { t:String(n), v:n }; }, test: o => isPrime(o.v) },
-    { ad: 'KARE sayıları kes! (1,4,9…)', gen: ok => { const S=[1,4,9,16,25,36,49,64]; const C=[2,3,5,8,12,18,24,30,40,50]; const n = ok?pick(S):pick(C); return { t:String(n), v:n }; }, test: o => isSquare(o.v) },
-    { ad: "Sonucu 12 olan işlemleri kes!", gen: ok => { if(ok){ const f=pick([[3,4],[2,6],[6,2],[4,3],[12,1]]); return { t:`${f[0]}×${f[1]}`, v:f[0]*f[1] }; } const a=rnd(2,6),b=rnd(2,6); const v=a*b; return v===12?{t:`${a}×${b+1}`,v:a*(b+1)}:{t:`${a}×${b}`,v}; }, test: o => o.v === 12 },
-  ],
-  4: [
-    { ad: "1/2'den BÜYÜK kesirleri kes!", gen: ok => { const den=pick([4,6,8,10]); let num = ok ? rnd(Math.floor(den/2)+1, den-1) : rnd(1, Math.floor(den/2)); return { t:num+'/'+den, v:num/den }; }, test: o => o.v > 0.5 },
-    { ad: "1/2'den KÜÇÜK kesirleri kes!", gen: ok => { const den=pick([4,6,8,10]); let num = ok ? rnd(1, Math.floor(den/2)-1)||1 : rnd(Math.floor(den/2)+1, den-1); return { t:num+'/'+den, v:num/den }; }, test: o => o.v < 0.5 },
-    { ad: 'ASAL sayıları kes!', gen: ok => { const P=[2,3,5,7,11,13,17,19,23,29,31,37]; const C=[9,15,21,25,27,33,35,39,49,51]; const n = ok?pick(P):pick(C); return { t:String(n), v:n }; }, test: o => isPrime(o.v) },
-  ],
-};
-
-/* ================= Audio ================= */
-const Audio2 = (() => {
-  const { init, tone } = EduKit.audio;   // tek AudioContext + ilk jestte resume (games/_shared/edu-kit.js)
-  return { init,
-    cut: c => tone(500+c*80, 0.09, 'square', 0.06),
-    bad: () => tone(160,0.25,'sawtooth',0.05),
-    cloud: () => { tone(120,0.4,'sawtooth',0.07); tone(90,0.5,'sawtooth',0.06,0.1); },
-    rule: () => { tone(520,0.1,'triangle',0.06); tone(700,0.12,'triangle',0.06,0.1); },
-    fanfare: () => [523,659,784,1046].forEach((f,i)=>tone(f,0.15,'triangle',0.07,i*0.11)) };
+/* ── Ses: art arda yakılan fenerler beş sesli dizide yükselir ── */
+const Ses = (() => {
+  const { init, tone } = EduKit.audio, DIZI = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+  return {
+    init,
+    yan: (n) => { const f = DIZI[Math.min(n, DIZI.length - 1)]; tone(f, 0.16, 'triangle', 0.08); tone(f * 2, 0.12, 'sine', 0.035, 0.03); },
+    yanlis: () => { tone(247, 0.14, 'sine', 0.06); tone(196, 0.20, 'sine', 0.05, 0.10); },
+    zincir: (n) => { for (let i = 0; i < Math.min(n, 5); i++) tone(DIZI[i + 2], 0.12, 'triangle', 0.05, i * 0.06); },
+    kural: () => { tone(392, 0.14, 'triangle', 0.06); tone(587, 0.18, 'triangle', 0.06, 0.12); },
+    bitti: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'triangle', 0.08, i * 0.12)),
+  };
 })();
+
+/* ── Kayıt ── */
 const BilnetBridge = {
   QUEUE_KEY: 'bilnet_score_queue',
-  async submitScore(p){ const rec={...p,ts:Date.now()};
-    try{ const r=await window.storage.get(this.QUEUE_KEY); const q=r&&r.value?JSON.parse(r.value):[];
-      q.push(rec); while(q.length>50)q.shift(); await window.storage.set(this.QUEUE_KEY,JSON.stringify(q)); }catch(e){} },
+  async submitScore(p) {
+    try {
+      const r = await window.storage.get(this.QUEUE_KEY), q = r && r.value ? JSON.parse(r.value) : [];
+      q.push({ ...p, ts: Date.now() });
+      while (q.length > 50) q.shift();
+      await window.storage.set(this.QUEUE_KEY, JSON.stringify(q));
+    } catch (e) { /* depolama kapalı */ }
+  },
 };
 const STATS_KEY = 'sayininja_stats';
-let STATS = { plays:0, cuts:0, best:{1:0,2:0,3:0,4:0} };
-function loadStats(){ try{ window.storage.get(STATS_KEY).then(r=>{ if(r&&r.value){ try{ STATS=Object.assign(STATS,JSON.parse(r.value)); }catch(e){} } refreshBest(); }); }catch(e){} }
-function saveStats(){ try{ window.storage.set(STATS_KEY,JSON.stringify(STATS)); }catch(e){} }
+let STATS = M.kayitOku(null);     // { plays, cuts, best{1-4}, bolum{'1-1': yıldız}, acik[] }
+async function loadStats() {
+  try { const r = await window.storage.get(STATS_KEY); STATS = M.kayitOku(r && r.value); } catch (e) { /* depolama kapalı */ }
+  [G.bahce, G.no] = M.siradaki(STATS);
+  if (G.durum === 'menu') menuCiz();
+}
+function saveStats() { try { window.storage.set(STATS_KEY, JSON.stringify(STATS)).catch(() => {}); } catch (e) { /* depolama kapalı */ } }
 
-/* ================= Game ================= */
-const $ = id => document.getElementById(id);
-const cv = $('cv'), ctx2 = cv.getContext('2d');
-const G = {
-  state:'menu', tier:1,
-  score:0, combo:0, bestCombo:0, cuts:0, badCuts:0,
-  rule:null, ruleT:0, timeLeft:CONFIG.ROUND_SEC,
-  objs:[], parts:[], blade:[], spawnAcc:0, spawnRate:CONFIG.SPAWN_START,
-  cutThisStroke:0,
-  raf:0, lastTs:0, secT:null,
-};
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show')); $(id).classList.add('show'); }
-function layout(){
-  const bar = $('topBar').getBoundingClientRect();
-  cv.width = innerWidth;
-  cv.height = innerHeight - bar.height;
-}
-let bannerTimer = null;
-function showRuleBanner(ruleText){
-  const ban = $('ruleBanner');
-  $('bnRuleText').textContent = ruleText;
-  // animasyonu sıfırla ve yeniden tetikle
-  ban.classList.remove('show'); void ban.offsetWidth; ban.classList.add('show');
-  clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(()=>ban.classList.remove('show'), 800);
-}
-function hideRuleBanner(){ clearTimeout(bannerTimer); $('ruleBanner').classList.remove('show'); }
-function newRule(fresh){
-  G.rule = pick(RULES[G.tier].filter(r => r !== G.rule));
-  $('ruleLine').textContent = '⚔️ ' + G.rule.ad;
-  if (fresh !== false){
-    $('ruleLine').classList.remove('fresh'); void $('ruleLine').offsetWidth; $('ruleLine').classList.add('fresh');
-    showRuleBanner(G.rule.ad);
-    Audio2.rule();
+/* ── Durum ── */
+const G = { durum: 'menu', bahce: 1, no: 1, O: null, t: 0, sonTs: 0, etiketler: [], ucan: [], dizi: 0, sira: 0, imlec: null, parmak: null, durakli: false, nesil: 0, kutla: 0, hak: 0, kalma: {} };      // kalma: bölüm → art arda kaç kez kalındı (yalnız bellekte)
+const bolum = () => bul(G.bahce, G.no);
+const slug = () => BAHCELER[G.bahce - 1].slug;
+function sonra(ms, is) { const n = G.nesil; setTimeout(() => { if (n === G.nesil) is(); }, ms); }
+function ekran(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('show', s.id === id)); }
+const oge = (etiket, sinif, ...ic) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; e.append(...ic); return e; };
+const ikon = (ad, sinif) => { const r = oge('img', sinif || 'oy-ikon'); r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
+
+/** '*ÇİFT* sayıları yak' → vurgulu parçalar; {1/2} → üst üste kesir */
+function kuralYaz(kutu, metin) {
+  kutu.textContent = '';
+  for (const p of metin.split(/(\*[^*]+\*|\{[^}]+\})/).filter(Boolean)) {
+    if (p[0] === '*') kutu.append(oge('b', '', p.slice(1, -1)));
+    else if (p[0] === '{') { const [a, b] = p.slice(1, -1).split('/'), k = oge('span', 'kesir', oge('i', '', a), oge('i', '', b)); k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${a} bölü ${b}`); kutu.append(k); } else kutu.append(p);
   }
 }
-function spawn(){
-  // %15 çeldirici bulut
-  if (Math.random() < 0.15){
-    G.objs.push({ cloud:true, x: rnd(60, cv.width-60), y: cv.height+40,
-      vx: rnd(-60,60), vy: -rnd(620, 780), r: 30, t:'🌫️' });
-    return;
-  }
-  const ok = Math.random() < 0.5;
-  const o = G.rule.gen(ok);
-  G.objs.push({ ...o, x: rnd(50, cv.width-50), y: cv.height+40,
-    vx: rnd(-80,80), vy: -rnd(640, 820), r: 26 + Math.min(10, o.t.length*2),
-    hue: (o.t.length*53 + o.t.charCodeAt(0)*31) % 360, cut:false });
+
+/* ── Menü: bahçe sahnesinin üstünde bahçe seçimi ve fener dizisi ── */
+function menuCiz() {
+  const sekme = $('bahceler'), dizi = $('dizi'), B = BAHCELER[G.bahce - 1];
+  sekme.textContent = ''; dizi.textContent = '';
+  BAHCELER.forEach((b, i) => {
+    const acik = M.bahceAcik(STATS, i + 1), r = oge('img'), d = oge('button', 'bahce' + (i + 1 === G.bahce ? ' secili' : '') + (acik ? '' : ' kilitli'), r);
+    r.src = OyunGorsel.yol('sayi-ninja', 'simge_' + b.slug); r.alt = ''; r.draggable = false;
+    if (!acik) d.append(ikon('kilit', 'kilit'));
+    d.type = 'button'; d.setAttribute('aria-pressed', String(i + 1 === G.bahce));
+    d.setAttribute('aria-label', b.ad + (acik ? '' : ' (kilitli)'));
+    d.addEventListener('click', () => { Ses.init(); G.bahce = i + 1; const s = [1, 2, 3, 4, 5].find((n) => !STATS.bolum[`${i + 1}-${n}`]); G.no = s && M.bolumAcik(STATS, i + 1, s) ? s : 1; menuCiz(); });
+    sekme.append(d);
+  });
+  $('bahceAd').textContent = B.ad; $('bahceKonu').textContent = B.konu;
+  const acikBahce = M.bahceAcik(STATS, G.bahce);
+  B.bolumler.forEach((x, j) => {
+    const n = j + 1, y = STATS.bolum[`${G.bahce}-${n}`] || 0, acik = M.bolumAcik(STATS, G.bahce, n), d = oge('button', 'fenerDugme' + (y ? ' yanik' : '') + (acik ? '' : ' kilitli') + (acik && n === G.no ? ' sira' : ''));
+    d.type = 'button'; d.disabled = !acik; d.append(oge('span', 'no', acik ? String(n) : ikon('kilit')));
+    const L = oge('span', 'y'); for (let k = 0; k < 3; k++) L.append(ikon('yildiz', k < y ? '' : 'bos')); if (acik) d.append(L);
+    d.setAttribute('aria-label', acik ? `${n}. bölüm: ${x.ad}, ${y} yıldız` : `${n}. bölüm kilitli`);
+    d.addEventListener('click', () => { Ses.init(); G.no = n; basla(); });
+    dizi.append(d);
+  });
+  $('oynaYazi').textContent = !acikBahce ? 'Kilitli' : Object.keys(STATS.bolum).length || STATS.plays ? `Oyna: ${bolum().ad}` : 'Oyna';
+  $('bOyna').disabled = !acikBahce;
+  $('menuNot').textContent = acikBahce ? '' : `Önce ${BAHCELER[G.bahce - 2].adNin} son bölümünü geç.`;
+  const top = Object.values(STATS.bolum).reduce((s, v) => s + v, 0);
+  $('toplam').textContent = `${top} / 75`; $('toplamKutu').hidden = !top;
+  C.bahceYukle(slug()).catch(() => {});
 }
-function cutObj(o){
-  if (o.cloud){
-    // çeldirici bulut: 3 sn ekran sallanır (yumuşak ceza — §4.14)
-    Audio2.cloud();
-    const sc = $('screen-game');
-    sc.classList.add('shake');
-    setTimeout(()=>sc.classList.remove('shake'), 400);
-    G.shakeUntil = performance.now() + CONFIG.CLOUD_SHAKE_MS;
-    G.combo = 0;
-    o.cut = true;
-    burst(o.x, o.y, 200);
-    return;
-  }
-  o.cut = true;
-  if (G.rule.test(o)){
-    G.combo = Math.min(CONFIG.COMBO_MAX, G.combo + 1);
-    G.cutThisStroke++;
-    G.cuts++;
-    let pts = CONFIG.CUT_POINT * Math.max(1, G.combo);
-    G.score += pts;
-    if (G.combo > G.bestCombo) G.bestCombo = G.combo;
-    Audio2.cut(G.combo);
-    burst(o.x, o.y, o.hue);
-    floatText('+'+pts, o.x, o.y);
-  } else {
-    G.badCuts++;
-    G.combo = 0;
-    Audio2.bad();
-    burst(o.x, o.y, 0);
-    floatText('✖', o.x, o.y);
-  }
-  refreshHUD();
+function menuye() {
+  G.nesil++; G.durum = 'menu'; G.O = null; G.durakli = false; G.etiketler = []; G.ucan = []; G.kutla = 0;
+  ['durVeil', 'sonVeil'].forEach((i) => $(i).classList.remove('show')); $('kuralKart').classList.remove('show');
+  C.parcaSil(); C.zipSifirla(); menuCiz(); ekran('screen-menu');
 }
-const floats = [];
-function floatText(t,x,y){ floats.push({t,x,y,life:0.9}); }
-function burst(x,y,hue){
-  for (let i=0;i<12;i++){
-    const a = Math.random()*Math.PI*2, sp = 80+Math.random()*200;
-    G.parts.push({ x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-60, life:0.55, hue });
-  }
+
+/* ── Bölüm ── */
+function basla() {
+  G.nesil++;
+  const O = M.kur(bolum(), V.alan, Math.random, G.kalma[bolum().no] || 0);
+  Object.assign(G, { durum: 'oyun', O, hak: O.hak, etiketler: [], ucan: [], dizi: 0, sira: 0, imlec: null, parmak: null, durakli: false, kutla: 0 });
+  ['durVeil', 'sonVeil'].forEach((i) => $(i).classList.remove('show'));
+  $('kuralKart').classList.remove('molada'); $('hakCip').classList.remove('azaldi', 'artti');
+  C.parcaSil(); C.zipSifirla();
+  C.bahceYukle(slug()).catch(() => {});
+  if (G.no === 5 && G.bahce < 5) C.bahceYukle(BAHCELER[G.bahce].slug).catch(() => {});       // sıradaki bahçe önden iner
+  $('bolumNo').textContent = `${G.bahce}-${G.no}`; $('bolumAd').textContent = bolum().ad;
+  $('dalgalar').replaceChildren(...bolum().dalgalar.map(() => oge('i')));
+  ekran('screen-game'); olaylar(); gosterge();
 }
-function refreshHUD(){
-  $('scoreChip').textContent = '⭐ ' + G.score;
-  $('comboChip').textContent = '🔥 ×' + Math.max(1, G.combo);
-  $('timeChip').textContent = '⏱️ ' + Math.max(0, G.timeLeft);
+function gosterge() {
+  const O = G.O;
+  if (!O) return;
+  $('yanan').textContent = O.yakilan; $('puan').textContent = O.puan; $('hak').textContent = O.hak;
+  const cip = $('hakCip'), biten = O.dalgaNo + (!O.hakBitti && (O.faz === 'ara' || O.faz === 'bitti') ? 1 : 0);   // palamutun bittiği dalga tamamlanmış sayılmaz
+  if (O.hak !== G.hak) { cip.classList.remove('azaldi', 'artti'); void cip.offsetWidth; cip.classList.add(O.hak < G.hak ? 'azaldi' : 'artti'); G.hak = O.hak; }
+  cip.classList.toggle('son', O.hak <= 1);
+  [...$('dalgalar').children].forEach((n, i) => { n.className = i < biten ? 'bitti' : i === Math.max(0, biten) ? 'simdi' : ''; });
+  $('dalgalar').setAttribute('aria-label', `${O.bolum.dalgalar.length} dalganın ${Math.max(0, biten)} tanesi bitti`);
 }
-function loop(ts){
-  if (G.state!=='playing'){ G.raf=0; return; }
-  const dt = Math.min(0.05,(ts-G.lastTs)/1000||0.016);
-  G.lastTs = ts;
-  // spawn temposu 1.5 → 3/sn (tur ilerledikçe)
-  G.spawnRate = CONFIG.SPAWN_START + (CONFIG.SPAWN_MAX-CONFIG.SPAWN_START) * (1 - G.timeLeft/CONFIG.ROUND_SEC);
-  G.spawnAcc += dt * G.spawnRate;
-  while (G.spawnAcc >= 1){ G.spawnAcc -= 1; spawn(); }
-  for (const o of G.objs){
-    o.x += o.vx*dt; o.y += o.vy*dt; o.vy += CONFIG.GRAVITY*dt;
-  }
-  G.objs = G.objs.filter(o => !o.cut && o.y < cv.height + 80);
-  for (const p of G.parts){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=400*dt; p.life-=dt; }
-  G.parts = G.parts.filter(p=>p.life>0);
-  for (const f of floats){ f.y -= 30*dt; f.life -= dt; }
-  for (let i=floats.length-1;i>=0;i--) if (floats[i].life<=0) floats.splice(i,1);
-  // bıçak izi söner
-  for (const b of G.blade) b.life -= dt*2.5;
-  while (G.blade.length && G.blade[0].life <= 0) G.blade.shift();
-  draw(ts);
-  G.raf = requestAnimationFrame(loop);
+function kuralGoster(K, ilk) {
+  const b = G.O.bolum;
+  kuralYaz($('kural'), K.metin); kuralYaz($('kkMetin'), K.metin);
+  const orn = $('kkOrnek'), r = V.yatik ? 26 : 32, bicim = K.ornek[0][0].tur === 'islem' ? 'genis' : K.ornek[0][0].tur === 'kesir' ? 'uzun' : 'yuvarlak';
+  orn.textContent = '';
+  for (const f of K.ornek[0]) orn.append(C.kucukFener(f, r, true, bicim));
+  orn.append(C.kucukFener(K.ornek[1][0], r, false, bicim));
+  $('kkBas').textContent = ilk ? `${G.bahce}-${G.no}  ${b.ad}` : 'Yeni kural!';
+  $('kkBilgi').textContent = ilk && b.ipucu ? b.ipucu : K.bilgi;
+  $('kkHak').hidden = !(ilk && b.palamut); $('kkHakMetin').textContent = b.palamut || '';
+  $('kuralKart').classList.add('show'); $('kural').classList.add('gizli');
+  Ses.kural();
 }
-function draw(ts){
-  // bulut cezası: hafif sürekli sarsıntı
-  let ox=0, oy=0;
-  if (G.shakeUntil && ts < G.shakeUntil){ ox = (Math.random()-0.5)*8; oy = (Math.random()-0.5)*8; }
-  ctx2.setTransform(1,0,0,1,ox,oy);
-  ctx2.clearRect(-20,-20,cv.width+40,cv.height+40);
-  // nesneler
-  for (const o of G.objs){
-    if (o.cloud){
-      ctx2.font = `${o.r*1.8}px system-ui`;
-      ctx2.textAlign='center'; ctx2.textBaseline='middle';
-      ctx2.fillText('🌫️', o.x, o.y);
-      continue;
+/** Palamut ve dağılma yazısı, durağın önünde (fenerler oraya inmez); yenisi eskisinin yerine geçer. satirlar: [yazı, palamutlu mu] */
+function bilgi(sure, ...satirlar) {
+  G.ucan = G.ucan.filter((u) => !u.bilgi);
+  if (!V.dik) satirlar = [[satirlar.map((x) => x[0]).join('. '), satirlar[0][1]]];              // geniş ekranda tek satıra sığar
+  const sik = satirlar.length > 1, boy = C.etiketBoyu(sik), alt = V.yatik ? 22 : V.dik ? boy / 2 + (sik ? 4 : 6) : 34;
+  satirlar.forEach(([s, palamut], i) => G.ucan.push({ s, palamut, sik, x: V.w / 2, y: V.h - alt - (satirlar.length - 1 - i) * (boy + 2), t: 0.9 - sure, bilgi: true }));
+}
+const HAK_YAZI = { yanlis: '−1', temiz: 'Yanlışsız dalga: +1', bos: 'Hiç fener yanmadı: −1' };
+function olaylar() {
+  const O = G.O;
+  for (const o of O.olaylar.splice(0)) {
+    if (o.tip === 'kural') kuralGoster(o.kural, o.ilk);
+    else if (o.tip === 'dalga') { $('kuralKart').classList.remove('show'); $('kural').classList.remove('gizli'); G.dizi = 0; } else if (o.tip === 'yandi') {
+      o.f.sira = G.sira++;
+      Ses.yan(G.dizi++); C.zipGonder(o.f); C.isilti(o.x, o.y, 10);
+      G.ucan.push({ s: '+' + o.puan, x: o.x + V.r * 1.35, y: o.y - V.r * 0.55, t: 0 });      // Zıp fenerin tepesine konar, yazı yanda kalır
+    } else if (o.tip === 'yanlis') { G.dizi = 0; Ses.yanlis(); C.zipHis('saskin'); G.etiketler.push({ s: o.neden, f: o.f, t: 0, son: 1.6 }); } else if (o.tip === 'koptu') C.serit.kopuk = true;
+    else if (o.tip === 'kacti') { G.dizi = 0; G.etiketler.push({ s: 'Kaçtı: ' + o.f.yazi, f: o.f, t: 0, son: 1.25, renk: 'rgba(138,84,0,.95)' }); } else if (o.tip === 'hak') bilgi(o.k > 0 ? 1.5 : 1.3, [HAK_YAZI[o.neden], true]);
+    else if (o.tip === 'dagildi') {
+      const L = o.kalan.slice(0, 4).join(', ') + (o.kalan.length > 4 ? '…' : '');
+      bilgi(2.1, [o.hakBitti ? 'Palamut bitti' : `${o.yanlis} yanlış oldu`, true], ...(L ? [[(o.kalan.length > 1 ? 'Bunlar yanacaktı: ' : 'Bu yanacaktı: ') + L, false]] : []));
     }
-    const g = ctx2.createRadialGradient(o.x-o.r*0.3, o.y-o.r*0.35, o.r*0.2, o.x, o.y, o.r);
-    g.addColorStop(0, `hsl(${o.hue} 80% 70%)`);
-    g.addColorStop(1, `hsl(${o.hue} 65% 48%)`);
-    ctx2.beginPath(); ctx2.arc(o.x, o.y, o.r, 0, 7);
-    ctx2.fillStyle = g; ctx2.fill();
-    ctx2.lineWidth = 2.5; ctx2.strokeStyle = `hsl(${o.hue} 55% 35%)`; ctx2.stroke();
-    ctx2.fillStyle = '#fff';
-    ctx2.font = `900 ${Math.round(o.r*0.78 / Math.max(1, o.t.length*0.42))}px system-ui`;
-    ctx2.textAlign='center'; ctx2.textBaseline='middle';
-    ctx2.fillText(o.t, o.x, o.y+1);
-  }
-  ctx2.textBaseline='alphabetic';
-  // bıçak izi (sönen polyline — §4.14)
-  if (G.blade.length >= 2){
-    ctx2.beginPath();
-    G.blade.forEach((b,i) => i ? ctx2.lineTo(b.x,b.y) : ctx2.moveTo(b.x,b.y));
-    ctx2.strokeStyle = 'rgba(255,255,255,.75)';
-    ctx2.lineWidth = 5; ctx2.lineCap='round'; ctx2.lineJoin='round';
-    ctx2.stroke();
-  }
-  // parçacık
-  for (const p of G.parts){
-    ctx2.globalAlpha = Math.max(0, p.life/0.55);
-    ctx2.fillStyle = p.hue ? `hsl(${p.hue} 85% 65%)` : '#8a8a96';
-    ctx2.fillRect(p.x-3, p.y-3, 6, 6);
-  }
-  ctx2.globalAlpha = 1;
-  ctx2.font='900 22px system-ui'; ctx2.textAlign='center';
-  for (const f of floats){
-    ctx2.globalAlpha = Math.max(0,f.life);
-    ctx2.fillStyle = '#ffd23f';
-    ctx2.fillText(f.t, f.x, f.y);
-  }
-  ctx2.globalAlpha = 1;
-  ctx2.setTransform(1,0,0,1,0,0);
-}
-/* kesme: pointer hareket çizgisi nesne daireleriyle kesişir */
-let cutting = false;
-cv.addEventListener('pointerdown', e => {
-  if (G.state!=='playing') return;
-  Audio2.init();
-  cutting = true;
-  G.cutThisStroke = 0;
-  G.blade = [];   // önceki vuruşun izi silinir: iki dokunuş arasındaki "hayalet" çizgi nesne kesmesin
-  addBlade(e);
-});
-cv.addEventListener('pointermove', e => { if (cutting) addBlade(e); });
-function endStroke(){
-  if (!cutting) return;
-  cutting = false;
-  // çoklu kesim bonusu: tek harekette 3+ doğru = ×2 (§4.14)
-  if (G.cutThisStroke >= 3){
-    const bonus = G.cutThisStroke * CONFIG.CUT_POINT;
-    G.score += bonus;
-    floatText('ÇOKLU ×2! +'+bonus, cv.width/2, 90);
-    refreshHUD();
+    else if (o.tip === 'zincir') { Ses.zincir(o.n); G.ucan.push({ s: `${o.n}'${LI[o.n] || 'li'} zincir +${o.puan}`, x: o.x, y: o.y + V.r * 2.1, t: -0.25, buyuk: true }); C.isilti(o.x, o.y, 14, 1.3); } else if (o.tip === 'bitti') bitti(o.sonuc);
+    gosterge();
   }
 }
-cv.addEventListener('pointerup', endStroke);
-cv.addEventListener('pointercancel', endStroke);
-function addBlade(e){
-  const r = cv.getBoundingClientRect();
-  const x = e.clientX - r.left, y = e.clientY - r.top;
-  const prev = G.blade[G.blade.length-1];
-  G.blade.push({ x, y, life:1 });
-  if (G.blade.length > 14) G.blade.shift();
-  if (!prev) return;
-  // çizgi-daire kesişimi
-  for (const o of G.objs){
-    if (o.cut) continue;
-    if (segCircle(prev.x, prev.y, x, y, o.x, o.y, o.r + 6)) cutObj(o);
-  }
-}
-function segCircle(x1,y1,x2,y2,cx,cy,r){
-  const dx=x2-x1, dy=y2-y1;
-  const L2 = dx*dx+dy*dy || 1;
-  let t = ((cx-x1)*dx + (cy-y1)*dy) / L2;
-  t = Math.max(0, Math.min(1, t));
-  const px = x1+t*dx, py = y1+t*dy;
-  return (px-cx)**2 + (py-cy)**2 <= r*r;
-}
-function startRound(){
-  G.state='playing';
-  G.score=0; G.combo=0; G.bestCombo=0; G.cuts=0; G.badCuts=0;
-  G.objs=[]; G.parts=[]; G.blade=[]; floats.length=0;
-  G.timeLeft = CONFIG.ROUND_SEC;
-  G.spawnAcc=0; G.shakeUntil=0;
-  show('screen-game');
-  layout();
-  newRule(true);   // ilk turda da kuralı tam animasyon + banner ile göster
-  refreshHUD();
-  clearInterval(G.secT);
-  let ruleAge = 0;
-  G.secT = setInterval(()=>{
-    if (G.state!=='playing') return;
-    G.timeLeft--; ruleAge++;
-    if (ruleAge >= CONFIG.RULE_EVERY){ ruleAge = 0; newRule(); }   // kural 15 sn'de değişir
-    refreshHUD();
-    if (G.timeLeft<=0) endRound();
-  },1000);
-  G.lastTs = performance.now();
-  if (!G.raf) G.raf = requestAnimationFrame(loop);
-}
-function endRound(){
-  if (G.state!=='playing') return;
-  G.state='result';
-  clearInterval(G.secT);
-  STATS.plays++; STATS.cuts += G.cuts;
-  const isBest = G.score > (STATS.best[G.tier]||0);
-  if (isBest) STATS.best[G.tier] = G.score;
+/** Sonuç bir kez yazılır: son dalga söner sönmez (bitince), bölüm kapanışı beklenmez; o arada çıkan çocuk bölümünü kaybetmez */
+const bitmis = (O) => O.faz === 'ara' && (O.hakBitti || O.dalgaNo + 1 >= O.bolum.dalgalar.length);
+function yazSonuc(S) {
+  if (G.O.yazildi) return;
+  G.O.yazildi = true;
+  const anahtar = bolum().no, tier = M.BASAMAK[G.bahce - 1];
+  STATS.plays++; STATS.cuts += S.yakilan; STATS.best[tier] = Math.max(STATS.best[tier] || 0, S.puan);
+  if (S.yildiz > (STATS.bolum[anahtar] || 0)) STATS.bolum[anahtar] = S.yildiz;
+  G.kalma[anahtar] = S.gecti ? 0 : (G.kalma[anahtar] || 0) + 1;
   saveStats();
-  BilnetBridge.submitScore({ gameId:'sayi-ninja', score:G.score, tier:G.tier,
-    stats:{ cuts:G.cuts, badCuts:G.badCuts, maxCombo:G.bestCombo } });
-  $('resEmoji').textContent = isBest ? '🏆' : '🥷';
-  $('resScore').textContent = G.score;
-  $('resStats').innerHTML = `⚔️ Doğru kesim: <b>${G.cuts}</b> · ✖ Yanlış: <b>${G.badCuts}</b> · 🔥 En iyi combo: <b>×${G.bestCombo||1}</b>` +
-    (isBest?`<br>🏅 <b>YENİ REKOR!</b>`:'');
-  $('eduLine').textContent = G.cuts>0 ? `Bugün ${G.cuts} sayıyı TANIYARAK kestin — ezber değil, sayı hissi! 🎯` : 'Bıçağını biledin — tekrar dene! 💪';
-  if (G.cuts>=20) Audio2.fanfare();
-  show('screen-result');
-  refreshBest();
+  BilnetBridge.submitScore({ gameId: 'sayi-ninja', score: S.puan, tier, stats: { cuts: S.yakilan, badCuts: S.yanlis, maxCombo: S.enKombo } });
 }
-function refreshBest(){
-  const b = STATS.best[G.tier]||0;
-  $('bestLine').textContent = b>0 ? `🏅 ${['','Etek','Yamaç','Tırmanış','Zirve'][G.tier]} rekorun: ${b}` : '';
+function bitti(S) {
+  const b = bolum();
+  G.durum = 'sonuc';
+  yazSonuc(S);
+  if (S.gecti) {
+    G.kutla = S.yildiz; C.zipHis('sevinc'); Ses.bitti();
+    for (let i = 0; i < 5; i++) sonra(i * 260, () => C.isilti(EduKit.rand(V.w * 0.2, V.w * 0.8), EduKit.rand(V.ust, V.yer * 0.5), 12, 1.2));
+    const i = BOLUMLER.indexOf(b), s = BOLUMLER[i + 1];
+    if (s) {
+      EduKit.toast(`Bölüm tamam! Sıradaki: ${s.ad}`, GECIS_MS);
+      return sonra(GECIS_MS, () => { G.bahce = s.bahce; G.no = s.sirasi; basla(); });
+    }
+  }
+  sonra(S.gecti ? GECIS_MS : 700, () => sonPencere(S));
 }
-document.querySelectorAll('.tierBtn').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('.tierBtn').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on'); G.tier=parseInt(b.dataset.t,10); refreshBest();
-}));
-$('bPlay').addEventListener('click',()=>{ Audio2.init(); startRound(); });
-$('bAgain').addEventListener('click',startRound);
-$('bMenu').addEventListener('click',()=>{ G.state='menu'; show('screen-menu'); refreshBest(); });
-function pauseGame(){ if(G.state!=='playing')return; G.state='paused'; $('pauseVeil').classList.add('show'); }
-$('bPause').addEventListener('click',pauseGame);
-$('bResume').addEventListener('click',()=>{ if(G.state!=='paused')return; G.state='playing'; $('pauseVeil').classList.remove('show'); G.lastTs=performance.now(); if(!G.raf)G.raf=requestAnimationFrame(loop); });
-$('bQuit').addEventListener('click',()=>{ $('pauseVeil').classList.remove('show'); hideRuleBanner(); clearInterval(G.secT); G.state='menu'; show('screen-menu'); refreshBest(); });
-addEventListener('keydown',e=>{ if((e.code==='KeyP'||e.code==='Escape')&&G.state==='playing') pauseGame(); });
-EduKit.onHidden(() => { if (G.state === 'playing'){ pauseGame(); saveStats(); } });   // gizlenince duraklat, pagehide'da da kaydet
-addEventListener('resize',()=>{ if(G.state==='playing') layout(); });
-loadStats();
+function sonPencere(S) {
+  const L = $('sonListe'); L.textContent = '';
+  $('sonVeil').classList.toggle('gecti', S.gecti);
+  if (S.gecti) {
+    const top = Object.values(STATS.bolum).reduce((s, v) => s + v, 0), eksik = BOLUMLER.length - Object.keys(STATS.bolum).length;
+    // Eski oyuncu bahçeleri açık bulur: son bölümü geçmiş ama öncekileri oynamamış olabilir
+    $('sonBas').textContent = eksik ? 'Fener Şenliği ışıl ışıl!' : 'Bütün bahçeler ışıl ışıl!';
+    $('sonMetin').textContent = eksik ? `Son bölümü geçtin! ${eksik} bölüm daha seni bekliyor.` : `25 bölümü bitirdin. 75 yıldızın ${top} tanesi senin.`;
+  } else {
+    $('sonBas').textContent = 'Bir daha dene!';
+    $('sonMetin').textContent = `Palamutların bitti, ${bolum().dalgalar.length - S.dalga} dalga kalmıştı. ${S.yanlis ? 'Önce kuralı oku, sonra dokun.' : 'Kurala uyan fenerlere dokun.'}`;
+    const satir = (a, b) => L.append(oge('li', '', oge('b', '', a), ' ' + b));
+    [...new Map(S.yanlislar.map((y) => [y.yazi, y.neden])).values()].slice(0, 3).forEach((n) => satir('Yanlış:', n));
+    if (S.kacanlar.length) satir('Kaçanlar:', [...new Set(S.kacanlar)].slice(0, 6).join(', '));
+  }
+  $('bTekrarYazi').textContent = S.gecti ? 'Bir daha oyna' : 'Bir daha dene';
+  $('sonVeil').classList.add('show'); $('bTekrar').focus({ preventScroll: true });
+}
+
+/* ── Duraklatma ── */
+function duraklat() { if (G.durum !== 'oyun' || G.durakli) return; G.durakli = true; birak(); $('durVeil').classList.add('show'); $('kuralKart').classList.add('molada'); $('bDevam').focus({ preventScroll: true }); }
+function devam() { G.durakli = false; $('durVeil').classList.remove('show'); $('kuralKart').classList.remove('molada'); G.sonTs = performance.now(); }
+
+/* ── Giriş: fare, parmak, klavye ── */
+function birak() { if (G.O) { M.birak(G.O); olaylar(); } G.parmak = null; }
+cv.addEventListener('pointerdown', (e) => {
+  Ses.init();
+  if (G.durum !== 'oyun' || G.durakli) return;
+  if (G.parmak !== null) birak();                                   // kenarda duran parmak oyunu kilitlemesin: yeni dokunan onun yerini alır
+  G.parmak = e.pointerId; G.imlec = null;
+  try { cv.setPointerCapture(e.pointerId); } catch (x) { /* eski tarayıcı */ }
+  C.serit.nok = []; C.serit.kopuk = false;
+  C.seritEkle(e.clientX, e.clientY, G.t);
+  M.dokun(G.O, e.clientX, e.clientY);
+  C.serit.kopuk = G.O.serit.kopuk; olaylar();
+});
+cv.addEventListener('pointermove', (e) => {
+  if (G.parmak !== e.pointerId || G.durakli || !G.O) return;
+  for (const p of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat(e)) { C.seritEkle(p.clientX, p.clientY, G.t); M.kaydir(G.O, p.clientX, p.clientY); }
+  olaylar();
+});
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, (e) => { if (G.parmak === e.pointerId) birak(); });
+/* Bir parmak ekranda dururken (tableti tutan el) tarayıcı öbür parmağın dokunuşundan "click" üretmez: Oyna, Duraklat ve öbür düğmeler yine çalışsın.
+   Düğmenin üstünde uzun duran parmak (yine tutan el) kalkınca basmış sayılmaz */
+let ikinci = null, ikinciAn = -1e4;
+const dugmesi = (e) => { const d = document.elementFromPoint(e.clientX, e.clientY); return d && d.closest('button:not(:disabled)'); };
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) ikinci = { id: e.pointerId, d: dugmesi(e), t: e.timeStamp }; });
+addEventListener('pointerup', (e) => {
+  const q = ikinci;
+  if (!q || e.pointerId !== q.id) return;
+  ikinci = null;
+  if (q.d && q.d === dugmesi(e) && e.timeStamp - q.t < 900) { q.d.click(); ikinciAn = performance.now(); }
+});
+addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - ikinciAn < 350) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // tarayıcı yine de üretirse iki kez sayılmaz
+addEventListener('contextmenu', (e) => e.preventDefault());            // uzun basınca tarayıcı menüsü açılmasın
+const YON = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (G.durum === 'oyun') { if (G.durakli) devam(); else duraklat(); e.preventDefault(); } return; }
+  // menüde Enter ya da boşluk büyük düğmeye basar (tam ekranda Tab kapalı, düğmeye başka türlü gidilemez)
+  const odak = document.activeElement, dugme = odak && odak.tagName === 'BUTTON' && odak.getClientRects().length > 0;
+  if (G.durum === 'menu' && !dugme && (e.key === 'Enter' || e.key === ' ') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); $('bOyna').click(); return; }
+  if (G.durum !== 'oyun' || G.durakli || (dugme && !YON[e.key])) return;
+  const O = G.O, su = G.imlec && O.fenerler.includes(G.imlec) && M.dokunulur(O, G.imlec) ? G.imlec : null;
+  if (YON[e.key]) {
+    Ses.init(); if (document.activeElement) document.activeElement.blur();
+    G.imlec = su ? M.enYakin(O, su.x, su.y, YON[e.key], su) || su : M.enYakin(O, V.w / 2, V.h / 2, null);
+    e.preventDefault();
+  } else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+    Ses.init(); e.preventDefault();
+    const f = su || M.enYakin(O, V.w / 2, V.h / 2, null);
+    if (!f) return;
+    if (!su) { G.imlec = f; return; }                              // ilk basış yalnız ışığı fenere getirir
+    M.yak(O, f); G.imlec = M.enYakin(O, f.x, f.y, null, f); olaylar();
+  }
+});
+
+/* ── Döngü ── */
+function dongu(ts) {
+  const dt = EduKit.clamp((ts - G.sonTs) / 1000, 0, 0.05);
+  G.sonTs = ts;
+  if (!G.durakli) {
+    G.t += dt;
+    if (G.O && G.durum === 'oyun') { M.adim(G.O, dt); olaylar(); if (G.O && bitmis(G.O)) yazSonuc(M.sonuc(G.O)); } else if (G.O) for (const f of G.O.fenerler) f.durumT += dt;
+    C.zipAdim(dt);
+  }
+  ciz(G.durakli ? 0 : dt);
+  requestAnimationFrame(dongu);
+}
+function ciz(dt) {
+  const O = G.O, t = G.t;
+  C.arkaCiz(c2, slug());
+  C.yapraklar(c2, slug(), dt);
+  if (O) {
+    C.gokCiz(c2, G.sira - O.fenerler.filter((f) => f.durum === 'yandi' && f.durumT < M.SURE.yanma).length, t, G.durum === 'sonuc' && G.kutla > 0);
+    C.fenerler(c2, O, t);
+  }
+  C.onCiz(c2);
+  if (O && G.imlec && O.fenerler.includes(G.imlec) && M.dokunulur(O, G.imlec)) {
+    const f = G.imlec, B = M.BICIM[f.b];
+    c2.strokeStyle = '#fff'; c2.lineWidth = 7; c2.beginPath(); c2.ellipse(f.x, f.y, B.w * V.r + 9, B.h * V.r + 9, 0, 0, 7); c2.stroke();
+    c2.strokeStyle = '#d9480f'; c2.lineWidth = 4; c2.stroke();
+  }
+  C.seritCiz(c2, t);
+  C.zipCiz(c2, t, dt);
+  C.isiltiCiz(c2, dt);
+  for (const e of G.etiketler) { e.t += dt; C.etiket(c2, e.s, e.f.x, e.f.y - V.r * 1.75, Math.min(1, e.t / 0.12, (e.son - e.t) / 0.25), e.renk); }
+  G.etiketler = G.etiketler.filter((e) => e.t < e.son);
+  for (const u of G.ucan) {
+    u.t += dt; const a = EduKit.clamp((0.9 - u.t) / 0.3, 0, 1);
+    if (u.bilgi) { C.etiket(c2, u.s, u.x, u.y, a, null, u.palamut, u.sik); continue; }
+    const p = u.buyuk ? EduKit.clamp(V.w * 0.05, 22, 32) : EduKit.clamp(V.r * 0.6, 18, 28);
+    c2.save(); c2.globalAlpha = a; c2.font = `700 ${p}px Fredoka, Nunito, sans-serif`; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.lineJoin = 'round';
+    const x = EduKit.clamp(u.x, c2.measureText(u.s).width / 2 + 8, V.w - c2.measureText(u.s).width / 2 - 8), y = u.y - Math.max(0, u.t) * 34;
+    c2.lineWidth = p * 0.26; c2.strokeStyle = '#7a3a00'; c2.strokeText(u.s, x, y); c2.fillStyle = '#ffe08a'; c2.fillText(u.s, x, y); c2.restore();
+  }
+  G.ucan = G.ucan.filter((u) => u.t < 0.9);
+  if (G.kutla) for (let i = 0; i < 3; i++) { const r = $('kutlaY').children[i]; r.classList.toggle('bos', i >= G.kutla); }
+  $('kutla').classList.toggle('show', G.kutla > 0);
+}
+
+/* ── Kurulum ── */
+function boyut() {
+  C.yerlesim(cv, innerWidth, innerHeight);
+  document.body.classList.toggle('yatik', V.yatik);
+  if (G.O) M.alanDegis(G.O, V.alan);
+  if (C.Z.faz === 'dur') C.zipSifirla();
+}
+addEventListener('resize', boyut);
+$('bOyna').addEventListener('click', () => { Ses.init(); basla(); });
+$('bDur').addEventListener('click', duraklat);
+$('bDevam').addEventListener('click', devam);
+$('bBastan').addEventListener('click', basla);
+$('bTekrar').addEventListener('click', basla);
+for (const i of ['bEv', 'bCik', 'bSonEv']) $(i).addEventListener('click', menuye);
+EduKit.onHidden(duraklat);
+boyut(); C.zipSifirla(); menuCiz(); loadStats();
+requestAnimationFrame((ts) => { G.sonTs = ts; dongu(ts); });
