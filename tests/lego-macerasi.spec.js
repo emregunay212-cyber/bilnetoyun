@@ -764,3 +764,47 @@ test('oyundan çıkınca kare döngüsü, tuş dinleyicisi ve sahne kalmaz', asy
     await page.waitForTimeout(400);
     expect(await page.evaluate(() => LegoMacerasi.durum().sahne)).toBeNull();
 });
+
+const hubYildiz = (page, p) => page.evaluate((n) => Progress.getLevelStars('lego-macerasi', n), p);
+
+test('projenin son işi biter bitmez hub yıldızı kaydolur: kutlama sürerken çıkan çocuk onu kaybetmez', async ({ page }) => {
+    await ac(page, [1280, 720], kayit(3, '1-4'));
+    await page.locator('.vu-ana').click();
+    await kur(page, '1-4');
+    await yazTus(page, await cozum(page, 1, 4));
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await durum(page)).durum, { timeout: 20000 }).toBe('kutla');
+    await page.locator('#game-home').click();
+    await expect(page.locator('#hub')).toBeVisible();
+    expect(await hubYildiz(page, 1)).toBe(3);
+    await expect(page.locator('#total-stars')).toHaveText('3');
+});
+
+test('eski kayıt: bitmiş ama yıldızı yazılmamış proje açılışta bir kez tamamlanır; sonradan sıfırlanan yıldız geri gelmez', async ({ page }) => {
+    await ac(page, [1280, 720], { v: 1, is: { '1-1': 3, '1-2': 1, '1-3': 2, '1-4': 0, '2-1': 3 }, son: '2-1' });
+    expect([await hubYildiz(page, 1), await hubYildiz(page, 2)], 'ortalama 1,5 → 2; yarım proje yazılmaz').toEqual([2, 0]);
+    await expect(page.locator('.vu-ana')).toHaveText('Devam et: 2. Köprü');
+    await page.reload();                                         // sayfa her açılışta hub'ın ilerlemesini boş başlatır: yönetici sıfırlamış gibi
+    await hazir(page);
+    expect(await hubYildiz(page, 1)).toBe(0);
+});
+
+// Deniz Feneri (3-1, 3-4) üst satırın en dolu hâlidir: en uzun ad, 3-4'te iki basamaklı hedef
+for (const ekran of [[320, 568], [346, 700], [360, 640], [375, 667], [568, 320], [667, 375], [760, 360], [800, 370], [844, 390]]) {
+    test(`${ekran.join('x')}: üst satır dolu işte de Kasabam düğmesi ekranın içinde ve parmağa yeter`, async ({ page }) => {
+        for (const n of [8, 11]) {
+            await page.goto('/');
+            await page.evaluate(([a, k]) => localStorage.setItem(a, JSON.stringify(k)), [ANAHTAR, kayit(n)]);
+            await ac(page, ekran);
+            await page.locator('.vu-ana').click();
+            await kur(page, `3-${n - 7}`);
+            const r = await page.evaluate(() => {
+                const w = document.querySelector('.vu-wrap').getBoundingClientRect(), e = document.querySelector('.vu-ev').getBoundingClientRect(), C = [...document.querySelectorAll('.vu-ust > *')].map((x) => x.getBoundingClientRect()).filter((x) => x.width);
+                return { sag: Math.round(w.right - e.right), en: e.width, boy: e.height, binen: C.some((a, i) => C.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)) };
+            });
+            expect(r.sag, `3-${n - 7}: sağda pay`).toBeGreaterThanOrEqual(0);
+            expect(Math.min(r.en, r.boy + 2)).toBeGreaterThanOrEqual(43.5);
+            expect(r.binen, 'üst satırda binme').toBe(false);
+        }
+    });
+}

@@ -46,7 +46,7 @@ function saveStats() { try { window.storage.set(STATS_KEY, JSON.stringify(STATS)
 /* ── Durum ── */
 const G = {
   durum: 'menu', evre: 'ara', dur: false, no: 0, gun: null, i: -1, sip: null, giris: '', tabak: {}, deneme: 0, yanlis: 0, gecen: 0,
-  puan: 0, bahsis: 0, verilen: 0, turler: [], isler: [], tohum: 0, raf: 0, son: 0, susVar: [], cozumT: 0, klavye: false, okSoylendi: false,
+  puan: 0, bahsis: 0, verilen: 0, yazildi: null, turler: [], isler: [], tohum: 0, raf: 0, son: 0, susVar: [], cozumT: 0, klavye: false, okSoylendi: false,
 };
 /** Oyun saatine bağlı bekleme: molada durur, gün değişince düşer. */
 function sonra(sn, f) { G.isler.push({ t: sn, f }); }
@@ -116,7 +116,7 @@ function turSec(n) { const L = []; while (L.length < n) { const a = S.TURLER.fil
 function gunBasla(no) {
   G.isler = [];
   const gun = M.kur(no, G.tohum || randInt(1, 2 ** 30));
-  Object.assign(G, { durum: 'oyun', evre: 'ara', dur: false, no, gun, i: -1, sip: null, giris: '', tabak: {}, deneme: 0, yanlis: 0, gecen: 0, puan: 0, bahsis: 0, verilen: 0, turler: turSec(gun.siparis.length + M.EK_SINIRI) });
+  Object.assign(G, { durum: 'oyun', evre: 'ara', dur: false, no, gun, i: -1, sip: null, giris: '', tabak: {}, deneme: 0, yanlis: 0, gecen: 0, puan: 0, bahsis: 0, verilen: 0, yazildi: null, turler: turSec(gun.siparis.length + M.EK_SINIRI) });
   for (const p of ['molaPerde', 'sonPerde']) $(p).classList.remove('show');
   $('menu').hidden = true; $('oyun').hidden = false; $('balon').hidden = true;
   if (document.activeElement) document.activeElement.blur();
@@ -190,7 +190,7 @@ function balonYaz(boy) {
     if (i) K.append('+');
     const e = el('span', 'k');
     if (k.n > 1) e.append(el('i', '', k.n + '×'));
-    e.append(GOR.oge(k.u, b));
+    e.append(GOR.oge(k.u, b), el('b', 'urunAd', M.URUN[k.u].ad));
     if (k.ind) e.append(el('span', 'ind', '%' + k.ind));
     K.append(e);
   });
@@ -316,7 +316,7 @@ function dogru() {
   G.evre = 'dogru'; G.puan += M.puan(G.deneme, k);
   $('balon').hidden = true; kasaAc(false); document.querySelectorAll('.satir.parla').forEach((x) => x.classList.remove('parla'));
   fis('Doğru!', M.cozum(G.sip).slice(G.yer.mod === 'genis' ? -3 : -2), 'iyi'); $('kasa').classList.add('tamam');
-  teslim(n); S.zip('sevinc'); Ses.dogru(); hud();
+  teslim(n); gunYaz(); S.zip('sevinc'); Ses.dogru(); hud();
   if (m) S.sac('kalp', m.x, S.V.y0 - 100 * m.k, 6, 170);
   sonra(1.45, siradaki);
 }
@@ -338,21 +338,27 @@ function yanlis() {
 function cozumTamam() {
   if (G.evre !== 'cozum' || G.dur || G.cozumT < COZUM_EN_AZ) return;
   G.evre = 'dogru'; $('balon').hidden = true; G.tabak = M.enAz(G.sip.giris === 'para' ? G.sip.a : 0);
-  kasaAc(false); teslim(0); girisYaz(true);
+  kasaAc(false); teslim(0); gunYaz(); girisYaz(true);
   sonra(1.1, siradaki);
 }
 
 /* ── Gün sonu: pencere yok, tabela + bildirim, sonra sıradaki gün ── */
-function gunBitti() {
-  G.evre = 'ara'; G.sip = null; G.giris = ''; S.sira([]); $('balon').hidden = true; kasaAc(false); girisYaz(); tarifGoster(null);
-  fis('Gün sonu', [`${G.verilen} müşteri, ${G.puan} puan`]);
-  const n = M.yildiz(G.yanlis), b = M.BOLUM[G.gun.bolum], a = M.anahtar(G.no), once = M.susler(STATS);
+/** Günü bir kez kaydeder: son müşteri doyar doymaz, tabela beklenmeden (o sırada çıkan çocuk gününü kaybetmesin). */
+function gunYaz() {
+  if (G.yazildi || G.i < G.gun.siparis.length - 1) return;
+  const b = M.BOLUM[G.gun.bolum], a = M.anahtar(G.no), n = M.yildiz(G.yanlis);
+  G.yazildi = { n, once: M.susler(STATS) };
   STATS.plays++; STATS.served += G.verilen; STATS.bestTip = Math.max(STATS.bestTip, G.bahsis);
   STATS.best[b.tier] = Math.max(STATS.best[b.tier] || 0, G.puan);
   STATS.gun[a] = Math.max(STATS.gun[a] || 0, n);
   saveStats();
   BilnetBridge.submitScore({ gameId: 'matematik-kafe', score: G.puan, tier: b.tier, stats: { served: G.verilen, lost: 0, tips: G.bahsis, wrongTries: G.yanlis } });
-  const sus = M.susler(STATS), yeni = sus.findIndex((x, i) => x && !once[i]), son = G.no === M.GUN.length - 1;
+}
+function gunBitti() {
+  G.i = G.gun.siparis.length; gunYaz();
+  G.evre = 'ara'; G.sip = null; G.giris = ''; S.sira([]); $('balon').hidden = true; kasaAc(false); girisYaz(); tarifGoster(null);
+  fis('Gün sonu', [`${G.verilen} müşteri, ${G.puan} puan`]);
+  const { n, once } = G.yazildi, b = M.BOLUM[G.gun.bolum], sus = M.susler(STATS), yeni = sus.findIndex((x, i) => x && !once[i]), son = G.no === M.GUN.length - 1;
   S.zip('sevinc'); Ses.gun();
   afis('Gün bitti!', `Bahşiş ${G.bahsis} TL`, n);
   if (!son) EduKit.toast(`Sıradaki: ${M.GUN[G.no + 1].ad}`, GECIS * 1000 + (yeni >= 0 ? 2300 : 0));
@@ -392,6 +398,7 @@ $('fisTamam').addEventListener('click', (e) => { if (e.detail === 0) cozumTamam(
 addEventListener('pointerdown', () => { G.klavye = false; sec(null); }, true);
 addEventListener('keydown', (e) => {
   G.klavye = true;
+  if (G.durum === 'menu' && e.key === 'Enter' && !e.repeat && document.activeElement === document.body) { e.preventDefault(); $('ac').click(); return; }      // takvimde Enter: sıradaki gün
   if (G.durum !== 'oyun' || e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.key;
   if (t === 'p' || t === 'P') { e.preventDefault(); if (!e.repeat) mola(!G.dur); return; }
@@ -432,6 +439,7 @@ let boyutT = 0;
 addEventListener('resize', () => { cancelAnimationFrame(boyutT); boyutT = requestAnimationFrame(yerlestir); });
 
 document.documentElement.style.setProperty('--cerceve', `url("${OyunGorsel.yol('matematik-kafe', 'pano')}")`);
+GOR.yukle('urun').catch(() => { document.body.classList.add('resimsiz'); yerlestir(); });      // ürün resmi inmediyse siparişte ve panoda adı yazar
 kasaKur(); $('cMus').before(GOR.oge('tavsan_bekle', 32)); menuye();
 try { window.storage.get(STATS_KEY).then((r) => { if (r && r.value) { try { STATS = M.kayitOku(JSON.parse(r.value)); } catch (e) { /* bozuk kayıt */ } } if (G.durum === 'menu') menuye(); }); } catch (e) { /* depolama kapalı */ }
 if (document.fonts) document.fonts.load('700 20px Fredoka').catch(() => {});

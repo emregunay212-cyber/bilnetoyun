@@ -761,3 +761,184 @@ test.describe('dokunmatik', () => {
         expect(await page.evaluate(() => scrollY)).toBe(0);
     });
 });
+
+// ---------------------------------------------------------------- ortak kusur sınıfları (çıkış, iki parmak, menü, ağ, geniş-basık ekran)
+const hubYildiz = (page, d) => page.evaluate((n) => Progress.getLevelStars('kod-macerasi', n), d);
+
+test('dünyanın son bölümü biter bitmez hub yıldızı kaydolur: kutlama sürerken çıkan çocuk onu kaybetmez', async ({ page }) => {
+    await ac(page, { kayit: { '1-1': 3, '1-2': 3, '1-3': 3, '1-4': 3 } });
+    await page.locator('.kms-devam').click();
+    await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-5');
+    await yaz(page, bolumu('1-5'));
+    await page.locator('.kms-hiz').click();
+    await page.keyboard.press('Enter');
+    await durum(page, 'kutla', 20000);
+    await page.locator('#game-home').click();
+    await expect(page.locator('#hub')).toBeVisible();
+    expect(await hubYildiz(page, 1)).toBe(3);
+    await expect(page.locator('#total-stars')).toHaveText('3');
+});
+
+test('eski kayıt: bitmiş ama yıldızı yazılmamış dünya açılışta bir kez tamamlanır; sonradan sıfırlanan yıldız geri gelmez', async ({ page }) => {
+    await ac(page, { kayit: { '1-1': 3, '1-2': 1, '1-3': 2, '1-4': 0, '1-5': 1, '2-1': 3 } });
+    expect([await hubYildiz(page, 1), await hubYildiz(page, 2)], 'ortalama 1,4 → 1; yarım dünya yazılmaz').toEqual([1, 0]);
+    await expect(page.locator('.kms-devam')).toContainText('2. dünya, 2. bölüm');
+    await page.reload();                                         // sayfa her açılışta hub'ın ilerlemesini boş başlatır: yönetici sıfırlamış gibi
+    await expect(page.locator('.kms-wrap.hazir')).toHaveCount(1, { timeout: 20000 });
+    expect(await hubYildiz(page, 1)).toBe(0);
+});
+
+/** Ekranda başka bir parmak dururken gelen dokunuş: tarayıcı bu dokunuş için tıklama üretmez, yalnız işaretçi olayları gelir. */
+async function ikinciParmak(page, yer) {
+    const r = await yer.boundingBox(), o = { button: 0, buttons: 1, pointerId: 7, pointerType: 'touch', isPrimary: false, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+    await yer.dispatchEvent('pointerdown', o);
+    await page.evaluate((e) => document.elementFromPoint(e.clientX, e.clientY).dispatchEvent(new PointerEvent('pointerup', { ...e, buttons: 0, bubbles: true, cancelable: true })), o);
+}
+test('ekranda duran parmak varken öteki parmak her düğmeyi kullanır: blok ekler, çıkarır, kutunun sayısını çevirir, haritada gezer', async ({ page }) => {
+    await ac(page, { ekran: [390, 780], ad: '3-2' });
+    await page.keyboard.press('ArrowRight');
+    await ikinciParmak(page, page.locator('.kms-palet .kms-U'));
+    expect((await bak(page)).program).toBe('RU');
+    await ikinciParmak(page, page.locator('.kms-program .kms-blok').first());
+    expect((await bak(page)).program, 'dokunulan blok çıkar, yerine kayan blok kalır').toBe('U');
+    await ikinciParmak(page, page.locator('.kms-palet .kms-T'));
+    await ikinciParmak(page, page.locator('.kms-sayi'));
+    expect((await bak(page)).program).toContain('3(');
+    await ikinciParmak(page, page.locator('.kms-harita-dugme'));
+    await expect(page.locator('.kms-harita')).toHaveCount(1);
+    await ikinciParmak(page, page.getByRole('button', { name: 'Haritayı kapat' }));
+    await expect(page.locator('.kms-harita')).toHaveCount(0);
+    await ikinciParmak(page, page.locator('.kms-harita-dugme'));
+    await ikinciParmak(page, page.locator('.kms-goz').first());
+    await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-1');
+});
+
+test('iki parmak aynı anda: her basış bir kez sayılır, basılı Sil başka parmak kalkınca durmaz', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'çok parmak yalnız CDP ile gönderilir');
+    await ac(page, { ekran: [390, 780], ad: '1-5' });
+    const cdp = await page.context().newCDPSession(page), T = (type, ...n) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: n });
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    const yer = async (s, id) => { const r = await page.locator(s).first().boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, id }; };
+    const R = await yer('.kms-palet .kms-R', 1), L = await yer('.kms-palet .kms-L', 2), S = await yer('.kms-tuval', 3);
+    await T('touchStart', R); await T('touchStart', R, L); await T('touchEnd', L); await T('touchStart', R, S); await T('touchEnd', S); await T('touchEnd');
+    await page.waitForTimeout(350);
+    expect((await bak(page)).program).toBe('RL');
+    // sahnede duran parmakla: şeritteki blok bir dokunuşta bir blok çıkar
+    await T('touchStart', S); const B = await yer('.kms-program .kms-blok', 4); await T('touchStart', S, B); await T('touchEnd', B);
+    await page.waitForTimeout(350);
+    expect((await bak(page)).program).toBe('L');
+    await T('touchEnd');
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+    const X = await yer('.kms-sil', 5);
+    await T('touchStart', X); await T('touchStart', X, S); await T('touchEnd', S);
+    await expect.poll(async () => (await bak(page)).program, { message: 'Sil hâlâ basılı' }).toBe('');
+    await T('touchEnd');
+});
+
+test('uzun basınca ya da sağ tıklayınca tarayıcı menüsü açılmaz', async ({ page }) => {
+    await ac(page);
+    await page.keyboard.press('ArrowRight');
+    const A = await page.evaluate(() => ['.kms-tuval', '.kms-soz', '.kms-program', '.kms-program .kms-blok', '.kms-palet .kms-R', '.kms-basla'].filter((s) => document.querySelector(s).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))));
+    expect(A, 'menüsü engellenmeyen yerler').toEqual([]);
+});
+
+test('açılış kartında ve haritada odak kaçsa da Enter çalışır', async ({ page }) => {
+    await ac(page, { kayit: { '1-1': 3, '1-2': 3 } });
+    await page.mouse.click(30, 700);                             // kartın dışı: odak düğmeden kalkar
+    expect(await page.evaluate(() => !document.activeElement.closest('.kms-kart'))).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.kms-kart')).toHaveCount(0);
+    await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-3');
+    await page.locator('.kms-harita-dugme').click();
+    await page.locator('.kms-harita h2').click();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.kms-harita'), 'haritada durduğu bölüme döner').toHaveCount(0);
+    await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-3');
+});
+
+test('klavyeyle Sil düğmesine bir kez basmak bir blok siler', async ({ page }) => {
+    await ac(page, { ad: '1-4' });
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    await page.locator('.kms-sil').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1200);
+    expect((await bak(page)).program).toBe('RRR');
+});
+
+test('yavaş ağda resimler asılı kalırsa oyun düz şekillerle başlar; resimler inince yerine gelir', async ({ page }) => {
+    let birak;
+    const gelsin = new Promise((r) => { birak = r; });
+    await page.route(/assets\/images\/oyun\/kod-macerasi\//, async (r) => { await gelsin; await r.continue().catch(() => {}); });
+    await page.setViewportSize({ width: 390, height: 780 });
+    await page.goto('/?oyun=kod-macerasi', { waitUntil: 'commit' });
+    await expect(page.locator('.kms-wrap')).toHaveCount(1, { timeout: 20000 });
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await durum(page, 'kutla', 12000);
+    await expect(page.locator('.kms-tuval').last()).toHaveCSS('opacity', '1');
+    const renk = () => page.evaluate(() => { const S = new Set(); for (const t of document.querySelectorAll('canvas.kms-tuval')) { if (!t.width) continue; const k = document.createElement('canvas'); k.width = k.height = 32; const x = k.getContext('2d'); x.drawImage(t, 0, 0, 32, 32); const d = x.getImageData(0, 0, 32, 32).data; for (let i = 0; i < d.length; i += 4) S.add([d[i] >> 4, d[i + 1] >> 4, d[i + 2] >> 4].join()); } return S.size; });
+    const once = await renk();
+    birak();
+    await expect.poll(renk, { message: 'resimler inince sahne zenginleşir', timeout: 8000 }).toBeGreaterThan(once + 30);
+});
+
+test('resimler inmeyince kırık resim simgesi görünmez; yalnız resimli düğmeler yazıyla anlaşılır', async ({ page, hatalar }) => {
+    await page.route(/assets\/images\/oyun\//, (r) => r.abort());
+    await ac(page, { ekran: [390, 780], ad: '6-3' });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('k');
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.kms-wrap img')].filter((e) => e.checkVisibility({ visibilityProperty: true })).length)).toBe(0);
+    const yazi = (s) => page.locator(s).evaluate((e) => getComputedStyle(e, '::after').content);
+    expect([await yazi('.kms-harita-dugme'), await yazi('.kms-program .kms-P')]).toEqual(['"Harita"', '"P"']);
+    hatalar.length = 0;
+});
+
+/** Görünen düz zeminli yazıların karşıtlığı ve boyu (kapalı düğmeler sayılmaz). */
+const okunmayan = (page) => page.evaluate(() => {
+    const isik = (r) => { const [a, b, c] = r.map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * a + 0.7152 * b + 0.0722 * c; }, say = (s) => (s.match(/[\d.]+/g) || []).map(Number), L = [];
+    const w = document.createTreeWalker(document.querySelector('.kms-wrap'), NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+        const e = w.currentNode.parentElement, d = e.closest('button');
+        if (!w.currentNode.data.trim() || (d && d.disabled) || e.closest('[inert]') || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        let z = null;
+        for (let q = e; q && !z; q = q.parentElement) { const s = getComputedStyle(q), r = say(s.backgroundColor); z = s.backgroundImage.startsWith('linear') ? say(s.backgroundImage.match(/rgb\([^)]*\)/)[0]) : r.length && (r.length < 4 || r[3] > 0.9) ? r.slice(0, 3) : null; }
+        const s = getComputedStyle(e), a = isik(say(s.color).slice(0, 3)), b = isik(z), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), px = parseFloat(s.fontSize);
+        if (k < 4.5 || px < 12) L.push(`${w.currentNode.data.trim()} ${px}px ${k.toFixed(2)}`);
+    }
+    return [...new Set(L)];
+});
+for (const ekran of [[1366, 768], [320, 568], [568, 320]]) {
+    test(`${ekran.join('x')}: yazılar okunur (karşıtlık ≥ 4,5, en az 12 px), açılış kartı ekrana sığar`, async ({ page }) => {
+        await ac(page, { ekran, kayit: { '1-1': 3, '1-2': 2, '1-3': 1, '1-4': 3, '1-5': 2, '2-1': 3 } });
+        expect(await okunmayan(page), 'kart').toEqual([]);
+        const k = await page.evaluate(() => { const r = document.querySelector('.kms-kart').getBoundingClientRect(), d = document.querySelector('.kms-devam'), w = document.querySelector('.kms-wrap').getBoundingClientRect(), t = [...d.children].map((e) => e.getBoundingClientRect()), b = d.getBoundingClientRect(); return { sol: r.left - w.left, sag: w.right - r.right, alt: w.bottom - r.bottom, yazi: Math.min(t[0].left - b.left, b.right - t[1].right) }; });
+        for (const y of ['sol', 'sag', 'alt']) expect(k[y], `kartın ${y} payı`).toBeGreaterThanOrEqual(8);
+        expect(k.yazi, 'düğmenin yazısı kenara dayanmaz').toBeGreaterThanOrEqual(6);
+        await page.getByRole('button', { name: 'Harita', exact: true }).click();
+        expect(await okunmayan(page), 'harita').toEqual([]);
+        await page.keyboard.press('Escape');
+        await page.evaluate(() => localStorage.setItem('kodmacerasi_ilerleme', JSON.stringify({ v: 1, bolum: Object.fromEntries(Array.from({ length: 29 }, (_, i) => [`${Math.floor(i / 5) + 1}-${i % 5 + 1}`, 1])) })));
+        await page.reload();
+        await expect(page.locator('.kms-wrap.hazir')).toHaveCount(1, { timeout: 20000 });
+        await page.getByRole('button', { name: 'Harita', exact: true }).click();
+        for (const ad of ['5-5', '6-4']) { await git(page, ad); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(350); expect(await okunmayan(page), ad).toEqual([]); }
+    });
+}
+
+// geniş ama basık ekran (adres çubuğu açık dizüstü) ve akıllı tahta
+for (const [en, boy] of [[1366, 625], [1280, 577], [1536, 700], [2560, 1300]]) {
+    test(`${en}x${boy}: paketli bölümde de örnek çözüm kaydırmadan görünür, düğmeler ekrana sığar`, async ({ page }) => {
+        test.slow(en > 2000);
+        await ac(page, { ekran: [en, boy], ad: '5-5' });
+        await saatDur(page);                                     // ölçülen yalnız düzen: WebKit ekran kartsız makinede bu boyda saniyede 20 kare çiziyor
+        for (const ad of ['5-5', '6-4', '6-5']) {
+            await git(page, ad);
+            await yaz(page, bolumu(ad));
+            await page.waitForTimeout(260);
+            const o = await page.evaluate(() => { const s = document.querySelector('.kms-program .kms-serit'), w = document.querySelector('.kms-wrap').getBoundingClientRect(); return { kayan: s.scrollHeight - s.clientHeight, kaydi: s.scrollTop, disari: [...document.querySelectorAll('.kms-panel button, .kms-kutu')].filter((e) => e.offsetParent && !e.closest('.kms-serit')).filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > w.bottom + 0.5 || r.right > w.right + 0.5; }).map((e) => e.className) }; });
+            expect(o, ad).toEqual({ kayan: expect.any(Number), kaydi: 0, disari: [] });
+            expect(o.kayan, `${ad}: program kaymaz`).toBeLessThanOrEqual(1);
+        }
+    });
+}

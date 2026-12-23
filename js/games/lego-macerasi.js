@@ -53,7 +53,7 @@ const LegoMacerasi = (() => {
     function oku() {
         try {
             const k = JSON.parse(localStorage.getItem(ANAHTAR) || 'null');
-            if (k && k.v === 1 && k.is && typeof k.is === 'object') return { v: 1, is: k.is, son: typeof k.son === 'string' ? k.son : '' };
+            if (k && k.v === 1 && k.is && typeof k.is === 'object') return { v: 1, is: k.is, son: typeof k.son === 'string' ? k.son : '', hub: k.hub && typeof k.hub === 'object' ? k.hub : undefined };
         } catch (e) { /* bozuk kayıt: baştan */ }
         return { v: 1, is: {}, son: '' };
     }
@@ -66,6 +66,21 @@ const LegoMacerasi = (() => {
     const projeBitti = (k, p) => [1, 2, 3, 4].every((n) => yapildi(k, p, n));
     const bitenler = () => { const k = oku(); return [1, 2, 3, 4, 5, 6].filter((p) => projeBitti(k, p)); };
     const ilkEksik = (k, p) => [1, 2, 3, 4].find((n) => !yapildi(k, p, n)) || 1;
+    /** Biten projenin hub yıldızı hemen yazılır: kutlama sürerken çıkan çocuk onu kaybetmesin. Açılışta (eskiler) yıldızı yazılmamış eski kayıt
+        bir kez tamamlanır; yazılan proje k.hub'da durur, yoksa yöneticinin sıfırladığı yıldız her açılışta geri gelirdi. */
+    function yildizYaz(eskiler) {
+        const k = oku(), hub = k.hub || {}, yeni = (eskiler ? [1, 2, 3, 4, 5, 6].filter((p) => !hub[p]) : [proje]).filter((p) => projeBitti(k, p));
+        if (!yeni.length) return;
+        try {
+            for (const p of yeni) {
+                const t = [1, 2, 3, 4].reduce((a, n) => a + k.is[p + '-' + n], 0);
+                Progress.setLevelStars(id, p, Math.max(1, Math.min(3, Math.round(t / 4))));
+                hub[p] = 1;
+            }
+            App.updateStarCounter();
+        } catch (e) { return; }
+        yazKayit((q) => { q.hub = hub; });
+    }
     const acik = (k, p) => p === 1 || projeBitti(k, p - 1) || [1, 2, 3, 4].some((n) => yapildi(k, p, n));
 
     /* ---------- kuruluş ---------- */
@@ -79,6 +94,7 @@ const LegoMacerasi = (() => {
         sahne = VincSahne.kur(E.tuval, { biten: bitenler, ses, ust: () => (E.ust.offsetLeft > 60 ? 6 : 48), yanlis: () => geri.onWrong() });
         sahne.hazir.then(() => { if (benim === oturum) kok.classList.add('hazir'); });
         if (geri.onLevelPick === undefined) geri.onLevelPick = () => {};
+        yildizYaz(true);
         const k = oku();
         projeAc(proje, ilkEksik(k, proje));
         if (!cb.otomatik && proje === 1 && Object.keys(k.is).length) menuAc();
@@ -542,6 +558,7 @@ const LegoMacerasi = (() => {
         durum = 'kutla';
         yildizlar[no - 1] = y;
         yazKayit((k) => { const a = proje + '-' + no; k.is[a] = Math.max(k.is[a] || 0, y); });
+        yildizYaz();
         geri.onCorrect();
         const bitti = no === 4, ms = sahne.kutla(bitti);
         E.kutla.replaceChildren(h('b', { text: bitti ? is.ad + ' hazır!' : gosterildi ? 'Böyle yapılır!' : y === 3 ? 'Harika!' : y === 2 ? 'Çok iyi!' : 'Oldu!' }),

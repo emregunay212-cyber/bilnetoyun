@@ -37,7 +37,7 @@ button{color:inherit;-webkit-user-select:none;user-select:none}
 .satir .ad{display:none;font-size:15px;font-weight:700;white-space:nowrap}
 .fiyat{font-size:16px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .fiyat small{font-size:.78em;font-weight:500}
-.ind{padding:1px 5px;border-radius:7px;background:var(--mercan);color:#fff;font:800 12px/1.25 'Nunito',sans-serif;white-space:nowrap;text-shadow:0 1px 1px rgba(90,20,0,.45)}
+.ind{padding:1px 5px;border-radius:7px;background:#c8401f;color:#fff;font:800 12px/1.25 'Nunito',sans-serif;white-space:nowrap;text-shadow:0 1px 1px rgba(90,20,0,.45)}
 .indirimli .satir{height:34px}
 .indirimli .fiyat{display:grid;justify-items:center;line-height:1}.indirimli .fiyat .ind{margin-top:1px;padding:1px 5px;font-size:12px;line-height:1.15}
 .satir.parla{background:#ffd34a;color:#4a2c17;box-shadow:0 0 0 3px #fff3c4;animation:parla 1s ease-in-out infinite alternate}
@@ -45,6 +45,17 @@ button{color:inherit;-webkit-user-select:none;user-select:none}
 #tarifL{grid-template-columns:repeat(3,1fr)}
 #tarifBas{grid-column:1/-1;justify-content:flex-start;padding:0 6px;font-size:15px;font-weight:800;gap:6px}
 .adli .satir .ad,#tarifL .satir .ad{display:inline}
+
+/* ürün resimleri inmediyse (body.resimsiz) siparişte ve panoda adları yazar */
+.urunAd{display:none}
+.resimsiz .urunAd{display:inline;font-size:.86em;font-weight:600}
+.resimsiz #kalem canvas,.resimsiz #fiyat canvas,.resimsiz #kalpler{display:none}
+.resimsiz #cekmece .para b{padding-left:0;color:#ffe9c2}
+.resimsiz #fiyat .ad{display:inline}
+.resimsiz:not(.genis) #fiyat .ad{font-size:12.5px;line-height:1.1}
+.resimsiz:not(.genis):not(.adli) #fiyat{grid-template-columns:repeat(var(--sutun,4),auto)}
+.resimsiz:not(.genis):not(.adli) #fiyat .satir{flex-direction:column;gap:0;height:auto;padding:2px 0}
+.resimsiz:not(.genis):not(.adli) #fiyat .fiyat{display:block}
 
 /* konuşma balonu */
 #balon{position:fixed;z-index:4;padding:13px 12px 8px;border-radius:20px;background:#fffdf8;box-shadow:0 0 0 3px #f1cfa0,0 8px 16px 2px rgba(74,44,23,.24);text-align:center;transform-origin:0 100%;animation:balon .26s var(--egri-out)}
@@ -97,7 +108,7 @@ button{color:inherit;-webkit-user-select:none;user-select:none}
 .para canvas{filter:drop-shadow(0 2px 1px rgba(60,30,10,.28))}
 .para b{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#4a2c17;pointer-events:none}
 .para.kagit b{padding-left:34%}.para.uc b{padding-left:27%}
-.para u{position:absolute;left:0;top:-3px;min-width:20px;padding:1px 4px;border-radius:99px;background:var(--mercan);color:#fff;font:800 12.5px/1.2 'Nunito',sans-serif;text-decoration:none;text-shadow:0 1px 1px rgba(90,20,0,.5)}
+.para u{position:absolute;left:0;top:-3px;min-width:20px;padding:1px 4px;border-radius:99px;background:#c8401f;color:#fff;font:800 12.5px/1.2 'Nunito',sans-serif;text-decoration:none;text-shadow:0 1px 1px rgba(90,20,0,.5)}
 #cekmece .para{border-radius:12px;background:#7a4a28;box-shadow:inset 0 4px 5px rgba(0,0,0,.35),0 0 0 2px #a86d3f}
 #cekmece .para:active,#cekmece .para.bas{background:#935c34}
 #cekmece .secili{outline:4px solid #ffd34a;outline-offset:1px;z-index:1}
@@ -170,6 +181,7 @@ button{color:inherit;-webkit-user-select:none;user-select:none}
 .genis #hud .oy-cip .oy-ikon{width:32px;height:32px}
 .genis #hud .oy-yuvarlak{width:50px;height:50px}
 .genis #pano{left:16px;top:72px;width:var(--panoW);padding:0;border-radius:0;background:none;box-shadow:none;border:22px solid transparent;border-image:var(--cerceve) 40 fill/22px;box-shadow:0 8px 12px rgba(74,44,23,.32)}
+body.genis.resimsiz #pano{background:var(--tahta)}
 .genis #panoBas{display:block;padding:2px 0 4px;text-align:center;font-weight:600;font-size:21px;color:#ffe08a}
 .genis #fiyat,.genis #tarifL{grid-template-columns:1fr;gap:0}
 .genis .satir{height:var(--satirH);justify-content:flex-start;gap:8px;padding:0 6px}
@@ -272,7 +284,7 @@ button{color:inherit;-webkit-user-select:none;user-select:none}
     <span class="oy-cip" role="img" aria-label="Müşteri"><span id="cMus">1/5</span></span>
     <span class="oy-cip"><img class="oy-ikon" data-ikon="jeton" alt="Bahşiş"><span id="cBah">0</span></span>
     <span class="bosluk"></span>
-    <button type="button" class="oy-yuvarlak" id="bMola" aria-label="Mola ver" aria-keyshortcuts="P"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
+    <button type="button" class="oy-yuvarlak" id="bMola" aria-label="Duraklat" aria-keyshortcuts="P"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
   </div>
   <section id="pano" aria-labelledby="panoBas">
     <h2 id="panoBas">Fiyatlar</h2>
@@ -312,8 +324,8 @@ button{color:inherit;-webkit-user-select:none;user-select:none}
 
 <div class="oy-perde" id="molaPerde" role="dialog" aria-modal="true" aria-labelledby="molaBas">
   <div class="oy-kart">
-    <h2 class="baslik" id="molaBas">Çay molası</h2>
-    <button type="button" class="oy-dugme yesil" id="mDevam"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam</button>
+    <h2 class="baslik" id="molaBas">Mola</h2>
+    <button type="button" class="oy-dugme yesil" id="mDevam"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button>
     <button type="button" class="oy-sessiz" id="mBastan"><img class="oy-ikon" data-ikon="tekrar" alt=""> Güne baştan başla</button>
     <button type="button" class="oy-sessiz" id="mTakvim"><img class="oy-ikon" data-ikon="ev" alt=""> Takvime dön</button>
   </div>
