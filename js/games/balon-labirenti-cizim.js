@@ -36,9 +36,10 @@ window.BalonSahne = (() => {
     function yerlesim(w, h, kutu) {
         if (h > w * 1.05) {
             const hud = w < 350 ? 52 : 58, en = kutu.x1 - kutu.x0;
-            const s = Math.min(w / en, (h - hud - Math.max(200, h * 0.36)) / (H + 26));
+            const s = Math.min(w / en, (h - hud - 34 - Math.max(200, h * 0.36)) / (H + 26));
             // Yastık yeterince büyüyünce kalan boy sahnenin üstüne "gökyüzü" olur: yüksek atışlar görünür, yazı orada durur
-            const gok = kis(h - hud - (H + 26) * s - Math.min(w - 40, 320), 0, 170);
+            // Küçük telefonda da en az 34 px: iki satırlık ipucu labirentin tavanına binmesin
+            const gok = kis(h - hud - (H + 26) * s - Math.min(w - 40, 320), 34, 170);
             const oy = hud + gok, ust = oy + H * s, y = Math.round(ust + 26 * s), r = Math.min(w / 2 - 14, (h - y) / 2 - 10, 190);
             return {
                 duzen: 'dik', w, h, s, x0: kutu.x0, ox: (w - en * s) / 2, oy, masaY: ust, ustY: hud,

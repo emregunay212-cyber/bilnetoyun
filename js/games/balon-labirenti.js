@@ -71,6 +71,14 @@ const BalonLabirenti = (() => {
         try { levels.forEach((x, i) => { if (Progress.getLevelStars(id, i + 1) > 0) b = i + 1; }); } catch (e) { /* ilerleme yok */ }
         return b;
     }
+    // Bölüm yıldızı hub'a beklemeden yazılır (hub yalnız artırır): onComplete kutlamadan sonra gelir, çocuk o arada çıkabilir
+    function hubaYaz(b) { try { Progress.setLevelStars(id, b, K.bolumYildizi(il, b)); } catch (e) { /* ilerleme yok */ } }
+    // Son labirent geçildi: kalınan yer sıradaki bölümün başı; otuzu da bittiyse yeniden baştan (yıldızlar kalır)
+    function bolumBitti() {
+        if (bolum < levels.length) K.ilerlet(il, K.kimlik(bolum * K.SIRA)); else il.son = K.kimlik(0);
+        kayitYaz();
+        hubaYaz(bolum);
+    }
 
     // ---- Init / Destroy ----
     function init(gameArea, level, cbs) {
@@ -90,6 +98,7 @@ const BalonLabirenti = (() => {
         labirentler = LEVELS.filter((m) => m.bolum === bolum);
         GameEngine.setTotal(labirentler.length);
         il = kayitOku();
+        levels.forEach((x, i) => { if (K.bolumBittiMi(il, i + 1)) hubaYaz(i + 1); });       // kutlamada çıkılmış eski kayıtlar tamamlanır
         hub = hubBolumu();
         K.hubdan(il, hub);
 
@@ -221,7 +230,7 @@ const BalonLabirenti = (() => {
     function labirentYukle(i) {
         idx = kis(i, 0, labirentler.length - 1);
         labirent = labirentler[idx];
-        iska = 0; atis = 0; sonYon = 45; sonAtis = null; ipucuSon = IPUCU_S;
+        iska = 0; atis = 0; sonYon = K.sagda(labirent) ? 135 : 45; sonAtis = null; ipucuSon = IPUCU_S;
         K.ilerlet(il, labirent.id);
         kayitYaz();
         const soz = sahne.kur(labirent, saat);
@@ -277,8 +286,7 @@ const BalonLabirenti = (() => {
             dom.wrap.dataset.durum = 'temizlendi';
             gorselKalan = GORSEL_DEVAM_TIK;
             K.isaretle(il, labirent.id, y);
-            if (idx < labirentler.length - 1) K.ilerlet(il, K.kimlik(K.no(labirent.id) + 1));
-            kayitYaz();
+            if (idx < labirentler.length - 1) { K.ilerlet(il, K.kimlik(K.no(labirent.id) + 1)); kayitYaz(); } else bolumBitti();
             gosterge();
             if (callbacks.onCorrect) callbacks.onCorrect();        // motor başarı sesini çalar
             sahne.kutla(azHareket);
@@ -309,9 +317,7 @@ const BalonLabirenti = (() => {
         if (idx < labirentler.length - 1) { labirentYukle(idx + 1); return; }
         state = 'bitti';
         dom.wrap.dataset.durum = 'bitti';
-        // Sıradaki bölümün ilk labirenti; otuzu da bittiyse yeniden baştan (yıldızlar kalır)
-        if (bolum < levels.length) K.ilerlet(il, K.kimlik(bolum * K.SIRA)); else il.son = K.kimlik(0);
-        kayitYaz();
+        bolumBitti();
         duyur('Bölüm ' + bolum + ' tamamlandı.');
         if (callbacks.onComplete) callbacks.onComplete(K.bolumYildizi(il, bolum));
     }
@@ -335,7 +341,7 @@ const BalonLabirenti = (() => {
         if (panel) return;
         if (state === 'ucus') { shot.sonuc = 'iptal'; atisBitti('iptal'); }        // uçuşu kes: ıska sayılır
         else if ((state === 'hazir' || state === 'iska') && atis > 0) {           // baştan: atış sayısı ve iz silinir, yardım kalır
-            bekle = null; atis = 0; sonAtis = null; sonYon = 45;
+            bekle = null; atis = 0; sonAtis = null; sonYon = K.sagda(labirent) ? 135 : 45;
             tostKapat();
             sahne.kur(labirent, saat);
             hazirla();
@@ -426,6 +432,8 @@ const BalonLabirenti = (() => {
         if (uz > S.CEKME_MAX) { dx *= S.CEKME_MAX / uz; dy *= S.CEKME_MAX / uz; }
         return { dx, dy };
     }
+    // Tuvalde duran parmak (tableti tutan başparmak) nişanı tutmasın: çekilmiyorsa sıra yeni parmağın
+    const duruyor = () => Math.hypot(aim.x - aim.x0, aim.y - aim.y0) < 24;
     const nisan = () => { if (!aim) return klavye; const c = cekis(); return F.pullToShot(c.dx, c.dy); };
     // Çizimde top görünen alanın dışına çekilmez (yön aynı kalır; kuvveti sayı ve halka gösterir)
     function cekisCizim(c) {
@@ -443,7 +451,7 @@ const BalonLabirenti = (() => {
         const bag = (hedef, olay, is, sec) => { hedef.addEventListener(olay, is, sec); dinle.push([hedef, olay, is]); };
         const yer = (e) => { const r = dom.sahne.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
         bag(dom.sahne, 'pointerdown', (e) => {
-            if (panel || state !== 'hazir' || aim || (e.button !== undefined && e.button > 0) || e.target.closest('button, .bl-panel')) return;
+            if (panel || state !== 'hazir' || (aim && !duruyor()) || (e.button !== undefined && e.button > 0) || e.target.closest('button, .bl-panel')) return;
             const [x, y] = yer(e);
             aim = { x0: x, y0: y, x, y, olcek: sahne.cekisOlcegi(y), pointerId: e.pointerId };
             klavye = null; bosta = 0;
@@ -492,7 +500,7 @@ const BalonLabirenti = (() => {
             e.preventDefault();
             aim = null; bosta = 0;
             tostKapat();
-            const n = klavye || sonAtis || K.BAS_NISAN, da = e.shiftKey ? 15 : 3, dk = e.shiftKey ? 20 : 5;
+            const n = klavye || sonAtis || K.basNisan(labirent), da = e.shiftKey ? 15 : 3, dk = e.shiftKey ? 20 : 5;
             klavye = {
                 aci: (n.aci + (k === 'ArrowLeft' ? da : k === 'ArrowRight' ? -da : 0) + 360) % 360,       // sol ok: yukarı/sola döner
                 kuvvet: kis(n.kuvvet + (k === 'ArrowUp' ? dk : k === 'ArrowDown' ? -dk : 0), 10, 100),
@@ -501,7 +509,7 @@ const BalonLabirenti = (() => {
         } else if ((k === 'Enter' || k === ' ') && !dugmede) {
             e.preventDefault();
             if (klavye) atesle({ aci: klavye.aci, kuvvet: klavye.kuvvet });
-            else { const n = sonAtis || K.BAS_NISAN; klavye = { aci: n.aci, kuvvet: n.kuvvet }; tostKapat(); okumaGuncelle(klavye); }
+            else { const n = sonAtis || K.basNisan(labirent); klavye = { aci: n.aci, kuvvet: n.kuvvet }; tostKapat(); okumaGuncelle(klavye); }
         }
     }
     function panelTab(e) {                                      // odak panelde kalsın
@@ -605,7 +613,7 @@ const BalonLabirenti = (() => {
             // Beklerken çanakta hafifçe zıplar; gözü en yakın balonda
             const zip = c || azHareket ? 0 : Math.abs(Math.sin(saat * 3.4)) * 3.2;
             const u = gelis - 1, buyu = azHareket ? 1 : 1 + 2.7 * u * u * u + 1.7 * u * u;
-            top = { x: b.x + (c ? c.dx : 0), y: b.y + (c ? c.dy : 0) - zip, ziplama: zip, don: 0, k: Math.max(0.01, buyu), yuz: a || (gos && gos.cekis) ? 'heyecan' : yuz.ad, bakX: 1.4, egim: c || azHareket ? 0 : Math.sin(saat * 1.7) * 0.07 };
+            top = { x: b.x + (c ? c.dx : 0), y: b.y + (c ? c.dy : 0) - zip, ziplama: zip, don: 0, k: Math.max(0.01, buyu), yuz: a || (gos && gos.cekis) ? 'heyecan' : yuz.ad, bakX: K.sagda(labirent) ? -1.4 : 1.4, egim: c || azHareket ? 0 : Math.sin(saat * 1.7) * 0.07 };
         } else if (shot) {
             const p = onceki || shot, x = p.x + (shot.x - p.x) * alfa, y = p.y + (shot.y - p.y) * alfa;
             top = { x, y, don: p.spin + (shot.spin - p.spin) * alfa, yuz: yuz.ad, egim: kis(shot.vx / 2600, -0.25, 0.25), bakX: kis(shot.vx / 300, -1.6, 1.6), bakY: kis(shot.vy / 500, -1, 1) };

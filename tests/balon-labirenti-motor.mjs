@@ -1,10 +1,11 @@
 /* ============================================
    Balon Labirenti — tarayıcısız motor testi
    --------------------------------------------
-   node tests/balon-labirenti-motor.mjs   (npm paketi gerekmez, ~15 s)
+   node tests/balon-labirenti-motor.mjs   (npm paketi gerekmez, ~30 s; TAM=1 ile ezber atış denetimi her açı ve her kuvvette, birkaç dakika)
    1) Fizik dosyası sayısal olarak değişmedi (sabitler + üç bilinen atışın yolu).
    2) 30 labirentin `cozum`u ±1° / ±2 toleransla ilk atışta hepsini patlatıyor.
    3) Zorluk tablosu: tüm açı/kuvvet taramasında başarılı atış oranı; bölümün ilk labirenti en zoru değil.
+      Ezber atış yok: bir atış bir bölümde en çok bir labirenti, 30 labirentin en çok 8'ini çözer.
    4) Yıldız, kayıt, açılış, yardım kademesi, önizleme, sahne kırpması ve ekran yerleşimi kuralları.
    ============================================ */
 import assert from 'node:assert/strict';
@@ -56,11 +57,14 @@ dene('30 çözüm ±1° / ±2 toleransla temizliyor, 10 saniyeyi geçmiyor', () 
         assert.ok(F.simulate(m, m.cozum).sure <= 10, m.id + ' çok uzun');
     }
 });
-dene('klavyenin başlangıç nişanı 30 labirentin hiçbirini çözmüyor', () => {
-    const cozen = L.filter((m) => temiz(m, K.BAS_NISAN.aci, K.BAS_NISAN.kuvvet)).map((m) => m.id);
-    assert.deepEqual(duz(cozen), [], `${K.BAS_NISAN.aci}° / ${K.BAS_NISAN.kuvvet} nişan almadan çözüyor: ${cozen}`);
+dene('klavyenin başlangıç nişanı kendi labirentini çözmüyor, hedefin olduğu yana bakıyor', () => {
+    for (const m of L) {
+        const n = K.basNisan(m), orta = m.balonlar.reduce((t, b) => t + b.x, 0) / m.balonlar.length;
+        assert.ok(!temiz(m, n.aci, n.kuvvet), `${m.id}: ${n.aci}° / ${n.kuvvet} nişan almadan çözüyor`);
+        assert.equal(n.aci < 90, orta > m.baslangic.x, m.id + ' hedefin tersine bakıyor');
+    }
 });
-dene('iki labirent aynı atışla çözülmüyor (biri ötekinin tekrarı değil)', () => {
+dene('iki labirentin kayıtlı çözümü aynı atış değil (biri ötekinin tekrarı değil)', () => {
     const gorulen = new Map();
     for (const m of L) {
         const a = m.cozum.aci + '/' + m.cozum.kuvvet;
@@ -68,13 +72,26 @@ dene('iki labirent aynı atışla çözülmüyor (biri ötekinin tekrarı değil
         gorulen.set(a, m.id);
     }
 });
+// Tarama ızgarası: 4° × 4 (TAM=1 ise 1° × 1). Atışlar tam sayı olduğu için TAM taraması bütün atışlardır.
+const ADIM = process.env.TAM ? 1 : 4, COZEN = new Map(), oran = [];
+for (const m of L) {
+    let n = 0, t = 0;
+    for (let a = 0; a < 360; a += ADIM) for (let k = process.env.TAM ? 12 : 16; k <= 100; k += ADIM) {
+        const c = temiz(m, a, k), h = a + '° / ' + k;
+        if (a % 8 === 0 && k % 4 === 0 && k >= 16) { t++; if (c) n++; }
+        if (c) COZEN.set(h, (COZEN.get(h) || []).concat(m.id));
+    }
+    oran.push(n / t * 100);
+}
+dene('ezber atış yok: bir atış aynı bölümde en çok 1, 30 labirentte en çok 8 labirent çözer', () => {
+    const en = [...COZEN].sort((x, y) => y[1].length - x[1].length)[0], ortak = {};
+    for (const l of COZEN.values()) for (const x of l) for (const y of l) if (x < y && x[1] === y[1]) ortak[x + ' ile ' + y] = (ortak[x + ' ile ' + y] || 0) + 1;
+    console.log(`      ${COZEN.size} çözen atış, en çok çözen ${en[0]}: ${en[1].length} labirent (${en[1].join(' ')})`);
+    assert.ok(en[1].length <= 8, `${en[0]} atışı ${en[1].length} labirenti birden çözüyor`);
+    assert.deepEqual(ortak, {}, 'aynı bölümde ortak atış sayısı');
+});
 dene('başarılı atış oranı: 1. bölüm ≥ %6 · 2-3 ≥ %3 · 4-6 ≥ %1,5; ilk labirent en zor değil', () => {
     const HEDEF = [6, 3, 3, 1.5, 1.5, 1.5];
-    const oran = L.map((m) => {
-        let n = 0, t = 0;
-        for (let a = 0; a < 360; a += 8) for (let k = 16; k <= 100; k += 4) { t++; if (temiz(m, a, k)) n++; }
-        return n / t * 100;
-    });
     for (let b = 0; b < 6; b++) {
         const o = oran.slice(b * 5, b * 5 + 5);
         console.log(`      bölüm ${b + 1}: ` + o.map((x, i) => `${L[b * 5 + i].ad} %${x.toFixed(1)}`).join(' · '));
@@ -148,6 +165,7 @@ dene('yerleşim: altı ekranda sahne taşmaz; masaüstünde en az 1000 px', () =
             assert.equal(y.duzen, d, `${w}×${h}`);
             assert.ok(y.sahne.x >= -0.5 && y.sahne.x + y.sahne.w <= w + 0.5 && y.sahne.y >= 0 && y.sahne.y + y.sahne.h <= h, `${w}×${h} ${m.id} taşıyor`);
             if (d === 'dik') assert.ok(y.yastik.h >= 180 && y.yastik.y + y.yastik.h <= h + 0.5, `${w}×${h} ${m.id} nişan yastığı ${y.yastik.h}`);
+            if (d === 'dik') assert.ok(y.sahne.y - y.ustY >= 34, `${w}×${h} ${m.id} sahnenin üstünde ipucuna yer yok`);
         }
     }
     assert.ok(S.yerlesim(1366, 712, { x0: 0, x1: 800 }).sahne.w >= 1000);

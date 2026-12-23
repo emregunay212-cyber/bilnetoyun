@@ -257,6 +257,7 @@ img.is-bos { filter: grayscale(1); opacity: 0.3; }
 [data-duzen="dik"] .bl-guc { min-width: 150px; height: 8px; }
 .is-dar[data-duzen="dik"] .bl-okuma:not(.is-ipucu) { font-size: 14px; padding: 4px 6px 5px; gap: 4px; }
 .is-dar[data-duzen="dik"] .bl-okuma__ayrac { margin: 0 3px; }
+.is-dar[data-duzen="dik"] .bl-okuma.is-ipucu { top: calc(var(--sahne-y) + 4px); font-size: 14px; line-height: 1.15; padding: 3px 11px 5px; }
 [data-duzen="dik"] .bl-okuma__ayrac { margin: 0 5px; }
 [data-duzen="dik"] .bl-sonra { min-height: 44px; }
 .is-dar[data-duzen="dik"] .bl-sonra { font-size: 15px; padding: 5px 10px; }

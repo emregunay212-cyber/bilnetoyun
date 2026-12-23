@@ -20,7 +20,9 @@ window.BALON_LABIRENTI_KURAL = (() => {
     const no = (id) => { const m = /^b([1-6])-([1-5])$/.exec(id || ''); return m ? (m[1] - 1) * SIRA + (m[2] - 1) : -1; };
 
     // Klavyenin başlangıç nişanı: 30 labirentin hiçbirini çözmez (motor testi denetler) — çözmek için nişan almak gerekir
-    const BAS_NISAN = { aci: 75, kuvvet: 40 };
+    // Fırlatıcı sağdaysa sola bakar: aynadaki görüntüsü
+    const sagda = (m) => m.baslangic.x > 400;
+    const basNisan = (m) => ({ aci: sagda(m) ? 105 : 75, kuvvet: 25 });
 
     // ---- Açının dili (yalnız gösterim; atış ve kayıtlı çözümler 0-359° kalır) ----
     // Yatayın üstü "açı 53°", altı "aşağı 53°": sayı her zaman yataydan ölçülür, 1° ile "aşağı 1°" komşudur
@@ -35,6 +37,8 @@ window.BALON_LABIRENTI_KURAL = (() => {
         for (let i = 1; i <= SIRA; i++) t += il.lab['b' + bolum + '-' + i] || 0;
         return Math.min(3, Math.max(1, Math.ceil(t / SIRA)));
     }
+    // Son labirenti çözülen ya da "sonra"ya bırakılan bölüm bitmiştir
+    const bolumBittiMi = (il, bolum) => il.lab['b' + bolum + '-' + SIRA] !== undefined;
 
     // ---- Kayıt ----
     const bos = () => ({ v: 1, lab: {}, son: null });
@@ -110,7 +114,9 @@ window.BALON_LABIRENTI_KURAL = (() => {
         for (const p of m.hareketli || []) kat(Math.min(p.x, p.hedef.x) - 10, Math.max(p.x, p.hedef.x) + p.w + 10);
         for (const z of m.hava || []) kat(z.x - 10, z.x + z.w + 10);
         for (const t of m.balonlar) kat(t.x - 34, t.x + 34);
-        return { x0: Math.max(0, a), x1: Math.min(800, b) };
+        // Çok dar labirent sahneyi dikleştirip yastığı küçültmesin: en az 620 birim görünür
+        const pay = Math.max(0, (620 - (b - a)) / 2), sol = Math.min(Math.max(0, a - pay), 800 - Math.min(800, b - a + 2 * pay));
+        return pay ? { x0: sol, x1: sol + 620 } : { x0: Math.max(0, a), x1: Math.min(800, b) };
     }
 
     // ---- Kareli kâğıttaki kurşun kalem eskizi: labirentin en boş yerine (320×220'lik çizim, ölçek k) ----
@@ -151,5 +157,5 @@ window.BALON_LABIRENTI_KURAL = (() => {
         return 0;
     }
 
-    return { ANAHTAR, BOLUMLER, SIRA, TOPLAM, SONRA_ISKA, BAS_NISAN, aciYaz, yaySupurme, hubdan, kimlik, no, yildiz, bolumYildizi, bos, oku, isaretle, ilerlet, ulasilan, acilis, kademe, onizleme, ipucuYolu, kameraKutusu, eskizYeri, okumaBoyu, okumaYeri };
+    return { ANAHTAR, BOLUMLER, SIRA, TOPLAM, SONRA_ISKA, sagda, basNisan, aciYaz, yaySupurme, hubdan, kimlik, no, yildiz, bolumYildizi, bolumBittiMi, bos, oku, isaretle, ilerlet, ulasilan, acilis, kademe, onizleme, ipucuYolu, kameraKutusu, eskizYeri, okumaBoyu, okumaYeri };
 })();

@@ -268,10 +268,10 @@ test.describe('Balon Labirenti — canlı akış', () => {
         await expect(page.locator('.bl-okuma')).toHaveClass(/is-acik/);
         await expect(page.locator('.bl-okuma')).toContainText('açı 78°');
         await page.keyboard.press('ArrowUp');
-        await expect(page.locator('.bl-okuma')).toContainText('kuvvet 45');
+        await expect(page.locator('.bl-okuma')).toContainText('kuvvet 30');
         await page.keyboard.press('Enter');
         await expect(wrap(page)).toHaveAttribute('data-durum', 'ucus');
-        await expect(wrap(page)).toHaveAttribute('data-atis', '78,45');
+        await expect(wrap(page)).toHaveAttribute('data-atis', '78,30');
         await expect(page.locator('.bl-duyuru')).toContainText(/temizlendi|Iskaladın/, { timeout: 15000 });
         errors.assertClean();
     });
@@ -313,7 +313,7 @@ const kayit = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k))
 const firlatici = (page) => page.evaluate(() => {
     const d = BalonLabirenti.durum(), g = d.yer, r = document.querySelector('.bl-sahne').getBoundingClientRect();
     const m = window.BALON_LABIRENTI_LEVELS.find((x) => x.bolum === d.bolum && x.sira === d.labirentIdx + 1);
-    return Object.assign({ cozum: m.cozum }, g.yastik ? { x: r.left + g.yastik.cx, y: r.top + g.yastik.y + g.yastik.cy, o: g.yastik.olcek }
+    return Object.assign({ cozum: m.cozum, sagda: m.baslangic.x > 400 }, g.yastik ? { x: r.left + g.yastik.cx, y: r.top + g.yastik.y + g.yastik.cy, o: g.yastik.olcek }
         : { x: r.left + g.ox + (m.baslangic.x - g.x0) * g.s, y: r.top + g.oy + m.baslangic.y * g.s, o: g.s });
 });
 async function cek(page, atis) {
@@ -323,8 +323,10 @@ async function cek(page, atis) {
     await page.mouse.move(f.x - Math.cos(rad) * uz, f.y + Math.sin(rad) * uz, { steps: 8 });
     await page.mouse.up();
 }
+// Hedefin tersine, alçaktan: fırlatıcı soldaysa sola, sağdaysa sağa
 async function iskala(page) {
-    await cek(page, { aci: 200, kuvvet: 40 });
+    const { sagda } = await firlatici(page);
+    await cek(page, { aci: sagda ? 340 : 200, kuvvet: 40 });
     await expect(wrap(page)).toHaveAttribute('data-durum', 'kacirdi', { timeout: 15000 });
     await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan', { timeout: 5000 });
 }
@@ -449,21 +451,21 @@ test.describe('Balon Labirenti — denetim 1', () => {
         await page.keyboard.press('ArrowDown');
         await expect(okuma(page)).toContainText('açı 87°');
         await page.keyboard.press('Enter');
-        await expect(wrap(page)).toHaveAttribute('data-atis', '87,35');
+        await expect(wrap(page)).toHaveAttribute('data-atis', '87,20');
         await expect(wrap(page)).toHaveAttribute('data-durum', 'kacirdi', { timeout: 15000 });
         await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan', { timeout: 5000 });
         await page.keyboard.press('Enter');                             // önce nişanı gösterir
         await expect(okuma(page)).toContainText('açı 87°');
-        await expect(okuma(page)).toContainText('kuvvet 35');
+        await expect(okuma(page)).toContainText('kuvvet 20');
         await page.keyboard.press('ArrowRight');
         await expect(okuma(page)).toContainText('açı 84°');
         await page.keyboard.press('Enter');
-        await expect(wrap(page)).toHaveAttribute('data-atis', '84,35');
+        await expect(wrap(page)).toHaveAttribute('data-atis', '84,20');
         await expect(wrap(page)).toHaveAttribute('data-durum', 'kacirdi', { timeout: 15000 });
         await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan', { timeout: 5000 });
         await page.keyboard.press('ArrowUp');                           // oka basınca da oradan sürer
         await expect(okuma(page)).toContainText('açı 84°');
-        await expect(okuma(page)).toContainText('kuvvet 40');
+        await expect(okuma(page)).toContainText('kuvvet 25');
         await cek(page);                                                // fareyle çöz → yeni labirent, yeni başlangıç
         await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5', { timeout: 15000 });
         await page.keyboard.press('Enter');
@@ -547,7 +549,13 @@ test.describe('Balon Labirenti — denetim 1', () => {
                     return r;
                 };
                 o.style.marginLeft = ''; o.className = 'bl-okuma is-acik is-ipucu';
-                for (const m of L) { y.textContent = m.ipucu; bak(o, m.ipucu); }
+                // İpucu kendi labirentinin hiçbir duvarını ve balonunu örtmez (ölçüler o labirent açıkken geçerli olan yerleşimden)
+                for (const m of L) {
+                    y.textContent = m.ipucu;
+                    const r = bak(o, m.ipucu), p = window.BalonSahne.yerlesim(sahne.width, sahne.height, K.kameraKutusu(m));
+                    const ortuyor = (x, y0, w, h) => { const sol = sahne.left + p.ox + (x - p.x0) * p.s, ust = sahne.top + p.oy + y0 * p.s; return sol < r.right && r.left < sol + w * p.s && ust < r.bottom && r.top < ust + h * p.s; };
+                    if (m.duvarlar.some((d) => ortuyor(d.x, d.y, d.w, d.h)) || m.balonlar.some((b) => ortuyor(b.x - 16, b.y - 16, 32, 32))) sorun.push(m.id + ' ipucu labirenti örtüyor');
+                }
                 o.className = 'bl-okuma is-acik';
                 const n = document.createElement('span'); n.className = 'bl-okuma__ayrac'; n.textContent = '·';
                 y.replaceChildren(K.aciYaz(202), n, 'kuvvet 100');
@@ -712,4 +720,100 @@ test.describe('Balon Labirenti — ekranlar', () => {
             await c.close();
         });
     }
+});
+
+test.describe('Balon Labirenti — son dokunuş', () => {
+    test('tuvalde duran parmak varken öteki parmakla nişan alınır', async ({ browser, browserName, baseURL }) => {
+        const c = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, baseURL });
+        await seedGuest(c, allLockKeys);
+        await c.route(/https:\/\/www\.gstatic\.com\/firebasejs\//, (route) => route.abort());
+        await c.addInitScript(FIREBASE_STUB);
+        const page = await c.newPage();
+        await openGame(page);
+        const f = await firlatici(page), rad = f.cozum.aci * Math.PI / 180, uz = f.cozum.kuvvet * 1.4 * f.o, s = await page.locator('.bl-sahne').boundingBox();
+        const bas = { x: s.x + 30, y: s.y + s.height - 40, id: 1 }, nokta = (k) => ({ x: f.x - Math.cos(rad) * uz * k, y: f.y + Math.sin(rad) * uz * k, id: 2 });
+        if (browserName === 'chromium') {                                // gerçek parmak: CDP dokunma olayları
+            const cdp = await c.newCDPSession(page), yolla = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+            await yolla('touchStart', [bas]);
+            await yolla('touchMove', [{ ...bas, x: bas.x + 6 }]);        // başparmak hafifçe kayar
+            await yolla('touchStart', [{ ...bas, x: bas.x + 6 }, nokta(0)]);
+            for (let i = 1; i <= 8; i++) await yolla('touchMove', [{ ...bas, x: bas.x + 6 }, nokta(i / 8)]);
+            await expect(okuma(page)).toContainText('kuvvet');
+            await yolla('touchEnd', [nokta(1)]);                         // yalnız nişan parmağı kalkar
+        } else {
+            await page.evaluate(([b, l]) => {
+                const yolla = (tur, n) => document.querySelector('.bl-sahne').dispatchEvent(new PointerEvent(tur, { bubbles: true, cancelable: true, pointerId: n.id, pointerType: 'touch', clientX: n.x, clientY: n.y, button: 0 }));
+                yolla('pointerdown', b); yolla('pointermove', { ...b, x: b.x + 6 });
+                yolla('pointerdown', l[0]); l.forEach((n) => yolla('pointermove', n)); yolla('pointerup', l[l.length - 1]);
+            }, [bas, [0, 0.25, 0.5, 0.75, 1].map(nokta)]);
+        }
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
+        await c.close();
+    });
+
+    test('son labirent kutlanırken çıkılırsa bölüm yıldızı hem oyunda hem hub\'da kalır', async ({ context, page, errors }) => {
+        await kayitKoy(context, { v: 1, lab: { 'b1-1': 3, 'b1-2': 3, 'b1-3': 3, 'b1-4': 3 }, son: 'b1-5' });
+        await openGame(page);
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '5/5');
+        await cek(page);
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
+        await page.evaluate(() => document.querySelector('#game-home').click());
+        await expect(wrap(page)).toHaveCount(0);
+        const k = await kayit(page);
+        expect([k.lab['b1-5'], k.son]).toEqual([3, 'b2-1']);
+        expect(await page.evaluate((s) => Progress.getLevelStars(s, 1), SLUG)).toBe(3);
+        errors.assertClean();
+    });
+
+    test('bitmiş ama hub yıldızı eksik kalmış eski kayıt açılışta tamamlanır; yarım bölüm yıldız almaz', async ({ context, page, errors }) => {
+        await kayitKoy(context, { v: 1, lab: { 'b1-1': 3, 'b1-2': 3, 'b1-3': 2, 'b1-4': 1, 'b1-5': 1, 'b2-1': 3, 'b2-2': 3 }, son: 'b2-3' });
+        await openGame(page);
+        expect(await page.evaluate((s) => [1, 2, 3].map((b) => Progress.getLevelStars(s, b)), SLUG)).toEqual([2, 0, 0]);
+        errors.assertClean();
+    });
+
+    test('yavaş ağda hemen başlayınca oyunda kalınır, resimler sonradan gelir', async ({ page, errors }) => {
+        test.setTimeout(60000);
+        await page.route(/assets\/images\/oyun\/balon-labirenti\//, async (route) => { await new Promise((r) => setTimeout(r, 7000)); await route.continue().catch(() => {}); });
+        await openGame(page);
+        await cek(page);
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5', { timeout: 15000 });
+        await page.waitForTimeout(6000);
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5');
+        await expect(page.locator('.bl-balon-ikon canvas')).toBeVisible();
+        errors.assertClean();
+    });
+
+    for (const [w, h] of [[1366, 625], [2560, 1300], [320, 568]]) {
+        test(`${w}×${h}: gösterge, harita, mola ve "Devam et" kartı kesilmez`, async ({ context, page, errors }) => {
+            await page.setViewportSize({ width: w, height: h });
+            await kayitKoy(context, HEPSI_ACIK);
+            const kesik = (secim) => page.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => {
+                const r = e.getBoundingClientRect();
+                return r.width && (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1);
+            }).map((e) => e.className), secim);
+            await page.goto('/');
+            await openGame(page);
+            await labirenteGit(page, 'b4-3');                            // adı en uzun labirent
+            expect(await kesik('.bl-wrap, .bl-sol, .bl-ad, .bl-etiket, .bl-kalan, .bl-sag button, .bl-okuma, .bl-yastik')).toEqual([]);
+            await page.locator('.bl-harita-ac').click();
+            expect(await kesik('.bl-panel, .bl-panel button, .bl-harita__bolum')).toEqual([]);
+            await page.locator('.bl-kapat').click();
+            await page.locator('.bl-dur').click();
+            await expect(page.locator('.bl-panel')).toContainText('Mola');
+            expect(await kesik('.bl-panel, .bl-panel button')).toEqual([]);
+            errors.assertClean();
+        });
+    }
+
+    test('hub sesi kapalıyken oyun susar; uzun basınca tarayıcı menüsü açılmaz', async ({ page }) => {
+        await page.addInitScript(() => { window.__ton = 0; for (const T of [window.AudioContext, window.webkitAudioContext]) if (T) { const o = T.prototype.createOscillator; T.prototype.createOscillator = function () { window.__ton++; return o.call(this); }; } });
+        await openGame(page);
+        await page.evaluate(() => { AudioManager.setEnabled(false); window.__ton = 0; });
+        await cek(page);
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
+        expect(await page.evaluate(() => window.__ton)).toBe(0);
+        const engelli = await page.evaluate(() => ['.bl-canvas', '.bl-hareket', '.bl-dur img', '.bl-sol'].map((q) => !document.querySelector(q).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))));
+        expect(engelli).toEqual([true, true, true, true]);
+    });
 });
