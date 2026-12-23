@@ -5,7 +5,7 @@
    Çalıştırma: npx playwright test tests/tuval.spec.js
    ============================================ */
 'use strict';
-/* global Tuval, TuvalMotor, TuvalDamgalar */
+/* global Tuval, TuvalMotor */
 
 const fs = require('fs');
 const { test: base, expect } = require('@playwright/test');
@@ -153,24 +153,85 @@ test.describe('Çizim (fare)', () => {
         expect(await page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(); return [p.en, p.boy, K.kutu.x, K.kutu.y]; })).toEqual([8, 4, 2, 22]);
     });
 
-    test('kare olmayan damga (bayrak 48×32) her kâğıtta 1,5 oranını korur, 24×16\'nın altına inmez', async ({ page }) => {
+    test('kâğıda sığmayan damga (bayrak 48×32) sonda soluk durur; büyük kâğıt açar, resim albümde kalır', async ({ page }) => {
         await ac(page);
-        await expect(page.locator('.tv-damga').first()).toBeVisible();
-        const boy = () => page.evaluate(() => { const p = Tuval.durum().K.kutuParca(); return [p.en, p.boy]; });
-        for (const [n, ilk, son] of [[16, [24, 16], [24, 16]], [32, [24, 16], [24, 16]], [64, [48, 32], [48, 32]]]) {
-            await page.evaluate((b) => { const V = TuvalDamgalar; if (!V.damgalar.some((d) => d.id === 'deneme-bayrak')) V.damgalar.push({ id: 'deneme-bayrak', ad: 'Deneme bayrak', grup: 'sekil', b: { 48: [0, 0, 48, 32] } }); Tuval.durum().T.boyutla(b); }, n);
-            await page.locator('.tv-grup[aria-label="Yüzler"]').click();
-            await page.locator('.tv-grup[aria-label="Şekiller"]').click();
-            const r = await page.locator('.tv-damga[data-id="deneme-bayrak"] i').boundingBox();
-            expect(r.width / r.height).toBeCloseTo(1.5, 1);
-            await page.locator('.tv-damga[data-id="deneme-bayrak"]').click();
-            expect(await boy(), `${n} karelik kâğıtta`).toEqual(ilk);
-            for (let i = 0; i < 4; i++) if (await dugme(page, 'Büyüt').isEnabled()) await dugme(page, 'Büyüt').click();
-            expect(await boy()).toEqual(son);
-            for (let i = 0; i < 4; i++) if (await dugme(page, 'Küçült').isEnabled()) await dugme(page, 'Küçült').click();
-            expect((await boy())[1]).toBeGreaterThanOrEqual(16);
-            await dugme(page, 'Vazgeç').click();
-        }
+        await cek(page, [4, 4], [24, 4]);
+        const boy = () => page.evaluate(() => { const p = Tuval.durum().K.kutuParca(); return [p.en, p.boy]; }), B = page.locator('.tv-damga[data-id="turk-bayragi"]'), P = page.locator('.tv-pencere');
+        const grup = async () => { await page.locator('.tv-grup[aria-label="Şekiller"]').click(); await expect(B).toBeVisible(); };
+        await grup();
+        await expect(page.locator('.tv-damga').last()).toHaveAttribute('data-id', 'turk-bayragi');
+        await expect(B).toHaveClass(/sigmaz/);
+        const r = await B.locator('i').boundingBox();
+        expect(r.width / r.height, 'küçük resmin oranı').toBeCloseTo(1.5, 1);
+        await B.click();
+        await expect(P).toContainText('Bu resim büyük kâğıda sığar.');
+        await P.getByRole('button', { name: 'Küçüğünü koy' }).click();
+        expect(await boy()).toEqual([24, 16]);
+        await dugme(page, 'Vazgeç').click();
+        await B.click();
+        await P.getByRole('button', { name: 'Büyük kâğıt aç' }).click();
+        await expect(P).toHaveCount(0);
+        expect(await page.evaluate(() => Tuval.durum().T.b.n)).toBe(64);
+        expect(await boy(), 'bayrak yeni kâğıtta hazır').toEqual([48, 32]);
+        expect((await kayitli(page)).liste.length, 'önceki resim albümde').toBe(1);
+        await expect(dugme(page, 'Büyüt')).toBeDisabled();
+        await dugme(page, 'Küçült').click();
+        expect(await boy()).toEqual([24, 16]);
+        await expect(dugme(page, 'Küçült')).toBeDisabled();
+        await dugme(page, 'Vazgeç').click();
+        await expect(B, 'büyük kâğıtta soluk değil').not.toHaveClass(/sigmaz/);
+        await page.evaluate(() => Tuval.durum().T.boyutla(16));
+        await page.locator('.tv-grup[aria-label="Yüzler"]').click();
+        await grup();
+        await B.click();
+        await expect(P.getByRole('button', { name: 'Büyük kâğıt aç' })).toBeVisible();
+        await expect(P.getByRole('button', { name: 'Küçüğünü koy' }), '24×16 da sığmıyorsa küçüğü yok').toHaveCount(0);
+    });
+
+    test('albüm doluyken büyük kâğıt açılmaz, resim kaybolmaz', async ({ page }) => {
+        await ac(page);
+        await page.evaluate(() => { const a = TuvalMotor.album(localStorage); for (let i = 0; i < TuvalMotor.EN_COK; i++) { const t = TuvalMotor.ac(TuvalMotor.yeni(16)), v = t.vurus('kalem', { renk: 0x1e8332c, boy: 1 }, 2, 2); v.bitir(); a.kaydet(null, t.b); } });
+        await page.reload();
+        await expect(page.locator('.tv-damga').first()).toBeVisible({ timeout: 20000 });
+        await page.evaluate(() => Tuval.durum().T.boyutla(32));
+        await cek(page, [4, 4], [24, 4]);
+        const once = await dolu(page);
+        await page.locator('.tv-grup[aria-label="Şekiller"]').click();
+        await page.locator('.tv-damga[data-id="turk-bayragi"]').click();
+        await page.locator('.tv-pencere').getByRole('button', { name: 'Büyük kâğıt aç' }).click();
+        await expect(page.locator('.tv-pencere')).toHaveCount(0);
+        expect(await page.evaluate(() => Tuval.durum().T.b.n)).toBe(32);
+        expect(await dolu(page)).toBe(once);
+    });
+
+    test('yüz parçası kendi boyunda açılır (32 karelik boş kutuda değil)', async ({ page }) => {
+        await ac(page);
+        await page.locator('.tv-grup[aria-label="Yüz parçaları"]').click();
+        await page.locator('.tv-damga[data-id="goz-yuvarlak"]').click();
+        const p = await page.evaluate(() => { const q = Tuval.durum().K.kutuParca(), s = (f) => [...q.px].filter((_, i) => f(i % q.en, Math.floor(i / q.en))).some(Boolean); return { en: q.en, boy: q.boy, sol: s((x) => !x), sag: s((x) => x === q.en - 1), ust: s((x, y) => !y), alt: s((x, y) => y === q.boy - 1) }; });
+        expect(p.boy).toBeLessThan(16);
+        expect([p.sol, p.sag, p.ust, p.alt], 'kutu resmin kenarına oturur').toEqual([true, true, true, true]);
+    });
+
+    test('boyama resimleri: satırlar üst üste binmez, kova bölgeyi boyar, çizgi durur', async ({ page }) => {
+        await ac(page);
+        await dugme(page, 'Resimlerim').click();
+        await page.locator('.tv-pencere').getByRole('button', { name: 'Boyama' }).click();
+        const B = page.locator('.tv-boyama');
+        expect(await B.count()).toBeGreaterThanOrEqual(24);
+        const cakisan = await B.evaluateAll((L) => { const R = L.map((e) => e.getBoundingClientRect()); return R.filter((a, i) => R.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length + L.filter((e) => e.scrollHeight > e.clientHeight + 1).length; });
+        expect(cakisan, 'çakışan ya da taşan kart').toBe(0);
+        await page.locator('.tv-boyama[aria-label="Ayıcık"]').click();
+        await expect(page.locator('.tv-pencere')).toHaveCount(0);
+        const say = () => page.evaluate((r) => { const D = Tuval.durum().T.duz(); const cizgi = D.filter((v) => v && ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255) < 200).length; return { kirmizi: D.filter((v) => v === r).length, cizgi }; }, KIRMIZI);
+        const once = await say();
+        await page.locator('.tv-renk [data-renk="#e8332c"]').click();
+        await cek(page, [16, 8]);
+        const sonra = await say();
+        expect(sonra.kirmizi).toBeGreaterThan(60);
+        expect(once.cizgi).toBeGreaterThan(80);
+        expect(sonra.cizgi, 'çizgilere dokunmaz').toBe(once.cizgi);
+        expect(await kare(page, 0, 0), 'dışarı sızmaz').not.toBe(KIRMIZI);
     });
 
     test('son kullanılan damgalar ilk sırada, en çok sekiz, yenileyince durur', async ({ page }) => {

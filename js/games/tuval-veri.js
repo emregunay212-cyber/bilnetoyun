@@ -71,7 +71,29 @@
     HARF['ü'] = [2, SAPKA + K.u[1]];
     HARF['ğ'] = [1, '#..#/.##./..../' + K.g[1]];
 
-    const api = { PALETLER, FIKIRLER, HARF };
+    /** Yarı boya kendiliğinden inince bozulan damgalar: küçüğü elle çizili (bayrağın yıldızı beş uçlu kalsın) */
+    const KUCUK = {
+        'turk-bayragi': { renk: { K: 0x1a80612, '.': 0x1e30a17, '#': 0x1ffffff, '+': 0x1f4a2a7 }, satir: [
+            'KKKKKKKKKKKKKKKKKKKKKKKK',
+            'K......................K',
+            'K......................K',
+            'K......................K',
+            'K.....###+.............K',
+            'K....##.......#........K',
+            'K...##........###......K',
+            'K...##......####.......K',
+            'K...##......####.......K',
+            'K...##........###......K',
+            'K....##.......#........K',
+            'K.....###+.............K',
+            'K......................K',
+            'K......................K',
+            'K......................K',
+            'KKKKKKKKKKKKKKKKKKKKKKKK',
+        ] },
+    };
+
+    const api = { PALETLER, FIKIRLER, HARF, KUCUK };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else kok.TuvalVeri = api;
 })(typeof window !== 'undefined' ? window : globalThis);

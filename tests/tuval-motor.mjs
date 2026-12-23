@@ -241,6 +241,7 @@ for (const [ad, n, f, m] of [['boş', 0, () => 0, 8], ['tek renk', 50000, () => 
     const p = M.parca(5, 4, Uint32Array.of(K, K, B, K, K, K, K, K, B, K, 0, 0, 0, K, 0, 0, 0, 0, B, 0)), y = M.yarila(p);
     bak(y.en === 3 && y.boy === 2 && y.px[0] === K && y.px[3] === 0 && y.px[5] === 0, 'yarı boy: çoğunluk rengi, boş yer boş kalır: ' + [...y.px].map(M.hex));
     bak(M.yarila(M.parca(48, 32)).en === 24, 'en-boy oranı korunur');
+    for (const [id, q] of Object.entries(V.KUCUK)) bak(q.satir.every((s) => s.length === q.satir[0].length && [...s].every((c) => q.renk[c])), `elle küçültülen damga düzgün: ${id}`);
 }
 
 /* ── 12) GIF ── */

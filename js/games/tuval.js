@@ -349,29 +349,52 @@ const Tuval = (() => {
         const V = damgaVeri();
         if (!el.damgaIzgara) return;
         if (!V || !damga || !damga.w) { el.damgaIzgara.replaceChildren(h('p', { class: 'tv-soluk', text: V && damga && damga.hata ? 'Hazır resimler inemedi. İnternetine bak, sonra yine dene.' : 'Hazır resimler geliyor…' })); return; }
-        const g = V.gruplar.find((q) => q.id === damga.grup), L = g ? V.damgalar.filter((d) => d.grup === g.id) : sonDamgalar();
+        const g = V.gruplar.find((q) => q.id === damga.grup), L = g ? V.damgalar.filter((d) => d.grup === g.id) : sonDamgalar(), S = new Map(L.map((d) => [d, damgaSigar(d)]));
+        if (g) L.sort((a, b) => S.get(b) - S.get(a));       // sığmayanlar grubun sonunda, soluk
         el.damgaAd.textContent = g ? g.ad : 'Son kullandıkların';
-        el.damgaIzgara.replaceChildren(...L.map((d) => h('button', { type: 'button', class: 'tv-damga', 'aria-label': d.ad, title: d.ad, 'data-id': d.id, tik: () => damgaSec(d) }, damgaResim(d, el.damgaBoy || 52))));
+        el.damgaIzgara.replaceChildren(...L.map((d) => { const s = S.get(d), ad = s ? d.ad : d.ad + ' (büyük kâğıda sığar)'; return h('button', { type: 'button', class: 'tv-damga' + (s ? '' : ' sigmaz'), 'aria-label': ad, title: ad, 'data-id': d.id, tik: () => damgaSec(d) }, damgaResim(d, el.damgaBoy || 52), !s && ikon('yakin')); }));
         el.damgaIzgara.scrollTop = 0;
     }
     const boylar = (d) => Object.keys(d.b).map(Number).sort((a, b) => a - b);
+    /** Damganın çizildiği en küçük boyun uzun kenarı; kâğıda sığıyor mu */
+    const damgaEni = (d) => { const [, , en, boy] = damgaYer(d.b[boylar(d)[0]]); return Math.max(en, boy); };
+    const damgaSigar = (d) => damgaEni(d) <= T.b.n;
+    /** Sığmayan damga: Zıp büyük kâğıdı önerir. Şimdiki resim önce albüme girer; giremiyorsa kâğıt değişmez */
+    function sigmazPenceresi(d) {
+        const b = M.BOYLAR.find((q) => q > damgaEni(d)) || M.BOYLAR[M.BOYLAR.length - 1], kucuk = enb(damgaBoylari(d)[0]) <= T.b.n;
+        const buyuk = () => {
+            kaydet();
+            if (!T.bos() && (kirli || album.liste().length >= M.EN_COK)) { pencereKapat(); bildir('Albümün dolu. Büyük kâğıt için Resimlerim\'den bir resim sil.'); return; }
+            yeniBasla(M.yeni(b)); damgaSec(d);
+        };
+        ses('tap'); zipOyna('dusun', 3000);
+        pencere(d.ad, h('div', { class: 'tv-sigmaz' }, h('div', { class: 'tv-hazir-sahne' }, zipResim('dusun_0', 104), damgaResim(d, 104)), h('div', { class: 'tv-sutun' },
+            h('p', { text: 'Bu resim büyük kâğıda sığar.' }), !T.bos() && h('p', { class: 'tv-soluk', text: 'Şimdiki resmin Resimlerim\'de durur.' }),
+            dugme('yeni', 'Büyük kâğıt aç', buyuk, { yazi: 'Büyük kâğıt aç', sinif: 'tv-yesil tv-buyuk' }),
+            kucuk && dugme('kucult', 'Küçüğünü koy', () => { pencereKapat(); damgaSec(d, true); }, { yazi: 'Küçüğünü koy' }))), { sinif: 'tv-kart-dar' });
+    }
     /** Aynı boya iki yoldan varılıyorsa ayrıntılı olan (32 × 1, 16 × 2 değil) */
     const enb = (q) => Math.max(q.p.en, q.p.boy) * q.k;
+    function elleKucuk(id) {
+        const q = TuvalVeri.KUCUK[id];
+        return q ? M.parca(q.satir[0].length, q.satir.length, Uint32Array.from(q.satir.join(''), (c) => q.renk[c] || 0)) : null;
+    }
     function damgaBoylari(d) {
         const L = {};
         for (const b of boylar(d)) { const p = damgaParca(damgaYer(d.b[b])); for (let k = 1; k <= 4 && (b * k <= 64 || Math.max(p.en, p.boy) * k <= 32); k++) if (!L[b * k] || b > L[b * k].b) L[b * k] = { p, k, b, boy: b * k }; }
-        // Küçüğü çizilmemiş damganın yarı boyu da olur; kâğıda sığmayan onunla gelir (bayrak: 48 × 32 → en az 24 × 16)
+        // Küçüğü çizilmemiş damganın yarı boyu da olur: Küçült ve "Küçüğünü koy" (bayrak: 48 × 32 → en az 24 × 16)
         const ilk = boylar(d)[0], p = L[ilk].p;
-        if (ilk >= 32 && Math.max(p.en, p.boy) > 16) L[ilk / 2] = { p: M.yarila(p), k: 1, b: ilk / 2, boy: ilk / 2, yarim: true };
+        if (ilk >= 32 && Math.max(p.en, p.boy) > 16) L[ilk / 2] = { p: elleKucuk(d.id) || M.yarila(p), k: 1, b: ilk / 2, boy: ilk / 2, yarim: true };
         return Object.values(L).sort((a, b) => a.boy - b.boy).filter((q, i) => !i || enb(q) <= T.b.n);
     }
-    function damgaSec(d) {
+    function damgaSec(d, kucuk) {
         if (K.kutu) { if (K.kutu.tur === 'damga' && !K.kutu.oynadi && K.kutu.x === K.kutu.x0 && K.kutu.y === K.kutu.y0) kutuVazgec(); else kutuYapistir(); }
         oynatDur(); ipucuBitir();
+        if (!kucuk && !damgaSigar(d)) { sigmazPenceresi(d); return; }
         const L = damgaBoylari(d);
-        let sira = L.findIndex((q) => !q.yarim);            // çizildiği boy varken yarı boy kendiliğinden seçilmez
+        let sira = kucuk ? 0 : L.findIndex((q) => !q.yarim);   // çizildiği boy varken yarı boy kendiliğinden seçilmez
         if (sira < 0) sira = 0;
-        L.forEach((q, i) => { if (!q.yarim && q.boy <= T.b.n * 0.7) sira = i; });
+        if (!kucuk) L.forEach((q, i) => { if (!q.yarim && q.boy <= T.b.n * 0.7) sira = i; });
         ses('pop');
         D.damga = [d.id].concat(D.damga.filter((q) => q !== d.id)).slice(0, SON_DAMGA); ayarYaz();
         if (damga.grup !== 'son') damgaGrup();              // "son" açıkken sıra elin altında değişmesin
