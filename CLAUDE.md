@@ -244,6 +244,12 @@ const ModulAdi = (() => {
 - Tür araştırmasından (yalnız ortak mekanikler, başka oyunun içeriği değil): sığmayan nesneye ilk temasta `carp` olayı → "tonk" sesi + belirgin sallanma; 3+ zincirde görünür "Kombo ×n" (puan bonusu YOK — yıldız dengesi bozulmasın); yutma sesi delik büyüdükçe kalınlaşır; harita tamamen yutulursa tur erken biter (`s.temiz`, "Şehir tertemiz!" kutlaması). `__ob.dongu(n, dt)` kare döngüsünü elle ilerletir (gizli panelde rAF durur).
 - Yetenekler (yalnız oyuncu; botlar kullanmaz — kimse oyuncuyu cezalandırmasın): **Atıl** (Boşluk/⚡) 1,2 sn ×1,6 hız, 5 sn bekleme. **Acı biber** (E/🌶️; rakipsiz bölümde gizli) puanın %10'u bedel, ileri fırlatılır, 14 sn yerde durur; değen rakip "Hapşu!": 0,9 sn neredeyse durur, puanının %25'i en çok 14 eşya olarak etrafa püskürür (`C.SACILAN` türleri; game.js her tür için 30 yedek örnek yuvası ayırır, düşünce yuva geri döner). Botlar biberi %50 fark eder: fark ederse kaçmaya çalışır, etmezse yoluna devam eder — **bot asla bibere yönelmez** (kullanıcı hata saydı). Nişan: biber nişan çizgisine, hedefin uzaklığına düşer; yardım sapmanın yalnız yarısını düzeltir → **tam ortadan nişan alan kesin vurur**, kenardan vurulan kaçabilir. Rakipler de seyrek atar (ilk en erken 12 sn, sonra 14–24 sn'de bir, yalnız önünde biri varken, eli titreyerek); oyuncu hapşırırsa %18 kaybeder (bot %25). Havadaki biberin iniş noktası parlar (kaçma şansı). Ölçüm (`node` 8 tohum, çocuk pilotu hiç kaçmaz): oyun başına ~0,6 rakip atışı, her bölümde ≥1★. Şiddet yok: patlama değil hapşırık.
 
+### Fizik Fırlatma (`games/fizik-firlatma/`, 23 Ara 2026 baştan yazıldı: 12 bölüm)
+
+- **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): birim = kasa kenarı, y YUKARI, sabit 120 adım/sn; kutular devrilir, durunca uyur. Bölümler `js/bolumler.js`; sahne ve akış `game.js`.
+- **Bölüm değişince:** `node tests/fizik-firlatma-motor.mjs` (yığın dengede mi, `atis` hakkında çözülüyor mu); çözüm `COZUM` listesinde.
+- Palamut soruyla kazanılır; bitince oyun BİTMEZ, bir soru daha gelir. Kayıt anahtarı `fizikfirlatma_stats` değişmez.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

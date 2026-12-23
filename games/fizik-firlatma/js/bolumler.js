@@ -3,7 +3,7 @@
    --------------------------------------------
    kutular: [tip, orta x, ALT y]  ·  yildizlar: [x, y, sabit?] — sabit: havada asılı durur, yalnız palamut toplar;
    öbürleri altındaki kutuya bağlıdır (kutu üstü + 0.55): dayanağı yıkılınca düşer ve toplanmış sayılır.
-   atis: bütün yıldızların toplanabildiği en az atış (tests/fizik-firlatma-motor.cjs arar ve doğrular). 3 yıldız = bu kadar atışta.
+   atis: 3 yıldız için atış hakkı (bir fazlası 2, daha fazlası 1 yıldız). Bu kadar atışta çözülebildiğini tests/fizik-firlatma-motor.mjs doğrular.
    ============================================ */
 /* global module */
 (function (kok) {
