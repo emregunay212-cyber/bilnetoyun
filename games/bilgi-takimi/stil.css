@@ -48,7 +48,7 @@ img { -webkit-user-drag: none; }
 .dost .ad { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 1px 9px 2px; border-radius: 99px; background: rgba(255, 250, 236, .95); box-shadow: 0 2px 0 rgba(60, 40, 16, .25); font-size: max(14px, calc(16px * var(--o))); font-weight: 900; line-height: 1.25; white-space: nowrap; color: var(--yazi); }
 .dost.on .ad { background: var(--cam); color: #fff; }
 .dost.din .ad { color: #5f5a48; }
-.dost .iki { position: absolute; right: calc(-8px * var(--o)); top: 34%; padding: 1px 8px 2px; border-radius: 99px; background: #ffd25a; box-shadow: 0 2px 0 #b57d16; font-size: max(14px, calc(15px * var(--o))); font-weight: 900; line-height: 1.25; color: #4a2f06; white-space: nowrap; animation: gel 260ms var(--egri-out); }
+.dost .iki { position: absolute; right: calc(-8px * var(--o)); top: 13%; padding: 1px 8px 2px; border-radius: 99px; background: #ffd25a; box-shadow: 0 2px 0 #b57d16; font-size: max(14px, calc(15px * var(--o))); font-weight: 900; line-height: 1.25; color: #4a2f06; white-space: nowrap; animation: gel 260ms var(--egri-out); }
 .dost.basili { transform: scale(.96); }
 .takimD { background: linear-gradient(180deg, #ffd66b, #e5a42c); color: #43290a; box-shadow: 0 4px 0 #a86f12, inset 0 2px 0 rgba(255, 255, 255, .5); text-shadow: none; }
 .takimD:active { box-shadow: 0 1px 0 #a86f12; }
