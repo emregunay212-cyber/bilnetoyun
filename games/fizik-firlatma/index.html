@@ -5,87 +5,90 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://bilnetoyun.com/oyunlar/fizik-firlatma/">
-<title>Fizik Fırlatma — Açıyı Ayarla, Yıldızları Vur!</title>
-<!-- Portal standardı: tek dosya, harici bağımlılık YOK. Eğitsel seri Faz 6 / 4.20
-     (Angry Birds esinli — ÇİFTE EĞİTSEL KATMAN: mermi soruyla kazanılır + açı/kuvvet
-     SAYISAL gösterilir, kinestetik fizik öğrenimi). Tasarım: EGITSEL-OYUN-PLANI §4.20 -->
+<title>Fizik Fırlatma — Açıyı Ayarla, Yıldızları Topla!</title>
+<!-- Bilgiyle kazanılan palamut + sayısal açı / kuvvet (EGITSEL-OYUN-PLANI §4.20). Fizik: js/motor.js, bölümler: js/bolumler.js. -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
 <style>
-:root{
-  --sky1:#aee3ff; --sky2:#7ec3ef; --panel:rgba(10,30,50,.6); --ink:#fff; --ink-dim:#d8e8f4;
-  --gold:#ffd23f; --hot:#ff7a59; --ok:#5fd68b;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--sky2);color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:none}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;overflow:auto}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#8fd0f4;touch-action:none}
+#cv{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+#cv.cekiyor{cursor:grabbing}
+.screen{display:none}
 .screen.show{display:flex}
-#screen-menu{background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,#5a9e5a)}
-#screen-menu h1{font-size:clamp(25px,6.8vw,42px);color:#0e3a5c;text-shadow:0 2px 0 rgba(255,255,255,.6)}
-#screen-menu .sub{color:#0e3a5c;opacity:.85;margin:6px 0 12px;font-size:clamp(12.5px,3.4vw,15px);max-width:490px}
-#lvlGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(440px,94vw)}
-.lvlBtn{background:#fff;color:#0e3a5c;padding:10px 4px;font-weight:900;font-size:16px;border:3px solid #cfe0f0;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
-.lvlBtn small{font-size:10px;font-weight:700;color:#7a93a8;letter-spacing:1px}
-.lvlBtn.lockedL{opacity:.4}
-.bigBtn{background:var(--hot);color:#fff;font-size:17px;font-weight:800;padding:13px 30px;box-shadow:0 4px 0 #c2503a}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #c2503a}
-.ghost{background:transparent;color:#0e3a5c;font-size:13px;padding:8px;text-decoration:underline}
-#screen-game{padding:0;justify-content:flex-start}
-#topBar{position:fixed;top:0;left:0;right:0;padding:8px 10px;display:flex;flex-direction:column;gap:4px;z-index:6;pointer-events:none}
-#hudRow{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:800}
-.chip{background:var(--panel);border-radius:9px;padding:4px 9px;white-space:nowrap;pointer-events:auto}
-#physLine{font-size:clamp(14px,4vw,18px);font-weight:900;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.55);text-align:center}
-#cv{display:block;touch-action:none}
-.veil{position:fixed;inset:0;background:rgba(8,20,35,.9);display:none;align-items:center;justify-content:center;z-index:30;padding:14px}
-.veil.show{display:flex}
-.card{background:#fff;color:#1d3b53;border-radius:18px;padding:18px;width:min(440px,95vw);text-align:center;max-height:90vh;overflow:auto}
-.card .opt{display:block;width:100%;background:#eef6fc;color:#1d3b53;padding:12px;font-size:15px;font-weight:700;border:2px solid #cfe0f0;border-radius:12px;margin-top:8px;text-align:left}
-.card .opt.right{background:#d8f3e0;border-color:var(--ok)}
-.card .opt.wrong{background:#f8d7dc;border-color:#d6536a}
-#resStars{font-size:44px;letter-spacing:6px}
+#screen-game{pointer-events:none}
+#screen-game .oy-ust{z-index:21}                      /* soru açıkken de menüye dönülebilsin */
+#lvlAd{font-weight:800}
+@media (max-width:520px){#lvlAd{display:none}}
+#screen-menu .oy-kart{width:min(100%,560px)}
+#lvlGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px;margin:6px 0 8px}
+.lvlBtn{display:grid;justify-items:center;align-content:center;gap:3px;min-height:70px;padding:6px 2px;border-radius:20px;background:#fff;box-shadow:0 0 0 3px #e4ecf1,0 5px 0 3px #d2dee6;font-size:23px;font-weight:900;line-height:1;color:var(--murekkep)}
+.lvlBtn:active{transform:translateY(3px)}
+.lvlBtn.sira{background:#fff4dc;box-shadow:0 0 0 3px #f59a1c,0 5px 0 3px #d67c08}
+.lvlBtn .y{display:flex;height:19px}
+.lvlBtn .y img{width:19px;height:19px;margin:0 -1px}
+.lvlBtn .y img.bos{filter:grayscale(1) brightness(.85);opacity:.4}
+.lvlBtn.lockedL{background:#eef2f5;color:#647a89;cursor:default}
+.lvlBtn.lockedL>img{width:26px;height:26px;opacity:.75}
+#physLine{align-self:center;display:flex;gap:14px;padding:6px 20px;border-radius:999px;background:rgba(31,58,77,.88);font-size:clamp(16px,4.4vw,21px);font-weight:900;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+#physLine b{color:#ffd97a;font-weight:900}
+#ammoVeil,#endVeil{background:rgba(18,40,58,.42)}
+#aqQ{min-height:58px;display:grid;place-items:center;margin:8px 0 14px;font-size:clamp(20px,5.4vw,27px);font-weight:900;line-height:1.2;text-wrap:balance}
+#aqOpts{display:grid;gap:13px}
+#aqOpts .oy-sik{width:100%}
+#aqTop{display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:800;color:var(--murekkep-orta)}
+#aqTop img{width:40px;height:40px;object-fit:contain}
+#endVeil img.zip{display:block;height:150px;margin:-4px auto 6px}
+#endDetail{margin:10px auto 16px;max-width:40ch;font-size:16px;font-weight:700;line-height:1.5;color:var(--murekkep-orta)}
+@media (max-height:480px){
+  #lvlGrid{grid-template-columns:repeat(6,1fr);gap:11px 9px}.lvlBtn{min-height:56px;font-size:19px}
+  #screen-menu .oy-kart{width:min(100%,640px)}#screen-menu .oy-baslik{font-size:26px}
+  #aqQ{min-height:40px;margin:4px 0 10px}#aqOpts{grid-template-columns:repeat(3,1fr)}#ammoVeil .oy-kart{width:min(100%,620px)}
+  #endVeil img.zip{display:none}
+}
 </style>
 </head>
-<body>
+<body class="oy-govde">
 
-<div class="screen show" id="screen-menu">
-  <h1>🎯 FİZİK FIRLATMA 🐦</h1>
-  <p class="sub">Sapanı çek, AÇI ve KUVVET sayılarını izle, yıldız kutularını vur! Mermiler bilgiyle kazanılır: atış öncesi mini soru. Bölüm sonunda "en verimli açın" raporu — deneme-yanılma değil, BİLİNÇLİ atış! 🏹 (Ay bölümünde yerçekimi düşük! 🌙)</p>
-  <div id="lvlGrid"></div>
-  <div id="bestLine" style="font-size:13px;color:#0e3a5c;margin-top:10px;font-weight:700;min-height:17px"></div>
+<canvas id="cv" role="img" aria-label="Sapan ve yıldızlı kuleler"></canvas>
+
+<div class="screen oy-ekran show" id="screen-menu">
+  <div class="oy-kart">
+    <h1 class="oy-baslik">Fizik Fırlatma</h1>
+    <p class="oy-metin">Soruyu bil, palamut kazan. Sapanı geriye çek, açıya ve kuvvete bakıp bırak. Bütün yıldızları topla!</p>
+    <div id="lvlGrid"></div>
+    <div class="oy-kucuk" id="bestLine"></div>
+  </div>
 </div>
 
 <div class="screen" id="screen-game">
-  <div id="topBar">
-    <div id="hudRow">
-      <span class="chip" id="lvlChip">🎯 Bölüm 1</span>
-      <span class="chip" id="ammoChip">🐦 3</span>
-      <span class="chip" id="starChip">⭐ 0/3</span>
-      <button class="chip" id="bQuitTop" style="pointer-events:auto">🏠</button>
+  <div class="oy-ust">
+    <div class="oy-sira">
+      <span class="oy-cip"><img class="oy-ikon" data-ikon="bayrak" alt="Bölüm"><span><span id="lvlChip">1</span><span id="lvlAd"></span></span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-gorsel="fizik-firlatma/palamut" alt="Palamut"><span id="ammoChip">0</span></span>
+      <span class="oy-cip"><img class="oy-ikon" data-gorsel="fizik-firlatma/yildiz" alt="Yıldız"><span id="starChip">0/1</span></span>
+      <span class="bosluk"></span>
+      <button class="oy-yuvarlak" id="bQuitTop" aria-label="Bölümlere dön"><img class="oy-ikon" data-ikon="ev" alt=""></button>
     </div>
-    <div id="physLine">📐 45° · 💪 70</div>
+    <div id="physLine"><span>Açı <b id="aciYaz">45°</b></span><span>Kuvvet <b id="kuvYaz">70</b></span></div>
   </div>
-  <canvas id="cv"></canvas>
 </div>
 
-<!-- MERMİ SORUSU -->
-<div class="veil" id="ammoVeil">
-  <div class="card">
-    <h2 style="font-size:18px">🐦 Mermi Kazan!</h2>
-    <p style="font-size:12.5px;color:#7a93a8;margin-top:4px">Doğru cevap = 1 atış hakkı</p>
-    <div id="aqQ" style="font-size:18px;font-weight:900;margin-top:10px;min-height:46px"></div>
+<div class="oy-perde" id="ammoVeil" role="dialog" aria-labelledby="aqQ">
+  <div class="oy-kart">
+    <div id="aqTop"><img data-gorsel="fizik-firlatma/palamut" alt=""><span id="aqBas">Bil, palamudu kazan</span></div>
+    <div id="aqQ"></div>
     <div id="aqOpts"></div>
   </div>
 </div>
 
-<!-- BÖLÜM SONU -->
-<div class="veil" id="endVeil">
-  <div class="card">
-    <div style="font-size:46px" id="endEmoji">🎉</div>
-    <h2 id="endTitle">Bölüm Tamam!</h2>
-    <div id="resStars">⭐⭐⭐</div>
-    <p id="endDetail" style="font-size:14px;line-height:1.7;margin-top:6px"></p>
-    <button class="bigBtn" id="endMenu" style="margin-top:12px">🏠 Bölümler</button>
+<div class="oy-perde" id="endVeil" role="dialog" aria-labelledby="endTitle">
+  <div class="oy-kart">
+    <img class="zip" data-gorsel="fizik-firlatma/zip_sevinc_1" alt="Sevinen sincap Zıp">
+    <h2 class="oy-baslik" id="endTitle">Hepsini bitirdin!</h2>
+    <p id="endDetail"></p>
+    <button class="oy-dugme" id="endMenu"><img class="oy-ikon" data-ikon="ev" alt=""> Bölümler</button>
   </div>
 </div>
 
@@ -93,6 +96,11 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
      Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
      Satır içi script yok (CSP). Oyun kodu: game.js -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/fizik-firlatma.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/bolumler.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

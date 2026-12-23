@@ -90,7 +90,17 @@ const ADIMLAR = {
               document.querySelector('.bk-cip b').textContent = '9 m'; s.ciz(d, 0.016);
             })()`,
     },
-    'fizik-firlatma': { tikla: ['.lvlBtn:not(.lockedL)'] },
+    'fizik-firlatma': {                                         // Zıp sapanı germiş, nişan köprüye; sahne her çekimde aynı
+        kur: `(async () => {
+              await GORSEL.hazir;
+              startLevel(2); G.nesil++; document.getElementById('ammoVeil').classList.remove('show');
+              G.ammo = 3; G.state = 'playing'; G.angle = 24; G.power = 76; G.zip = 'ger'; G.t = 0; refreshHUD();
+              await new Promise((f) => setTimeout(f, 250));
+              window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 60));
+              const gor = parent.innerHeight - frameElement.getBoundingClientRect().top;      // çerçevenin kadraja giren boyu
+              V.s = Math.min(V.w / 14.6, gor / 7.4); V.x0 = 3.1; V.yer = gor - V.s * 1.05; G.t = 2; draw();
+            })()`,
+    },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },
