@@ -105,7 +105,7 @@ function renderMenu() {
       kapi.className = 'kapi'; kapi.style.setProperty('--renk', V.SALONLAR[v.salon].renk);
       kapi.append(oge('kapi_' + v.salon, 132));
       if (!acik) kapi.append(ikon('kilit', 'kilit'));
-      yazi.className = 'caseName'; yazi.textContent = v.ad;
+      yazi.className = 'caseName'; yazi.textContent = v.ad.replace(/kahra(?=manlar)|dedek(?=tifleri)|solu(?=yanlar)|takı(?=lanlar)/, '$&\u00AD');   // dar telefonda sığmayan sözcük heceden bölünür, komşunun adına binmez
       yz.className = 'caseStars'; yildizlar(y, yz);
       b.append(kapi, yazi, yz);
       k.append(b);

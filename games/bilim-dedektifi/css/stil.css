@@ -35,7 +35,7 @@ h1 { font-size: clamp(30px, 5vw, 50px); font-weight: 700; line-height: 1.02; col
 .caseCard .kapi > span { display: block; width: 100%; aspect-ratio: .95; border-radius: 50% 50% 8px 8px / 40% 40% 8px 8px; background: var(--renk); border: 5px solid var(--pirinc); }
 .caseCard .kilit { position: absolute; left: 50%; bottom: 0; width: 34%; height: auto; transform: translateX(-50%); filter: drop-shadow(0 3px 4px rgba(8, 14, 32, .6)); }
 .caseCard.kilitli .kapi > canvas, .caseCard.kilitli .kapi > span { filter: grayscale(.45) brightness(.66); }
-.caseName { max-width: 100%; font-size: 15px; font-weight: 800; line-height: 1.12; text-wrap: balance; }
+.caseName { max-width: calc(100% + 8px); margin-inline: -4px; font-size: 15px; font-weight: 800; line-height: 1.12; text-wrap: balance; }
 .caseCard.kilitli .caseName { color: #b9c4dd; }
 .caseStars { display: flex; height: 20px; }
 .caseStars img, #kapanisYildiz img { width: 20px; height: 20px; }

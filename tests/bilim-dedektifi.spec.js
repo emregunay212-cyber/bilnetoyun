@@ -607,7 +607,9 @@ test('bilim-dedektifi: menüde ve son ekranda Enter büyük düğmeye basar', as
 test('bilim-dedektifi: dar telefonda 16 kapı aynı boyda, adlar birbirine binmez', async ({ page }) => {
     const hatalar = await ac(page);
     await page.evaluate(() => { for (const v of SCENES) STATS.stars[v.id] = 2; menuyeDon(); });
-    for (const [w, h] of [[288, 476], [328, 548], [358, 688], [651, 317]]) {
+    // Yazıyı Linux ve Android 1-2 px geniş çizer: aynı ölçüm %5 genişletilmiş yazıyla da yapılır
+    for (const genis of [false, true]) for (const [w, h] of [[288, 476], [328, 548], [358, 688], [651, 317]]) {
+        if (genis) await page.addStyleTag({ content: '.caseName { word-spacing: 1px; letter-spacing: .02em !important; }' });
         await page.setViewportSize({ width: w, height: h });
         expect(await page.evaluate(() => {
             const K = [...document.querySelectorAll('.caseCard')], en = K.map((k) => k.querySelector('.kapi').getBoundingClientRect().width), H = [];
@@ -615,7 +617,7 @@ test('bilim-dedektifi: dar telefonda 16 kapı aynı boyda, adlar birbirine binme
             const Y = K.map((k) => { const g = document.createRange(); g.selectNodeContents(k.querySelector('.caseName')); return g.getBoundingClientRect(); });
             Y.forEach((a, i) => Y.slice(0, i).forEach((b, j) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) H.push(`${j + 1} ile ${i + 1} biniyor`); }));
             return H;
-        }), `${w}×${h}`).toEqual([]);
+        }), `${w}×${h}${genis ? ' geniş yazı' : ''}`).toEqual([]);
     }
     expect(hatalar).toEqual([]);
 });

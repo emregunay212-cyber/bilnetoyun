@@ -142,9 +142,9 @@ window.BALON_LABIRENTI_KURAL = (() => {
 
     // ---- "açı · kuvvet" kutusunun ortadan kayması (px): sahnenin üstünde, hiçbir balonu ve fırlatıcıyı örtmeyen en yakın yer ----
     // g: sahnenin yerleşimi (balon-labirenti-cizim.js yerlesim)
-    function okumaBoyu(g) {                              // css/balon-labirenti.css .bl-okuma ve .bl-sonra boyları (en uzun yazıyla yarı genişlik, alt kenar; ölçen test: spec "üst yazılar")
-        if (g.duzen === 'dik') return g.w < 385 ? { yari: 84, alt: g.ustY + 52 } : { yari: 108, alt: g.ustY + 56 };
-        return g.h < 420 ? { yari: 104, alt: g.ustY + 54 } : { yari: 136, alt: g.ustY + 74 };
+    function okumaBoyu(g) {                              // css/balon-labirenti.css .bl-okuma ve .bl-sonra boyları (en uzun yazıyla yarı genişlik + 4 px: Linux ve Android aynı yazıyı 1-2 px geniş çizer; alt kenar; ölçen test: spec "üst yazılar")
+        if (g.duzen === 'dik') return g.w < 385 ? { yari: 87, alt: g.ustY + 52 } : { yari: 112, alt: g.ustY + 56 };
+        return g.h < 420 ? { yari: 108, alt: g.ustY + 54 } : { yari: 141, alt: g.ustY + 74 };
     }
     function okumaYeri(m, g) {
         const { yari, alt } = okumaBoyu(g);
