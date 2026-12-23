@@ -1,518 +1,688 @@
 /* ============================================
-   OYUN: LEGO Macerası - Kodlama + İnşaat
-   LEGO adam parça toplar, yapı inşa eder
+   OYUN: Vinç Ustası (katalogda "lego-macerasi") — vinci programla, yapıyı kur
+   --------------------------------------------
+   Komut blokları (sola, sağa, al, bırak, tekrarla) dizilir, vinç onları sırayla yapar; plan dolunca iş biter.
+   6 proje × 4 iş: hub'ın bir seviyesi bir projedir. Kurallar: lego-macerasi-motor.js, bölümler: -isler.js, çizim: -cizim.js.
+   Bu dosyada yalnız akış, arayüz ve kayıt vardır. Kayıt: legomacerasi_ilerleme = { v: 1, is: { '1-1': 3, … }, son: '2-3' }
    ============================================ */
 
+// Eski sürümden kalmış sekme bu dosyayı tek başına isterse öteki dosyalar listesinde yoktur: sayfa bir kez yenilenir.
+try {
+    if (!window.VincSahne && !sessionStorage.getItem('bo_eski_sekme')) {
+        sessionStorage.setItem('bo_eski_sekme', 'lego-macerasi');
+        location.replace(location.pathname + '?oyun=lego-macerasi');
+    }
+} catch (e) { /* depolama kapalı: yenilemeden devam */ }
+
+/* global VincMotor, VincIsler, VincSahne, OyunGorsel */
+
 const LegoMacerasi = (() => {
-  const id = 'lego-macerasi';
+    const id = 'lego-macerasi', ANAHTAR = 'legomacerasi_ilerleme';
+    const levels = [{}, {}, {}, {}, {}, {}];
+    const BLOK = {
+        L: { ad: 'Sola', ikon: 'i_ok', sinif: 'vu-b-l', tus: '←' }, R: { ad: 'Sağa', ikon: 'i_ok', sinif: 'vu-b-r', tus: '→' },
+        A: { ad: 'Al', ikon: 'i_al', sinif: 'vu-b-a', tus: 'A' }, B: { ad: 'Bırak', ikon: 'i_birak', sinif: 'vu-b-b', tus: 'B' },
+        T: { ad: 'Tekrarla', ikon: 'i_tekrar', sinif: 'vu-b-t', tus: 'T' },
+    };
+    const YENI = { L: '1-2', T: '4-1' };                       // bloğun ilk göründüğü iş: "Yeni" etiketi
+    const IPUCU_HATA = 3, GEC_HATA = 6, CIFT = 500;            // CIFT: Çalıştır'a ve Tekrarla'ya bu kadar ms içinde ikinci dokunuş sayılmaz
 
-  const MOVES = {
-    UP: { dx: 0, dy: -1 }, DOWN: { dx: 0, dy: 1 },
-    LEFT: { dx: -1, dy: 0 }, RIGHT: { dx: 1, dy: 0 },
-  };
+    let kok = null, geri = null, sahne = null, E = {}, oturum = 0;
+    let proje = 1, no = 1, is = null, program = [], imlec = { ust: 0, ic: null };
+    let durum = 'kur';                                          // kur | calis | adim | hata | kutla | gosteri | menu
+    let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, ipucuNo = 0, basAn = 0, tekrarAn = -CIFT, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
 
-  const BLOCK_DEFS = {
-    UP:    { color: '#4ECDC4', label: 'Yukarı', svg: dir => `<svg viewBox="0 0 32 32" width="28" height="28"><path d="M16 4l10 14H6z" fill="white"/><rect x="12" y="18" width="8" height="10" rx="2" fill="white"/></svg>` },
-    DOWN:  { color: '#A55EEA', label: 'Aşağı', svg: () => `<svg viewBox="0 0 32 32" width="28" height="28"><rect x="12" y="4" width="8" height="10" rx="2" fill="white"/><path d="M16 28l10-14H6z" fill="white"/></svg>` },
-    LEFT:  { color: '#FF6B6B', label: 'Sola', svg: () => `<svg viewBox="0 0 32 32" width="28" height="28"><path d="M4 16l14-10v8h10v4H18v8z" fill="white"/></svg>` },
-    RIGHT: { color: '#45B7D1', label: 'Sağa', svg: () => `<svg viewBox="0 0 32 32" width="28" height="28"><path d="M28 16l-14-10v8H4v4h10v8z" fill="white"/></svg>` },
-    PICK:  { color: '#FF9800', label: 'Al', svg: () => `<svg viewBox="0 0 32 32" width="28" height="28"><path d="M16 4 L16 14" stroke="white" stroke-width="3" stroke-linecap="round"/><path d="M10 10 L16 16 L22 10" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="20" width="20" height="8" rx="3" fill="white"/></svg>` },
-  };
-
-  const PIECE_COLORS = ['#E74C3C', '#3498DB', '#2ECC71', '#F1C40F', '#9B59B6'];
-  const PIECE_EMOJIS = ['🟥', '🟦', '🟩', '🟨', '🟪'];
-
-  // Önceden tanımlı bulmacalar
-  const PUZZLES = {
-    1: [ // 3x3, 1 parça, engel yok
-      { size: 3, start: {x:0,y:2}, target: {x:2,y:0}, pieces: [{x:1,y:1,color:0}], obstacles: [], optimal: 4 },
-      { size: 3, start: {x:2,y:2}, target: {x:0,y:0}, pieces: [{x:1,y:1,color:0}], obstacles: [], optimal: 4 },
-      { size: 3, start: {x:0,y:2}, target: {x:2,y:2}, pieces: [{x:1,y:2,color:0}], obstacles: [], optimal: 3 },
-      { size: 3, start: {x:1,y:2}, target: {x:1,y:0}, pieces: [{x:1,y:1,color:0}], obstacles: [], optimal: 3 },
-      { size: 3, start: {x:0,y:1}, target: {x:2,y:1}, pieces: [{x:1,y:1,color:0}], obstacles: [], optimal: 3 },
-    ],
-    2: [ // 4x4, 2 parça, 1-2 engel
-      { size: 4, start: {x:0,y:3}, target: {x:3,y:0}, pieces: [{x:1,y:2,color:0},{x:2,y:1,color:1}], obstacles: [{x:1,y:1}], optimal: 8 },
-      { size: 4, start: {x:0,y:3}, target: {x:3,y:3}, pieces: [{x:1,y:3,color:0},{x:2,y:1,color:1}], obstacles: [{x:2,y:3}], optimal: 8 },
-      { size: 4, start: {x:3,y:3}, target: {x:0,y:0}, pieces: [{x:2,y:2,color:0},{x:1,y:1,color:1}], obstacles: [{x:1,y:2}], optimal: 8 },
-      { size: 4, start: {x:0,y:0}, target: {x:3,y:3}, pieces: [{x:2,y:0,color:0},{x:3,y:2,color:1}], obstacles: [{x:2,y:2}], optimal: 7 },
-      { size: 4, start: {x:0,y:3}, target: {x:3,y:0}, pieces: [{x:1,y:3,color:0},{x:3,y:1,color:1}], obstacles: [{x:1,y:1},{x:2,y:2}], optimal: 8 },
-    ],
-    3: [ // 5x5, 3 parça, 2-3 engel
-      { size: 5, start: {x:0,y:4}, target: {x:4,y:0}, pieces: [{x:1,y:3,color:0},{x:2,y:2,color:1},{x:3,y:1,color:2}], obstacles: [{x:1,y:1},{x:3,y:3}], optimal: 11 },
-      { size: 5, start: {x:0,y:4}, target: {x:4,y:4}, pieces: [{x:2,y:4,color:0},{x:2,y:2,color:1},{x:4,y:2,color:2}], obstacles: [{x:1,y:2},{x:3,y:3}], optimal: 12 },
-      { size: 5, start: {x:4,y:4}, target: {x:0,y:0}, pieces: [{x:3,y:3,color:0},{x:2,y:2,color:1},{x:1,y:1,color:2}], obstacles: [{x:2,y:4},{x:0,y:2}], optimal: 11 },
-      { size: 5, start: {x:0,y:4}, target: {x:4,y:0}, pieces: [{x:0,y:2,color:0},{x:2,y:0,color:1},{x:4,y:2,color:2}], obstacles: [{x:1,y:1},{x:3,y:1},{x:2,y:3}], optimal: 12 },
-    ],
-  };
-
-  const levels = [
-    { gridSize: 3, maxBlocks: 5,  blocks: ['UP','DOWN','LEFT','RIGHT'], rounds: 3, piecesNeeded: 1 },
-    { gridSize: 4, maxBlocks: 9,  blocks: ['UP','DOWN','LEFT','RIGHT','PICK'], rounds: 3, piecesNeeded: 2 },
-    { gridSize: 5, maxBlocks: 14, blocks: ['UP','DOWN','LEFT','RIGHT','PICK'], rounds: 3, piecesNeeded: 3 },
-  ];
-
-  let container, callbacks, currentLevel, currentRound, totalRounds;
-  let sequence, puzzle, isExecuting, usedPuzzleIndices, roundResults;
-  // Oturum jetonu: init/destroy ilerletir; animasyon/tur geçişi zamanlayıcıları eski oturumdaysa
-  // yok sayılır (hub'a dönüp hemen tekrar girince tur atlıyor, inşaat paneli sıfırlanıyordu)
-  let session = 0;
-  function later(fn, ms) { const tok = session; return setTimeout(() => { if (tok === session) fn(); }, ms); }
-  let collectedPieces; // Bu turda toplanan parçalar
-
-  function init(gameArea, level, cbs) {
-    session++;
-    container = gameArea;
-    callbacks = cbs;
-    currentLevel = levels[level - 1];
-    currentRound = 0;
-    totalRounds = currentLevel.rounds;
-    usedPuzzleIndices = [];
-    roundResults = [];
-    isExecuting = false;
-    GameEngine.setTotal(totalRounds);
-    document.addEventListener('keydown', keyHandler);
-    nextRound();
-  }
-
-  function keyHandler(e) {
-    const map = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT' };
-    const move = map[e.key];
-    if (move && !isExecuting && sequence.length < currentLevel.maxBlocks) {
-      e.preventDefault(); sequence.push(move); renderGame();
+    /* ---------- küçük araçlar ---------- */
+    function h(tur, ozellik, ...cocuk) {
+        const e = document.createElement(tur);
+        for (const k in ozellik || {}) {
+            const d = ozellik[k];
+            if (d === null || d === undefined || d === false) continue;
+            if (k === 'class') e.className = d;
+            else if (k === 'text') e.textContent = d;
+            else if (k.startsWith('on')) e.addEventListener(k.slice(2), d);
+            else e.setAttribute(k, d === true ? '' : d);
+        }
+        for (const c of cocuk.flat()) if (c) e.append(c);
+        return e;
     }
-    if (e.key === 'Enter' && !isExecuting && sequence.length > 0) { e.preventDefault(); onPlay(); }
-    if (e.key === 'Backspace' && !isExecuting) { e.preventDefault(); sequence.pop(); renderGame(); }
-  }
+    const resim = (oyun, ad, sinif) => h('img', { src: OyunGorsel.yol(oyun, ad), alt: '', draggable: 'false', class: sinif || null });
+    const ses = (ad) => { try { AudioManager.play(ad); } catch (e) { /* ses kapalı */ } };
 
-  function pickPuzzle() {
-    const lvl = levels.indexOf(currentLevel) + 1;
-    const pool = PUZZLES[lvl];
-    const available = pool.filter((_, i) => !usedPuzzleIndices.includes(i));
-    const list = available.length > 0 ? available : pool;
-    const p = list[Math.floor(Math.random() * list.length)];
-    const idx = pool.indexOf(p);
-    if (idx >= 0) usedPuzzleIndices.push(idx);
-    return JSON.parse(JSON.stringify(p)); // deep clone
-  }
+    /* ---------- kayıt ---------- */
+    function oku() {
+        try {
+            const k = JSON.parse(localStorage.getItem(ANAHTAR) || 'null');
+            if (k && k.v === 1 && k.is && typeof k.is === 'object') return { v: 1, is: k.is, son: typeof k.son === 'string' ? k.son : '' };
+        } catch (e) { /* bozuk kayıt: baştan */ }
+        return { v: 1, is: {}, son: '' };
+    }
+    function yazKayit(f) {
+        const k = oku();
+        f(k);
+        try { localStorage.setItem(ANAHTAR, JSON.stringify(k)); } catch (e) { /* depolama kapalı */ }
+    }
+    const yapildi = (k, p, n) => typeof k.is[p + '-' + n] === 'number';
+    const projeBitti = (k, p) => [1, 2, 3, 4].every((n) => yapildi(k, p, n));
+    const bitenler = () => { const k = oku(); return [1, 2, 3, 4, 5, 6].filter((p) => projeBitti(k, p)); };
+    const ilkEksik = (k, p) => [1, 2, 3, 4].find((n) => !yapildi(k, p, n)) || 1;
+    const acik = (k, p) => p === 1 || projeBitti(k, p - 1) || [1, 2, 3, 4].some((n) => yapildi(k, p, n));
 
-  function nextRound() {
-    currentRound++;
-    sequence = [];
-    collectedPieces = [];
-    isExecuting = false;
-    puzzle = pickPuzzle();
-    renderGame();
-  }
-
-  // ── LEGO Adam SVG ──
-  function legoManSVG() {
-    return `<svg viewBox="0 0 64 64" class="lego-man">
-      <circle cx="32" cy="12" r="10" fill="#FFD600"/>
-      <rect x="24" y="8" width="16" height="4" rx="2" fill="#E74C3C"/>
-      <circle cx="28" cy="14" r="2" fill="#333"/>
-      <circle cx="36" cy="14" r="2" fill="#333"/>
-      <path d="M29,18 Q32,21 35,18" fill="none" stroke="#333" stroke-width="1.5"/>
-      <rect x="22" y="22" width="20" height="18" rx="4" fill="#E74C3C"/>
-      <rect x="28" y="26" width="8" height="3" rx="1" fill="#C0392B"/>
-      <rect x="14" y="24" width="10" height="6" rx="3" fill="#FFD600"/>
-      <rect x="40" y="24" width="10" height="6" rx="3" fill="#FFD600"/>
-      <rect x="24" y="40" width="8" height="14" rx="3" fill="#2980B9"/>
-      <rect x="34" y="40" width="8" height="14" rx="3" fill="#2980B9"/>
-      <rect x="22" y="52" width="10" height="6" rx="2" fill="#333"/>
-      <rect x="34" y="52" width="10" height="6" rx="2" fill="#333"/>
-    </svg>`;
-  }
-
-  // ── LEGO Parça SVG ──
-  function legoPieceSVG(colorIdx) {
-    const c = PIECE_COLORS[colorIdx] || PIECE_COLORS[0];
-    return `<svg viewBox="0 0 40 28" class="lego-piece-svg">
-      <rect x="2" y="8" width="36" height="18" rx="3" fill="${c}"/>
-      <circle cx="12" cy="8" r="5" fill="${c}"/><circle cx="12" cy="6" r="4" fill="${c}" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
-      <circle cx="28" cy="8" r="5" fill="${c}"/><circle cx="28" cy="6" r="4" fill="${c}" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
-      <rect x="4" y="10" width="32" height="2" rx="1" fill="rgba(0,0,0,0.1)"/>
-    </svg>`;
-  }
-
-  // ── Grid Render ──
-  function renderGrid() {
-    const size = puzzle.size;
-    const wrap = document.createElement('div');
-    wrap.className = 'lego-grid-wrap';
-
-    const grid = document.createElement('div');
-    grid.className = `lego-grid grid-${size}x${size}`;
-
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const cell = document.createElement('div');
-        cell.className = 'lego-cell';
-        cell.dataset.x = x; cell.dataset.y = y;
-
-        // LEGO plaka çıkıntısı
-        cell.innerHTML = '<div class="lego-stud"></div>';
-
-        if (puzzle.obstacles.some(o => o.x === x && o.y === y)) {
-          cell.classList.add('lego-obstacle');
-          cell.innerHTML = '💧';
-        } else if (puzzle.target.x === x && puzzle.target.y === y) {
-          cell.classList.add('lego-target');
-          cell.innerHTML = '🏗️';
-        } else {
-          const piece = puzzle.pieces.find(p => p.x === x && p.y === y && !collectedPieces.includes(puzzle.pieces.indexOf(p)));
-          if (piece) {
-            cell.classList.add('lego-has-piece');
-            cell.innerHTML = `<div class="lego-piece-cell">${PIECE_EMOJIS[piece.color]}</div>`;
-            // Sıra numarası
-            const order = puzzle.pieces.indexOf(piece) + 1;
-            cell.innerHTML += `<span class="lego-order">${order}</span>`;
-          }
-        }
-
-        if (puzzle.start.x === x && puzzle.start.y === y && collectedPieces.length === 0) {
-          cell.classList.add('lego-robot-here');
-          cell.innerHTML += legoManSVG();
-        }
-
-        grid.appendChild(cell);
-      }
+    /* ---------- kuruluş ---------- */
+    function init(alan, seviye, cb) {
+        destroy();
+        oturum++;
+        const benim = oturum;
+        geri = cb;
+        proje = Math.max(1, Math.min(6, seviye || 1));
+        kur(alan);
+        sahne = VincSahne.kur(E.tuval, { biten: bitenler, ses, ust: () => (E.ust.offsetLeft > 60 ? 6 : 48), yanlis: () => geri.onWrong() });
+        sahne.hazir.then(() => { if (benim === oturum) kok.classList.add('hazir'); });
+        if (geri.onLevelPick === undefined) geri.onLevelPick = () => {};
+        const k = oku();
+        projeAc(proje, ilkEksik(k, proje));
+        if (!cb.otomatik && proje === 1 && Object.keys(k.is).length) menuAc();
+        try { sessionStorage.removeItem('bo_eski_sekme'); } catch (e) { /* yok */ }
     }
 
-    wrap.appendChild(grid);
-    return wrap;
-  }
+    function destroy() {
+        oturum++;
+        if (sahne) { sahne.kapat(); sahne = null; }
+        if (tablo) { tablo.kapat(); tablo = null; }
+        if (tusRef) document.removeEventListener('keydown', tusRef);
+        if (sekmeRef) document.removeEventListener('visibilitychange', sekmeRef);
+        tusRef = sekmeRef = null;
+        surukleBitir();
+        if (kok) kok.remove();
+        kok = null;
+        E = {};
+        duraklat = hizli = false;
+    }
 
-  // ── Yapı Paneli ──
-  function renderBuildPanel() {
-    const total = puzzle.pieces.length;
-    const panel = document.createElement('div');
-    panel.className = 'lego-build-panel';
-    panel.innerHTML = `
-      <div class="lego-build-title">🏗️ İnşaat</div>
-      <div class="lego-build-stack">
-        ${puzzle.pieces.map((p, i) => `
-          <div class="lego-build-slot ${collectedPieces.includes(i) ? 'lego-built' : ''}" style="--piece-color: ${PIECE_COLORS[p.color]}">
-            ${collectedPieces.includes(i) ? legoPieceSVG(p.color) : '<div class="lego-build-empty">?</div>'}
-          </div>
-        `).join('')}
-      </div>
-      <div class="lego-build-count">${collectedPieces.length}/${total}</div>
-    `;
-    return panel;
-  }
-
-  // ── Ana Render ──
-  function renderGame() {
-    container.innerHTML = '';
-
-    // Yönerge
-    const inst = document.createElement('div');
-    inst.className = 'game-instruction';
-    inst.textContent = 'LEGO parçalarını topla ve inşaat alanına ulaş!';
-    container.appendChild(inst);
-
-    // Grid + Build panel wrapper
-    const gameWrap = document.createElement('div');
-    gameWrap.className = 'lego-game-wrap';
-    gameWrap.appendChild(renderGrid());
-    gameWrap.appendChild(renderBuildPanel());
-    container.appendChild(gameWrap);
-
-    // Program alanı
-    renderProgramArea();
-
-    // Blok paleti
-    renderBlockPalette();
-
-    // Durum
-    const status = document.createElement('div');
-    status.className = 'kod-status';
-    status.innerHTML = `<span>Tur: ${currentRound}/${totalRounds}</span><span>Blok: ${sequence.length}/${currentLevel.maxBlocks}</span>`;
-    container.appendChild(status);
-  }
-
-  function renderBlockPalette() {
-    const palette = document.createElement('div');
-    palette.className = 'kod-palette';
-    currentLevel.blocks.forEach(type => {
-      const btn = document.createElement('button');
-      btn.className = 'kod-block-btn';
-      btn.style.background = BLOCK_DEFS[type].color;
-      btn.innerHTML = BLOCK_DEFS[type].svg();
-      btn.title = BLOCK_DEFS[type].label;
-      const full = sequence.length >= currentLevel.maxBlocks;
-      if (full || isExecuting) btn.classList.add('disabled');
-      btn.addEventListener('click', () => {
-        if (btn.classList.contains('disabled') || isExecuting) return;
-        if (sequence.length >= currentLevel.maxBlocks) return;
-        AudioManager.play('tap');
-        sequence.push(type);
-        renderGame();
-      });
-      palette.appendChild(btn);
-    });
-    container.appendChild(palette);
-  }
-
-  function renderProgramArea() {
-    const wrap = document.createElement('div');
-    wrap.className = 'kod-program-wrap';
-
-    const label = document.createElement('div');
-    label.className = 'kod-program-label';
-    label.textContent = 'Program';
-    wrap.appendChild(label);
-
-    const slots = document.createElement('div');
-    slots.className = 'kod-program-slots';
-    for (let i = 0; i < currentLevel.maxBlocks; i++) {
-      const slot = document.createElement('div');
-      slot.className = 'kod-program-slot';
-      if (sequence[i]) {
-        slot.classList.add('filled');
-        const block = document.createElement('div');
-        block.className = 'slot-block';
-        block.style.background = BLOCK_DEFS[sequence[i]].color;
-        block.innerHTML = BLOCK_DEFS[sequence[i]].svg();
-        slot.appendChild(block);
-        slot.addEventListener('click', () => {
-          if (isExecuting) return;
-          AudioManager.play('tap');
-          sequence.splice(i, 1);
-          renderGame();
+    function kur(alan) {
+        const dugme = (sinif, ad, ikon, f, ek) => h('button', { type: 'button', class: 'vu-d ' + sinif, 'aria-label': ad, title: ad, onpointerdown: (e) => { e.preventDefault(); if (e.button) return; f(); }, onclick: (e) => { if (!e.detail) f(); } }, ikon, ek);
+        E.tuval = h('canvas', { class: 'vu-tuval', role: 'img', 'aria-label': 'Şantiye: vinç, paletler ve yapının planı' });
+        E.proje = h('b', { class: 'vu-ad' });
+        E.noktalar = h('span', { class: 'vu-noktalar', 'aria-hidden': 'true' });
+        E.hedef = h('b');
+        E.kutla = h('div', { class: 'vu-kutla', 'aria-hidden': 'true' });
+        E.sahne = h('div', { class: 'vu-sahne' }, E.tuval, E.kutla);
+        E.ust = h('div', { class: 'vu-ust' },
+            h('div', { class: 'vu-cip vu-cip-proje' }, E.proje, E.noktalar),
+            h('div', { class: 'vu-cip vu-cip-hedef' }, resim('ortak', 'yildiz'), resim('ortak', 'yildiz'), resim('ortak', 'yildiz'), E.hedef),
+            dugme('vu-ev', 'Kasabam', resim(id, 'i_kasaba'), menuAc, h('span', { text: 'Kasabam' })));
+        E.soz = h('p', { class: 'vu-soz', role: 'status', 'aria-live': 'polite' });
+        E.kalan = h('i', { class: 'vu-kalan', 'aria-hidden': 'true' });
+        E.ampul = dugme('vu-ampul', 'İpucu', resim('ortak', 'ampul'), ipucuVer, E.kalan);
+        E.gec = h('button', { type: 'button', class: 'vu-gec', hidden: true, text: 'Zıp göstersin', onclick: gosteriBasla });
+        E.program = h('div', { class: 'vu-program', role: 'group', 'aria-label': 'Program' });
+        E.palet = h('div', { class: 'vu-palet', role: 'group', 'aria-label': 'Komut blokları' });
+        E.sil = dugme('vu-sil', 'Son bloğu sil', resim(id, 'i_silgi'), sil);
+        E.adim = dugme('vu-adim', 'Adım adım', resim(id, 'i_adim'), adimBas);
+        E.oynatIkon = resim(id, 'i_oynat');
+        E.oynatYazi = h('span', { text: 'Çalıştır' });
+        E.oynat = dugme('vu-oynat', 'Çalıştır', E.oynatIkon, oynatBas, E.oynatYazi);
+        E.hizYazi = h('b', { text: '×1' });
+        E.hiz = dugme('vu-hiz', 'Hız', E.hizYazi, hizBas);
+        E.kac = h('div', { class: 'vu-kac', hidden: true, role: 'group', 'aria-label': 'Kaç kez tekrarlansın?' });
+        E.menu = h('div', { class: 'vu-menu', hidden: true });
+        E.perde = h('button', { type: 'button', class: 'vu-perde', hidden: true, onclick: duraklatBas }, resim('ortak', 'duraklat'), h('b', { text: 'Mola' }), h('span', { text: 'Devam etmek için dokun ya da P’ye bas' }));
+        kok = h('div', { class: 'vu-wrap' }, E.sahne, E.ust,
+            h('div', { class: 'vu-panel' },
+                h('div', { class: 'vu-mesaj' }, E.soz, E.gec, E.ampul),
+                E.program, E.palet,
+                h('div', { class: 'vu-kumanda' }, E.sil, E.adim, E.oynat, E.hiz)),
+            E.kac, E.menu, E.perde);
+        alan.append(kok);
+        E.program.addEventListener('pointerdown', surukleBasla);
+        E.program.addEventListener('click', (e) => {
+            const el = e.target.closest('.vu-h');
+            if (el) { if (!e.detail && duzenlenir()) dokun(el.dataset.yol.split('.').map(Number)); return; }   // Sekme + Enter
+            if (e.target === E.program || e.target.classList.contains('vu-bos')) { imlec = { ust: program.length, ic: null }; kacKapat(); cizProgram(); }
         });
-      }
-      slots.appendChild(slot);
+        tusRef = tus;
+        document.addEventListener('keydown', tusRef);
+        sekmeRef = () => { if (document.hidden && (durum === 'calis' || durum === 'gosteri') && !duraklat) duraklatBas(); };
+        document.addEventListener('visibilitychange', sekmeRef);
     }
-    wrap.appendChild(slots);
 
-    const btns = document.createElement('div');
-    btns.className = 'kod-action-btns';
-    const resetBtn = document.createElement('button');
-    resetBtn.className = 'kod-reset-btn';
-    resetBtn.innerHTML = '↺';
-    resetBtn.onclick = () => { if (!isExecuting) { AudioManager.play('tap'); sequence = []; renderGame(); } };
-    btns.appendChild(resetBtn);
-    const playBtn = document.createElement('button');
-    playBtn.className = 'kod-play-btn';
-    playBtn.innerHTML = '▶';
-    playBtn.disabled = sequence.length === 0;
-    playBtn.onclick = () => { AudioManager.play('tap'); onPlay(); };
-    btns.appendChild(playBtn);
-    wrap.appendChild(btns);
-    container.appendChild(wrap);
-  }
+    /* ---------- proje ve iş ---------- */
+    function projeAc(p, n) {
+        proje = p;
+        const k = oku();
+        yildizlar = [1, 2, 3, 4].map((i) => (i < n && yapildi(k, p, i) ? k.is[p + '-' + i] : null));
+        isAc(n, true);
+        if (geri.setTotal) geri.setTotal(4);
+    }
+    function isAc(n, tazele) {
+        no = n;
+        is = VincIsler.kur(proje, no);
+        program = [];
+        imlec = { ust: 0, ic: null };
+        hatalar = ipucuNo = 0;
+        basAn = -CIFT;
+        isaret = null;
+        durum = 'kur';
+        sahne.unut();
+        sahne.isKur(is, tazele);
+        yazKayit((k) => { k.son = proje + '-' + no; });
+        E.proje.textContent = proje + '. ' + is.ad;
+        E.noktalar.replaceChildren(...[1, 2, 3, 4].map((i) => h('i', { class: i < no ? 'tamam' : i === no ? 'simdi' : '' })));
+        E.hedef.textContent = VincMotor.say(VincMotor.yaz(is.cozum)) + ' blok';
+        E.hedef.parentElement.setAttribute('aria-label', '3 yıldız için ' + E.hedef.textContent);
+        E.kutla.className = 'vu-kutla';
+        E.gec.hidden = true;
+        ampulCiz();
+        soyle(is.soz);
+        paletKur();
+        cizProgram();
+        dugmeler();
+    }
+    const soyle = (yazi, tur) => { kacKapat(); E.soz.textContent = yazi; E.soz.className = 'vu-soz' + (tur ? ' ' + tur : ''); };
 
-  // ── Çalıştırma ──
-  function executeSequence() {
-    const size = puzzle.size;
-    let x = puzzle.start.x, y = puzzle.start.y;
-    let collected = [];
-    let nextPieceIdx = 0;
-    const path = [{ x, y, action: 'start', collected: [] }];
+    function paletKur() {
+        E.palet.replaceChildren(...[...'LRABT'].filter((t) => is.blok.includes(t)).map((t) => {
+            const b = BLOK[t];
+            const d = h('button', { type: 'button', class: 'vu-blok vu-p ' + b.sinif, 'data-blok': t, 'aria-label': b.ad, title: b.ad + ' (' + b.tus + ')',
+                onpointerdown: (e) => { e.preventDefault(); if (!e.button) blokEkle(t); }, onclick: (e) => { if (!e.detail) blokEkle(t); } }, resim(id, b.ikon), h('span', { text: b.ad }));
+            if (YENI[t] === proje + '-' + no) d.append(h('em', { text: 'Yeni' }));
+            return d;
+        }));
+    }
 
-    for (const cmd of sequence) {
-      if (cmd === 'PICK') {
-        // Parça topla
-        const pieceIdx = puzzle.pieces.findIndex((p, i) => p.x === x && p.y === y && !collected.includes(i));
-        if (pieceIdx < 0) {
-          path.push({ x, y, action: 'pick_fail', collected: [...collected] });
-          return { success: false, path, collected, error: 'noPiece' };
+    /* ---------- program ---------- */
+    const dolu = () => VincMotor.say(program);
+    const ic = () => (imlec.ic !== null && program[imlec.ust] && program[imlec.ust].t === 'T' ? program[imlec.ust] : null);
+    /** Program ancak kurarken değişir; hata gösteriliyorsa ya da adımlanıyorsa sahne başa döner. */
+    function duzenlenir() {
+        if (durum === 'kur') return true;
+        if (durum === 'hata' || durum === 'adim') { basaDon(); return true; }
+        return false;
+    }
+    function basaDon() {
+        sahne.unut();
+        isaret = null;
+        durum = 'kur';
+        sahne.geri();
+        dugmeler();
+    }
+
+    function blokEkle(t) {
+        if (duraklat || !duzenlenir() || !is.blok.includes(t)) return;
+        if (t === 'T' && ic() && !ic().ic.length && performance.now() - tekrarAn < CIFT) return;    // çift dokunuş yeni konan boş Tekrarla'yı silmez
+        isaret = null;
+        if (E.soz.classList.contains('hata') || E.soz.classList.contains('ipucu')) soyle(is.soz);
+        if (t === 'T' && ic()) { tekrarKapat(); return; }
+        if (dolu() + (t === 'T' ? 2 : 1) > is.yuva) {
+            soyle(is.blok.includes('T') && !program.some((b) => b.t === 'T') ? 'Yer kalmadı. Tekrarla bloğu yer kazandırır.' : 'Yer kalmadı. Bir bloğa dokun, çıksın.', 'hata');
+            sallat(E.program);
+            ses('error');
+            return;
         }
-        // Seviye 2-3'te sıra kontrolü
-        if (currentLevel.piecesNeeded > 1 && pieceIdx !== nextPieceIdx) {
-          path.push({ x, y, action: 'pick_wrong_order', collected: [...collected] });
-          return { success: false, path, collected, error: 'wrongOrder' };
+        ses('tap');
+        const T = ic();
+        if (T) { T.ic.splice(imlec.ic, 0, { t }); imlec.ic++; } else if (t === 'T') {
+            program.splice(imlec.ust, 0, { t: 'T', n: 2, ic: [] });
+            imlec.ic = 0;
+            tekrarAn = performance.now();
+        } else { program.splice(imlec.ust, 0, { t }); imlec.ust++; }
+        kacKapat();
+        cizProgram(true);
+        dugmeler();
+        if (t === 'T') { soyle('İçine blok koy, bitince Tamam’a bas.', 'ipucu'); kacAc(imlec.ust); }
+    }
+    function tekrarKapat() {
+        const i = imlec.ust;
+        if (program[i] && program[i].t === 'T' && !program[i].ic.length) program.splice(i, 1); else imlec.ust = i + 1;
+        imlec.ic = null;
+        kacKapat();
+        ses('tap');
+        cizProgram();
+        dugmeler();
+    }
+    function sil() {
+        if (duraklat || !duzenlenir()) return;
+        const T = ic();
+        if (T && imlec.ic > 0) T.ic.splice(--imlec.ic, 1);
+        else if (T) { program.splice(imlec.ust, 1); imlec.ic = null; }
+        else if (imlec.ust > 0) {
+            const o = program[imlec.ust - 1];
+            if (o.t === 'T' && o.ic.length) { imlec = { ust: imlec.ust - 1, ic: o.ic.length }; program[imlec.ust].ic.splice(--imlec.ic, 1); } else program.splice(--imlec.ust, 1);
+        } else return;
+        isaret = null;
+        kacKapat();
+        ses('tap');
+        cizProgram();
+        dugmeler();
+    }
+    function cikar(yol) {
+        if (yol.length === 2) { program[yol[0]].ic.splice(yol[1], 1); imlec = { ust: yol[0], ic: yol[1] }; } else { program.splice(yol[0], 1); imlec = { ust: yol[0], ic: null }; }
+        isaret = null;
+        ses('tap');
+        cizProgram();
+        dugmeler();
+    }
+
+    function cizProgram(yeni) {
+        const T = ic(), par = [];
+        const hucre = (b, yol) => {
+            const t = b.t, o = BLOK[t], bas = t === 'T', aktifIc = T && yol[0] === imlec.ust;
+            const d = h('button', { type: 'button', class: 'vu-blok vu-h ' + o.sinif, 'data-yol': yol.join('.'), 'aria-label': bas ? 'Tekrarla ' + b.n + ' kez' : o.ad + (yol.length > 1 ? ', tekrarın içinde' : '') + ', çıkarmak için dokun' }, resim(id, o.ikon));
+            if (bas) { d.append(h('b', { class: 'vu-n', text: '×' + b.n })); if (isaret && isaret.tur && isaret.yol[0] === yol[0]) d.append(h('i', { class: 'vu-tur', text: isaret.tur + '/' + b.n })); if (b.ic.length || aktifIc) d.classList.add('vu-bant', 'vu-bant-bas'); }
+            if (yol.length > 1) { d.classList.add('vu-bant'); if (yol[1] === program[yol[0]].ic.length - 1 && !(aktifIc && imlec.ic === program[yol[0]].ic.length)) d.classList.add('vu-bant-son'); }
+            if (aktifIc) d.classList.add('vu-acik');
+            const burada = yol.length > 1 ? T && yol[0] === imlec.ust && yol[1] === imlec.ic : !T && yol[0] === imlec.ust;
+            if (burada) d.classList.add('vu-imlec');
+            if (isaret && isaret.yol && isaret.yol.join('.') === yol.join('.')) d.classList.add('vu-hatali');
+            return d;
+        };
+        program.forEach((b, i) => {
+            par.push(hucre(b, [i]));
+            if (b.t !== 'T') return;
+            b.ic.forEach((c, j) => par.push(hucre(c, [i, j])));
+            if (T && i === imlec.ust && imlec.ic === b.ic.length && dolu() < is.yuva) par.push(h('span', { class: 'vu-bos vu-bant vu-bant-son vu-acik vu-sirada' }));
+        });
+        const sonda = !T && imlec.ust === program.length;
+        for (let i = par.length; i < is.yuva; i++) par.push(h('span', { class: 'vu-bos' + (sonda && i === program.length + program.reduce((n, b) => n + (b.t === 'T' ? b.ic.length : 0), 0) ? ' vu-sirada' : '') }));
+        E.program.style.setProperty('--yuva', is.yuva);
+        E.program.style.setProperty('--sutun', Math.max(7, Math.ceil(is.yuva / 2)));
+        E.program.replaceChildren(...par);
+        if (yeni) { const s = E.program.querySelectorAll('.vu-h'), y = T ? imlec.ust + '.' + (imlec.ic - 1) : String(imlec.ust - 1); const el = [...s].find((q) => q.dataset.yol === y); if (el) el.classList.add('vu-yeni'); }
+        const td = E.palet.querySelector('[data-blok="T"]');
+        if (td) {
+            td.classList.toggle('vu-kapatir', !!T);
+            td.querySelector('span').textContent = T ? 'Tamam' : 'Tekrarla';
+            td.querySelector('img').src = T ? OyunGorsel.yol('ortak', 'tik') : OyunGorsel.yol(id, 'i_tekrar');
+            td.setAttribute('aria-label', T ? 'Tekrarı bitir' : 'Tekrarla');
         }
-        collected.push(pieceIdx);
-        nextPieceIdx++;
-        path.push({ x, y, action: 'pick', pickedIdx: pieceIdx, collected: [...collected] });
-        continue;
-      }
+        E.palet.classList.toggle('vu-icine', !!T);
+    }
 
-      const move = MOVES[cmd];
-      if (!move) continue;
-      x += move.dx; y += move.dy;
+    function dugmeler() {
+        const c = durum === 'calis' || durum === 'gosteri', kapali = durum === 'kutla' || durum === 'gosteri';
+        kok.dataset.durum = durum;
+        E.oynat.classList.toggle('dur', c);
+        E.oynatYazi.textContent = c ? 'Dur' : 'Çalıştır';
+        E.oynat.setAttribute('aria-label', c ? 'Dur' : 'Çalıştır');
+        E.oynatIkon.src = OyunGorsel.yol(id, c ? 'i_dur' : 'i_oynat');
+        E.oynat.disabled = kapali || (!c && !program.length);
+        E.adim.disabled = c || kapali || !program.length;
+        E.sil.disabled = c || kapali || !program.length;
+        // Işık: ilk işte sıradaki blok parlar (okuyamayan çocuk da bitirir), Çalıştır ancak program tamamlanınca. Sonraki işlerde blok gösterilmez.
+        const ilk = proje === 1 && no === 1, yol = VincMotor.metin(program), bitik = !ilk || yol === is.cozum || (yol.includes('B') && !is.cozum.startsWith(yol));
+        const sirada = ilk && durum === 'kur' && !isaret && is.cozum.startsWith(yol) ? is.cozum[yol.length] : null;
+        E.oynat.classList.toggle('cagir', !c && !kapali && program.length > 0 && durum === 'kur' && !isaret && bitik && program.every((b) => b.t !== 'T' || b.ic.length));
+        E.palet.classList.toggle('kapali', c || kapali);
+        E.palet.querySelectorAll('.vu-p').forEach((q) => q.classList.toggle('cagir', q.dataset.blok === sirada));
+    }
 
-      if (x < 0 || x >= size || y < 0 || y >= size) {
-        path.push({ x, y, action: 'outOfBounds', collected: [...collected] });
-        return { success: false, path, collected, error: 'outOfBounds' };
-      }
-      if (puzzle.obstacles.some(o => o.x === x && o.y === y)) {
-        x -= move.dx; y -= move.dy;
-        path.push({ x, y, action: 'crashed', collected: [...collected] });
-        return { success: false, path, collected, error: 'crashed' };
-      }
+    /* ---------- Tekrarla sayısı ---------- */
+    function kacAc(i) {
+        const T = program[i], el = E.program.querySelector('[data-yol="' + i + '"]');
+        if (!T || !el) return;
+        E.kac.replaceChildren(...[2, 3, 4, 5].map((n) => h('button', { type: 'button', class: n === T.n ? 'secili' : '', 'aria-label': n + ' kez', text: '×' + n,
+            onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); kacSec(i, n); }, onclick: (e) => { if (!e.detail) kacSec(i, n); } })),
+        h('button', { type: 'button', class: 'vu-kac-sil', 'aria-label': 'Tekrarla bloğunu çıkar', onpointerdown: (e) => { e.preventDefault(); e.stopPropagation(); kacKapat(); cikar([i]); }, onclick: (e) => { if (!e.detail) { kacKapat(); cikar([i]); } } }, resim('ortak', 'carpi')));
+        E.kac.prepend(h('span', { text: 'Kaç kez?' }));
+        E.kac.dataset.i = i;
+        E.kac.hidden = false;
+        kok.classList.add('kac-acik');
+        const k = kok.getBoundingClientRect(), r = el.getBoundingClientRect(), g = E.kac.offsetWidth, y = E.kac.offsetHeight;
+        const x = Math.max(6, Math.min(k.width - g - 6, r.left - k.left + r.width / 2 - g / 2));
+        E.kac.style.left = x + 'px';
+        E.kac.style.top = Math.max(6, r.top - k.top - y - 10) + 'px';
+        E.kac.style.setProperty('--ok', r.left - k.left + r.width / 2 - x + 'px');
+    }
+    function kacSec(i, n) {
+        if (!program[i] || program[i].t !== 'T') return;
+        program[i].n = n;
+        ses('tap');
+        kacKapat();
+        cizProgram();
+        dugmeler();
+        if (!program[i].ic.length) soyle('İçine blok koy: ' + n + ' kez yapılacak. Bitince Tamam’a bas.', 'ipucu');
+    }
+    const kacKapat = () => { if (E.kac) { E.kac.hidden = true; kok.classList.remove('kac-acik'); } };
 
-      // AL komutu yoksa (seviye 1) üstüne basınca otomatik topla
-      const hasPick = currentLevel.blocks.includes('PICK');
-      if (!hasPick) {
-        const autoIdx = puzzle.pieces.findIndex((p, i) => p.x === x && p.y === y && !collected.includes(i));
-        if (autoIdx >= 0 && autoIdx === nextPieceIdx) {
-          collected.push(autoIdx);
-          nextPieceIdx++;
-          path.push({ x, y, action: 'pick', pickedIdx: autoIdx, collected: [...collected] });
-          continue;
+    /* ---------- programdaki bloğa dokunma ve sürükleme ---------- */
+    function surukleBasla(e) {
+        const el = e.target.closest('.vu-h');
+        if (!el || e.button || duraklat || durum === 'calis' || durum === 'kutla' || durum === 'gosteri') return;
+        e.preventDefault();
+        surukleBitir();
+        const yol = el.dataset.yol.split('.').map(Number);
+        surukle = { el, yol, x: e.clientX, y: e.clientY, no: e.pointerId, golge: null, hedef: null };
+        document.addEventListener('pointermove', surukleGit);
+        document.addEventListener('pointerup', surukleBirak);
+        document.addEventListener('pointercancel', surukleBitir);
+    }
+    function surukleGit(e) {
+        const s = surukle;
+        if (!s || e.pointerId !== s.no) return;
+        if (!s.golge) {
+            if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 10) return;
+            kacKapat();
+            s.golge = s.el.cloneNode(true);
+            s.golge.className = s.el.className.replace(/vu-(bant|imlec|hatali|acik)\S*/g, '') + ' vu-golge';
+            const r = s.el.getBoundingClientRect();
+            s.golge.style.width = r.width + 'px';
+            s.golge.style.height = r.height + 'px';
+            kok.append(s.golge);
+            s.el.classList.add('vu-kalkti');
         }
-      }
-
-      path.push({ x, y, action: 'move', collected: [...collected] });
+        const k = kok.getBoundingClientRect();
+        s.golge.style.left = e.clientX - k.left - s.golge.offsetWidth / 2 + 'px';
+        s.golge.style.top = e.clientY - k.top - s.golge.offsetHeight / 2 + 'px';
+        E.program.querySelectorAll('.vu-yer').forEach((q) => q.classList.remove('vu-yer', 'vu-yer-sag'));
+        s.hedef = null;
+        let en = 70, sec = null;
+        for (const q of E.program.children) {
+            const r = q.getBoundingClientRect(), u = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+            if (u < en) { en = u; sec = q; }
+        }
+        if (!sec) return;
+        const r = sec.getBoundingClientRect(), sag = e.clientX > r.left + r.width / 2;
+        if (!sec.dataset.yol) { const T = sec.classList.contains('vu-bant') && ic(); s.hedef = T && program[s.yol[0]] !== T ? [imlec.ust, T.ic.length] : [program.length]; } else {
+            const y = sec.dataset.yol.split('.').map(Number), Ts = program[s.yol[0]].t === 'T' && s.yol.length === 1;
+            if (y.length === 2) s.hedef = Ts ? [y[0] + (sag ? 1 : 0)] : [y[0], y[1] + (sag ? 1 : 0)];
+            else if (program[y[0]].t === 'T' && sag && !Ts) s.hedef = [y[0], 0];
+            else s.hedef = [y[0] + (sag ? 1 : 0)];
+        }
+        sec.classList.add('vu-yer');
+        sec.classList.toggle('vu-yer-sag', sag && !!sec.dataset.yol);
+    }
+    function surukleBirak(e) {
+        const s = surukle;
+        if (!s || e.pointerId !== s.no) return;
+        if (s.golge) surukleGit(e);                             // bırakılan nokta esastır, son hareket olayı değil
+        const { golge, hedef, yol } = s;
+        surukleBitir();
+        if (!duzenlenir()) return;
+        if (!golge) {                                           // sürüklenmedi: dokunuş
+            dokun(yol);
+            return;
+        }
+        if (hedef) tasi(yol, hedef); else cikar(yol);           // şeridin dışına bırakılan blok çıkar
+    }
+    /** Programdaki bloğa dokunuş: Tekrarla açılır (sayısı seçilir, içine eklenir), öteki bloklar çıkar. */
+    function dokun(yol) {
+        if (yol.length > 1 || !program[yol[0]] || program[yol[0]].t !== 'T') { kacKapat(); cikar(yol); return; }
+        const acikti = !E.kac.hidden && +E.kac.dataset.i === yol[0];
+        imlec = { ust: yol[0], ic: program[yol[0]].ic.length };
+        isaret = null;
+        cizProgram();
+        dugmeler();
+        if (acikti) kacKapat(); else kacAc(yol[0]);
+    }
+    function tasi(a, b) {
+        const kaynak = a.length === 2 ? program[a[0]].ic : program, blok = kaynak[a[a.length - 1]];
+        const hedefT = b.length === 2 ? program[b[0]] : null, dizi = hedefT ? hedefT.ic : program;
+        let yer = b[b.length - 1];
+        if (blok.t === 'T' && hedefT) return;
+        kaynak.splice(a[a.length - 1], 1);
+        if (dizi === kaynak && a[a.length - 1] < yer) yer--;
+        dizi.splice(yer, 0, blok);
+        program = program.filter((q) => q.t !== 'T' || q.ic.length || q === blok);
+        imlec = { ust: program.length, ic: null };
+        isaret = null;
+        ses('pop');
+        cizProgram();
+        dugmeler();
+    }
+    function surukleBitir() {
+        document.removeEventListener('pointermove', surukleGit);
+        document.removeEventListener('pointerup', surukleBirak);
+        document.removeEventListener('pointercancel', surukleBitir);
+        if (surukle) {
+            if (surukle.golge) surukle.golge.remove();
+            surukle.el.classList.remove('vu-kalkti');
+            if (E.program) E.program.querySelectorAll('.vu-yer').forEach((q) => q.classList.remove('vu-yer', 'vu-yer-sag'));
+        }
+        surukle = null;
     }
 
-    // Tüm parçalar toplandı mı ve hedefe ulaşıldı mı?
-    const allCollected = collected.length >= puzzle.pieces.length;
-    const atTarget = x === puzzle.target.x && y === puzzle.target.y;
-
-    if (!allCollected) return { success: false, path, collected, error: 'missingPieces' };
-    if (!atTarget) return { success: false, path, collected, error: 'notReached' };
-
-    return { success: true, path, collected, error: null };
-  }
-
-  // ── Animasyon ──
-  function animateExecution(result) {
-    const gridEl = container.querySelector('.lego-grid');
-    if (!gridEl) return;
-    const { path } = result;
-    let step = 0;
-    const size = puzzle.size;
-
-    function nextStep() {
-      if (step >= path.length) {
-        onAnimationDone(result);
-        return;
-      }
-
-      const p = path[step];
-      const cells = gridEl.querySelectorAll('.lego-cell');
-
-      // Robot kaldır
-      cells.forEach(c => {
-        c.classList.remove('lego-robot-here');
-        const man = c.querySelector('.lego-man');
-        if (man) man.remove();
-      });
-
-      if (p.action === 'outOfBounds') { onAnimationDone(result); return; }
-
-      const cellIdx = p.y * size + p.x;
-      const cell = cells[cellIdx];
-      if (!cell) { step++; later(nextStep, 400); return; }
-
-      cell.classList.add('lego-robot-here');
-      if (p.action !== 'start') cell.classList.add('lego-trail');
-      cell.innerHTML += legoManSVG();
-
-      if (p.action === 'crashed') {
-        const man = cell.querySelector('.lego-man');
-        if (man) man.classList.add('crashed');
-        AudioManager.play('error');
-      }
-
-      if (p.action === 'pick') {
-        // Parça toplandı animasyonu
-        cell.classList.remove('lego-has-piece');
-        const pieceEl = cell.querySelector('.lego-piece-cell');
-        if (pieceEl) pieceEl.remove();
-        const orderEl = cell.querySelector('.lego-order');
-        if (orderEl) orderEl.remove();
-
-        collectedPieces = [...p.collected];
-        // Yapı panelini güncelle
-        const panel = container.querySelector('.lego-build-panel');
-        if (panel) panel.replaceWith(renderBuildPanel());
-
-        AudioManager.play('success');
-        const rect = cell.getBoundingClientRect();
-        Particles.sparkle(rect.left + rect.width / 2, rect.top, 6);
-      }
-
-      if (p.action === 'pick_fail' || p.action === 'pick_wrong_order') {
-        AudioManager.play('error');
-      }
-
-      step++;
-      if (step < path.length) later(nextStep, 450);
-      else later(() => onAnimationDone(result), 400);
+    /* ---------- yürütme ---------- */
+    function hazirla() {
+        const bosT = program.findIndex((b) => b.t === 'T' && !b.ic.length);
+        if (bosT >= 0) { isaret = { yol: [bosT] }; soyle('Tekrarla’nın içi boş. İçine blok koy.', 'hata'); imlec = { ust: bosT, ic: 0 }; cizProgram(); dugmeler(); ses('error'); return false; }
+        isaret = null;
+        imlec = { ust: program.length, ic: null };
+        kacKapat();
+        D = VincMotor.basla(is);
+        A_ = VincMotor.adimlar(program);
+        sira = 0;
+        soyle(is.soz);
+        cizProgram();
+        return A_.length > 0;
+    }
+    function oynatBas() {
+        if (duraklat || E.oynat.disabled) return;
+        const an = performance.now();
+        if (an - basAn < CIFT) return;                          // çift dokunuş: ne başlayan koşuyu keser ne durdurulanı yeniden başlatır
+        basAn = an;                                             // koşu başlamazsa ya da hatayla biterse sıfırlanır: düzeltip hemen basan beklemez
+        if (durum === 'calis' || durum === 'gosteri') { durdur(); return; }
+        ses('tap');
+        if (durum === 'hata') basaDon();
+        if (durum === 'adim') { if (sahne.mesgul()) { durum = 'calis'; dugmeler(); return; } durum = 'calis'; dugmeler(); yurut(); return; }
+        if (!hazirla()) { basAn = -CIFT; return; }
+        durum = 'calis';
+        dugmeler();
+        bekleSahne(yurut);
+    }
+    function adimBas() {
+        if (duraklat || E.adim.disabled) return;
+        if (durum === 'hata') basaDon();
+        if (durum === 'kur') { if (!hazirla()) return; durum = 'adim'; dugmeler(); bekleSahne(yurut); return; }
+        if (durum === 'adim' && !sahne.mesgul()) { ses('tap'); yurut(); }
+    }
+    function durdur() {
+        temizleVurgu();
+        basaDon();
+        soyle(is.soz);
+    }
+    /** Sahne başa dönüyorsa (uçan parçalar) önce o bitsin. */
+    function bekleSahne(f) {
+        const o = oturum, d = durum;
+        if (!sahne.mesgul()) { f(); return; }
+        sahne.sonra(60, () => { if (o === oturum && durum === d) bekleSahne(f); });
+    }
+    const temizleVurgu = () => E.program.querySelectorAll('.vu-simdi').forEach((q) => { q.classList.remove('vu-simdi'); const s = q.querySelector('.vu-tur'); if (s) s.remove(); });
+    function vurgula(a) {
+        temizleVurgu();
+        const el = E.program.querySelector('[data-yol="' + a.yol.join('.') + '"]');
+        if (el) el.classList.add('vu-simdi');
+        if (a.yol.length === 2) {
+            const b = E.program.querySelector('[data-yol="' + a.yol[0] + '"]');
+            b.classList.add('vu-simdi');
+            b.append(h('i', { class: 'vu-tur', text: a.tur + '/' + program[a.yol[0]].n }));
+        }
     }
 
-    later(nextStep, 300);
-  }
-
-  function onAnimationDone(result) {
-    if (result.success) {
-      AudioManager.play('levelComplete');
-      const gridEl = container.querySelector('.lego-grid');
-      if (gridEl) {
-        const rect = gridEl.getBoundingClientRect();
-        Particles.sparkle(rect.left + rect.width / 2, rect.top + rect.height / 2, 10);
-      }
-
-      roundResults.push({ blocks: sequence.length, optimal: puzzle.optimal });
-      callbacks.onCorrect();
-
-      if (currentRound >= totalRounds) {
-        const stars = calculateStars();
-        later(() => callbacks.onComplete(stars), 600);
-      } else {
-        later(() => nextRound(), 1000);
-      }
-    } else {
-      AudioManager.play('error');
-      callbacks.onWrong();
-
-      const errMsgs = {
-        crashed: 'Engele çarptı! 💧',
-        outOfBounds: 'Alanın dışına çıktı!',
-        notReached: 'İnşaat alanına ulaşamadı!',
-        missingPieces: 'Tüm parçaları toplamadın!',
-        noPiece: 'Burada parça yok!',
-        wrongOrder: 'Yanlış sıra! Numaralı sırayı takip et!',
-      };
-
-      const inst = container.querySelector('.game-instruction');
-      if (inst) {
-        inst.style.color = 'var(--error)';
-        inst.style.fontWeight = '700';
-        inst.textContent = errMsgs[result.error] || 'Hata!';
-      }
-
-      later(() => { isExecuting = false; collectedPieces = []; renderGame(); }, 1500);
+    function yurut() {
+        const o = oturum;
+        if (sira >= A_.length) { bitis(); return; }
+        const a = A_[sira], s = VincMotor.yap(D, a.t);
+        vurgula(a);
+        sahne.adim(a.t, s, (hizli || durum === 'gosteri' ? 2 : 1) * (a.tur > 2 ? 1.25 : 1), () => {
+            if (o !== oturum || !(durum === 'calis' || durum === 'adim' || durum === 'gosteri')) return;
+            if (!s.tamam) { hata(a.yol, s.neden, s, a.tur); return; }
+            sira++;
+            if (!VincMotor.eksik(D)) { basari(); return; }
+            if (durum === 'adim') { if (sira >= A_.length) bitis(); else dugmeler(); return; }
+            yurut();
+        });
     }
-  }
+    /** Komutlar bitti, plan dolmadı. */
+    function bitis() {
+        const e = VincMotor.eksik(D);
+        hata(null, D.kanca ? 'havada' : 'eksik', { eksik: e, parca: D.kanca });
+    }
+    function hata(yol, neden, bilgi, tur) {
+        temizleVurgu();
+        durum = 'hata';
+        basAn = -CIFT;
+        isaret = { yol, tur };
+        hatalar++;
+        soyle(VincIsler.neden(neden, bilgi, tur), 'hata');
+        cizProgram();
+        if (!yol) { sallat(E.program); geri.onWrong(); }        // vincin takıldığı hatayı sahne, çarptığı anda bildirir (tek ses)
+        dugmeler();
+        ampulCiz();
+        E.gec.hidden = hatalar < GEC_HATA;
+        const o = oturum;
+        sahne.sonra(1500, () => { if (o === oturum && durum === 'hata') { sahne.geri(); durum = 'kur'; dugmeler(); } });
+    }
 
-  function onPlay() {
-    if (isExecuting || sequence.length === 0) return;
-    isExecuting = true;
-    collectedPieces = [];
+    function basari() {
+        const gosterildi = durum === 'gosteri', blok = VincMotor.say(program), hedef = VincMotor.say(VincMotor.yaz(is.cozum));
+        const y = gosterildi ? 0 : VincMotor.yildiz(blok, hedef), o = oturum;
+        temizleVurgu();
+        durum = 'kutla';
+        yildizlar[no - 1] = y;
+        yazKayit((k) => { const a = proje + '-' + no; k.is[a] = Math.max(k.is[a] || 0, y); });
+        geri.onCorrect();
+        const bitti = no === 4, ms = sahne.kutla(bitti);
+        E.kutla.replaceChildren(h('b', { text: bitti ? is.ad + ' hazır!' : gosterildi ? 'Böyle yapılır!' : y === 3 ? 'Harika!' : y === 2 ? 'Çok iyi!' : 'Oldu!' }),
+            h('span', {}, [1, 2, 3].map((i) => { const r = resim('ortak', 'yildiz', i <= y ? 'dolu' : 'bos'); r.style.setProperty('--n', i); return r; })));
+        E.kutla.className = 'vu-kutla goster' + (bitti ? ' proje' : '');
+        soyle(gosterildi ? 'Zıp gösterdi. Bunu sonra kendin de dene.' : VincIsler.ovgu(is, blok), 'iyi');
+        dugmeler();
+        sahne.sonra(ms, () => {
+            if (o !== oturum) return;
+            if (!bitti) { isAc(no + 1, false); return; }
+            const t = yildizlar.reduce((a, b) => a + (b || 0), 0);
+            geri.onComplete(Math.max(1, Math.min(3, Math.round(t / 4))));
+        });
+    }
 
-    // Disable UI
-    container.querySelectorAll('.kod-block-btn').forEach(b => b.classList.add('disabled'));
-    const playBtn = container.querySelector('.kod-play-btn');
-    if (playBtn) playBtn.disabled = true;
+    /* ---------- ipucu ve gösteri ---------- */
+    function ipucuVer() {
+        if (duraklat || (durum !== 'kur' && durum !== 'hata')) return;
+        ses('tap');
+        sahne.dusun();
+        ipucuNo = Math.min(ipucuNo + 1, enCokIpucu());
+        ampulCiz();
+        if (ipucuNo < 3) { soyle(is.ipucu[ipucuNo - 1], 'ipucu'); return; }
+        const C = VincMotor.yaz(is.cozum), ayni = (x, y) => !!x && !!y && VincMotor.metin([x]) === VincMotor.metin([y]);
+        const ilk = (x, y) => { let i = 0; while (ayni(x[i], y[i])) i++; return i; };               // baştan kaç blok doğru
+        const n = ilk(program, C), K = program[n], T = C[n];
+        if (n === C.length) { soyle('Programın doğru görünüyor. Çalıştır’a bas!', 'ipucu'); return; }
+        let soz = n ? 'Sırada:' : 'Böyle başla:', sonra = C.slice(n, n + (T.t === 'T' ? 1 : 2)), yer = { ust: n, ic: null };
+        if (T.t === 'T' && K && K.t === 'T') {                  // Tekrarla konmuş: sıra onun içinde
+            const j = ilk(K.ic, T.ic);
+            sonra = T.ic.slice(j, j + 2);
+            yer = { ust: n, ic: j };
+            if (sonra.length) soz = j ? 'Sırada:' : 'İçi böyle başlar:';
+            else if (K.ic.length > j) soz = 'Tekrarla’da fazla blok var.';
+            else { soz = 'Sayıyı değiştir:'; sonra = [{ t: 'T', n: T.n, ic: [] }]; }
+        }
+        imlec = yer;                                            // çocuğun sıradaki bloğu gösterilen yere girsin
+        cizProgram();
+        soyle(soz, 'ipucu');
+        const mini = (b) => h('span', { class: 'vu-mini ' + BLOK[b.t].sinif, role: 'img', 'aria-label': BLOK[b.t].ad + (b.t === 'T' ? ' ' + b.n + ' kez' : '') }, resim(id, BLOK[b.t].ikon), b.t === 'T' ? h('b', { text: '×' + b.n }) : null);
+        // en çok üç blok, söz tek satır kalsın: önde bir blok varsa Tekrarla'nın içinden yalnız ilki
+        sonra.forEach((b, i) => E.soz.append(b.t === 'T' ? h('span', { class: 'vu-mini-grup' }, mini(b), b.ic.slice(0, 2 - i).map(mini), b.ic.length > 2 - i ? h('b', { text: '…' }) : null) : mini(b)));
+    }
+    /** Ampul basamakları: 1 yön, 2 yaklaştırma, 3 (üç hatadan sonra) ilk bloklar. Üstündeki sayı kaç ipucu kaldığını gösterir. */
+    const enCokIpucu = () => (hatalar >= IPUCU_HATA ? 3 : 2);
+    function ampulCiz() {
+        const kalan = enCokIpucu() - ipucuNo;
+        E.ampul.classList.toggle('parlak', hatalar >= IPUCU_HATA && kalan > 0);
+        E.kalan.textContent = kalan;
+        E.kalan.hidden = !kalan;
+        E.ampul.setAttribute('aria-label', kalan ? 'İpucu, ' + kalan + ' tane var' : 'Son ipucunu yeniden göster');
+    }
+    /** Altı denemeden sonra: Zıp doğru programı kendisi yürütür (yıldız vermez), çocuk izler, sıradaki işe geçilir. */
+    function gosteriBasla() {
+        if (duraklat || (durum !== 'kur' && durum !== 'hata')) return;
+        if (durum === 'hata') basaDon();
+        program = VincMotor.yaz(is.cozum);
+        if (!hazirla()) return;
+        E.gec.hidden = true;
+        durum = 'gosteri';
+        soyle('İyi izle: Zıp komutları sırayla yapıyor.', 'ipucu');
+        dugmeler();
+        bekleSahne(yurut);
+    }
 
-    const result = executeSequence();
-    animateExecution(result);
-  }
+    function hizBas() {
+        if (duraklat) return;
+        hizli = !hizli;
+        E.hizYazi.textContent = hizli ? '×2' : '×1';
+        E.hiz.classList.toggle('acik', hizli);
+        E.hiz.setAttribute('aria-label', 'Hız ' + (hizli ? 'iki kat' : 'normal'));
+        ses('tap');
+    }
+    function duraklatBas() {
+        if (!E.menu.hidden || !sahne) return;
+        duraklat = !duraklat;
+        E.perde.hidden = !duraklat;
+        sahne.dur(duraklat);
+        if (duraklat) kacKapat();
+    }
+    function sallat(el) { el.classList.remove('salla'); void el.offsetWidth; el.classList.add('salla'); }
 
-  function calculateStars() {
-    if (roundResults.length === 0) return 1;
-    let totalExcess = 0;
-    roundResults.forEach(r => totalExcess += Math.max(0, r.blocks - r.optimal));
-    const avg = totalExcess / roundResults.length;
-    if (avg <= 0) return 3;
-    if (avg <= 2) return 2;
-    return 1;
-  }
+    /* ---------- klavye ---------- */
+    function tus(e) {
+        if (!kok || !kok.isConnected || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+        const k = e.key;
+        if (!E.menu.hidden) {
+            if (k === 'Enter' && !e.repeat && !(document.activeElement && E.menu.contains(document.activeElement))) { e.preventDefault(); E.menu.querySelector('.vu-ana').click(); }
+            return;
+        }
+        if (k === 'p' || k === 'P') { e.preventDefault(); duraklatBas(); return; }
+        if (duraklat) return;
+        const odakta = document.activeElement && document.activeElement.matches('button, a, input') && kok.contains(document.activeElement);
+        if ((k === 'Enter' || k === ' ') && odakta) return;     // Sekme tuşuyla seçilen düğme kendi işini yapsın
+        const t = { ArrowLeft: 'L', ArrowRight: 'R', a: 'A', A: 'A', b: 'B', B: 'B', t: 'T', T: 'T' }[k];
+        if (t) { e.preventDefault(); if (!e.repeat) blokEkle(t); return; }
+        if (k >= '2' && k <= '5') {                             // en yakın Tekrarla'nın sayısı
+            const i = ic() ? imlec.ust : program[imlec.ust - 1] && program[imlec.ust - 1].t === 'T' ? imlec.ust - 1 : -1;
+            if (i >= 0 && duzenlenir()) { e.preventDefault(); kacSec(i, +k); }
+            return;
+        }
+        if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); sil(); return; }
+        if (k === 'Enter') { e.preventDefault(); if (!e.repeat) oynatBas(); return; }
+        if (k === ' ') { e.preventDefault(); if (!e.repeat) adimBas(); }
+    }
 
-  function destroy() {
-    session++;
-    document.removeEventListener('keydown', keyHandler);
-    if (container) container.innerHTML = '';
-    sequence = [];
-    isExecuting = false;
-  }
+    /* ---------- Kasabam ---------- */
+    function menuAc() {
+        if (!E.menu.hidden || durum === 'kutla' || durum === 'gosteri') return;
+        if (duraklat) duraklatBas();
+        if (durum === 'calis') durdur();
+        kacKapat();
+        sahne.dur(true);
+        const k = oku(), son = (k.son || '1-1').split('-').map(Number), tum = bitenler().length === 6;
+        const dp = proje !== 1 || no !== 1 ? proje : son[0] || 1;
+        const hedefP = kok.dataset.acildi ? proje : tum ? 1 : [1, 2, 3, 4, 5, 6].find((p) => !projeBitti(k, p)) || dp;
+        const tuval = h('canvas', { class: 'vu-tablo', role: 'img', 'aria-label': 'Kasabam: ' + (bitenler().map((p) => VincIsler.PROJELER[p - 1].ad).join(', ') || 'henüz boş') });
+        const ana = h('button', { type: 'button', class: 'vu-ana', onclick: () => sec(hedefP) }, resim(id, 'i_oynat'), h('span', { text: (tum && !kok.dataset.acildi ? 'Yeniden kur: ' : 'Devam et: ') + hedefP + '. ' + VincIsler.PROJELER[hedefP - 1].ad }));
+        const kart = VincIsler.PROJELER.map((P, i) => {
+            const p = i + 1, a = acik(k, p), y = [1, 2, 3, 4].reduce((t, n) => t + (k.is[p + '-' + n] || 0), 0);
+            return h('button', { type: 'button', class: 'vu-kart' + (projeBitti(k, p) ? ' bitti' : ''), disabled: !a, 'aria-label': p + '. ' + P.ad + (a ? ', ' + y + ' / 12 yıldız' : ', kilitli'), onclick: () => sec(p) },
+                h('b', { text: p + '. ' + P.ad }), a ? h('span', {}, resim('ortak', 'yildiz'), y + '/12') : h('span', {}, resim('ortak', 'kilit'), 'Kilitli'));
+        });
+        E.menu.replaceChildren(h('div', { class: 'vu-menu-ic' }, h('h2', { text: 'Kasabam' }), tuval, ana, h('div', { class: 'vu-kartlar' }, kart)));
+        E.menu.hidden = false;
+        tablo = VincSahne.kasaba(tuval, bitenler());
+    }
+    function menuKapat() {
+        E.menu.hidden = true;
+        E.menu.replaceChildren();
+        if (tablo) { tablo.kapat(); tablo = null; }
+        kok.dataset.acildi = '1';
+        sahne.dur(false);
+    }
+    function sec(p) {
+        ses('tap');
+        const ayni = p === proje && kok.dataset.acildi;
+        menuKapat();
+        if (ayni && durum !== 'hata') return;                   // oyunun ortasından açıldıysa kaldığı yerden
+        const k = oku();
+        geri.onLevelPick(p);
+        projeAc(p, ilkEksik(k, p));
+    }
 
-  return { id, levels, init, destroy };
+    return { id, levels, init, destroy, durum: () => ({ proje, no, durum, program: VincMotor.metin(program), imlec: { ...imlec }, hatalar, isaret, sahne, is, duraklat, sira }) };
 })();
