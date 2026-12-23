@@ -120,7 +120,7 @@
 .tv-panel-damga { display: flex; flex-direction: column; min-height: 0; }
 .tv-gruplar { display: grid; grid-template-columns: repeat(var(--grup, auto-fill), minmax(44px, 1fr)); gap: 5px 4px; flex: none; }
 .tv-grup { padding: 0; min-width: 44px; }
-.tv-damgalar { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--damga, 52px) + 8px), 1fr)); gap: 8px; align-content: start; padding: 2px 4px 8px 2px; }
+.tv-damgalar { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--damga, 52px) + 6px), 1fr)); gap: 8px; align-content: start; padding: 2px 4px 8px 2px; }
 .tv-damga {
     display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 0; border: 2px solid var(--cizgi); border-radius: 14px; background: #fff; cursor: pointer;
     content-visibility: auto; contain-intrinsic-size: 60px; transition: transform var(--sure-bas) var(--egri-out); touch-action: manipulation;
@@ -158,6 +158,10 @@
 .tv-kare b { position: absolute; left: 4px; top: 4px; min-width: 20px; border-radius: 8px; background: rgba(255, 255, 255, 0.9); font: 600 14px/18px var(--font-display); color: var(--murekkep); text-align: center; }
 
 /* ── Tepsi (telefon) ── */
+@keyframes tvTepsi { from { transform: translateY(26px); opacity: 0.4; } }
+@keyframes tvTepsiYan { from { transform: translateX(26px); opacity: 0.4; } }
+.tv-tepsi { animation: tvTepsi 160ms var(--egri-out); }
+.tv[data-duzen="yatay"] .tv-tepsi { animation-name: tvTepsiYan; }
 .tv-tepsi { position: absolute; z-index: 5; display: flex; flex-direction: column; background: #fffaf2; box-shadow: 0 -8px 26px rgba(70, 40, 10, 0.35); padding: 8px 12px max(10px, env(safe-area-inset-bottom)); }
 .tv-tepsi-ust { display: flex; align-items: center; justify-content: space-between; flex: none; margin-bottom: 6px; }
 .tv-tepsi-ust h2 { font: 600 20px var(--font-display); }

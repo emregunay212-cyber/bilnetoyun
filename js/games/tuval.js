@@ -692,7 +692,7 @@ const Tuval = (() => {
             el.secenekEn = tam; el.zip.hidden = true; el.fikirD.hidden = false;
             const ustu = A + UST + A + kagit / 2;
             V['--tepsi'] = Math.max(H - (A + UST + A + kagit), Math.min(H - ustu, 470)) + 'px';
-            el.damgaBoy = 48;
+            el.damgaBoy = W >= 600 ? 76 : 48;
         } else {
             const P = 6, A = 5;
             kagit = Math.floor(Math.min(H - 2 * P, W * 0.62));
@@ -703,6 +703,7 @@ const Tuval = (() => {
             el.secenekEn = sag; el.zip.hidden = true; el.fikirD.hidden = false; el.damgaBoy = 48;
         }
         kok.classList.toggle('dar', yeniD === 'dik' && W < 380);
+        V['--damga'] = el.damgaBoy + 'px';
         V['--sutun'] = sutun; V['--satir'] = satir; V['--kagit'] = kagit + 'px';
         el.renkAdet = (sutun - 1) * satir;
         for (const k in V) kok.style.setProperty(k, V[k]);
