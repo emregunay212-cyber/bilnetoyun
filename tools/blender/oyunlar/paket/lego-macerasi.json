@@ -1,0 +1,11 @@
+{
+  "_not": "bulut_* ve toz: cevap-kosusu.py çizimleri (kitaplıktan alınan klasör de verilir)",
+  "sayfa": {
+    "parca": ["duvar", "yuk_*", "kapi", "kapi_m", "pencere", "cati_*", "ayak", "kemer_*", "kilit", "korkuluk", "iskele", "halka_*", "fener", "kubbe", "teker", "kazan", "kabin_t", "baca", "kule", "kule_p", "kulah", "kale_kapi", "mazgal", "tahta", "kanat_*", "motor", "govde*", "burun", "yan_burun", "cerceve"],
+    "vinc": ["vinc_*", "kiskac_*", "kabin", "kabin_on", "palet", "temel_*", "toz", "parilti"],
+    "zip": ["zip_*"],
+    "sus": ["dere", "duba", "kum", "varil", "kayik", "bulut_*", "alev_*", "bayrak_*"]
+  },
+  "tek": { "ufuk": [78, 1536], "zemin": [82, 1152], "deniz": [80, 768], "pano_*": [82, 640] },
+  "html": { "i_*": 84 }
+}

@@ -1002,21 +1002,21 @@
       "cat": "Kodlama / İnşa",
       "subject": "kodlama",
       "age": [6, 10],
-      "minutes": 5,
-      "levels": 3,
+      "minutes": 10,
+      "levels": 6,
       "anlat": ["insa", "kod", "macera", "bulmaca"],
       "gorunus": ["adam", "yerles", "ileri", "parca", "komut", "tamamla", "yapi"],
-      "teaches": "Kodlama + inşa becerisi",
-      "short": "LEGO temalı kodlama ve inşa görevleri, 3 seviye.",
-      "about": "LEGO Macerası, kodlama mantığını LEGO temalı inşa görevleriyle birleştirir. Komutlarla parçaları yerleştirir, hedefleri tamamlarsın. Hem algoritma hem yaratıcılık geliştiren ücretsiz bir eğitici oyun.",
+      "teaches": "Sıralama, döngü ve planlama",
+      "short": "Vinci komutlarla programla, 6 yapıyı parça parça kur.",
+      "about": "Vinç ustası Zıp ile bir kasaba kurarsın. Sola, sağa, al ve bırak bloklarını sıraya dizersin; vinç programını adım adım yürütür ve parçaları plandaki yerine koyar. Tekrarla bloğu uzun programları kısaltır. Kulübeden rokete 6 proje, 24 iş var; hatalı blok işaretlenir, program silinmez. Komut sıralama, döngü ve önceden planlama çalıştıran ücretsiz bir kodlama oyunu.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-04-01",
       "files": {
-        "js": ["js/games/lego-macerasi.js"],
-        "css": ["css/kod-macerasi.css"]
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/lego-macerasi.js", "js/games/lego-macerasi-motor.js", "js/games/lego-macerasi-isler.js", "js/games/lego-macerasi-cizim.js", "js/games/lego-macerasi.js"],
+        "css": ["css/lego-macerasi.css"]
       }
     },
     {
