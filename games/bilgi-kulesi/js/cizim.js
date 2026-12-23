@@ -26,7 +26,7 @@ const Sahne = (() => {
   const V = { w: 0, h: 0, ust: 0, taban: 0, ex: 0, k: 1, dik: false, ayak: 0.27 };            // sahnenin oyundaki bölgesi
   const TAM = { ust: 0, taban: 0, ex: 0, k: 1 };                                               // çan çalarken: bütün ekran
   const S = {
-    mod: 'menu', kat: 0, gok: 0, hedefGok: 0, zaman: 0,
+    mod: 'menu', tam: 0, kat: 0, gok: 0, hedefGok: 0, zaman: 0,
     zip: { x: -118, y: 0, bak: 1, poz: 'dur', t: 0, ez: 1 }, hareket: null, bosta: 0,
     isik: Array(13).fill(0), yanik: 0, kam: { y: 0, final: 0, hedefFinal: 0 },
     saat: 0, hedefSaat: 0, dakika: 0, canAci: 0, canGuc: 0, ip: 0, ipVar: false, halat: 0, halatVar: false,
@@ -52,7 +52,7 @@ const Sahne = (() => {
 
   /* ── Komutlar ── */
   function basla(kat) {
-    Object.assign(S, { mod: 'oyun', kat, gok: kat, hedefGok: kat, hareket: null, bosta: 0, saat: kat, hedefSaat: kat, dakika: 0, canAci: 0, canGuc: 0, ip: 0, ipVar: false, halat: 0, halatVar: false, baykus: null, ruzgar: 0, parcalar: [] });
+    Object.assign(S, { mod: 'oyun', tam: 0.6, kat, gok: kat, hedefGok: kat, hareket: null, bosta: 0, saat: kat, hedefSaat: kat, dakika: 0, canAci: 0, canGuc: 0, ip: 0, ipVar: false, halat: 0, halatVar: false, baykus: null, ruzgar: 0, parcalar: [] });
     for (let i = 0; i < 13; i++) S.isik[i] = i && i <= kat ? 1 : 0;
     S.yanik = kat;
     const y = yuva(kat);
@@ -96,7 +96,7 @@ const Sahne = (() => {
     return Math.max(-Math.min(64, H * 0.17), ayak - H * V.ayak);
   }
   function adim(dt) {
-    S.zaman += dt; S.bosta += dt; S.zip.t += dt; S.zip.ipT += dt * 2.5;
+    S.zaman += dt; S.bosta += dt; S.tam -= dt; S.zip.t += dt; S.zip.ipT += dt * 2.5;
     const h = S.hareket, z = S.zip;
     if (h) {
       h.t += dt;
@@ -200,7 +200,7 @@ const Sahne = (() => {
     const W = V.w, kk = Math.max(k * 0.92 * kucul, (W * 1.02) / 1536);
     for (const [ad, alfa] of [['kasaba_gunduz', 1], ['kasaba_gece', gece]]) {
       const r = hazir[ad];
-      if (alfa <= 0.01) continue;
+      if (alfa <= 0.01 || (ad === 'kasaba_gunduz' && gece > 0.995 && hazir.kasaba_gece)) continue;      // gecenin altında kalan gündüz çizilmez
       const t = T.tek[ad];
       if (!r || !t) {                                                          // düz çatılar
         c.globalAlpha = alfa; c.fillStyle = ad === 'kasaba_gece' ? '#26315c' : '#d9a184';
@@ -226,7 +226,7 @@ const Sahne = (() => {
     c.fillStyle = cimen[0]; c.fillRect(0, y + 60 * k, W, Math.max(0, H - y));
     if (r && t) {
       const gen = t[2] * k, x0 = ex - gen / 2, bas = Math.floor(-x0 / gen) - 1;
-      for (let i = bas; x0 + i * gen < W; i++) c.drawImage(r, x0 + i * gen, y - t[5] * k, gen + 0.6, t[3] * k);
+      if (gece < 0.995) for (let i = bas; x0 + i * gen < W; i++) c.drawImage(r, x0 + i * gen, y - t[5] * k, gen + 0.6, t[3] * k);
       if (gece > 0.01) { c.globalAlpha = gece; for (let i = bas; x0 + i * gen < W; i++) c.drawImage(meydanGece, x0 + i * gen, y - t[5] * k, gen + 0.6, t[3] * k); c.fillStyle = cimen[1]; c.fillRect(0, y + 81 * k, W, Math.max(0, H - y)); c.globalAlpha = 1; }
     } else {
       c.fillStyle = '#cdb894'; c.fillRect(0, y, W, 14 * k);
@@ -298,9 +298,19 @@ const Sahne = (() => {
   }
 
   /* ── Kare ── */
+  const sakin = () => S.mod === 'menu' || (!S.hareket && S.bosta > 1.5 && (S.zip.poz === 'dur' || S.zip.poz === 'dusun') && !S.kam.hedefFinal && S.kam.final < 0.001 && !S.parcalar.length && !S.baykus && S.ruzgar <= 0 && Math.abs(S.halat - (S.halatVar ? 1 : 0)) < 0.01);
+  let sonCizim = 0;
+  /** Her ekran karesinde çağrılır; kıpırtı azken saniyede yaklaşık 24 kez çizer (zayıf telefon, pil) */
+  function kare(t) { if (sakin() && t - sonCizim < 40) return; sonCizim = t; ciz(); }
   function ciz() {
     if (!V.w) return;
     c.setTransform(V.o, 0, 0, V.o, 0, 0);
+    if (S.mod === 'menu' || S.kam.final > 0 || S.tam > 0 || !V.gor) return sahneCiz();
+    c.save(); c.beginPath(); c.rect(0, 0, V.gor[0], V.gor[1]); c.clip();          // panonun altında kalan boyanmaz
+    sahneCiz();
+    c.restore();
+  }
+  function sahneCiz() {
     if (S.mod === 'menu') return menuCiz();
     const f = yumus(clamp(S.kam.final, 0, 1)), k = V.k + (TAM.k - V.k) * f, ex = V.ex + (TAM.ex - V.ex) * f, taban = V.taban + (TAM.taban - V.taban) * f;
     const kam = S.kam.y + (tabanY(12) - 26 - S.kam.y) * f, sx = (x) => ex + x * k, sy = (y) => taban - (y - kam) * k, t = S.gok, gece = geceMi(t), kay = kam * k;
@@ -368,5 +378,5 @@ const Sahne = (() => {
     const zk = m.zk; zipCiz(ex - 150 * k - 14 * zk, yer + 20 * k + 8 * zk, zk, { poz: 'dur', t: S.zaman, bak: 1, ez: 1 });
   }
 
-  return { GORSEL, S, V, ilkler, hazir, yerles, basla, zipla, suzul, tutundu, halatTak, topKutla, baykusUc, esintiEs, canCal, canVur, menu, adim, ciz, sac, yuva, DURGUN };
+  return { GORSEL, S, V, ilkler, hazir, yerles, basla, zipla, suzul, tutundu, halatTak, topKutla, baykusUc, esintiEs, canCal, canVur, menu, adim, ciz, kare, sac, yuva, DURGUN };
 })();

@@ -94,7 +94,7 @@ function yerlesim() {
     P.y += Math.max(0, (H - 14 - P.y - P.h) * 0.42);
     px('--kadran', kad); px('--kadran-x', x + w / 2 - kad / 2); px('--kadran-y', P.y - kad * 0.52);
     ust(W);
-    bolge = { ust: 0, taban: H, ex: (W - K) / 2 + 0.265 * K, k: 1.25 * o, ayak: 0.25, dik: false };
+    bolge = { ust: 0, taban: H, ex: (W - K) / 2 + 0.265 * K, k: 1.25 * o, ayak: 0.25, dik: false, gor: null };
   } else if (dik) {
     o = clamp(Math.min(W / 390, H / 712), 0.84, 1.5);
     const h = clamp(H * 0.555, 360, 590 * o);
@@ -102,7 +102,7 @@ function yerlesim() {
     ust(W);
     const kad = clamp(Math.min(W * 0.21, (P.y - ustAlt) * 0.62), 62, 120);
     px('--kadran', P.y < ustAlt + 58 ? 0 : kad); px('--kadran-x', W - kad - 6); px('--kadran-y', ustAlt);
-    bolge = { ust: 50, taban: P.y + 16, ex: W * (P.y / W < 0.6 ? 0.42 : 0.47), k: clamp((P.y - 36) / 252, 0.46, Math.min(1.5, W / 345)), ayak: 0.21, dik: true };
+    bolge = { ust: 50, taban: P.y + 16, ex: W * (P.y / W < 0.6 ? 0.42 : 0.47), k: clamp((P.y - 36) / 252, 0.46, Math.min(1.5, W / 345)), ayak: 0.21, dik: true, gor: [W, P.y + 34 * o] };
   } else {
     o = clamp(Math.min(H / 328, W / 640), 0.84, 1.35);
     const w = W * 0.635;
@@ -110,7 +110,7 @@ function yerlesim() {
     ust(P.x - 4);
     const kad = 60 * o;
     px('--kadran', kad); px('--kadran-x', P.x - kad * 0.84); px('--kadran-y', ustAlt - 4);
-    bolge = { ust: 46, taban: H, ex: P.x * 0.5, k: clamp(Math.min((H - 40) / 262, P.x / 318), 0.6, 1.5), ayak: 0.24, dik: false };
+    bolge = { ust: 46, taban: H, ex: P.x * 0.5, k: clamp(Math.min((H - 40) / 262, P.x / 318), 0.6, 1.5), ayak: 0.24, dik: false, gor: [P.x + 28, H] };
   }
   s.setProperty('--o', o);
   px('--pano-x', P.x); px('--pano-y', P.y); px('--pano-en', P.w); px('--pano-boy', P.h); px('--sahne-en', genis ? W : yatay ? P.x - 4 : W);
@@ -423,7 +423,7 @@ function kare(t) {
   const dt = son ? Math.min(0.1, (t - son) / 1000) : 0;
   son = t;
   for (let k = dt; k > 0; k -= 1 / 30) zaman(Math.min(k, 1 / 30));
-  Sahne.ciz();
+  Sahne.kare(t);
 }
 
 kadranKur();

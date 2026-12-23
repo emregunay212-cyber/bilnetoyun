@@ -16,6 +16,8 @@ async function ac(page, kayit) {
     await expect(page.locator('body')).toHaveClass(/resimli/);
     return hatalar;
 }
+test.describe.configure({ timeout: 60000 });       // Windows WebKit yazılımla çizer: çok tıklamalı test orada 25 sn sürebilir
+
 /** Oyun saatini sarar (sahne ve bekleyen işler birlikte ilerler) */
 const sar = (page, sn) => page.evaluate((s) => { for (let i = 0; i < s * 30; i++) zaman(1 / 30); }, sn);
 const kayitOku = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KAYIT);
@@ -290,7 +292,6 @@ test('resimler inmezse düz şekillerle oynanır, sürekli yeniden istenmez', as
 });
 
 for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378, 712], [348, 572], [308, 500], [828, 328], [558, 258], [768, 900]]) test(`${w}x${h} boyunda sığar: 201 sorunun hepsi, yanıt kartları, menü ve mola; yazı ≥ 14 px, düğme ≥ 44 px`, async ({ page }) => {
-    test.setTimeout(60000);
     await page.setViewportSize({ width: w, height: h });
     await ac(page, { plays: 9, peaks: 8, can: { 1: 3, 2: 2, 3: 1, 4: 3, 5: 3, 6: 2, 7: 3, 8: 1 } });      // sekiz çanlı, en kalabalık menü
     const denetle = (ne) => page.evaluate((n) => {
@@ -340,7 +341,6 @@ for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378,
 });
 
 test('ara boylar: üst çubuk, saat göstergesi ve pano yazıları birbirine binmez, menü pencereye sığar', async ({ page }) => {
-    test.setTimeout(60000);
     await ac(page, { plays: 9, peaks: 8, can: { 1: 3, 2: 2, 3: 1, 4: 3, 5: 3, 6: 2, 7: 3, 8: 1 } });
     const kotu = [];
     for (const w of [300, 344, 412, 480, 560, 640, 740, 800, 932, 1024, 1280, 1700, 2200]) for (const h of [250, 300, 360, 420, 470, 520, 640, 768, 1000, 1300]) {
