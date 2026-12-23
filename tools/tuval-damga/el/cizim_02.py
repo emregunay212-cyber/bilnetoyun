@@ -22,7 +22,6 @@ def gul():
     r.boya(oval(16.5, 7.2, 4, 3.4), K, g=1, i=0, k=ic)
     r.yama(14, 5, ['.kkk.', 'k...k', 'k.k.k', '..kk.'], {'k': ic})
     r.nk(K['P'], (11, 5), (12, 4), (10, 6))
-    r.nk(K['K'], *[(16, 18)]) if False else None
     return r
 
 
@@ -131,8 +130,9 @@ def mantar():
     for x, y, a, b in ((14.6, 8, 3.4, 2.8), (6.6, 13.6, 2.4, 2.4), (23.4, 9.6, 2.3, 2.4), (19, 15.6, 2.8, 2), (12.4, 16, 1.6, 1.5), (27.6, 15.4, 1.6, 2)):
         o = oval(x, y, a, b)
         r.ic(o, '#ffffff', ust=m); r.ic(o - o.kay(-.9, -.9), S['G'], ust=m)
-    r.goz(13, 22, GOZ, 1, 3); r.goz(18, 22, GOZ, 1, 3)
-    r.nk(GOZ, (15, 25), (16, 25)); r.nk('#ffb0a0', (12, 25), (19, 25))
+    # sapta halka ve çizgiler (yüz yok)
+    r.boya(egri((10, 21), (22, 21), (23, 23), (16, 24.6), (9, 23)), S, g=1, i=1)
+    r.nk(S['G'], (13, 26), (13, 27), (16, 26), (16, 27), (16, 28), (19, 27))
     r.yama(3, 26, ['.K.....', 'KIK.K..', 'KBKKIK.', 'KBBKBBK', '.KKKKK.'], V)
     r.yama(22, 26, ['.....K.', '..K.KIK', '.KIKKBK', 'KBBKBBK', '.KKKKK.'], V)
     return r

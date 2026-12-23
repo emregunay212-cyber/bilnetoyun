@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Bakma ve denetleme: python bak.py cikti.png [--kat 12] [--sutun 5] [--ad] id id ... | --grup hayvan | dosya adı (cizim_1)"""
+"""Bakma ve denetleme.
+python -X utf8 -B bak.py cikti.png [--kat 12] [--sutun 5] [--ad] <id> <id> ... | --grup hayvan | cizim_05
+python -X utf8 -B bak.py --hepsi <klasör>      bütün gruplar, adıyla, 8 kat (kontrol yaprakları)
+"""
 import sys, importlib, pathlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -31,7 +34,7 @@ def denetle(r):
     if not set(np.unique(r.c[..., 3])) <= {0, 255}:
         s.append('yarı saydam')
     n = len({tuple(c) for c in r.sade()[d][:, :3]})
-    if n > 14:
+    if n > 16:
         s.append('%d renk' % n)
     ys, xs = np.nonzero(d)
     if r.grup != 'karo':
@@ -69,6 +72,14 @@ def yaprak(rs, yol, kat=12, sutun=5, ad=False, zemin='#f4efe6'):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
+    if a[0] == '--hepsi':
+        rs = yukle()
+        for r in rs:
+            if denetle(r): print(r.id, '·', '; '.join(denetle(r)))
+        for g in dict.fromkeys(r.grup for r in rs):
+            yaprak([r for r in rs if r.grup == g], str(pathlib.Path(a[1]) / (g + '.png')), 8, 6, True)
+        print(len(rs), 'resim')
+        sys.exit()
     cik, kat, sut, ad, grup, ids = a[0], 9, 5, False, None, []
     i = 1
     while i < len(a):
@@ -80,6 +91,7 @@ if __name__ == '__main__':
     dosya = [x for x in ids if x.startswith('cizim_')]
     rs = yukle(dosya or None)
     ids = [x for x in ids if not x.startswith('cizim_')]
+    if dosya and not ids: rs = [r for r in rs if r.dosya in dosya]
     if ids: rs = sorted([r for r in rs if r.id in ids], key=lambda r: ids.index(r.id))
     if grup: rs = [r for r in rs if r.grup == grup]
     for r in rs:

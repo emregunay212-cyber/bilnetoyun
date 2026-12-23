@@ -6,6 +6,7 @@ Yüz, göz, desen gibi küçük işler `yama` ile kare kare elle konur.
 Koordinat: x sağa, y aşağı, 0..32; (3,5) karesi [3,4)x[5,6) alanıdır.
 """
 import math
+import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -45,6 +46,14 @@ def karis(a, b, t=.5):
     """İki rengin ortası."""
     a, b = rgb(a), rgb(b)
     return '#%02x%02x%02x' % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def _oklab(c):
+    r, g, b = ((v / 255 / 12.92 if v <= 10 else ((v / 255 + .055) / 1.055) ** 2.4) for v in c)
+    l = (.4122 * r + .5363 * g + .0515 * b) ** (1 / 3)
+    m = (.2119 * r + .6807 * g + .1074 * b) ** (1 / 3)
+    s = (.0883 * r + .2817 * g + .6300 * b) ** (1 / 3)
+    return .2105 * l + .7936 * m - .0041 * s, 1.978 * l - 2.4286 * m + .4506 * s, .0259 * l + .7828 * m - .8087 * s
 
 
 # ---------------------------------------------------------------- şekiller
@@ -135,7 +144,9 @@ def yol(p, kal, duz=False):
     out = np.zeros((N * S, N * S), bool)
     for i, (x, y) in enumerate(ad):
         r = (k0 + (k1 - k0) * i / max(1, len(ad) - 1)) / 2
-        out |= (_X - x) ** 2 + (_Y - y) ** 2 <= r * r
+        x0, y0 = max(0, int((x - r) * S)), max(0, int((y - r) * S))
+        k = np.s_[y0:max(y0, int((y + r) * S) + 2), x0:max(x0, int((x + r) * S) + 2)]
+        out[k] |= (_X[k] - x) ** 2 + (_Y[k] - y) ** 2 <= r * r
     return Sekil(out)
 
 
@@ -174,6 +185,7 @@ class Resim:
         self.id, self.ad, self.grup = id, ad, grup
         self.c = np.zeros((N, N, 4), np.uint8)
         self.son = np.zeros((N, N), bool)
+        self.dosya = sys._getframe(1).f_globals['__name__']
         Resim.hepsi.append(self)
 
     def dolu(self):
@@ -248,7 +260,7 @@ class Resim:
             o[..., k] = _kay(self.c[..., k], dx, dy)
         self.c = o
 
-    enCokRenk = 14
+    enCokRenk = 16
 
     def sade(self):
         """Birbirine çok yakın ve az kullanılan renkleri birleştirir (en çok enCokRenk)."""
@@ -258,14 +270,13 @@ class Resim:
         for q in c[d][:, :3]:
             say[tuple(int(v) for v in q)] = say.get(tuple(int(v) for v in q), 0) + 1
         def uz(a, b):
-            m = (a[0] + b[0]) / 2
-            # koyu kenar renkleri önce birleşir; canlı küçük ayrıntı (çiçek, düğme) korunur
-            kat = .5 if max(sum(a), sum(b)) < 260 else 1
-            return kat * math.sqrt((2 + m / 256) * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + (2 + (255 - m) / 256) * (a[2] - b[2]) ** 2)
+            # göze göre uzaklık: ton farkı açıklık farkından pahalıdır (mor çatı griye, pembe duvar bej olmaz)
+            a, b = _oklab(a), _oklab(b)
+            return 400 * math.sqrt((a[0] - b[0]) ** 2 + 7 * (a[1] - b[1]) ** 2 + 7 * (a[2] - b[2]) ** 2)
         while True:
             k = sorted(say)
             en = min(((uz(a, b) * min(say[a], say[b]) ** .22, a, b) for i, a in enumerate(k) for b in k[i + 1:]), default=None)
-            if en is None or (len(k) <= self.enCokRenk and uz(en[1], en[2]) > 24):
+            if en is None or (len(k) <= self.enCokRenk and uz(en[1], en[2]) > 16):
                 break
             a, b = en[1:]
             if say[a] < say[b]:

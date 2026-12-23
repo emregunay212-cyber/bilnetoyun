@@ -33,6 +33,10 @@ def bulutcuk(r, x, y, k=1.0, yuz=False):
     return s
 
 
+def minik_bulut(r, x, y):
+    r.yama(x, y, ['...KKK....', '..KWWWKK..', '.KWWWWWWK.', 'KWWWWWWWWK', 'KBWWWWWBBK', '.KKKKKKKK.'], {'K': '#7f9ac6', 'W': '#ffffff', 'B': '#cfdcf0'})
+
+
 def gokkusagi():
     r = Resim('gokkusagi', 'Gökkuşağı', 'doga')
     ren = ['#ea3b45', '#f98a2e', '#ffce3a', '#4fbf55', '#3f8df0', '#9a66df']
@@ -84,8 +88,9 @@ def ay():
     r.nk(GOZ, (5, 16), (6, 17), (7, 17), (8, 16)); r.nk(GOZ, (10, 21), (11, 20), (9, 21))
     r.nk('#ff9a5c', (5, 19), (6, 19))
     r.nk(Y['G'], (12, 26), (13, 26), (17, 27), (7, 11), (8, 10))
-    r.boya(yildiz(23, 10, 5.4, 2.4), Y, g=0, i=1)
-    r.yama(24, 17, ['.K.', 'KPK', '.K.'], Y)
+    # ay ile yıldız yan yana konmaz (simgeye benzer): küçük bulut ve parıltı
+    minik_bulut(r, 18, 9)
+    r.yama(25, 17, ['.K.', 'KPK', '.K.'], Y)
     r.yama(15, 13, ['.K.', 'KPK', '.K.'], Y)
     return r
 
@@ -148,7 +153,7 @@ def karo_cimen():
     for x, h in enumerate(boy):
         for y in range(h):
             _sar(r, x, y, V['I'] if y < 2 else V['B'] if y < h - 2 else V['G'])
-        _sar(r, x, h, V['K']) if False else _sar(r, x, h, K['K'])
+        _sar(r, x, h, K['K'])
     for x in range(0, 32, 4):
         _sar(r, x + (x // 4) % 2, 2, V['I']); _sar(r, x + 2, 0, V['P']); _sar(r, x + 3, 4, V['G'])
     return r
@@ -210,4 +215,21 @@ def karo_tahta():
     return r
 
 
-buzdagi(); gokkusagi(); bulut(); gunes(); ay(); kar_tanesi(); karo_cimen(); karo_tas(); karo_su(); karo_tahta()
+def karolar():
+    '''Karolar ve 16'lık boyları (desenler 16 karede de döner).'''
+    for f in (karo_cimen, karo_su, karo_tahta):
+        r = f()
+        r.kucuk = r.sade()[:16, :16].copy()
+    r = karo_tas()
+    T = dict(K='#4b4a63', G='#8d8ea6', B='#b1b3c7', I='#d3d6e3', P='#eef0f6')
+    y, x = np.mgrid[0:16, 0:16] + .5
+    d = np.array([np.hypot((x - a + 8) % 16 - 8, (y - b + 8) % 16 - 8) for a, b in ((4, 3.6), (12, 4.4), (0, 12), (8, 12))])
+    s = np.sort(d, 0)
+    tas = s[1] - s[0] > 1.3
+    k = np.zeros((16, 16, 4), np.uint8); k[...] = (*rgb(T['K']), 255)
+    for m, c in ((tas, 'B'), (tas & ~np.roll(tas, (-1, -1), (0, 1)), 'G'), (tas & ~np.roll(tas, (1, 1), (0, 1)), 'P')):
+        k[m] = (*rgb(T[c]), 255)
+    r.kucuk = k
+
+
+buzdagi(); gokkusagi(); bulut(); gunes(); ay(); kar_tanesi(); karolar()
