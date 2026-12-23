@@ -969,12 +969,12 @@
       "subject": "kodlama",
       "age": [6, 10],
       "minutes": 5,
-      "levels": 3,
+      "levels": 6,
       "anlat": ["kod", "macera", "bulmaca", "bilgisayar"],
       "gorunus": ["ileri", "sag", "sol", "yon", "ok", "oklar", "yurut", "karakter", "sirayl", "gotur", "hedef", "adim", "diz", "dizi", "yuru", "ok koy"],
-      "teaches": "Algoritma ve kodlama mantığı",
-      "short": "Karakteri komutlarla yönlendir, kodlamanın temelini öğren.",
-      "about": "Kod Macerası, çocuklara blok/komut mantığıyla algoritma ve kodlamanın temellerini öğreten bir bulmaca oyunudur. Karakteri hedefe ulaştırmak için doğru komut dizisini kurarsın; problem çözme ve mantıksal sıralama gelişir. Kod öğrenmeye giriş için ücretsiz.",
+      "teaches": "Sıralama, döngü ve kodlama mantığı",
+      "short": "Blokları diz, dalgıç robot Köpük'ü komutlarla hazineye götür.",
+      "about": "Kod Macerası, kodlamanın temellerini bloklarla öğreten bir bulmaca oyunudur. Ok bloklarını sıraya dizer, Başlat'a basarsın; dalgıç robot Köpük komutları deniz dibinde adım adım uygular, incileri toplar ve hazine sandığını açar. 6 dünya ve 30 bölümde sıralama, Tekrarla kutusuyla döngü ve Paket ile kendi komutunu yazma öğrenilir. Program çalışırken yürüyen blok parlar, hata olan blok işaretlenir. Kod öğrenmeye giriş için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
@@ -990,8 +990,8 @@
         }
       },
       "files": {
-        "js": ["js/games/kod-macerasi-shared.js", "js/games/kod-macerasi.js"],
-        "css": ["css/kod-macerasi.css"]
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/kod-macerasi.js", "js/games/kod-macerasi-motor.js", "js/games/kod-macerasi-bolumler.js", "js/games/kod-macerasi-cizim.js", "js/games/kod-macerasi.js"],
+        "css": ["css/kod-macerasi-solo.css"]
       }
     },
     {
