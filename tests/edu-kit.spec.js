@@ -3,7 +3,7 @@
    Kapsam dosya sisteminden türetilir: index.html'i `../_shared/edu-kit.js` yükleyen her games/<slug>/
    (yeni oyun kit'e geçince otomatik kapsanır; en az MIN_KIT_GAMES beklenir, aksi hâlde FAIL).
    Her oyun için:
-     1. Hub derin bağlantısı /?oyun=<slug> → iframe içinde EduKit.version tanımlı, satır içi script 0
+     1. (tek kişilik oyunlar) Hub derin bağlantısı /?oyun=<slug> → iframe içinde EduKit.version tanımlı, satır içi script 0
         (JSON-LD sayılmaz), yakalanmamış JS hatası / console.error 0 (smoke ile aynı toplayıcı).
      2. Bağımsız açılış /games/<slug>/ → aynı koşullar; kit'in kendi ayakları üzerinde durduğunu gösterir
         (hub yok, MobileUtils yok, window.storage köprüsünü kit kurar).
@@ -46,6 +46,9 @@ function kitSlugs() {
 
 const slugs = kitSlugs();
 const { solo, online } = getActiveSlugs();
+// Çevrim içi oyun (Ateş & Buz) kitin yalnız sesini kullanır: hub'da lobiyle açılır (tests/ates-buz-iki.spec.js), düzeni kendi css'indedir
+const yalnizCevrimIci = (s) => online.includes(s) && !solo.includes(s);
+const tekKisilik = slugs.filter((s) => !yalnizCevrimIci(s));
 const allLockKeys = [...solo, ...online.map((id) => 'mp:' + id)];
 
 // ── Fixture'lar: misafir tohumu + hata toplayıcı (tests/smoke.spec.js ile aynı kurallar) ──
@@ -110,7 +113,7 @@ async function expectKitFrame(frame, slug) {
     await expect.poll(async () => (await probeFrame(frame)).version, { message: `${slug}: EduKit yüklenmeli`, timeout: KIT_MS }).toMatch(/^\d+\.\d+\.\d+$/);
     const p = await probeFrame(frame);
     expect(p.inlineScripts, `${slug}: satır içi <script> kalmamalı (JSON-LD hariç)`).toBe(0);
-    expect(p.kitCss, `${slug}: ../_shared/edu-kit.css bağlanmalı`).toBe(true);
+    if (!yalnizCevrimIci(slug)) expect(p.kitCss, `${slug}: ../_shared/edu-kit.css bağlanmalı`).toBe(true);
     expect(p.storage, `${slug}: window.storage köprüsü (get/set) kurulmalı`).toBe(true);
 }
 
@@ -138,7 +141,7 @@ test('kapsam: en az 20 oyun edu-kit kullanıyor', async () => {
     test.info().annotations.push({ type: 'edu-kit-slugs', description: slugs.join(', ') });
     console.log(`EduKit kapsamı (${slugs.length}): ${slugs.join(', ')}`);
     expect(slugs.length, 'games/*/index.html içinde ../_shared/edu-kit.js yükleyen oyun sayısı').toBeGreaterThanOrEqual(MIN_KIT_GAMES);
-    for (const slug of slugs) {
+    for (const slug of tekKisilik) {
         expect(fs.existsSync(path.join(GAMES_DIR, slug, 'game.js')), `${slug}: games/${slug}/game.js olmalı`).toBe(true);
         expect(solo.includes(slug), `${slug}: data/games.json'da aktif solo oyun olmalı (derin bağlantı testi için)`).toBe(true);
     }
@@ -167,7 +170,7 @@ test('edu-kit.css :root token değerleri css/tokens.css ile birebir', async () =
 });
 
 test.describe('Hub derin bağlantısı (/?oyun=<slug>): iframe içinde EduKit, satır içi script 0', () => {
-    for (const slug of slugs) {
+    for (const slug of tekKisilik) {
         test(`${slug} (hub)`, async ({ page, errors }) => {
             await page.goto(`/?oyun=${slug}`);
             await expect(page.locator('#game-container'), `oyun görünümü açılmalı: ${slug}`).toBeVisible();
