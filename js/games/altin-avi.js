@@ -198,8 +198,9 @@ const AltinAvi = (() => {
     const r = h('img', { class: sinif || '', alt: '', draggable: 'false' });
     if (inmeyen.has(ad)) { r.hidden = true; return r; }
     let deneme = 0;
-    r.addEventListener('load', () => { if (r.parentNode && r.parentNode.classList) r.parentNode.classList.add('indi'); });
+    r.addEventListener('load', () => { r.style.visibility = ''; if (r.parentNode && r.parentNode.classList) r.parentNode.classList.add('indi'); });
     r.addEventListener('error', () => {
+      r.style.visibility = 'hidden';        // tarayıcının kırık resim simgesi görünmesin
       if (++deneme < 3) setTimeout(() => { if (r.isConnected) r.src = yol(ad, oyun) + '&t=' + deneme; }, 1500 * deneme);
       else { inmeyen.add(ad); r.remove(); }
     });

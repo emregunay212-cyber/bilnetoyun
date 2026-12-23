@@ -648,14 +648,19 @@ test.describe('sunucu onayı gecikince', () => {
 // ── Elle oynama ──
 test.describe('dokunma ve klavye', () => {
     test('tahtada bir parmak dururken öteki parmak cevap verir', async ({ page, browserName }) => {
-        test.skip(browserName !== 'chromium', 'iki parmak yalnız Chromium komutuyla (CDP) verilebiliyor');
         const code = await openLobby(page);
         await startPlaying(page);
         const id = await myId(page, code);
         await tick(page, READ_MS);
         const kutu = await page.locator('.aa-option-btn').nth(await correctPos(page)).boundingBox();
-        const cdp = await page.context().newCDPSession(page);
-        const dokun = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+        // Chromium'da gerçek dokunma (CDP); WebKit'te o komut yok, aynı sıra ayrı pointerId'li olaylarla verilir
+        const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+        const dokun = (type, touchPoints) => (cdp ? cdp.send('Input.dispatchTouchEvent', { type, touchPoints }) : page.evaluate(([t, n]) => {
+            window.__basili = window.__basili || new Map();
+            const ver = (ad, p, el) => el.dispatchEvent(new PointerEvent(ad, { pointerId: p.id, pointerType: 'touch', isPrimary: p.id === 1, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true }));
+            if (t === 'touchStart') for (const p of n) { if (!window.__basili.has(p.id)) { const el = document.elementFromPoint(p.x, p.y); window.__basili.set(p.id, [p, el]); ver('pointerdown', p, el); } }
+            else for (const id of n.length ? n.map((p) => p.id) : [...window.__basili.keys()]) { const [p, el] = window.__basili.get(id); window.__basili.delete(id); ver('pointerup', p, el); }
+        }, [type, touchPoints]));
         const avuc = { x: 60, y: 700, id: 1 }, parmak = { x: kutu.x + kutu.width / 2, y: kutu.y + kutu.height / 2, id: 2 };
         await dokun('touchStart', [avuc]);
         await dokun('touchStart', [avuc, parmak]);
@@ -1048,6 +1053,7 @@ test('resimler hiç inmezse oyun yine oynanır ve durmadan istek gitmez', async 
     const bir = async () => { await tick(page, READ_MS); await answer(page, 'correct'); await tick(page, 1000); await expect(page.locator('.aa-chest-box')).toHaveCount(3); };
     for (let i = 0; i < 4; i++) { await bir(); await tick(page, 2000); await tick(page, 4000); await page.locator('.aa-chest-box').nth(1).click(); if (await page.locator('.aa-target-box').count()) await page.locator('.aa-target-box').first().click(); await page.locator('.aa-continue-btn').click(); }
     const ilk = istek;
+    expect(await page.evaluate(() => [...document.querySelectorAll('.aa-sahne img')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.naturalWidth && e.complete).length), 'kırık resim simgesi görünmez').toBe(0);
     for (let i = 0; i < 3; i++) { await bir(); await page.locator('.aa-chest-box').first().click(); if (await page.locator('.aa-target-box').count()) await page.locator('.aa-target-box').first().click(); await page.locator('.aa-continue-btn').click(); }
     expect(istek - ilk, 'inmeyen resim yeniden yeniden istenmez').toBeLessThan(12);
 });
