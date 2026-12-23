@@ -193,7 +193,7 @@
         ['mat4-12', 4, 'mat', '12, 15 ve 18 sayılarının ortalaması kaçtır?', ['15', '14', '16', '45'], '12 + 15 + 18 = 45, 45 ÷ 3 = 15'],
         ['fen4-01', 4, 'fen', 'Fotosentez, hücrenin hangi bölümünde olur?', ['Kloroplast', 'Mitokondri', 'Çekirdek', 'Koful'], 'Yeşil rengi veren kloroplast besin yapar.'],
         ['fen4-02', 4, 'fen', 'Hücrede enerji üreten bölüm hangisidir?', ['Mitokondri', 'Çekirdek', 'Hücre zarı', 'Ribozom'], 'Mitokondri hücrenin enerji santralidir.'],
-        ['fen4-03', 4, 'fen', 'Mevsimler neden oluşur?', ['Dünya’nın ekseni eğiktir', 'Güneş küçülür', 'Ay Güneş’i örter', 'Rüzgârlar yön değiştirir'], 'Eksen eğik olduğundan ışınlar yıl içinde farklı açıyla gelir.'],
+        ['fen4-03', 4, 'fen', 'Mevsimler neden oluşur?', ['Dünya eğik döndüğü için', 'Güneş küçüldüğü için', 'Ay Güneş’i örttüğü için', 'Rüzgâr döndüğü için'], 'Dünya’nın ekseni eğik; ışınlar yıl içinde farklı açıyla gelir.'],
         ['fen4-04', 4, 'fen', 'Hangisi karışımdır?', ['Limonata', 'Altın', 'Oksijen', 'Demir'], 'Limonatada su, limon ve şeker karışıktır.'],
         ['fen4-05', 4, 'fen', 'Kuvvetin birimi hangisidir?', ['Newton', 'Kilogram', 'Metre', 'Litre'], 'Kuvveti dinamometreyle, newton olarak ölçeriz.'],
         ['fen4-06', 4, 'fen', 'Güneş sistemindeki en büyük gezegen hangisidir?', ['Jüpiter', 'Satürn', 'Dünya', 'Neptün'], 'Jüpiter’in içine binden çok Dünya sığar.'],
