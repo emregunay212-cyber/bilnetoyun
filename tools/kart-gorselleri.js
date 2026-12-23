@@ -51,6 +51,7 @@ const ODAK = {
     'bilim-dedektifi': { x: 0.33, y: 0.7, olcek: 0.54 },      // büyüteçteki baykuş
     'matematik-kafe': { x: 0.006, y: 0.84, olcek: 0.52 },       // tepsinin başındaki panda
     'kelime-canavarlari': { x: 0.145, y: 0.85, olcek: 0.62 },   // sevinen Lokma
+    'kod-macerasi': { x: 0.117, y: 0.47, olcek: 0.68 },
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte

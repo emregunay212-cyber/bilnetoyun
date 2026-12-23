@@ -179,6 +179,21 @@ const ADIMLAR = {
             })()`,
     },
     'kelime-canavarlari': { tam: true, sonra: 2600, kur: "(async () => { const B = (ms) => new Promise((r) => setTimeout(r, ms)); S = Motor.kayit({ counts: { food: 40 } }); for (const w of Kelimeler.KAT.food) S.bilgi[w] = 2; evYaz(); odaAc('food'); while (G.gecis || !G.O) await B(50); G.nesil++; tanitKapat(); G.O.evre = 0; G.O.gecen = 2; G.O.kuyruk = ['apple', 'cherry', 'cake', 'milk']; G.O.soru = null; soruGetir(); await B(900); G.monlar[0].mutlu = 9; })()" },
+    'kod-macerasi': {                                           // Köpük inciye yürürken durur; süsler her çekimde aynı
+        bekle: '.kms-wrap.hazir',
+        kur: `(async () => {
+                const r = Math.random; let t = 7;
+                Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+                GameEngine.startGame(KodMacerasi, 2);
+                while (!KodMacerasi.bak() || !KodMacerasi.bak().hazir) await new Promise((c) => setTimeout(c, 30));
+                const bas = (key) => document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                const TUS = { U: 'ArrowUp', R: 'ArrowRight', D: 'ArrowDown', L: 'ArrowLeft' };
+                KmBolumler[1].bolumler[0].cozum.split('').forEach((c) => bas(TUS[c])); bas('Enter');
+                const x = { ...KodMacerasi.bak().robot }, yol = () => { const n = KodMacerasi.bak().robot; return Math.abs(n.x - x.x) + Math.abs(n.y - x.y); };
+                while (yol() < 1.45) await new Promise((c) => requestAnimationFrame(c));
+                window.requestAnimationFrame = () => 0; Math.random = r;
+              })()`,
+    },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

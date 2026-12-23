@@ -43,7 +43,7 @@
 - [Tuval](https://bilnetoyun.com/oyunlar/tuval/): Piksel piksel kendi resmini çiz.
 - [Sayılarla Boyama](https://bilnetoyun.com/oyunlar/sayilarla-boyama/): Numarayı seç, aynı numaralı kutuları boya, resmi ortaya çıkar.
 - [Emoji Yapıcı](https://bilnetoyun.com/oyunlar/emoji-yapici/): Parçaları seç, kendi emoji yüzünü yarat.
-- [Kod Macerası](https://bilnetoyun.com/oyunlar/kod-macerasi/): Karakteri komutlarla yönlendir, kodlamanın temelini öğren.
+- [Kod Macerası](https://bilnetoyun.com/oyunlar/kod-macerasi/): Blokları diz, dalgıç robot Köpük'ü komutlarla hazineye götür.
 - [LEGO Macerası](https://bilnetoyun.com/oyunlar/lego-macerasi/): Vinci komutlarla programla, 6 yapıyı parça parça kur.
 - [LEGO World 3D](https://bilnetoyun.com/oyunlar/lego-world/): 3D açık dünyada keşfet ve inşa et, 9 seviye.
 - [Satranç](https://bilnetoyun.com/oyunlar/satranc/): Yapay zekâya karşı 9 seviyede satranç oyna.

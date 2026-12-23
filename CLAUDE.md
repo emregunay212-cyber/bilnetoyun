@@ -313,6 +313,11 @@ const ModulAdi = (() => {
 - Yeni soru 0,4 sn kilitli açılır (çift dokunma yanıt sayılmasın); sığma testi hub'dan açar, oyunu doğrudan açıp ölçme.
 - Canavar yeniden çizilince omuz/ağız yeri `capa.json`'dan `cizim.js` CAPA tablosuna taşınır. Test: `npm run test:canavar`.
 
+### Kod Macerası (tek kişilik, 23 Ara 2026 baştan yazıldı: 6 dünya, 30 bölüm)
+
+- Kod Macerası tek kişilik (hub modülü) dört dosyadır: `-motor.js` (`KmMotor`, saf kural ve çözücü) → `-bolumler.js` (`KmBolumler`, 6×5 bölüm) → `-cizim.js` (`KmCizim.kur(tuval)`; üç tuval: zemin, ışık, nesne) → `kod-macerasi.js`. CSS `css/kod-macerasi-solo.css` (`kms-`). `css/kod-macerasi.css`, `-shared.js` ve `-mp.js` YALNIZ online sürümündür.
+- Bölüm değişirse `node tests/kod-macerasi-motor.mjs` (çözülebilirlik, en kısa çözüm, yuva sayısı). Kayıt `kodmacerasi_ilerleme` = `{v:1, bolum:{'1-1':3,…}}`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.
