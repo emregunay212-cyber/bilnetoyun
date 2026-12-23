@@ -178,6 +178,7 @@ const ADIMLAR = {
               window.requestAnimationFrame = () => 0; await new Promise((f) => setTimeout(f, 60)); S.ciz();
             })()`,
     },
+    'kelime-canavarlari': { tam: true, sonra: 2600, kur: "(async () => { const B = (ms) => new Promise((r) => setTimeout(r, ms)); S = Motor.kayit({ counts: { food: 40 } }); for (const w of Kelimeler.KAT.food) S.bilgi[w] = 2; evYaz(); odaAc('food'); while (G.gecis || !G.O) await B(50); G.nesil++; tanitKapat(); G.O.evre = 0; G.O.gecen = 2; G.O.kuyruk = ['apple', 'cherry', 'cake', 'milk']; G.O.soru = null; soruGetir(); await B(900); G.monlar[0].mutlu = 9; })()" },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

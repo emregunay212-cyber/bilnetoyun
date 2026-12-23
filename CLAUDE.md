@@ -305,6 +305,14 @@ const ModulAdi = (() => {
 - Süre müşteriyi göndermez, yalnız bahşişi azaltır; iki yanlışta çözüm fişte yazar. Gün arasında pencere YOK, yalnız 20. günden sonra.
 - Kayıt anahtarı `matkafe_stats` ve `best[1..4]` değişmez (rozetler okur); günler `gun` altında `"bölüm-gün"`.
 
+### Kelime Canavarları (`games/kelime-canavarlari/`, 23 Ara 2026 baştan yazıldı)
+
+- Kurallar `js/motor.js` (DOM'suz), kelimeler `js/kelimeler.js`, çizim `js/cizim.js`, akış `game.js`. Süre yoktur; bütün beklemeler oyun saatindeki `sonra()` ile yapılır (`setTimeout` değil), yoksa gizli sekmede ilerler.
+- Büyüme eşikleri `Motor.ESIK` = 5/15/35; kayıt `kelimecanavar_save` = `{counts, hybrids, solved, wrong, bilgi, profesor}`; parti kimlikleri (`animals+food` …) değişmez.
+- Yeni kelime: `BANKA`'ya satır + `kelime/<en>.svg` (`data/icons.json` "dosyalar"); birbirine karışan çiftler `KARISIR`'a, resmi başka kelimeye de uyuyorsa motor testindeki `GORUNEN`'e. Yanlış renkli ikon `BOYA` ile düzelir, dosyaya dokunulmaz.
+- Yeni soru 0,4 sn kilitli açılır (çift dokunma yanıt sayılmasın); sığma testi hub'dan açar, oyunu doğrudan açıp ölçme.
+- Canavar yeniden çizilince omuz/ağız yeri `capa.json`'dan `cizim.js` CAPA tablosuna taşınır. Test: `npm run test:canavar`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

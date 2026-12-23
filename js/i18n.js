@@ -120,7 +120,7 @@ const TR = {
         'matematik-kafe': 'Zıp\'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver!',
         'bilim-dedektifi': 'Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!',
         'bilgi-ciftligi': 'Soru çöz, tohum kazan, ek — bitkiler gerçek zamanda büyür!',
-        'kelime-canavarlari': 'İngilizce kelimelerle canavarını besle, evrimleştir, birleştir!',
+        'kelime-canavarlari': 'Canavarını İngilizce kelimelerle besle, büyüt, partide yeni arkadaş kazan!',
         'eslestirme-ustasi': 'İlişkili kartları eşleştir: 7×8 kartının eşi 56!',
         'kelime-kurtarma': 'Harfleri bul, kelimeyi yaz; balonlu sepet yükselsin, yavruyu kurtar!',
         'bilgi-yilani': 'Doğru cevabı taşıyan meyveyi ye, uza, piknik sepetini doldur!',
