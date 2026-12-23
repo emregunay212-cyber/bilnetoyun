@@ -143,6 +143,44 @@ bak(`robotlar: şarkı başına ${KOS} koşu`, () => {
         assert.ok(p75 >= 190 && p75 <= 330, id + ' ortalama 2-3 jeton: ' + p75);
     }
 });
+// Müziğe davulla eşlik eden çocuk: ölçü çalarken her vuruşa (±40 ms) rastgele bir davulla vurur, yeni soruyu gördükten "tepki" sn sonra eşliği bırakıp yanıtlar
+function eslikEden(id, tohum, { b = 1, tepki = 0.6, birakmaz = false }) {
+    const o = new M.Oyun(id, { tohum }), r = M.rastgele(tohum * 977 + 3), plan = [];
+    let t = 0, i = -1, ad = -1, an = 0, bilir = true, haksiz = 0, kilitte = 0;
+    while (o.hal !== 'bitti' && t < 400) {
+        const once = o.t;
+        o.ilerle(1 / 60); t += 1 / 60;
+        for (const v of o.vuruslar(once + 0.1, o.t + 0.1)) plan.push(v.t + (r() - 0.5) * 0.08);
+        const vurusta = plan.length > 0 && plan[0] <= o.t, h = o.hedefDavul();
+        if (vurusta) plan.shift();
+        if (birakmaz) { if (vurusta) o.vur(Math.floor(r() * 4)); } else if (o.hal === 'soru') {
+            if (o.i !== i) { i = o.i; ad = -1; bilir = r() < b; }
+            if (o.adim === 0 && o.t - o.soruT < tepki) { if (vurusta) { kilitte++; if (o.vur(Math.floor(r() * 4)) === 'yanlis') haksiz++; } } else {
+                if (ad !== o.adim) { ad = o.adim; an = o.t + (ad ? 0.7 + r() : 0.6 + r() * 2.5); }
+                if (o.t >= an) { an = Infinity; o.vur(bilir ? h : (h + 1 + Math.floor(r() * 3)) % 4); bilir = true; }
+            }
+        } else if (o.hal === 'goster') { ad = -1; if (o.t - o.acik > 0.4) o.vur(h); } else if (vurusta) o.vur(Math.floor(r() * 4));
+        o.olaylar();
+    }
+    return { z: o.sonuc, haksiz, kilitte };
+}
+bak('eşlik eden çocuk: önceki ölçüye eşlik eden vuruş yanlış sayılmaz; yanıt bilmeden ritme vurmak kazandırmaz', () => {
+    const N = Math.min(150, KOS), oran = (id, a) => { let g = 0, h = 0, k = 0; for (let n = 1; n <= N; n++) { const x = eslikEden(id, n, a); assert.ok(x.z, id + ' bitmedi'); g += x.z.gecti; h += x.haksiz; k += x.kilitte; } return [g / N, h, k / N]; };
+    const L = [];
+    for (const id of SIRA) {
+        for (const tepki of [0.6, 0.9]) {
+            const [g, h, k] = oran(id, { tepki });
+            assert.ok(k > 3, id + ' yeni sorunun başında da vurdu: ' + k);
+            assert.equal(h, 0, `${id} ${tepki} sn'de bırakan: haksız yanlış`);
+            assert.ok(g >= 0.95, `${id} hepsini bilen eşlikçi geçer: ${g}`);
+        }
+        const [y] = oran(id, { b: 0.75, tepki: 0.7 }), [kara] = oran(id, { birakmaz: true });
+        assert.ok(y >= 0.80, `${id} %75 bilen eşlikçi: ${y}`);
+        assert.ok(kara <= 0.05, `${id} bilmeden ritme vuran: ${kara}`);
+        L.push(`${id} %${(y * 100).toFixed(0)}/%${(kara * 100).toFixed(0)}`);
+    }
+    console.log('    %75 bilen eşlikçi / bilmeden ritme vuran: ' + L.join(' · '));
+});
 bak('hiç vurmayan: süresi olan şarkı kendi biter, geçemez; süresiz şarkı bekler ve sonra oynanır', () => {
     for (const id of SIRA) {
         const x = cal(id, 3, () => {}, 900);

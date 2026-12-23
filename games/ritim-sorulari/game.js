@@ -147,7 +147,8 @@ function menuCiz() {
     L.append(kutu);
   }
   const top = M.yildizToplam(STATS), sey = M.gecilen(STATS);
-  $('oynaYazi').textContent = STATS.plays ? `Oyna: ${sarki().ad}` : 'Oyna';
+  $('oynaAd').textContent = STATS.plays ? `: ${sarki().ad}` : '';           // dar ekranda gizlenir, düğmede yalnız 'Oyna' kalır
+  $('bOyna').setAttribute('aria-label', 'Oyna' + $('oynaAd').textContent);
   $('toplamlar').hidden = !top; $('toplamYildiz').textContent = `${top} / 48`; $('toplamSeyirci').textContent = V.loca.length ? `Seyirci ${sey} / 16` : `Şarkı ${sey} / 16`;
   C.olay.seyirci(sey);
   const alt = $('program').getBoundingClientRect().bottom; if (alt) V.menuAlt = alt;
@@ -191,15 +192,20 @@ function davulHal() {
   const O = G.O, acik = O && O.hal === 'soru' && O.t >= O.acik;
   DUGME.forEach((d, i) => { const h = G.davul[i]; for (const s of ['dogru', 'soluk', 'gizli', 'sonuk', 'hedef']) d.classList.toggle(s, h === s); d.classList.toggle('acik', !!acik); });
 }
-/** Yazı tabelaya sığana kadar küçülür */
+const olcer = document.createElement('canvas').getContext('2d');
+olcer.font = '600 100px Fredoka, Nunito, sans-serif';
+/** Yazı tabelaya sığana kadar küçülür. Yatay telefonda tabela alçaktır: solo'nun başlığı kutuların yanında durur */
 function tabelaSigdir() {
-  const t = $('tabela'), y = V.tabela, en = y.w - y.h * 0.62;
+  const t = $('tabela'), y = V.tabela, en = y.w - y.h * 0.62, yan = V.mod === 'yatik' && !!t.querySelector('.kutular');
   Object.assign(t.style, { left: y.x - y.w / 2 + 'px', top: y.y - y.h / 2 + 'px', width: y.w + 'px', height: y.h + 'px' });
-  let p = y.h * (t.querySelector('.kutular') ? 0.42 : t.querySelector('.alt') ? 0.38 : 0.56);
-  t.style.fontSize = p + 'px';
-  const g = Math.max(...[...t.children].map((x) => x.scrollWidth), 1), hepsi = t.querySelector('.satir') ? t.querySelector('.satir').offsetWidth : g;
-  const k = Math.max(g, hepsi);
-  if (k > en) { p *= en / k; t.style.fontSize = p + 'px'; }
+  t.classList.toggle('yan', yan);
+  let p = y.h * (yan ? 0.6 : t.querySelector('.kutular') ? 0.42 : t.querySelector('.alt') ? 0.38 : 0.56);
+  for (let i = 0; i < 3; i++) {                                      // en küçük boya (14 px) dayanan yazı oranla küçülmez: bir daha ölçülür
+    t.style.fontSize = p + 'px';
+    const c = [...t.children], g = yan ? c[1].getBoundingClientRect().right - c[0].getBoundingClientRect().left : Math.max(...c.map((x) => Math.max(x.scrollWidth, x.offsetWidth)), 1);
+    if (g <= en) break;
+    p *= en / g;
+  }
 }
 /** Tabela ve dört davul TEK soru nesnesinden, aynı anda basılır: ekranda eski sorunun yanıtı kalamaz */
 function soruBas() {
@@ -208,7 +214,8 @@ function soruBas() {
   G.davul = ['', '', '', ''];
   t.className = ''; t.textContent = '';
   if (q.tur === 'solo') {
-    const kutu = oge('span', 'kutular');
+    const kutu = oge('span', 'kutular'), en = 0.3 + Math.max(...q.dizi.map((x) => (x.includes('/') ? 0 : olcer.measureText(x).width / 100)));
+    kutu.style.setProperty('--en', Math.max(1.75, en) + 'em');                          // en uzun sayıya göre: kutular dolunca genişlemez
     q.dizi.forEach((x, i) => kutu.append(oge('span', 'kutu' + (i === 0 ? ' sirada' : ''))));
     t.append(oge('span', 'baslik', q.metin), kutu);
   } else { const s = oge('span', 'satir'); yaz(s, q.metin); t.append(s); }
@@ -287,7 +294,7 @@ function kutla() {
   Ses.akor(G.O.muzikSon);
   [...k.children].forEach((r, i) => r.classList.toggle('bos', i >= z.yildiz));
   k.classList.add('show');
-  EduKit.toast(`${sarki().ad} tamam! ${z.dogru} / 12`, 3000);
+  EduKit.toast(`${sarki().ad} tamam! ${z.dogru}\u00A0/\u00A012`, 3000);          // sayı iki satıra bölünmez
 }
 function bitti(z) {
   if (z.dinle) return menuye();
@@ -303,7 +310,12 @@ function bitti(z) {
   } else {
     $('sonBas').textContent = 'Bir daha dene!';
     $('sonMetin').textContent = `12 ölçünün ${z.dogru} tanesini bildin. 7 tane bilince şarkı tamam olur.` + (z.eksik.length ? ' Bunlara bir bak:' : '');
-    [...new Set(z.eksik)].slice(0, 5).forEach((x) => { const li = oge('li'); yaz(li, x); L.append(li); });
+    [...new Set(z.eksik)].slice(0, innerHeight < 300 ? 3 : innerHeight < 530 ? 4 : 5).forEach((x) => {          // alçak ekranda Menü kartın içinde kalsın
+      const li = oge('li'), [ad, dizi] = x.split(': ');
+      yaz(li, ad);
+      if (dizi) { const s = oge('span', 'dizi'); yaz(s, dizi); li.append(': ', s); }                             // sıralama iki satıra bölünmez
+      L.append(li);
+    });
   }
   $('bTekrarYazi').textContent = z.gecti ? 'Bir daha çal' : 'Bir daha dene';
   $('sonVeil').classList.add('show'); $('bTekrar').focus({ preventScroll: true });

@@ -9,7 +9,9 @@
     'use strict';
 
     // Süreler (saniye)
-    var KILIT = 0.35;          // yeni soru gelince bu kadar vuruş yargılanmaz (önceki ölçüye eşlik eden parmak)
+    var KILIT = 0.35;          // yeni soru gelince bu kadar vuruş yargılanmaz
+    // Ölçü çalarken müziğe davulla eşlik eden çocuğun sıradaki vuruşu yeni sorunun başına düşer: kilit o vuruşu da kapsar
+    var ESLIK = { ara: 2.2, pay: 0.13, en: 1.2 };      // ara: son serbest vuruş bu kadar vuruştan yeniyse eşlik ediyordur · pay: vuruştan sonra (sn) · en: sorudan sonra en çok (sn)
     var BEKLE = 0.9;           // doğru vuruştan sonra yeni soru en erken
     var KENDI = 3;             // doğrusu gösterilince vurulmazsa kendi sürer
     var TAM = 0.12;            // müziğin vuruşuna bu kadar yakınsa tam vuruş
@@ -250,6 +252,7 @@
         this.q = null;
         this.sonraki = Math.ceil(GIRIS / this.s.adim) * this.s.adim;
         this.muzikSon = 0;                            // çalan ölçünün bittiği an
+        this.serbestT = -9;                           // yargısız son vuruş (eşlik)
         this.isaret = [];                             // nota şeridi: { davul, iyi }
         this.puan = 0; this.dogru = 0; this.seri = 0; this.enSeri = 0; this.tam = 0;
         this.sonuc = null;
@@ -337,7 +340,8 @@
         this.adim = 0;                                // solo: sıradaki kaçıncı
         this.ilk = true;                              // ilk denemede doğru gidiyor
         this.soruT = this.t;
-        this.acik = this.t + KILIT;
+        var v = this.s.vurusSn;
+        this.acik = this.t + (this.t - this.serbestT < ESLIK.ara * v ? Math.max(KILIT, v + ESLIK.pay) : KILIT);
         this.sureToplam = this.s.sure;
         this.son = this.t + this.s.sure;
         this.olay('soru', { i: this.i });
@@ -358,6 +362,10 @@
             else { if (this.q.tur === 'solo') this.soloAdim(); this.yargi(this.ilk, davul, tam); this.surdur(davul); }
         } else if (n === 'yanlis') { this.yanlis(davul); }
         else if (n === 'devam') this.surdur(davul);
+        else {
+            this.serbestT = this.t;                    // yeni sorunun başında eşlik sürüyorsa kilit bir vuruş daha uzar
+            if (this.hal === 'soru' && this.adim === 0 && this.ilk) this.acik = Math.max(this.acik, Math.min(this.soruT + ESLIK.en, this.t + this.s.vurusSn + ESLIK.pay));
+        }
         return n;
     };
     // Solo: her vuruş ölçünün notalarından payına düşeni çalar

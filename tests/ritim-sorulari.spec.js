@@ -3,9 +3,9 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-/* global G, V, DUGME, STATS, RitimMotor, RitimCizim, basla, soruBas, cozumBas, yurut */
+/* global G, V, DUGME, menuCiz, yaz, STATS, RitimMotor, RitimCizim, basla, soruBas, cozumBas, yurut */
 // İlk yedisi ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
-const EKRANLAR = [[1366, 768], [1366, 625], [2560, 1300], [1920, 945], [390, 780], [320, 568], [844, 390], [390, 688], [320, 476], [844, 344], [640, 314], [768, 1024]];
+const EKRANLAR = [[1366, 768], [1366, 625], [2560, 1300], [1920, 945], [390, 780], [320, 568], [844, 390], [390, 688], [320, 476], [844, 344], [640, 314], [568, 274], [667, 285], [375, 497], [320, 512], [768, 1024]];
 async function ac(page, kayit) {
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
@@ -76,6 +76,7 @@ test('klavye: Enter ile başlar, bütün şarkı ekrandan okunup çalınır; kay
     expect(q[0]).toMatchObject({ gameId: 'ritim-sorulari', score: d.s.puan, tier: 1, stats: { correct: 12, wrong: 0, maxCombo: 12 } });
     await expect(page.locator('#kutla')).toBeVisible({ timeout: 8000 });
     await expect(page.locator('#kutla img:not(.bos)')).toHaveCount(3);
+    expect(await page.locator('.edu-toast').last().textContent(), 'sayı iki satıra bölünmez').toContain('12\u00A0/\u00A012');
     await hizlandir(page, 1);
     await expect.poll(() => page.evaluate(() => G.id), { timeout: 10000 }).toBe('1-2');
     expect(await kuyruk(page), 'kutlama bitince ikinci kez yazılmaz').toHaveLength(1);
@@ -138,6 +139,36 @@ test('soru değişirken gelen vuruş: ekrandaki sayı neyse ona göre yargılan�
     expect(L.filter((x) => x.hal === 'soru' && !x.acik).length, 'yeni sorunun ilk anında da vuruldu').toBeGreaterThan(5);
     expect(L.filter((x) => (x.hal !== 'soru' || !x.acik) && x.yargi !== null), 'soru okunmadan yargı yok').toEqual([]);
     for (const x of yargili) expect(x.yargi, JSON.stringify(x)).toBe(coz({ solo: x.solo, metin: x.soru, davul: x.hepsi })[x.solo ? x.adim : 0] === x.d);
+    expect(hatalar).toEqual([]);
+});
+
+test('eşlik: ölçü çalarken müziğe davulla vuran çocuk yeni soruda haksız yanlış almaz; yanıtı gerçek tuşla sayılır', async ({ page }) => {
+    test.setTimeout(60000);
+    const hatalar = await ac(page, { plays: 3, correct: 30, best: { 1: 300 }, bestCombo: 5, bolum: { '1-1': 3, '2-1': 3 }, son: '2-2' });
+    await page.keyboard.press('Enter');
+    await soruda(page, 0);
+    // Her karede müziğin vuruşu izlenir: ölçü çalarken ve yeni soru göründükten sonraki 0,6 sn'de her vuruşa bir davul
+    await page.evaluate(() => {
+        window.__eslik = { olcude: 0, soruda: 0 };
+        let once = G.O.t, k = 0;
+        const f = () => {
+            yurut();
+            const O = G.O, vurus = O.vuruslar(once, O.t).length > 0, bas = O.hal === 'soru' && O.adim === 0 && O.t - O.soruT < 0.6;
+            once = O.t;
+            if (O.isaret.length && vurus && (bas || O.hal === 'olcu')) { window.__eslik[bas ? 'soruda' : 'olcude']++; DUGME[k++ % 4].dispatchEvent(new PointerEvent('pointerdown', { pointerId: 5, bubbles: true, cancelable: true, pointerType: 'touch' })); }
+            if (O.isaret.length < 7) requestAnimationFrame(f);
+        };
+        f();
+    });
+    await cal(page, async (i) => {
+        await page.waitForFunction(() => G.O.adim || G.O.t - G.O.soruT > 0.65);                  // çocuk önce eşliği bırakır, sonra yanıtlar
+        await soruda(page, await page.evaluate(() => G.O.isaret.length));
+        await page.keyboard.press('asdf'[i]);
+    }, { son: 7 });
+    expect((await durum(page)).isaret, 'yedi ölçü de doğru').toEqual(Array(7).fill(true));
+    const e = await page.evaluate(() => window.__eslik);
+    expect(e.olcude, 'ölçü çalarken vuruldu').toBeGreaterThan(8);
+    expect(e.soruda, 'yeni sorunun başında da vuruldu').toBeGreaterThan(3);
     expect(hatalar).toEqual([]);
 });
 
@@ -386,7 +417,7 @@ test('ilk soruda bekleyen çocuğa tokmak doğru davulu gösterir; süresiz şar
 for (const [w, h] of EKRANLAR) {
     test(`sığar: ${w}×${h}`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
-        const hatalar = await ac(page, { plays: 3, correct: 30, best: { 1: 200 }, bestCombo: 4, bolum: { '1-1': 2, '1-2': 1, '1-3': 3, '1-4': 2 }, son: '1-4' });
+        const hatalar = await ac(page, { plays: 3, correct: 30, best: { 1: 200 }, bestCombo: 4, bolum: Object.fromEntries([1, 2, 3, 4].flatMap((b) => [1, 2, 3, 4].map((n) => [`${b}-${n}`, 1 + (b + n) % 3]))), son: '1-4' });
         // Menü: Oyna görünür, hiçbir düğme taşmaz ve 44 pikselden küçük değildir
         const bitsin = () => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));      // kart açılışı
         await bitsin();
@@ -396,7 +427,20 @@ for (const [w, h] of EKRANLAR) {
             expect(b.sol, b.ad).toBeGreaterThanOrEqual(2); expect(b.sag, b.ad).toBeGreaterThanOrEqual(2);
             expect(b.tasma, b.ad).toBeLessThanOrEqual(1); expect(b.ust, b.ad).toBeGreaterThanOrEqual(0); expect(b.alt, b.ad).toBeLessThanOrEqual(h);
         }
-        expect(await page.evaluate(() => { const cik = []; for (const k of document.querySelectorAll('.sarkiKutu')) { const n = k.querySelector('.dinle'); if (!n || !n.offsetParent) continue; const r = n.getBoundingClientRect(); for (const e of [...k.querySelectorAll('.y img'), k.querySelector('.ad'), k.querySelector('.konu')]) { const g = document.createRange(); g.selectNodeContents(e); for (const q of e.tagName === 'IMG' ? [e.getBoundingClientRect()] : g.getClientRects()) if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 2 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2) cik.push(k.textContent); } } return cik; }), 'dinle düğmesi yazıyı ve yıldızı örtmez').toEqual([]);
+        for (const b of [2, 3, 4, 1]) expect(await page.evaluate((n) => { G.basamak = n; G.id = n + '-4'; menuCiz(); const cik = []; for (const k of document.querySelectorAll('.sarkiKutu')) { const n = k.querySelector('.dinle'); if (!n || !n.offsetParent) continue; const r = n.getBoundingClientRect(); for (const e of [...k.querySelectorAll('.y img'), k.querySelector('.ad'), k.querySelector('.konu')]) { const g = document.createRange(); g.selectNodeContents(e); for (const q of e.tagName === 'IMG' ? [e.getBoundingClientRect()] : g.getClientRects()) if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 2 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2) cik.push(k.textContent); } } return cik; }, b), 'dinle düğmesi yazıyı ve yıldızı örtmez').toEqual([]);
+        // Oyna, sıradaki şarkının adı ne kadar uzun olursa olsun kartın içinde kalır ve şarkıların üstüne binmez; menüde 14 pikselden küçük yazı yok
+        expect(await page.evaluate(() => {
+            const cik = [], kutu = (e) => e.getBoundingClientRect(), kart = kutu(document.getElementById('program'));
+            for (const id of RitimMotor.SIRA) {
+                G.id = id; G.basamak = RitimMotor.SARKI[id].basamak; menuCiz();
+                const o = kutu(document.getElementById('bOyna'));
+                if (o.left < kart.left + 4 || o.right > kart.right - 4) cik.push(`${id} Oyna karttan taştı`);
+                for (const s of document.querySelectorAll('.sarki')) { const r = kutu(s); if (Math.min(r.right, o.right) - Math.max(r.left, o.left) > 0 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 0) cik.push(`${id} Oyna şarkının üstünde`); }
+            }
+            for (const e of document.querySelectorAll('#program *')) if (e.offsetParent && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14) cik.push('küçük yazı: ' + e.textContent);
+            G.id = '1-4'; G.basamak = 1; menuCiz();
+            return cik;
+        })).toEqual([]);
         const L = await page.evaluate(() => {
             const cik = [], kutu = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
             for (const id of RitimMotor.SIRA) {
@@ -404,7 +448,8 @@ for (const [w, h] of EKRANLAR) {
                 const O = G.O, t = document.getElementById('tabela'), bak = (ne) => {
                     const c = kutu(t);
                     for (const s of t.children) { const r = kutu(s); if (r.x < c.x + 6 || r.r > c.r - 6 || r.y < c.y - 1 || r.b > c.b + 1) cik.push(`${id} ${ne} tabeladan taştı: ${t.textContent} ${Math.round(r.w)}×${Math.round(r.h)} / ${Math.round(c.w)}×${Math.round(c.h)}`); }
-                    const p = parseFloat(getComputedStyle(t).fontSize); if (p < 19) cik.push(`${id} ${ne} tabela yazısı küçük: ${p}`);
+                    const p = parseFloat(getComputedStyle(t).fontSize); if (p < (innerHeight < 300 ? 16 : 19)) cik.push(`${id} ${ne} tabela yazısı küçük: ${p}`);
+                    for (const s of t.querySelectorAll('.baslik, .alt, .kesir, .kutu')) { const b = parseFloat(getComputedStyle(s).fontSize); if (b < 14) cik.push(`${id} ${ne} yazısı küçük: ${s.textContent} ${b}`); }
                 };
                 bak('ad');
                 O.olculer.forEach((q, n) => {
@@ -413,9 +458,12 @@ for (const [w, h] of EKRANLAR) {
                         const s = d.firstChild, g = document.createRange(); g.selectNodeContents(s);
                         const r = g.getBoundingClientRect(), k = V.davul[i], yari = 54 * k.k;
                         if (r.width / 2 > yari * 0.86 || r.height / 2 > 40 * k.k * 0.8) cik.push(`${id} davul yazısı deriden taştı: ${s.textContent} ${Math.round(r.width)} / ${Math.round(2 * yari)}`);
-                        const p = parseFloat(getComputedStyle(s).fontSize); if (p < 24) cik.push(`${id} davul yazısı küçük: ${p}`);
+                        const p = parseFloat(getComputedStyle(s).fontSize); if (p < (innerHeight < 300 ? 20 : 24)) cik.push(`${id} davul yazısı küçük: ${p}`);
                     });
-                    if (q.tur !== 'solo') { cozumBas(false); bak('çözüm'); }
+                    if (q.tur !== 'solo') { cozumBas(false); bak('çözüm'); } else {
+                        const k = [...t.querySelectorAll('.kutu')]; k.forEach((x, i) => { x.className = 'kutu dolu'; yaz(x, q.dizi[i]); }); bak('dolu solo');
+                        for (const x of k) { const g = document.createRange(), r = kutu(x); g.selectNodeContents(x); const y = (x.querySelector('.kesir') || g).getBoundingClientRect(); if (y.left < r.x || y.right > r.r || y.top < r.y - 1 || y.bottom > r.b + 1) cik.push(`${id} solo kutusundan taştı: ${x.textContent} ${Math.round(y.width)}×${Math.round(y.height)} / ${Math.round(r.w)}×${Math.round(r.h)}`); }
+                    }
                 });
             }
             const olcum = { cik: [...new Set(cik)].slice(0, 12), mod: V.mod, davul: DUGME.map(kutu), deri: V.davul.map((d) => ({ x: d.x, y: d.y, k: d.k })), dur: kutu(document.getElementById('bDur')), puan: kutu(document.getElementById('puanCip')), seri: kutu(document.getElementById('seriCip')), serit: kutu(document.getElementById('serit')), tabela: kutu(document.getElementById('tabela')) };
@@ -435,11 +483,12 @@ for (const [w, h] of EKRANLAR) {
         for (let i = 0; i < p.length; i++) { expect(p[i].x).toBeGreaterThanOrEqual(0); expect(p[i].r).toBeLessThanOrEqual(w); for (let j = 0; j < i; j++) expect(kes(p[i], p[j]), `üst sıra ${j}-${i}`).toBe(false); }
         expect(Math.min(L.dur.w, L.dur.h)).toBeGreaterThanOrEqual(44);
         // Kartlar
-        for (const ac_ of ['duraklat()', "bitti({ id: G.id, gecti: false, dogru: 3, eksik: G.O.olculer.filter((q) => q.tur !== 'solo').map((q) => q.cozum) })"]) {
+        for (const ac_ of ['duraklat()', "bitti({ id: G.id, gecti: false, dogru: 3, eksik: [...G.O.olculer].sort((a, b) => (a.tur === 'solo' ? 0 : 1) - (b.tur === 'solo' ? 0 : 1)).map((q) => q.cozum) })"]) {
             await page.evaluate((s) => { (0, eval)("basla('4-4')"); (0, eval)(s); }, ac_);
             await bitsin();
             const t = await page.evaluate(() => [...document.querySelectorAll('.oy-perde.show .oy-kart, .oy-perde.show button')].map((e) => { const r = e.getBoundingClientRect(); return { ad: e.textContent.trim().slice(0, 30), x: r.left, y: r.top, r: r.right, b: r.bottom, h: r.height, kay: e.scrollHeight - e.clientHeight }; }));
             for (const r of t) { expect(r.x, r.ad).toBeGreaterThanOrEqual(0); expect(r.r, r.ad).toBeLessThanOrEqual(w); expect(r.y, r.ad).toBeGreaterThanOrEqual(0); expect(r.b, r.ad).toBeLessThanOrEqual(h); expect(r.h, r.ad).toBeGreaterThanOrEqual(44); }
+            expect(await page.evaluate(() => [...document.querySelectorAll('.oy-perde.show p, .oy-perde.show li, .oy-perde.show .kesir')].map((e) => [e.textContent, parseFloat(getComputedStyle(e).fontSize)]).filter((x) => x[1] < 14)), 'kartta 14 pikselden küçük yazı yok').toEqual([]);
         }
         expect(hatalar).toEqual([]);
     });
