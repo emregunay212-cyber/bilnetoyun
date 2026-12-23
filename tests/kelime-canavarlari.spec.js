@@ -1,4 +1,4 @@
-// Kelime Canavarları: öğün akışı (klavye, dokunma, sürükleme), istemsiz dokunuş, yanlışta ikinci şans, büyüme, parti, kayıt, gizli sekme, hub içinde 16 ekranda sığma. Kurallar: kelime-canavarlari-motor.mjs
+// Kelime Canavarları: öğün akışı (klavye, dokunma, sürükleme), istemsiz dokunuş, yanlışta ikinci şans, büyüme, parti, kayıt, gizli sekme, hub içinde 17 ekranda sığma. Kurallar: kelime-canavarlari-motor.mjs
 'use strict';
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
@@ -220,7 +220,7 @@ const kur = (f, id, bicim, secenek) => f.evaluate(([i, b, L]) => {
 }, [id, bicim, secenek || []]);
 
 // telefon boyları tarayıcı çubukları açıkken kalan yerdir (iPhone SE 375×553, yatay 667×331 …)
-const BOYLAR = [[320, 568], [360, 560], [360, 640], [375, 553], [375, 667], [390, 664], [393, 700], [412, 732], [390, 780], [667, 331], [640, 360], [844, 390], [768, 1024], [820, 310], [1280, 720], [1366, 768]];
+const BOYLAR = [[320, 568], [360, 560], [360, 640], [375, 553], [375, 667], [390, 664], [393, 700], [412, 732], [390, 780], [568, 320], [667, 331], [640, 360], [844, 390], [768, 1024], [820, 310], [1280, 720], [1366, 768]];
 for (const [w, h] of BOYLAR) {
     test(`hub içinde ${w}×${h}: çerçeve ekranı doldurur; ev, bütün soru biçimleri, tanıtım ve pencereler sığar`, async ({ browser }) => {
         test.setTimeout(150000);
@@ -248,6 +248,10 @@ for (const [w, h] of BOYLAR) {
                 const o = [...e.childNodes].filter((n) => n.nodeName !== 'SMALL').flatMap((n) => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()]; }).map((r) => r.top + r.height / 2);
                 if (!e.textContent.includes(' ') && Math.max(...o) - Math.min(...o) > 14) L.push('kelime bölündü: ' + e.textContent);
             }
+            // yazı kendi kartının ve balonun kenarını aşmaz
+            const B = el('#balon').getBoundingClientRect(), sy = kutu(el('#soru'));
+            if (sy.width && (sy.left < B.left + 3 || sy.right > B.right - 3)) L.push(`soru balonu aşıyor: ${so.textContent} ${Math.round(B.left - sy.left)}/${Math.round(sy.right - B.right)}`);
+            for (const e of document.querySelectorAll('.kart:not(.ucuyor) > span[lang]:not(.anlam)')) { const q = kutu(e), r = e.parentNode.getBoundingClientRect(); if (q.left < r.left + 3 || q.right > r.right - 3) L.push(`kelime kartı aşıyor: ${e.textContent} ${Math.round(q.right - r.right)}`); if (parseFloat(getComputedStyle(e).fontSize) < 16.5) L.push('kelime çok küçük: ' + e.textContent + ' ' + getComputedStyle(e).fontSize); }
             for (const k of document.querySelectorAll('.kart')) {
                 const r = k.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
                 if (!u || !k.contains(u)) L.push('karta dokunulamıyor: ' + k.textContent);
@@ -265,7 +269,7 @@ for (const [w, h] of BOYLAR) {
         for (const [evre, id, bicim, sec_] of [
             [0, 'turtle', 'resim', ['butterfly', 'turtle', 'rabbit']], [1, 'butterfly', 'yazi', ['penguin', 'monkey', 'butterfly']], [2, 'turtle', 'ceviri', ['turtle', 'rabbit', 'spider', 'penguin']], [3, 'butterfly', 'harf'],
             [0, 'calculator', 'resim', ['calculator', 'scissors', 'pencil']], [1, 'calculator', 'yazi', ['calculator', 'scissors', 'notebook']], [2, 'calculator', 'ceviri', ['calculator', 'scissors', 'notebook', 'teacher']], [3, 'calculator', 'harf'],
-            [3, 'sandwich', 'harf'], [3, 'snowflake', 'harf'], [1, 'turquoise', 'yazi', ['turquoise', 'palette', 'purple']], [2, 'rainbow', 'resim', ['mushroom', 'rainbow', 'mountain']], [0, 'mouth', 'resim', ['mouth', 'hand', 'tail']],
+            [1, 'mushroom', 'yazi', ['mushroom', 'snowflake', 'mountain']], [3, 'mushroom', 'harf'], [3, 'sandwich', 'harf'], [3, 'snowflake', 'harf'], [1, 'turquoise', 'yazi', ['turquoise', 'palette', 'purple']], [2, 'rainbow', 'resim', ['mushroom', 'rainbow', 'mountain']], [0, 'mouth', 'resim', ['mouth', 'hand', 'tail']],
         ]) {
             await f.evaluate((e) => { const m = G.monlar[0]; m.e = e; window.odaYerles(); }, evre);
             await kur(f, id, bicim, sec_);
@@ -280,7 +284,7 @@ for (const [w, h] of BOYLAR) {
             });
             expect.soft(g, ne).toMatchObject({ ustte: true, balonAgzaBinmez: true, ust: true });
             if (bicim === 'resim') {
-                expect.soft(g.kart, 'resimli kart en az 88 px').toBeGreaterThanOrEqual(88);
+                expect.soft(g.kart, 'resimli kart en az 88 px (568 px yatayda 76)').toBeGreaterThanOrEqual(w === 568 ? 76 : 88);
                 // yanlış kartlar anlamını göstererek söner: yazı kartın içinde kalır
                 await f.waitForFunction(() => !G.kilit);
                 await f.evaluate(() => { const y = [0, 1, 2].find((i) => i !== G.O.soru.dogru); G.O.soru.secenek.forEach((o, i) => { if (i !== G.O.soru.dogru && i !== y) window.hayir(document.querySelectorAll('.kart')[i], i, G.O.soru, G.monlar[0]); }); sec(y); });
@@ -296,10 +300,11 @@ for (const [w, h] of BOYLAR) {
                 expect.soft((await binen()).filter((x) => !x.startsWith('karta')), ne + ' doğrudan sonra').toEqual([]);
             }
         }
-        for (const id of ['calculator', 'butterfly', 'crayon', 'student']) {
+        for (const id of ['calculator', 'butterfly', 'crayon', 'student', 'mushroom', 'snowflake', 'turquoise', 'notebook', 'mountain']) {
             await f.evaluate((i) => { G.nesil++; G.kilit = true; window.tanitKapat(); window.tanit(i, () => {}); }, id);
             await page.waitForTimeout(550);
             expect.soft(await tasan('#tanitKart, #tanitKart > *'), 'tanıtım ' + id).toEqual([]);
+            expect.soft(await f.evaluate(() => { const g = document.createRange(), k = document.querySelector('#tanitKart').getBoundingClientRect(); return ['#tanitEn', '#tanitTr'].map((q) => { g.selectNodeContents(document.querySelector(q)); const r = g.getBoundingClientRect(); return Math.round(Math.max(k.left + 8 - r.left, r.right - k.right + 8)); }).filter((x) => x > 0); }), 'tanıtım ' + id + ': yazı kartın içinde').toEqual([]);
             expect.soft(await f.evaluate(() => { const r = document.querySelector('#tanitResim'); return !r.offsetParent || !!r.firstChild; }), 'resimsiz kelimede boş resim yeri kalmaz').toBe(true);
         }
         await f.evaluate(() => { window.tanitKapat(); eveDon(); });

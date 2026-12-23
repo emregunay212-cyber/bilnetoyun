@@ -354,13 +354,18 @@ function kartYerles() {
   if (!n || !q) return;
   const kelimeli = q.bicim === 'yazi' || q.bicim === 'ceviri', harf = q.bicim === 'harf', kisa = H < 480;
   kok.setProperty('--sr', Math.round(kisa ? 58 : G.genis ? Math.min(150, H * 0.17) : Math.min(100, H * 0.105)) + 'px');
-  const gen = kr.clientWidth, sut = harf ? 4 : kelimeli ? (n === 3 ? (G.genis && gen > 230 ? 3 : 1) : 2) : 3, sat = Math.ceil(n / sut), ara = H < 520 ? 8 : 11, kw = (gen - ara * (sut - 1)) / sut;
+  // en uzun kelimenin 17 px'teki gerçek eni: yan yana üç karta sığmıyorsa (568 px'lik yatay telefon) kartlar 2 + 1 dizilir, yazı küçülmez
+  let en17 = 0;
+  if (kelimeli) for (const y of kr.querySelectorAll('.kart > span[lang]:not(.anlam)')) { y.parentNode.style.fontSize = '17px'; en17 = Math.max(en17, y.getBoundingClientRect().width); }
+  const gen = kr.clientWidth, ara = H < 520 ? 8 : 11, uc = G.genis && gen > 230, ikili = kelimeli && n === 3 && uc && en17 > (gen - ara * 2) / 3 - 10;
+  const sut = harf ? 4 : kelimeli ? (n === 3 && !ikili ? (uc ? 3 : 1) : 2) : 3, sat = Math.ceil(n / sut), kw = (gen - ara * (sut - 1)) / sut;
+  kr.classList.toggle('ikili', ikili);
   kr.style.setProperty('--n', sut); kr.style.setProperty('--kn', sut); kr.style.gap = ara + 'px';
   const bal = $('balon').offsetHeight, yer = G.kisa ? H - 16 - bal - 8 - 45 : G.genis ? H - 66 - 14 - bal - Math.max(10, Math.min(26, H * 0.03)) - 62 : H - ODA.p - bal + 10 - 26 - 29 - 20;
   const ust = kelimeli ? (sat > 1 ? 104 : 120) : harf ? 130 : Math.min(210, kw * 1.12);
   const kh = Math.max(46, Math.min(ust, (yer - ara * (sat - 1)) / sat)), enUzun = Math.max(...q.secenek.map((o) => (harf ? 1 : K[o].en.length)));
   kr.style.setProperty('--kb', Math.round(kh) + 'px'); kr.style.setProperty('--kr', Math.round(Math.min(kw - 14, kh - 14)) + 'px');
-  [...kr.children].forEach((b) => { b.style.fontSize = kelimeli ? Math.round(Math.max(17, Math.min(34, kh * 0.52, (kw - 22) / (enUzun * 0.58)))) + 'px' : ''; });
+  [...kr.children].forEach((b) => { b.style.fontSize = kelimeli ? Math.floor(Math.min(Math.max(17, Math.min(34, kh * 0.52, (kw - 22) / (enUzun * 0.58))), en17 ? 17 * (kw - 10) / en17 : 34)) + 'px' : ''; });
 }
 
 /* ── Kart: dokun ya da ağzına sürükle ── */
