@@ -113,9 +113,9 @@ function zipSevin() { if (G.evre !== 'kutla' && G.evre !== 'yolsonu') return; zi
 
 /* ── Mektubun yüzü: yazı ya da resim ── */
 function yuzOge(y, sinif) {
-  const s = el('span', sinif);
+  const s = el('span', sinif);                 // resim inene kadar yerinde adı yazar
   if (typeof y === 'string') s.textContent = sinif === 'bYuz' ? D.ad(y) : y;
-  else { const r = el('img'); r.src = '../../' + D.resimYolu(y.r); r.alt = y.ad; r.draggable = false; s.append(r); s.classList.add('resimli'); r.onerror = () => { s.classList.remove('resimli'); s.textContent = y.ad; olcuYaz(); }; }
+  else { const r = el('img'); r.src = '../../' + D.resimYolu(y.r); r.alt = y.ad; r.draggable = false; s.append(r); s.classList.add('resimli'); s.dataset.ad = y.ad; r.onload = () => s.classList.add('geldi'); r.onerror = () => { s.classList.remove('resimli'); s.textContent = y.ad; olcuYaz(); }; }
   return s;
 }
 
@@ -292,7 +292,7 @@ function dogru(s, tani) {
     damgala(A, B);
     odakKaydir();
   });
-  if (s.masaBitti) bekle((tani ? 40 : SURE.acilis) + SURE.ucus + 500, () => {
+  if (s.masaBitti) bekle((tani ? 40 : SURE.acilis) + SURE.ucus + 260, () => {
     if (s.bitti) kutla();
     else { M.masayaGec(d, d.m + 1); masaAc(); }
   });
@@ -338,7 +338,7 @@ function damgala(A, B) {
   L.forEach((k, i) => {
     const r = i ? b : a, yan = (a.left <= b.left) === !i ? -1 : 1, dx = x + yan * w * 0.5 - r.left, dy = y - r.top, son = `translate(${cx - r.left}px, ${cy - r.top}px) scale(.18) rotate(${yan * 14}deg)`;
     k.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: `translate(${dx}px, ${dy}px)`, offset: 0.26 }, { transform: `translate(${dx}px, ${dy}px)`, offset: 0.40 }, { transform: `translate(${dx}px, ${dy + 5}px) scale(.97)`, offset: 0.46 }, { transform: `translate(${dx}px, ${dy}px)`, offset: 0.62, easing: 'cubic-bezier(.5,0,.8,.5)' }, { transform: son, opacity: 1, offset: 0.97 }, { transform: son, opacity: 0 }], { duration: SURE.ucus, fill: 'forwards' });
-    if ((yan < 0)) { const iz = el('i', 'iz'); k.append(iz); iz.animate([{ opacity: 0 }, { opacity: 0, offset: 0.44 }, { opacity: 0.85, offset: 0.46 }, { opacity: 0.85 }], { duration: SURE.ucus, fill: 'forwards' }); }
+    if (yan < 0) { k.style.zIndex = 1; const iz = el('i', 'iz'); k.append(iz); iz.animate([{ opacity: 0 }, { opacity: 0, offset: 0.44 }, { opacity: 0.85, offset: 0.46 }, { opacity: 0.85 }], { duration: SURE.ucus, fill: 'forwards' }); }
   });
   const db = clamp(h * 0.95, 60, 130);
   damga.style.cssText = `left:${x + w / 2 - db * 0.41}px;top:${y + h * 0.62 - db}px;width:${db * 0.82}px;height:${db}px`; U.append(damga);

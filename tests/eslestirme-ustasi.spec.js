@@ -206,7 +206,7 @@ test('eslestirme-ustasi: yolun son durağı biter; öteki yola geçme düğmesi 
     await ac(page, { ...HEPSI, yol: { ...HEPSI.yol, mat: [1, 0, 0, 0, 0, 0, 0, 0] } });
     await page.evaluate(() => durakAc('en', 7)); await page.waitForFunction(() => G.evre === 'bakis');
     await page.locator('#bHazir').click();
-    await oyna(page, (i) => page.locator('.zarf').nth(i).click());
+    await oyna(page, async (i) => { await page.evaluate((n) => dokun(n), i); });      // dokunuşun kendisi öteki testlerde
     await sar(page, 3);
     await expect(page.locator('#sonAd')).toHaveText('İngilizce yolu tamam!');
     await page.locator('#sTekrar').click();
@@ -276,7 +276,7 @@ test('eslestirme-ustasi: menü klavye ve ekran okuyucuyla anlaşılır; kilitli 
     expect(await page.evaluate(() => { const o = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('.zarf').dispatchEvent(o); return o.defaultPrevented; }), 'uzun basınca menü açılmaz').toBe(true);
 });
 
-const EKRANLAR = [['1366×768', 1334, 680, 120], ['1280×720', 1248, 632, 112], ['1366×625', 1334, 537, 96], ['1920×945', 1888, 857, 150], ['2560×1300', 2528, 1212, 180], ['390×780', 390, 712, 80], ['360×640', 360, 572, 70], ['320×568', 320, 500, 62], ['844×390', 844, 328, 80], ['667×375', 667, 313, 66]];
+const EKRANLAR = [['1366×768', 1334, 680, 120], ['1280×720', 1248, 632, 112], ['1366×625', 1334, 537, 96], ['1920×945', 1888, 857, 150], ['2560×1300', 2528, 1212, 180], ['1024×768', 992, 680, 88], ['390×780', 390, 712, 80], ['360×640', 360, 572, 70], ['320×568', 320, 500, 62], ['844×390', 844, 328, 80], ['667×375', 667, 313, 66]];
 for (const [ad, w, h, enAz] of EKRANLAR) {
     test(`eslestirme-ustasi: ${ad} ekranda on çift tam görünür, yazı taşmaz, düğmeler 44 px`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
@@ -294,6 +294,7 @@ for (const [ad, w, h, enAz] of EKRANLAR) {
                     }
                     if (!i && yer.endsWith('8.') && r.width < enAzW) K.push(`${yer} zarf ${Math.round(r.width)} px`);
                 });
+                const c = document.getElementById('durakAd'); if (c.offsetWidth && (c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().right > document.getElementById('durakCip').getBoundingClientRect().right || c.getBoundingClientRect().height > 60)) K.push(`${yer} durak adı taşıyor`);
                 for (const d of document.querySelectorAll('button')) { const r = d.getBoundingClientRect(); if (r.width && (r.width < 44 || r.height < 44)) K.push(`${yer} düğme ${d.id || d.className} ${Math.round(r.width)}×${Math.round(r.height)}`); }
                 const d = document.documentElement; if (d.scrollWidth > innerWidth || d.scrollHeight > innerHeight) K.push(`${yer} sayfa kayıyor`);
             };
@@ -336,6 +337,17 @@ test('eslestirme-ustasi: resimler inmezse düz renkli zarflarla biter, istek yin
     expect(cok, 'aynı resim durmadan istenmez').toEqual([]);
 });
 
+test('eslestirme-ustasi: yavaş ağda hemen başlayan çocuk boş mektup görmez: resim gelene kadar adı yazar', async ({ page }) => {
+    let birak; const kapi = new Promise((r) => { birak = r; });
+    await page.route('**/assets/images/oyun/**', async (r) => { await kapi; await r.continue().catch(() => {}); });
+    await page.goto(ADRES, { waitUntil: 'commit' });
+    await page.waitForFunction(() => typeof G !== 'undefined' && G.evre === 'menu');
+    await page.locator('#bBasla').click(); await hazir(page);
+    expect(await page.evaluate(() => [...document.querySelectorAll('.yz')].filter((y) => !y.textContent && !getComputedStyle(y, '::before').content.replace(/"|none/g, '')).length)).toBe(0);
+    birak();
+    await page.waitForFunction(() => document.body.classList.contains('zarfli') && [...document.querySelectorAll('.yz.resimli')].every((y) => y.classList.contains('geldi')));
+});
+
 test('eslestirme-ustasi: sayfada emoji yok; ses ilk dokunuşta açılır ve ortak ayara uyar', async ({ page }) => {
     await page.addInitScript(() => { window.sesler = 0; const A = window.AudioContext || window.webkitAudioContext; if (A) { const o = A.prototype.createOscillator; A.prototype.createOscillator = function () { window.sesler++; return o.apply(this, arguments); }; } });
     await ac(page);
@@ -343,7 +355,7 @@ test('eslestirme-ustasi: sayfada emoji yok; ses ilk dokunuşta açılır ve orta
     expect(metin).not.toMatch(/\p{Extended_Pictographic}/u);
     await page.locator('#bBasla').click(); await hazir(page);
     await page.locator('.zarf').first().click();
-    expect(await page.evaluate(() => window.sesler), 'zarf açılınca ses çıkar').toBeGreaterThan(2);
+    if (await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext))) expect(await page.evaluate(() => window.sesler), 'zarf açılınca ses çıkar').toBeGreaterThan(2);      // Windows'taki WebKit'te Web Audio yok
     expect(Object.keys(await page.evaluate(() => Object.fromEntries(Object.keys(RESIM).map((k) => [k, 1])))).length).toBeGreaterThan(5);
 });
 
