@@ -463,7 +463,7 @@ const ModulAdi = (() => {
   eşyası yeni sahneye karışmaz — test bunu 6 yıldız sayarak yakaladı). `destroy`: dinleyiciler, `ResizeObserver`, rAF, `renderer.dispose()` +
   `forceContextLoss()`. Durum: `.ld[data-durum=yukleniyor|tanitim|oyun|bitti][data-seviye][data-bitti][data-yildiz]`; test kancaları
   `__durum()`, `__hizlandir(k)`, `__adim(dt, n)` (oyun saatini elle ilerletir, döngü yalnız çizer; `__adim(0)` bırakır).
-- **Test:** `npm run test:labirent-dunyasi` (25 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ana işle paralel ayrı iş `labirent-3b`): tarayıcısız harita / çözücü / karmaşıklık / tempo /
+- **Test:** `npm run test:labirent-dunyasi` (25 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ayrı iş `labirent-3b`, 3 makineye bölünür): tarayıcısız harita / çözücü / karmaşıklık / tempo /
   model kaydı (sha256, CC0, kullanılmayan ya da kayıt dışı dosya yok, yasak model adı yok) / ikon / three.js kaydı; tarayıcıda açılış (sahne
   çizildi), klavye ve duvar, **10 labirent çözücünün rotasıyla baştan sona** (gerçek tuş olayları + `__adim`; buz, ışınlanma, kapı, meyve; seviye sonu
   penceresi + 3 yıldız kaydı), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol (CDP dokunuş), 320 px,

@@ -6,6 +6,7 @@
      PORT=8765 npm run test:smoke          → 8000 doluysa başka port
      BASE_URL=https://… npm run test:smoke → dış ortam (Vercel önizleme); yerel sunucu başlatılmaz
      SITE_ROOT=.build-check npm run test:smoke → hash'li build çıktısı üzerinde (CI böyle koşar; A10b)
+     UC_BOYUTSUZ=1 npx playwright test --shard=1/8 → 3B oyunlar dışındaki bütün testlerin sekizde biri (CI böyle böler)
    Sunucu neden Node (server.py değil): tests/static-server.js başlığına bak (dinleme kuyruğu).
    ============================================ */
 'use strict';
@@ -21,6 +22,8 @@ const BASE_URL = process.env.BASE_URL || `http://127.0.0.1:${PORT}`;
 
 module.exports = defineConfig({
     testDir: 'tests',
+    // 3B testleri (yazılım WebGL) 1 işçiyle, kendi CI işlerinde koşar
+    testIgnore: process.env.UC_BOYUTSUZ ? ['**/labirent-dunyasi.spec.js', '**/lego-world.spec.js'] : undefined,
     fullyParallel: true,          // tek dosyadaki ~60 test 4 worker'a dağılsın
     workers: 4,
     retries: 1,                   // "retry'da geçti" = flake sinyali; tedavi değil ölçüm
