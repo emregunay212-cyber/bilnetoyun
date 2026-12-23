@@ -205,12 +205,13 @@ const Ciz = (() => {
     leg: ['v_zip_vur', 207, 162, 236, 264, 194, 60, 36], tail: ['zip_salla_0', 130, 164, 184, 171, 156, 31, 84],
   };
   const TABAN = { vucut_zip: 528, v_zip_vur: 330, zip_salla_0: 288 };
+  /** Zıp'ın halkalı yakın resmi; dönen tuvalin hazir sözü resim çizilince true, inmezse false verir */
   function vucut(ad, boy) {
     const c = document.createElement('canvas'), o = Math.min(2, window.devicePixelRatio || 1), n = Math.round(boy * o), h = HALKA[ad], g = c.getContext('2d');
     c.width = c.height = n;
-    iste(h[0]).then(() => {
+    c.hazir = iste(h[0]).then(() => {
       const r = GORSEL.resim(h[0]);
-      if (!r) return;
+      if (!r) return false;
       const s = n / h[3], b = r.naturalWidth / TABAN[h[0]], x0 = h[1] - h[3] / 2, y0 = h[2] - h[3] / 2;
       const halka = () => { g.beginPath(); g.ellipse((h[4] - x0) * s, (h[5] - y0) * s, h[6] * s, h[7] * s, 0, 0, 7); };
       const resim = () => g.drawImage(r, 0, 0, r.naturalWidth, r.naturalHeight, -x0 * s, -y0 * s, r.naturalWidth / b * s, r.naturalHeight / b * s);
@@ -218,6 +219,7 @@ const Ciz = (() => {
       g.save(); halka(); g.clip(); g.fillStyle = '#fff'; g.fill(); resim(); g.restore();
       g.lineWidth = n * 0.055; g.strokeStyle = '#fff'; halka(); g.stroke();
       g.lineWidth = n * 0.034; g.strokeStyle = '#ff4f86'; halka(); g.stroke();
+      return true;
     });
     return c;
   }

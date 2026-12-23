@@ -23,7 +23,8 @@ const yeri = (page, i) => page.evaluate((n) => {
 const hedefler = (page) => page.evaluate(() => G.vaka.nesne.map((n, i) => (n.hedef && !n.bulundu ? i : -1)).filter((i) => i >= 0));
 const dogruSik = (page) => page.evaluate(() => G.vaka.sorular[G.vaka.soruNo].dogru);
 /** Sınavda şıklar açılınca (yeni soru kısa süre dokunuş almaz; yazılar okunacak kadar bekler) */
-const sikHazir = (page) => expect.poll(() => page.evaluate(() => G.state === 'quiz' && G.vaka.asama === 'sinav' && !(G.vaka.kilit > 0)), { timeout: 12000 }).toBe(true);
+// oyun saati kare başına en çok 0,05 sn ilerler: ekran kartsız WebKit 2528×1208'de 4 kare/sn çizer, 2,5 oyun saniyesi 12 gerçek saniyeyi geçer
+const sikHazir = (page) => expect.poll(() => page.evaluate(() => G.state === 'quiz' && G.vaka.asama === 'sinav' && !(G.vaka.kilit > 0)), { timeout: 60000 }).toBe(true);
 
 test('bilim-dedektifi: ilk vaka baştan sona (fare): büyüteç adı, örtü, yanlış, beş kanıt, sınav, yıldız, kayıt, sıradaki vaka', async ({ page }) => {
     const hatalar = await ac(page);
@@ -370,6 +371,7 @@ for (const [ad, sade, davran] of [
     ['bekleyen', false, async () => {}],
 ]) {
     test(`bilim-dedektifi: ilk vakada "nasıl oynanır" yazısı herkese bir kez çıkar: ${ad}`, async ({ page }) => {
+        test.setTimeout(90000);
         if (sade) await page.emulateMedia({ reducedMotion: 'reduce' });
         const hatalar = await ac(page);
         await page.locator('#bBasla').click();
@@ -414,6 +416,7 @@ const EKRAN = [['pc', 1334, 676], ['dizüstü', 1248, 634], ['tel', 358, 688], [
     ['okul bilgisayarı', 1334, 533], ['geniş pencere', 1888, 853], ['akıllı tahta', 2528, 1208], ['çok geniş', 3408, 1208], ['basık', 1000, 470]];
 for (const [ad, w, h] of EKRAN) {
     test(`bilim-dedektifi: ${ad} ${w}×${h}: her şey ekranda, düğmeler büyük, mercek altında nesne okunur, dönünce kanıt korunur`, async ({ page }) => {
+        test.setTimeout(180000);
         await page.setViewportSize({ width: w, height: h });
         const hatalar = await ac(page);
         const tasma = (secici, enAz) => page.evaluate(([s, m]) => [...document.querySelectorAll(s)].filter((e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').flatMap((e) => {

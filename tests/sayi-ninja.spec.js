@@ -389,11 +389,11 @@ test('mola düğmeleri simgeli; basık telefonda pencere ekrana sığar', async 
     await expect(page.locator('#bBastan')).toHaveText('Baştan başla');
     for (const [w, h] of [[288, 476], [320, 512], [568, 274], [1334, 676]]) {
         await page.setViewportSize({ width: w, height: h });
-        const r = await page.evaluate(() => {
+        const r = () => page.evaluate(() => {
             const k = document.querySelector('#durVeil .oy-kart').getBoundingClientRect();
             return [k.top >= 0 && k.bottom <= innerHeight && k.left >= 0 && k.right <= innerWidth, ...['bBastan', 'bCik', 'bSonEv'].map((i) => { const g = document.querySelector(`#${i} img`); return g && g.complete && g.naturalWidth > 0 ? g.dataset.ikon : 'yok'; })];
         });
-        expect(r, `${w}×${h}`).toEqual([true, 'tekrar', 'ev', 'ev']);
+        await expect.poll(r, { message: `${w}×${h}`, timeout: 5000 }).toEqual([true, 'tekrar', 'ev', 'ev']);          // WebKit yeni ölçüyü bir iki kare sonra yerleştirir
     }
     // puanın simgesi yıldız değil: yıldız başarıyı gösterir
     expect(await page.locator('#puanCip img').getAttribute('data-ikon')).toBe('kupa');
