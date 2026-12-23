@@ -1,0 +1,374 @@
+/* ============================================
+   Satranç Odası (tek kişilik) ve çevrim içi satrancın görünüşü (js/games/satranc*.js)
+   Aynı hamle dokunarak, sürükleyerek ve klavyeyle yapılır; yıldız mat anında BİR kez yazılır; yarım maç kaldığı yerden sürer;
+   resimler inmese de oynanır; bütün ekran boylarında 64 kare görünür. Kurallar, huylar, dersler: tests/satranc-motor.mjs.
+   Çevrim içi ekran sahte veritabanıyla açılır (tests/helpers/fake-rtdb.js), canlı odaya yazılmaz.
+   ============================================ */
+'use strict';
+
+/* global Satranc, SatrancKural, Progress */
+const { test: base, expect } = require('@playwright/test');
+const { seedGuest } = require('./helpers/guest-seed');
+const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
+
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}\u{FE0F}]/u;
+const COBAN = 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6';           // sıra beyazda: h5f7 mat
+
+const test = base.extend({
+    context: async ({ context }, use) => {
+        await seedGuest(context, ['satranc', 'mp:satranc']);
+        await context.route(/https:\/\/www\.gstatic\.com\/firebasejs\//, (r) => r.abort());
+        await context.route(/firebaseio\.com|firebasedatabase\.app/, (r) => r.abort());
+        await use(context);
+    },
+    hatalar: [async ({ page }, use) => {
+        const h = [];
+        page.on('pageerror', (e) => h.push('JS: ' + e.message));
+        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Kaynak yüklenemedi|net::ERR_FAILED/.test(m.text())) h.push('konsol: ' + m.text()); });
+        page.on('response', (r) => { if (r.status() >= 400 && /satranc|gorsel/.test(r.url())) h.push(r.status() + ' ' + r.url()); });
+        await use(h);
+        expect.soft(h, 'hata yok').toEqual([]);
+    }, { auto: true }],
+});
+
+const bak = (page) => page.evaluate(() => Satranc.bak());
+const sira = (page, s, ms = 8000) => expect.poll(async () => (await bak(page)).sira, { timeout: ms, intervals: [50, 100] }).toBe(s);
+const hucre = (page, k) => page.locator(`.chess-cell[data-kare="${k}"]`);
+const dugme = (page, ad) => page.locator('.st-dugme', { hasText: ad });
+async function orta(page, k) { const b = await hucre(page, k).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; }
+async function bas(page, k) { const [x, y] = await orta(page, k); await page.mouse.click(x, y); }
+async function hamle(page, a, b) { await bas(page, a); await bas(page, b); }
+
+/** kayit: satranc_ilerleme'nin başlangıç değeri (nesne ya da ham metin). Yalnız ilk açılışta yazılır, yenilemede korunur. */
+async function ac(page, kayit) {
+    if (kayit) await page.addInitScript((k) => { if (localStorage.getItem('satranc_ilerleme') === null) localStorage.setItem('satranc_ilerleme', k); }, typeof kayit === 'string' ? kayit : JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: null, ...kayit }));
+    await page.goto('/?oyun=satranc');
+    await page.waitForSelector('.st-basla');
+}
+/** Verilen hamlelerden sonrasıyla başlayan maç; dönünce sıra çocukta. */
+async function mac(page, h, r = 'panda', ek = {}) {
+    await ac(page, { mac: { r, h, y: 0 }, ...ek });
+    await page.locator(`.chess-diff-card[data-rakip="${r}"]`).click();
+    await sira(page, 'ben');
+}
+
+test('menü: Enter sıradaki derse girer; hiçbir rakip kilitli değil, ekranda emoji yok', async ({ page }) => {
+    await ac(page);
+    await expect(page.locator('.chess-diff-card')).toHaveCount(6);
+    expect(await page.locator('.chess-diff-card:disabled').count()).toBe(0);
+    expect(await page.locator('.st-kap').innerText()).not.toMatch(EMOJI);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await bak(page)).bulmaca).toBe('kale-1');
+    await expect(page.locator('.st-balon')).toHaveText('Kale düz gider. Yıldıza git!');
+});
+
+test('aynı hamle: dokunma, sürükleme ve klavye', async ({ page }) => {
+    await ac(page);
+    await page.locator('.chess-diff-card[data-rakip="panda"]').click();
+    await sira(page, 'ben');
+    await bas(page, 'e2');
+    await expect(hucre(page, 'e4')).toHaveClass(/valid-move/);
+    await bas(page, 'e4');
+    await expect.poll(async () => (await bak(page)).liste[0]).toBe('e2e4');
+    await sira(page, 'ben');
+
+    await dugme(page, 'Geri al').click();
+    await expect.poll(async () => (await bak(page)).liste.length).toBe(0);
+    const [x, y] = await orta(page, 'e2'), [X, Y] = await orta(page, 'e4');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move((x + X) / 2, (y + Y) / 2, { steps: 4 });
+    await page.mouse.move(X, Y, { steps: 4 });
+    await expect(hucre(page, 'e4')).toHaveClass(/st-hedef/);
+    await page.mouse.up();
+    await expect.poll(async () => (await bak(page)).liste[0]).toBe('e2e4');
+    await sira(page, 'ben');
+
+    await page.keyboard.press('Backspace');
+    await expect.poll(async () => (await bak(page)).liste.length).toBe(0);
+    await hucre(page, 'e2').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await bak(page)).liste[0]).toBe('e2e4');
+    await sira(page, 'ben');
+});
+
+test('ekranda duran öteki parmak oyunu kilitlemez; sağ tık menüsü açılmaz', async ({ page }) => {
+    await mac(page, 'e2e4 e7e5');
+    await page.evaluate(() => {
+        const e = document.querySelector('.st-rakip'), r = e.getBoundingClientRect();
+        e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: r.left + 5, clientY: r.top + 5 }));
+    });
+    await hamle(page, 'd2', 'd4');
+    await expect.poll(async () => (await bak(page)).liste[2]).toBe('d2d4');
+    expect(await page.evaluate(() => document.querySelector('.st-tahta').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })))).toBe(false);
+});
+
+test('taş kareden kareye kayar, atlamaz', async ({ page }) => {
+    await mac(page, 'e2e4 e7e5');
+    await bas(page, 'g1');
+    const [x, y] = await orta(page, 'f3');
+    const o = await page.evaluate(async ([x, y]) => {
+        const at = document.elementFromPoint(x, y), yer = () => { const r = document.querySelector('.st-tas.kayiyor').getBoundingClientRect(); return r.top + r.height / 2; };
+        for (const t of ['pointerdown', 'pointerup']) at.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y }));
+        const e = document.querySelector('.st-tas.kayiyor'), an = e.getAnimations()[0];
+        an.pause();
+        const L = [0, .25, .5, .75].map((k) => { an.currentTime = k * an.effect.getTiming().duration; return yer(); });
+        an.play();
+        return { L, son: y };
+    }, [x, y]);
+    for (let i = 1; i < 4; i++) expect(o.L[i], 'her adımda hedefe yaklaşır').toBeLessThan(o.L[i - 1]);
+    expect(o.L[3]).toBeGreaterThan(o.son);
+    await sira(page, 'ben');
+});
+
+test('yıldız mat anında bir kez yazılır, sonra sıradaki rakibe geçilir', async ({ page }) => {
+    await page.addInitScript(() => { window.__y = []; addEventListener('DOMContentLoaded', () => { const f = Progress.setLevelStars; Progress.setLevelStars = function (...a) { window.__y.push(a.join(' ')); return f.apply(this, a); }; }); });
+    const okul = Object.fromEntries((await import('../js/games/satranc-kural.js')).default.OKUL.flatMap((g) => g.dizi.map((b) => [b.id, 3])));
+    await mac(page, COBAN, 'panda', { okul });
+    await hamle(page, 'h5', 'f7');
+    await sira(page, 'bitti', 2000);
+    expect(await page.evaluate(() => window.__y), 'kutlama beklenmeden').toEqual(['satranc 1 3']);
+    await expect(page.locator('.st-balon')).toHaveText(/^Şah mat!/);
+    await expect(page.locator('.st-cizgi')).not.toHaveCount(0);
+    expect((await bak(page)).kayit.mac).toBeNull();
+    await expect.poll(async () => (await bak(page)).rakip, { timeout: 12000 }).toBe('tavsan');
+    expect(await page.evaluate(() => window.__y)).toEqual(['satranc 1 3']);
+});
+
+test('şah varken korumayan hamle söylenir, koruyan taşlar parlar', async ({ page }) => {
+    await mac(page, 'd2d4 e7e6 g1f3 f8b4');
+    await expect(page.locator('.st-sira-yazi')).toHaveText('Şah! Şahını koru.');
+    await expect(hucre(page, 'e1')).toHaveClass(/in-check/);
+    await hamle(page, 'b1', 'a3');
+    await expect(page.locator('.st-balon')).toHaveText('Bu hamle şahını korumuyor.');
+    for (const k of ['b1', 'c1', 'c2', 'd1', 'f3']) await expect(hucre(page, k)).toHaveClass(/st-parla/);
+    expect((await bak(page)).liste.length).toBe(4);
+    await hamle(page, 'c2', 'c3');
+    await expect.poll(async () => (await bak(page)).liste[4]).toBe('c2c3');
+});
+
+test('piyon son karede dört taştan birini seçtirir; dışına dokunmak vazgeçirir', async ({ page }) => {
+    await mac(page, 'a2a4 b7b5 a4b5 a7a6 b5a6 h7h6 a6a7 h6h5');
+    await hamle(page, 'a7', 'b8');
+    await expect(page.locator('.st-secim button')).toHaveCount(4);
+    const k = await page.locator('.st-secim button').first().boundingBox();
+    expect(Math.min(k.width, k.height)).toBeGreaterThanOrEqual(56);
+    await page.mouse.click(...(await orta(page, 'e1')));
+    await expect(page.locator('.st-secim')).toHaveCount(0);
+    expect((await bak(page)).liste.length).toBe(8);
+    await hamle(page, 'a7', 'b8');
+    await page.locator('.st-secim button[data-tas="n"]').click();
+    await expect.poll(async () => (await bak(page)).liste[8]).toBe('a7b8n');
+    await sira(page, 'ben');
+});
+
+test('geri al üç tekrar sayacını bozmaz; beraberlik nedenini söyler ve bir yıldız verir', async ({ page }) => {
+    await mac(page, 'e2e3 g8f6 g1f3 f6g8 f3g1 g8f6 g1f3 f6g8');
+    await hamle(page, 'a2', 'a3');
+    await sira(page, 'ben');
+    await dugme(page, 'Geri al').click();
+    await expect.poll(async () => (await bak(page)).liste.length).toBe(8);
+    await hamle(page, 'f3', 'g1');
+    await sira(page, 'bitti', 3000);
+    await expect(page.locator('.st-balon')).toHaveText(/üç kez/i);
+    expect((await bak(page)).kayit.rakip.panda).toBe(1);
+    await expect(dugme(page, 'Bir daha dene')).toBeVisible();
+});
+
+test('kaybedince son hamle geri alınıp maç sürdürülebilir', async ({ page }) => {
+    // Kedi yerine Baykuş: tek hamlede matı kaçırmaz (Stockfish)
+    await mac(page, 'f2f3 e7e5 a2a3 a7a6', 'baykus');
+    await hamle(page, 'g2', 'g4');
+    await sira(page, 'bitti', 8000);
+    await expect(page.locator('.st-sira-yazi')).toHaveText('Şah mat!');
+    expect((await bak(page)).kayit.rakip.baykus || 0).toBe(0);
+    await dugme(page, 'Geri al').click();
+    await sira(page, 'ben');
+    expect((await bak(page)).liste.length).toBe(4);
+    await hamle(page, 'e2', 'e3');
+    await expect.poll(async () => (await bak(page)).liste.length, { timeout: 5000 }).toBe(6);
+});
+
+test('ipucu taşı ve kareyi gösterir, yardım sayılır; aynı durumda ikinci kez sayılmaz', async ({ page }) => {
+    await mac(page, COBAN);
+    await page.keyboard.press('i');
+    await expect(page.locator('.st-ok-ipucu')).toHaveCount(1, { timeout: 5000 });
+    await expect(page.locator('.st-balon')).toHaveText('Vezirini buraya oynamayı dene.');
+    expect((await bak(page)).yardim).toBe(1);
+    await dugme(page, 'İpucu').click();
+    await sira(page, 'ben');
+    expect((await bak(page)).yardim).toBe(1);
+});
+
+test('yarım maç: sayfa yenilenince kaldığı yerden sürer', async ({ page }) => {
+    await ac(page);
+    await page.locator('.chess-diff-card[data-rakip="tavsan"]').click();
+    await sira(page, 'ben');
+    await hamle(page, 'd2', 'd4');
+    await expect.poll(async () => (await bak(page)).liste.length).toBe(2);
+    await sira(page, 'ben');
+    const once = await bak(page);
+    await page.reload();
+    await page.waitForSelector('.st-basla');
+    await expect(page.locator('.st-basla')).toContainText('Tavşan ile yarım maç');
+    await page.keyboard.press('Enter');
+    await sira(page, 'ben');
+    const simdi = await bak(page);
+    expect(simdi.liste).toEqual(once.liste);
+    expect(simdi.dizilim).toEqual(once.dizilim);
+});
+
+test('baştan başla ilk basışta sorar', async ({ page }) => {
+    await mac(page, COBAN);
+    await dugme(page, 'Baştan başla').click();
+    expect((await bak(page)).liste.length).toBe(6);
+    await dugme(page, 'Emin misin?').click();
+    await expect.poll(async () => (await bak(page)).liste.length).toBe(0);
+});
+
+test('bozuk kayıt ve eski hub yıldızı oyunu düşürmez', async ({ page }) => {
+    await page.addInitScript(() => addEventListener('DOMContentLoaded', () => Progress.setLevelStars('satranc', 1, 2)));
+    await ac(page, '{bozuk');
+    await expect(page.locator('.chess-diff-card').first()).toBeVisible();
+    const k = (await bak(page)).kayit;
+    expect(k.rakip.panda).toBe(2);
+    expect(k.mac).toBeNull();
+});
+
+test('Taş Okulu: kale grubu biter, sıradaki gruba kendiliğinden geçer; yanlış kareye basmak ceza değil', async ({ page }) => {
+    await ac(page);
+    await page.locator('.st-basla').click();
+    await sira(page, 'ben');
+    await bas(page, 'd5');
+    expect((await bak(page)).yanlis).toBe(0);
+    for (const id of ['kale-1', 'kale-2', 'kale-3', 'kale-4']) {
+        await expect.poll(async () => (await bak(page)).bulmaca, { timeout: 6000 }).toBe(id);
+        await sira(page, 'ben');
+        const yol = await page.evaluate((i) => SatrancKural.dersCoz(SatrancKural.dersKur(SatrancKural.bulmaca(i)), 9), id);
+        for (const [n, k] of yol.entries()) { await bas(page, k); if (n < yol.length - 1) await sira(page, 'ben'); }
+        await sira(page, 'bitti', 2000);
+        expect((await bak(page)).kayit.okul[id]).toBe(3);
+    }
+    await expect.poll(async () => (await bak(page)).bulmaca, { timeout: 6000 }).toBe('fil-1');
+});
+
+test('mat bulmacası: mat olmayan hamlede şahın kaçışı gösterilir, sonra düzelir', async ({ page }) => {
+    await ac(page);
+    await page.locator('.st-grup[data-grup="mat"]').click();
+    await sira(page, 'ben');
+    const { fen } = await bak(page);
+    const [a, b] = await page.evaluate((f) => { const g = new window.Chess(f), m = g.moves({ verbose: true }).filter((x) => !/#/.test(x.san) && !x.promotion).find((x) => { g.move(x); const k = g.moves({ verbose: true }).some((y) => y.piece === 'k'); g.undo(); return k; }); return [m.from, m.to]; }, fen);
+    await hamle(page, a, b);
+    await expect(page.locator('.st-balon')).toHaveText('Mat değil: şah şuraya kaçar.');
+    await sira(page, 'ben');
+    expect((await bak(page)).fen).toBe(fen);
+    const [c, d] = await page.evaluate((f) => { const m = new window.Chess(f).moves({ verbose: true }).find((x) => /#/.test(x.san)); return [m.from, m.to]; }, fen);
+    await hamle(page, c, d);
+    await sira(page, 'bitti', 2000);
+    expect((await bak(page)).kayit.okul['mat-1']).toBeGreaterThan(0);
+});
+
+test('Stockfish yalnız gerekince iner; Penguen iki saniyede oynar', async ({ page }) => {
+    const L = [];
+    page.on('request', (r) => { if (/stockfish/.test(r.url())) L.push(r.url()); });
+    await mac(page, 'e2e4 e7e5', 'panda');
+    await hamle(page, 'g1', 'f3');
+    await sira(page, 'ben');
+    expect(L, 'Panda kendi motoruyla oynar').toEqual([]);
+    await dugme(page, 'Menü').click();
+    await page.locator('.chess-diff-card[data-rakip="penguen"]').click();
+    await sira(page, 'ben');
+    await hamle(page, 'e2', 'e4');
+    const t = Date.now();
+    await expect.poll(async () => (await bak(page)).liste.length, { timeout: 6000, intervals: [30] }).toBe(2);
+    expect(Date.now() - t).toBeLessThan(2500);
+    expect(L.length).toBeGreaterThan(0);
+});
+
+test('resimler inmezse eski çizimlerle oynanır', async ({ page }) => {
+    await page.route(/images\/oyun\/satranc\//, (r) => r.abort());
+    await ac(page);
+    await page.locator('.chess-diff-card[data-rakip="panda"]').click();
+    await sira(page, 'ben');
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.st-tas')].filter((e) => { const i = e.querySelector('img'); return i ? i.complete && i.naturalWidth > 0 : e.textContent.trim(); }).length)).toBe(32);
+    await hamle(page, 'e2', 'e4');
+    await expect.poll(async () => (await bak(page)).liste[0]).toBe('e2e4');
+});
+
+for (const [w, h, enAz] of [[1366, 768, 82], [1366, 625, 64], [2560, 1300, 130], [1024, 768, 60], [768, 1024, 80], [390, 780, 46], [360, 640, 43], [320, 568, 37], [844, 390, 41]]) {
+    test(`yerleşim ${w}x${h}: 64 kare ve bütün düğmeler görünür, yazı 14 pikselden küçük değil`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await ac(page, { mac: { r: 'kaplumbaga', h: 'e2e4 d7d5 e4d5 d8d5 b1c3 d5e5 f1e2 c8g4 d2d4 g4e2 g1e2 e5a5 c1d2 b8c6 d4d5 e8c8 e1g1 c6e5 d2f4 e5c4 b2b4 a5b4', y: 1 } });
+        const olc = () => page.evaluate(() => {
+            const L = [], W = innerWidth, H = innerHeight, k = document.querySelector('.st-kap'), ad = (e) => e.textContent.trim().slice(0, 30);
+            const tasar = (r) => r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1;
+            for (const e of k.querySelectorAll('button:not(.chess-cell)')) { const r = e.getBoundingClientRect(); if (r.width < 44 || r.height < 44) L.push('küçük düğme ' + ad(e)); if (tasar(r)) L.push('taşan düğme ' + ad(e)); }
+            for (const e of k.querySelectorAll('p, b, small, span, h2, figcaption')) {
+                if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || e.closest('.st-harf')) continue;
+                const r = e.getBoundingClientRect();
+                if (!r.width) continue;
+                if (parseFloat(getComputedStyle(e).fontSize) < 14) L.push('küçük yazı ' + ad(e));
+                if (tasar(r)) L.push('taşan yazı ' + ad(e));
+                const q = (e.closest('button, .st-kart') || k).getBoundingClientRect();
+                if (r.right > q.right + 2 || r.left < q.left - 2 || r.bottom > q.bottom + 2 || r.top < q.top - 2) L.push('kutudan taşan ' + ad(e));
+            }
+            const c = [...k.querySelectorAll('.chess-cell')].map((e) => e.getBoundingClientRect()), T = k.querySelector('.st-cerceve');
+            if (T) for (const s of ['.st-balon', '.st-ben', '.st-karsi .st-tepsi']) { const a = k.querySelector(s).getBoundingClientRect(), b = T.getBoundingClientRect(); if (a.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) L.push(s + ' tahtanın üstünde'); }
+            return { L, kare: c.length ? c[0].width : 0, gorunen: c.filter((r) => !tasar(r)).length, kay: k.scrollHeight - k.clientHeight };
+        });
+        expect((await olc()).L, 'menü').toEqual([]);
+        await page.locator('.st-basla').click();
+        await sira(page, 'ben');
+        let o = await olc();
+        expect(o.L, 'maç').toEqual([]);
+        expect(o.gorunen).toBe(64);
+        expect(o.kare).toBeGreaterThanOrEqual(enAz);
+        expect(o.kay).toBe(0);
+        await dugme(page, 'Menü').click();
+        await page.locator('.st-grup[data-grup="sah"]').click();
+        await sira(page, 'ben');
+        o = await olc();
+        expect(o.L, 'ders').toEqual([]);
+        expect(o.gorunen).toBe(64);
+    });
+}
+
+test.describe('dokunmatik', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 780 } });
+    test('parmakla dokunarak oynanır', async ({ page }) => {
+        await ac(page);
+        await page.locator('.chess-diff-card[data-rakip="panda"]').tap();
+        await sira(page, 'ben');
+        for (const k of ['g1', 'f3']) await page.touchscreen.tap(...(await orta(page, k)));
+        await expect.poll(async () => (await bak(page)).liste[0]).toBe('g1f3');
+        await sira(page, 'ben');
+        await dugme(page, 'Geri al').tap();
+        await expect.poll(async () => (await bak(page)).liste.length).toBe(0);
+    });
+});
+
+test.describe('çevrim içi görünüş (sahte veritabanı)', () => {
+    test('yeni takım, doğru renkte alınan taş, ağ biçimi aynı, emoji yok', async ({ page, context }) => {
+        await context.addInitScript(fakeFirebaseScript());
+        await page.goto('/');
+        await page.locator('.game-card[data-online][data-game="satranc"]').first().evaluate((e) => e.click());
+        await page.locator('.lobby-btn-create').first().click();
+        await page.locator('.lobby-submit-btn').click();
+        await expect.poll(() => page.evaluate(() => Object.keys(window.__rtdb.get('lobbies') || {}).length)).toBe(1);
+        await page.evaluate(() => { const L = window.__rtdb.get('lobbies'), id = Object.keys(L)[0]; window.__rtdb.set('lobbies/' + id, { ...L[id], guestId: 'g1', guestName: 'Deneme', state: 'PLAYING', presence: { host: true, guest: true }, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2' }); });
+        await page.waitForSelector('.chess-board');
+        const kare = (q) => page.locator('.chess-cell').nth((8 - +q[1]) * 8 + q.charCodeAt(0) - 97);
+        await expect(kare('e4').locator('img.chess-piece')).toHaveAttribute('src', /tas_bp/);
+        await kare('e4').click();
+        await kare('d5').click();
+        await expect(page.locator('.chess-player-info.player .chess-captured img')).toHaveAttribute('src', /tas_sp/);
+        const y = await page.evaluate(() => window.__rtdb.writes.slice(-6));
+        expect(y.find((a) => /lastMove$/.test(a.path)).value).toMatchObject({ from: 'e4', to: 'd5', mover: 'host' });
+        expect(await page.locator('.st-mp').innerText()).not.toMatch(EMOJI);
+        const b = await page.locator('.chess-board').boundingBox(), v = page.viewportSize();
+        expect(b.y + b.height).toBeLessThanOrEqual(v.height);
+    });
+});
