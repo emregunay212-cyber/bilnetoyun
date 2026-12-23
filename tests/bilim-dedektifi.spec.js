@@ -296,6 +296,24 @@ test('bilim-dedektifi: bulunan kanıtın yerine hemen gelen ikinci tıklama kom�
     expect(acik).toBeLessThanOrEqual(1);
 });
 
+test('bilim-dedektifi: seçip hemen molada vakayı baştan alınca yeni vakanın ilk dokunuşu yutulmaz', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 0.37; });            // baştan alınca nesneler aynı yere gelsin
+    const hatalar = await ac(page);
+    await vakayaGir(page, 0);
+    const i = await page.evaluate(() => G.vaka.nesne.findIndex((n) => !n.hedef && n.acik)), y = await yeri(page, i);
+    const elendi = () => page.evaluate((n) => G.vaka.nesne[n].elendi, i);
+    await page.mouse.click(y.x, y.y);
+    expect(await elendi()).toBe(true);
+    await page.keyboard.press('p');
+    await page.evaluate(() => document.getElementById('bYeniden').click());
+    await page.waitForFunction(() => G.state === 'playing' && G.hazir);
+    expect(await elendi()).toBe(false);
+    expect(await yeri(page, i)).toEqual(y);
+    await page.mouse.click(y.x, y.y);
+    expect(await elendi()).toBe(true);
+    expect(hatalar).toEqual([]);
+});
+
 test('bilim-dedektifi: klavyede örtü açılınca imleç arkadaki nesnededir; hızlı Enter-Enter seçmez, sonraki Enter seçer', async ({ page }) => {
     const hatalar = await ac(page);
     await vakayaGir(page, 0);

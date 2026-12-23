@@ -220,7 +220,7 @@ function startCase(scene) {
   const ilk = STATS.cases === 0 && no === 0;
   G.tanit = ilk && !SADE.matches ? 2.6 : 0;              // merceğin kendiliğinden gösterisi (çocuk oynayınca kesilir)
   G.ilkBilgi = ilk ? 2.8 : 0;                            // "nasıl oynanır" yazısı: gösteri kesilse de çıkar
-  B.oynadi = false;
+  B.oynadi = false; B.kilit = 0;                         // önceki vakanın dokunuş kilidi yenisine geçmesin
   const basla = (yedek) => { if (G.vaka === vaka && !G.hazir) { C.S.yedek = yedek; C.S.t = 0; G.hazir = true; } };
   if (!GORSEL) basla(true);
   else {
