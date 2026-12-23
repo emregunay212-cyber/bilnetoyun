@@ -190,7 +190,7 @@ window.VincSahne = (() => {
                     ekle(40 / hiz, () => {}, bitti);
                 } else {
                     const a = v.x;
-                    ekle(150, (u) => { v.x = a + yon * 16 * inis(u); }, () => { ses('error'); sars(); toz(v.x + yon * 40, ray, 3); pozVer('saskin', 2.5); });
+                    ekle(150, (u) => { v.x = a + yon * 16 * inis(u); }, () => { carpti(); sars(); toz(v.x + yon * 40, ray, 3); pozVer('saskin', 2.5); });
                     ekle(260, (u) => { v.x = a + yon * 16 * (1 - yumusak(u)); }, bitti);
                 }
                 return;
@@ -216,7 +216,7 @@ window.VincSahne = (() => {
                 indir(bosKy(), hiz * 1.15);
                 ekle(20 / hiz, () => {}, bitti);
             } else {
-                const son = () => { ses('error'); sars(); pozVer('saskin', 2.5); };
+                const son = () => { carpti(); sars(); pozVer('saskin', 2.5); };
                 if (tur === 'A' && !v.tasi) {                   // boş palet ya da yerine oturmuş parça: iner, bir şey alamaz
                     indir(n ? taban(n - 1) - 45 : -14, 1.2);
                     ekle(120, () => { v.kapali = true; }, son);
@@ -294,6 +294,7 @@ window.VincSahne = (() => {
         function duman(x, y, k_) { if (tanecik.length < 90) tanecik.push({ ad: 'toz', x, y, vx: 8 + Math.random() * 14, vy: -34 - Math.random() * 16, omur: 1.5, s: 0, k: (k_ || 0.35) * 1.9, buyu: 0.8 }); }
 
         let ses = (secenek && secenek.ses) || (() => {});
+        const carpti = () => { if (secenek && secenek.yanlis) secenek.yanlis(); else ses('error'); };   // vinç takıldı: hub hem sayar hem sesi çalar
         const sonra = (ms, f) => ertelenen.push({ kalan: ms / 1000, f });
 
         /* ---------- ilerletme ---------- */
@@ -347,6 +348,13 @@ window.VincSahne = (() => {
         }
 
         /* ---------- çizim ---------- */
+        /** Resmin ortalama rengi sarı mı? (kırmızı ve yeşil yüksek, mavi düşük) */
+        function sarimsi(x, c) {
+            const p = x.getImageData(0, 0, c.width, c.height).data;
+            let r = 0, g = 0, b = 0, n = 0;
+            for (let i = 0; i < p.length; i += 16) if (p[i + 3] > 200) { r += p[i]; g += p[i + 1]; b += p[i + 2]; n++; }
+            return n > 0 && (r - b) / n > 70 && (g - b) / n > 45;
+        }
         function hayal(ad) {                                    // planın soluk parçası: ağartılmış resim + kesik beyaz kenar
             if (hayaller[ad]) return hayaller[ad];
             const m = G.olcu(ad);
@@ -354,8 +362,9 @@ window.VincSahne = (() => {
             const S = 2, pay = 6, yap = () => { const c = document.createElement('canvas'); c.width = Math.ceil((m.w + 2 * pay) * S); c.height = Math.ceil((m.h + 2 * pay) * S); const x = c.getContext('2d'); x.scale(S, S); return [c, x]; };
             const [dolu, d] = yap(), [cizgi, c] = yap(), gx = pay - m.x, gy = pay - m.y;
             G.ciz(d, ad, gx, gy, 1);
+            const sari = sarimsi(d, dolu);                      // sarı, mavi panoda griye döner: az ağartılır, daha dolu çizilir
             d.globalCompositeOperation = 'source-atop';
-            d.fillStyle = 'rgba(214, 228, 255, 0.36)';
+            d.fillStyle = sari ? 'rgba(255, 250, 225, 0.12)' : 'rgba(214, 228, 255, 0.36)';
             d.fillRect(0, 0, m.w + 20, m.h + 20);
             for (let i = 0; i < 16; i++) G.ciz(c, ad, gx + 1.7 * Math.cos(i * Math.PI / 8), gy + 1.7 * Math.sin(i * Math.PI / 8), 1);
             c.globalCompositeOperation = 'destination-out';
@@ -372,7 +381,7 @@ window.VincSahne = (() => {
             z.globalCompositeOperation = 'source-in';
             z.fillStyle = '#c4d6ff';
             z.fillRect(0, 0, m.w + 20, m.h + 20);
-            return (hayaller[ad] = { dolu, cizgi, silik, x: m.x - pay, y: m.y - pay, w: dolu.width / S, h: dolu.height / S });
+            return (hayaller[ad] = { dolu, cizgi, silik, guc: sari ? 1.5 : 1, x: m.x - pay, y: m.y - pay, w: dolu.width / S, h: dolu.height / S });
         }
 
         function katman(ad, x, y, olc) {
@@ -485,7 +494,7 @@ window.VincSahne = (() => {
                     const bu = kat < is.plan[i].length, h = hayal(ad), y = taban(kat), q = incel(is.proje, ad, kat);
                     if (!h) { ctx.strokeStyle = 'rgba(255,255,255,' + (bu ? 0.9 : 0.3) + ')'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(X[i] - 29, y - 42, 58, 40); ctx.setLineDash([]); return; }
                     const ciz_ = (c, a) => { ctx.globalAlpha = a; ctx.drawImage(c, X[i] + h.x * q, y + h.y * q, h.w * q, h.h * q); };
-                    if (bu) { ciz_(h.dolu, kat === dolu ? 0.5 + 0.14 * nab : 0.4); ciz_(h.cizgi, kat === dolu ? 0.8 + 0.2 * nab : 0.75); } else ciz_(h.silik, 0.17);
+                    if (bu) { ciz_(h.dolu, h.guc * (kat === dolu ? 0.5 + 0.14 * nab : 0.4)); ciz_(h.cizgi, kat === dolu ? 0.8 + 0.2 * nab : 0.75); } else ciz_(h.silik, 0.17);
                 });
             });
             ctx.globalAlpha = 1;
@@ -571,7 +580,7 @@ window.VincSahne = (() => {
         }
         function rayCiz() {
             // Uç ve karşı ağırlık kendi kafesini taşır: ray onların bittiği yerde başlar
-            const u = G.olcu('vinc_uc'), w = G.olcu('vinc_agirlik'), son = sagKenar + 6, bas = ustte ? solKenar - 50 : solKenar - 140 + w.x + w.w - 1, bit = son + u.x + 1;
+            const u = G.olcu('vinc_uc'), w = G.olcu('vinc_agirlik'), son = sagKenar + 6, bas = ustte ? solKenar - 50 : solKenar - 140 + w.x + w.w - 4, bit = son + u.x + 1;
             ctx.save();
             ctx.beginPath();
             ctx.rect(bas, ray - 40, bit - bas, 80);
@@ -664,7 +673,7 @@ window.VincSahne = (() => {
             dur: (e) => { duruyor = e; if (!e) sonT = performance.now(); },
             dusun: () => pozVer('dusun', 3),
             mesgul: () => kuyruk.length > 0,
-            durum: () => ({ x: v.x, sutun, ky: v.ky, tasi: v.tasi ? v.tasi.ad : null, k, ustte, ray, parcalar: parcalar.map((p) => ({ ad: p.ad, kol: p.kol, kat: p.kat, x: p.x, y: p.y })), poz, gosteri: !!gosteri, X: X.slice() }),
+            durum: () => ({ x: v.x, sutun, ky: v.ky, tasi: v.tasi ? v.tasi.ad : null, k, ustte, ray, parcalar: parcalar.map((p) => ({ ad: p.ad, kol: p.kol, kat: p.kat, x: p.x, y: p.y })), poz, gosteri: !!gosteri, X: X.slice(), tuval: { olc: dpr * k, x: dpr * k * ox, y: dpr * k * oy } }),   // tuval: sahne → piksel (testler okur)
             hizlandir: (sn) => { for (let i = 0; i < sn * 40 && !kapandi; i++) ilerlet(0.025); if (!kapandi) ciz(); },
             kapat: () => { kapandi = true; cancelAnimationFrame(cerceve); if (gozcu) gozcu.disconnect(); else window.removeEventListener('resize', boyutla); kuyruk = []; ertelenen = []; },
         };

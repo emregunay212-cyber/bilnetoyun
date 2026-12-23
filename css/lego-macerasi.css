@@ -145,6 +145,7 @@
 .vu-yeni { animation: vu-dus 240ms cubic-bezier(0.2, 1.5, 0.4, 1); }
 @keyframes vu-dus { from { transform: translateY(-16px) scale(0.8); opacity: 0.3; } }
 .vu-simdi { z-index: 4; transform: translateY(-5px) scale(1.12); box-shadow: 0 7px 0 var(--koyu), 0 0 0 4px #ffd83b, 0 0 22px 6px rgba(255, 200, 40, 0.75) !important; }
+.vu-simdi.vu-b-t { z-index: 5; }                             /* ×sayısı, alt satırda parlayan bloğun üstünde kalır */
 .vu-hatali { z-index: 4; box-shadow: 0 4px 0 var(--koyu), 0 0 0 4px #fff, 0 0 0 8px #e0301e !important; animation: vu-salla 380ms ease-in-out 2; }
 .vu-tur { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); padding: 0 7px; border-radius: 9px; background: #ffd83b; color: var(--vu-lacivert); font-style: normal; font-weight: 900; font-size: 14px; line-height: 20px; }
 .salla { animation: vu-salla 320ms ease-in-out; }
@@ -181,6 +182,9 @@
 .vu-hiz b { font-size: 19px; font-weight: 900; }
 .vu-hiz.acik { background: #ffd83b; box-shadow: 0 4px 0 #c79a08; }
 .vu-ampul { width: 48px; height: 48px; border-radius: 50%; background: #fff0b8; box-shadow: 0 4px 0 #dcbf5c; }
+.vu-ampul { position: relative; }
+.vu-kalan { position: absolute; top: -5px; right: -4px; min-width: 19px; height: 19px; border-radius: 10px; background: var(--vu-lacivert); color: #fff; font-style: normal; font-weight: 900; font-size: 12px; line-height: 19px; text-align: center; }
+.vu-kalan[hidden] { display: none; }
 .vu-ampul.parlak { animation: vu-ampul 700ms ease-in-out infinite alternate; }
 @keyframes vu-ampul { to { box-shadow: 0 4px 0 #dcbf5c, 0 0 0 8px rgba(255, 200, 40, 0.6); } }
 

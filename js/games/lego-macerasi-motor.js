@@ -54,13 +54,19 @@
     /* ---------- alan ---------- */
     function basla(is) {
         return {
-            x: is.bas, kanca: null, sutun: is.sutun, plan: is.plan,
+            x: is.bas, kanca: null, sutun: is.sutun, plan: is.plan, tam: is.tam || is.plan, ilk: is.yigin.map((y) => y.length),
             yigin: is.yigin.map((y) => y.slice()),
         };
     }
     const kopya = (d) => ({ ...d, yigin: d.yigin.map((y) => y.slice()) });
     /** Yapıda boş kalan yer sayısı. */
     const eksik = (d) => d.plan.reduce((n, p, i) => n + (d.sutun[i] === 'B' ? p.length - d.yigin[i].length : 0), 0);
+
+    /** Yapıda bu sütuna artık (ya da daha) parça konmaz: sütun ne durumda, eldeki parça başka yere uyuyor mu, uymuyorsa ne gerek. */
+    function yerYok(d) {
+        const gerek = d.sutun.map((s, i) => (s === 'B' ? d.plan[i][d.yigin[i].length] : null)).filter(Boolean), p = d.plan[d.x].length;
+        return { tamam: false, neden: 'yer_yok', parca: d.kanca, yer: p > d.ilk[d.x] ? 'kondu' : d.tam[d.x].length > p ? 'sonra' : 'bitti', uyar: gerek.includes(d.kanca), gerek: [...new Set(gerek)] };
+    }
 
     /** Tek adım. Olmayacak iş durumu bozmaz: { tamam: false, neden, … } döner. */
     function yap(d, t) {
@@ -83,7 +89,7 @@
             if (!d.kanca) return { tamam: false, neden: 'kanca_bos' };
             if (yapi) {
                 const beklenen = d.plan[d.x][y.length];
-                if (!beklenen) return { tamam: false, neden: 'yer_yok', parca: d.kanca };
+                if (!beklenen) return yerYok(d);
                 if (beklenen !== d.kanca) return { tamam: false, neden: 'yanlis_parca', parca: d.kanca, beklenen };
             } else if (y.length >= PALET_BOY) return { tamam: false, neden: 'palet_dolu' };
             const parca = d.kanca;

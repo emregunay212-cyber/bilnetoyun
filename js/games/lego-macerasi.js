@@ -25,12 +25,12 @@ const LegoMacerasi = (() => {
         T: { ad: 'Tekrarla', ikon: 'i_tekrar', sinif: 'vu-b-t', tus: 'T' },
     };
     const YENI = { L: '1-2', T: '4-1' };                       // bloğun ilk göründüğü iş: "Yeni" etiketi
-    const IPUCU_HATA = 3, GEC_HATA = 6;
+    const IPUCU_HATA = 3, GEC_HATA = 6, CIFT = 500;            // CIFT: Çalıştır'a bu kadar ms içinde ikinci dokunuş sayılmaz
 
     let kok = null, geri = null, sahne = null, E = {}, oturum = 0;
     let proje = 1, no = 1, is = null, program = [], imlec = { ust: 0, ic: null };
     let durum = 'kur';                                          // kur | calis | adim | hata | kutla | gosteri | menu
-    let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
+    let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, ipucuNo = 0, basAn = 0, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
 
     /* ---------- küçük araçlar ---------- */
     function h(tur, ozellik, ...cocuk) {
@@ -76,7 +76,7 @@ const LegoMacerasi = (() => {
         geri = cb;
         proje = Math.max(1, Math.min(6, seviye || 1));
         kur(alan);
-        sahne = VincSahne.kur(E.tuval, { biten: bitenler, ses, ust: () => (E.ust.offsetLeft > 60 ? 6 : 48) });
+        sahne = VincSahne.kur(E.tuval, { biten: bitenler, ses, ust: () => (E.ust.offsetLeft > 60 ? 6 : 48), yanlis: () => geri.onWrong() });
         sahne.hazir.then(() => { if (benim === oturum) kok.classList.add('hazir'); });
         if (geri.onLevelPick === undefined) geri.onLevelPick = () => {};
         const k = oku();
@@ -112,7 +112,8 @@ const LegoMacerasi = (() => {
             h('div', { class: 'vu-cip vu-cip-hedef' }, resim('ortak', 'yildiz'), resim('ortak', 'yildiz'), resim('ortak', 'yildiz'), E.hedef),
             dugme('vu-ev', 'Kasabam', resim(id, 'i_kasaba'), menuAc, h('span', { text: 'Kasabam' })));
         E.soz = h('p', { class: 'vu-soz', role: 'status', 'aria-live': 'polite' });
-        E.ampul = dugme('vu-ampul', 'İpucu', resim('ortak', 'ampul'), ipucuVer);
+        E.kalan = h('i', { class: 'vu-kalan', 'aria-hidden': 'true' });
+        E.ampul = dugme('vu-ampul', 'İpucu', resim('ortak', 'ampul'), ipucuVer, E.kalan);
         E.gec = h('button', { type: 'button', class: 'vu-gec', hidden: true, text: 'Zıp göstersin', onclick: gosteriBasla });
         E.program = h('div', { class: 'vu-program', role: 'group', 'aria-label': 'Program' });
         E.palet = h('div', { class: 'vu-palet', role: 'group', 'aria-label': 'Komut blokları' });
@@ -158,7 +159,8 @@ const LegoMacerasi = (() => {
         is = VincIsler.kur(proje, no);
         program = [];
         imlec = { ust: 0, ic: null };
-        hatalar = 0;
+        hatalar = ipucuNo = 0;
+        basAn = -CIFT;
         isaret = null;
         durum = 'kur';
         sahne.unut();
@@ -170,13 +172,13 @@ const LegoMacerasi = (() => {
         E.hedef.parentElement.setAttribute('aria-label', '3 yıldız için ' + E.hedef.textContent);
         E.kutla.className = 'vu-kutla';
         E.gec.hidden = true;
-        E.ampul.classList.remove('parlak');
+        ampulCiz();
         soyle(is.soz);
         paletKur();
         cizProgram();
         dugmeler();
     }
-    const soyle = (yazi, tur) => { E.soz.textContent = yazi; E.soz.className = 'vu-soz' + (tur ? ' ' + tur : ''); };
+    const soyle = (yazi, tur) => { kacKapat(); E.soz.textContent = yazi; E.soz.className = 'vu-soz' + (tur ? ' ' + tur : ''); };
 
     function paletKur() {
         E.palet.replaceChildren(...[...'LRABT'].filter((t) => is.blok.includes(t)).map((t) => {
@@ -264,7 +266,7 @@ const LegoMacerasi = (() => {
         const hucre = (b, yol) => {
             const t = b.t, o = BLOK[t], bas = t === 'T', aktifIc = T && yol[0] === imlec.ust;
             const d = h('button', { type: 'button', class: 'vu-blok vu-h ' + o.sinif, 'data-yol': yol.join('.'), 'aria-label': bas ? 'Tekrarla ' + b.n + ' kez' : o.ad + (yol.length > 1 ? ', tekrarın içinde' : '') + ', çıkarmak için dokun' }, resim(id, o.ikon));
-            if (bas) { d.append(h('b', { class: 'vu-n', text: '×' + b.n })); if (b.ic.length || aktifIc) d.classList.add('vu-bant', 'vu-bant-bas'); }
+            if (bas) { d.append(h('b', { class: 'vu-n', text: '×' + b.n })); if (isaret && isaret.tur && isaret.yol[0] === yol[0]) d.append(h('i', { class: 'vu-tur', text: isaret.tur + '/' + b.n })); if (b.ic.length || aktifIc) d.classList.add('vu-bant', 'vu-bant-bas'); }
             if (yol.length > 1) { d.classList.add('vu-bant'); if (yol[1] === program[yol[0]].ic.length - 1 && !(aktifIc && imlec.ic === program[yol[0]].ic.length)) d.classList.add('vu-bant-son'); }
             if (aktifIc) d.classList.add('vu-acik');
             const burada = yol.length > 1 ? T && yol[0] === imlec.ust && yol[1] === imlec.ic : !T && yol[0] === imlec.ust;
@@ -304,11 +306,12 @@ const LegoMacerasi = (() => {
         E.oynat.disabled = kapali || (!c && !program.length);
         E.adim.disabled = c || kapali || !program.length;
         E.sil.disabled = c || kapali || !program.length;
-        E.oynat.classList.toggle('cagir', !c && !kapali && program.length > 0 && durum === 'kur' && !isaret);
+        // Işık: ilk işte sıradaki blok parlar (okuyamayan çocuk da bitirir), Çalıştır ancak program tamamlanınca. Sonraki işlerde blok gösterilmez.
+        const ilk = proje === 1 && no === 1, yol = VincMotor.metin(program), bitik = !ilk || yol === is.cozum || (yol.includes('B') && !is.cozum.startsWith(yol));
+        const sirada = ilk && durum === 'kur' && !isaret && is.cozum.startsWith(yol) ? is.cozum[yol.length] : null;
+        E.oynat.classList.toggle('cagir', !c && !kapali && program.length > 0 && durum === 'kur' && !isaret && bitik && program.every((b) => b.t !== 'T' || b.ic.length));
         E.palet.classList.toggle('kapali', c || kapali);
-        const ilk = proje === 1 && no === 1 && !program.length && durum === 'kur';       // ilk 3 saniye: Al düğmesi parlar
-        const al = E.palet.querySelector('[data-blok="A"]');
-        if (al) al.classList.toggle('cagir', ilk);
+        E.palet.querySelectorAll('.vu-p').forEach((q) => q.classList.toggle('cagir', q.dataset.blok === sirada));
     }
 
     /* ---------- Tekrarla sayısı ---------- */
@@ -439,7 +442,7 @@ const LegoMacerasi = (() => {
     /* ---------- yürütme ---------- */
     function hazirla() {
         const bosT = program.findIndex((b) => b.t === 'T' && !b.ic.length);
-        if (bosT >= 0) { isaret = { yol: [bosT] }; soyle('Tekrarla’nın içi boş. İçine blok koy.', 'hata'); imlec = { ust: bosT, ic: 0 }; cizProgram(); ses('error'); return false; }
+        if (bosT >= 0) { isaret = { yol: [bosT] }; soyle('Tekrarla’nın içi boş. İçine blok koy.', 'hata'); imlec = { ust: bosT, ic: 0 }; cizProgram(); dugmeler(); ses('error'); return false; }
         isaret = null;
         imlec = { ust: program.length, ic: null };
         kacKapat();
@@ -452,11 +455,14 @@ const LegoMacerasi = (() => {
     }
     function oynatBas() {
         if (duraklat || E.oynat.disabled) return;
+        const an = performance.now();
+        if (an - basAn < CIFT) return;                          // çift dokunuş: ne başlayan koşuyu keser ne durdurulanı yeniden başlatır
+        basAn = an;                                             // koşu başlamazsa ya da hatayla biterse sıfırlanır: düzeltip hemen basan beklemez
         if (durum === 'calis' || durum === 'gosteri') { durdur(); return; }
         ses('tap');
         if (durum === 'hata') basaDon();
         if (durum === 'adim') { if (sahne.mesgul()) { durum = 'calis'; dugmeler(); return; } durum = 'calis'; dugmeler(); yurut(); return; }
-        if (!hazirla()) return;
+        if (!hazirla()) { basAn = -CIFT; return; }
         durum = 'calis';
         dugmeler();
         bekleSahne(yurut);
@@ -497,7 +503,7 @@ const LegoMacerasi = (() => {
         vurgula(a);
         sahne.adim(a.t, s, (hizli || durum === 'gosteri' ? 2 : 1) * (a.tur > 2 ? 1.25 : 1), () => {
             if (o !== oturum || !(durum === 'calis' || durum === 'adim' || durum === 'gosteri')) return;
-            if (!s.tamam) { hata(a.yol, s.neden, s); return; }
+            if (!s.tamam) { hata(a.yol, s.neden, s, a.tur); return; }
             sira++;
             if (!VincMotor.eksik(D)) { basari(); return; }
             if (durum === 'adim') { if (sira >= A_.length) bitis(); else dugmeler(); return; }
@@ -509,17 +515,17 @@ const LegoMacerasi = (() => {
         const e = VincMotor.eksik(D);
         hata(null, D.kanca ? 'havada' : 'eksik', { eksik: e, parca: D.kanca });
     }
-    function hata(yol, neden, bilgi) {
+    function hata(yol, neden, bilgi, tur) {
         temizleVurgu();
         durum = 'hata';
-        isaret = { yol };
+        basAn = -CIFT;
+        isaret = { yol, tur };
         hatalar++;
-        soyle(VincIsler.neden(neden, bilgi), 'hata');
+        soyle(VincIsler.neden(neden, bilgi, tur), 'hata');
         cizProgram();
-        if (!yol) sallat(E.program);
-        geri.onWrong();
+        if (!yol) { sallat(E.program); geri.onWrong(); }        // vincin takıldığı hatayı sahne, çarptığı anda bildirir (tek ses)
         dugmeler();
-        E.ampul.classList.toggle('parlak', hatalar >= IPUCU_HATA);
+        ampulCiz();
         E.gec.hidden = hatalar < GEC_HATA;
         const o = oturum;
         sahne.sonra(1500, () => { if (o === oturum && durum === 'hata') { sahne.geri(); durum = 'kur'; dugmeler(); } });
@@ -537,7 +543,7 @@ const LegoMacerasi = (() => {
         E.kutla.replaceChildren(h('b', { text: bitti ? is.ad + ' hazır!' : gosterildi ? 'Böyle yapılır!' : y === 3 ? 'Harika!' : y === 2 ? 'Çok iyi!' : 'Oldu!' }),
             h('span', {}, [1, 2, 3].map((i) => { const r = resim('ortak', 'yildiz', i <= y ? 'dolu' : 'bos'); r.style.setProperty('--n', i); return r; })));
         E.kutla.className = 'vu-kutla goster' + (bitti ? ' proje' : '');
-        soyle(gosterildi ? 'Zıp gösterdi. Bunu sonra kendin de dene.' : y === 3 ? 'En kısa yoldan yaptın: ' + blok + ' blok!' : blok + ' blokla yaptın. 3 yıldız için ' + hedef + ' blok yeter.', 'iyi');
+        soyle(gosterildi ? 'Zıp gösterdi. Bunu sonra kendin de dene.' : VincIsler.ovgu(is, blok), 'iyi');
         dugmeler();
         sahne.sonra(ms, () => {
             if (o !== oturum) return;
@@ -552,16 +558,25 @@ const LegoMacerasi = (() => {
         if (duraklat || (durum !== 'kur' && durum !== 'hata')) return;
         ses('tap');
         sahne.dusun();
-        E.ampul.classList.remove('parlak');
-        if (hatalar < IPUCU_HATA) { soyle(is.ipucu, 'ipucu'); return; }
-        const C = VincMotor.yaz(is.cozum);                      // baştan doğru giden kısım + sıradaki iki blok
+        ipucuNo = Math.min(ipucuNo + 1, enCokIpucu());
+        ampulCiz();
+        if (ipucuNo < 3) { soyle(is.ipucu[ipucuNo - 1], 'ipucu'); return; }
+        const C = VincMotor.yaz(is.cozum);                      // baştan doğru giden kısım sayılır, sıradaki iki blok gösterilir
         let n = 0;
         while (n < program.length && n < C.length && VincMotor.metin([program[n]]) === VincMotor.metin([C[n]])) n++;
-        const g = C.slice(0, Math.min(C.length, n + 2));
-        soyle('Böyle başla:', 'ipucu');
+        if (n === C.length) { soyle('Programın doğru görünüyor. Çalıştır’a bas!', 'ipucu'); return; }
+        soyle(n ? 'İlk ' + n + ' blok doğru. Sonra:' : 'Böyle başla:', 'ipucu');
         const mini = (b) => h('span', { class: 'vu-mini ' + BLOK[b.t].sinif, role: 'img', 'aria-label': BLOK[b.t].ad + (b.t === 'T' ? ' ' + b.n + ' kez' : '') }, resim(id, BLOK[b.t].ikon), b.t === 'T' ? h('b', { text: '×' + b.n }) : null);
-        const ekle = (b) => E.soz.append(b.t === 'T' ? h('span', { class: 'vu-mini-grup' }, mini(b), b.ic.slice(0, 2).map(mini), b.ic.length > 2 ? h('b', { text: '…' }) : null) : mini(b));
-        g.slice(-3).forEach(ekle);
+        C.slice(n, n + 2).forEach((b) => E.soz.append(b.t === 'T' ? h('span', { class: 'vu-mini-grup' }, mini(b), b.ic.slice(0, 2).map(mini), b.ic.length > 2 ? h('b', { text: '…' }) : null) : mini(b)));
+    }
+    /** Ampul basamakları: 1 yön, 2 yaklaştırma, 3 (üç hatadan sonra) ilk bloklar. Üstündeki sayı kaç ipucu kaldığını gösterir. */
+    const enCokIpucu = () => (hatalar >= IPUCU_HATA ? 3 : 2);
+    function ampulCiz() {
+        const kalan = enCokIpucu() - ipucuNo;
+        E.ampul.classList.toggle('parlak', hatalar >= IPUCU_HATA && kalan > 0);
+        E.kalan.textContent = kalan;
+        E.kalan.hidden = !kalan;
+        E.ampul.setAttribute('aria-label', kalan ? 'İpucu, ' + kalan + ' tane var' : 'Son ipucunu yeniden göster');
     }
     /** Altı denemeden sonra: Zıp doğru programı kendisi yürütür (yıldız vermez), çocuk izler, sıradaki işe geçilir. */
     function gosteriBasla() {

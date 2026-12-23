@@ -6,7 +6,7 @@
    ============================================ */
 'use strict';
 
-/* global LegoMacerasi, VincIsler, GameEngine, Progress */
+/* global LegoMacerasi, VincIsler, VincMotor, GameEngine, Progress, AudioManager */
 const fs = require('fs');
 const path = require('path');
 const { test: base, expect } = require('@playwright/test');
@@ -41,7 +41,12 @@ async function ac(page, ekran, k) {
     await page.setViewportSize({ width: ekran[0], height: ekran[1] });
     if (k) await page.addInitScript(([a, v]) => { if (!localStorage.getItem(a)) localStorage.setItem(a, v); }, [ANAHTAR, JSON.stringify(k)]);
     await page.goto('/?oyun=lego-macerasi');
+    await hazir(page);
+}
+/** Oyun hazır ve hub'ın açılış perdesi kalktı: perde solarken üstte durur, ilk dokunuşu yutar. */
+async function hazir(page) {
     await expect(page.locator('.vu-wrap.hazir')).toHaveCount(1, { timeout: 15000 });
+    await expect(page.locator('#splash-screen')).toBeHidden();
 }
 const durum = (page) => page.evaluate(() => { const d = LegoMacerasi.durum(), s = d.sahne.durum(); return { is: d.proje + '-' + d.no, durum: d.durum, program: d.program, imlec: d.imlec, isaret: d.isaret && d.isaret.yol, hatalar: d.hatalar, sutun: s.sutun, tasi: s.tasi, x: s.x, X: s.X, parcalar: s.parcalar.map((p) => p.ad + p.kol + p.kat).sort(), poz: s.poz }; });
 /** Sahne saatini ileri sarar (gerçek süreyi beklemeden). */
@@ -134,6 +139,7 @@ for (const ekran of EKRANLAR) {
         // En kalabalık iş: 14 yer, Tekrarla, sayı seçici
         await page.evaluate((a) => { const is = {}; for (let p = 1; p < 5; p++) for (let n = 1; n < 5; n++) is[p + '-' + n] = 3; is['5-1'] = is['5-2'] = is['5-3'] = 3; localStorage.setItem(a, JSON.stringify({ v: 1, is, son: '5-4' })); }, ANAHTAR);
         await page.reload();
+        await hazir(page);
         await expect(page.locator('.vu-ana')).toHaveText('Devam et: 5. Şato');
         expect(await page.locator('.vu-menu').evaluate((e) => e.scrollHeight - e.clientHeight), 'menü kaydırmasız').toBeLessThanOrEqual(1);
         await page.locator('.vu-ana').click();
@@ -227,6 +233,7 @@ test('sütun dışına yürüyünce tam o blok işaretlenir; Dur ve Adım çalı
     await page.waitForTimeout(600);
     await page.locator('.vu-oynat').click();                     // kalanı kendi yürür
     await expect(page.locator('.vu-oynat')).toHaveText('Dur');
+    await page.waitForTimeout(600);                              // ilk yarım saniyedeki ikinci dokunuş "Dur" sayılmaz
     await page.locator('.vu-oynat').click();
     await kur(page, '1-2');
     expect((await durum(page)).program).toBe('LRA');
@@ -280,6 +287,7 @@ test('Tekrarla: dokunarak kurulur, sayı seçilir, içi boşken uyarır, tur say
     await expect(page.locator('.vu-n')).toHaveText('×3');
     await page.locator('.vu-oynat').click();
     await expect(page.locator('.vu-soz.hata')).toContainText('içi boş');
+    await expect(page.locator('.vu-soz.hata')).toBeVisible();
     for (const t of 'ARBL') await blok(page, t).click();
     await expect(blok(page, 'T')).toHaveText(/Tamam/);
     await blok(page, 'T').click();
@@ -293,6 +301,34 @@ test('Tekrarla: dokunarak kurulur, sayı seçilir, içi boşken uyarır, tur say
     await expect(page.locator('.vu-tur')).toHaveText('3/3', { timeout: 20000 });
     await expect(page.locator('.vu-kutla img.dolu')).toHaveCount(3, { timeout: 15000 });
     await kur(page, '4-2');
+});
+
+test('"Kaç kez?" balonu açıkken de yazılar okunur: boş Tekrarla uyarısı, ipucu, yer kalmadı', async ({ page }) => {
+    await ac(page, [1366, 768], kayit(13));
+    await page.locator('.vu-ana').click();
+    await kur(page, '4-2');                                      // 5 yer
+    const balon = page.locator('.vu-kac'), soz = page.locator('.vu-soz');
+    await blok(page, 'T').click();
+    await expect(balon).toBeVisible();
+    await expect(page.locator('.vu-oynat'), 'içi boşken Çalıştır çağırmaz').not.toHaveClass(/cagir/);
+    await page.locator('.vu-oynat').click();
+    await expect(soz).toHaveText('Tekrarla’nın içi boş. İçine blok koy.');
+    await expect(soz).toBeVisible();
+    await expect(balon).toBeHidden();
+    await expect(page.locator('.vu-hatali')).toHaveClass(/vu-b-t/);
+    await blok(page, 'R').click();                               // imleç boş Tekrarla'nın içinde kaldı
+    expect((await durum(page)).program).toBe('T2(R)');
+    await page.locator('.vu-h.vu-b-t').click();
+    await expect(balon).toBeVisible();
+    await page.locator('.vu-ampul').click();
+    await expect(soz).toBeVisible();
+    await expect(soz).toHaveClass(/ipucu/);
+    for (const t of 'RRR') await blok(page, t).click();
+    await page.locator('.vu-h.vu-b-t').click();
+    await expect(balon).toBeVisible();
+    await blok(page, 'A').click();
+    await expect(soz).toHaveText(/^Yer kalmadı/);
+    await expect(soz).toBeVisible();
 });
 
 test('blok sürüklenerek yer değiştirir; şeridin dışına bırakılan çıkar; yer dolunca söylenir', async ({ page }) => {
@@ -315,8 +351,15 @@ test('blok sürüklenerek yer değiştirir; şeridin dışına bırakılan çık
 test('ipucu: üç hatadan sonra ilk bloklar, altı hatadan sonra Zıp gösterir; gösteri yıldız vermez', async ({ page }) => {
     test.setTimeout(90000);
     await ac(page, [360, 640]);
-    await page.locator('.vu-ampul').click();
-    await expect(page.locator('.vu-soz.ipucu')).toHaveText(await page.evaluate(() => VincIsler.PROJELER[0].isler[0].ipucu));
+    const ipucu = await page.evaluate(() => VincIsler.PROJELER[0].isler[0].ipucu), ampul = page.locator('.vu-ampul'), soz = page.locator('.vu-soz.ipucu');
+    await expect(ampul).toHaveAttribute('aria-label', 'İpucu, 2 tane var');
+    await ampul.click();
+    await expect(soz, 'önce yön').toHaveText(ipucu[0]);
+    await expect(ampul).toHaveAttribute('aria-label', 'İpucu, 1 tane var');
+    await ampul.click();
+    await expect(soz, 'sonra yaklaştırma').toHaveText(ipucu[1]);
+    await ampul.click();
+    await expect(soz, 'üç hatadan önce çözüm yok').toHaveText(ipucu[1]);
     await yazTus(page, 'B');
     for (let i = 1; i <= 6; i++) {
         await page.keyboard.press('Enter');
@@ -324,9 +367,11 @@ test('ipucu: üç hatadan sonra ilk bloklar, altı hatadan sonra Zıp gösterir;
         await sar(page, 3);
         await kur(page, '1-1');
         if (i === 3) {
-            await expect(page.locator('.vu-ampul')).toHaveClass(/parlak/);
-            await page.locator('.vu-ampul').click();
+            await expect(ampul).toHaveClass(/parlak/);
+            await ampul.click();
+            await expect(soz).toHaveText(/^Böyle başla:/);
             await expect(page.locator('.vu-soz.ipucu .vu-mini')).toHaveCount(2);
+            await expect(ampul).not.toHaveClass(/parlak/);
             await expect(page.locator('.vu-gec')).toBeHidden();
         }
     }
@@ -336,6 +381,220 @@ test('ipucu: üç hatadan sonra ilk bloklar, altı hatadan sonra Zıp gösterir;
     await expect.poll(async () => (await durum(page)).durum).toBe('gosteri');
     await kur(page, '1-2');
     expect(await page.evaluate((a) => JSON.parse(localStorage.getItem(a)).is, ANAHTAR)).toEqual({ '1-1': 0 });
+});
+
+test('üç hatadan sonra da ampul sırayı bozmaz: yön, yaklaştırma, en son ilk bloklar; doğru başlangıç sayılır', async ({ page }) => {
+    test.setTimeout(60000);
+    await ac(page, [1280, 720], kayit(18));
+    await page.locator('.vu-ana').click();
+    await kur(page, '5-3');
+    const ipucu = await page.evaluate(() => VincIsler.PROJELER[4].isler[2].ipucu), soz = page.locator('.vu-soz.ipucu');
+    await yazTus(page, 'ARL');
+    for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press('Enter');
+        await expect.poll(async () => { await sar(page, 0.5); return (await durum(page)).hatalar; }, { timeout: 10000 }).toBe(i);
+        await sar(page, 3);
+        await kur(page, '5-3');
+    }
+    for (const beklenen of [ipucu[0], ipucu[1], /^Böyle başla:/]) {
+        await expect(page.locator('.vu-ampul')).toHaveClass(/parlak/);
+        await page.locator('.vu-ampul').click();
+        await expect(soz).toHaveText(beklenen);
+    }
+    await expect(page.locator('.vu-ampul')).not.toHaveClass(/parlak/);
+    // 5-1: ilk üç blok kayıtlı çözümle aynı → "3 blok doğru. Sonra:" ve sıradaki iki blok
+    await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('legomacerasi_ilerleme')); delete k.is['5-1']; localStorage.setItem('legomacerasi_ilerleme', JSON.stringify(k)); });
+    await page.reload();
+    await hazir(page);
+    await page.locator('.vu-ana').click();
+    await kur(page, '5-1');
+    await yazTus(page, 'ALBB');
+    for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press('Enter');
+        await expect.poll(async () => { await sar(page, 0.5); return (await durum(page)).hatalar; }, { timeout: 10000 }).toBe(i);
+        await sar(page, 3);
+        await kur(page, '5-1');
+    }
+    for (let i = 0; i < 3; i++) await page.locator('.vu-ampul').click();
+    await expect(soz).toHaveText(/^İlk 3 blok doğru\. Sonra:/);
+    expect(await soz.locator('.vu-mini').evaluateAll((e) => e.map((x) => x.getAttribute('aria-label')))).toEqual(['Sağa', 'Al']);
+});
+
+for (const ara of [90, 180, 300]) {
+    test(`Çalıştır'a ${ara} ms arayla çift dokunuş koşuyu iptal etmez; Dur sonra çalışır, o da çift dokunuşta yeniden başlatmaz`, async ({ page }) => {
+        await ac(page, [390, 780]);
+        await yazTus(page, 'ARRB');
+        const cift = async () => {
+            const k = await page.locator('.vu-oynat').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
+            await page.mouse.click(x, y);
+            await page.waitForTimeout(ara);
+            await page.mouse.click(x, y);
+        };
+        await cift();
+        await page.waitForTimeout(250);
+        expect((await durum(page)).durum).toBe('calis');
+        await expect(page.locator('.vu-oynat')).toHaveText('Dur');
+        await page.waitForTimeout(400);
+        await cift();
+        await page.waitForTimeout(250);
+        expect((await durum(page)).durum).toBe('kur');
+        await page.waitForTimeout(400);
+        await page.locator('.vu-oynat').click();
+        await kur(page, '1-2');
+    });
+}
+
+test('Tekrarla’nın içindeki hata: kaçıncı tur olduğu yazar, rozet kalır; hata sesi bir kez çalar', async ({ page }) => {
+    test.setTimeout(60000);
+    await ac(page, [390, 780], kayit(12));
+    await page.locator('.vu-ana').click();
+    await kur(page, '4-1');
+    await page.evaluate(() => { window.__ses = []; const e = AudioManager.play; AudioManager.play = (a) => { window.__ses.push(a); return e.call(AudioManager, a); }; });
+    const hata = async (p) => {
+        while ((await durum(page)).program) await page.keyboard.press('Backspace');
+        await yazTus(page, p);
+        await page.evaluate(() => { window.__ses = []; });
+        await page.keyboard.press('Enter');
+        await expect.poll(async () => (await durum(page)).durum, { timeout: 15000 }).toBe('hata');
+        await page.waitForTimeout(400);
+        return page.evaluate(() => window.__ses.filter((a) => a === 'error').length);
+    };
+    expect(await hata('T3(ARB)'), 'hata sesi').toBe(1);
+    await expect(page.locator('.vu-soz.hata')).toHaveText(/^2\. turda: bu parça yerine oturdu/);
+    await expect(page.locator('.vu-h.vu-b-t .vu-tur')).toHaveText('2/3');
+    await kur(page, '4-1');
+    await expect(page.locator('.vu-h.vu-b-t .vu-tur'), 'çocuk düzeltene kadar durur').toHaveText('2/3');
+    for (const p of ['B', 'L', 'AA', 'A']) {
+        expect(await hata(p), p + ' hata sesi').toBe(1);
+        await expect(page.locator('.vu-tur')).toHaveCount(0);
+        await kur(page, '4-1');
+    }
+    expect(await page.evaluate(() => GameEngine.getScore().wrong), 'hub her hatayı bir kez sayar').toBe(5);
+});
+
+test('ilk iş yazısız da anlaşılır: ışık sıradaki bloğu, program tamamlanınca Çalıştır’ı gösterir', async ({ page }) => {
+    await ac(page, [390, 780]);
+    const parlayan = () => page.locator('.vu-wrap .cagir').evaluateAll((e) => e.map((x) => x.dataset.blok || 'oynat'));
+    for (const t of 'ARRB') {
+        expect(await parlayan()).toEqual([t]);
+        await blok(page, t).click();
+    }
+    expect(await parlayan()).toEqual(['oynat']);
+    await page.keyboard.press('Backspace');
+    expect(await parlayan()).toEqual(['B']);
+    await page.keyboard.press('ArrowLeft');                      // bu işte Sola yok: program değişmez
+    await page.keyboard.press('a');                              // yoldan çıktı: ne yanlış blok ne Çalıştır parlar
+    expect(await parlayan()).toEqual([]);
+});
+
+test('üç yıldız sözü doğru: daha kısası varken "en kısa" denmez', async ({ page }) => {
+    await ac(page, [1280, 720], kayit(16));
+    await page.locator('.vu-ana').click();
+    await kur(page, '5-1');
+    await page.locator('.vu-hiz').click();
+    await yazTus(page, 'ALBRALLB');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.vu-soz.iyi')).toHaveText('Üç yıldız! 8 blok. Tekrarla ile daha kısası da var.', { timeout: 20000 });
+    await kur(page, '5-2');
+});
+
+for (const ekran of [...EKRANLAR, [768, 1024], [667, 375]]) {
+    test(`${ekran.join('x')}: bütün ipuçları ve hata cümleleri kesilmeden sığar`, async ({ page }) => {
+        await ac(page, ekran, kayit(19));
+        await page.locator('.vu-ana').click();
+        await kur(page, '5-4');                                  // en kalabalık panel: 14 yer
+        await yazTus(page, 'T2(ALBR)LT2(ALLBRR)');
+        const kotu = await page.evaluate(() => {
+            const S = new Set(), e = document.querySelector('.vu-soz'), w = document.querySelector('.vu-wrap'), sinif = e.className, D = [];
+            VincIsler.PROJELER.forEach((P, i) => P.isler.forEach((_, j) => {
+                const is = VincIsler.kur(i + 1, j + 1), b = VincMotor.basla(is), M = VincMotor;
+                is.ipucu.forEach((c) => S.add(c));
+                S.add(is.soz);
+                const gor = new Set(), sira = [b];               // bu işte gerçekten çıkabilen her cümle, en uzun hâliyle (tur sözüyle)
+                while (sira.length && gor.size < 1500) {
+                    const d = sira.shift(), k = JSON.stringify([d.x, d.kanca, d.yigin]);
+                    if (gor.has(k) || !M.eksik(d)) continue;
+                    gor.add(k);
+                    S.add(d.kanca ? VincIsler.neden('havada', { parca: d.kanca }) : VincIsler.neden('eksik', { eksik: M.eksik(d) }));
+                    for (const t of 'LRAB') { const c = M.kopya(d), s = M.yap(c, t); if (s.tamam) sira.push(c); else S.add(VincIsler.neden(s.neden, s, is.blok.includes('T') ? 3 : 0)); }
+                }
+            }));
+            const pr = document.querySelector('.vu-kumanda').getBoundingClientRect().bottom;
+            for (const c of S) {
+                e.textContent = c;
+                e.className = 'vu-soz hata';
+                const r = e.getBoundingClientRect(), k = document.querySelector('.vu-kumanda').getBoundingClientRect(), W = w.getBoundingClientRect();
+                if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) D.push('kesildi: ' + c);
+                if (k.bottom > W.bottom + 0.5 || r.top < W.top) D.push(`panel taştı (${Math.round(k.bottom - W.bottom)}): ` + c);
+                if (r.height > 62) D.push(`${Math.round(r.height)} px yüksek: ` + c);
+            }
+            e.className = sinif;
+            return { adet: S.size, D: D.slice(0, 8), pr };
+        });
+        expect(kotu.adet).toBeGreaterThan(150);
+        expect(kotu.D).toEqual([]);
+    });
+}
+
+/** Sahne koordinatından tuval pikseli: [r, g, b] */
+const piksel = (page, noktalar) => page.evaluate((N) => {
+    const s = LegoMacerasi.durum().sahne.durum(), t = document.querySelector('.vu-tuval'), x = t.getContext('2d'), q = s.tuval;
+    return N.map(([a, b]) => [...x.getImageData(Math.round(a * q.olc + q.x), Math.round(b * q.olc + q.y), 1, 1).data].slice(0, 3));
+}, noktalar);
+
+test('sahne: vinç rayında kesik yok', async ({ page }) => {
+    for (const [i, ekran] of [[1366, 768], [1280, 720], [1024, 768]].entries()) {
+        if (i) { await page.setViewportSize({ width: ekran[0], height: ekran[1] }); await page.waitForTimeout(400); } else await ac(page, ekran);
+        const kesik = await page.evaluate(() => {
+            const s = LegoMacerasi.durum().sahne.durum(), t = document.querySelector('.vu-tuval'), x = t.getContext('2d'), q = s.tuval;
+            const y0 = Math.round((s.ray - 16) * q.olc + q.y), x0 = Math.max(0, Math.round(-190 * q.olc + q.x)), g = Math.round((s.x - 50) * q.olc + q.x) - x0, b = Math.max(4, Math.round(8 * q.olc));
+            const p = x.getImageData(x0, y0, g, b).data, koyu = (i) => p[i] + p[i + 1] + p[i + 2] < 420, D = [];
+            const sutun = Array.from({ length: g }, (_, i) => { for (let j = 0; j < b; j++) if (koyu((j * g + i) * 4)) return 1; return 0; });
+            const ilk = sutun.indexOf(1);
+            for (let i = ilk; i < g; i++) if (!sutun[i]) D.push(i + x0);
+            return { ilk, g, D };
+        });
+        expect(kesik.ilk, 'ray bulundu').toBeGreaterThanOrEqual(0);
+        expect(kesik.g - kesik.ilk, 'rayın görünen boyu').toBeGreaterThan(100);
+        expect(kesik.D, ekran.join('x') + ' kesik sütunlar').toEqual([]);
+    }
+});
+
+test('sahne: plandaki sarı parçanın gölgesi sarımsı görünür, gri değil', async ({ page }) => {
+    for (const ekran of [[390, 780], [1366, 768]]) {
+        await page.setViewportSize({ width: ekran[0], height: ekran[1] });
+        await ac(page, ekran, kayit(12));
+        await page.locator('.vu-ana').click();
+        await kur(page, '4-1');
+        await page.waitForTimeout(900);
+        const X = (await page.evaluate(() => LegoMacerasi.durum().sahne.durum().X))[1];
+        const N = []; for (let a = -16; a <= 16; a += 8) for (const b of [-16, -22, -28]) N.push([X + a, -2 * 44 + b]);
+        const R = await piksel(page, N), ort = [0, 1, 2].map((i) => R.reduce((t, q) => t + q[i], 0) / R.length);
+        expect(ort[0] - ort[2], `ortalama renk ${ort.map(Math.round)}`).toBeGreaterThan(35);
+        expect(ort[1] - ort[2], `ortalama renk ${ort.map(Math.round)}`).toBeGreaterThan(20);
+    }
+});
+
+test('telefonda koşarken alttaki blok, üstündeki Tekrarla’nın ×sayısını örtmez', async ({ page }) => {
+    await ac(page, [390, 780], kayit(20));
+    await page.locator('.vu-ana').click();
+    await kur(page, '6-1');
+    await yazTus(page, 'T3(ARRRBLL)');
+    await page.keyboard.press('Enter');
+    const ortulu = await page.evaluate(() => new Promise((r) => {
+        const gor = new Set(), kotu = new Set(), bas = performance.now(), kare = () => {
+            const a = document.querySelector('.vu-h.vu-simdi:not(.vu-b-t)'), n = document.querySelector('.vu-n');
+            if (a && n) {
+                gor.add(a.dataset.yol);
+                // Parlayan bloğun çerçevesi (4 px) rozete değiyorsa Tekrarla onun üstünde çizilmeli (gölge elementFromPoint'e görünmez)
+                const k = n.getBoundingClientRect(), r = a.getBoundingClientRect(), z = (e) => +getComputedStyle(e).zIndex || 0;
+                if (r.left - 5 < k.right && r.right + 5 > k.left && r.top - 5 < k.bottom && r.bottom > k.top && z(n.closest('.vu-h')) <= z(a)) kotu.add(a.dataset.yol);
+            }
+            if (gor.size === 7 || performance.now() - bas > 12000) r({ gor: gor.size, kotu: [...kotu] }); else requestAnimationFrame(kare);
+        };
+        kare();
+    }));
+    expect(ortulu).toEqual({ gor: 7, kotu: [] });
 });
 
 test('mola: P durdurur, vinç kıpırdamaz, aynı yerden sürer', async ({ page }) => {
