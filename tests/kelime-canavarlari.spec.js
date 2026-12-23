@@ -211,6 +211,11 @@ test('ekranda duran parmak varken öbür parmak odayı açar, tanıtımı geçer
     await parmak(page, 'pointerdown', 61, 3, 300, true);
     await dokun('.odaKapi >> nth=2', [3, 3]);
     expect(await page.evaluate(() => G.ekran)).toBe('ev');
+    const kapi = await page.locator('.odaKapi >> nth=2').boundingBox(), kapiOrta = [kapi.x + kapi.width / 2, kapi.y + kapi.height / 2];
+    await parmak(page, 'pointerdown', 63, ...kapiOrta);
+    await page.waitForTimeout(1000);
+    await parmak(page, 'pointerup', 63, ...kapiOrta);
+    expect(await page.evaluate(() => G.ekran), 'kapının üstünde uzun duran parmak basmış sayılmaz').toBe('ev');
     await dokun('.odaKapi >> nth=2');
     expect(await page.evaluate(() => [G.ekran, G.kat])).toEqual(['oda', 'colors']);
     await page.waitForFunction(() => G.tanitBitir, null, { timeout: YUK });
@@ -288,6 +293,23 @@ test('kelime resmi inmezse kartta Türkçesi yazar; yavaş inerse kart resim gö
     birak();
     await page.waitForFunction(() => !G.kilit, null, { timeout: YUK });
     expect(await page.evaluate(() => [...document.querySelectorAll('.kart img')].filter((r) => r.naturalWidth > 0).length)).toBe(3);
+});
+
+test('ikinci denemede doğru bilince de ses çıkar; duraklatma ve mola düğmeleri de sesli', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.evaluate(() => { window.__nota = []; const t = window.EduKit.tone; window.EduKit.tone = function (f) { window.__nota.push(f); return t.apply(this, arguments); }; });
+    const nota = () => page.evaluate(() => window.__nota.splice(0).length);
+    await page.locator('.odaKapi').nth(2).click();                   // renkler: çiğneme sesi yok
+    expect(await soruBekle(page)).toBe(true);
+    const [d, n] = await page.evaluate(() => [G.O.soru.dogru, G.O.soru.secenek.length]);
+    await page.locator('.kart').nth((d + 1) % n).click();
+    await page.waitForFunction(() => !G.kilit, null, { timeout: YUK });
+    await nota();
+    await page.locator('.kart').nth(d).click();
+    await expect.poll(() => page.evaluate(() => window.__nota.length), { message: 'ikinci denemede doğru', timeout: YUK }).toBeGreaterThan(0);
+    expect(await soruBekle(page)).toBe(true);
+    for (const b of ['#durdur', '#molaDevam', '#durdur', '#molaEv']) { await nota(); await page.locator(b).click(); expect(await nota(), b).toBeGreaterThan(0); }
+    expect(hatalar).toEqual([]);
 });
 
 test('evde Enter sıradaki odayı açar; uzun basınca tarayıcı menüsü açılmaz; ilk dokunuşta ses vardır; molanın düğmeleri resimli', async ({ page }) => {

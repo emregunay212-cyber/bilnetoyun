@@ -227,6 +227,18 @@ cv.addEventListener('pointermove', (e) => {
   olaylar();
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, (e) => { if (G.parmak === e.pointerId) birak(); });
+/* Bir parmak ekranda dururken (tableti tutan el) tarayıcı öbür parmağın dokunuşundan "click" üretmez: Oyna, Duraklat ve öbür düğmeler yine çalışsın.
+   Düğmenin üstünde uzun duran parmak (yine tutan el) kalkınca basmış sayılmaz */
+let ikinci = null, ikinciAn = -1e4;
+const dugmesi = (e) => { const d = document.elementFromPoint(e.clientX, e.clientY); return d && d.closest('button:not(:disabled)'); };
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) ikinci = { id: e.pointerId, d: dugmesi(e), t: e.timeStamp }; });
+addEventListener('pointerup', (e) => {
+  const q = ikinci;
+  if (!q || e.pointerId !== q.id) return;
+  ikinci = null;
+  if (q.d && q.d === dugmesi(e) && e.timeStamp - q.t < 900) { q.d.click(); ikinciAn = performance.now(); }
+});
+addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - ikinciAn < 350) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // tarayıcı yine de üretirse iki kez sayılmaz
 addEventListener('contextmenu', (e) => e.preventDefault());            // uzun basınca tarayıcı menüsü açılmasın
 const YON = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', (e) => {

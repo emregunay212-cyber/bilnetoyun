@@ -569,15 +569,16 @@ $('bQuit').addEventListener('click', menuyeDon);
 EduKit.onHidden(() => { pauseGame(); saveStats(); });
 
 /* ================= İkinci parmak ================= */
-/* Bir parmak ekranda dururken (tableti tutan el) tarayıcı öbür parmağın dokunuşundan "click" üretmez: şıklar ve düğmeler yine çalışsın */
+/* Bir parmak ekranda dururken (tableti tutan el) tarayıcı öbür parmağın dokunuşundan "click" üretmez: şıklar ve düğmeler yine çalışsın.
+   Düğmenin üstünde uzun duran parmak (yine tutan el) kalkınca basmış sayılmaz */
 let ikinci = null, ikinciAn = -1e4;
 const dugmesi = (e) => { const d = document.elementFromPoint(e.clientX, e.clientY); return d && d.closest('button:not(:disabled)'); };
-addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) ikinci = { id: e.pointerId, d: dugmesi(e) }; });
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) ikinci = { id: e.pointerId, d: dugmesi(e), t: e.timeStamp }; });
 addEventListener('pointerup', (e) => {
   const q = ikinci;
   if (!q || e.pointerId !== q.id) return;
   ikinci = null;
-  if (q.d && q.d === dugmesi(e)) { q.d.click(); ikinciAn = performance.now(); }
+  if (q.d && q.d === dugmesi(e) && e.timeStamp - q.t < 900) { q.d.click(); ikinciAn = performance.now(); }
 });
 addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - ikinciAn < 350) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // tarayıcı yine de üretirse iki kez sayılmaz
 

@@ -43,6 +43,7 @@ const Ses = {
   cal: (L, tip, v) => L.forEach(([f, t, d]) => EduKit.tone(f, d || 0.14, tip || 'triangle', v || 0.06, t)),
   dokun() { EduKit.audio.init(); this.cal([[520, 0, 0.07]], 'sine'); },      // her düğme önce buraya gelir: ses bağlamı burada açılır
   dogru() { this.cal([[660, 0], [880, 0.09], [1175, 0.18, 0.22]]); },
+  oldu() { this.cal([[587, 0], [784, 0.1, 0.2]], 'sine', 0.05); },            // ikinci denemede bilince: daha sakin, ama sessiz değil
   yanlis() { this.cal([[300, 0, 0.16], [250, 0.13, 0.2]], 'sine', 0.05); },
   kitir() { for (let i = 0; i < 4; i++) this.cal([[210 + 60 * (i % 2), 0.13 * i, 0.05], [420 - 40 * i, 0.13 * i + 0.03, 0.04]], 'square', 0.022); },
   dolu() { this.cal([[190, 0, 0.16], [150, 0.12, 0.24]], 'sawtooth', 0.03); this.cal([[523, 0.45], [659, 0.55], [784, 0.65], [1047, 0.75, 0.3]]); },
@@ -459,7 +460,7 @@ function ye(b, q, r, m) {
     if (!m.e) m.catlak = S.counts[m.kat] / 5;
     noktaYaz(); buyumeYaz();
   });
-  sonra(0.55, () => { if (r.ilk) Ses.dogru(); });
+  sonra(0.55, () => { if (r.ilk) Ses.dogru(); else Ses.oldu(); });
   sonra(0.95, () => { m.vz = 260; if (r.ilk) m.mutlu = Math.max(m.mutlu, 0.35); });
   sonra(1.55, soruGetir);
 }
@@ -658,15 +659,16 @@ function mola(v) {
 }
 
 /* ── Girdi ── */
-/* Bir parmak ekranda dururken (tableti tutan el) tarayıcı öbür parmağın dokunuşundan "click" üretmez: kapılar, kartlar ve düğmeler yine çalışsın */
+/* Bir parmak ekranda dururken (tableti tutan el) tarayıcı öbür parmağın dokunuşundan "click" üretmez: kapılar, kartlar ve düğmeler yine çalışsın.
+   Düğmenin üstünde uzun duran parmak (yine tutan el) kalkınca basmış sayılmaz */
 let ikinci = null, ikinciAn = -1e4;
 const dugmesi = (e) => { const d = document.elementFromPoint(e.clientX, e.clientY); return d && d.closest('button:not(:disabled)'); };
-addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) ikinci = { id: e.pointerId, d: dugmesi(e) }; });
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) ikinci = { id: e.pointerId, d: dugmesi(e), t: e.timeStamp }; });
 addEventListener('pointerup', (e) => {
   const q = ikinci;
   if (!q || e.pointerId !== q.id) return;
   ikinci = null;
-  if (q.d && q.d === dugmesi(e)) { q.d.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); ikinciAn = performance.now(); }
+  if (q.d && q.d === dugmesi(e) && e.timeStamp - q.t < 900) { q.d.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); ikinciAn = performance.now(); }
 });
 addEventListener('click', (e) => { if (e.isTrusted && e.detail && performance.now() - ikinciAn < 350) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);   // tarayıcı yine de üretirse iki kez sayılmaz
 addEventListener('contextmenu', (e) => e.preventDefault());            // uzun basınca tarayıcı menüsü açılmasın
@@ -696,9 +698,9 @@ document.addEventListener('keydown', (e) => {
   if (G.ekran === 'oda' && /^[1-4]$/.test(e.key) && !e.repeat) sec(Number(e.key) - 1);
 });
 $('evDon').addEventListener('click', () => { Ses.dokun(); eveDon(); });
-$('durdur').addEventListener('click', () => mola(true));
-$('molaDevam').addEventListener('click', () => mola(false));
-$('molaEv').addEventListener('click', () => { mola(false); eveDon(); });
+$('durdur').addEventListener('click', () => { Ses.dokun(); mola(true); });
+$('molaDevam').addEventListener('click', () => { Ses.dokun(); mola(false); });
+$('molaEv').addEventListener('click', () => { Ses.dokun(); mola(false); eveDon(); });
 $('sonEv').addEventListener('click', () => pencere('son', false));
 $('albumAc').addEventListener('click', albumAc);
 $('cati').addEventListener('click', davetAc);

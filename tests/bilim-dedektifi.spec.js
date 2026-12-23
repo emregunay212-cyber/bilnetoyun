@@ -557,6 +557,11 @@ test('bilim-dedektifi: ekranda duran parmak merceği kapatmaz; öbür parmak nes
     await page.evaluate(() => G.vaka.nesne.forEach((q, i) => { if (q.hedef) nesneSec(i); }));
     await sikHazir(page);
     await parmak(page, 'pointerdown', 53, 2, 2, true);
+    const sik = await page.locator('#qzOpts button').first().boundingBox(), sikOrta = [sik.x + sik.width / 2, sik.y + sik.height / 2];
+    await parmak(page, 'pointerdown', 55, ...sikOrta);
+    await page.waitForTimeout(1000);
+    await parmak(page, 'pointerup', 55, ...sikOrta);
+    expect(await page.evaluate(() => G.vaka.asama), 'şıkkın üstünde uzun duran parmak yanıt sayılmaz').toBe('sinav');
     for (const [secici, sonra] of [['#qzOpts button >> nth=1', 'cevap'], ['#bGec', 'sinav']]) {
         await page.waitForTimeout(700);
         const d = await page.locator(secici).boundingBox(), o = [d.x + d.width / 2, d.y + d.height / 2];

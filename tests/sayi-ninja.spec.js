@@ -382,6 +382,64 @@ test('menüde Enter bölümü başlatır; kilitli bahçe ne istediğini doğru e
     expect(hatalar).toEqual([]);
 });
 
+/** Dokunma olayı (iki motorda da çalışsın diye elle): ikinci parmak isPrimary değildir ve "click" üretmez */
+const parmak = (page, tur, id, x, y, birinci) => page.evaluate(([t, i, a, b, ilk]) => {
+    (document.elementFromPoint(a, b) || document.body).dispatchEvent(new PointerEvent(t, { pointerId: i, pointerType: 'touch', isPrimary: !!ilk, clientX: a, clientY: b, bubbles: true, cancelable: true }));
+}, [tur, id, x, y, birinci]);
+const orta = (page, sec) => page.locator(sec).first().evaluate((e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+
+test('ekranda duran parmak varken öbür parmak Oyna, Duraklat, Devam et ve bahçe düğmelerine basar; düğmenin dışında kalkarsa saymaz', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    const hatalar = await ac(page);
+    const bas = async (sec, kac) => { const o = await orta(page, sec); await parmak(page, 'pointerdown', 72, ...o); await parmak(page, 'pointerup', 72, ...(kac || o)); };
+    await parmak(page, 'pointerdown', 71, 4, 655, true);
+    await bas('#bOyna', [4, 300]);
+    expect(await page.evaluate(() => G.durum), 'düğmeden kayıp kalkan parmak saymaz').toBe('menu');
+    const uzun = async (sec) => { const o = await orta(page, sec); await parmak(page, 'pointerdown', 74, ...o); await page.waitForTimeout(1000); await parmak(page, 'pointerup', 74, ...o); };
+    await uzun('#bOyna');
+    expect(await page.evaluate(() => G.durum), 'düğmenin üstünde uzun duran parmak basmış sayılmaz').toBe('menu');
+    await bas('#bOyna');
+    expect(await page.evaluate(() => G.durum)).toBe('oyun');
+    await page.waitForFunction(() => G.O.faz === 'dalga', null, { timeout: 15000 });
+    await bas('#bDur');
+    expect(await page.evaluate(() => G.durakli)).toBe(true);
+    await expect(page.locator('#durVeil')).toHaveClass(/show/);
+    await bas('#bDevam');
+    expect(await page.evaluate(() => G.durakli)).toBe(false);
+    await havada(page, 2);                                            // ikinci parmak feneri yine bir kez yakar
+    const d = await fener(page, true);
+    await parmak(page, 'pointerdown', 73, d.x, d.y); await parmak(page, 'pointerup', 73, d.x, d.y);
+    expect(await sayac(page)).toEqual([1, 0]);
+    await bas('#bEv');
+    expect(await page.evaluate(() => G.durum)).toBe('menu');
+    await bas('.bahce:nth-child(2)');
+    await expect(page.locator('#bahceAd')).toHaveText('Kiraz Köprüsü');
+    await bas('#bOyna');
+    expect(await page.evaluate(() => G.durum), 'kilitli bahçede Oyna çalışmaz').toBe('menu');
+    expect(hatalar).toEqual([]);
+});
+
+test.describe('gerçek dokunuş', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 664 } });
+    test('iki parmak: biri dururken Oyna, Duraklat ve Devam et birer kez çalışır', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'iki parmaklı gerçek dokunma yalnız CDP ile gönderilir');
+        const hatalar = await ac(page), cdp = await page.context().newCDPSession(page);
+        const dokun = (type, ...n) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: n.map(([x, y], i) => ({ x, y, id: i + 1 })) });
+        await page.evaluate(() => { window.__tik = []; for (const i of ['bOyna', 'bDur', 'bDevam']) document.getElementById(i).addEventListener('click', () => window.__tik.push(i)); });
+        const duran = [4, 655], bas = async (sec) => { const o = await orta(page, sec); await dokun('touchStart', duran, o); await page.waitForTimeout(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: o[0], y: o[1], id: 2 }] }); await page.waitForTimeout(150); };
+        await dokun('touchStart', duran);
+        await bas('#bOyna'); await bas('#bDur');
+        expect(await page.evaluate(() => [G.durum, G.durakli])).toEqual(['oyun', true]);
+        await bas('#bDevam');
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await page.waitForTimeout(450);
+        expect(await page.evaluate(() => [G.durum, G.durakli, window.__tik]), 'her düğme bir kez').toEqual(['oyun', false, ['bOyna', 'bDur', 'bDevam']]);
+        await page.locator('#bDur').tap();                            // tek parmakla dokunuş eskisi gibi
+        expect(await page.evaluate(() => [G.durakli, window.__tik.length])).toEqual([true, 4]);
+        expect(hatalar).toEqual([]);
+    });
+});
+
 test('mola düğmeleri simgeli; basık telefonda pencere ekrana sığar', async ({ page }) => {
     const hatalar = await ac(page);
     await page.locator('#bOyna').click();
