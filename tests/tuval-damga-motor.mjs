@@ -54,21 +54,24 @@ for (const s of oku('tools/tuval-damga.onay.md').split(/\r?\n/)) {
 }
 
 // İkinci çit: adı ya da kaynağı bu sözcüklerden birini taşıyan damga, onaylı görünse bile giremez
-const YASAK = /(^|[^a-z])(gun|pistol|knife|dagger|sword|bomb|axe|weapon|blood|skull|bones|coffin|tombstone|headstone|ghost|zombie|vampire|angry|devil|horns|bikini|swimsuit|briefs|kiss\w*|lips?|mouth|tongue|middle-finger|eggplant|peach|poo|beer|wine|sake|cocktail|champagne|martini|cigarette|smoking|pill|syringe|dice|die|joker|slot-machine|mahjong|church|mosque|synagogue|temple|cross|menorah|flag|money|banknote|dollar|coin|kilic|bicak|silah|tabanca|bomba|kan|kuru-?kafa|mezar|hayalet|seytan|ofkeli|sigara|bira|sarap|ilac|zar|cami|kilise|bayrak|para)([^a-z]|$)/;
+const YASAK = /(^|[^a-z])(gun|pistol|knife|dagger|sword|bomb|axe|weapon|blood|skull|bones|coffin|tombstone|headstone|ghost|zombie|vampire|angry|devil|horns|bikini|swimsuit|briefs|kiss\w*|lips?|mouth|tongue|middle-finger|eggplant|peach|poo|beer|wine|sake|cocktail|champagne|martini|cigarette|smoking|pill|syringe|dice|die|joker|slot-machine|mahjong|church|mosque|synagogue|temple|cross|menorah|flag|money|banknote|dollar|coin|kilic|bicak|silah|tabanca|bomba|kan|kuru-?kafa|mezar|hayalet|seytan|ofkeli|sigara|bira|sarap|ilac|zar|cami|kilise|bayra[kg]\w*|para)([^a-z]|$)/;
+// Tek tek bakılıp izin verilenler (kimlik + kaynak birebir): sahibinin istediği Türk bayrağı, "gün" ve posta kutusunun kolu
+const IZIN = new Set(['turk-bayragi el:turk-bayragi', 'gun-dogumu fluent:sunrise', 'posta-kutusu fluent:closed-mailbox-with-raised-flag']);
 
 const kimlik = new Set(), adlar = new Set(), dolu = [];
 const gruplar = new Map(T.gruplar.map((g) => [g.id, 0]));
 function bak(d, boylar, k) {
     say(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.id), `${k}: kimlik biçimi`);
     say(!kimlik.has(k), `${k}: kimlik iki kez`); kimlik.add(k);
-    say(d.ad && d.ad.length <= 22 && d.ad === d.ad.trim() && /^[\p{Lu}\d]/u.test(d.ad) && !/\p{Extended_Pictographic}/u.test(d.ad.replace(/\d/g, '')), `${k}: ad "${d.ad}"`);
+    say(d.ad && d.ad.length <= 26 && d.ad === d.ad.trim() && /^[\p{Lu}\d]/u.test(d.ad) && !/\p{Extended_Pictographic}/u.test(d.ad.replace(/\d/g, '')), `${k}: ad "${d.ad}"`);
     const b = Object.keys(d.b).map(Number);
     say(b.length > 0 && b.every((n) => boylar.includes(n)), `${k}: ızgara boyları ${b}`);
-    const h = crypto.createHash('sha256');
+    const h = crypto.createHash('sha256'), o = onay.get(k), elde = /^(el|cocuk):/.test(o?.kaynak || '');
     for (const n of b.sort((x, y) => x - y)) {
         const [x, y, w, g] = d.b[n];
         if (!(w > 0 && g > 0 && w <= n && g <= n && x >= 0 && y >= 0 && x + w <= Y.en && y + g <= Y.boy)) { say(false, `${k}/${n}: yaprak dışında ya da ızgaraya sığmıyor`); continue; }
         say(Math.max(w, g) >= n * (d.grup === 'harf' ? 0.4 : 0.6), `${k}/${n}: çok küçük (${w}×${g})`);
+        if (d.grup === 'parca') say(w === n && g === n, `${k}/${n}: yüz parçası kırpılmış, boyları birbirini tutmaz`);
         dolu.push([x, y, w, g, `${k}/${n}`]);
         const r = kes(d.b[n]), renk = new Set();
         let yari = 0, kenar = 0, koyu = 0;
@@ -83,22 +86,21 @@ function bak(d, boylar, k) {
             if (!var_(i - 1, j) || !var_(i + 1, j) || !var_(i, j - 1) || !var_(i, j + 1)) { kenar += 1; if (0.3 * r[p] + 0.59 * r[p + 1] + 0.11 * r[p + 2] < 120) koyu += 1; }
         }
         say(!yari, `${k}/${n}: ${yari} yarı saydam kare`);
-        say(renk.size >= 2 && renk.size <= 12, `${k}/${n}: ${renk.size} renk`);
-        say(satir[0] && satir[g - 1] && sutun[0] && sutun[w - 1], `${k}/${n}: çevresinde boş sıra var`);
-        if (d.grup !== 'karo') say(koyu >= kenar * 0.6, `${k}/${n}: koyu kenar eksik (${koyu}/${kenar})`);
+        say(renk.size >= (d.grup === 'parca' ? 1 : 2) && renk.size <= (elde ? 20 : 12), `${k}/${n}: ${renk.size} renk`);   // elde çizilende renk indirilmez
+        if (d.grup !== 'parca') say(satir[0] && satir[g - 1] && sutun[0] && sutun[w - 1], `${k}/${n}: çevresinde boş sıra var`);
+        if (d.grup !== 'karo' && d.grup !== 'parca') say(koyu >= kenar * 0.6, `${k}/${n}: koyu kenar eksik (${koyu}/${kenar})`);
         h.update(`${n}:${w}x${g}:`).update(r);
     }
-    const o = onay.get(k);
     say(o, `${k}: ONAY LİSTESİNDE YOK (tools/tuval-damga.onay.md)`);
     if (o) {
         say(o.ozet === h.digest('hex').slice(0, 12), `${k}: onaydan sonra kareleri değişmiş, yeniden bakılmalı`);
         say(o.not.startsWith('baktım'), `${k}: "baktım" yazılmamış`);
-        say(!YASAK.test(` ${k} ${o.kaynak} `), `${k}: yasak konu (${o.kaynak})`);
+        say(IZIN.has(`${k} ${o.kaynak}`) || !YASAK.test(` ${k} ${o.kaynak} `), `${k}: yasak konu (${o.kaynak})`);
     }
 }
 
 for (const d of T.damgalar) {
-    bak(d, [16, 32], d.id);
+    bak(d, [16, 32, 48, 64], d.id);
     say(!adlar.has(d.ad), `${d.id}: "${d.ad}" adı iki kez`); adlar.add(d.ad);
     say(gruplar.has(d.grup), `${d.id}: grup ${d.grup} yok`);
     gruplar.set(d.grup, (gruplar.get(d.grup) || 0) + 1);
@@ -132,9 +134,17 @@ for (const d of T.cizgiler) {
     say(alan >= 2, `${k}: boyanacak ${alan} alan`);
 }
 
+// Siparişin alt sınırları ve dosya ağırlığı
+say(T.damgalar.length >= 250, `yalnız ${T.damgalar.length} damga var (en az 250)`);
+say((gruplar.get('yuz') || 0) >= 20, 'en az 20 yüz emojisi olmalı');
+say(T.cizgiler.length >= 24, `yalnız ${T.cizgiler.length} boyama çizgisi var (en az 24)`);
+const kb = fs.statSync(path.join(KOK, T.yaprak)).size / 1024;
+say(kb <= 400, `yaprak ${kb.toFixed(0)} KB (en çok 400)`);
+say(oku('assets/images/oyun/tuval/LISANS-fluent-emoji.txt').includes('Copyright (c) Microsoft Corporation'), 'Fluent Emoji lisans yazısı eksik');
+
 // Yaprakta iki resim aynı kareyi kullanmaz
 const kare = new Uint8Array(Y.en * Y.boy);
 for (const [x, y, w, h, k] of dolu) for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) { if (kare[j * Y.en + i]) { say(false, `${k}: yaprakta başka resmin üstünde`); j = y + h; break; } kare[j * Y.en + i] = 1; }
 
 if (hata.length) { console.error(hata.join('\n')); process.exit(1); }
-console.log(`tuval-damga: ${T.damgalar.length} damga (${[...gruplar].map(([g, n]) => `${g} ${n}`).join(', ')}), ${T.cizgiler.length} çizgi resim, onay listesiyle birebir; yaprak ${Y.en}×${Y.boy}`);
+console.log(`tuval-damga: ${T.damgalar.length} damga (${[...gruplar].map(([g, n]) => `${g} ${n}`).join(', ')}), ${T.cizgiler.length} çizgi resim, onay listesiyle birebir; yaprak ${Y.en}×${Y.boy}, ${kb.toFixed(0)} KB`);

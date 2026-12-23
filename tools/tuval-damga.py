@@ -16,12 +16,15 @@ olmayan biri de listeye damga ekleyip çıkarabilir. Kitaplık çizimleri için 
 KURAL (site sahibinin sözü): "Resimler asla çocukların bakmaması gereken bir resim olmasın." Liste kapalıdır; bir set topluca alınmaz.
 """
 import argparse
+import glob
 import hashlib
 import importlib.util
 import json
 import os
 import re
+import struct
 import sys
+import zlib
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -93,10 +96,15 @@ def renkler(X, k, yakin):
     return np.array(C)
 
 
-def kareye(im, n, dis, renk=9, doygun=1.12, isik=1.0, koyu=2.2, dolu=.5, yakin=.045, temiz=.16, kirp=None):
+def kareye(im, n, dis, renk=9, doygun=1.12, isik=1.0, koyu=2.2, dolu=.5, yakin=.045, temiz=.16, kirp=None, tonla=False, degis=None):
     """Resmi n×n kareye sığdırır: her kareye içindeki en baskın renk (koyu ayrıntının oyu ağır), saydamlık var/yok, koyu kenar.
-    dis=True: kenar dışarıya eklenir (3B çizim). False: resmin kendi kenar çizgisi var (Plush), dış sıra o renge sabitlenir."""
+    dis=True: kenar dışarıya eklenir (3B çizim, Fluent). False: resmin kendi kenar çizgisi var (Plush), dış sıra o renge sabitlenir.
+    tonla: düz renkli resme sol üstten ışık, sağ alttan gölge verir. degis: {"ffb02e": "ffc93c"} kaynak rengini değiştirir."""
     a = np.asarray(im.convert('RGBA'))
+    if degis:
+        a, a0 = a.copy(), a.astype(int)
+        for e, y in degis.items():
+            a[(a0[..., 3] > 127) & (np.abs(a0[..., :3] - cizim.onalti(e)).sum(-1) < 12), :3] = cizim.onalti(y)
     if kirp:                                             # [sol, üst, sağ, alt] oran: yalnız yüzü almak gibi
         h, w = a.shape[:2]
         a = a[int(kirp[1] * h):int(kirp[3] * h), int(kirp[0] * w):int(kirp[2] * w)]
@@ -135,6 +143,8 @@ def kareye(im, n, dis, renk=9, doygun=1.12, isik=1.0, koyu=2.2, dolu=.5, yakin=.
     for j in range(len(C)):                              # gözbebeği, burun, ağız çizgisi: kenarla aynı koyu renk
         if C[j, 0] < .40 and np.hypot(*C[j, 1:]) < .055:
             C[j] = oklab(KENAR)
+    if tonla:
+        G, C = tonlandir(G, C, n)
     R = rgbye(C)
     if dis:
         G = np.pad(G, 1, constant_values=-1)
@@ -142,6 +152,28 @@ def kareye(im, n, dis, renk=9, doygun=1.12, isik=1.0, koyu=2.2, dolu=.5, yakin=.
     cik[G >= 0, :3] = R[G[G >= 0]]
     cik[G >= 0, 3] = 255
     return kenarla(cik, dis)
+
+
+def tonlandir(G, C, n):
+    """Düz renkli büyük alanların sağ alt kenarına koyu, sol üst kenarına açık ton: öbür damgaların ışığıyla aynı yön."""
+    v = np.pad(G >= 0, 3)
+    k = lambda dy, dx: v[3 + dy:3 + dy + G.shape[0], 3 + dx:3 + dx + G.shape[1]]
+    alt = (G >= 0) & ~(k(2, 1) & k(1, 2)) if n == 32 else (G >= 0) & ~k(1, 1)
+    ust = (G >= 0) & ~(k(-2, -1) & k(-1, -2)) & ~alt if n == 32 else np.zeros_like(alt)
+    C, H, yer = list(C), G.copy(), EN_COK_RENK - 1 - len(C)
+    for j in np.argsort(-np.bincount(G[G >= 0], minlength=len(C))):
+        L, kr = C[j][0], np.hypot(*C[j][1:])
+        if (G == j).sum() < .07 * (G >= 0).sum() or L < .42:
+            continue
+        for m, dl in ((alt, -.085), (ust, .06)):
+            q = m & (G == j)
+            if yer > 0 and q.sum() >= 4 and (dl < 0 or L < .93):
+                C.append(np.array([min(.99, L + dl), *(C[j][1:] * (1.04 if dl < 0 else .82))]))
+                if kr < .02 and dl < 0:                   # beyazın gölgesi hafif mavi: kirli gri durmasın
+                    C[-1] = np.array([L - .1, -.006, -.022])
+                H[q] = len(C) - 1
+                yer -= 1
+    return H, np.array(C)
 
 
 def kenarla(cik, dis):
@@ -152,16 +184,38 @@ def kenarla(cik, dis):
     return cik
 
 
+def cevre(a, x, y, en, boy):
+    """Yamanın hemen dışındaki sıranın en yaygın, koyu olmayan rengi."""
+    y0, x0 = max(0, y - 1), max(0, x - 1)
+    q = a[y0:y + boy + 1, x0:x + en + 1].reshape(-1, 4)
+    q = q[(q[:, 3] > 0) & (q[:, :3].astype(int).sum(1) > 330)]
+    r, n = np.unique(q, axis=0, return_counts=True)
+    return r[n.argmax()]
+
+
 def yamala(a, yamalar, renk):
-    """Elle düzeltme: [x, y, ["##.", "#w#"]]. '.' dokunma, '_' sil; harfler ortak boya kutusundan ya da damganın "renk"inden."""
+    """Elle düzeltme: [x, y, ["##.", "#w#"]]. '.' dokunma, '_' sil, '*' çevre rengi; harfler ortak boya kutusundan ya da damganın "renk"inden."""
     kutu = {**cizim.BOYA, **{k: cizim.onalti(v) for k, v in (renk or {}).items()}}
+    a0 = a.copy()
     for x, y, sat in yamalar:
         for j, s in enumerate(sat):
             for i, h in enumerate(s):
+                if y + j >= a.shape[0] or x + i >= a.shape[1]:
+                    continue
                 if h == '_':
                     a[y + j, x + i] = 0
+                elif h == '*':                            # çevre rengi: eski gözü, lekeyi örter
+                    a[y + j, x + i] = cevre(a0, x, y, len(s), len(sat))
                 elif h != '.':
                     a[y + j, x + i] = (*kutu[h], 255)
+    return a
+
+
+def ikili(a):
+    """Saydamlık yalnız var/yok; saydam karenin rengi sıfır."""
+    a = a.copy()
+    a[a[..., 3] < 128] = 0
+    a[a[..., 3] > 0, 3] = 255
     return a
 
 
@@ -171,9 +225,128 @@ def sikistir(a):
     return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
+# ── Boya kutusu: kendi damgalarımız el çizimlerinin yanında sırıtmasın ──
+EL_EN_COK_RENK = 20                  # el çizimlerinde renk indirilmez
+GOZ = (43, 24, 48)                   # göz, ağız gibi içte kalan koyu çizgi
+# Fluent'in çok parlak düz renkleri → el çizimlerinin boya kutusundaki karşılığı (küçültmeden önce, kaynakta)
+FLUENT_RENK = dict(x.split('>') for x in """f8312f>e93a42 ca0b4a>b51c38 f92f60>ec4a58 d3d3d3>c4cede e6e6e6>e8effb bebebe>b0bbd0 9b9b9b>97a3bc 636363>6b7793 212121>2d3048 1c1c1c>25273c
+ffb02e>ffba33 fcd53f>ffd64c f9c23c>ffc935 00a6ed>3e8cf1 0074ba>2860c4 26c9fc>84d2f7 3f5fff>4a7bf0 5092ff>5b9cf5 00d26a>4bbd50 008463>2a8f42 44911b>3a9440 86d72f>8edd5d c3ef3c>bfe65c
+ff822d>f6842b ff6723>e96a22 d3883e>cf8f4d a56953>ab6733 6d4534>7a432b 8d65c5>9666df 321b41>2d2350 533566>53388a 433b6b>475072 635994>6b5fae ff6dc6>f98bb4 f70a8d>d9588f b4acbc>b7c4e0 cdc4d6>d3dbec bb1d80>b52a45 00f397>5fd07a""".split())
+
+
+def aileler():
+    """El çizimlerinin renk aileleri, kalemlerinden okunur (tek kaynak): K kenar · G gölge · B asıl · I ışık · P parlama."""
+    s = open(os.path.join(BURASI, 'tuval-damga', 'el', 'kalem.py'), encoding='utf-8').read()
+    A = [dict(re.findall(r"([KGBIP])='(#[0-9a-f]{6})'", g)) for g in re.findall(r"^    '\w+':\s*dict\((.+?)\),$", s, re.M)]
+    ton = [(i, cizim.onalti(h)) for i, d in enumerate(A) for h in d.values()]
+    return np.array([cizim.onalti(d['K']) for d in A]), np.array([i for i, _ in ton]), oklab(np.array([c for _, c in ton], float))
+
+
+def kenar_boya(a, en_cok=EN_COK_RENK):
+    """Dış kenar (ve ona bağlı iç çizgi) komşu yüzeyin renk ailesinin koyusunu, bağsız iç çizgi (göz, ağız) GOZ'ü alır."""
+    global AILE
+    AILE = globals().get('AILE') or aileler()
+    koyu, tur, L = AILE
+    a, v = a.copy(), a[..., 3] > 0
+    H, W = v.shape
+    cizgi = v & (np.abs(a[..., :3].astype(int) - KENAR).sum(-1) < 6)
+    aile = np.full((H, W), -1)
+    for c in {tuple(p) for p in a[v & ~cizgi][:, :3]}:
+        aile[v & ~cizgi & (a[..., :3] == c).all(-1)] = tur[((L - oklab(np.array([c], float))) ** 2 @ [.5, 1.6, 1.6]).argmin()]
+    p = np.pad(v, 1)
+    goz = np.zeros_like(v)                                # beyaz parıltılı göz kenara değse de göz kalır
+    for y, x in zip(*np.where((a[..., :3] == 255).all(-1) & v)):
+        if 0 < x < W - 1 and y + 2 < H and (cizgi[y + 1:y + 3, x]).all() and (cizgi[y:y + 3, x + 1].all() or cizgi[y:y + 3, x - 1].all()):
+            t = x if cizgi[y:y + 3, x + 1].all() else x - 1
+            goz[y:y + 3, t:t + 2] = True
+    bag = cizgi & ~goz & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+    yig = list(zip(*np.where(bag)))
+    while yig:
+        y, x = yig.pop()
+        for j, i in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= j < H and 0 <= i < W and cizgi[j, i] and not bag[j, i] and not goz[j, i]:
+                bag[j, i] = True
+                yig.append((j, i))
+    a[cizgi & ~bag, :3] = GOZ
+    ys, xs = np.where(bag)
+    if not len(ys):
+        return a
+    say = np.zeros((len(ys), len(koyu)))
+    for t, (y, x) in enumerate(zip(ys, xs)):
+        for r, agir in ((1, 4), (2, 1)):
+            q = aile[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1]
+            say[t] += agir * np.bincount(q[q >= 0], minlength=len(koyu))
+    top = say.sum(0)
+    renk = lambda: {tuple(c) for c in a[v][:, :3]}
+    for n in (3, 2, 1):                                   # renk sınırı aşılıyorsa kenar daha az aileden boyanır
+        kal = [i for i in np.argsort(-top)[:n] if top[i] >= .12 * top.sum()] or [int(top.argmax())]
+        sec = np.array(kal)[say[:, kal].argmax(1)]
+        sec[say[:, kal].sum(1) == 0] = kal[0]
+        a[ys, xs, :3] = koyu[sec]
+        if len(renk()) <= en_cok:
+            return a
+    while len(renk()) > en_cok:                           # yine aşıyorsa birbirine en yakın iki renk birleşir
+        R, n = np.unique(a[v][:, :3], axis=0, return_counts=True)
+        u = ((oklab(R)[:, None] - oklab(R)[None]) ** 2).sum(-1) * np.minimum(n[:, None], n[None]) + 1e6 * np.eye(len(R))   # az yer tutan renk önce gider
+        i, j = np.unravel_index(u.argmin(), u.shape)
+        i, j = (i, j) if n[i] < n[j] else (j, i)
+        a[v & (a[..., :3] == R[i]).all(-1), :3] = R[j]
+    return a
+
+
 # ── Tarif, kaynak, onay ──
+EL = os.path.join(BURASI, 'tuval-damga', 'el')           # elde çizilmiş resimler: liste.json + <id>-32.png, <id>-16.png
+COCUK = os.path.join(BURASI, 'tuval-damga', 'cocuk')     # yöneticinin ayırdığı çocuk çizimleri: *.json [{id, ad, grup, en, boy, p, k}]
+
+
+def cocuk_kare(d):
+    """'p' renkleri, 'k' <adet36>.<renk36> parçaları (0 boş): yalnız ilk kare alınır."""
+    p, dizi = [cizim.onalti(x) for x in d['p'].split(',')], []
+    for x in d['k'].split('|')[0].split(','):
+        n, r = (int(t, 36) for t in x.split('.'))
+        dizi += [r] * n
+    if len(dizi) != d['en'] * d['boy']:
+        sys.exit(f"çocuk çizimi bozuk: {d['id']}")
+    return np.array([(*p[r - 1], 255) if r else (0, 0, 0, 0) for r in dizi], np.uint8).reshape(d['boy'], d['en'], 4)
+
+
+def el_yol(kimlik, n):
+    """El çiziminin dosyası. 32 ve 16'dan başka boyda ad -32 ile de bitebilir; o zaman resmin kendi ölçüsüne bakılır."""
+    y = os.path.join(EL, f'{kimlik}-{n}.png')
+    if os.path.exists(y):
+        return y
+    if n not in (32, 16):
+        for y in sorted(glob.glob(os.path.join(EL, kimlik + '-*.png')) + glob.glob(os.path.join(EL, kimlik + '.png'))):
+            if max(Image.open(y).size) == n:
+                return y
+
+
 def tarif():
-    return json.load(open(TARIF, encoding='utf-8'))
+    """Tarif + elde çizilenler + ayrılan çocuk çizimleri. Elde çizilenler kendi grubunun başına gelir; aynı kimlik ya da ad tarifte de varsa
+    tarifteki çıkar. Yeni resim ve yeni grup kendiliğinden alınır (onay listesine girmeden dosyaya geçmez).
+    "elden": {"atla": [alınmayacaklar], "kucuk": [16'lığı 32'liğinden üretilip gözle beğenilenler],
+    "yama": {kimlik: {"yama16": [...], "renk": {...}}}}"""
+    T = json.load(open(TARIF, encoding='utf-8'))
+    ek, E = [], T.get('elden', {})
+    if os.path.exists(os.path.join(EL, 'liste.json')):
+        for d in json.load(open(os.path.join(EL, 'liste.json'), encoding='utf-8')):
+            boy = [n for n in ((max(d['en'], d['boy']),) if 'en' in d else (32, 16)) if el_yol(d['id'], n)]   # kare olmayan damga: en/boy listede, ızgara boyu uzun kenarı
+            ek.append({'id': d['id'], 'ad': d['ad'], 'grup': d['grup'], 'k': 'el:' + d['id'], 'boy': boy + ([16] if 16 not in boy and d['id'] in E.get('kucuk', []) else []), **E.get('yama', {}).get(d['id'], {})})
+    for y in sorted(glob.glob(os.path.join(COCUK, '*.json'))):
+        for d in json.load(open(y, encoding='utf-8')):
+            n = next((b for b in (16, 32) if max(d['en'], d['boy']) <= b), max(d['en'], d['boy']))
+            ek.append({'id': d['id'], 'ad': d['ad'], 'grup': d['grup'], 'k': 'cocuk:' + os.path.basename(y)[:-5] + '/' + d['id'], 'boy': [n], '_cocuk': d})
+    ek = [d for d in ek if d['id'] not in E.get('atla', [])]
+    kimlik, ad = {d['id'] for d in ek}, {d['ad'].casefold() for d in ek}
+    kendi = [d for d in T['damgalar'] if d['id'] not in kimlik and d['ad'].casefold() not in ad]
+    var = {g['id'] for g in T['gruplar']}
+    for g in dict.fromkeys(d['grup'] for d in ek):
+        if g not in var:
+            T['gruplar'].append({'id': g, 'ad': g.capitalize(), 'ornek': ''})
+            print(f'yeni grup: {g} (adını tarifteki "gruplar"a yaz)', file=sys.stderr)
+    T['damgalar'] = [d for g in T['gruplar'] for L in (ek, kendi) for d in L if d['grup'] == g['id']]
+    T['gruplar'] = [g for g in T['gruplar'] if any(d['grup'] == g['id'] for d in T['damgalar'])]
+    return T
 
 
 def kitaplik(ek):
@@ -202,8 +375,23 @@ class Kaynak:
         return None, None
 
 
+def el_kucuk(a):
+    """El çiziminin 16'lığı: dış kenarı soyulur, içi yarıya iner, kenar yeniden çizilir."""
+    a, v = a.copy(), np.pad(a[..., 3] > 0, 1)
+    a[~(v[:-2, 1:-1] & v[2:, 1:-1] & v[1:-1, :-2] & v[1:-1, 2:])] = 0
+    return sikistir(kenar_boya(kareye(Image.fromarray(a), 16, True, renk=9, doygun=1.0, koyu=1.6, yakin=.03, temiz=.1)))
+
+
 def cevir_bir(d, kaynak):
+    if d['k'].startswith('el:'):
+        oku = lambda n: ikili(np.asarray(Image.open(el_yol(d['id'], n)).convert('RGBA')))
+        if d['grup'] == 'parca':                          # göz, ağız, saç: çerçevesi kırpılmaz, boyları birbirini tutar
+            return {n: oku(n) for n in d['boy']}
+        return {n: sikistir(oku(n)) if el_yol(d['id'], n) else sikistir(yamala(el_kucuk(sikistir(oku(32))), d.get('yama16', []), d.get('renk'))) for n in d['boy']}
+    if d['k'].startswith('cocuk:'):
+        return {d['boy'][0]: sikistir(cocuk_kare(d['_cocuk']))}
     im, dis = kaynak(d['k'])
+    dis = d.get('dis', dis)                               # kaynağın kendi koyu kenarı varsa tarifte "dis": false
     cik = {}
     for n in d.get('boy', [32, 16]):
         if im is None:
@@ -211,9 +399,11 @@ def cevir_bir(d, kaynak):
             if isinstance(a, Image.Image):
                 a = kareye(a, n, True, **{**d.get('ayar', {}), **d.get('ayar%d' % n, {})})
         else:
-            a = kareye(im, n, dis, **{**({'renk': 8} if n == 16 else {}), **d.get('ayar', {}), **d.get('ayar%d' % n, {})})
+            fl = d['k'].startswith('fluent:')
+            ay = {**({'renk': 8} if n == 16 else {}), **({'tonla': True, 'renk': 7, 'doygun': 1.0} if fl else {}), **d.get('ayar', {}), **d.get('ayar%d' % n, {})}
+            a = kareye(im, n, dis, **{**ay, 'degis': {**(FLUENT_RENK if fl else {}), **ay.get('degis', {})}})
         a = yamala(a.copy(), d.get('yama%d' % n, []), d.get('renk'))
-        cik[n] = sikistir(a)
+        cik[n] = sikistir(a if d['grup'] == 'karo' else kenar_boya(a))
     return cik
 
 
@@ -242,7 +432,7 @@ Site sahibinin kuralı: "Resimler asla çocukların bakmaması gereken bir resim
 Her satır, damgaya büyütülmüş hâliyle GÖZLE bakılıp uygun bulunduğu için vardır (`tuval-damga.py bak`, sonra `onayla`). Özet, damganın karelerinden
 çıkar: kareler değişirse onay düşer. Bu listede olmayan damga `tuval-damgalar.js`'e giremez; `tests/tuval-damga-motor.mjs` denetler.
 Yasak: silah, bıçak, bomba, kan, yara, kurukafa, mezar, hayalet, korkutucu ya da öfkeli yüz, kavga; çıplaklık, öpüşme, dudak, el hareketi, çift anlamlı emoji;
-dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak; marka, bilinen karakter; para. Şüphe varsa damga konmaz.
+dışkı; içki, sigara, ilaç, iğne, kumar; dinî ya da siyasi simge, bayrak (tek istisna: sahibinin istediği Türk bayrağı); marka, bilinen karakter; para. Şüphe varsa damga konmaz.
 
 | id | kaynak | özet | bakıldı |
 |---|---|---|---|
@@ -308,7 +498,7 @@ def cevir(a):
     T, k = tarif(), Kaynak(a.is_, a.ek)
     os.makedirs(os.path.join(a.is_, 'kare'), exist_ok=True)
     for o, d in istenen(T, a.id):
-        cik = {32: cizim.cizgi(d['id'])} if o else cevir_bir(d, k)
+        cik = {32: sikistir(cizim.cizgi(d['id']))} if o else cevir_bir(d, k)
         for n, r in cik.items():
             Image.fromarray(r).save(os.path.join(a.is_, 'kare', (o + d['id']).replace(':', '-') + '_%d.png' % n))
     print('çevrildi:', len(istenen(T, a.id)))
@@ -381,7 +571,7 @@ def uret(a):
             if set(np.unique(r[..., 3])) - {0, 255}:
                 hata.append(f'{k}/{n}: yarı saydam kare')
             c = len({tuple(p) for p in r[r[..., 3] > 0][:, :3]})
-            if c > EN_COK_RENK:
+            if c > (EL_EN_COK_RENK if d['k'].startswith(('el:', 'cocuk:')) else EN_COK_RENK):
                 hata.append(f'{k}/{n}: {c} renk')
             if max(r.shape[:2]) > n:
                 hata.append(f'{k}/{n}: {r.shape[1]}×{r.shape[0]} taşıyor')
@@ -399,7 +589,7 @@ def uret(a):
     b = lambda k: {str(n): yer[k, n] for n in sorted(K[k])}
     satir = lambda L: ',\n'.join('    ' + json.dumps(x, ensure_ascii=False) for x in L)
     s = '/* ÜRETİLİR: python -X utf8 tools/tuval-damga.py uret — elle düzenleme. Tarif: tools/tuval-damga.json · onay: tools/tuval-damga.onay.md\n   b: { ızgara boyu: [x, y, en, boy] } — yaprakta kareler 1:1 durur, saydamlık yalnız 0 ya da 255. */\n'
-    s += 'const TuvalDamgalar = {\n  "yaprak": %s,\n  "gruplar": [\n%s\n  ],\n  "damgalar": [\n%s\n  ],\n  "cizgiler": [\n%s\n  ]\n};\n' % (
+    s += '/* exported TuvalDamgalar */\nconst TuvalDamgalar = {\n  "yaprak": %s,\n  "gruplar": [\n%s\n  ],\n  "damgalar": [\n%s\n  ],\n  "cizgiler": [\n%s\n  ]\n};\n' % (
         json.dumps(YAPRAK), satir(T['gruplar']),
         satir({'id': d['id'], 'ad': d['ad'], 'grup': d['grup'], 'b': b(d['id'])} for d in T['damgalar']),
         satir({'id': d['id'], 'ad': d['ad'], 'b': b('cizgi:' + d['id'])} for d in T['cizgiler']))
@@ -408,16 +598,21 @@ def uret(a):
 
 
 def kucuk_png(S, yol):
-    """Kayıpsız en küçük PNG. 256 rengi aşmıyorsa dizinli yazılır."""
+    """Kayıpsız en küçük PNG. Kare resimde satır süzgeci dosyayı büyütür: süzgeçsiz ve "üstteki satır" hâlleri denenir, küçüğü yazılır."""
     p = S.reshape(-1, 4)
     renk, ters = np.unique(p.view('<u4').ravel(), return_inverse=True)
-    if len(renk) <= 256:
-        im = Image.fromarray(ters.reshape(S.shape[:2]).astype(np.uint8), 'P')
+    if len(renk) <= 256:                                  # 256 rengi aşmıyorsa dizinli
         R = renk.view(np.uint8).reshape(-1, 4)
-        im.putpalette(R[:, :3].tobytes())
-        im.save(yol, optimize=True, transparency=bytes(R[:, 3]))
+        V, tur, ek = ters.reshape(S.shape[:2]).astype(np.uint8), 3, [(b'PLTE', R[:, :3].tobytes()), (b'tRNS', R[:, 3].tobytes())]
     else:
-        Image.fromarray(S).save(yol, optimize=True)
+        V, tur, ek = S.reshape(S.shape[0], -1), 6, []
+    ust = np.vstack([V[:1], V[1:] - V[:-1]])
+    ham = [np.hstack([np.full((len(V), 1), f, np.uint8), v]).tobytes() for f, v in ((0, V), (2, ust))]
+    veri = min((z.compress(h) + z.flush() for h in ham for st in (0, 1, 3) for z in [zlib.compressobj(9, 8, 15, 9, st)]), key=len)
+    with open(yol, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n')
+        for ad, d in [(b'IHDR', struct.pack('>IIBBBBB', S.shape[1], S.shape[0], 8, tur, 0, 0, 0)), *ek, (b'IDAT', veri), (b'IEND', b'')]:
+            f.write(struct.pack('>I', len(d)) + ad + d + struct.pack('>I', zlib.crc32(ad + d)))
     assert (np.asarray(Image.open(yol).convert('RGBA')) == S).all(), 'yaprak kayıplı yazıldı'
 
 

@@ -373,6 +373,301 @@ def y_cilli(n):
 YUZLER = {k[2:].replace('_', '-'): f for k, f in globals().items() if k.startswith('y_')}
 
 
+# ── Katlı çizim (32'lik): her kat kendi koyu kenarıyla üst üste biner; ışık sol üstten, gölge sağ alttan ──
+class Kat:
+    def __init__(self):
+        self.a = np.zeros((32, 32, 4), np.uint8)
+        self.X, self.Y = np.meshgrid(np.arange(32) + .5, np.arange(32) + .5)
+
+    def elips(self, cx, cy, rx, ry):
+        return ((self.X - cx) / rx) ** 2 + ((self.Y - cy) / ry) ** 2 <= 1
+
+    def kutu(self, x0, y0, x1, y1):
+        return (self.X > x0) & (self.X < x1) & (self.Y > y0) & (self.Y < y1)
+
+    def cok(self, *p):
+        """Dışbükey çokgen, köşeler saat yönünde."""
+        m = np.ones((32, 32), bool)
+        for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]):
+            m &= (x1 - x0) * (self.Y - y0) - (y1 - y0) * (self.X - x0) >= -.01
+        return m
+
+    def kat(self, m, h, kenar=True):
+        """h: 'orta açık koyu' boya harfleri (tek harf de olur)."""
+        self.a[m] = (*BOYA[h[0]], 255)
+        p = np.pad(m, 3)
+        k = lambda dy, dx: p[3 + dy:35 + dy, 3 + dx:35 + dx]
+        if len(h) > 1:
+            self.a[m & ~(k(-2, -1) & k(-1, -2))] = (*BOYA[h[1]], 255)
+            self.a[m & ~(k(2, 1) & k(1, 2))] = (*BOYA[h[2]], 255)
+        if kenar:
+            self.a[m & ~(k(-1, 0) & k(1, 0) & k(0, -1) & k(0, 1))] = (*BOYA['#'], 255)
+        return self
+
+    def des(self, x, y, sat, ayna=False):
+        """ayna=True: x = 16 ekseninde karşısına da çizer."""
+        for j, s in enumerate(sat):
+            for i, h in enumerate(s):
+                if h == '.':
+                    continue
+                for u in ((x + i, 31 - x - i) if ayna else (x + i,)):
+                    if 0 <= u < 32 and 0 <= y + j < 32:
+                        self.a[y + j, u] = 0 if h == '_' else (*BOYA[h], 255)
+        return self
+
+
+BOYA.update({k: onalti(v) for k, v in {
+    'z': 'f58f2f', 'Z': 'ffb55c', 'x': 'c9601f', 'e': 'fff4dc', 'E': 'ead0ae', 'f': '7f93d8', 'F': 'a9b8f0', 'V': '5a6bb0', 'i': '25b8b0', 'I': '6fdcd2', 'J': '17857f',
+    'u': '5a3524', 'j': '86583b', 'K': '3f2418', 'N': '26305a', 'T': '4c5b94', 'd': 'dfe6ee', 'W': 'f7a93b', 'Q': 'ffd9a0'}.items()})
+
+
+# ── Zıp ve Top: sitenin sincapları, önden yüz (3B çizimleri kareye inince gözler kayboluyor) ──
+def sincap(yuz='mutlu', kim='zip', baslik=None):
+    k, (g, ku, at) = Kat(), (('zZx', 'x', 'iIJ') if kim == 'zip' else ('fFV', 'V', 'yYo'))
+    if not baslik:                                         # iki kulağın arasından görünen kuyruk
+        k.kat(k.elips(16, 9, 7.4, 7.6), g).kat(k.elips(16, 9, 7.4, 7.6) & k.kutu(0, 0, 32, 5), 'e' if kim == 'zip' else 'd', False).kat(k.elips(16, 9, 7.4, 7.6) & ~k.elips(16, 9, 6.4, 6.6), '#', False)
+    for ayna in (False, True):                             # kulaklar: ucu koyu, içi pembe
+        m = k.cok((5.2, 1), (12.5, 9), (5, 14)) | k.elips(8.2, 11, 4, 4.5)
+        ic, uc = k.cok((6.6, 5), (10, 10), (6.8, 12)), k.kutu(0, 0, 32, 4.5)
+        if ayna:
+            m, ic, uc = m[:, ::-1], ic[:, ::-1], uc[:, ::-1]
+        k.kat(m, g[0]).kat(m & uc, 'x' if kim == 'zip' else 'N', False).kat(ic, 'q', False)
+        p = np.pad(m, 1)
+        k.a[m & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])] = (*BOYA['#'], 255)
+    k.kat(k.elips(16, 29.5, 11, 4), at)                     # atkı
+    bas = k.elips(16, 18.5, 14, 10.6)
+    k.kat(bas, g)
+    k.kat((k.elips(11.6, 24, 5.6, 4.3) | k.elips(20.4, 24, 5.6, 4.3)) & k.elips(16, 18.5, 12.6, 9.2) & k.kutu(0, 0, 32, 27), 'e', False)
+    goz = {'mutlu': ['.##.', '#ww#', '#w##', '####', '####', '.##.'], 'gulen': ['.###.', '##.##', '#...#'], 'uyku': ['#...#', '##.##', '.###.'],
+           'saskin': ['.####.', '#ww###', '#ww###', '######', '####w#', '######', '.####.']}
+    if yuz == 'kirp':
+        k.des(7, 15, goz['mutlu']).des(20, 17, ['..###', '###..', '..###'])
+    else:
+        d = goz[yuz]
+        x = {4: 7, 5: 6, 6: 6}[len(d[0])]
+        k.des(x, 15 if len(d) > 3 else 17, d)
+        k.des(32 - x - len(d[0]), 15 if len(d) > 3 else 17, d)
+    k.des(14, 21, ['uuuu', '.uu.'])
+    k.des(4, 21, ['PP', 'PP'], True)
+    if yuz in ('mutlu', 'kirp', 'uyku'):
+        k.des(11, 23, ['#...##...#', '.########.', '...#ww#...', '....##....'])
+    elif yuz == 'gulen':
+        k.des(11, 23, ['##########', '#rrwwwwrr#', '.#rwwwwr#.', '..#tttt#..', '...####...'])
+    else:
+        k.des(14, 24, ['.##.', '#rr#', '#rr#', '.##.'])
+    if baslik:
+        BASLIK[baslik](k)
+    return k.a
+
+
+def sincap16(yuz='mutlu', kim='zip'):
+    s = ['.##..........##.', '#zz#..####..#zz#', '#zqz##eeee##zqz#', '#zqqz#zzzz#zqqz#', '#zzz########zzz#', '.##ZZZZZzzzzzx#.', '#ZZZzzzzzzzzzzx#', '#Zz##zzzzzz##zx#', '#zzw#zzzzzzw#zx#', '#zz##zeuuez##zx#', '#PPeeee##eeeePP#', '#Peeee#ee#eeeeP#', '.#xeeee##eeeex#.', '..###xxxxxx###..', '..#iiiiiiiiiJ#..', '...##########...']
+    if yuz == 'gulen':
+        s[7:13] = ['#Zz##zzzzzz##zx#', '#z#zz#zzzz#zz#x#', '#zzzzzeuuezzzzx#', '#PPeee####eeePP#', '#Peee#rwwr#eeeP#', '.#xeee#tt#eeex#.']
+    a = np.zeros((16, 16, 4), np.uint8)
+    cev = dict(zip('zZxeiJ', 'fFVdyo')) if kim == 'top' else {}
+    for j, r in enumerate(s):
+        for i, h in enumerate(r):
+            if h != '.':
+                h = cev.get(h, h)
+                a[j, i] = (*BOYA['e' if kim == 'top' and h == 'd' and j > 8 else h], 255)
+    return a
+
+
+def _b_asci(k):
+    k.kat(k.elips(10, 5.5, 5.5, 5) | k.elips(22, 5.5, 5.5, 5) | k.elips(16, 5, 6, 5) | k.kutu(8, 5, 24, 12), 'wwa').kat(k.kutu(7, 9, 25, 14), 'dwa')
+
+
+def _b_ciftci(k):
+    k.kat(k.elips(16, 7.5, 8.5, 7), 'WQO').kat(k.kutu(7.5, 7, 24.5, 11), 'R', False).kat(k.elips(16, 12.2, 16, 3), 'WQO')
+
+
+def _b_kasif(k):
+    k.kat(k.elips(16, 7.5, 8, 6.8), 'sSh').kat(k.kutu(8, 7.6, 24, 10.6), 'H', False).kat(k.elips(16, 12, 14, 2.9), 'sSh')
+
+
+def _b_kis(k):
+    k.kat(k.elips(16, 11.5, 12, 9.5) & k.kutu(0, 0, 32, 12), 'RpD').kat(k.elips(16, 2.8, 3.2, 3), 'wwa').kat(k.elips(16, 12.2, 13.4, 2.9), 'wwa')
+
+
+def _b_usta(k):
+    k.kat(k.elips(16, 12.5, 12.4, 11.6) & k.kutu(0, 0, 32, 12.5), 'yYo').kat(k.kutu(14, 1, 18, 11.5), 'Y', False).kat(k.elips(16, 12.2, 14.6, 2.4), 'yYo').kat(k.elips(16, 7.6, 3, 3), 'cwb')
+
+
+def _b_pilot(k):
+    k.kat(k.elips(16, 12.5, 12.6, 9.6) & k.kutu(0, 0, 32, 13), 'hsH')
+    for x in (10.5, 21.5):
+        k.kat(k.elips(x, 9.8, 5, 4), 'yYo').kat(k.elips(x, 9.8, 3.2, 2.4), 'cwb', False)
+
+
+def _b_parti(k):
+    k.kat(k.cok((16, 1.2), (22.2, 12.6), (9.8, 12.6)), 'BbN')
+    k.des(15, 4, ['yy', 'yy']).des(12, 9, ['RR', 'RR']).des(18, 8, ['gg', 'gg']).des(15, 10, ['yy']).kat(k.elips(16, 2, 2.4, 2.3), 'R')
+
+
+BASLIK = {k[3:]: f for k, f in globals().items() if k.startswith('_b_')}
+ZIP = {'zip-mutlu': ('mutlu', 'zip', None), 'zip-gulen': ('gulen', 'zip', None), 'zip-kirpan': ('kirp', 'zip', None), 'zip-uykulu': ('uyku', 'zip', None), 'zip-saskin': ('saskin', 'zip', None),
+       'zip-asci': ('mutlu', 'zip', 'asci'), 'zip-ciftci': ('gulen', 'zip', 'ciftci'), 'zip-kasif': ('mutlu', 'zip', 'kasif'), 'zip-kis': ('mutlu', 'zip', 'kis'), 'zip-usta': ('kirp', 'zip', 'usta'),
+       'top-mutlu': ('mutlu', 'top', None), 'top-gulen': ('gulen', 'top', None), 'top-pilot': ('mutlu', 'top', 'pilot'), 'top-parti': ('gulen', 'top', 'parti'), 'top-uykulu': ('uyku', 'top', None)}
+
+
+# ── İnsanlar: aynı sarı yüz (ten rengi seçimi yok), saç, başlık ve giysi değişir ──
+class Kisi(Kat):
+    def govde(self, h, yaka=None):
+        self.kat(self.elips(16, 32.5, 12.5, 9.5), h)
+        if yaka:
+            self.kat(self.cok((12, 22), (20, 22), (16, 29.5)), yaka, False)
+        return self
+
+    def bas(self, sac=None, goz='nokta', agiz='gulus', yanak=True, cy=15.5):
+        self.cy = cy
+        self.kat(self.elips(6.6, cy + .8, 2.6, 2.8) | self.elips(25.4, cy + .8, 2.6, 2.8), 'o')
+        self.kat(self.elips(16, cy, 10, 9.3), 'yYo')
+        y = int(cy)
+        G = {'nokta': ['##', 'w#', '##', '##'], 'gulen': ['.##.', '#..#'], 'kapali': ['#..#', '.##.']}[goz]
+        o = len(G[0]) // 2
+        self.des(12 - o, y - (1 if len(G) > 2 else 0), G).des(20 - o, y - (1 if len(G) > 2 else 0), [s if 'w' in s else s[::-1] for s in G])
+        if yanak:
+            self.des(8, y + 3, ['pp', 'pp'], True)
+        A = {'gulus': ['#....#', '.####.'], 'acik': ['########', '#wwwwww#', '.#tttt#.', '..####..'], 'minik': ['#..#', '.##.'], 'yok': ['..']}[agiz]
+        return self.des(16 - len(A[0]) // 2, y + 4, A)
+
+    def tepe(self, h, alt=None, rx=11, ry=10.4, kaydir=0):
+        """Saçın öne düşen kısmı: baştan biraz geniş, alnı açık."""
+        cy = self.cy - .6
+        m = self.elips(16, cy, rx, ry)
+        al = self.elips(16 + kaydir, cy + 6.6, 9.6, 8.6) if alt is None else alt
+        return self.kat(m & ~al & self.kutu(0, 0, 32, cy + 4), h)
+
+
+def k_bebek():
+    k = Kisi().govde('cwb').bas(cy=15.5, agiz='minik')
+    return k.des(13, 3, ['...##.', '..#zz#', '.#z##.', '#zz#..', '#zzz#.', '.#zz#.']).kat(k.kutu(11, 25, 21, 29), 'wwa').des(15, 26, ['PP'])
+
+
+def k_dede():
+    k = Kisi().govde('bcB', 'w')
+    k.kat(k.elips(6.5, 14, 4, 5) | k.elips(25.5, 14, 4, 5), 'dwa').bas(goz='gulen', agiz='yok')
+    k.des(9, 18, ['..wwwww', '.wwwwww', 'aaaa...'], True).des(14, 21, ['#..#', '.##.'])
+    return k.des(9, 13, ['BBBBBB', 'B....B', 'B....B', 'B....B', 'BBBBBB'], True).des(15, 14, ['BB'])
+
+
+def k_nine():
+    k = Kisi().govde('mvM', 'w')
+    k.kat(k.elips(16, 4, 4.6, 3.8), 'dwa').kat(k.elips(16, 13.5, 12, 10.6), 'dwa').bas(goz='gulen', agiz='gulus').tepe('dwa')
+    return k.des(9, 13, ['PPPPPP', 'P....P', 'P....P', 'P....P', 'PPPPPP'], True).des(15, 14, ['PP']).des(9, 26, ['w', '.', 'w']).des(22, 26, ['w', '.', 'w'])
+
+
+def k_kivircik():
+    k = Kisi().govde('RpD', None)
+    m = np.zeros((32, 32), bool)
+    for x, y in ((7, 9), (5, 14), (6, 19), (11, 5), (16, 4), (21, 5), (25, 9), (27, 14), (26, 19)):
+        m |= k.elips(x, y, 4.6, 4.4)
+    k.kat(m, 'hsH').bas(agiz='acik')
+    u = np.zeros((32, 32), bool)
+    for x, y in ((9, 8), (13, 6.5), (18, 6.5), (23, 8)):
+        u |= k.elips(x, y, 3.6, 3.4)
+    return k.kat(u, 'hsH')
+
+
+def k_gozluklu():
+    k = Kisi().govde('gls', None).bas().tepe('ujK')
+    return k.des(9, 13, ['BBBBBB', 'B....B', 'B....B', 'B....B', 'BBBBBB'], True).des(15, 14, ['BB']).des(15, 26, ['yy', 'yy'])
+
+
+def k_doktor():
+    k = Kisi()
+    k.kat(k.elips(16, 16, 12, 12), 'hsH').govde('wwa', 'b').bas().tepe('hsH')
+    return k.des(9, 26, ['V.....', 'V.....', '.V....', '..VV..']).des(20, 25, ['.V', '.V', 'V#', '#a', '.#'])
+
+
+def k_itfaiyeci():
+    k = Kisi().govde('RpD', None)
+    k.kat(k.kutu(3, 27, 29, 29) & k.elips(16, 32.5, 11.5, 8.5), 'y', False).bas(cy=17, agiz='gulus')
+    k.kat(k.elips(16, 12.5, 11.5, 11) & k.kutu(0, 0, 32, 12.5), 'RpD').kat(k.kutu(14, 1.5, 18, 11), 'p', False).kat(k.elips(16, 12, 14, 2.6), 'RpD')
+    return k.kat(k.elips(16, 7.6, 3.4, 3.6), 'yYo')
+
+
+def k_insaatci():
+    k = Kisi().govde('oWO', 'w')
+    k.kat((k.kutu(8, 24, 10, 32) | k.kutu(22, 24, 24, 32)) & k.elips(16, 32.5, 11.5, 8.5), 'Y', False).bas(cy=17, goz='gulen', agiz='acik')
+    return k.kat(k.elips(16, 12.5, 11.5, 11) & k.kutu(0, 0, 32, 12.5), 'yYo').kat(k.kutu(14, 1.5, 18, 11), 'Y', False).kat(k.elips(16, 12, 13.6, 2.6), 'yYo')
+
+
+def k_pilot():
+    k = Kisi().govde('hsH', 'e').bas(cy=16)
+    k.kat(k.elips(16, 14, 11.6, 11) & ~k.elips(16, 21, 9.4, 9.8) & k.kutu(0, 0, 32, 21), 'hsH')
+    for x in (11, 21):
+        k.kat(k.elips(x, 8.8, 4.6, 3.6), 'yYo').kat(k.elips(x, 8.8, 2.8, 2), 'cwb', False)
+    return k
+
+
+def k_mezun():
+    k = Kisi().govde('TfN', 'w').bas(cy=17, goz='gulen', agiz='acik').tepe('hsH')
+    k.kat(k.kutu(8, 6, 24, 11.5), 'TfN').kat(k.cok((16, .4), (31, 5.5), (16, 10.6), (1, 5.5)), 'TfN')
+    return k.des(16, 5, ['yyyyyyyyyyyy', '...........y', '...........y', '...........y', '...........y', '..........yy', '..........yy', '..........yy'])
+
+
+def k_kral():
+    k = Kisi().govde('RpD', None)
+    k.kat(k.elips(16, 25, 11, 4), 'wwa').des(9, 25, ['#']).des(15, 26, ['#']).des(22, 25, ['#'])
+    k.kat(k.elips(16, 17, 11.6, 10), 'hsH').bas(cy=16.5, agiz='yok')
+    k.kat(k.elips(16, 16.5, 9, 8.3) & k.kutu(0, 19, 32, 32) & ~k.elips(16, 17.4, 4.6, 3), 'h', False).des(13, 19, ['######', '#rttr#', '.####.'])
+    return k.des(6, 0, ['#........##........#', 'y#......#yy#......#y', 'yy#....#yyyy#....#yy', 'yYy#..#yYyyyy#..#yyy', 'yYyy##yYyyyyyy##yyyy', 'yYyyyyyYyyyyyyyyyyoo', 'yYbbyyyYRRyyyybbyyoo', 'yYbbyyyyRRyyyybbyyoo', '####################']).des(5, 0, ['.', '#', '#', '#', '#', '#', '#', '#', '#']).des(26, 0, ['.', '#', '#', '#', '#', '#', '#', '#', '#'])
+
+
+def k_sihirbaz():
+    k = Kisi().govde('MmN', None)
+    k.kat(k.elips(16, 20, 11, 10), 'wwa').bas(cy=17, agiz='minik')
+    k.kat(k.elips(16, 25, 6.6, 6.4) & ~k.elips(16, 19, 4.2, 3), 'wwa').des(14, 21, ['#..#', '.##.'])
+    k.kat(k.cok((17, .2), (25.5, 11.5), (6.5, 11.5)), 'MmN').kat(k.elips(16, 11.6, 14, 2.5), 'MmN')
+    return k.des(12, 8, ['yy', 'yy']).des(18, 6, ['.y.', 'yyy', '.y.']).des(15, 4, ['y'])
+
+
+def k_kahraman():
+    k = Kisi()
+    k.kat(k.cok((6, 22), (26, 22), (31, 32), (1, 32)), 'RpD').govde('BbN', None).bas(agiz='acik').tepe('ujK')
+    k.des(6, 14, ['RRRRRRRRRR', 'RRRRwwwRRR', 'RRRRw##RRR', '.RRR###RR.'], True)
+    return k.kat(k.elips(16, 28.6, 3.4, 3.2), 'yYo').des(15, 27, ['.R', 'RR', 'R.'])
+
+
+def k_dalgic():
+    k = Kisi().govde('TfN', None)
+    k.kat(k.elips(16, 15, 11.6, 11), 'TfN').bas(agiz='minik')
+    k.kat(k.cok((7, 11), (25, 11), (25, 19.5), (7, 19.5)), 'yYo').kat(k.kutu(8.5, 12.5, 23.5, 18), 'c', False)
+    k.des(11, 13, ['##', 'w#', '##', '##']).des(19, 13, ['##', 'w#', '##', '##'])
+    return k.des(27, 3, ['####', '#RR#', '#RR#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '#oo#', '.##.'])
+
+
+def k_ressam():
+    k = Kisi().govde('wwa', 'R')
+    k.kat(k.elips(16, 17, 12, 11), 'WQO').bas(goz='gulen').tepe('WQO')
+    k.kat(k.elips(14.5, 6.2, 12.4, 5.2), 'RpD').des(14, 0, ['##', '##'])
+    return k.des(9, 27, ['bb', 'bb']).des(21, 26, ['gg', 'gg']).des(19, 29, ['yy'])
+
+
+def k_kovboy():
+    k = Kisi().govde('bcB', None)
+    k.kat(k.cok((9, 23), (23, 23), (16, 30.5)), 'RpD').bas(cy=16.5, agiz='gulus')
+    k.kat(k.elips(16, 7, 8.4, 6.8), 'hsH').kat(k.kutu(8, 8, 24, 10.6), 'R', False)
+    return k.kat((k.elips(16, 9.5, 15.5, 4.6) & ~k.elips(16, 6.4, 13, 4.2)) , 'hsH')
+
+
+def k_polis():
+    k = Kisi().govde('BbN', None).bas(cy=16.5).tepe('ujK', rx=10.6)
+    k.kat(k.elips(16, 6, 12.4, 5.6), 'BbN').kat(k.kutu(6, 8, 26, 12), 'b').kat(k.elips(16, 12.4, 11, 2.4), 'TfN')
+    return k.kat(k.elips(16, 5.6, 2.8, 2.9), 'yYo').des(15, 27, ['yy', '..', 'yy'])
+
+
+def k_ogretmen():
+    k = Kisi().govde('gls', 'w')
+    k.kat(k.elips(16, 4, 4.8, 4), 'hsH').kat(k.elips(16, 14, 11.8, 10.6), 'hsH').bas().tepe('hsH')
+    return k.des(9, 13, ['RRRRRR', 'R....R', 'R....R', 'R....R', 'RRRRRR'], True).des(15, 14, ['RR'])
+
+
+KISILER = {k[2:].replace('_', '-'): f for k, f in globals().items() if k.startswith('k_')}
+
+
 # ── Şekiller: büyük çizilir, kareye indirilir ──
 G = 768                                                  # büyük resmin kenarı; ölçüler 0…1 arası yazılır
 
@@ -435,25 +730,53 @@ def _ok_govde(x0, x1, y=.5, k=.13, uc=.42, bas=.3):
     return [(x0, y - k), (x1 - bas, y - k), (x1 - bas, y - uc), (x1, y), (x1 - bas, y + uc), (x1 - bas, y + k), (x0, y + k)]
 
 
-def _cerceve(dis, ic, h, sus=()):
-    m = _dortgen(0, 0, 1, 1, dis)
-    R = np.asarray(_boya((m, h))).copy()
-    k = np.asarray(_dortgen(ic, ic, 1 - ic, 1 - ic, .02)) > 127
-    t = G // 32 + 1
-    p = np.pad(k, t)
-    ic_kenar = np.zeros_like(k)
-    for a, b in ((0, t), (2 * t, t), (t, 0), (t, 2 * t)):
-        ic_kenar |= p[a:a + G, b:b + G]
-    R[ic_kenar] = (*BOYA['#'], 255)
-    for c, m2 in sus:
-        R[np.asarray(m2) > 127] = (*BOYA[c], 255)
-    R[k] = 0
-    return Image.fromarray(R)
+def _cerceve(n, h, sus='', aralik=0):
+    """Çerçeve doğrudan karede çizilir: dış kenar, açık–orta–koyu üç sıra, iç kenar. sus: köşelere ya da kenar boyunca benekler."""
+    a = np.zeros((n, n, 4), np.uint8)
+    b = n == 32
+    ic = 6 if b else 4
+    a[:] = (*BOYA['#'], 255)
+    a[1:-1, 1:-1] = (*BOYA[h[0]], 255)
+    if len(h) > 1:
+        a[1, 1:-1] = a[1:-1, 1] = (*BOYA[h[1]], 255)
+        a[-2, 1:-1] = a[1:-1, -2] = (*BOYA[h[2]], 255)
+        a[ic - 2, ic - 2:n - ic + 2] = a[ic - 2:n - ic + 2, ic - 2] = (*BOYA[h[2]], 255)
+        a[n - ic + 1, ic - 2:n - ic + 2] = a[ic - 2:n - ic + 2, n - ic + 1] = (*BOYA[h[1]], 255)
+    if sus:
+        g = 2
+        yer = [(i, 2 if b else 1) for i in range(2 if b else 1, n - g - 1, aralik)]
+        halka = [(x, y) for x, y in yer] + [(n - g - y, x) for x, y in yer] + [(n - g - x, n - g - y) for x, y in yer] + [(y, n - g - x) for x, y in yer]
+        for i, (x, y) in enumerate(dict.fromkeys(halka)):
+            a[y:y + g, x:x + g] = (*BOYA[sus[i % len(sus)]], 255)
+    a[ic - 1:n - ic + 1, ic - 1:n - ic + 1] = (*BOYA['#'], 255)
+    a[ic:n - ic, ic:n - ic] = 0
+    for x in (0, n - 1):
+        for y in (0, n - 1):
+            a[y, x] = 0
+            a[1 if y == 0 else n - 2, 1 if x == 0 else n - 2] = (*BOYA['#'], 255)
+    return a
 
 
-def _yildizcik(x, y, r, n=5, ic=.45):
-    a = np.radians(-90 + np.arange(2 * n) * 180 / n)
-    return _cok([(x + (r if i % 2 == 0 else r * ic) * np.cos(t), y + (r if i % 2 == 0 else r * ic) * np.sin(t)) for i, t in enumerate(a)])
+def _balon(n, tur):
+    k = Kat()
+    if tur == 'konusma':
+        m = k.kutu(1, 1, 31, 23) & ~(k.kutu(0, 0, 4, 4) & ~k.elips(5, 5, 4, 4)) & ~(k.kutu(28, 0, 32, 4) & ~k.elips(27, 5, 4, 4)) & ~(k.kutu(0, 20, 4, 32) & ~k.elips(5, 19, 4, 4)) & ~(k.kutu(28, 20, 32, 32) & ~k.elips(27, 19, 4, 4))
+        k.kat(m | k.cok((7, 20), (17, 20), (7, 31)), 'wwa')
+    else:
+        m = np.zeros((32, 32), bool)
+        for x, y, r in ((8, 13, 6.6), (13, 7.5, 6.4), (20, 7, 6), (25, 12, 6), (20, 16.5, 6.4), (12, 17, 5.8), (17, 12, 7)):
+            m |= k.elips(x, y, r, r)
+        k.kat(m, 'wwa').kat(k.elips(9.5, 25.5, 3.6, 2.6), 'w').kat(k.elips(4, 29.5, 2.4, 2.1), 'w')
+    if n == 32:
+        return k.a
+    a = np.zeros((16, 16, 4), np.uint8)
+    d = {'konusma': ['.##############.', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwww#', '#aaaaaaaaaaaaaa#', '.##############.'.replace('.####', '.##ww', 1), '...#w#..........', '...##...........'],
+         'dusunce': ['....####.###....', '..##wwww#www##..', '.#wwwwwwwwwwww#.', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwww#', '#wwwwwwwwwwwwww#', '.#aaawwwwwwaaa#.', '..###aaaaaa###..', '.....######.....', '...##...........', '..#ww#..........', '...##...........', '.##.............', '.##.............']}[tur]
+    for j, s in enumerate(d):
+        for i, h in enumerate(s):
+            if h != '.':
+                a[j, i] = (*BOYA[h], 255)
+    return a
 
 
 SEKIL = {
@@ -466,14 +789,14 @@ SEKIL = {
     'baklava': lambda: _boya((_cok([(.5, 0), (.9, .5), (.5, 1), (.1, .5)]), 'bcB')),
     'oval': lambda: _boya((_elips(0, .18, 1, .82), 'oyO')),
     'yildiz': lambda: _boya((_cok(_yildiz(5, .24)), 'yYo')),
-    'patlama': lambda: _boya((_cok(_yildiz(10, .34, -90)), 'oyR')),
+    'patlama': lambda: _boya((_cok(_yildiz(9, .33, -90)), 'oyO')),
     'ok': lambda: _boya((_cok(_ok_govde(0, 1)), 'RpR')),
     'cift-ok': lambda: _boya((_cok([(0, .5), (.28, .16), (.28, .38), (.72, .38), (.72, .16), (1, .5), (.72, .84), (.72, .62), (.28, .62), (.28, .84)]), 'glG')),
-    'konusma': lambda: _boya((_cok([(.2, .6), (.2, 1), (.52, .7)], _dortgen(0, .06, 1, .78, .2)), 'w')),
-    'dusunce': lambda: _boya((_elips(.02, .86, .14, .98, _elips(.12, .72, .32, .92, _elips(.62, .22, 1, .62, _elips(.02, .22, .42, .66, _elips(.2, .04, .62, .5, _elips(.45, .06, .85, .5, _elips(.3, .3, .8, .72))))))), 'w')),
-    'cerceve': lambda: _cerceve(.04, .17, 'hsH'),
-    'yildizli-cerceve': lambda: _cerceve(.1, .19, 'bcB', [('y', _yildizcik(x, y, .1)) for x in (.1, .9) for y in (.1, .9)]),
-    'renkli-cerceve': lambda: _cerceve(.1, .19, 'w', [(h, _elips(x - .065, y - .065, x + .065, y + .065)) for h, x, y in [(c, .1 + i * .2, .1) for i, c in enumerate('RygbP')] + [(c, .1 + i * .2, .9) for i, c in enumerate('bPRyg')] + [('m', .1, .3), ('o', .1, .5), ('g', .1, .7), ('R', .9, .3), ('m', .9, .5), ('o', .9, .7)]]),
+    'konusma': lambda n: _balon(n, 'konusma'),
+    'dusunce': lambda n: _balon(n, 'dusunce'),
+    'cerceve': lambda n: _cerceve(n, 'hsH'),
+    'mavi-cerceve': lambda n: _cerceve(n, 'bcB', 'yw', 4),
+    'renkli-cerceve': lambda n: _cerceve(n, 'w', 'RygbPm', 3 if n == 32 else 3),
     'serit': lambda: _boya((_cok([(0, .34), (.3, .34), (.3, .8), (0, .8), (.1, .57)]), 'r'), (_cok([(1, .34), (.7, .34), (.7, .8), (1, .8), (.9, .57)]), 'r'), (_dortgen(.14, .22, .86, .68), 'Rpr')),
     'tik': lambda: _boya((_cok([(0, .55), (.14, .4), (.36, .62), (.84, .1), (1, .26), (.37, .92)]), 'glG')),
 }
@@ -484,8 +807,15 @@ HARF_RENK = ('RpD', 'oyO', 'glG', 'bcB', 'mvM', 'PqU')
 BOYA.update({'D': onalti('b8283f'), 'U': onalti('c93f7c')})
 
 
+ISARET = {                                               # yazı tipinde küçülünce kapanan işaretler elle: 32'lik boyda kare kare
+    '+': lambda k: k.kutu(12, 5, 20, 27) | k.kutu(5, 12, 27, 20), '-': lambda k: k.kutu(6, 12, 26, 20), '=': lambda k: k.kutu(5, 7, 27, 14) | k.kutu(5, 18, 27, 25),
+    '×': lambda k: (np.abs((k.X - 16) - (k.Y - 16)) < 5.6) & (np.abs(k.X + k.Y - 32) < 19) | (np.abs(k.X + k.Y - 32) < 5.6) & (np.abs(k.X - k.Y) < 19)}
+
+
 def harf(h, n, sira):
     m = np.asarray(_yazi(h)) > 127
+    if h in ISARET:
+        m = np.repeat(np.repeat(ISARET[h](Kat()), 15, 0), 15, 1)
     b = np.asarray(_yazi('H')) > 127
     cap = np.where(b.any(1))[0]
     ys, xs = np.where(m)
@@ -507,12 +837,338 @@ def harf(h, n, sira):
     return a
 
 
+# ── Zemin karoları: 16'lık döşeme, kenarları birbirini tutar; 32'lik boyu aynı döşemenin 2×2'si ──
+def _serp(taban, benek, tohum, sayi):
+    """Taban rengi üstüne küçük desenler serper; kenardan taşan karşı kenardan girer."""
+    a = np.array([[(*BOYA[taban], 255)] * 16] * 16, np.uint8)
+    r = np.random.default_rng(tohum)
+    dolu = np.zeros((16, 16), bool)
+    for i in range(sayi):
+        d = benek[i % len(benek)]
+        for _ in range(60):
+            x, y = r.integers(0, 16, 2)
+            yer = [((y + j) % 16, (x + q) % 16, h) for j, s in enumerate(d) for q, h in enumerate(s) if h != '.']
+            if not any(dolu[(v + a1) % 16, (u + b1) % 16] for v, u, _ in yer for a1 in (-1, 0, 1) for b1 in (-1, 0, 1)):
+                for v, u, h in yer:
+                    a[v, u] = (*BOYA[h], 255)
+                    dolu[v, u] = True
+                break
+    return a
+
+
+def _satir(sat):
+    return np.array([[(*BOYA[h], 255) for h in s] for s in sat], np.uint8)
+
+
+BOYA.update({k: onalti(v) for k, v in {'0': '6fcf5b', '1': '55b548', '2': '93e071', '3': 'f3d692', '4': 'e0bb6b', '5': 'fae7b5', '6': '9a6438', '7': '7f4e2a', '8': 'b67c49',
+                                      '9': 'eaf6ff', '@': 'cfe6f7', '$': '232a56', '%': '2f3870', '&': 'aee3f7', '+': '8fd0ee', '=': 'e0603a', '~': 'ff9a3d', '^': 'ffd257'}.items()})
+KARO = {
+    'cimen': lambda: _serp('0', [['1.1', '.1.'], ['2.2', '.2.'], ['1'], ['2']], 3, 22),
+    'cicekli-cimen': lambda: _serp('0', [['.w.', 'wyw', '.w.'], ['1.1', '.1.'], ['.P.', 'PyP', '.P.'], ['2.2', '.2.'], ['1']], 8, 13),
+    'toprak': lambda: _serp('6', [['77', '7.'], ['8'], ['88'], ['7'], ['.8', '88']], 5, 22),
+    'kum': lambda: _serp('3', [['4'], ['5'], ['44'], ['5', '.'], ['.44.', '4..4']], 11, 20),
+    'kar': lambda: _serp('9', [['@@', '.@'], ['w'], ['ww'], ['@']], 4, 18),
+    'gece': lambda: _serp('$', [['.y.', 'yYy', '.y.'], ['w'], ['%%'], ['c'], ['%'], ['w']], 9, 17),
+    'puantiye': lambda: _satir([''.join('w' if (x // 8 + y // 8) % 2 == 0 and (x % 8 - 3.5) ** 2 + (y % 8 - 3.5) ** 2 < 9 else 'P' for x in range(16)) for y in range(16)]),
+    'dama': lambda: _satir([('w' * 8 + 'k' * 8) if y < 8 else ('k' * 8 + 'w' * 8) for y in range(16)]),
+    'tugla': lambda: _satir([('SSSSSSSSSSSSSSSS' if y % 4 == 3 else ''.join('S' if (x + (4 if y // 4 % 2 else 0)) % 8 == 7 else 'p' if y % 4 == 0 else '=' for x in range(16))) for y in range(16)]),
+    'gokyuzu': lambda: _satir(['bbbbbbbbbbbbbbbb', 'bbbbwwwbbbbbbbbb', 'bbwwwwwwbbbbbbbb', 'bwwwwwwwwwbbbbbb', 'bccccccccccbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbbwwbbbb', 'bbbbbbbbwwwwwwbb', 'bbbbbbbwwwwwwwwb', 'bbbbbbbccccccccb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbbbbbbbb']),
+    'petek': lambda: _satir(['yyyOyyyyyyyOyyyy', 'yyyOyyyyyyyOyyyy', 'yYyOyyyyyYyOyyyy', 'yyyOyyyyyyyOyyyy', 'yyOyOyyyyyOyOyyy', 'yOyyyOyyyOyyyOyy', 'OyyyyyOyOyyyyyOy', 'yyyyyyyOyyyyyyyO', 'yyyyyyyOyyyyyyyO', 'yyyyyYyOyyyyyYyO', 'yyyyyyyOyyyyyyyO', 'yyyyyyyOyyyyyyyO', 'OyyyyyOyOyyyyyOy', 'yOyyyOyyyOyyyOyy', 'yyOyOyyyyyOyOyyy', 'yyyOyyyyyyyOyyyy']),
+    'lav': lambda: _serp('=', [['~~~', '~^~', '.~.'], ['r'], ['~'], ['rr'], ['.~~', '~^^', '~~.']], 6, 15),
+    'su': lambda: _satir(['bbbbbbbbbbbbbbbb', 'bbbccccbbbbbbbbb', 'bbcbbbbcbbbbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbbBBBbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbccccbbb', 'bbbbbbbbcbbbbcbb', 'bbbbbbbbbbbbbbbb', 'bbBBBbbbbbbbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbbbbbbbbbbbb', 'bbbbbccccbbbbbbb', 'bbbbcbbbbcbbbbbb', 'bbbbbbbbbbbbBBbb', 'bbbbbbbbbbbbbbbb']),
+    'tahta': lambda: _satir([('7' * 16 if y % 4 == 3 else ''.join('7' if x == (3, 11, 7, 14)[y // 4] else '8' if y % 4 == 0 or (x * 5 + y * 7) % 11 == 0 else '6' for x in range(16))) for y in range(16)]),
+    'tas-yol': lambda: _satir(['AAAAAAAAAAAAAAAA', 'AaaaaaAAaaaaaaaA', 'AadddaAaadddddaA', 'AaddaaAaddddddaA', 'AaaaaaAaaaaaaaaA', 'AAAAAAAAAAAAAAAA', 'aaaAAaaaaaAAaaaa', 'ddaaAaddddaAaddd', 'dddaAaddddaAaddd', 'aaaaAaaaaaaAaaaa', 'AAAAAAAAAAAAAAAA', 'AaaaaaaaAAaaaaaA', 'AaddddddaAadddaA', 'AaddddddaAaddaaA', 'AaaaaaaaaAaaaaaA', 'AAAAAAAAAAAAAAAA']),
+    'buz': lambda: _satir([''.join('w' if x == 0 or y == 0 else '+' if x == 15 or y == 15 else 'w' if (x + y) in (9, 10) and 2 < x < 8 or (x + y) == 21 and 8 < x < 13 else '&' for x in range(16)) for y in range(16)]),
+}
+
+
+# ── Boyama çizgileri (32'lik): koyu çizgi, beyaz alan. Her kat kapalı bir biçim olduğu için kova dışarı sızmaz ──
+class Cizgi(Kat):
+    def b(self, m):
+        return self.kat(m, 'w')
+
+    def yol(self, *p, ayna=False):
+        """Noktalar arası ince koyu çizgi (4 yönlü bitişik: kova çaprazdan da geçemez)."""
+        for (x0, y0), (x1, y1) in zip(p, p[1:]):
+            n = max(abs(x1 - x0), abs(y1 - y0), 1)
+            son = None
+            for i in range(n + 1):
+                x, y = round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)
+                self.des(x, y, ['#'], ayna)
+                if son and son[0] != x and son[1] != y:
+                    self.des(x, son[1], ['#'], ayna)
+                son = (x, y)
+        return self
+
+    def bitir(self):
+        """Dokunulmayacak kadar küçük beyaz artıkları kapatır."""
+        beyaz = (self.a[..., 3] > 0) & (self.a[..., 0] > 200)
+        gor = np.zeros((32, 32), bool)
+        for y, x in zip(*np.where(beyaz)):
+            if gor[y, x]:
+                continue
+            yig, al = [(y, x)], []
+            gor[y, x] = True
+            while yig:
+                v, u = yig.pop()
+                al.append((v, u))
+                for q, w in ((v - 1, u), (v + 1, u), (v, u - 1), (v, u + 1)):
+                    if 0 <= q < 32 and 0 <= w < 32 and beyaz[q, w] and not gor[q, w]:
+                        gor[q, w] = True
+                        yig.append((q, w))
+            if len(al) < 4:
+                for v, u in al:
+                    self.a[v, u] = (*BOYA['#'], 255)
+        return self
+
+
+def c_kedi():
+    k = Cizgi()
+    k.b(k.cok((4, 1), (14, 8), (4, 16))).b(k.cok((28, 1), (28, 16), (18, 8))).b(k.elips(16, 18, 14, 12.6))
+    k.b(k.elips(16, 22.5, 7, 5)).des(9, 14, ['##', '##', '##'], True).des(14, 19, ['####', '.##.']).yol((15, 21), (15, 23), (12, 24)).yol((16, 21), (16, 23), (19, 24))
+    return k.yol((3, 19), (7, 20)).yol((3, 23), (7, 22)).yol((28, 19), (24, 20)).yol((28, 23), (24, 22)).yol((13, 6), (13, 9)).yol((18, 6), (18, 9))
+
+
+def c_tavsan():
+    k = Cizgi()
+    for x in (10, 22):
+        k.b(k.elips(x, 8, 4.4, 8)).b(k.elips(x, 8.5, 2.4, 5.4))
+    k.b(k.elips(16, 21, 12.6, 10.6)).des(10, 18, ['##', '##', '##'], True).b(k.elips(16, 24.4, 5.6, 3.9)).des(14, 21, ['####', '.##.'])
+    return k.yol((15, 23), (15, 27)).yol((16, 23), (16, 27))
+
+
+def c_balik():
+    k = Cizgi()
+    k.b(k.cok((22, 16), (31.5, 7), (31.5, 25))).b(k.cok((10, 9), (15, 1.5), (22, 9))).b(k.elips(13.5, 16, 13.4, 9.6)).b(k.cok((12, 17), (20, 14), (20, 22)))
+    k.yol((9, 8), (11, 12), (11, 19), (9, 24)).des(5, 12, ['###', '#w#', '###']).des(2, 18, ['#...', '.###'])
+    return k.yol((27, 12), (27, 20))
+
+
+def c_kelebek():
+    k = Cizgi()
+    for x in (-1, 1):
+        k.b(k.elips(16 + x * 7.6, 10.5, 7.8, 8)).b(k.elips(16 + x * 6.8, 23, 6.6, 7))
+        k.b(k.elips(16 + x * 8.6, 10, 3.6, 3.8)).b(k.elips(16 + x * 7.6, 23.4, 2.8, 3))
+    return k.b(k.elips(16, 17, 2.7, 12)).b(k.elips(16, 6, 3.4, 3.4)).yol((14, 2), (12, 0)).yol((17, 2), (19, 0)).yol((14, 13), (17, 13)).yol((14, 18), (17, 18)).yol((14, 23), (17, 23))
+
+
+def c_ugur_bocegi():
+    k = Cizgi()
+    k.b(k.elips(16, 8, 8, 6.6)).b(k.elips(16, 19, 14, 12.4)).yol((3, 13), (28, 13)).yol((15, 13), (15, 31)).yol((16, 13), (16, 31))
+    k.des(12, 7, ['##', '##'], True).yol((12, 2), (10, 0), ayna=True).des(13, 10, ['#....#', '.####.'])
+    return k.b(k.elips(9.5, 18, 3.2, 3.1)).b(k.elips(22.5, 18, 3.2, 3.1)).b(k.elips(10.5, 25.5, 3, 2.6)).b(k.elips(21.5, 25.5, 3, 2.6))
+
+
+def c_kaplumbaga():
+    k = Cizgi()
+    k.b(k.elips(27, 15.5, 5, 5.4)).b(k.kutu(22, 18, 27, 25)).b(k.kutu(4, 22, 10, 30)).b(k.kutu(16, 22, 22, 30)).b(k.elips(13, 22, 13, 17) & k.kutu(0, 0, 32, 23)).b(k.kutu(0, 21, 26, 26))
+    k.yol((9, 11), (16, 11), (19, 16), (16, 21), (9, 21), (6, 16), (9, 11)).yol((9, 11), (7, 8)).yol((16, 11), (18, 8)).yol((6, 16), (1, 16)).yol((19, 16), (24, 16))
+    return k.des(27, 13, ['##', '##']).des(28, 17, ['..#', '##.'])
+
+
+def c_baykus():
+    k = Cizgi()
+    k.b(k.cok((4, 1), (12, 6), (5, 12))).b(k.cok((28, 1), (27, 12), (20, 6))).b(k.elips(16, 17.5, 13.6, 13.8)).b(k.elips(16, 25.5, 7.4, 6))
+    for x in (10, 22):
+        k.b(k.elips(x, 12, 5.8, 5.6)).kat(k.elips(x, 12, 2.4, 2.4), '#')
+    k.des(13, 15, ['######', '#wwww#', '#wwww#', '.#ww#.', '..##..'])
+    return k.yol((4, 19), (8, 26)).yol((27, 19), (23, 26)).des(12, 22, ['#.#', '.#.']).des(17, 22, ['#.#', '.#.']).des(14, 26, ['#.#', '.#.'])
+
+
+def c_dinozor():
+    k = Cizgi()
+    for x, y in ((16, 10), (21, 12), (25, 16)):
+        k.b(k.cok((x - 3.2, y + 5), (x, y - 3), (x + 3.4, y + 5)))
+    k.b(k.cok((22, 18), (32, 11), (27, 27))).b(k.kutu(8, 23, 14, 32)).b(k.kutu(18, 23, 24, 32))
+    k.b(k.elips(16.5, 20.5, 11, 8.6) | k.cok((4, 7), (12, 7), (15, 20), (6, 22)) | k.elips(8, 7.5, 7.8, 6))
+    k.des(6, 5, ['##', '##']).des(1, 9, ['#....', '.####']).b(k.elips(17, 21, 3.6, 3.2)).yol((8, 27), (13, 27)).yol((18, 27), (23, 27))
+    return k.b(k.elips(10, 18.4, 2.2, 2.2))
+
+
+def c_ayicik():
+    k = Cizgi()
+    for x in (6.5, 25.5):
+        k.b(k.elips(x, 6.5, 5.6, 5.6)).b(k.elips(x, 6.5, 2.8, 2.8))
+    k.b(k.elips(16, 17, 13.6, 13)).b(k.elips(16, 22.5, 7, 5.4)).des(9, 13, ['##', '##', '##'], True).des(14, 19, ['####', '####', '.##.'])
+    return k.yol((15, 21), (15, 24), (12, 25)).yol((16, 21), (16, 24), (19, 25))
+
+
+def c_ev():
+    k = Cizgi()
+    k.b(k.kutu(22, 2, 27, 14)).b(k.kutu(4, 13, 28, 32)).b(k.cok((16, .5), (32, 15), (0, 15))).b(k.elips(16, 9.6, 3.1, 3))
+    k.b(k.kutu(13, 20, 20, 32)).des(17, 26, ['#'])
+    for x in (6, 22):
+        k.b(k.kutu(x, 18, x + 5, 25))
+    return k.yol((22, 21), (26, 21)).yol((6, 21), (10, 21)).b(k.kutu(0, 29, 32, 32))
+
+
+def c_araba():
+    k = Cizgi()
+    k.b(k.elips(16, 14, 10.4, 10.6) & k.kutu(0, 0, 32, 16)).b(k.kutu(1, 13, 31, 25)).kat(k.kutu(0, 12.9, 2, 14) | k.kutu(30, 12.9, 32, 14), '#', False)
+    k.b(k.elips(16, 14, 8.2, 8.4) & k.kutu(0, 0, 15.5, 14)).b(k.elips(16, 14, 8.2, 8.4) & k.kutu(16.5, 0, 32, 14))
+    k.yol((15, 14), (15, 24)).des(18, 16, ['###']).des(27, 16, ['###', '..#', '###'])
+    for x in (8, 24):
+        k.b(k.elips(x, 25, 5.6, 5.6)).b(k.elips(x, 25, 2.8, 2.8))
+    return k
+
+
+def c_roket():
+    k = Cizgi()
+    k.b(k.cok((10, 15), (10, 28), (2, 28))).b(k.cok((22, 15), (30, 28), (22, 28))).b(k.cok((11, 25), (21, 25), (16, 32)))
+    return k.b(k.elips(16, 15, 7.4, 15.2) & k.kutu(0, 0, 32, 27)).yol((10, 8), (21, 8)).yol((9, 22), (22, 22)).b(k.elips(16, 15, 4.2, 4.2))
+
+
+def c_gemi():
+    k = Cizgi()
+    k.b(k.kutu(18, 2, 23, 10)).yol((18, 5), (22, 5)).b(k.kutu(9, 8, 25, 18)).b(k.cok((1, 16), (31, 16), (26, 27), (6, 27))).yol((3, 20), (28, 20))
+    for x in (13, 21):
+        k.b(k.elips(x, 12.6, 2.6, 2.6))
+    d = k.kutu(0, 26, 32, 32)
+    return k.b(d).yol((0, 26), (4, 28), (8, 26), (12, 28), (16, 26), (20, 28), (24, 26), (28, 28), (31, 26))
+
+
+def c_balon():
+    k = Cizgi()
+    k.b(k.elips(16, 11.5, 11.6, 11.4)).b(k.elips(16, 11.5, 5, 11.4)).yol((5, 9), (26, 9)).yol((8, 20), (12, 25)).yol((23, 20), (19, 25))
+    return k.b(k.kutu(11, 25, 21, 32)).yol((11, 28), (20, 28))
+
+
+def c_tren():
+    k = Cizgi()
+    k.b(k.kutu(20, 4, 26, 13)).b(k.cok((18, 1), (28, 1), (26, 6), (20, 6))).b(k.kutu(12, 11, 31, 24)).b(k.kutu(2, 5, 14, 24)).b(k.kutu(0, 2, 16, 7)).b(k.kutu(4, 8, 12, 15)).yol((12, 17), (30, 17))
+    k.b(k.elips(8, 25, 5.4, 5.4)).b(k.elips(8, 25, 2.6, 2.6))
+    for x in (18.5, 27):
+        k.b(k.elips(x, 26.4, 4, 4))
+    return k
+
+
+def c_cicek():
+    k = Cizgi()
+    k.b(k.kutu(14, 17, 19, 32))
+    for x in (-1, 1):                                      # yapraklar sapın dibinden yukarı açılır
+        k.b(k.elips(16.5 + x * 6.6, 26.5, 5.4, 3.6) & ~(k.elips(16.5 + x * 11, 32, 5, 4)))
+    k.b(k.kutu(14, 17, 19, 32))
+    for t in np.radians(np.arange(6) * 60 - 90):
+        k.b(k.elips(16.5 + 6.6 * np.cos(t), 11 + 6.4 * np.sin(t), 4.7, 4.7))
+    return k.b(k.elips(16.5, 11, 4.4, 4.4)).des(15, 10, ['#..#', '....', '.##.'])
+
+
+def c_agac():
+    k = Cizgi()
+    k.b(k.cok((13, 18), (19, 18), (21, 32), (11, 32)))
+    m = k.elips(9, 14, 8.4, 7.4) | k.elips(23, 14, 8.4, 7.4) | k.elips(16, 8.5, 9.6, 8.2) | k.elips(16, 16, 8, 6.6)
+    k.b(m)
+    for x, y in ((10, 9), (20, 7), (8, 16), (16, 14), (24, 15)):
+        k.b(k.elips(x + .5, y + .5, 2.5, 2.5))
+    return k.b(k.kutu(3, 29, 29, 32))
+
+
+def c_gunes():
+    k = Cizgi()
+    a = np.radians(np.arange(8) * 45)
+    for t in a:
+        c, s = np.cos(t), np.sin(t)
+        k.b(k.cok(*[(16 + r * c - q * s, 16 + r * s + q * c) for r, q in ((8, -4), (15.8, 0), (8, 4))]))
+    return k.b(k.elips(16, 16, 9.4, 9.4)).des(11, 13, ['##', '##', '##'], True).des(12, 18, ['#......#', '.##..##.', '...##...'])
+
+
+def c_gokkusagi():
+    k = Cizgi()
+    m = k.kutu(0, 0, 32, 25)
+    for r in (15.6, 12.2, 8.8, 5.4):
+        k.b(k.elips(16, 20, r, r * 1.1) & m)
+    k.a[(k.elips(16, 20, 4.4, 4.9) | (k.kutu(11.6, 20, 20.4, 26))) & m] = 0
+    for x in (6, 26):
+        k.b((k.elips(x - 2, 25.4, 4, 3.8) | k.elips(x + 2.4, 26, 3.8, 3.2) | k.elips(x + .4, 23, 3.8, 3.4)))
+    return k
+
+
+def c_dondurma():
+    k = Cizgi()
+    k.b(k.cok((7, 17), (25, 17), (17, 32), (15, 32))).yol((12, 18), (19, 25)).yol((20, 18), (12, 26))
+    return k.b(k.elips(10, 13.4, 7, 5.6)).b(k.elips(22, 13.4, 7, 5.6)).b(k.elips(16, 8.4, 7.4, 6.4)).b(k.elips(16, 2.9, 2.9, 2.9)).des(13, 7, ['#']).des(18, 9, ['#']).des(15, 11, ['#'])
+
+
+def c_kek():
+    k = Cizgi()
+    k.b(k.cok((5, 18), (27, 18), (23.5, 32), (8.5, 32))).yol((11, 18), (12, 31)).yol((15, 18), (15, 31)).yol((20, 18), (19, 31))
+    return k.b(k.elips(16, 16.5, 14, 5.4)).b(k.elips(16, 11.6, 10.4, 4.8)).b(k.elips(16, 7.4, 6.4, 4.2)).b(k.elips(16, 3.2, 3, 3))
+
+
+def c_elma():
+    k = Cizgi()
+    k.b((k.elips(11, 19.5, 9.6, 11.6) | k.elips(21, 19.5, 9.6, 11.6)) & k.kutu(0, 0, 32, 31)).b(k.elips(22.5, 5, 6, 3.4)).yol((15, 11), (15, 4), (16, 4), (16, 11)).yol((18, 5), (25, 5))
+    return k.b(k.elips(9, 16, 2.6, 3.4))
+
+
+def c_yildiz():
+    k = Cizgi()
+    P = [(16 + r * 16.4 * np.cos(np.radians(-90 + i * 36)), 17 + r * 16.4 * np.sin(np.radians(-90 + i * 36))) for i, r in enumerate([1, .5] * 5)]
+    m = np.zeros((32, 32), bool)
+    for i in range(0, 10, 2):
+        m |= k.cok(P[i - 1], P[i], P[(i + 1) % 10], (16, 17))
+    m |= k.elips(16, 17, 7.4, 7.4)
+    return k.b(m).b(k.elips(16, 17.4, 6, 5.6)).des(13, 15, ['##', '##'], True).des(13, 19, ['#....#', '.####.'])
+
+
+def c_sato():
+    k = Cizgi()
+    k.b(k.kutu(7, 13, 25, 32)).b(k.kutu(12, 8, 20, 20)).b(k.cok((16, .4), (21.6, 9.4), (10.4, 9.4)))
+    for x in (0, 23):
+        k.b(k.kutu(x + 1, 14, x + 8, 32)).b(k.cok((x + 4.5, 5), (x + 9, 15), (x, 15))).b(k.kutu(x + 3, 18, x + 6, 23))
+    return k.b((k.elips(16, 26, 4.4, 4.6) | k.kutu(11.6, 26, 20.4, 32))).b(k.elips(16, 14, 2.1, 2.1)).yol((8, 20), (11, 20)).yol((20, 20), (23, 20))
+
+
+def c_robot():
+    k = Cizgi()
+    k.yol((15, 3), (15, 7)).yol((16, 3), (16, 7)).b(k.elips(16, 2.6, 2.6, 2.6)).b(k.kutu(3, 9, 8, 16)).b(k.kutu(24, 9, 29, 16)).b(k.kutu(6, 6, 26, 19)).b(k.elips(11.5, 11.4, 3.2, 3.2)).b(k.elips(20.5, 11.4, 3.2, 3.2))
+    k.des(11, 11, ['#'], True).b(k.kutu(11, 15, 21, 18)).b(k.kutu(3, 20, 9, 29)).b(k.kutu(23, 20, 29, 29)).b(k.kutu(8, 18, 24, 29)).b(k.elips(16, 23.4, 3.6, 3.4)).b(k.kutu(9, 28, 15, 32)).b(k.kutu(17, 28, 23, 32))
+    return k
+
+
+def c_kardan_adam():
+    k = Cizgi()
+    k.b(k.elips(16, 24, 10.6, 7.8)).b(k.elips(16, 12.4, 8, 7.4)).b(k.kutu(10, 0, 22, 7)).b(k.kutu(6, 4, 26, 8)).des(11, 9, ['##', '##'], True).des(15, 11, ['#####..', '#wwww##', '#####..'])
+    k.b(k.kutu(7, 16, 25, 20)).b(k.kutu(19, 18, 24, 27)).des(14, 22, ['##', '##']).des(14, 27, ['##', '##'])
+    return k.yol((5, 22), (1, 18)).yol((26, 22), (30, 18))
+
+
+def c_mantar():
+    k = Cizgi()
+    k.b(k.cok((11, 16), (21, 16), (23, 30), (9, 30))).b(k.elips(16, 17, 15.4, 16) & k.kutu(0, 0, 32, 19))
+    for x, y, r in ((16, 6.6, 3.8), (7, 12.6, 3), (25, 12.6, 3), (16, 14.4, 2.6)):
+        k.b(k.elips(x, y, r, r))
+    return k.des(12, 21, ['##', '##'], True).des(13, 25, ['#....#', '.####.']).b(k.kutu(2, 28, 30, 32))
+
+
+def c_ucurtma():
+    k = Cizgi()
+    k.b(k.cok((20, .4), (31, 9), (17, 22), (8, 7))).yol((20, 1), (17, 21)).yol((9, 7), (29, 9)).yol((17, 21), (14, 26), (8, 27), (4, 30))
+    for x, y in ((12, 24), (3, 25)):                       # kuyruktaki fiyonklar
+        k.des(x, y, ['###.###', '#ww#ww#', '#ww#ww#', '###.###'])
+    return k
+
+
+CIZGI = {k[2:].replace('_', '-'): f for k, f in globals().items() if k.startswith('c_')}
+CIZGI_AD = {'kedi': 'Kedi', 'tavsan': 'Tavşan', 'ayicik': 'Ayıcık', 'balik': 'Balık', 'kelebek': 'Kelebek', 'ugur-bocegi': 'Uğur böceği', 'kaplumbaga': 'Kaplumbağa', 'baykus': 'Baykuş', 'dinozor': 'Dinozor',
+            'ev': 'Ev', 'sato': 'Şato', 'araba': 'Araba', 'tren': 'Tren', 'gemi': 'Gemi', 'roket': 'Roket', 'balon': 'Uçan balon', 'ucurtma': 'Uçurtma', 'robot': 'Robot', 'cicek': 'Çiçek', 'agac': 'Elma ağacı',
+            'mantar': 'Mantar', 'gunes': 'Güneş', 'gokkusagi': 'Gökkuşağı', 'kardan-adam': 'Kardan adam', 'dondurma': 'Dondurma', 'kek': 'Kek', 'elma': 'Elma', 'yildiz': 'Yıldız'}
+
+
 def kare(ad, n):
     tur, _, x = ad.partition('/')
     if tur == 'yuz':
         return YUZLER[x](n).a
+    if tur == 'zip':
+        return sincap(*ZIP[x]) if n == 32 else sincap16(*ZIP[x][:2])
+    if tur == 'kisi':
+        return KISILER[x]().a
+    if tur == 'karo':
+        a = KARO[x]()
+        return a if n == 16 else np.tile(a, (2, 2, 1))
     if tur == 'sekil':
-        return SEKIL[x]()
+        f = SEKIL[x]
+        return f(n) if f.__code__.co_argcount else f()
     if tur == 'harf':
         h, sira = x.rsplit('/', 1)
         return harf(h, n, int(sira))
@@ -520,4 +1176,4 @@ def kare(ad, n):
 
 
 def cizgi(ad):
-    raise KeyError(ad)
+    return CIZGI[ad]().bitir().a
