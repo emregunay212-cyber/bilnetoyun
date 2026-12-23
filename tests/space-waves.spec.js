@@ -14,7 +14,8 @@ const { test: base, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
 const ROOT = path.resolve(__dirname, '..');
-const EKRANLAR = [[1366, 768], [1366, 625], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390]];
+const EKRANLAR = [[1366, 768], [1366, 625], [2560, 1300], [390, 780], [360, 640], [320, 568], [844, 390],
+    [320, 454], [568, 320]];                                    // tarayıcı çubukları açık küçük telefon
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}\u{25A0}-\u{25FF}\u{21BB}\u{2302}\u{FE0F}]/u;
 const ANAHTAR = 'spacewaves_ilerleme', CANLI = /firebasedatabase\.app|firebaseio\.com/;
 

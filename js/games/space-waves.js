@@ -179,8 +179,9 @@ const SpaceWaves = (() => {
         kok.classList.toggle('dikey', dikey);
         kok.classList.toggle('basik', !dikey && H < 420);
         kok.classList.toggle('dar', dikey && H < 640);
+        kok.classList.toggle('alcak', H < (dikey ? 450 : 330));     // tarayıcı çubukları açıkken kalan küçücük alan
         kok.dataset.olcu = W + 'x' + H;
-        const k = boy / 420, o = dikey ? M.kis(Math.min(W / 390, H / 700), 0.86, 1.7) : M.kis(H / 640, 0.86, 1.75), soruBoy = Math.round(M.kis(H * 0.205, 112, 260));
+        const k = boy / 420, o = dikey ? M.kis(Math.min(W / 390, H / 700), 0.86, 1.7) : M.kis(H / 640, 0.86, 1.75), soruBoy = H < 450 ? 56 : Math.round(M.kis(H * 0.205, 112, 260));
         kok.style.setProperty('--o', o.toFixed(3));
         kok.style.setProperty('--sahne', boy + 'px');
         kok.style.setProperty('--soru', soruBoy + 'px');
@@ -217,7 +218,9 @@ const SpaceWaves = (() => {
         ekranAc('menu');
         const ana = dugme('uw-ana', () => { ses('tap'); rotaAc(hedefRota); }, resim('ortak', 'oynat'), h('span', { text: (s ? 'Uç: ' : 'Yeniden uç: ') + M.ROTA[hedefRota - 1].ad }));
         const sonsuz = dugme('uw-iki', () => { ses('tap'); sonsuzAc(); }, h('span', { text: 'Sonsuz Uçuş' }), k.eniyi ? h('small', { text: 'En iyi ' + k.eniyi }) : h('small', { text: 'Ne kadar uzağa?' }));
+        if (gozcu && E.harita) gozcu.unobserve(E.harita);
         E.harita = h('div', { class: 'uw-harita' });
+        if (gozcu) gozcu.observe(E.harita);                     // yazı tipi geç inip başlık uzarsa yol yeniden dizilir
         koy(E.menu,
             h('div', { class: 'uw-bas' }, h('h2', { text: 'Işık Rotası' }), h('p', { text: 'Dokun, dalga çiz. Kapılarda soruyu bil, gezegene in!' })),
             E.harita,
@@ -235,12 +238,12 @@ const SpaceWaves = (() => {
         const o = parseFloat(kok.style.getPropertyValue('--o')) || 1;
         let boy;
         if (dikey) {                                             // aşağıdan yukarı, iki sütunlu kıvrım
-            const sat = H / 5, yazi = kok.classList.contains('dar') ? 22 : 44 * Math.min(o, 1.3);
+            const sat = H / 5, yazi = kok.classList.contains('dar') ? 27 : 44 * Math.min(o, 1.3);
             boy = Math.min(sat - yazi - 4, W * 0.24);
             for (let i = 0; i < N; i++) { const r = Math.floor(i / 2), sol = (i % 2 === 0) === (r % 2 === 0); P.push([W * (sol ? 0.26 : 0.74), H - sat * (r + 1) + boy * 0.5 + 2]); }
         } else {
-            const yazi = 50 * o;                                 // gezegenin altındaki ad ve yıldız satırı
-            boy = Math.min(W * 0.105, H * 0.36, 190 * o);
+            boy = Math.min(W * (kok.classList.contains('basik') ? 0.092 : 0.105), H * 0.36, 190 * o);
+            const yazi = 48 * o + boy * 0.09;                    // gezegenin altındaki ad ve yıldız satırı
             const pay = Math.max(boy * 0.62, W * 0.05), alt = H - boy * 0.5 - yazi, ust = Math.max(boy * 0.95, alt - boy * 1.25), bos = (alt - ust < boy * 1.2 ? 0 : (ust - boy * 0.95) / 2);
             for (let i = 0; i < N; i++) P.push([pay + (W - 2 * pay) * i / 9, (i % 2 ? ust : alt) - bos]);
         }
@@ -602,7 +605,7 @@ const SpaceWaves = (() => {
     function isle(o) {
         sahne.olay(o, u);
         if (o === 'isik') ses('pop', 0.16);
-        else if (o === 'halka') { ses('star', 0.2); soyle('+5 ışık', 1); } else if (o === 'carpti') { ses('error', 0.2); sallat(); } else if (o === 'tasi') soyle('Kalkanı dolduralım!', 1.6);
+        else if (o === 'halka') { ses('star', 0.2); soyle('+5 ışık', 1); } else if (o === 'carpti') { ses('error', 0.2); sallat(); if (u.vurus === 1 && u.kalkan > 0) soyle('Kalkanın seni korudu!', 1.4); } else if (o === 'tasi') soyle('Kalkanı dolduralım!', 1.6);
         else if (o === 'geldi') soyle('Hazır! Dokun ve uç.', 1.6);
         else if (o === 'kapi') soruAc();
         else if (o === 'acildi') { sahne.olay('yandi', u); ses('success'); soyle('Hepsini bildin, kapı açık!', 1.8); } else if (o === 'gecti') { if (u.mod === 'sonsuz') sahne.gok(M.ROTA[Math.floor(u.k / 3) % 10].g); else if (u.k === M.KAPI) soyle('İniş kapısına az kaldı!', 2); }
