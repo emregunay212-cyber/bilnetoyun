@@ -5,6 +5,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/blender/oyunlar/<oyun
 Her parça ayrı PNG'dir; ölçüsü ve dayanak noktası <klasör>/olcu.json'a yazılır. Sonra: python -X utf8 tools/blender/oyunlar/paketle.py <oyun> <klasör>
 Ölçek: 1 Blender birimi = 10 'çizim pikseli'; dayanak noktası (ax, ay) dünyanın sıfırıdır.
 """
+import importlib.util
 import json
 import math
 import os
@@ -19,6 +20,7 @@ from ortak import *  # noqa: E402,F403
 from cevre import cicek, dalgali, kaynastir, kristal, kutu, levha, ot, yeni, yuvarlak  # noqa: E402,F401
 
 OLCU = {}
+_ODUNC = []                                         # doluysa bir betik yalnız işlevleri için yükleniyordur
 
 
 def cekim(ad, gen, yuk, ax, ay, kat=3, egim=16):
@@ -59,8 +61,22 @@ def sincap(kim, poz, donuk, kuyruk=0.0, kuyruk_boy=(1, 1, 1)):
     return kok
 
 
+def odunc(betik):
+    """Başka oyunun betiğini çizdirmeden yükler, modelleri kullanılır: D = odunc('bilgi-ciftligi'); D.degirmen(...). Neler var: kitaplik.py ara <sözcük>."""
+    _ODUNC.append(betik)
+    try:
+        t = importlib.util.spec_from_file_location('odunc_' + betik.replace('-', '_'), os.path.join(BURASI, betik + '.py'))
+        m = importlib.util.module_from_spec(t)
+        t.loader.exec_module(m)
+        return m
+    finally:
+        _ODUNC.pop()
+
+
 def calistir(isler, **isik):
     """isler: [(ad, fonksiyon)]. --parca ile seçilenler (adın başı da olur) çizilir."""
+    if _ODUNC:
+        return
     sec = arguman('parca')
     os.makedirs(arguman('cikis'), exist_ok=True)
     temizle()
