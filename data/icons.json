@@ -1501,6 +1501,238 @@
     "assets/images/oyun/kelime-kurtarma/kelime/ev.svg": {
       "ad": "home",
       "sha256": "6XiTJg1eqkAQYIH0leAkbup8Gj0+okqhPBUOxjOGAtI="
+    },
+    "assets/images/oyun/tuval/kalem.svg": {
+      "ad": "pencil",
+      "sha256": "61ovh54NiUwGL/mOsityVa8NEqcRoVL3T6Lzwr12fLc="
+    },
+    "assets/images/oyun/tuval/silgi.svg": {
+      "ad": "eraser",
+      "sha256": "hl87em0InV2YERV4nr2VT5DAzLyQkYlicvPrFGmsbLg="
+    },
+    "assets/images/oyun/tuval/kova.svg": {
+      "ad": "paint-bucket",
+      "sha256": "DVtZW+tYokHESEdsjprTyKjLIvEiyMtuUxPQUMx/yVo="
+    },
+    "assets/images/oyun/tuval/damga.svg": {
+      "ad": "stamp",
+      "sha256": "HplYcjzF8/nqjPLOLKfZB1G0LgIwazj+UNpaAdLXYxA="
+    },
+    "assets/images/oyun/tuval/dikdortgen.svg": {
+      "ad": "square",
+      "sha256": "BcXN6JZb7g7mokLAPg4eutwtHdK/tLQyA9uxNim+t/I="
+    },
+    "assets/images/oyun/tuval/daire.svg": {
+      "ad": "circle",
+      "sha256": "KFFYTH411WkD54wqfMmHTUEV5AhTJTouxvQN+Ri24F4="
+    },
+    "assets/images/oyun/tuval/renkal.svg": {
+      "ad": "pipette",
+      "sha256": "z7J0Y/D2HCdh1+e7cgTbJmuQsylf/6PjFzjEkE0q/bw="
+    },
+    "assets/images/oyun/tuval/tasi.svg": {
+      "ad": "move",
+      "sha256": "kns1OxNDdhOFrVoXS0IAL6ShdQO/OXsg4Ub+dW6Um2s="
+    },
+    "assets/images/oyun/tuval/acik.svg": {
+      "ad": "sun",
+      "sha256": "grfbwm3RzNaXC9MhKmFjpypsumYC7AxdK1uNoseFOqM="
+    },
+    "assets/images/oyun/tuval/koyu.svg": {
+      "ad": "moon",
+      "sha256": "LGLzJwRyhZJF/1HD4nbtCpCi/5zKf3cMaxXKKMdx/JI="
+    },
+    "assets/images/oyun/tuval/isik.svg": {
+      "ad": "sun-moon",
+      "sha256": "TOA9m2wmnPFhHU6p2llMIP2hQB9x2/zygII1eZXYO3g="
+    },
+    "assets/images/oyun/tuval/izgara.svg": {
+      "ad": "grid-2x2",
+      "sha256": "aVPBWK2BGtpMkjDmFf/R+YOX94q8+RSM2sB4C4Za4ok="
+    },
+    "assets/images/oyun/tuval/sprey.svg": {
+      "ad": "droplets",
+      "sha256": "czVXszszH4n+rREAy/OFch/icsFVpi2K2rBKj5tlH+M="
+    },
+    "assets/images/oyun/tuval/kenar.svg": {
+      "ad": "circle-dashed",
+      "sha256": "ug6wsmdSIfB1nr32QvmkCYwZnKzKRmPNKGljxKfa/jQ="
+    },
+    "assets/images/oyun/tuval/yazi.svg": {
+      "ad": "type",
+      "sha256": "/8djM24tSYOObfbPs4XSODjbjV7lv5Lv7oSF1D8IcjI="
+    },
+    "assets/images/oyun/tuval/el.svg": {
+      "ad": "hand",
+      "sha256": "A/ylXcuumDJvpmexEpCmJ0zJ2SHS8s22cVnm0X4zDGM="
+    },
+    "assets/images/oyun/tuval/ayna.svg": {
+      "ad": "flip-horizontal",
+      "sha256": "yuPGIyey9RqtRt5kciQLQ2e7RTPChQtaFcUmWV3dTT8="
+    },
+    "assets/images/oyun/tuval/geri.svg": {
+      "ad": "undo",
+      "sha256": "rwDcEtDboZ8vBi1g1G/dpJ2x6T4As6F96G3YuRcOC8Y="
+    },
+    "assets/images/oyun/tuval/ileri.svg": {
+      "ad": "redo",
+      "sha256": "0eUGRHgwtyMb4vEs0JR7/f433FWVipdqLH5ugzdWnw0="
+    },
+    "assets/images/oyun/tuval/resimler.svg": {
+      "ad": "images",
+      "sha256": "r4ZLFIU3aWwLLIUJ7bR4IC9ZX3fetG/Vtyrkahwciw0="
+    },
+    "assets/images/oyun/tuval/indir.svg": {
+      "ad": "download",
+      "sha256": "uQVVRcHaHtJkAttE9upyTDJkqIBrxcvTg5i3bVnuAz4="
+    },
+    "assets/images/oyun/tuval/fikir.svg": {
+      "ad": "lightbulb",
+      "sha256": "Y1AvSJ242Yr1TNqy8PaxwHYVK1k28GPLL+9MmsbHgGI="
+    },
+    "assets/images/oyun/tuval/katlar.svg": {
+      "ad": "layers",
+      "sha256": "xefaEC/v626YBDrIiy8UvL0OL7AMqJXMd/6ZCRxjcNo="
+    },
+    "assets/images/oyun/tuval/kareler.svg": {
+      "ad": "film",
+      "sha256": "O/3bMQuB8vbwPUc015VQdc/9YoiBxt8I7zK0RiPhQQ4="
+    },
+    "assets/images/oyun/tuval/goz.svg": {
+      "ad": "eye",
+      "sha256": "On0K7aiDGLulh47QBRkf03TijozMB+Klwe6CwhGv83A="
+    },
+    "assets/images/oyun/tuval/gozkapali.svg": {
+      "ad": "eye-off",
+      "sha256": "4WX1zMyDghEpJFiLiMHl7l9p6kHiHRntmf1IXwLe614="
+    },
+    "assets/images/oyun/tuval/ekle.svg": {
+      "ad": "plus",
+      "sha256": "HQLqpr7XABpKBOo+2Rs6w48UVR5D2PfchSp/4tBylF4="
+    },
+    "assets/images/oyun/tuval/kopya.svg": {
+      "ad": "copy",
+      "sha256": "GJ8itfVJB2S6eavxcFwPRa9oUCpH4hCw6Xa5SphIdLg="
+    },
+    "assets/images/oyun/tuval/temizle.svg": {
+      "ad": "trash",
+      "sha256": "JCObrus+uwpmcoOhIrIebFwhVcs402ZUAVCSiAyudsE="
+    },
+    "assets/images/oyun/tuval/sil.svg": {
+      "ad": "trash-2",
+      "sha256": "El3h8udXzL4+FglsMfrFSXQqijd8AUC61bTGUefUmZA="
+    },
+    "assets/images/oyun/tuval/sol.svg": {
+      "ad": "arrow-left",
+      "sha256": "jjyGYK3TvvODJlFAUlKQWXj1/tXWxyxifLxyquAZCug="
+    },
+    "assets/images/oyun/tuval/sag.svg": {
+      "ad": "arrow-right",
+      "sha256": "44nBJQKHB9GHgQih9RNMAf2MrF1fKYIWE7FWGUGYk+4="
+    },
+    "assets/images/oyun/tuval/yukari.svg": {
+      "ad": "arrow-up",
+      "sha256": "uvPdNl9hF9fVgxwNkBdbQ9gaDY6jQui/+lsrTj+bjkc="
+    },
+    "assets/images/oyun/tuval/asagi.svg": {
+      "ad": "arrow-down",
+      "sha256": "R5mMcYw283u3XXhRaoeK/zqtDI3+2pyASiTKtCzBwtw="
+    },
+    "assets/images/oyun/tuval/oynat.svg": {
+      "ad": "play",
+      "sha256": "P/aQzPXpJq6fBTkS2L8Kdca5w/Mt7dNv60YLbUOOuv8="
+    },
+    "assets/images/oyun/tuval/duraklat.svg": {
+      "ad": "pause",
+      "sha256": "G3GlyfGCQYe//GzWUiEX+y6tZ492YLDvAdvK+lU2Doc="
+    },
+    "assets/images/oyun/tuval/tamam.svg": {
+      "ad": "check",
+      "sha256": "6oTxVfbS5cpzrg8SN059TInrUMLHQydU8iP0FnGTW6U="
+    },
+    "assets/images/oyun/tuval/kapat.svg": {
+      "ad": "close",
+      "sha256": "YWFwv94BCCb/EtiwYLwAnRsff19L04wMMXg+rD20NyE="
+    },
+    "assets/images/oyun/tuval/dondur.svg": {
+      "ad": "rotate-cw",
+      "sha256": "JjbL6p6m5bVdIsT6AFG10yWPz/Ad77SDfV19V+AoOZQ="
+    },
+    "assets/images/oyun/tuval/yavas.svg": {
+      "ad": "turtle",
+      "sha256": "m1vNM3yMwDtGZr3nFCQFj+J6+MQ4L94o2KVr85MwNcY="
+    },
+    "assets/images/oyun/tuval/hizli.svg": {
+      "ad": "rabbit",
+      "sha256": "bEhtkDIkEbrrYNWUTPFpDdBITv+KkLYjDs8d+RSI1sY="
+    },
+    "assets/images/oyun/tuval/orta.svg": {
+      "ad": "cat",
+      "sha256": "sUFYTrRXF7OufBCrvCsmoM1bcfPgK3A7RMuVteqAfrA="
+    },
+    "assets/images/oyun/tuval/buyut.svg": {
+      "ad": "maximize",
+      "sha256": "AX29vpfrWKfBmE/sJhjlhC0UXCXmFEmRAUE+8v2kKbM="
+    },
+    "assets/images/oyun/tuval/yakin.svg": {
+      "ad": "zoom-in",
+      "sha256": "/tpqO111z8yCEijIawEcBIrr7+NHyzzsjA47G3cX2ro="
+    },
+    "assets/images/oyun/tuval/uzak.svg": {
+      "ad": "zoom-out",
+      "sha256": "+XGw0Idl+r+TJ0dWOYTvz57uJM5uZzJDMP8wujo+T/U="
+    },
+    "assets/images/oyun/tuval/usta.svg": {
+      "ad": "wand-sparkles",
+      "sha256": "CPOCo/QJUmCGrFMoq+soSUT99FbPtl7saVQFKlb/Nqw="
+    },
+    "assets/images/oyun/tuval/renkler.svg": {
+      "ad": "palette",
+      "sha256": "j1s3ZUNGQEm4wbi1x4vJoZcck9RVzbwnzq4VMvw1I/k="
+    },
+    "assets/images/oyun/tuval/boy.svg": {
+      "ad": "crop",
+      "sha256": "q+pHKwvFLyPRu98pNCDnxgtLkq8SyxAyf5JQ7TFOGxo="
+    },
+    "assets/images/oyun/tuval/daha.svg": {
+      "ad": "more-horizontal",
+      "sha256": "rW3aQiNOdtqxjYAomiPcN4dwrqAlbXxdt0JVL5kpKss="
+    },
+    "assets/images/oyun/tuval/gecis.svg": {
+      "ad": "rainbow",
+      "sha256": "bYU0CeSRs93uwJRjtEUOTMMQ6gHOtL7O1RyekDQmu90="
+    },
+    "assets/images/oyun/tuval/boyama.svg": {
+      "ad": "paintbrush",
+      "sha256": "TpKtB89Vs6BU4F3i3FJxTpbpYnpZAickm6AQabYpXOE="
+    },
+    "assets/images/oyun/tuval/dama.svg": {
+      "ad": "layout-grid",
+      "sha256": "oVEHJUI27vc0QccfADjCi6Cbn/lhBqBgyJTFW1sqOQo="
+    },
+    "assets/images/oyun/tuval/renkyap.svg": {
+      "ad": "sliders",
+      "sha256": "Soyq7ON/lZHXtYQxRbB96u3hq6zI+TwLW7GfP3rxQFw="
+    },
+    "assets/images/oyun/tuval/sigdir.svg": {
+      "ad": "scan",
+      "sha256": "kZ1u+k4NH1wHU+5eygN6sxazoglgz7qF+q+5kvHbRGI="
+    },
+    "assets/images/oyun/tuval/yeni.svg": {
+      "ad": "image-plus",
+      "sha256": "lxttgXQ+TEa7/xrZvD5N9gLrcbafZrn701nVicyDC08="
+    },
+    "assets/images/oyun/tuval/cizgi.svg": {
+      "ad": "ruler",
+      "sha256": "RSMD1wIE2fnN2OvwhKBrHUB5hH2+E3FqbGQm2Ry+olU="
+    },
+    "assets/images/oyun/tuval/takas.svg": {
+      "ad": "repeat",
+      "sha256": "FCmcPfdRUPsdylNIhJPhnkGDJ+iFyLV8Pw+8UOIgf48="
+    },
+    "assets/images/oyun/tuval/kucult.svg": {
+      "ad": "minimize",
+      "sha256": "/DxxXbcDxXVPGF7EIWt32f8LpQOnR2Wd5zCaicZidWc="
     }
   }
 }

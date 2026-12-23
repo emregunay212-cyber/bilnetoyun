@@ -368,6 +368,8 @@
             kareEkle, kareKopyala, kareSil, kareTasi, kareSec, katSec, katGoz, katTasi, hizSec,
             geri() { if (acik) { vazgec(); return true; } if (!gecmis.length) return false; ileri.push(anlik()); don(gecmis.pop()); return true; },
             ileri() { if (acik || !ileri.length) return false; gecmis.push(anlik()); don(ileri.pop()); return true; },
+            /** Son adımı izsiz geri alır (ikinci parmak gelince: dokunuş boyama değil yakınlaştırmaymış) */
+            unut() { if (acik) vazgec(); else if (gecmis.length) don(gecmis.pop()); },
             geriVar: () => !!acik || gecmis.length > 0,
             ileriVar: () => !acik && ileri.length > 0,
             acikMi: () => !!acik,

@@ -893,19 +893,19 @@
       "subject": "sanat",
       "age": [5, 10],
       "minutes": 10,
-      "levels": 3,
+      "levels": 1,
       "anlat": ["resim", "boya", "tasarla", "renk", "sakin"],
       "gorunus": ["cizgi", "kare", "piksel", "pixel", "kendi resm", "kendim ciz", "firca", "bos sayfa", "cizm"],
       "teaches": "Piksel sanatı ve yaratıcılık",
-      "short": "Piksel piksel kendi resmini çiz.",
-      "about": "Tuval, piksel tabanlı bir çizim/boyama oyunudur. Çocuklar kare kare kendi resimlerini oluşturur; yaratıcılık ve dikkat gelişir. Ücretsiz, üyeliksiz.",
+      "short": "Kendi piksel resmini çiz, damgala, canlandır.",
+      "about": "Tuval gerçek bir piksel çizim atölyesidir: kalem, kova, şekiller, hazır resimler, katlar ve kare kare canlandırma. Resimler cihazda saklanır, bilgisayara ya da telefona indirilir. Ücretsiz, üyeliksiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/tuval.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/tuval.js", "js/games/tuval-veri.js", "js/games/tuval-motor.js", "js/games/tuval-kagit.js", "js/games/tuval-damgalar.js", "js/games/tuval.js"],
         "css": ["css/tuval.css"]
       }
     },
