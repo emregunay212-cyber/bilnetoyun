@@ -35,7 +35,7 @@ const ODAK = {
     'ates-buz': { x: 0.094, y: 1, olcek: 0.3 },               // Ateş ve Buz yan yana
     'space-waves': { x: 0 },                                   // gemi solda
     'ritim-kosusu': { x: 0.3 },                                // küp + engel
-    'sayi-ninja': { x: 0.42, y: 0.30 },   // fenere konmuş Zıp + yanan 15 ve 40
+    'sayi-ninja': { x: 0.38, y: 0.02, olcek: 0.6 },   // fenere konmuş Zıp + yanan 15 ve 40
     'zipla-topla': { x: 0.34, y: 0.51, olcek: 0.5 },          // sincap Zıp + palamutlar
     'penalti': { x: 0.42, y: 0.97, olcek: 0.62 },             // Zıp + top + kaleci
     'lego-world': { x: 0.57, y: 0.1, olcek: 0.62 },           // okul + Zıp
