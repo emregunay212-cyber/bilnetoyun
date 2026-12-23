@@ -525,6 +525,18 @@ const App = (() => {
         document.getElementById('game-container')?.addEventListener('mousedown', (e) => {
             if (oyunCercevesi() || e.target.closest('#game-toolbar')) e.preventDefault();
         });
+
+        // Tableti tutan parmak ekranda dururken tarayıcı öteki parmağın dokunuşundan tık üretmez: üst çubuğun düğmesine o parmakla da basılır
+        const cubuk = document.getElementById('game-toolbar');
+        let oteki = null;
+        const cubukDugmesi = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && cubuk.contains(el) ? el.closest('button:not(:disabled)') : null; };
+        cubuk?.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) oteki = { id: e.pointerId, dugme: cubukDugmesi(e), t: e.timeStamp }; });
+        cubuk?.addEventListener('pointerup', (e) => {
+            const o = oteki;
+            if (!o || o.id !== e.pointerId) return;
+            oteki = null;
+            if (o.dugme && o.dugme === cubukDugmesi(e) && e.timeStamp - o.t < 900) o.dugme.click();
+        });
     }
 
     // Açık oyun çerçevede (iframe) çalışıyorsa o çerçeve, değilse null

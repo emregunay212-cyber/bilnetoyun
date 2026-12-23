@@ -85,6 +85,34 @@ test('üst çubuğa ve çerçevenin kenarına basınca klavye oyunda kalır; tam
     await page.locator('#game-fullscreen').focus(); await page.keyboard.press('Enter'); await buyuk(true); await ulasir('ArrowUp', 'düğmeye klavyeyle basınca da');
 });
 
+// Bir parmak oyunda dururken (tableti tutan el) tarayıcı öteki parmaktan tık üretmez; gerçek dokunma yalnız Chromium'da verilebilir
+for (const oyun of ['sayi-ninja', 'balon-labirenti']) {
+    test(`ekranda bir parmak dururken üst çubuk öteki parmakla çalışır: ${oyun}`, async ({ browser, browserName }) => {
+        test.skip(browserName !== 'chromium', 'çok parmaklı gerçek dokunma yalnız Chromium (CDP)');
+        const context = await browser.newContext({ hasTouch: true, viewport: { width: 1024, height: 768 } }), page = await context.newPage();
+        await seedGuest(context, [oyun, 'mp:' + oyun]);
+        await page.goto('/?oyun=' + oyun);
+        await expect(page.locator('#game-area iframe, #game-area canvas').first()).toBeVisible();
+        await page.waitForTimeout(700);                     // açılış perdesi
+        const cdp = await context.newCDPSession(page), dur = { x: 60, y: 600, id: 1 };
+        const bas = async (secici) => {
+            const k = await page.locator(secici).boundingBox(), p = { x: k.x + k.width / 2, y: k.y + k.height / 2, id: 2 };
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [dur] });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [dur, p] });
+            await page.waitForTimeout(60);
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [p] });   // yalnız öteki parmak kalkar
+        };
+        await bas('#game-fullscreen');
+        await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await bas('#game-home');
+        await expect(page.locator('#hub')).toBeVisible();
+        await expect(page.locator('#game-container')).toBeHidden();
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await context.close();
+    });
+}
+
 test('çerçevesiz oyunda da: tam ekran düğmesine fareyle basınca Boşluk ve Enter büyütmeyi geri almaz', async ({ page, context }) => {
     await seedGuest(context, ['penalti']);
     await page.goto('/?oyun=penalti');
