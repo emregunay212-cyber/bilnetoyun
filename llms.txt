@@ -15,7 +15,7 @@
 - [Hece Birleştirme](https://bilnetoyun.com/oyunlar/hece-birlestirme/): Heceleri birleştirip kelime kur, okumayı pekiştir.
 - [Kelime Balonu](https://bilnetoyun.com/oyunlar/kelime-balonu/): İngilizce kelimenin harflerini balonlardan vur — kelime tamamlanınca büyük patlama!
 - [Kelime Canavarları](https://bilnetoyun.com/oyunlar/kelime-canavarlari/): İngilizce kelimelerle canavarını besle, evrimleştir, FUSION ile melez yarat!
-- [Kelime Kurtarma](https://bilnetoyun.com/oyunlar/kelime-kurtarma/): Her yanlış harf bir balon patlatır — kelimeyi bul, karakteri uçur!
+- [Kelime Kurtarma](https://bilnetoyun.com/oyunlar/kelime-kurtarma/): Harfleri bul, kelimeyi yaz; balonlu sepet yükselsin, uçan adadaki yavruyu kurtar!
 - [Günlük Kelime](https://bilnetoyun.com/oyunlar/gunluk-kelime/): Her gün TEK kelime — tüm okul aynı kelimeyi çözüyor! 6 deneme, yeşil-sarı ipuçları.
 - [Lingo](https://bilnetoyun.com/oyunlar/lingo/): 2 harfle başla, 10 harfe çık: ilk harfi verilen kelimeyi 5 denemede bul. 9 bölüm biter, puanın sunulur!
 - [Sayı Sayma](https://bilnetoyun.com/oyunlar/sayi-sayma/): Nesneleri say, sayıları eğlenerek öğren.

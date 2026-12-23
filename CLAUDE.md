@@ -257,6 +257,13 @@ const ModulAdi = (() => {
 - Yeni kelime = `havuz` + `data/icons.json` "dosyalar" (`kelime/<ad>.svg`) + `npm run icons`. Resim tek kelimeyi anlatmalı; toplam resim 900 KB sınırında, eskisini çıkar.
 - Bulut yalnız son harfi uçurur, oyun kaybedilmez. Kayıt anahtarı `labirent_stats` değişmez.
 
+### Kelime Kurtarma (`games/kelime-kurtarma/`, 23 Ara 2026 baştan yazıldı: 6 rota × 3 durak, 162 kelime)
+- `js/kelimeler.js` banka (ROTALAR, YAVRULAR) · `js/motor.js` kural ve kayıt (DOM'suz) · `js/cizim.js` sahne · `game.js` akış ve yerleşim.
+- Yerleşim `yerlesim()` ile hesaplanır (dik / yatay / geniş); taş, kutu ve resim boyu CSS'e elle yazılmaz. İstenen ekranlarda taş ≥44 px.
+- Kelime eklerken: ipucu cevabı içermez, aynı harf sayısında ikinci bir doğru cevabı olmaz (olursa `ESLER` + testte `AYIRT`), resimli rotada ikonu `data/icons.json` "dosyalar"da olur, atasözü gerçek olmalı → `node tests/kelime-kurtarma-motor.mjs`.
+- Kayıt: `plays/saved/best` eskiden kalma, silinmez; `durak, yavru, gorulen, yarim, eskiAcik` yanına eklendi.
+- Çizim: `tools/blender/oyunlar/kelime-kurtarma.py` → `paketle.py`. **Test:** `npm run test:kelime-kurtarma`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

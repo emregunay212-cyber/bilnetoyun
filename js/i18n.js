@@ -122,7 +122,7 @@ const TR = {
         'bilgi-ciftligi': 'Soru çöz, tohum kazan, ek — bitkiler gerçek zamanda büyür!',
         'kelime-canavarlari': 'İngilizce kelimelerle canavarını besle, evrimleştir, birleştir!',
         'eslestirme-ustasi': 'İlişkili kartları eşleştir: 7×8 kartının eşi 56!',
-        'kelime-kurtarma': 'Harfleri tahmin et, balonları koru, kelimeyi kurtar!',
+        'kelime-kurtarma': 'Harfleri bul, kelimeyi yaz; balonlu sepet yükselsin, yavruyu kurtar!',
         'bilgi-yilani': 'Yılanı doğru cevap yemine sür — uza ve puanı kap!',
         'ritim-sorulari': 'Düşen karolardan doğru cevaba bas, melodini kur!',
         'kesir-2048': 'Kaydır ve birleştir: 1/8+1/8=1/4 → hedef 1 TAM!',

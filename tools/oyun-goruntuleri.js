@@ -115,6 +115,12 @@ const ADIMLAR = {
               Sahne.ciz(D, { t: 1.2, zipT: 0, zip: 'sevinc', yol: 0.3, balon: '', kol: null, durgun: true });
               })()`,
     },
+    'kelime-kurtarma': { tam: true,                            // üçüncü kelime yarım, tavşan adada bekliyor
+        kur: `(async () => {
+              await GORSEL.hazir; durakAc(4); D.no = 2; Sahne.S.ilerle = 2;
+              D.kelime = rota().duraklar[1].find((x) => x.w === 'HAVUÇ'); D.havuz = M.havuz('HAVUÇ', rota().dil, rota().celdirici, () => 0.42); kelimeGoster();
+              for (const h of 'HAV') harfBas(h);
+            })()` },
     'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },

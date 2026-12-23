@@ -57,7 +57,7 @@ const ODAK = {
     'desen': { x: 0.5, y: 0, olcek: 0.75 },                   // desen sırası + seçenekler
     'renk-eslestirme': { x: 0.5, y: 0, olcek: 0.75 },         // renk noktası + kartlar
     'sayi-sayma': { x: 0.5, y: 0, olcek: 0.76 },              // elmalar + sayılar
-    'kelime-kurtarma': { x: 0.5, y: 0.12, olcek: 0.6 },       // balonlar + ayı
+    'kelime-kurtarma': { x: 0, y: 1, olcek: 0.86 },       // balonlu sepet + tavşanlı ada
     'matematik': { x: 0.5, y: 0, olcek: 0.8 },                // işlem + cevaplar
 };
 
