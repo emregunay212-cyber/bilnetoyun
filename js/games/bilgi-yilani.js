@@ -1,5 +1,5 @@
-/* OYUN: Bilgi Yılanı — cevap yemli klasik yılan (Faz 4 / 4.13)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/bilgi-yilani/index.html),
+/* OYUN: Bilgi Yılanı — Kıvrık'ın Pikniği, cevap meyveli yılan (Faz 4 / 4.13)
+   Eğitsel seri — bağımsız HTML oyunu (games/bilgi-yilani/index.html),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const BilgiYilani = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/bilgi-yilani/index.html?v=5';
+        iframe.src = 'games/bilgi-yilani/index.html?v=6';
         iframe.className = 'by-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');
