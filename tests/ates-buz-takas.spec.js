@@ -72,10 +72,11 @@ async function key(page, role, type, k) {
     }, [type, k]);
 }
 
-// `role` oyuncusu yürüme tuşuna basınca hangi karakter yer değiştiriyor? (sağ duvara yaslıysa sola dener)
-async function whoMoves(page, role) {
+// `role` oyuncusu yürüme tuşuna basınca hangi karakter yer değiştiriyor? (o yanda duvar varsa öbür yanı dener)
+// Takastan sonra önce sola: hep sağa yürüyen karakter havuza düşüp doğduğu yere döner, bu da "yürüdü" sayılırdı.
+async function whoMoves(page, role, keys = ['ArrowRight', 'ArrowLeft']) {
     const out = { fire: 0, water: 0 };
-    for (const k of ['ArrowRight', 'ArrowLeft']) {
+    for (const k of keys) {
         const before = await rtdb(page, 'hostState');
         await key(page, role, 'keydown', k);
         await page.waitForTimeout(500);
@@ -135,10 +136,10 @@ test('Ateş & Buz takas: soru karşı tarafa gider; Hayır değiştirmez, Evet k
     await expect(guest.locator('.ab-takas-btn')).toBeEnabled();
 
     // Takas sonrası tuşlar yeni karakteri yürütür
-    m = await whoMoves(page, 'host');
+    m = await whoMoves(page, 'host', ['ArrowLeft', 'ArrowRight']);
     expect(m.water, 'takas sonrası kurucu buzu yürütür').toBeGreaterThan(5);
     expect(m.fire, 'takas sonrası kurucu ateşi yürütmez').toBe(0);
-    m = await whoMoves(page, 'guest');
+    m = await whoMoves(page, 'guest', ['ArrowLeft', 'ArrowRight']);
     expect(m.fire, 'takas sonrası misafir ateşi yürütür').toBeGreaterThan(5);
     expect(m.water, 'takas sonrası misafir buzu yürütmez').toBe(0);
 

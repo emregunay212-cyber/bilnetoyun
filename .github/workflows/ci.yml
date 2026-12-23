@@ -140,10 +140,9 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
-      # Ateş & Buz: gerçek fizik modülleri sahte DOM'da 10 seviye × 3 oyun biçimi oynatılır (gömülme/tünelleme/
-      # ışınlanma/kalıcı sıkışma 0, parça/oyuncu duvarda doğmaz) + seviye görseli ↔ çarpışma ızgarası (tarayıcı).
-      # Oyun öğrencilere açık (1 Eki 2026); fizik/veri değişince bu test regresyonu yakalar.
-      - name: Ateş & Buz fizik (kaynak ağaç) + veri testi (hash'li çıktı)
+      # Ateş & Buz: 20 bölümün kayıtlı çözümü motorla kare kare oynatılır (bitişe varır, kilit yok, tek başına bitmez),
+      # rastgele tuşlarla duvara girme taraması; tarayıcıda yerel akış, iki oyuncu ~100 ms gecikmeyle, karakter takası.
+      - name: Ateş & Buz motor (kaynak ağaç) + iki oyuncu ve takas (hash'li çıktı)
         run: npm run test:ates-buz
 
       # Altın Avı: "tıklayarak geç" istismarına karşı ceza (yanlış = tıklanamayan bekleme + altın, okuma kilidi,

@@ -562,6 +562,30 @@
       "ad": "play",
       "sha256": "P/aQzPXpJq6fBTkS2L8Kdca5w/Mt7dNv60YLbUOOuv8="
     },
+    "assets/images/oyun/ates-buz/ikon/sol.svg": {
+      "ad": "arrow-left",
+      "sha256": "jjyGYK3TvvODJlFAUlKQWXj1/tXWxyxifLxyquAZCug="
+    },
+    "assets/images/oyun/ates-buz/ikon/sag.svg": {
+      "ad": "arrow-right",
+      "sha256": "44nBJQKHB9GHgQih9RNMAf2MrF1fKYIWE7FWGUGYk+4="
+    },
+    "assets/images/oyun/ates-buz/ikon/bastan.svg": {
+      "ad": "rotate-ccw",
+      "sha256": "6zxuhqkeazE5CR/aqXpqhEiob9DPOSnvGZsmkfQM3HU="
+    },
+    "assets/images/oyun/ates-buz/ikon/bolumler.svg": {
+      "ad": "map",
+      "sha256": "f2VCKuBaKNUD42S2nUP7H238nyWhVucdKjmPC9ritX8="
+    },
+    "assets/images/oyun/ates-buz/ikon/oyna.svg": {
+      "ad": "play",
+      "sha256": "P/aQzPXpJq6fBTkS2L8Kdca5w/Mt7dNv60YLbUOOuv8="
+    },
+    "assets/images/oyun/ates-buz/ikon/ipucu.svg": {
+      "ad": "lightbulb",
+      "sha256": "Y1AvSJ242Yr1TNqy8PaxwHYVK1k28GPLL+9MmsbHgGI="
+    },
     "assets/images/oyun/zindan-okcusu/ikon/dumbbell.svg": {
       "ad": "dumbbell",
       "sha256": "jOPDtVySzrd1iT9yMhgPOX7tydNKAiMaEn7ppbZJ4Qk="

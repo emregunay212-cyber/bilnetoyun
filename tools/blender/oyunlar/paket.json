@@ -46,5 +46,10 @@
     "sayfa": { "zip": ["zip_0_*", "zip_1_*", "zip_2_*", "zip_3_*", "zip_4_*", "fici", "ok", "cevher", "can"], "yaratik1": ["yarasa_*", "fare_*", "hayalet_*", "kirpi_*"], "yaratik2": ["kaplumbaga_*", "jole_*", "mantar_*", "cicek_*"], "yilan": ["yilan_*"], "golem": ["golem_*"], "ejderha": ["ejderha_*"], "baykus": ["baykus_*"], "oda_yosun": ["lamba_yosun", "duvar_yosun_*", "havuz_yosun_*", "sus_yosun_*"], "oda_buz": ["lamba_buz", "duvar_buz_*", "havuz_buz_*", "sus_buz_*"], "oda_lav": ["lamba_lav", "duvar_lav_*", "havuz_lav_*", "sus_lav_*"], "oda_golge": ["lamba_golge", "duvar_golge_*", "havuz_golge_*", "sus_golge_*"] },
     "tek": { "zemin_*": [76, 960], "sur_*": [82, 960] },
     "html": { "zip_portre": 520, "i_*": 128, "sandik_*": 200, "yilan_on_0": 320, "golem_on_0": 320, "ejderha_on_0": 320, "baykus_on_0": 320 }
+  },
+  "ates-buz": {
+    "sayfa": { "ates": ["ates_*", "kapi_ates_*"], "buz": ["buz_*", "kapi_buz_*"], "parca": ["kaygan*", "blok_*", "dugme_*", "kol_*", "mak_*", "surgu_*", "gecit_*", "girdap", "kup", "yel_*"], "sivi": ["lav_*", "su_*", "camur_*", "m_*"], "zemin_tapinak": ["ust*_tapinak", "tahta*_tapinak"], "zemin_ates": ["ust*_ates", "tahta*_ates"], "zemin_buz": ["ust*_buz", "tahta*_buz"], "zemin_bulut": ["ust*_bulut", "tahta*_bulut"] },
+    "tek": { "arka_*": [80, 1714], "doku_*": [84, 576] },
+    "html": { "p_ates": 320, "p_buz": 320 }
   }
 }
