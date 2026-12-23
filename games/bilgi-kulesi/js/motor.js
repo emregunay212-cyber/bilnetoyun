@@ -2,7 +2,7 @@
    Bilgi Kulesi motoru — kurallar, DOM'suz (tarayıcı ve node ortak)
    --------------------------------------------
    Kule 12 kattır (12 saat). Doğru yanıt bir kat çıkarır; yanlışta şemsiyeyle son balkona (3, 6, 9 ya da yer) inilir.
-   Tırmanış:  T = Motor.kur(S, can, { rnd, sorular, yer })      S: kayıt (Motor.kayit), can: 1-7 (8: büyük çan, karışık), yer: kaldığı balkondan sürdür
+   Tırmanış:  T = Motor.kur(S, can, { rnd, sorular, yer })      S: kayıt (Motor.kayit), can: 1-7 (8: büyük çan, karışık), yer: S.yerler[can] verilirse o balkondan
               Motor.yanitla(T, i)  → { tip: 'dogru'|'yanlis'|'tutuldu'|'yok', once, kat, balkon, geri, bitti: null|'can'|'semsiye' }
               Motor.ileri(T)       → sıradaki soru (doğru ya da yanlış yanıttan sonra)
               Motor.surdur(T)      → şemsiyeler bitince kaldığı balkondan, yenilenmiş hâlde
@@ -75,13 +75,14 @@
 
     function kur(S, c, ayar) {
         const a = ayar || {}, y = a.yer;
+        S.sonCan = c;
         const T = {
             S, c, rnd: a.rnd || Math.random, sorular: a.sorular || sorular.SORULAR,
             kat: 0, balkon: 0, enUst: 0, yanlis: 0, dogruSay: 0, semsiye: SEMSIYE, surdu: false,
             yardim: { esinti: 1, baykus: 1, halat: c >= 2 ? 1 : 0 }, cikilan: [], halatli: false,
             sorulan: [], yerler: [], dilim: [], ders: {}, yanSay: 0, soru: null, durum: 'soru',
         };
-        if (y && y.c === c) {
+        if (y) {
             T.kat = T.balkon = T.enUst = y.b;
             T.yanlis = y.y;
             T.semsiye = y.s;
@@ -187,26 +188,34 @@
         S.gor = kimlikler(h.gor, GOR_SINIR);
         S.yan = kimlikler(h.yan, YAN_SINIR);
         S.acik = Math.max(sayi(h.acik), !h.can && S.peaks > 0 ? 3 : 1);       // eski kulede zirveye çıkmış çocuk: ilk üç çan açık
-        const y = h.yer;
-        S.yer = y && acik(S, y.c) && [3, 6, 9].includes(y.b)
-            ? { c: y.c, b: y.b, y: sayi(y.y), s: Math.min(SEMSIYE, sayi(y.s) || SEMSIYE), d: y.d ? 1 : 0, k: YARDIMLAR.map((ad, i) => (ad === 'halat' && y.c < 2 ? 0 : Array.isArray(y.k) ? +!!y.k[i] : 1)) }
-            : null;
+        // Yer çan başına: başka çana geçmek kaldığı balkonu silmez. İlk sürümün tek `yer` alanı kendi çanına taşınır
+        const tek = h.yer && typeof h.yer === 'object' ? h.yer : {};
+        S.yerler = {};
+        for (const { no } of HEPSI) {
+            const y = (h.yerler && h.yerler[no]) || (tek.c === no ? tek : null);
+            if (y && acik(S, no) && [3, 6, 9].includes(y.b)) S.yerler[no] = { b: y.b, y: sayi(y.y), s: Math.min(SEMSIYE, sayi(y.s) || SEMSIYE), d: y.d ? 1 : 0, k: YARDIMLAR.map((ad, i) => (ad === 'halat' && no < 2 ? 0 : Array.isArray(y.k) ? +!!y.k[i] : 1)) };
+        }
+        S.sonCan = sayi(h.sonCan || tek.c);
+        delete S.yer;
         if (gun && S.day !== gun) { S.day = gun; S.triesToday = 0; }
         return S;
     }
     function acik(S, c) { return c === BUYUK.no ? bitti(S) : Number.isInteger(c) && c >= 1 && c <= CANLAR.length && (c <= Math.max(1, S.acik || 1) || !!S.can[c - 1] || !!S.can[c]); }
     const bitti = (S) => CANLAR.every((c) => S.can[c.no]);
-    const yeniCan = (S) => (CANLAR.find((c) => !S.can[c.no] && acik(S, c.no)) || BUYUK).no;
-    const siradaki = (S) => (S.yer ? S.yer.c : yeniCan(S));
+    /** Çalınmamış ilk çan; içlerinde yarıda kalan varsa önce o */
+    function yeniCan(S) {
+        const uyuyan = CANLAR.filter((c) => !S.can[c.no] && acik(S, c.no));
+        return (uyuyan.find((c) => S.yerler[c.no]) || uyuyan[0] || BUYUK).no;
+    }
+    /** Menünün büyük düğmesi: son oynanan çan yarıda kaldıysa o, yoksa yeni çan */
+    const siradaki = (S) => (S.yerler[S.sonCan] ? S.sonCan : yeniCan(S));
     /** c bittikten sonra kendiliğinden başlayan çan */
     const sonraki = (S, c) => (c < CANLAR.length && !S.can[c + 1] && acik(S, c + 1) ? c + 1 : yeniCan(S));
-    // Yer: yalnız balkona çıkıldıysa; yerdeki çocuk yeni tırmanışla bir şey yitirmez
+    // Yer balkona varınca yazılır: baştan başlayan çocuğun eski yeri de ilk balkona dek durur. Yalnız çan çalınca silinir (kazan)
     function yerYaz(S, T) {
         const s = T.durum === 'semsiye';
-        S.yer = T.durum === 'can' || !T.balkon ? null
-            : { c: T.c, b: T.balkon, y: T.yanlis, s: s ? SEMSIYE : T.semsiye, d: s || T.surdu ? 1 : 0, k: YARDIMLAR.map((ad) => (s ? +(ad !== 'halat' || T.c >= 2) : T.yardim[ad])) };
+        if (T.balkon) S.yerler[T.c] = { b: T.balkon, y: T.yanlis, s: s ? SEMSIYE : T.semsiye, d: s || T.surdu ? 1 : 0, k: YARDIMLAR.map((ad) => (s ? +(ad !== 'halat' || T.c >= 2) : T.yardim[ad])) };
         S.best = Math.max(S.best, T.enUst ? ESKI_PUAN[T.enUst - 1] : 0);
-        return S.yer;
     }
     function kazan(S, T, gun) {
         const y = yildiz(T), eski = S.can[T.c] || 0;
@@ -221,7 +230,7 @@
         S.can[T.c] = Math.max(eski, y);
         S.peaks++;
         S.best = Math.max(S.best, ESKI_PUAN[KAT - 1]);
-        S.yer = null;
+        delete S.yerler[T.c];
         return { puan, yildiz: y, yeniYildiz: Math.max(0, y - eski), ilk: !eski };
     }
 

@@ -171,18 +171,19 @@ function kadranYaz() {
 function canlarYaz() {
   const sira = M.siradaki(S);
   $('canlar').replaceChildren(...HEPSI.filter((c) => c !== BUYUK || M.bitti(S)).map((c) => {
-    const y = S.can[c.no] || 0, acik = M.acik(S, c.no), d = el('button', 'can' + (y ? ' kazanildi' : '') + (acik ? '' : ' kapali') + (c.no === sira ? ' sira' : ''));
+    const y = S.can[c.no] || 0, acik = M.acik(S, c.no), yer = S.yerler[c.no], d = el('button', 'can' + (y ? ' kazanildi' : '') + (acik ? '' : ' kapali') + (c.no === sira ? ' sira' : ''));
     d.type = 'button'; d.dataset.c = c.no;
-    d.setAttribute('aria-label', `${canAd(c.no)}, ${!acik ? 'kapalı' : y ? y + ' yıldız' : 'açık'}`);
+    d.setAttribute('aria-label', `${canAd(c.no)}, ${!acik ? 'kapalı' : y ? y + ' yıldız' : 'açık'}${yer ? ', kaldığın saat ' + yer.b : ''}`);
     const kutu = el('span', 'canResim');
     kutu.append(resim(acik ? 'can' : 'can_gri'));
     if (!acik) kutu.append(ikon('kilit', 'kilit'));
+    if (yer) kutu.append(el('i', 'yerSaat', yer.b));
     const yl = el('span', 'yildizlar');
     for (let i = 1; i <= 3; i++) yl.append(ikon('yildiz', i <= y ? '' : 'bosY'));
     d.append(kutu, el('b', '', c.ad), yl);
     bas(d, () => {
       if (!M.acik(S, c.no)) { Ses.bas(); EduKit.toast(`Önce ${CANLAR[c.no - 2].ad} çanını uyandır!`, 2200); return; }
-      Ses.can(c.hz); tirman(c.no, S.yer && S.yer.c === c.no ? S.yer : null);
+      Ses.can(c.hz); tirman(c.no);
     });
     return d;
   }));
@@ -191,9 +192,9 @@ function menuAc() {
   S = M.kayit(S, gun());
   G.state = 'menu'; G.mola = false; T = null; isler = [];
   perde(''); kutlamaSil();
-  const y = S.yer, bitti = M.bitti(S), sira = M.siradaki(S);
+  const bitti = M.bitti(S), sira = M.siradaki(S), y = S.yerler[sira];
   $('playAd').textContent = y ? 'Sürdür' : bitti ? 'Büyük çana tırman' : 'Tırmanmaya başla';
-  $('playAlt').textContent = y ? `${canAd(y.c)}, saat ${y.b}` : bitti ? 'Karışık sorular' : S.plays ? canAd(sira) : '';
+  $('playAlt').textContent = y ? `${canAd(sira)}, saat ${y.b}` : bitti ? 'Karışık sorular' : S.plays ? canAd(sira) : '';
   canlarYaz();
   ekran('menu');
   Sahne.menu({ yanik: Math.min(2, Object.keys(S.can).length), gunduz: bitti, saat: y ? y.b : 12 });
@@ -201,9 +202,10 @@ function menuAc() {
 }
 
 /* ── Tırmanış ── */
-function tirman(c, yer) {
+/** c çanına tırmanır: o çanda kaldığı balkon varsa oradan (yer: null → baştan) */
+function tirman(c, yer = S.yerler[c]) {
   Ses.bas();
-  if (!yer) { S.plays++; if (S.yer) S.yer = null; }
+  if (!yer) S.plays++;
   T = M.kur(S, c, { yer });
   isler = [];
   kaydet();
@@ -214,8 +216,8 @@ function tirman(c, yer) {
   soruYaz();
   yerlesim();
 }
-const oyna = () => { if (S.yer) tirman(S.yer.c, S.yer); else tirman(M.siradaki(S)); };
-const bastan = () => { const c = T.c; T = null; tirman(c); };
+const oyna = () => tirman(M.siradaki(S));
+const bastan = () => tirman(T.c, null);
 
 function soruYaz() {
   const q = T.soru, pano = $('pano');
@@ -355,7 +357,7 @@ function sonAc() {
 /* ── Yardımlar ── */
 function yardim(ad) {
   if (G.state !== 'soru' || G.mola || G.kilit > 0 || $('pano').classList.contains('acemi')) return;
-  if (ad === 'esinti' && M.esinti(T)) { Ses.esinti(); Sahne.esintiEs(); kapaliYaz(); yardimYaz(); } else if (ad === 'halat' && M.halat(T)) { Ses.halat(); Sahne.halatTak(true); yardimYaz(); EduKit.toast('Halat takıldı: ilk yanlışta seni tutar.', 2200); } else if (ad === 'baykus' && M.baykus(T)) { Ses.baykus(); Sahne.baykusUc(); soruYaz(); } else return;
+  if (ad === 'esinti' && M.esinti(T)) { Ses.esinti(); Sahne.esintiEs(); kapaliYaz(); yardimYaz(); EduKit.toast('Esinti iki yanlışı kapattı.', 2200); } else if (ad === 'halat' && M.halat(T)) { Ses.halat(); Sahne.halatTak(true); yardimYaz(); EduKit.toast('Halat takıldı: ilk yanlışta seni tutar.', 2200); } else if (ad === 'baykus' && M.baykus(T)) { Ses.baykus(); Sahne.baykusUc(); soruYaz(); EduKit.toast('Baykuş yeni soru getirdi.', 2200); } else return;
   Sahne.S.bosta = 0;
 }
 
@@ -435,6 +437,6 @@ window.storage.get(STATS_KEY).then((r) => {
   let ham = null;
   try { ham = r && r.value ? JSON.parse(r.value) : null; } catch { /* bozuk kayıt: sıfırdan */ }
   S = M.kayit(ham, gun());
-  if (G.state === 'menu') menuAc(); else { S.plays++; T.S = S; }
+  if (G.state === 'menu') menuAc(); else { S.plays++; S.sonCan = T.c; T.S = S; }
 });
 requestAnimationFrame(kare);

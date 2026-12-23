@@ -150,14 +150,14 @@ for (let t = 0; t < 300; t++) {
     yanlis(T);
     bak(T.kat === 3 && T.yanlis === 2 && M.yildiz(T) === 2, 'üçüncü kattaki yanlış yerinde konar; iki yanlış 2 yıldız');
     M.yerYaz(S, T);
-    const T2 = M.kur(M.kayit(JSON.parse(JSON.stringify(S)), GUN), 2, { yer: S.yer, rnd: tohumlu(4) });
+    const T2 = M.kur(M.kayit(JSON.parse(JSON.stringify(S)), GUN), 2, { yer: S.yerler[2], rnd: tohumlu(4) });
     bak([T2.kat, T2.yanlis, T2.semsiye, T2.yardim.esinti, T2.yardim.baykus, T2.yardim.halat].join() === [3, 2, 3, 1, 0, 0].join(), 'kaldığı balkondan sürer: ' + [T2.kat, T2.yanlis, T2.semsiye]);
     dogru(T2); dogru(T2);
     bak(M.kur(S, 1).yardim.halat === 0, 'ilk çanda halat yok');
     while (T.durum === 'soru') yanlis(T);
     bak(T.durum === 'semsiye' && T.kat === 3 && !M.surdur({ durum: 'soru' }), 'beşinci yanlışta şemsiye biter');
     M.yerYaz(S, T);
-    bak(S.yer.s === 5 && S.yer.d === 1 && S.yer.b === 3, 'bitince yer kaydı: yenilenmiş');
+    bak(S.yerler[2].s === 5 && S.yerler[2].d === 1 && S.yerler[2].b === 3, 'bitince yer kaydı: yenilenmiş');
     bak(M.surdur(T) && T.semsiye === 5 && T.kat === 3 && T.yardim.halat === 1 && M.yildiz(T) === 1, 'sürdürme: 5 şemsiye, yardımlar tam, 1 yıldız');
     while (T.durum === 'soru') dogru(T);
     bak(T.durum === 'can' && T.kat === 12, 'çan');
@@ -218,7 +218,31 @@ bak(hep.oran[0] === 1 && hep.yildizlar[3] === 300, 'hep bilen 3 yıldızla bitir
     bak(bitir(0, 2).puan === 300 && M.acik(S0, 3) && M.siradaki(S0) === 3, '3 yıldız: 300, sıradaki çan açılır');
     bak(JSON.stringify(M.kayit(JSON.parse(JSON.stringify(S0)), S0.day)) === JSON.stringify(S0), 'kayıt yazılıp okununca aynı');
     bak(!M.acik(M.kayit({ can: { 1: 2 }, peaks: 5 }, GUN), 3), 'yeni kayıtta zirve sayısı kilit açmaz');
-    for (const bozuk of ['x', 5, [], { yer: { c: 6, b: 3 } }, { yer: { c: 1, b: 4 } }, { can: 'a', gor: 7, yan: [1], yer: 'z' }]) bak(M.kayit(bozuk, GUN).yer === null && M.kur(M.kayit(bozuk, GUN), 1).soru, 'bozuk kayıtla açılır');
+    for (const bozuk of ['x', 5, [], { yer: { c: 6, b: 3 } }, { yer: { c: 1, b: 4 } }, { can: 'a', gor: 7, yan: [1], yer: 'z' }, { yerler: 'q' }, { yerler: [null, 3], sonCan: 'x' }, { yerler: { 5: { b: 6 }, 1: { b: 12 } }, sonCan: 5 }]) { const B = M.kayit(bozuk, GUN); bak(!Object.keys(B.yerler).length && M.siradaki(B) === 1 && M.kur(B, 1).soru, 'bozuk kayıtla açılır: ' + JSON.stringify(bozuk)); }
+}
+/* Yer çan başına: menüde başka çana dokunmak kaldığı balkonu silmez */
+{
+    const cik = (S, c, kat, yer) => { const T = M.kur(S, c, { rnd: tohumlu(600 + c), yer }); while (T.kat < kat) { dogru(T); M.yerYaz(S, T); } return T; }, bas = (S) => Object.entries(S.yerler).map(([c, y]) => c + ':' + y.b).join(' ');
+    let S = M.kayit({ plays: 9, can: { 1: 3, 2: 2 }, yer: { c: 3, b: 9, y: 2, s: 4, d: 0, k: [0, 1, 1] } }, GUN);
+    bak(bas(S) === '3:9' && !('yer' in S) && M.siradaki(S) === 3 && JSON.stringify(S.yerler[3]) === '{"b":9,"y":2,"s":4,"d":0,"k":[0,1,1]}', 'ilk sürümün tek yeri kendi çanına taşınır: ' + JSON.stringify(S.yerler));
+    cik(S, 1, 2);
+    bak(bas(S) === '3:9' && M.siradaki(S) === 3, 'Do 2. kattayken bırakıldı: Mi hâlâ saat 9, büyük düğme Mi');
+    cik(S, 1, 4);
+    bak(bas(S) === '1:3 3:9' && M.siradaki(S) === 1, 'Do 3. saatte bırakıldı: ikisi de durur, büyük düğme son oynanan');
+    S = M.kayit(JSON.parse(JSON.stringify(S)), GUN);
+    bak(bas(S) === '1:3 3:9' && M.siradaki(S) === 1, 'iki yer de kayıttan geri gelir');
+    const D = cik(S, 1, 12, S.yerler[1]);
+    M.kazan(S, D, GUN);
+    bak(bas(S) === '3:9' && M.sonraki(S, 1) === 3 && M.siradaki(S) === 3, 'Do çalınca yalnız onun yeri silinir, sıra yarıda kalan Mi’de');
+    const T = M.kur(S, 3, { rnd: tohumlu(8), yer: S.yerler[3] });
+    bak([T.kat, T.yanlis, T.semsiye, T.yardim.esinti].join() === '9,2,4,0', 'Mi aynı balkondan, aynı şemsiyeyle sürer');
+    // Baştan başlayan: eski yer ilk balkona dek durur, sonra yenisi yazılır
+    cik(S, 3, 2); bak(bas(S) === '3:9', 'baştan başlayıp 2. katta bırakan 9’dan sürdürebilir');
+    cik(S, 3, 3); bak(bas(S) === '3:3', 'ilk balkonda yeni yer yazılır');
+    // İlk üç çanı açık eski kayıt: Re yarıda, Mi'ye başlanıp bırakıldı → düğme yarıda kalana döner
+    const E = M.kayit({ peaks: 1, plays: 4 }, GUN);
+    cik(E, 2, 7); cik(E, 3, 1);
+    bak(bas(E) === '2:6' && M.siradaki(E) === 2, 'büyük düğme yarıda kalan uyuyan çanı gösterir');
 }
 /* Uzun oynayış: aynı çocuk 60 tırmanış, kilitlenme yok, kayıt sınırlı kalır */
 {
