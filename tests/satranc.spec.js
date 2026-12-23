@@ -207,7 +207,7 @@ test('taşı az kalan çocuk berabere bitirince yıldız almaz, rakibi geçmiş 
     await mac(page, 'e2e4 e7e5 d1h5 g8f6 a2a3 f6h5 h2h3 h5f6 g1f3 f6h5 f3g1 h5f6 g1f3 f6h5');
     await hamle(page, 'f3', 'g1');
     await sira(page, 'bitti', 3000);
-    await expect(page.locator('.st-balon')).toHaveText('Aynı durum üç kez oldu. Benim taşım daha çoktu.');
+    await expect(page.locator('.st-balon')).toHaveText('Aynı durum üç kez oldu. Taşım daha çoktu.');
     await expect(page.locator('.st-ek')).toHaveText('Bir daha dene!');
     expect((await bak(page)).kayit.rakip).toEqual({});
     expect(await page.evaluate(() => window.__y)).toEqual([]);
@@ -419,8 +419,8 @@ for (const [w, h, enAz] of [[1366, 768, 82], [1280, 720, 76], [1366, 625, 64], [
         await page.setViewportSize({ width: w, height: h });
         await ac(page, { mac: { r: 'kaplumbaga', h: 'e2e4 d7d5 e4d5 d8d5 b1c3 d5e5 f1e2 c8g4 d2d4 g4e2 g1e2 e5a5 c1d2 b8c6 d4d5 e8c8 e1g1 c6e5 d2f4 e5c4 b2b4 a5b4', y: 1 } });
         const olc = () => page.evaluate(() => {
-            const L = [], W = innerWidth, H = innerHeight, k = document.querySelector('.st-kap'), ad = (e) => e.textContent.trim().slice(0, 30);
-            const tasar = (r) => r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1;
+            const L = [], k = document.querySelector('.st-kap'), S = k.getBoundingClientRect(), ad = (e) => e.textContent.trim().slice(0, 30);
+            const tasar = (r) => r.left < S.left - 1 || r.top < S.top - 1 || r.right > S.right + 1 || r.bottom > S.bottom + 1;
             for (const e of k.querySelectorAll('button:not(.chess-cell)')) { const r = e.getBoundingClientRect(); if (r.width < 44 || r.height < 44) L.push('küçük düğme ' + ad(e)); if (tasar(r)) L.push('taşan düğme ' + ad(e)); for (const [x, y] of [[r.left + 3, r.top + r.height / 2], [r.right - 3, r.top + r.height / 2], [r.left + r.width / 2, r.top + 3], [r.left + r.width / 2, r.bottom - 3]]) if (!e.contains(document.elementFromPoint(x, y))) { L.push('üstü örtülü düğme ' + ad(e)); break; } }
             for (const e of k.querySelectorAll('p, b, small, span, h2, figcaption')) {
                 if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || e.closest('.st-harf')) continue;
@@ -459,6 +459,25 @@ for (const [w, h, enAz] of [[1366, 768, 82], [1280, 720, 76], [1366, 625, 64], [
         await olcAralikli('ders');
     });
 }
+
+/** Çentik payı yalnız Chromium'da taklit edilebilir. */
+async function centik(page, sol, sag) {
+    const c = await page.context().newCDPSession(page);
+    await c.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: sol, right: sag, bottom: 21, top: 0 } });
+    await page.evaluate(() => dispatchEvent(new Event('resize')));
+}
+const centikAltinda = (page, secici) => page.evaluate((s) => [...document.querySelectorAll(s)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.left < 47 || r.right > innerWidth - 47)).map(([e]) => (e.className || e.tagName) + ' ' + e.textContent.trim().slice(0, 20)), secici);
+test('çentikli telefon yan tutulunca hiçbir düğme ve yazı çentiğin altında kalmaz', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'çentik payı yalnız Chromium\'da taklit edilir');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await ac(page);
+    await centik(page, 47, 47);
+    expect(await centikAltinda(page, '.st-kap button, .st-kap p, .st-kap b')).toEqual([]);
+    await page.locator('.chess-diff-card[data-rakip="kedi"]').click();
+    await sira(page, 'ben');
+    expect(await centikAltinda(page, '.st-kap button, .st-kap p, .st-kap b, .st-rakip')).toEqual([]);
+    expect(await hucre(page, 'a1').evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(36);
+});
 
 test.describe('dokunmatik', () => {
     test.use({ hasTouch: true, viewport: { width: 390, height: 780 } });
@@ -512,6 +531,14 @@ test.describe('çevrim içi görünüş (sahte veritabanı)', () => {
             expect(o.gorunen).toBe(64);
         });
     }
+    test('çevrim içi ekranda da adlar çentiğin altında kalmaz', async ({ page, context, browserName }) => {
+        test.skip(browserName !== 'chromium', 'çentik payı yalnız Chromium\'da taklit edilir');
+        await page.setViewportSize({ width: 844, height: 390 });
+        await odaAc(page, context, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+        await centik(page, 47, 47);
+        expect(await centikAltinda(page, '.st-mp .chess-player-info, .st-mp .chess-mp-turn, .st-mp .chess-board')).toEqual([]);
+        expect(await page.locator('.st-mp .chess-cell').first().evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThanOrEqual(36);
+    });
     test('yeni takım, doğru renkte alınan taş, ağ biçimi aynı, emoji yok', async ({ page, context }) => {
         await odaAc(page, context, 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2');
         const kare = (q) => page.locator('.chess-cell').nth((8 - +q[1]) * 8 + q.charCodeAt(0) - 97);

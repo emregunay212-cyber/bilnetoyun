@@ -9,7 +9,10 @@
 body[data-active-game="satranc"] #toolbar-level,
 body[data-active-game="satranc"] #toolbar-stars { display: none; }      /* rakipler sıralı seviye değil: yıldızlar kartlarda */
 
+/* Çentikli telefon yan tutulunca (iPhone'da yanlarda ~47 px) paneller çentiğin altına girmez, oda resmi kenara kadar uzanır.
+   JS payı scroll-padding'den okur (env() doğrudan okunamaz). */
 .st-kap {
+    --sol: env(safe-area-inset-left, 0px); --sag: env(safe-area-inset-right, 0px); scroll-padding: 0 var(--sag) 0 var(--sol);
     position: absolute; inset: 0; overflow: hidden;
     font-family: 'Nunito', sans-serif; font-weight: 700; color: var(--st-mavi-koyu);
     background: #EAD9BC;
@@ -36,7 +39,7 @@ body[data-active-game="satranc"] #toolbar-stars { display: none; }      /* rakip
 
 /* ============================ MENÜ ============================ */
 .st-menu-ic {
-    position: absolute; inset: 0; margin: auto; padding: 14px; box-sizing: border-box; max-width: 1240px; max-height: 760px;
+    position: absolute; inset: 0 var(--sag) 0 var(--sol); margin: auto; padding: 14px; box-sizing: border-box; max-width: 1240px; max-height: 760px;
     display: grid; gap: 14px; grid-template: minmax(0, 1fr) auto / minmax(270px, 380px) minmax(0, 1fr);
     grid-template-areas: 'okul rakip' 'basla rakip';
 }
@@ -145,13 +148,13 @@ body[data-active-game="satranc"] #toolbar-stars { display: none; }      /* rakip
 .st-oyun {
     display: grid; justify-content: center; align-items: center; column-gap: clamp(8px, 2vw, 28px);
     grid-template: minmax(0, 1fr) / minmax(0, 400px) auto minmax(0, 400px); grid-template-areas: 'karsi orta ben';
-    padding: 0 clamp(4px, 1vw, 16px); box-sizing: border-box;
+    --pay: clamp(4px, 1vw, 16px); padding: 0 calc(var(--pay) + var(--sag)) 0 calc(var(--pay) + var(--sol)); box-sizing: border-box;
 }
 .st-karsi { grid-area: karsi; position: relative; align-self: stretch; display: flex; flex-direction: column-reverse; justify-content: center; align-items: center; min-width: 0; gap: 4px; }
 .st-orta { grid-area: orta; position: relative; z-index: 2; }
 .st-ben { grid-area: ben; position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .st-rakip-yer { flex: none; display: flex; justify-content: center; }
-.st-rakip { height: calc(var(--boy) * .36); max-height: 380px; max-width: 100%; aspect-ratio: 116 / 136; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; filter: drop-shadow(0 6px 8px rgba(60, 36, 16, .28)); }
+.st-rakip { height: calc(var(--boy) * .36); max-height: 380px; max-width: 94%; aspect-ratio: 116 / 136; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; filter: drop-shadow(0 6px 8px rgba(60, 36, 16, .28)); }
 .st-karsi[data-durus="dusun"] .st-rakip { animation: stDusun 1.4s ease-in-out infinite; }
 .st-karsi[data-durus="mutlu"] .st-rakip { animation: stSevin .55s ease-in-out infinite; }
 @keyframes stDusun { 50% { transform: rotate(-2.5deg) translateY(-1%); } }
@@ -198,7 +201,7 @@ span.chess-captured-piece { font-size: 20px; line-height: 1.5; text-align: cente
 .st-kap .st-dugme.emin { background: #FFE08A; }
 
 /* yatay telefon */
-.basik.st-oyun { column-gap: 6px; padding: 0 4px; }
+.basik.st-oyun { column-gap: 6px; --pay: 4px; }
 .basik .st-rakip { height: 112px; }
 .basik .st-karsi { gap: 0; }
 .basik .st-karsi-yazi { gap: 4px; }
@@ -214,7 +217,7 @@ span.chess-captured-piece { font-size: 20px; line-height: 1.5; text-align: cente
 .basik .st-dugme .st-ikon { width: 24px; height: 24px; }
 .basik .st-klasik img { width: 32px; height: 32px; }
 /* yan paneller dar (küçük yatay telefon, kareye yakın pencere): yer tahtanın; düğmede simge üstte */
-.ince.st-oyun { column-gap: 6px; padding: 0 4px; }
+.ince.st-oyun { column-gap: 6px; --pay: 4px; }
 .ince .st-kim, .ince .st-yildizlar + .st-yildiz-not { display: none; }
 .ince .st-kim + span { display: inline-block; }
 .ince .st-kim + span::first-letter { text-transform: uppercase; }
@@ -266,7 +269,8 @@ span.chess-captured-piece { font-size: 20px; line-height: 1.5; text-align: cente
 [data-duzen="dik"] .st-klasik img { width: 28px; height: 28px; }
 .dar .st-balon { font-size: 1rem !important; min-height: 44px !important; padding: 4px 10px !important; }
 .dar .st-rakip-ad { font-size: .95rem !important; padding: 2px 10px !important; }
-.dar .st-tepsi { --al: 20px !important; }
+.dar .st-tepsi { --al: 18px !important; }
+.dar.bitti .st-karsi .st-tepsi { display: none; }      /* maç sonu sözü üç satır olabilir */
 .dar .st-karsi-yazi { gap: 1px !important; }
 .dar .st-ben { gap: 4px !important; }
 .dar .st-ben-ust { height: 34px !important; padding: 2px 6px !important; gap: 8px !important; }
@@ -389,7 +393,7 @@ span.chess-captured-piece { font-size: 20px; line-height: 1.5; text-align: cente
 @media (max-width: 500px) and (orientation: portrait) { .st-mp { width: calc(100% + 24px); margin: auto -12px; } }      /* tahta sahnenin dolgusundan geniş: sağa kaymasın, ortada dursun */
 /* Yan yana düzen yalnız gerçekten enli pencerede (kareye yakın pencerede üst üste düzenin tahtası daha büyük). --mp-yan: iki panelin toplam payı */
 @media (min-aspect-ratio: 6/5) {
-    .st-mp { --mp-yan: clamp(300px, 46vw, 420px); --mp-boy: min(calc(100vh - 88px), calc(100vw - var(--mp-yan)), 1100px); --mp-boy: min(calc(100dvh - 88px), calc(100vw - var(--mp-yan)), 1100px); height: var(--mp-boy); grid-template: auto minmax(0, 1fr) auto / minmax(120px, 260px) auto minmax(120px, 260px); grid-template-areas: 'karsi tahta sira' '. tahta .' '. tahta ben'; gap: 0 14px; align-items: start; }
+    .st-mp { --mp-centik: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)); padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); --mp-yan: calc(clamp(300px, 46vw, 420px) + var(--mp-centik)); --mp-boy: min(calc(100vh - 88px), calc(100vw - var(--mp-yan)), 1100px); --mp-boy: min(calc(100dvh - 88px), calc(100vw - var(--mp-yan)), 1100px); height: var(--mp-boy); grid-template: auto minmax(0, 1fr) auto / minmax(120px, 260px) auto minmax(120px, 260px); grid-template-areas: 'karsi tahta sira' '. tahta .' '. tahta ben'; gap: 0 14px; align-items: start; }
     .st-mp .chess-player-info { width: 100%; flex-direction: column; align-items: flex-start; }
     .st-mp .chess-mp-turn { border-radius: 14px; width: 100%; box-sizing: border-box; }
 }

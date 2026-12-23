@@ -122,7 +122,8 @@ const Satranc = (() => {
     }
     function yerlesim() {
         if (!el.kok) return;
-        const w = el.kok.clientWidth, y = el.kok.clientHeight, k = el.kok;
+        const k = el.kok, y = k.clientHeight, cs = getComputedStyle(k);
+        const w = k.clientWidth - (parseFloat(cs.scrollPaddingLeft) || 0) - (parseFloat(cs.scrollPaddingRight) || 0);      // çentik payı çıkar
         if (!w || !y) return;
         // Paneller tahtanın yanında mı, altında ve üstünde mi: tahtayı büyük yapan düzen seçilir (kareye yakın pencerede dik olan)
         const kucuk = w < 350 || y < 620, basik = y < 460;
@@ -459,6 +460,8 @@ const Satranc = (() => {
         K.yarimYaz(kayit, R.id, '');
         el.kok.classList.add('bitti');
         el.kok.dataset.sira = 'yok';
+        el.sira.textContent = oyun.in_checkmate() ? 'Şah mat!' : 'Berabere';
+        el.sira.classList.remove('uyari');
         const mat = oyun.in_checkmate(), kazandi = mat && oyun.turn() === 'b', no = rakipNo(R), o = oturum;
         const y = kazandi ? K.macYildizi(yardim) : mat ? 0 : K.berabereYildizi(oyun.board());
         if (y > (kayit.rakip[R.id] || 0)) kayit.rakip[R.id] = y;
@@ -477,9 +480,7 @@ const Satranc = (() => {
         if (mat) {
             T.ekle({ sah: ks });
             K.saldiranlar(oyun.board(), ks, kaybeden === 'w' ? 'b' : 'w').forEach((k) => T.cizgi(k, ks));
-            el.sira.textContent = 'Şah mat!';
-        } else el.sira.textContent = 'Berabere';
-        el.sira.classList.remove('uyari');
+        }
         durus(kazandi || mat ? 'mutlu' : 'bekle');
         if (kazandi) {
             ses('complete');
@@ -494,7 +495,7 @@ const Satranc = (() => {
             sonra(gec, 5200);
             return;
         }
-        soyle(mat ? R.kazandi : K.berabere(oyun) + (y ? '' : ' Benim taşım daha çoktu.'));
+        soyle(mat ? R.kazandi : K.berabere(oyun) + (K.tasFarki(oyun.board()) < 0 ? ' Taşım daha çoktu.' : ''));
         el.ek.replaceChildren(y ? yildizlar(y, 'kutla') : h('span', { class: 'st-yildiz-not', text: 'Bir daha dene!' }));
         ses(y ? 'success' : 'whoosh');
         el.geriD.disabled = false;

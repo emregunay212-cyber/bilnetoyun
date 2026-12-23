@@ -28,9 +28,9 @@
     const RAKIPLER = [
         { id: 'panda', ad: 'Panda', kisa: 'Uykucu', huy: 'Uykucu. Çoğu hamlesini rastgele yapar.', yendin: "Panda'yı yendin!", kazandi: 'Bu sefer Panda kazandı. İyi oynadın!', selam: 'Esniyorum... Sen başla!', h: { rast: 0.75, dik: 0, mat: 0, g: 0.2 } },
         { id: 'tavsan', ad: 'Tavşan', kisa: 'Aceleci', huy: 'Aceleci. Gördüğü taşı hemen yer.', yendin: "Tavşan'ı yendin!", kazandi: 'Bu sefer Tavşan kazandı. İyi oynadın!', selam: 'Hadi hadi! Sen başla!', h: { rast: 0.2, dik: 0, mat: 0.3, g: 0.5 } },
-        { id: 'kedi', ad: 'Kedi', kisa: 'Meraklı', huy: 'Meraklı. Bazen taşını açıkta unutur.', yendin: "Kedi'yi yendin!", kazandi: 'Bu sefer Kedi kazandı. İyi oynadın!', selam: 'Ne oynayacaksın acaba? Sen başla!', h: { rast: 0.12, dik: 0.75, mat: 0.6, g: 0.4 } },
-        { id: 'kaplumbaga', ad: 'Kaplumbağa', kisa: 'Sabırlı', huy: 'Sabırlı. Taşlarını iyi korur.', yendin: "Kaplumbağa'yı yendin!", kazandi: 'Bu sefer Kaplumbağa kazandı. İyi oynadın!', selam: 'Acele yok. Sen başla!', h: { rast: 0.1, dik: 0.9, mat: 0.95, g: 0.3 } },
-        { id: 'penguen', ad: 'Penguen', kisa: 'Dikkatli', huy: 'Dikkatli. Birkaç hamle ilerisini düşünür.', yendin: "Penguen'i yendin!", kazandi: 'Bu sefer Penguen kazandı. İyi oynadın!', selam: 'Dikkatle bakıyorum. Sen başla!', sf: { beceri: 0, derinlik: 2, ms: 200 }, dalgin: 0.2 },
+        { id: 'kedi', ad: 'Kedi', kisa: 'Meraklı', huy: 'Meraklı. Bazen taşını açıkta unutur.', yendin: "Kedi'yi yendin!", kazandi: 'Bu sefer Kedi kazandı. İyi oynadın!', selam: 'Ne oynayacaksın acaba? Sen başla!', h: { rast: 0.14, dik: 0.65, mat: 0.6, g: 0.4 } },
+        { id: 'kaplumbaga', ad: 'Kaplumbağa', kisa: 'Sabırlı', huy: 'Sabırlı. Taşlarını iyi korur.', yendin: "Kaplumbağa'yı yendin!", kazandi: 'Bu sefer Kaplumbağa kazandı. İyi oynadın!', selam: 'Acele yok. Sen başla!', h: { rast: 0.13, dik: 0.87, mat: 0.93, g: 0.33 } },
+        { id: 'penguen', ad: 'Penguen', kisa: 'Dikkatli', huy: 'Dikkatli. Birkaç hamle ilerisini düşünür.', yendin: "Penguen'i yendin!", kazandi: 'Bu sefer Penguen kazandı. İyi oynadın!', selam: 'Dikkatle bakıyorum. Sen başla!', sf: { beceri: 0, derinlik: 2, ms: 200 }, dalgin: 0.17 },
         { id: 'baykus', ad: 'Baykuş', kisa: 'Öğretmen', huy: 'Öğretmen. Odanın ustası.', yendin: "Baykuş'u yendin!", kazandi: 'Bu sefer Baykuş kazandı. İyi oynadın!', selam: 'Bakalım neler öğrendin. Sen başla!', sf: { beceri: 1, derinlik: 3, ms: 250 }, dalgin: 0.12 },
     ];
     const YEDEK = { rast: 0, dik: 1, mat: 1, g: 0.05 };       // Stockfish yoksa Penguen ve Baykuş, bir de ipucu
@@ -143,11 +143,16 @@
         return '';
     }
 
-    /** Beraberliğin yıldızı: yalnız taşı rakibininkinden az olmayana. Taşlarını kaptırıp pat olan çocuk rakibi geçmiş sayılmaz. T: chess.board() */
-    function berabereYildizi(T) {
+    /** Beyazın taş puanı eksi siyahınki. T: chess.board() */
+    function tasFarki(T) {
         let f = 0;
         T.forEach((s) => s.forEach((t) => { if (t) f += t.color === 'w' ? DEGER[t.type] : -DEGER[t.type]; }));
-        return f >= 0 ? 1 : 0;
+        return f;
+    }
+    /** Beraberliğin yıldızı: taşı rakibininkinden az olmayan ve şahından başka taşı kalan çocuğa. Rastgele oynayanın maçı
+        en çok iki yalnız şahla biter (200 maçta 25 kez); o da, taşlarını kaptırıp pat olan da rakibi geçmiş sayılmaz. */
+    function berabereYildizi(T) {
+        return tasFarki(T) >= 0 && T.some((s) => s.some((t) => t && t.color === 'w' && t.type !== 'k')) ? 1 : 0;
     }
 
     // ---------------------------------------------------------------- Taş Okulu
@@ -342,7 +347,7 @@
 
     return {
         DEGER, AD, TASINI, RAKIPLER, YEDEK, DALGIN, OKUL, BULMACALAR, TAS_DERSI, MAT_DERSI, DERS_PAY,
-        rakip, bulmaca, vurulur, saldiranlar, acikta, dusun, sec, hamleSozu, berabere, berabereYildizi,
+        rakip, bulmaca, vurulur, saldiranlar, acikta, dusun, sec, hamleSozu, berabere, tasFarki, berabereYildizi,
         dersKur, dersHamleler, dersOyna, dersBitti, dersCoz, dersBittiHak, dersVurur, dersYildiz,
         macYildizi, okulYildizi, siradaki, yarimYaz, kayitOku,
     };
