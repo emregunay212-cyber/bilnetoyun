@@ -311,6 +311,7 @@ const RitimCizim = (() => {
       if (tam) S.yazi.push({ s: 'Tam vuruş!', x: d.x, y: d.y - 50 * d.k, t: 0, boy: kis(20 * d.k, 18, 40) });
     },
     puan(i, n) { const d = V.davul[i]; S.yazi.push({ s: '+' + n, x: d.x - 34 * d.k, y: d.y - 34 * d.k, t: 0, boy: kis(18 * d.k, 18, 38) }); },
+    eslik(yon) { S.zip = { ad: 'vur', t: 0, yon }; },                // dinletide Zıp her vuruşta davul çalar
     saskin() { S.zip = { ad: 'saskin', t: 0, yon: 1 }; },
     nota(ad, sira) {                                                // Top çubuğa vurdu
       const i = CUBUK.indexOf(ad);
@@ -331,7 +332,7 @@ const RitimCizim = (() => {
   };
   function menuModu(v) { S.menu = v; S.perdeH = v ? 1 : 0; if (v) S.perde = 1; S.kirli = true; }
   function perde(kapali, aninda) { S.perdeH = kapali ? 1 : 0; if (aninda) S.perde = S.perdeH; }
-  function dekor(basamak) { const d = basamak < 3 ? 1 : 4; if (d !== S.dekor) { S.dekor = d; S.kirli = true; } yukle('dekor_' + d); }
+  function dekor(basamak) { if (basamak !== S.dekor) { S.dekor = basamak; S.kirli = true; } yukle('dekor_' + basamak); }
   function onYukle() { for (const a of ['perde_arka', 'pelmet', 'zemin', 'zip', 'calgi', 'top']) yukle(a); }
   function oyunYukle() { for (const a of ['perde_yan', 'loca', 'dekor_' + S.dekor, 'seyirci', 'top']) yukle(a); }
 

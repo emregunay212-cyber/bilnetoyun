@@ -222,6 +222,21 @@ bak('bilen vurur vurmaz tepki; aynı karede ikinci davul serbest; yanlışta do�
     assert.ok(o.olaylar().some((x) => x.tip === 'nota' && x.kisik));
 });
 
+bak('dinleti: şarkı baştan sona, ölçüler uç uca, soru ve kayıt yok; davullar serbest', () => {
+    for (const id of SIRA) {
+        const O = new M.Oyun(id, { dinle: true }), s = SARKI[id], N = [];
+        let bitti = null, n = 0;
+        while (!bitti && n++ < 6000) {
+            O.ilerle(1 / 30);
+            if (n % 50 === 0) assert.equal(O.vur(n % 4), 'serbest');
+            for (const o of O.olaylar()) { assert.ok(!['soru', 'yargi', 'sonuc', 'goster'].includes(o.tip), o.tip); if (o.tip === 'nota') { assert.ok(o.bas > O.t - 1e-6, 'nota zamanında kuyruğa girer'); N.push(o); } if (o.tip === 'bitti') bitti = o; }
+        }
+        assert.deepEqual(bitti && [bitti.id, bitti.dinle], [id, true]); assert.equal(N.length, 12);
+        N.forEach((o, i) => { assert.deepEqual(o.notalar.map((x) => x.nota), s.nota[i].map((x) => x.nota)); if (i) assert.ok(Math.abs(o.bas - N[i - 1].bas - s.olcuSn) < 1e-9); });
+        assert.equal(O.puan, 0); assert.equal(O.sonuc, null);
+    }
+});
+
 bak('kayıt: eski kayıt bozulmaz, bozuk JSON düşürmez, açılma kuralı', () => {
     const eski = M.kayitOku(JSON.stringify({ plays: 7, correct: 40, best: { 1: 900, 2: 0, 3: 60, 4: 0 }, bestCombo: 9, baska: 1 }));
     assert.deepEqual([eski.plays, eski.correct, eski.best, eski.bestCombo, eski.baska], [7, 40, { 1: 900, 2: 0, 3: 60, 4: 0 }, 9, 1]);

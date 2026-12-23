@@ -2,9 +2,9 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['ritim-sorulari'] = {
-    surum: '9e103894e7',
+    surum: '8716ede929',
     sayfalar: ["calgi", "seyirci", "top", "zip"],
-    tek: {"dekor_1": [1012, 550, 460, 250, 230, 246], "dekor_4": [1012, 550, 460, 250, 230, 246], "loca": [556, 458, 214, 176, 107, 94], "pelmet": [960, 184, 480, 92, 240, 12], "perde_arka": [1024, 672, 640, 420, 320, 210], "perde_yan": [440, 1280, 220, 640, 2, 2], "zemin": [1536, 345, 1024, 230, 512, 180]},
+    tek: {"dekor_1": [1012, 550, 460, 250, 230, 246], "dekor_2": [1012, 550, 460, 250, 230, 246], "dekor_3": [1012, 550, 460, 250, 230, 246], "dekor_4": [1012, 550, 460, 250, 230, 246], "loca": [556, 458, 214, 176, 107, 94], "pelmet": [960, 184, 480, 92, 240, 12], "perde_arka": [1024, 672, 640, 420, 320, 210], "perde_yan": [440, 1280, 220, 640, 2, 2], "zemin": [1536, 345, 1024, 230, 512, 180]},
     kare: {
         "civciv_0_0": ["seyirci", 1515, 0, 147, 174, -14.7, -33.1, 29.4, 34.8],
         "civciv_0_1": ["seyirci", 1664, 0, 179, 174, -17.9, -35.9, 35.8, 34.8],

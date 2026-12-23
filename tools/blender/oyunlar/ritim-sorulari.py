@@ -389,6 +389,49 @@ def dekor_1():
     g()
 
 
+def dekor_2():
+    """Yamaç dekoru: kiremit tepeler, kontrplak çamlar, küçük bir dağ evi. Görünen pencere tabelanın altıdır (z 8-16, x -11..11)."""
+    kontrplak('gunes', [(-6.6 + x, 12.4 + z) for x, z in daire(4.4)], '#f7b24a', 1.4)
+    levha('gunes2', [(-6.6 + x, 12.4 + z) for x, z in daire(3.3)], 0.3, malzeme('gun2', '#ffd488', 0.8), C.KOK, y=1.12, pah=0.10)
+    kontrplak('t3', tepe(-22.5, 22.5, 5.6, 0, lambda u: 5.6 * S(math.pi * u * 0.72) ** 1.8), '#dc9a63', 0.6)
+    kontrplak('t2', tepe(-22.5, 22.5, 4.2, 0, lambda u: 3.6 * S(math.pi * (0.22 + u * 0.80)) ** 2 + 1.0), '#c97a48', -0.5)
+    kontrplak('t1', tepe(-22.5, 22.5, 3.0, 0, lambda u: 2.4 * S(math.pi * 2 * u + 2.4) * 0.6 + 1.0), '#a9572f', -1.6)
+
+    def cam(x, z, b, y, r):                                             # üç katlı çam
+        kontrplak('govde', [(x - 0.35 * b, z - 1.2), (x - 0.35 * b, z + 0.6 * b), (x + 0.35 * b, z + 0.6 * b), (x + 0.35 * b, z - 1.2)], '#7a4a30', y + 0.15)
+        kontrplak('cam', [(x + a * b, z + c * b) for a, c in ((-1.9, 0.4), (-0.95, 2.0), (-1.45, 2.0), (-0.7, 3.5), (-1.05, 3.5), (0, 5.6), (1.05, 3.5), (0.7, 3.5), (1.45, 2.0), (0.95, 2.0), (1.9, 0.4))], r, y)
+    for x, z, b, y, r in ((7.6, 11.0, 0.72, 0.2, '#3f8f86'), (10.6, 10.8, 0.95, 0.2, '#2f7c82'), (-0.9, 9.6, 0.66, 0.2, '#3f8f86'), (18.0, 9.6, 1.1, 0.2, '#3f8f86'),
+                          (-19.4, 5.2, 1.0, -1.0, '#2f7c82'), (-15.6, 6.4, 1.25, -1.1, '#256a72'), (15.2, 6.4, 1.2, -1.0, '#256a72'), (19.2, 5.0, 1.0, -1.1, '#2f7c82')):
+        cam(x, z, b, y, r)
+    kontrplak('ev', [(1.4, 9.0), (1.4, 12.6), (5.6, 12.6), (5.6, 9.0)], '#fff1d6', 0.1)
+    kontrplak('dam', [(0.5, 12.4), (3.5, 15.4), (6.5, 12.4)], '#8f3f34', -0.2)
+    levha('kapi', [(3.9, 9.2), (3.9, 11.8), (5.0, 11.8), (5.0, 9.2)], 0.2, malzeme('kapi', '#7a4a30', 0.8), C.KOK, y=-0.15, pah=0.06)
+    levha('cam_', [(2.0, 10.7), (2.0, 11.8), (3.1, 11.8), (3.1, 10.7)], 0.2, malzeme('pencere', '#ffd76a', 0.6), C.KOK, y=-0.15, pah=0.06)
+    g = isik_ayari(ana=0.78, dolgu=0.8, dunya=0.9)
+    cekim('dekor_2', 460, 250, 230, 246, 2.2, EG)
+    g()
+
+
+def dekor_3():
+    """Tırmanış dekoru: gün batımında mürdüm kayalıklar, arada teleferik."""
+    for r, c, y in ((8.8, '#e9825a', 1.8), (6.8, '#f39a63', 1.5), (4.7, '#ffc27a', 1.2)):
+        kontrplak('gun' + c, [(1.6 + x, 9.6 + z) for x, z in daire(r)], c, y)
+    kontrplak('k3', [(-22.5, 0), (-22.5, 11.5), (-19.5, 15.6), (-15.4, 17.6), (-12.4, 16.6), (-10.0, 10.8), (-6.4, 6.6), (-2.0, 5.0), (3.0, 7.0), (6.0, 5.6), (9.6, 9.6), (11.8, 17.4), (15.6, 19.0), (19.0, 15.4), (22.5, 13.0), (22.5, 0)][::-1], '#8d5f80', 0.5)
+    kontrplak('k2', [(-22.5, 0), (-22.5, 8.0), (-18.6, 10.8), (-15.0, 7.0), (-10.4, 8.4), (-5.0, 3.6), (2.0, 3.0), (8.0, 4.0), (12.0, 8.0), (16.4, 7.4), (19.6, 11.6), (22.5, 9.2), (22.5, 0)][::-1], '#6b4568', -0.5)
+    kontrplak('k1', tepe(-22.5, 22.5, 2.6, 0, lambda u: 2.2 * S(math.pi * 2 * u + 1.2) * 0.6 + 1.0), '#4a3050', -1.6)
+    ip = [(-13.6 + 26.0 * i / 24, -0.1, 16.8 + 0.8 * i / 24 - 2.4 * S(math.pi * i / 24)) for i in range(25)]
+    boru('halat', ip, [0.10] * 25, malzeme('halat', '#5b3a34', 0.7), C.KOK, n=40, seg=8)
+    x, z = -4.4, 14.8                                                   # vagon halatta asılı
+    boru('aski', [(x, -0.2, z + 0.5), (x, -0.2, z - 1.3)], (0.13, 0.13), malzeme('halat', '#5b3a34', 0.7), C.KOK, n=4, seg=8)
+    kontrplak('vagon', yuvarlak(x - 2.3, x + 2.3, z - 4.9, z - 1.2, 0.9), '#e4572e', -0.7)
+    for k in (-1, 1):
+        levha('vcam', yuvarlak(x + k * 1.02 - 0.82, x + k * 1.02 + 0.82, z - 3.2, z - 1.8, 0.3), 0.2, malzeme('vcam', '#ffe6a8', 0.5), C.KOK, y=-0.98, pah=0.06)
+    for sx, sz, r in ((-10.5, 21.6, 0.9), (8.4, 22.0, 0.8)):
+        boru('ip', [(sx, 0.5, sz), (sx, 0.5, 26)], (0.07, 0.07), malzeme('ipr', '#a9845a', 0.8), C.KOK, n=4, seg=6)
+        kontrplak('yil', [(sx + a, sz + b) for a, b in yildiz(r)], '#ffc864', 0.3)
+    cekim('dekor_3', 460, 250, 230, 246, 2.2, EG)
+
+
 def dekor_4():
     """Yüksek basamakların dekoru: karlı doruk, ay, ipte yıldızlar."""
     kontrplak('ay', [(-12 + x, 18.3 + z) for x, z in daire(4.2)], '#ffe2a0', 1.2)
@@ -461,7 +504,7 @@ def nota(ad, r, r2, i):
 
 isler = takim()
 isler += [(f'davul_{i + 1}', davul(i)) for i in range(4)] + [('tokmak', tokmak), ('ksilofon', ksilofon)]
-isler += [('perde_arka', perde_arka), ('perde_yan', perde_yan), ('pelmet', pelmet), ('zemin', zemin), ('dekor_1', dekor_1), ('dekor_4', dekor_4), ('loca', loca), ('spot', spot), ('tabela', tabela)]
+isler += [('perde_arka', perde_arka), ('perde_yan', perde_yan), ('pelmet', pelmet), ('zemin', zemin), ('dekor_1', dekor_1), ('dekor_2', dekor_2), ('dekor_3', dekor_3), ('dekor_4', dekor_4), ('loca', loca), ('spot', spot), ('tabela', tabela)]
 isler += [nota(f'nota_{i + 1}', RENK[i], RENKA[i], i) for i in range(4)] + [nota('nota_bos', '#cdbb9a', None, -1)]
 if __name__ == '__main__':
     calistir(isler)

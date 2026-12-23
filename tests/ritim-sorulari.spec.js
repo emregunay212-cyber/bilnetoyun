@@ -3,7 +3,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-/* global G, V, DUGME, STATS, RitimMotor, RitimCizim, basla, soruBas, cozumBas */
+/* global G, V, DUGME, STATS, RitimMotor, RitimCizim, basla, soruBas, cozumBas, yurut */
 // İlk yedisi ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
 const EKRANLAR = [[1366, 768], [1366, 625], [2560, 1300], [1920, 945], [390, 780], [320, 568], [844, 390], [390, 688], [320, 476], [844, 344], [640, 314], [768, 1024]];
 async function ac(page, kayit) {
@@ -108,6 +108,52 @@ test('ekrandaki sayı ile yargı her şarkıda aynı: 16 şarkının her sorusu 
         expect(x.etiket).toEqual(x.e.davul.map((s, i) => `Davul ${i + 1}: ${s}`));
         if (!x.e.solo) expect(x.cozum.replace(/\s+/g, ' ').trim(), 'tabeladaki çözüm').toBe(x.dogruYazi);
     }
+    expect(hatalar).toEqual([]);
+});
+
+test('soru değişirken gelen vuruş: ekrandaki sayı neyse ona göre yargılanır, yeni sorunun ilk anında yanlış yazılmaz', async ({ page }) => {
+    const hatalar = await ac(page, { plays: 2, correct: 20, best: { 1: 100 }, bestCombo: 4, bolum: { '1-1': 1, '1-2': 1 }, son: '1-3' });
+    await page.keyboard.press('Enter');
+    // Gerçek dokunuş olayı; değişimin 400 ms önünden 400 ms sonrasına her karede bir davul denenir, o an ekranda yazan ile yargı birlikte kaydedilir
+    const L = await page.evaluate(() => new Promise((bitir) => {
+        const L = []; let sira = 0;
+        const yaz = (d) => { const s = DUGME[d].firstChild; return getComputedStyle(s).opacity === '0' ? '' : s.textContent; };
+        const f = () => {
+            yurut();                                                        // motorun saati şu ana gelir: kaydedilen ile yargılanan aynı an olsun
+            const O = G.O, uzak = O.hal === 'olcu' ? O.sonraki - O.t : O.hal === 'soru' ? O.t - O.soruT : 9;
+            if (O.isaret.length >= 6) return bitir(L);
+            if (O.hal === 'goster' && O.t > O.acik) DUGME[O.hedefDavul()].dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, bubbles: true, cancelable: true, pointerType: 'touch' }));
+            else if (uzak < 0.4 && O.hal !== 'giris') {
+                const d = sira++ % 4, hal = O.hal, acik = O.acik, n = O.isaret.length, soru = hal === 'soru' ? document.getElementById('tabela').firstChild.textContent : '', solo = !!document.querySelector('.kutular'), adim = O.adim, sayi = yaz(d), hepsi = [0, 1, 2, 3].map(yaz);
+                DUGME[d].dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, bubbles: true, cancelable: true, pointerType: 'touch' }));
+                // O.t: vuruşun yargılandığı an
+                L.push({ hal, acik: O.t >= acik, soru, solo, adim, sayi, d, hepsi, yargi: O.isaret.length > n ? O.isaret[n].iyi : null });
+            } else if (O.hal === 'soru' && uzak > 0.5) DUGME[O.hedefDavul()].dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, bubbles: true, cancelable: true, pointerType: 'touch' }));
+            requestAnimationFrame(f);
+        };
+        f();
+    }));
+    const yargili = L.filter((x) => x.yargi !== null);
+    expect(L.filter((x) => x.hal === 'olcu').length, 'ölçü biterken de vuruldu').toBeGreaterThan(5);
+    expect(L.filter((x) => x.hal === 'soru' && !x.acik).length, 'yeni sorunun ilk anında da vuruldu').toBeGreaterThan(5);
+    expect(L.filter((x) => (x.hal !== 'soru' || !x.acik) && x.yargi !== null), 'soru okunmadan yargı yok').toEqual([]);
+    for (const x of yargili) expect(x.yargi, JSON.stringify(x)).toBe(coz({ solo: x.solo, metin: x.soru, davul: x.hepsi })[x.solo ? x.adim : 0] === x.d);
+    expect(hatalar).toEqual([]);
+});
+
+test('dinleti: çalınmış şarkı baştan sona dinlenir, davullarla eşlik edilir; puan ve kayıt değişmez', async ({ page }) => {
+    const eski = { plays: 2, correct: 20, best: { 1: 100 }, bestCombo: 4, bolum: { '1-1': 1 }, son: '1-2' }, hatalar = await ac(page, eski);
+    await expect(page.locator('.dinle')).toHaveCount(1);
+    await hizlandir(page, 2);
+    await page.getByRole('button', { name: 'Parla Küçük Yıldız şarkısını dinle' }).click();
+    await expect(page.locator('#tabela')).toContainText('Dinle, davullarla eşlik et!');
+    await expect(page.locator('#puanCip')).toBeHidden();
+    await page.waitForFunction(() => G.O.i >= 1);
+    await page.keyboard.press('d');
+    expect(await page.evaluate(() => [RitimCizim.S.davul[2].t < 0.5, G.O.isaret.length])).toEqual([true, 0]);
+    await expect(page.locator('#screen-menu')).toBeVisible({ timeout: 20000 });
+    expect(await kayit(page)).toEqual(eski);
+    expect(await kuyruk(page)).toEqual([]);
     expect(hatalar).toEqual([]);
 });
 
@@ -277,22 +323,39 @@ test('eski kayıt bozulmaz, bozuk kayıt oyunu düşürmez', async ({ page, cont
     expect(h2).toEqual([]);
 });
 
-test('ses: ilk girişte bağlam açılır, davul ve ksilofon gerçekten çalar, molada susar', async ({ page }) => {
+test('ses: ilk girişte bağlam açılır, ezgi gerçekten duyulur, molada susar', async ({ page }) => {
     await page.addInitScript(() => {
         window.__ses = [];
-        const K = window.AudioContext || window.webkitAudioContext, o = K.prototype.createOscillator;
-        K.prototype.createOscillator = function () { const x = o.call(this), b = x.start; x.start = function (t) { window.__ses.push(Math.round(x.frequency.value)); return b.call(this, t); }; return x; };
+        if (!window.AudioContext) return;
+        const o = AudioContext.prototype.createOscillator, b = AudioNode.prototype.connect;
+        AudioContext.prototype.createOscillator = function () { const x = o.call(this), s = x.start; x.start = function (t) { window.__ses.push(Math.round(x.frequency.value)); return s.call(this, t); }; return x; };
+        AudioNode.prototype.connect = function (d, ...a) {                 // hoparlöre giden her şey önce ölçerden geçer
+            if (!(d instanceof AudioDestinationNode)) return b.call(this, d, ...a);
+            if (!window.__olcer) { window.__olcer = this.context.createAnalyser(); b.call(window.__olcer, d); }
+            return b.call(this, window.__olcer, ...a);
+        };
+        window.__duyulan = () => { if (!window.__olcer) return 0; const d = new Float32Array(window.__olcer.fftSize); window.__olcer.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((x, y) => x + y * y, 0) / d.length); };
     });
     const hatalar = await ac(page);
+    test.skip(await page.evaluate(() => typeof AudioContext === 'undefined'), 'bu tarayıcı yapısında Web Audio yok (sessiz oynanışı öteki testler dener)');
     await page.locator('#bOyna').click();
     await soruda(page, 0);
     await page.waitForFunction(() => EduKit.audio.context() && EduKit.audio.context().state === 'running'); // eslint-disable-line no-undef
     const once = await page.evaluate(() => window.__ses.length), [d] = coz(await oku(page));
     await page.keyboard.press('asdf'[d]);
+    await page.waitForFunction(() => window.__duyulan() > 0.01);
     await soruda(page, 1);
-    const L = await page.evaluate((n) => window.__ses.slice(n), once);
-    const nota = await page.evaluate(() => G.O.s.nota[0].length);
-    expect(L.filter((f) => f >= 392 && f <= 1100).length, 'ezginin notaları').toBeGreaterThanOrEqual(nota);
+    const [L, nota] = await page.evaluate((n) => [window.__ses.slice(n), G.O.s.nota[0].map((x) => x.nota)], once);
+    const PERDE = { G3: 392, A3: 440, B3: 494, C4: 523, D4: 587, E4: 659, F4: 698, G4: 784, A4: 880, C5: 1047 };          // ksilofon bir oktav yukarıda
+    expect(L.filter((f) => Object.values(PERDE).includes(f)), 'ezginin ilk ölçüsü, sırayla').toEqual(nota.map((n) => PERDE[n]));
+    const [d2] = coz(await oku(page));
+    await page.keyboard.press('asdf'[d2]);
+    await page.waitForFunction(() => window.__duyulan() > 0.01);
+    await page.keyboard.press('p');
+    await page.waitForFunction(() => window.__duyulan() < 0.0005);
+    const sus = await page.evaluate(() => window.__ses.length);
+    await page.evaluate(() => new Promise((r) => { let n = 0; const f = () => (++n > 40 ? r() : requestAnimationFrame(f)); f(); }));
+    expect(await page.evaluate(() => [window.__ses.length, window.__duyulan() < 0.0005]), 'molada yeni ses yok').toEqual([sus, true]);
     expect(hatalar).toEqual([]);
 });
 
@@ -323,14 +386,17 @@ test('ilk soruda bekleyen çocuğa tokmak doğru davulu gösterir; süresiz şar
 for (const [w, h] of EKRANLAR) {
     test(`sığar: ${w}×${h}`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
-        const hatalar = await ac(page, { plays: 3, correct: 30, best: { 1: 200 }, bestCombo: 4, bolum: { '1-1': 2 }, son: '1-2' });
+        const hatalar = await ac(page, { plays: 3, correct: 30, best: { 1: 200 }, bestCombo: 4, bolum: { '1-1': 2, '1-2': 1, '1-3': 3, '1-4': 2 }, son: '1-4' });
         // Menü: Oyna görünür, hiçbir düğme taşmaz ve 44 pikselden küçük değildir
-        const menu = await page.evaluate(() => { const k = document.getElementById('program').getBoundingClientRect(); return [...document.querySelectorAll('#screen-menu button')].map((b) => { const r = b.getBoundingClientRect(); return { ad: b.textContent, ust: r.top, alt: r.bottom, sol: r.left - k.left, sag: k.right - r.right, w: r.width, h: r.height, tasma: b.scrollWidth - b.clientWidth }; }); });
+        const bitsin = () => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));      // kart açılışı
+        await bitsin();
+        const menu = await page.evaluate(() => { const k = document.getElementById('program').getBoundingClientRect(); return [...document.querySelectorAll('#screen-menu button')].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return { ad: b.textContent, ust: r.top, alt: r.bottom, sol: r.left - k.left, sag: k.right - r.right, w: r.width, h: r.height, tasma: b.scrollWidth - b.clientWidth }; }); });
         for (const b of menu) {
             expect(b.h, b.ad).toBeGreaterThanOrEqual(44); expect(b.w, b.ad).toBeGreaterThanOrEqual(44);
             expect(b.sol, b.ad).toBeGreaterThanOrEqual(2); expect(b.sag, b.ad).toBeGreaterThanOrEqual(2);
             expect(b.tasma, b.ad).toBeLessThanOrEqual(1); expect(b.ust, b.ad).toBeGreaterThanOrEqual(0); expect(b.alt, b.ad).toBeLessThanOrEqual(h);
         }
+        expect(await page.evaluate(() => { const cik = []; for (const k of document.querySelectorAll('.sarkiKutu')) { const n = k.querySelector('.dinle'); if (!n || !n.offsetParent) continue; const r = n.getBoundingClientRect(); for (const e of [...k.querySelectorAll('.y img'), k.querySelector('.ad'), k.querySelector('.konu')]) { const g = document.createRange(); g.selectNodeContents(e); for (const q of e.tagName === 'IMG' ? [e.getBoundingClientRect()] : g.getClientRects()) if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 2 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 2) cik.push(k.textContent); } } return cik; }), 'dinle düğmesi yazıyı ve yıldızı örtmez').toEqual([]);
         const L = await page.evaluate(() => {
             const cik = [], kutu = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
             for (const id of RitimMotor.SIRA) {
@@ -361,6 +427,7 @@ for (const [w, h] of EKRANLAR) {
         for (const [i, d] of L.davul.entries()) {
             expect(d.x, `davul ${i + 1} sol`).toBeGreaterThanOrEqual(-1); expect(d.r, `davul ${i + 1} sağ`).toBeLessThanOrEqual(w + 1); expect(d.b, `davul ${i + 1} alt`).toBeLessThanOrEqual(h + 1);
             expect(L.deri[i].k * 108, 'deri genişliği').toBeGreaterThanOrEqual(84);
+            expect(d.w, `davul ${i + 1} eni`).toBeGreaterThanOrEqual(h < 500 ? 88 : 100); expect(d.h, `davul ${i + 1} boyu`).toBeGreaterThanOrEqual(80);
             expect(kes(d, L.tabela), 'davul tabelayı örtmez').toBe(false);
             for (let j = 0; j < i; j++) { const e = L.deri[i], f = L.deri[j]; expect(Math.hypot((e.x - f.x) / 108, (e.y - f.y) / 80) / e.k, 'deriler üst üste binmez').toBeGreaterThanOrEqual(1); }
         }
@@ -370,7 +437,7 @@ for (const [w, h] of EKRANLAR) {
         // Kartlar
         for (const ac_ of ['duraklat()', "bitti({ id: G.id, gecti: false, dogru: 3, eksik: G.O.olculer.filter((q) => q.tur !== 'solo').map((q) => q.cozum) })"]) {
             await page.evaluate((s) => { (0, eval)("basla('4-4')"); (0, eval)(s); }, ac_);
-            await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));      // kart açılışı bitsin
+            await bitsin();
             const t = await page.evaluate(() => [...document.querySelectorAll('.oy-perde.show .oy-kart, .oy-perde.show button')].map((e) => { const r = e.getBoundingClientRect(); return { ad: e.textContent.trim().slice(0, 30), x: r.left, y: r.top, r: r.right, b: r.bottom, h: r.height, kay: e.scrollHeight - e.clientHeight }; }));
             for (const r of t) { expect(r.x, r.ad).toBeGreaterThanOrEqual(0); expect(r.r, r.ad).toBeLessThanOrEqual(w); expect(r.y, r.ad).toBeGreaterThanOrEqual(0); expect(r.b, r.ad).toBeLessThanOrEqual(h); expect(r.h, r.ad).toBeGreaterThanOrEqual(44); }
         }

@@ -241,7 +241,8 @@
         this.s = S[id];
         this.id = id;
         this.r = rastgele(ayar.tohum || Math.floor(Math.random() * 4294967295) + 1);
-        this.olculer = sarkiKur(id, this.r);
+        this.dinle = !!ayar.dinle;                    // dinleti: soru yok, 12 ölçü baştan sona çalar; davullar serbest
+        this.olculer = this.dinle ? [] : sarkiKur(id, this.r);
         this.t = 0;                                   // müziğin saati (mola ve giriş sayımında durur)
         this.capalar = [0];                           // vuruş ızgarasının çapaları: her ölçü kendi başından sayar
         this.hal = 'giris';
@@ -313,10 +314,21 @@
         return this.sonraki;
     };
     P.gecis = function () {
-        if (this.hal === 'giris' || this.hal === 'olcu') return this.i + 1 < OLCU ? this.yeniSoru() : this.kapanis();
+        if (this.hal === 'giris' || this.hal === 'olcu') return this.i + 1 < OLCU ? (this.dinle ? this.dinleti() : this.yeniSoru()) : this.kapanis();
         if (this.hal === 'soru') return this.kacti();
         if (this.hal === 'goster') return this.surdur(null);
-        if (this.hal === 'kapanis') { this.hal = 'bitti'; this.olay('bitti', this.sonuc); }
+        if (this.hal === 'kapanis') { this.hal = 'bitti'; this.olay('bitti', this.dinle ? { id: this.id, dinle: true } : this.sonuc); }
+    };
+    // Dinleti: ölçüler tam vuruşta uç uca eklenir (notalar çeyrek saniye önceden kuyruğa girer)
+    P.dinleti = function () {
+        var bas = this.i < 0 ? this.sonraki + this.s.vurusSn : this.muzikSon;
+        this.i++;
+        this.hal = 'olcu';
+        this.capalar.push(bas);
+        this.muzikSon = bas + this.s.olcuSn;
+        this.sonraki = this.muzikSon - (this.i < OLCU - 1 ? 0.25 : 0);
+        this.olay('nota', { kisik: false, bas: bas, takim: true, notalar: this.s.nota[this.i].map(function (x) { return { nota: x.nota, t: bas + x.bas, sure: x.sure }; }) });
+        this.olay('dinleti', { i: this.i });
     };
     P.yeniSoru = function () {
         this.i++;
@@ -421,7 +433,8 @@
     P.kapanis = function () {
         this.hal = 'kapanis';
         this.q = null;
-        this.sonraki = this.t + (this.sonuc.gecti ? 1.4 : 0.3);
+        this.sonraki = this.t + (this.dinle || this.sonuc.gecti ? 1.4 : 0.3);
+        if (this.dinle) this.olay('alkis', { bas: this.t });
     };
     P.atla = function () { if (this.sonuc && this.hal !== 'bitti') { this.hal = 'bitti'; this.olay('bitti', this.sonuc); } };       // kapanışı geç
 
@@ -443,7 +456,8 @@
         return s.no === 1 || !!k.bolum[id] || !!k.bolum[s.basamak + '-' + (s.no - 1)] || (s.no === 2 && k.best[s.basamak] > 0);
     }
     function siradaki(id) { return SIRA[SIRA.indexOf(id) + 1] || null; }
-    function devamSarkisi(k) { return k.son && acikMi(k, k.son) ? k.son : '1-1'; }
+    function calinmamis(k) { return SIRA.filter(function (id) { return !k.bolum[id] && acikMi(k, id); })[0]; }
+    function devamSarkisi(k) { return k.son && acikMi(k, k.son) ? k.son : calinmamis(k) || '1-1'; }
     function yildizToplam(k) { return SIRA.reduce(function (t, id) { return t + (k.bolum[id] || 0); }, 0); }
     function gecilen(k) { return SIRA.filter(function (id) { return k.bolum[id]; }).length; }
     // Şarkının sonucunu kayda işler; geçilince sıradaki şarkı "kaldığın yer" olur
@@ -454,7 +468,7 @@
             var b = S[z.id].basamak;
             if (z.puan > k.best[b]) k.best[b] = z.puan;
             k.bolum[z.id] = Math.max(k.bolum[z.id] || 0, z.yildiz);
-            k.son = siradaki(z.id) || z.id;
+            k.son = siradaki(z.id) || calinmamis(k) || z.id;
         } else k.son = z.id;
         return k;
     }
