@@ -112,6 +112,7 @@ body:not(.yatik) #toast.defterde { left: 12px; right: 62px; top: 12px; bottom: a
     left: calc(var(--alan-sol, 0px) + (100vw - var(--alan-sol, 0px)) / 2);
     top: calc(var(--alan-ust, 0px) + (100vh - var(--alan-ust, 0px)) / 2);
     display: none;
+    pointer-events: none;                                 /* kutlamada karta konan parmak da tuvale değsin */
     justify-items: center;
     gap: 6px;
     padding: 16px 30px 14px;
@@ -161,7 +162,7 @@ body:not(.yatik) #toast.defterde { left: 12px; right: 62px; top: 12px; bottom: a
     #dunyalar { grid-template-columns: 1fr; gap: 7px; max-width: 460px; }
     .dunya { grid-template-columns: 54px 1fr; grid-template-rows: auto auto; gap: 3px 8px; padding: 5px 10px 9px 6px; border-width: 3px; border-radius: 20px; }
     .dunya .sus { grid-row: 1 / 3; align-self: center; width: 54px; height: 60px; }
-    .dunya h2 { justify-self: start; font-size: 15px; }
+    .dunya h2 { justify-self: start; margin-top: -1px; padding-bottom: 3px; font-size: 15px; }
     .bolumler { grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .lvlBtn { min-height: 44px; border-radius: 14px; font-size: 18px; }
     .lvlBtn .y { height: 13px; margin-top: 1px; }
@@ -263,7 +264,7 @@ body:not(.yatik) #toast.defterde { left: 12px; right: 62px; top: 12px; bottom: a
     body:not(.yatik) .hedef img { width: 16px; height: 16px; }
     body:not(.yatik) #kutular { grid-area: 2 / 2; }
     body:not(.yatik) #bPause { grid-area: 1 / 3 / 3 / 4; }
-    body:not(.yatik) #toast.defterde { left: 8px; right: 8px; top: auto; bottom: 5px; min-height: 0; padding: 5px 10px; font-size: 14px; }
+    body:not(.yatik) #toast.defterde { left: 8px; right: 8px; top: auto; bottom: 2px; min-height: 0; padding: 2px 8px; font-size: 14px; white-space: nowrap; }
 }
 #bBastan .oy-ikon { filter: brightness(0.42) sepia(0.6) hue-rotate(160deg) saturate(3); }   /* ortak ikon beyazdır, açık panoda koyulaşır */
 #endVeil img.zip { display: block; height: clamp(80px, 24vh, 170px); width: auto; margin: -4px auto 6px; }

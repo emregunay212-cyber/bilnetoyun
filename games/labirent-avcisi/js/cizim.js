@@ -15,7 +15,10 @@ window.Sahne = (function () {
     const P = 90, YARI = 45, DUVAR = 26, UST_PAY = 40, ALT_PAY = 18, YAN_PAY = 16;
     const { clamp, rand } = EduKit;
     // Odanın görünen ortası biraz yukarıdadır: alttaki duvarın boyu odanın dibini örter
-    const TAS_Y = -8, TAS_K = 0.9, AYAK = 9, HARF = 46;
+    const TAS_Y = -9, AYAK = 9;
+    // Harf taşı 52 × 51 birim; açık renkli iç yüzünün ortası YUZ.y, harfe kalan yer YUZ.w × YUZ.h (kenarda pay bırakır)
+    const HARF = 46, YUZ = { y: 0.8, w: 36, h: 37 };
+    const tasK = () => clamp(0.55 / V.k, 0.94, 1.1);            // küçük ekranda taş, koridora göre daha büyük
     const G = OyunGorsel.ac('labirent-avcisi', { once: ['zip', 'esya'] });
     const cv = document.getElementById('cv'), c = cv.getContext('2d');
     const arka = document.createElement('canvas');
@@ -153,11 +156,20 @@ window.Sahne = (function () {
         c.font = `900 ${boy}px Nunito, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
         c.fillStyle = renk; c.fillText(h, x, y + boy * 0.355);
     }
+    /** Harf, noktası ve kuyruğuyla birlikte taşın iç yüzüne sığar ve ortalanır (İ Ö Ü Ğ Ç Ş biraz küçülür). Yazı boyunu döndürür. */
+    function tasYazi(h, k, renk) {
+        c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+        c.font = '900 200px Nunito, sans-serif';                // büyük boyda ölçülür: küçükte tarayıcı ölçüyü yuvarlar
+        const m = c.measureText(h), ust = m.actualBoundingBoxAscent / 200, alt = m.actualBoundingBoxDescent / 200, sol = m.actualBoundingBoxLeft / 200, sag = m.actualBoundingBoxRight / 200;
+        const b = Math.min(HARF, YUZ.h / (ust + alt), YUZ.w / (sol + sag)) * k;
+        if (renk) { c.font = `900 ${b}px Nunito, sans-serif`; c.fillStyle = renk; c.fillText(h, (sol - sag) * b / 2, YUZ.y * k + (ust - alt) * b / 2); }
+        return b;
+    }
     function tasCiz(t, x, y, k, parlak, don, alfa) {
         c.save(); c.translate(x, y); if (don) c.rotate(don);
         if (alfa < 1) c.globalAlpha = alfa;
         if (!G.ciz(c, parlak ? 'harf_1' : 'harf_0', 0, 0, k)) { c.fillStyle = parlak ? '#ffe28a' : '#fff'; yuvarlak(c, -25 * k, -25 * k, 50 * k, 50 * k, 10 * k); c.fill(); }
-        yazi(t, 0, -1.5 * k, HARF * k, parlak ? '#7a3300' : '#17375e');
+        tasYazi(t, k, parlak ? '#7a3300' : '#17375e');
         c.restore();
     }
     function tasYerde(D, t, S) {
@@ -165,8 +177,8 @@ window.Sahne = (function () {
         const i = t.i, W = D.L.W, k = V.k, buyu = S.durgun ? 1 : clamp(t.yas * 4, 0, 1), z = buyu < 1 ? 1 - (1 - buyu) * (1 - buyu) : 1;
         const parlak = t.h === LabirentMotor.siradaki(D) && LabirentMotor.parla(D), sall = S.durgun ? 0 : Math.sin(S.t * 2.2 + i) * 1.4;
         const titre = t.soluk > 1.55 && t.icinde && !S.durgun ? Math.sin(t.soluk * 60) * 5 : 0, x = ex(i % W) + titre * k, y = ey(Math.floor(i / W)) + (TAS_Y + sall) * k;
-        if (parlak) { const n = S.durgun ? 0.5 : (S.t * 0.9) % 1; c.strokeStyle = `rgba(255,186,40,${0.85 * (1 - n)})`; c.lineWidth = 5 * k; yuvarlak(c, x - (25 + n * 12) * k, y - (25 + n * 12) * k, (50 + n * 24) * k, (50 + n * 24) * k, 15 * k); c.stroke(); }
-        tasCiz(t.h, x, y, k * z * TAS_K, parlak, 0, t.soluk > 0 ? 0.42 : 1);
+        if (parlak) { const n = S.durgun ? 0.5 : (S.t * 0.9) % 1; c.strokeStyle = `rgba(255,186,40,${0.85 * (1 - n)})`; c.lineWidth = 5 * k; const r = 27.5 * tasK() + n * 12; yuvarlak(c, x - r * k, y - r * k, 2 * r * k, 2 * r * k, 15 * k); c.stroke(); }
+        tasCiz(t.h, x, y, k * z * tasK(), parlak, 0, t.soluk > 0 ? 0.42 : 1);
     }
     function golgeCiz(x, y, r) { c.fillStyle = `rgba(${RENK[tema][3]},0.26)`; c.beginPath(); c.ellipse(x, y, r, r * 0.42, 0, 0, 7); c.fill(); }
 
@@ -203,8 +215,12 @@ window.Sahne = (function () {
         const p = LabirentMotor.konum(D.L, b), k = V.k * 1.08, no = D.bulutlar.indexOf(b), x = ex(p.x), y = ey(p.y) + (AYAK + 1) * V.k, don = D.don > 0;
         const sall = S.durgun || don ? 0 : Math.sin(S.t * 2.6 + no * 2) * 3 * V.k, tit = don && D.don < 1 && !S.durgun ? Math.sin(S.t * 45) * 1.6 * V.k : 0;
         golgeCiz(x, y + 2 * V.k, 22 * k);
+        // harfin üstünden geçerken saydamlaşır: harf hiçbir an gizli kalmaz
+        const ust = Math.min(1, ...D.taslar.map((t) => t.ucus ? 1 : Math.hypot(t.i % D.L.W - p.x, Math.floor(t.i / D.L.W) - p.y)));
+        c.globalAlpha = clamp(0.5 + ust * 0.7, 0, 1);
         const ad = don ? 'bulut_don' : D.ara > 0 ? `bulut_${b.huy}_mutlu` : `bulut_${b.huy}_${S.durgun ? 0 : Math.floor(S.t * 2.4 + no * 0.5) % 2}`;
         if (!G.ciz(c, ad, x + tit, y - 5 * V.k + sall, k)) { c.fillStyle = '#8a92d8'; c.beginPath(); c.arc(x, y - 20 * k, 22 * k, 0, 7); c.fill(); }
+        c.globalAlpha = 1;
         if (don) return;
         if (b.uyku > 0) for (let i = 0; i < 2; i++) { const u = S.durgun ? 0.4 + i * 0.3 : (S.t * 0.7 + i * 0.5) % 1; c.globalAlpha = 1 - u; yazi('z', x + (18 + u * 12) * V.k, y - (44 + u * 22) * V.k, (15 + u * 7) * V.k, '#2c3a78'); c.globalAlpha = 1; }
         else if (b.ilgi > 0 && D.ara <= 0) balon('!', x + 16 * V.k, y - 47 * V.k, 19 * V.k, '#d6336c');
@@ -247,7 +263,7 @@ window.Sahne = (function () {
         c.globalAlpha = 1;
         for (const t of D.taslar) if (t.ucus) {                 // buluta değince uçup giden harf
             const u = t.ucus.t, e = u * u * (3 - 2 * u), x = t.ucus.x + (t.i % L.W - t.ucus.x) * e, y = t.ucus.y + (Math.floor(t.i / L.W) - t.ucus.y) * e - Math.sin(u * Math.PI) * 0.9;
-            tasCiz(t.h, ex(x), ey(y) + TAS_Y * k, k * TAS_K * (1 + Math.sin(u * Math.PI) * 0.25), true, S.durgun ? 0 : u * 6.283, 1);
+            tasCiz(t.h, ex(x), ey(y) + TAS_Y * k, k * tasK() * (1 + Math.sin(u * Math.PI) * 0.25), true, S.durgun ? 0 : u * 6.283, 1);
         }
         if (S.balon) { const p = LabirentMotor.konum(L, z); balon(S.balon, ex(p.x), ey(p.y) - 56 * k, Math.max(18, 25 * k), '#1f3a4d'); }
         if (S.kol) {                                            // parmağın altındaki yüzen kol
@@ -261,5 +277,5 @@ window.Sahne = (function () {
         }
     }
 
-    return { G, V, boyut, dikMi, kur, menu, ciz, ilerle, sac, harfUcur, yukle, ex, ey, olcek: () => V.k, harfBoyu: () => HARF * TAS_K * V.k };
+    return { G, V, boyut, dikMi, kur, menu, ciz, ilerle, sac, harfUcur, yukle, ex, ey, olcek: () => V.k, harfBoyu: (h) => tasYazi(h, tasK() * V.k), tasDip: (y) => ey(y) + (TAS_Y + 25.7 * tasK()) * V.k };
 })();

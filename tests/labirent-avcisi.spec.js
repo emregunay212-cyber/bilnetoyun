@@ -207,7 +207,7 @@ for (const [ad, w, h] of [['1366×768', 1366, 768], ['1280×720', 1280, 720], ['
         for (let i = 0; i < 20; i++) {
             await page.evaluate((n) => { startLevel(n); G.D.kelimeler[0] = BOLUMLER[n].havuz.slice().sort((a, b) => b.length - a.length)[0]; G.D.gizli = []; window.kelimeGoster(); }, i);
             expect(await tasan(), `${i + 1}. bölüm`).toEqual([]);
-            const o = await page.evaluate(() => { const L = G.D.L, k = Sahne.olcek(), d = document.getElementById('defter').getBoundingClientRect(), y = document.body.classList.contains('yatik'); return { harf: Sahne.harfBoyu(), sol: Sahne.ex(0) - 61 * k, sag: Sahne.ex(L.W - 1) + 61 * k, ust: Sahne.ey(0) - 75 * k, alt: Sahne.ey(L.H - 1) + 58 * k, d: y ? d.right : d.bottom, y }; });
+            const o = await page.evaluate(() => { const L = G.D.L, k = Sahne.olcek(), d = document.getElementById('defter').getBoundingClientRect(), y = document.body.classList.contains('yatik'); return { harf: Math.min(...[...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'].map((h) => Sahne.harfBoyu(h))), sol: Sahne.ex(0) - 61 * k, sag: Sahne.ex(L.W - 1) + 61 * k, ust: Sahne.ey(0) - 75 * k, alt: Sahne.ey(L.H - 1) + 58 * k, d: y ? d.right : d.bottom, y }; });
             expect(o.harf, `${i + 1}. bölüm harf boyu`).toBeGreaterThanOrEqual(18);
             expect([o.sol >= (o.y ? o.d : -0.5), o.ust >= (o.y ? -0.5 : o.d), o.sag <= w + 0.5, o.alt <= h + 0.5], `${i + 1}. bölüm labirent alanı ${JSON.stringify(o)}`).toEqual([true, true, true, true]);
         }
@@ -219,3 +219,193 @@ for (const [ad, w, h] of [['1366×768', 1366, 768], ['1280×720', 1280, 720], ['
         expect(hatalar).toEqual([]);
     });
 }
+
+/* ── Denetim turu 1: her biri bulunan bir kusuru yakalar ── */
+const HARFLER = [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'];
+const TAM = JSON.stringify({ words: 9, ilerleme: { acik: 20, yildiz: {} } });
+
+for (const [ad, w, h, dpr] of [['site içi 320×568', 288, 476, 2], ['site içi 360×640', 328, 548, 2], ['site içi 390×780', 358, 688, 2], ['bilgisayar', 1334, 676, 1]]) {
+    test(`harf taşı, ${ad}: 29 harfin noktası ve kuyruğu taşın iç alanında, noktalar gövdeden ayrı`, async ({ browser }) => {
+        const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr }), page = await c.newPage(), hatalar = await ac(page, TAM);
+        await page.evaluate(() => document.fonts.load('900 30px Nunito', 'ĞŞİ'));
+        // Çizimin kendisi ölçülür: boş taş ile harfli taşın farkı harftir; boş taşın ortasıyla aynı renkteki alan iç yüzdür
+        const sonuc = await page.evaluate(async (H) => {
+            startLevel(19); await Sahne.yukle('kitap'); await new Promise((r) => setTimeout(r, 300));
+            window.requestAnimationFrame = () => 0; await new Promise((r) => setTimeout(r, 60));
+            const D = G.D, cv = document.getElementById('cv'), x = cv.getContext('2d'), o = Sahne.V.o, k = Sahne.olcek(), i = D.L.W * 3 + 2, kotu = [];
+            D.bulutlar = []; D.kure = null; D.zip.i = D.L.W * D.L.H - 1;
+            const X = Math.round((Sahne.ex(2) - 40 * k) * o), Y = Math.round((Sahne.ey(3) - 56 * k) * o), W = Math.round(80 * k * o), B = Math.round(90 * k * o);
+            const cek = (h, parlak) => { D.kelimeler = [h]; D.kNo = D.hNo = 0; D.gecen = parlak ? 1e9 : 0; D.taslar = [{ h, i, soluk: 0, icinde: false, yas: 9, ucus: null }]; Sahne.ciz(D, { t: 0, zipT: 0, zip: '', yol: 0, balon: '', kol: null, durgun: true }); return x.getImageData(X, Y, W, B).data; };
+            const parcaSay = (M) => { const g = new Set(); let n = 0; for (let p = 0; p < W * B; p++) if (M[p] && !g.has(p)) { let boy = 0; const q = [p]; g.add(p); while (q.length) { const a = q.pop(); boy++; for (const b of [a - 1, a + 1, a - W, a + W, a - W - 1, a - W + 1, a + W - 1, a + W + 1]) if (M[b] && !g.has(b)) { g.add(b); q.push(b); } } if (boy >= 3) n++; } return n; };
+            for (const parlak of [false, true]) {
+                const bos = cek(' ', parlak), orta = ((Math.round((Sahne.ey(3) - 9 * k) * o) - Y) * W + (W >> 1)) * 4;
+                const ic = Array.from({ length: W * B }, (_, p) => [0, 1, 2].every((n) => Math.abs(bos[p * 4 + n] - bos[orta + n]) < 40));
+                for (const h of H) {
+                    const d = cek(h, parlak), fark = (p) => Math.abs(d[p * 4] - bos[p * 4]) + Math.abs(d[p * 4 + 1] - bos[p * 4 + 1]) + Math.abs(d[p * 4 + 2] - bos[p * 4 + 2]);
+                    let tasan = 0, harf = 0; const M = new Uint8Array(W * B);
+                    for (let p = 0; p < W * B; p++) { const f = fark(p); if (f > 60) { harf++; if (!ic[p]) tasan++; } if (f > 260) M[p] = 1; }
+                    const parca = parcaSay(M), gerek = 'ÖÜ'.includes(h) ? 3 : 'İĞ'.includes(h) ? 2 : 1;
+                    if (tasan || harf < 20 || parca !== gerek) kotu.push(`${h}${parlak ? ' (parlak)' : ''}: ${harf} pikselin ${tasan} tanesi çerçevede, ${parca} parça (${gerek} olmalı)`);
+                }
+            }
+            return kotu;
+        }, HARFLER);
+        expect(sonuc).toEqual([]);
+        expect(hatalar).toEqual([]);
+        await c.close();
+    });
+}
+
+test('bölüm başında bulut harfin üstünde durmaz (ilk adımı beklerken bütün harfler görünür)', async ({ page }) => {
+    const hatalar = await ac(page, TAM);
+    const n = await page.evaluate(() => { let k = 0; for (let i = 1; i < 20; i++) for (let s = 0; s < 12; s++) { startLevel(i); if (G.D.bulutlar.some((b) => G.D.taslar.some((t) => t.i === b.i))) k++; } return k; });
+    expect(n, '228 kuruluşta örtülen harf').toBe(0);
+    expect(hatalar).toEqual([]);
+});
+
+test('bulut harfin üstünden geçerken (donmuşken de) harf okunur', async ({ page }) => {
+    await page.setViewportSize({ width: 328, height: 548 });
+    const hatalar = await ac(page, TAM);
+    const zitlik = await page.evaluate(async () => {                // harf boyası ile taşın yüzü arasındaki ortalama ton farkı (0-255)
+        startLevel(18); await Sahne.yukle('kitap'); await new Promise((r) => setTimeout(r, 300));
+        window.requestAnimationFrame = () => 0; await new Promise((r) => setTimeout(r, 60));
+        const D = G.D, x = document.getElementById('cv').getContext('2d'), o = Sahne.V.o, k = Sahne.olcek(), i = D.L.W * 3 + 2, S = [];
+        D.zip.i = D.L.W * D.L.H - 1; D.gecen = 0; D.kelimeler = ['A'];
+        const cek = (h) => { D.taslar = [{ h, i, soluk: 0, icinde: false, yas: 9, ucus: null }]; Sahne.ciz(D, { t: 0, zipT: 0, zip: '', yol: 0, balon: '', kol: null, durgun: true }); return x.getImageData((Sahne.ex(2) - 30 * k) * o, (Sahne.ey(3) - 40 * k) * o, 60 * k * o, 60 * k * o).data; };
+        const B = D.bulutlar; D.bulutlar = [];
+        const bos = cek(' '), dolu = cek('H'), harf = []; for (let p = 0; p < bos.length; p += 4) if (bos[p] - dolu[p] > 200) harf.push(p);
+        for (const b of B) for (const don of [0, 5]) { b.i = i; b.y = -1; D.don = don; D.bulutlar = [b]; const f = cek(' '), g = cek('H'); S.push(Math.round(harf.reduce((t, p) => t + f[p] - g[p], 0) / harf.length)); }
+        return S;
+    });
+    expect(zitlik).toHaveLength(6);
+    for (const z of zitlik) expect(z, zitlik.join()).toBeGreaterThan(80);
+    expect(hatalar).toEqual([]);
+});
+
+test('puan: 20 kez yakalanan çocuk, hiç yakalanmayandan az puan ve jeton alır', async ({ page }) => {
+    const hatalar = await ac(page, TAM);
+    const kuyruk = () => page.evaluate(() => JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]'));
+    let sayi = 0;
+    const puan = (vurus) => page.evaluate((v) => {                  // bölüm gerçek motorla, elle ilerletilerek bitirilir
+        startLevel(1);
+        const D = G.D, M = LabirentMotor;
+        for (let k = 0; k < 60000 && G.state === 'playing'; k++) {
+            const h = M.siradaki(D), t = D.taslar.find((o) => o.h === h && !o.ucus), z = D.zip, b = D.bulutlar[0];
+            b.i = 0; b.y = -1; b.uyku = 9;
+            if (z.sersem <= 0 && !D.ara) { if (D.carpma < v && D.hNo > 0) { z.dokunma = 0; b.i = z.i; } else if (t) { t.soluk = 0; z.i = t.i; z.y = -1; } }
+            M.adim(D); window.olaylar();
+        }
+        return D.carpma;
+    }, vurus).then(async (n) => {
+        await expect.poll(() => kuyruk().then((q) => q.length)).toBe(++sayi);
+        return [n, (await kuyruk()).pop().score];
+    });
+    const temiz = await puan(0), cok = await puan(20);
+    expect([temiz[0], cok[0]]).toEqual([0, 20]);
+    expect(temiz[1]).toBe(4 * 40 + 300);
+    expect(Math.floor(temiz[1] / 100), `temiz ${temiz[1]}, 20 kez yakalanan ${cok[1]}`).toBeGreaterThan(Math.floor(cok[1] / 100));
+    expect(hatalar).toEqual([]);
+});
+
+test('4:3 ekranda ve ekran dönünce taş ağaç kovuğunun çıkışına gelmez', async ({ page }) => {
+    const hatalar = await ac(page, TAM);
+    const say = () => page.evaluate(() => { const D = G.D; return D.L.kovuk.filter((k) => D.taslar.some((t) => t.i === k.oda)).length; });
+    for (const [w, h] of [[1024, 768], [1080, 810], [1248, 932], [768, 1024]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await expect.poll(() => page.evaluate(() => Sahne.V.w)).toBe(w);
+        const [taslar, cevrilen] = await page.evaluate(() => {
+            const asil = LabirentMotor.cevir; let n = 0, k = 0; LabirentMotor.cevir = (D) => { k++; asil(D); };
+            for (let i = 9; i < 20; i++) for (let s = 0; s < 12; s++) { startLevel(i); if (G.D.L.kovuk.some((o) => G.D.taslar.some((t) => t.i === o.oda))) n++; }
+            LabirentMotor.cevir = asil; return [n, k];
+        });
+        expect(taslar, `${w}×${h}: 132 kuruluşta kovuk ağzındaki taş`).toBe(0);
+        expect(cevrilen, `${w}×${h}: bölüm doğru yönde kurulur, sonradan çevrilmez`).toBe(0);
+    }
+    for (let i = 0; i < 12; i++) {
+        await page.setViewportSize(i % 2 ? { width: 390, height: 780 } : { width: 780, height: 390 });
+        await expect.poll(() => page.evaluate(() => [Sahne.V.w, G.D.dik].join())).toBe(i % 2 ? '390,true' : '780,false');
+        expect(await say(), 'dönüşten sonra').toBe(0);
+        if (i % 2) await page.evaluate((n) => startLevel(n), 9 + (i % 11));
+    }
+    expect(hatalar).toEqual([]);
+});
+
+/** Gerçek dokunma (Chromium: CDP; WebKit'te bu yol yok, tarayıcının üreteceği olay parmağın altındaki öğeye gönderilir) */
+async function parmak(page, browserName) {
+    if (browserName === 'chromium') {
+        const cdp = await page.context().newCDPSession(page), g = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
+        return { bas: (x, y) => g('touchStart', [x, y]), git: (x, y) => g('touchMove', [x, y]), kalk: () => g('touchEnd') };
+    }
+    const g = (tip, x, y) => page.evaluate(([t, X, Y]) => { if (t === 'pointerdown') window.hedef = document.elementFromPoint(X, Y); window.hedef.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: 'touch', isPrimary: true, buttons: t === 'pointerup' ? 0 : 1, clientX: X, clientY: Y, bubbles: true })); }, [tip, x, y]);
+    return { bas: (x, y) => g('pointerdown', x, y), git: (x, y) => g('pointermove', x, y), kalk: () => g('pointerup', 0, 0) };
+}
+for (const [ad, w, h] of [['dik', 390, 780], ['yatay', 844, 390]]) {
+    test(`parmak ekrandayken bölüm değişince kaydırma çalışır (${ad} telefon)`, async ({ browser, browserName }) => {
+        const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), page = await c.newPage(), hatalar = await ac(page, TAM), p = await parmak(page, browserName);
+        const sonHarf = (no) => page.evaluate((n) => { startLevel(n); const D = G.D; D.bulutlar = []; D.kNo = D.kelimeler.length - 1; D.hNo = [...D.kelimeler[D.kNo]].length - 1; D.taslar = [{ h: D.kelimeler[D.kNo].slice(-1), i: D.zip.i, soluk: 0, icinde: false, yas: 1, ucus: null }]; }, no);
+        const kaydir = async (X, Y) => {                               // Zıp'ın açık bir yönüne
+            const y = await page.evaluate(() => Labirent.yollar(G.D.L, G.D.zip.i, true)[0]), V = [[0, -1], [1, 0], [0, 1], [-1, 0]][y];
+            for (let k = 1; k <= 5; k++) { await p.git(X + V[0] * 9 * k, Y + V[1] * 9 * k); await page.waitForTimeout(30); }
+            await expect.poll(() => page.evaluate((a) => [G.basladi, G.D.zip.yon === a && G.D.sure > 0].join(), y), { message: 'kaydırınca oyun başlar, Zıp o yöne yürür', timeout: 3000 }).toBe('true,true');
+        };
+        const X = Math.round(w * 0.6), Y = Math.round(h * 0.6);
+        // (a) parmak bölüm bitmeden önce de ekranda, hiç kalkmıyor
+        await sonHarf(0); await p.bas(X, Y); await p.git(X + 20, Y);
+        await expect.poll(() => page.evaluate(() => [G.no, G.state, G.basladi].join()), { timeout: 9000 }).toBe('1,playing,false');
+        await kaydir(X, Y); await p.kalk();
+        expect(await page.evaluate(() => G.D.istek)).toEqual([]);
+        // (b) parmak kutlama sürerken, tam ortadaki kelime kartının üstüne konuyor
+        await sonHarf(2); await page.evaluate(() => window.ilkAdim());
+        await expect(page.locator('#kart')).toHaveClass(/bitti/, { timeout: 5000 });
+        const [kx, ky] = await page.evaluate(() => { const r = document.getElementById('kart').getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; });
+        await p.bas(kx, ky);
+        await expect.poll(() => page.evaluate(() => [G.no, G.state, G.basladi].join()), { timeout: 5000 }).toBe('3,playing,false');
+        await kaydir(kx, ky); await p.kalk();
+        expect(hatalar).toEqual([]);
+        await c.close();
+    });
+}
+
+for (const [ad, w, h] of [['site içi 320×568', 288, 476], ['site içi 360×640', 328, 548]]) {
+    test(`${ad}: bölüm başı notu tek satır, alt sıradaki harfi örtmez`, async ({ browser }) => {
+        const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), page = await c.newPage(), hatalar = await ac(page, TAM);
+        await page.evaluate(() => document.fonts.load('900 30px Nunito', 'ĞŞİ'));
+        const kotu = await page.evaluate(() => { const K = []; for (let i = 0; i < 20; i++) { startLevel(i); const t = document.getElementById('toast'), r = t.getBoundingClientRect(), dip = Sahne.tasDip(G.D.L.H - 1), g = document.createRange(); g.selectNodeContents(t); if (r.top < dip || new Set([...g.getClientRects()].map((q) => Math.round(q.top))).size > 1 || t.scrollWidth > t.clientWidth + 1) K.push(`${i + 1}. bölüm "${t.textContent}": not ${r.top.toFixed(1)}, taşın dibi ${dip.toFixed(1)}`); } return K; });
+        expect(kotu).toEqual([]);
+        expect(hatalar).toEqual([]);
+        await c.close();
+    });
+}
+
+test('dik telefonda dünya adlarının kuyruğu bölüm düğmesine değmez', async ({ page }) => {
+    const hatalar = await ac(page, TAM);
+    for (const [w, h] of [[288, 476], [320, 568], [328, 548], [360, 640], [358, 688], [390, 780]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const kotu = await page.evaluate(async () => {
+            await document.fonts.ready; await new Promise((r) => setTimeout(r, 120));
+            const x = document.createElement('canvas').getContext('2d');
+            return [...document.querySelectorAll('.dunya')].map((d) => {
+                const a = d.querySelector('h2'), s = getComputedStyle(a), i = document.createElement('span'); i.style.cssText = 'display:inline-block;width:0;height:0'; a.append(i);
+                const taban = i.getBoundingClientRect().bottom; i.remove(); x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+                const bosluk = d.querySelector('.lvlBtn').getBoundingClientRect().top - 2.5 - taban - x.measureText('çpğ').actualBoundingBoxDescent;     // 2,5: düğmenin çerçevesi
+                return bosluk < 0.5 ? `${a.textContent}: ${bosluk.toFixed(1)} px` : '';
+            }).filter(Boolean);
+        });
+        expect(kotu, `${w}×${h}`).toEqual([]);
+    }
+    expect(hatalar).toEqual([]);
+});
+
+test('mola ve sonuç penceresi açılınca klavye odağı düğmede: Enter çalışır', async ({ page }) => {
+    const hatalar = await ac(page, TAM);
+    await page.evaluate(() => startLevel(4));
+    await page.keyboard.press('p');
+    await expect(page.locator('#bResume')).toBeFocused();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => G.state)).toBe('playing');
+    await page.evaluate(() => { startLevel(19); window.ilkAdim(); const D = G.D; D.bulutlar = []; D.kNo = 2; D.hNo = [...D.kelimeler[2]].length - 1; D.taslar = [{ h: D.kelimeler[2].slice(-1), i: D.zip.i, soluk: 0, icinde: false, yas: 1, ucus: null }]; });
+    await expect(page.locator('#endMenu')).toBeFocused({ timeout: 8000 });
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#screen-menu')).toHaveClass(/show/);
+    expect(hatalar).toEqual([]);
+});

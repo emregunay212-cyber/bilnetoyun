@@ -107,7 +107,7 @@ function menuye() {
 }
 
 /* ── Yerleşim: defter solda mı üstte mi, labirent yatık mı dik mi ── */
-function yerlesim() {
+function alanBul() {
   const w = innerWidth, h = innerHeight, oyunda = G.state !== 'menu', yatik = w > h * 1.05, kok = document.documentElement.style;
   document.body.classList.toggle('yatik', yatik);
   const alcak = h < 345;
@@ -123,7 +123,10 @@ function yerlesim() {
   }
   kok.setProperty('--alan-sol', (oyunda && yatik ? alan.sol : 0) + 'px');
   kok.setProperty('--alan-ust', (oyunda && !yatik ? alan.ust : 0) + 'px');
-  Sahne.boyut(alan);
+  return alan;
+}
+function yerlesim() {
+  Sahne.boyut(alanBul());
   const D = G.D;
   if (!D) {
     G.menuCizim = 0;
@@ -134,6 +137,8 @@ function yerlesim() {
   if (Sahne.dikMi(D.b.w, D.b.h) !== D.dik) { Motor.cevir(D); birakHepsi(); }
   Sahne.kur(D, DUNYALAR[D.b.dunya].tema);
 }
+/** Bölüm dik mi kurulsun? Defter açıkken labirente kalan alana bakılır (4:3 ekranda pencerenin eni boyu yanıltır) */
+function yonBul(b) { Sahne.boyut(alanBul()); return Sahne.dikMi(b.w, b.h); }
 /** Harf kutusu: en uzun kelime de tek satıra sığsın */
 function kutuBoyu() {
   const n = $('kutular').children.length || 3, yatik = document.body.classList.contains('yatik'), en = $('kutular').clientWidth || 200;
@@ -152,7 +157,7 @@ function startLevel(i) {
   const b = BOLUMLER[i], tema = DUNYALAR[b.dunya].tema;
   G.no = i; G.state = 'playing'; G.basladi = false;
   document.body.classList.add('oyunda'); show('screen-game');
-  G.D = Motor.kur(b, { dik: innerWidth < innerHeight, tohum: 1 + Math.floor(Math.random() * 1e9), kelimeler: kelimeSec(b) });
+  G.D = Motor.kur(b, { dik: yonBul(b), tohum: 1 + Math.floor(Math.random() * 1e9), kelimeler: kelimeSec(b) });
   Object.assign(G, { birikim: 0, zip: '', zipT: 0, balon: '', balonT: 0 });
   birakHepsi();
   $('endVeil').classList.remove('show'); $('pauseVeil').classList.remove('show'); $('kart').classList.remove('show');
@@ -168,8 +173,12 @@ function startLevel(i) {
   basla();
 }
 function notYazisi(b) {
-  if (b.no === 0) return matchMedia('(pointer: coarse)').matches ? 'Parmağını kaydır, Zıp yürüsün. Harfleri sırayla topla!' : 'Ok tuşlarıyla yürü. Harfleri sırayla topla!';
-  return b.yeni ? b.yeni + '.' : `${b.no + 1}. bölüm. Hazırsan yürü!`;
+  const kisa = !document.body.classList.contains('yatik') && innerHeight <= 560;      // not labirentin altında durur: tek satır olmalı
+  if (b.no === 0) {
+    if (matchMedia('(pointer: coarse)').matches) return kisa ? 'Kaydır, harfleri sırayla topla!' : 'Parmağını kaydır, Zıp yürüsün. Harfleri sırayla topla!';
+    return kisa ? 'Oklarla harfleri sırayla topla!' : 'Ok tuşlarıyla yürü. Harfleri sırayla topla!';
+  }
+  return b.yeni ? (kisa && b.kisa || b.yeni) + '.' : `${b.no + 1}. bölüm. Hazırsan yürü!`;
 }
 /** Bölüm başındaki not ilk adıma kadar durur (oyun da ilk adımı bekler) */
 function not(m) { $('toast').classList.add('defterde'); EduKit.toast(m, 600000); }
@@ -238,7 +247,7 @@ function olaylar() {
   }
 }
 function endLevel() {
-  const D = G.D, y = Motor.yildizlar(D).filter(Boolean).length, i = G.no, tier = Math.min(4, D.b.dunya + 1), skor = D.harf * 40 + y * 100;
+  const D = G.D, y = Motor.yildizlar(D).filter(Boolean).length, i = G.no, tier = Math.min(4, D.b.dunya + 1), skor = Motor.puan(D);
   G.state = 'result'; birakHepsi();
   STATS.plays++;
   STATS.best[tier] = Math.max(STATS.best[tier] || 0, skor);
@@ -261,6 +270,7 @@ function endLevel() {
     [['yildiz', `${toplam} / ${BOLUMLER.length * 3} yıldız`], ['kitap', `${STATS.words} kelime`]].forEach(([ik, m]) => { const s = document.createElement('span'); s.append(img(OyunGorsel.yol('ortak', ik), 'oy-ikon'), m); oz.append(s); });
     $('kart').classList.remove('show');
     $('endVeil').classList.add('show');
+    $('endMenu').focus();
   });
 }
 
@@ -269,6 +279,7 @@ function duraklat() {
   if (G.state !== 'playing') return;
   G.state = 'paused'; birakHepsi();
   $('pauseVeil').classList.add('show');
+  $('bResume').focus();
 }
 function devam() {
   if (G.state !== 'paused') return;
@@ -309,13 +320,18 @@ function kolYonleri(dx, dy, onceki) {
   if (Math.min(ax, ay) > ESIK * 0.8 && Math.min(ax, ay) > Math.max(ax, ay) * 0.35) Y.push(yatay ? yy : yx);
   return Y;
 }
+function kolKur(e, suren) {
+  kol = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: e.clientX, by: e.clientY, dx: 0, dy: 0, t0: performance.now(), yon: undefined, suren };
+  try { cv.setPointerCapture(e.pointerId); } catch (x) { /* eski tarayıcı */ }
+}
 cv.addEventListener('pointerdown', (e) => {
   if (G.state !== 'playing' || kol || e.button > 0) return;
   Ses.init();
-  kol = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: e.clientX, by: e.clientY, dx: 0, dy: 0, t0: performance.now(), yon: undefined };
-  try { cv.setPointerCapture(e.pointerId); } catch (x) { /* eski tarayıcı */ }
+  kolKur(e, false);
 });
 cv.addEventListener('pointermove', (e) => {
+  // bölüm değişirken parmak ekranda kaldıysa kol bu noktadan yeniden kurulur
+  if (!kol && G.state === 'playing' && e.buttons & 1) kolKur(e, true);
   if (!kol || kol.id !== e.pointerId || G.state !== 'playing') return;
   let dx = e.clientX - kol.x, dy = e.clientY - kol.y;
   const b = Math.hypot(dx, dy);
@@ -334,7 +350,7 @@ function kolBirak(e, tamam) {
   Motor.iste(G.D, []);
   if (!tamam) return;
   if (k.yon !== undefined) { if (sure < 260) Motor.fiske(G.D, k.yon); return; }
-  if (sure > 400) return;                    // dokunma: Zıp'ın o yanına bir adım
+  if (sure > 400 || k.suren) return;                    // dokunma: Zıp'ın o yanına bir adım
   const p = Motor.konum(G.D.L, G.D.zip), dx = k.bx - Sahne.ex(p.x), dy = k.by - Sahne.ey(p.y);
   if (Math.hypot(dx, dy) < 12) return;
   ilkAdim(); Motor.dokun(G.D, Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));

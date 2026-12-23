@@ -7,6 +7,7 @@
      • her an (bulut harfi uçurunca da) sıradaki harfe öteki harflere değmeden yol var
      • düşünen bot bölümü yanlış harfsiz bitirir; rastgele basan çocuk da sonunda bitirir, kilitlenme yok
      • duraklama, telefon döndürme, geri dönüş, fiske, kovuk, sincap geçidi kuralları
+     • taş doğduğu anda bulutun altında, telefon dönünce de kovuk çıkışında değil; buluta yakalanmak puan kazandırmaz
    Kelime bankası: harfler Türk alfabesinden, resim dosyası var, tekrar yok.
    Çalıştırma: node tests/labirent-avcisi-motor.mjs
    ============================================ */
@@ -56,7 +57,10 @@ for (const b of BOLUMLER) for (const dik of [false, true]) {
 }
 
 /* ── Yerleşim: çok sayıda rastgele kuruluş ── */
-let yerlesim = 0, kotu = 0, ortulu = 0;
+let yerlesim = 0, kotu = 0, ortulu = 0, bulutAlti = 0, cevirme = 0, kovukAgzi = 0;
+/** Bulutun durduğu ve girmekte olduğu odalar */
+const bulutOda = (D) => new Set(D.bulutlar.flatMap((c) => [c.i, c.y >= 0 ? Lab.komsu(D.L, c.i, c.y) : c.i]));
+const agizda = (D) => D.L.kovuk.some((k) => D.taslar.some((t) => t.i === k.oda) || (D.kure && D.kure.i === k.oda));
 for (const b of BOLUMLER) for (const dik of [false, true]) for (let s = 1; s <= 30; s++) {
     const D = M.kur(b, { dik, tohum: s * 97, kelimeler: sec(b, s) });
     yerlesim++;
@@ -64,9 +68,14 @@ for (const b of BOLUMLER) for (const dik of [false, true]) for (let s = 1; s <= 
     if (!Lab.adilMi(D.L, new Set(odalar)) || new Set(odalar).size !== odalar.length || !yolVar(D) || D.taslar.length !== kelime.length + (b.sahte || 0) || odalar.includes(D.zip.i)) kotu++;
     if (odalar.some((i) => [0, 1, 2, 3].some((y) => Lab.aralik(D.L, i, y) === 2))) ortulu++;
     if (D.taslar.filter((t) => !kelime.includes(t.h)).length !== (b.sahte || 0)) kotu++;
+    const B = bulutOda(D);
+    if (odalar.some((i) => B.has(i))) bulutAlti++;
+    if (b.kovuk) for (let k = 0; k < 4; k++) { M.cevir(D); cevirme++; if (agizda(D)) kovukAgzi++; if (!yolVar(D)) kotu++; }
 }
 bak(kotu === 0, `${yerlesim} yerleşimin ${kotu} tanesi adil değil`);
 bak(ortulu === 0, `${ortulu} yerleşimde taş kütük ağzında kaldı`);
+bak(bulutAlti === 0, `${yerlesim} kuruluşun ${bulutAlti} tanesinde harf bulutun altında kaldı`);
+bak(kovukAgzi === 0, `${cevirme} döndürmenin ${kovukAgzi} tanesinde taş kovuk ağzına geldi`);
 
 /* ── Düşünen bot: 20 bölüm × 2 yön × tohumlar ── */
 /** Hedefe ilk adım: öteki harfler engel; yolun ilk üç adımında bulut varsa önce ondan kaçınmayı dener */
@@ -90,20 +99,27 @@ function botYon(D) {
 }
 const ozet = [];
 for (const b of BOLUMLER) {
-    let sure = 0, carp = 0, n = 0, uc = 0;
+    let sure = 0, carp = 0, n = 0, uc = 0, alti = 0, dogum = 0;
     for (const dik of [false, true]) for (let s = 1; s <= 5; s++) {
         const D = M.kur(b, { dik, tohum: s * 31 + 7, kelimeler: sec(b, s + 5) });
         let yol = true, k = 0;
+        D.olaylar.length = 0;                               // kuruluş yukarıda denetlendi
         for (; k < SN * 400 && !D.bitti; k++) {
             if (k % 8 === 0) { const y = botYon(D); M.iste(D, y >= 0 ? [y] : []); }
             M.adim(D);
-            for (const o of D.olaylar.splice(0)) if (o.tip === 'carpti' || o.tip === 'yeni') yol = yol && yolVar(D) && Lab.adilMi(D.L, new Set(D.taslar.map((t) => t.i)));
+            for (const o of D.olaylar.splice(0)) if (o.tip === 'carpti' || o.tip === 'yeni') {
+                yol = yol && yolVar(D) && Lab.adilMi(D.L, new Set(D.taslar.map((t) => t.i)));
+                const B = bulutOda(D), yeni = o.tip === 'yeni' ? D.taslar : D.taslar.filter((t) => t.ucus);   // kelime başı: hepsi yeni; çarpınca yalnız uçan harf
+                dogum++; if (yeni.some((t) => B.has(t.i))) alti++;
+            }
         }
         bak(D.bitti, `${b.no + 1}. bölüm ${dik ? 'dik' : 'yatık'} tohum ${s}: bot bitiremedi`);
         bak(yol, `${b.no + 1}. bölüm: oyun sırasında harfe giden yol kapandı`);
         bak(D.yanlis === 0, `${b.no + 1}. bölüm ${dik ? 'dik' : 'yatık'} tohum ${s}: bot ${D.yanlis} yanlış harfe değmek zorunda kaldı`);
+        if (b.kovuk) for (let c = 0; c < 2; c++) { M.cevir(D); bak(!agizda(D), `${b.no + 1}. bölüm: oyun sonunda döndürünce taş kovuk ağzında`); }
         sure += D.sure; carp += D.carpma; n++; if (M.yildizlar(D).every(Boolean)) uc++;
     }
+    bak(alti === 0, `${b.no + 1}. bölüm: oyun sırasında ${dogum} taş doğumunun ${alti} tanesi bulutun altında`);
     bak(uc >= 2, `${b.no + 1}. bölüm: dikkatli bot 10 denemede yalnız ${uc} kez üç yıldız aldı`);
     ozet.push(`${b.no + 1}: ${(sure / n).toFixed(0)}sn ${(carp / n).toFixed(1)}⚡ ${uc}/10★`);
 }
@@ -171,6 +187,39 @@ for (const b of BOLUMLER) {
     bak(D.carpma === 1, 'dokunulmazlık sürerken bulut yeniden değmemeli');
     D.zip.dokunma = 0; D.don = 5; c.i = M.yakinOda(D.L, D.zip); c.y = -1; const once = c.i; for (let k = 0; k < SN; k++) M.adim(D);
     bak(D.carpma === 1 && c.i === once, 'donmuş bulut kıpırdamamalı, değmemeli');
+}
+{   // telefon dönünce öbür kovuktan çıkan Zıp haksız yanlış harfe basmaz
+    let haksiz = 0, deneme = 0;
+    for (const b of BOLUMLER.filter((o) => o.kovuk)) for (let s = 1; s <= 12; s++) {
+        const D = M.kur(b, { dik: s % 2 === 0, tohum: s * 13, kelimeler: sec(b, s) });
+        M.cevir(D); D.bulutlar = []; D.zip.i = D.L.kovuk[0].oda; D.zip.y = -1;
+        M.iste(D, [0]); for (let k = 0; k < SN; k++) M.adim(D);
+        deneme++; if (D.yanlis || D.zip.i !== D.L.kovuk[1].oda) haksiz++;
+    }
+    bak(haksiz === 0, `${deneme} kovuk geçişinin ${haksiz} tanesinde Zıp çıkışta seçeneksiz yanlış harfe bastı`);
+}
+{   // puan: hiç yakalanmayan, 20 kez yakalanandan her zaman en az bir jeton (100 puan) çok alır; yakalanmak hiçbir zaman puan artırmaz
+    const oyna = (b, tohum, vurus, kelimeler) => {       // gerçek motor: bulut Zıp'ın üstüne konur, harfler yeniden toplanır
+        const D = M.kur(b, { tohum, kelimeler });
+        for (let k = 0; k < SN * 300 && !D.bitti; k++) {
+            const h = M.siradaki(D), t = D.taslar.find((o) => o.h === h && !o.ucus), z = D.zip;
+            for (const c of D.bulutlar) { c.i = 0; c.y = -1; c.uyku = 9; }
+            if (z.sersem <= 0 && !D.ara) {
+                if (D.carpma < vurus && D.hNo > 0) { z.dokunma = 0; D.bulutlar[0].i = z.i; } else if (t) { t.soluk = 0; z.i = t.i; z.y = -1; }
+            }
+            M.adim(D); D.olaylar.length = 0;
+        }
+        return D;
+    };
+    const b = BOLUMLER[1], P = [0, 1, 2, 20].map((v) => { const D = oyna(b, 4, v, ['KEDİ']); return D.bitti && D.carpma === v ? M.puan(D) : NaN; });
+    bak(P[0] === 4 * 40 + 300, `yakalanmayan 460 almalı: ${P[0]}`);
+    bak(P[0] > P[1] && P[1] > P[2] && P[2] > P[3] && P[3] > 0, `yakalandıkça puan azalmalı: ${P}`);
+    let enAz = Infinity;
+    for (const o of BOLUMLER.filter((x) => x.bulut.length)) {        // en kötü eş: temiz oynayan kısa kelimeyle ve çok yanlışla, öteki uzun kelimeyle yanlışsız
+        const K = o.havuz.slice().sort((x, y) => x.length - y.length), D = (kelimeler, yanlis, carpma) => ({ b: o, kelimeler, yanlis, carpma, harf: kelimeler.join('').length + carpma });
+        enAz = Math.min(enAz, M.puan(D(K.slice(0, o.kac), 30, 0)) - M.puan(D(K.slice(-o.kac), 0, 20)));
+    }
+    bak(enAz >= 100, `hiç yakalanmayanla 20 kez yakalanan arasında en az 100 puan olmalı: ${enAz}`);
 }
 console.log(hata ? `HATA: ${hata} sorun, ${gecen} denetim geçti` : `Labirent Avcısı motoru: ${gecen} denetim geçti (${yerlesim} yerleşim, hepsi adil)`);
 process.exit(hata ? 1 : 0);

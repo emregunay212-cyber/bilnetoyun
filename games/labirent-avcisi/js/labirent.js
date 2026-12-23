@@ -192,12 +192,15 @@
         return C;
     }
 
-    /** İki kovuk üst duvarda, birbirinden en uzak iki sütunda durur; önlerinden yukarı girilir. */
-    function kovukKoy(L) {
-        let iyi = [0, L.W - 1], puan = -1;
+    /** İki kovuk üst duvarda, birbirinden en uzak iki sütunda durur; önlerinden yukarı girilir. dolu: önü boş kalması gereken odalar (taş, küre) */
+    function kovukKoy(L, dolu) {
+        let iyi = [0, L.W - 1], puan = -1e9;
         for (let a = 0; a < L.W; a++) {
             const u = uzaklik(L, a, false);
-            for (let b = a + 3; b < L.W; b++) if (u[b] > puan) { puan = u[b]; iyi = [a, b]; }
+            for (let b = a + 1; b < L.W; b++) {
+                const p = u[b] - (b - a < 3 ? 50 : 0) - (dolu ? 200 * (dolu.has(a) + dolu.has(b)) : 0);
+                if (p > puan) { puan = p; iyi = [a, b]; }
+            }
         }
         L.kovuk = [{ oda: iyi[0], es: iyi[1] }, { oda: iyi[1], es: iyi[0] }];
         return L;

@@ -46,7 +46,7 @@
             b, L, dik: false, rnd, kelimeler: (ayar.kelimeler || b.havuz.slice(0, b.kac)).slice(),
             zip: { i: (b.h - 1) * b.w + Math.floor(b.w * (0.2 + 0.6 * Lab.rastgele(b.tohum)())), y: -1, t: 0, yon: 2, sersem: 0, dokunma: 1.5, kovuk: null },
             bulutlar: [], taslar: [], gizli: [], kNo: 0, hNo: 0, kure: null, kureHak: 0, kureT: 0, don: 0, ara: 0, bitti: false,
-            sure: 0, gecen: 0, yanlis: 0, carpma: 0, harf: 0, olaylar: [], istek: [], tampon: null, fiske: -1, fiskeIlk: false, kovukKilit: false,
+            sure: 0, gecen: 0, yanlis: 0, carpma: 0, olaylar: [], istek: [], tampon: null, fiske: -1, fiskeIlk: false, kovukKilit: false,
         };
         if (ayar.dik) cevir(D); else if (b.kovuk) Lab.kovukKoy(D.L);
         // bulutlar Zıp'tan ve birbirinden uzakta başlar
@@ -65,10 +65,11 @@
     }
 
     const dolu = (D) => new Set(D.taslar.map((t) => t.i));
-    /** Taş ve küre konmayacak odalar: kovuk önü, kütük ağzı (kütük taşın önünü örter), küre, Zıp'ın yolu */
-    function yasak(D) {
+    /** Taş ve küre konmayacak odalar: kovuk önü, bulutun altı, küre, Zıp'ın yolu; dar değilse kütük ağzı da (kütük taşın önünü örter) */
+    function yasak(D, dar) {
         const s = new Set(D.L.kovuk.map((k) => k.oda));
-        for (let i = 0; i < D.L.W * D.L.H; i++) for (const y of [1, 2]) if (Lab.aralik(D.L, i, y) === 2) { s.add(i); s.add(Lab.komsu(D.L, i, y)); }
+        for (const b of D.bulutlar) { s.add(b.i); if (b.y >= 0) s.add(Lab.komsu(D.L, b.i, b.y)); }
+        if (!dar) for (let i = 0; i < D.L.W * D.L.H; i++) for (const y of [1, 2]) if (Lab.aralik(D.L, i, y) === 2) { s.add(i); s.add(Lab.komsu(D.L, i, y)); }
         if (D.kure) s.add(D.kure.i);
         if (D.zip.y >= 0) { s.add(D.zip.i); s.add(Lab.komsu(D.L, D.zip.i, D.zip.y)); }
         return s;
@@ -76,7 +77,7 @@
     /** Harf taşı adil bir odaya konur (labirent.js → yerBul) */
     function tasKoy(D, h, enAz, ucus) {
         let i = Lab.yerBul(D.L, dolu(D), yasak(D), yakinOda(D.L, D.zip), D.rnd, enAz);
-        if (i < 0) i = Lab.yerBul(D.L, dolu(D), new Set(), yakinOda(D.L, D.zip), D.rnd, 1);
+        if (i < 0) i = Lab.yerBul(D.L, dolu(D), yasak(D, true), yakinOda(D.L, D.zip), D.rnd, 1);
         if (i < 0) return null;
         const t = { h, i, soluk: 0, icinde: false, yas: 0, ucus: ucus || null };
         D.taslar.push(t);
@@ -242,7 +243,7 @@
                 if (t.h === siradaki(D)) {
                     D.taslar.splice(k, 1);
                     D.olaylar.push({ tip: 'harf', h: t.h, no: D.hNo, i: t.i });
-                    D.hNo++; D.harf++; D.gecen = 0;
+                    D.hNo++; D.gecen = 0;
                     if (D.hNo >= kelime(D).length) { D.ara = ARA; D.taslar = []; D.kure = null; D.don = 0; D.olaylar.push({ tip: 'kelime', kelime: kelime(D), son: D.kNo === D.kelimeler.length - 1 }); return; }
                     break;
                 }
@@ -266,7 +267,8 @@
         for (const t of D.taslar) { t.i = c(t.i); if (t.ucus) { const x = t.ucus.x; t.ucus.x = t.ucus.y; t.ucus.y = x; } }
         if (D.kure) D.kure.i = c(D.kure.i);
         D.L = Lab.cevir(L); D.dik = !D.dik; D.istek = []; D.tampon = null; D.fiske = -1;
-        if (D.b.kovuk) Lab.kovukKoy(D.L);
+        // kovuk hep üst duvardadır, dönünce yeri değişir: taş ya da küre önünde kalmasın
+        if (D.b.kovuk) Lab.kovukKoy(D.L, dolu(D).add(D.kure ? D.kure.i : -1));
     }
     const iste = (D, yonler) => { D.istek = yonler; if (yonler.length) D.fiske = -1; };
     const dokun = (D, y) => { D.tampon = { y, t: TAMPON }; D.fiske = -1; };
@@ -274,6 +276,9 @@
     /** 1: bölüm bitti · 2: en çok bir yanlış harf · 3: buluta kelime başına en çok bir kez değdi */
     const yildizlar = (D) => [true, D.yanlis <= 1, D.carpma <= D.kelimeler.length];
 
-    const Motor = { DT, SERSEM, DON, ARA, HUY, kur, adim, cevir, iste, dokun, fiske, konum, yakinOda, siradaki, kelime, parla, yildizlar };
+    /** Bölüm puanı (100 puan = 1 jeton). Uçup yeniden toplanan harf sayılmaz; yakalanmak puan artırmaz, azaltır. */
+    const puan = (D) => D.kelimeler.join('').length * 40 + yildizlar(D).filter(Boolean).length * 100 - Math.min(150, D.carpma * 10);
+
+    const Motor = { DT, SERSEM, DON, ARA, HUY, kur, adim, cevir, iste, dokun, fiske, konum, yakinOda, siradaki, kelime, parla, yildizlar, puan };
     if (typeof module !== 'undefined' && module.exports) module.exports = Motor; else kok.LabirentMotor = Motor;
 }(typeof window !== 'undefined' ? window : globalThis));
