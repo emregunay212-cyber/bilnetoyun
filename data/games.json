@@ -1657,7 +1657,7 @@
       "online": {
         "module": "AtesBuz",
         "order": 6,
-        "stars": 65
+        "stars": 0
       },
       "files": {
         "js": ["js/games/ates-buz.js"],

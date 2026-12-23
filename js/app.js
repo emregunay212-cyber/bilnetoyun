@@ -126,6 +126,11 @@ const App = (() => {
     // Merkezi admin ayarları (Firebase /adminConfig). Cihaz bunu okuyup uygular.
     let adminConfig = {};
 
+    // Yönetim panelinden kilitli: yıldız toplayarak açılmaz.
+    function adminKilitli(gameEntry) {
+        return !!(adminConfig.locks && adminConfig.locks[lockKey(gameEntry)] === 'lock');
+    }
+
     // Oyun kilidi açık mı? Öncelik: admin override > öğretmen izni > yıldız eşiği.
     function isGameUnlocked(gameEntry) {
         if (!gameEntry) return true;
@@ -179,17 +184,20 @@ const App = (() => {
         badge.appendChild(badgeText);
         card.appendChild(badge);
 
-        // Yıldız satırını "X / eşik" ilerleme göstergesiyle değiştir (çocuğu motive eder)
-        const have = Progress.getTotalStars();
+        // Yıldız satırının yerine "X / eşik" ilerleme göstergesi (çocuğu motive eder). Panelden kilitli oyunda yok:
+        // yıldız toplamak onu açmaz.
         const need = LOCK_STARS_BY_KEY[lockKey(entry)];
-        const prog = document.createElement('div');
-        prog.className = 'card-lock-progress';
-        prog.appendChild(svgIcon('lp-star', STAR_PATH));
-        const progText = document.createElement('span');
-        progText.textContent = Math.min(have, need) + ' / ' + need;
-        prog.appendChild(progText);
-        const starsRow = card.querySelector('.card-stars');
-        if (starsRow) starsRow.replaceWith(prog); else card.appendChild(prog);
+        if (need && !adminKilitli(entry)) {
+            const prog = document.createElement('div');
+            prog.className = 'card-lock-progress';
+            prog.appendChild(svgIcon('lp-star', STAR_PATH));
+            const progText = document.createElement('span');
+            progText.textContent = Math.min(Progress.getTotalStars(), need) + ' / ' + need;
+            prog.appendChild(progText);
+            const starsRow = card.querySelector('.card-stars');
+            if (starsRow) starsRow.replaceWith(prog);
+            else card.querySelector('.card-meta').before(prog);   // online kartta yıldız satırı yok: gösterge yaşın soluna, kartın içine
+        }
 
         const onTap = (e) => {
             try { AudioManager.play('tap'); } catch (e2) {}
@@ -266,7 +274,7 @@ const App = (() => {
     function showLockInfo(entry, evt) {
         const key = lockKey(entry);
         const need = LOCK_STARS_BY_KEY[key];
-        const forced = adminConfig.locks && adminConfig.locks[key] === 'lock';
+        const forced = adminKilitli(entry);
         const ov = ensureLockModal();
         if (forced || !need) {
             // Admin zorla kapatmış (veya eşik yok) → yıldız nudge'ı anlamsız
