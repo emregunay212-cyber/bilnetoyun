@@ -83,7 +83,7 @@ function kare(t) { const dt = clamp(t - sonKare, 0, 100); sonKare = t; zaman(dt)
 /* ── Durum ──
    evre: 'menu' · 'oyna' · 'bakis' (masa açık, süre işler) · 'goster' (telefon çevrildi, açılmış zarflar yeniden görünür)
          'ara' (masalar arası) · 'kutla' · 'kaldi' · 'yolsonu' */
-const G = { evre: 'menu', yol: 'en', d: null, mola: false, yanlis: null, kuyruk: [], acikSure: null, dizildi: false, sutun: 0, duzen: '', kaydedildi: false };
+const G = { evre: 'menu', yol: 'en', d: null, mola: false, yanlis: null, kuyruk: [], acikSure: null, dizildi: false, sutun: 0, sik: false, duzen: '', kaydedildi: false };
 const el = (etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; return e; };
 const ikon = (ad) => { const r = el('img', 'oy-ikon'); r.dataset.ikon = ad; r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
 // İnmeyen simgenin yerinde kırık resim kutusu kalmasın: yıldız ve mola CSS'le çizilir, yanında yazısı olan ötekiler kalkar
@@ -147,35 +147,39 @@ function sozNorm() {                         // bekleyen iş kalmayınca balonun
 
 /* ── Yerleşim: sütun sayısı ve zarf boyu ekrandan hesaplanır; bütün zarflar aynı anda görünür, yazı hiç taşmaz ── */
 const olcek = el('span', 'olcu'); govde.append(olcek);
-function yaziBoyu(metin, w, h, ust) {        // kutuya sığan en büyük yazı; 14 px bile sığmıyorsa 0
+function yaziBoyu(metin, w, h, ust, alt = 14) {        // kutuya sığan en büyük yazı; en küçüğü (14 px) bile sığmıyorsa 0
   olcek.style.width = w + 'px'; olcek.textContent = metin;
   const sigar = (f) => { olcek.style.fontSize = f + 'px'; return olcek.scrollWidth <= Math.ceil(w) && olcek.offsetHeight <= h; };
-  if (!sigar(14)) return 0;
-  let a = 14, b = Math.max(14, Math.floor(ust));
+  if (!sigar(alt)) return 0;
+  let a = alt, b = Math.max(alt, Math.floor(ust));
   while (a < b) { const o = Math.ceil((a + b) / 2); if (sigar(o)) a = o; else b = o - 1; }
   return a;
 }
-const yaziAlani = (w, h) => [w * 0.94 - 3, h * 0.86 - 8];      // mektubun yazıya kalan yeri (stil.css .mek ile aynı)
-// Önce hecelemeden ve kenar payı bırakarak dener; dar ekranda payı bırakır ama yazıyı 14 px'te tutar (kağıdın kenarına dayanmasın), en son heceler (\u00AD)
+// Yazıya kalan yer GÖRÜNEN kağıttır: mektup.webp'in dört kenarı saydam (yandan %3,75, üstten ve alttan %4), kağıt .mek kutusundan dardır. `sik`: stil.css .sik .mek
+const yaziAlani = (w, h, sik) => (sik ? [w * 0.943 - 2, G.d.masa.tur === 'tani' ? h * 0.86 - 8 : h * 0.9] : [w * 0.87 - 2, Math.min(h * 0.86 - 8, h * 0.78)]);
+// Önce hecelemeden ve kenar payı bırakarak dener; dar ekranda payı bırakır ama yazıyı 14 px'te tutar (kağıdın kenarına dayanmasın), sonra heceler (\u00AD), en son küçültür
 function yaziSec(metin, w, h, ust) {
-  const [a, b] = yaziAlani(w, h), duz = metin.replace(/\u00AD/g, '');
-  for (const [y, k] of [[duz, 0.86], [duz, 1], [metin, 0.86], [metin, 1]]) { const f = yaziBoyu(y, a * k, b * (k < 1 ? 0.94 : 1), k < 1 ? ust : 14); if (f) return [f, y, a * k]; }
-  return [14, metin, a];
+  const [a, b] = yaziAlani(w, h, G.sik), duz = metin.replace(/\u00AD/g, '');
+  for (const [y, k] of [[duz, 0.92], [duz, 1], [metin, 0.92], [metin, 1]]) { const f = yaziBoyu(y, a * k, b * (k < 1 ? 0.94 : 1), k < 1 ? ust : 14); if (f) return [f, y, a * k]; }
+  return [yaziBoyu(metin, a, b, 13, 11) || 11, metin, a];
 }
-function duzenSec(n, W, H, ara) {
+function duzenler(n, W, H, ara, oran) {      // oran: zarfın eni boyunun en çok kaç katı
   const L = [], tavan = clamp(W * 0.24, 200, 360);
   for (let s = 2; s <= n; s++) {
     const r = Math.ceil(n / s);
     let w = (W - ara * (s - 1)) / s, h = (H - ara * (r - 1)) / r;
-    w = Math.min(w, h * 1.25, tavan); h = Math.min(h, w / 0.94);
+    w = Math.min(w, h * oran, tavan); h = Math.min(h, w / 0.94);
     if (w > 30) L.push({ s, w: Math.floor(w), h: Math.floor(h), deger: w * (1 - (s * r - n) * 0.035 - Math.abs(Math.log(s * w * H / (r * h * W))) * 0.06) });     // dolu sıralar ve panoya benzeyen biçim öne geçer
   }
-  L.sort((a, b) => b.deger - a.deger);
+  return L.sort((a, b) => b.deger - a.deger);
+}
+function duzenSec(n, W, H, ara) {
   const yazilar = G.d.kartlar.filter((k) => typeof k.yuz === 'string').map((k) => k.yuz);
-  const sigar = (d) => { const [w, h] = yaziAlani(d.w, d.h); return yazilar.every((y) => yaziBoyu(y, w, h, 14)); };
-  const uygun = L.filter((d) => d.deger > L[0].deger * 0.62 && sigar(d));
+  const sigan = (sik, f) => duzenler(n, W, H, ara, sik ? 1.6 : 1.25).filter((d, _, L) => { const [w, h] = yaziAlani(d.w, d.h, sik); d.sik = sik; return d.deger > L[0].deger * 0.62 && yazilar.every((y) => yaziBoyu(y, w, h, f, f)); });
+  let uygun = sigan(false, 14);
+  for (let f = 14; !uygun.length && f >= 11; f--) uygun = sigan(true, f);        // küçük telefon, çok zarf: basık zarf ve zarfı kaplayan mektup; o da yetmezse yazı 14 px'in altına iner
   const ayni = uygun.find((d) => d.s === G.sutun);             // küçük boy değişiminde zarfların yeri oynamasın
-  return ayni && uygun[0].deger < ayni.deger * 1.16 ? ayni : uygun[0] || L[0];
+  return ayni && uygun[0].deger < ayni.deger * 1.16 ? ayni : uygun[0] || { ...duzenler(n, W, H, ara, 1.6)[0], sik: true };
 }
 function yerlesim() {
   const W = innerWidth, H = innerHeight, yatay = H < 480 && W > H * 1.25, dik = !yatay && W < Math.max(700, H), s = govde.style, px = (ad, v) => s.setProperty(ad, Math.round(v) + 'px');
@@ -188,7 +192,7 @@ function yerlesim() {
   const p = $('pano'), cs = getComputedStyle(p), en = p.clientWidth - parseFloat(cs.paddingLeft) * 2, boy = p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const ara = Math.round(clamp(Math.min(en, boy) * 0.018, 4, 14)), eski = G.duzen;
   const o = duzenSec(G.d.kartlar.length, en, boy, ara);
-  G.sutun = o.s; G.duzen = (yatay ? 'y' : dik ? 'd' : 'g') + o.s;
+  G.sutun = o.s; G.sik = o.sik; govde.classList.toggle('sik', o.sik); G.duzen = (yatay ? 'y' : dik ? 'd' : 'g') + o.s;
   px('--w', o.w); px('--h', o.h); px('--ara', ara); px('--satir', o.s * o.w + (o.s - 1) * ara + 1);
   olcuYaz(); balonOlc(); zipCiz();
   return eski && eski !== G.duzen;
@@ -196,9 +200,9 @@ function yerlesim() {
 function olcuYaz() {
   if (!G.d) return;
   const w = parseFloat(govde.style.getPropertyValue('--w')), h = parseFloat(govde.style.getPropertyValue('--h'));
-  const L = G.d.kartlar.map((k) => (typeof k.yuz === 'string' ? yaziSec(k.yuz, w, h, clamp(h * 0.38, 14, 60)) : null)), enAz = Math.min(...L.filter(Boolean).map((s) => s[0]));
+  const L = G.d.kartlar.map((k) => (typeof k.yuz === 'string' ? yaziSec(k.yuz, w, h, clamp(h * 0.38, 14, 60)) : null)), [ra, rb] = yaziAlani(w, h, G.sik), enAz = Math.min(...L.filter(Boolean).map((s) => s[0]));
   zarflar().forEach((z, i) => {                                // aynı masada yazılar birbirine yakın boyda dursun
-    z.querySelector('.mek').style.fontSize = (L[i] ? Math.min(L[i][0], Math.round(enAz * 1.5)) : 16) + 'px';
+    z.querySelector('.mek').style.fontSize = (L[i] ? Math.min(L[i][0], Math.round(enAz * 1.5)) : yaziBoyu(G.d.kartlar[i].yuz.ad, ra, rb, 16, 11) || 11) + 'px';      // resimlide: resim inene kadar yazan ad
     if (L[i]) { const y = z.querySelector('.yz'); y.textContent = L[i][1]; y.style.maxWidth = Math.ceil(L[i][2]) + 'px'; }      // ölçülen en: satırlar ölçüldüğü gibi kırılsın
   });
 }
