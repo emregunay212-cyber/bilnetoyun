@@ -194,6 +194,10 @@
     filter: drop-shadow(0 1px 4px var(--yildiz-isik));
 }
 
+/* Çerçevedeki (iframe) oyun yıldızlarını kendi gösterir, buraya yazmaz: boş duran üç yıldız "kazanamadın" gibi okunur.
+   display değil visibility: başlık ortada kalsın. :has() bilmeyen tarayıcıda yıldızlar eskisi gibi boş durur. */
+.game-container:has(#game-area iframe) .toolbar-stars { visibility: hidden; }
+
 /* Oyun Alanı */
 .game-area {
     position: absolute;

@@ -1237,14 +1237,13 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
         const oyun = opOyun(page);
         const kap = page.locator('#game-container');
         await expect(oyun).toHaveAttribute('data-beklenen', 'f');
-        await page.locator('#game-fullscreen').click();                       // fareyle: odak düğmede, :focus-visible DEĞİL
+        await page.locator('#game-fullscreen').click();                       // fareyle: üst çubuk odağı almaz (js/app.js)
         await expect(kap).toHaveClass(/is-fullscreen/);
-        await expect(page.locator('#game-fullscreen')).toBeFocused();
-        await page.keyboard.press('f');                                       // gerçek basış: hedef odaktaki düğme
-        await expect(oyun).toHaveAttribute('data-beklenen', 'j');
         await expect(page.locator('#game-fullscreen')).not.toBeFocused();
+        await page.keyboard.press('f');
+        await expect(oyun).toHaveAttribute('data-beklenen', 'j');
 
-        // Tekrar fareyle odakla; Boşluk (beklenen değil → tanıtımda yanlış, sayılmaz) düğmeyi tetiklememeli
+        // Tekrar fareyle bas; Boşluk (beklenen değil → tanıtımda yanlış, sayılmaz) düğmeyi tetiklememeli
         await page.locator('#game-fullscreen').click();
         await expect(kap).not.toHaveClass(/is-fullscreen/);
         await page.keyboard.press('Space');

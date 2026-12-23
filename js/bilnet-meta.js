@@ -34,9 +34,9 @@ const BilnetMeta = (() => {
         { key: 'kelimemadeni_stats',  name: 'Kelime Madeni 3D',   icon: '💎', line: s => `${n(s.solved)} kelime sorusu çözüldü` },
     ];
 
-    let M = { coins: 0, dayKey: '', coinsToday: 0, streak: 0, bestStreak: 0, lastDay: '', lastTs: 0,
-              badges: [], matPoints: 0, seenGames: [] };
-    let saveTimer = null;
+    const bos = () => ({ coins: 0, dayKey: '', coinsToday: 0, streak: 0, bestStreak: 0, lastDay: '', lastTs: 0,
+              badges: [], matPoints: 0, seenGames: [] });
+    let M = bos();
 
     /* ── ROZET KATALOĞU (meta v2 — EGITSEL-OYUN-PLANI §3.3) ── */
     const MAT_GAMES = ['bilgi-madencisi', 'matematik-patlatma', 'matematik-kafe'];
@@ -89,17 +89,18 @@ const BilnetMeta = (() => {
         const d = new Date(); d.setDate(d.getDate() - 1);
         return todayKey(d);
     }
+    // Hep boş kayıttan başlar: bellekte önceki çocuğun jetonu kalmaz. Türü yanlış alan (elle bozulmuş kayıt) sayılmaz.
     function load() {
-        try {
-            const raw = localStorage.getItem(META_KEY);
-            if (raw) M = Object.assign(M, JSON.parse(raw));
-        } catch (e) {}
+        const ilk = bos();
+        M = bos();
+        try { Object.assign(M, JSON.parse(localStorage.getItem(META_KEY))); } catch (e) { M = bos(); }
+        for (const a in ilk) {
+            if (typeof M[a] !== typeof ilk[a] || Array.isArray(M[a]) !== Array.isArray(ilk[a])) M[a] = ilk[a];
+        }
     }
+    // Hemen yazar: bekleyen bir yazım, araya giren çıkış / girişten sonra eski çocuğun jetonunu geri koyardı
     function save() {
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-            try { localStorage.setItem(META_KEY, JSON.stringify(M)); } catch (e) {}
-        }, 150);
+        try { localStorage.setItem(META_KEY, JSON.stringify(M)); } catch (e) {}
     }
     function rollDay() {
         const t = todayKey();
@@ -221,12 +222,16 @@ const BilnetMeta = (() => {
         if (ov) Dialog.close(ov);
     }
 
-    function init() {
+    // Oturum değişti (js/auth.js çağırır) ya da kaydı başka sekme yazdı: kayıt yerelden baştan okunur.
+    // giris: çocuk içeri girdi (hesabın kaydı yerelde) → günlük giriş ve bekleyen puanlar sayılır. Çıkışta yalnız okunur.
+    function yenidenOku(giris) {
         load();
-        rollDay();
-        dailyLogin();
-        processQueue();
+        if (giris) { dailyLogin(); processQueue(); }
         refreshChip();
+    }
+
+    function init() {
+        yenidenOku(false);        // günlük giriş, kimin girdiği belli olunca (Auth) sayılır
         // Jeton çipi role="button" + tabindex="0" bir div: tık + Enter/Boşluk (js/mobile-utils.js)
         MobileUtils.bindActivate(document.getElementById('coin-counter'), openPanel);
         const closeBtn = document.getElementById('mp-close');
@@ -234,14 +239,16 @@ const BilnetMeta = (() => {
         // perdeye tık → Dialog (dismissible) kapatır
         // iframe oyunları kuyruğa yazınca parent'a storage eventi düşer → anında işle
         window.addEventListener('storage', e => {
-            if (e && e.key === QUEUE_KEY) processQueue();
+            if (!e) return;
+            if (e.key === QUEUE_KEY) processQueue();
+            else if (e.key === META_KEY || e.key === null) yenidenOku(false);   // başka sekme yazdı ya da çıkış yaptı
         });
         // güvence: oyundan dönüşte ve aralıklı tarama
         document.addEventListener('visibilitychange', () => { if (!document.hidden) processQueue(); });
         setInterval(processQueue, 20000);
     }
 
-    return { init, processQueue, openPanel, _debug: () => M };
+    return { init, yenidenOku, processQueue, openPanel, _debug: () => M };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', BilnetMeta.init);

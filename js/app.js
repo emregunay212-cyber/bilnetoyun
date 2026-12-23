@@ -382,10 +382,9 @@ const App = (() => {
 
         // Ayarları yükle
         const settings = Progress.getSettings();
-        if (settings.soundEnabled === false) {
-            AudioManager.setEnabled(false);
-            document.getElementById('btn-sound')?.classList.add('muted');
-        }
+        if (settings.soundEnabled === false) sesiAyarla(false);
+        // Çerçevedeki oyun da bu ayara uyar (load kabarmaz: yakalama aşaması)
+        document.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'IFRAME') cerceveSesi(e.target); }, true);
 
         // Merkezi admin ayarlarını dinlemeye başla (Firebase /adminConfig). Uygulanması
         // oturum çözülene kadar ertelenir (proceedAfterAuth) — sıfırlama × bulut senkron yarışı.
@@ -415,6 +414,7 @@ const App = (() => {
     // Auth oturumu hazır (Google yüklendi / misafir seçildi) → app'e gir
     let authEntered = false;
     let authResolved = false;      // profil (yerel ya da buluttan) yerine oturdu → adminConfig uygulanabilir
+    let sesDayatildi = false;      // yönetici sesi açık / kapalı tutuyor; "Otomatik"e dönünce cihazın kendi ayarı geri gelir
     let adminConfigLoaded = false; // ilk /adminConfig anlık görüntüsü geldi (subscribeAdminConfig)
     function proceedAfterAuth() {
         authResolved = true;
@@ -467,9 +467,9 @@ const App = (() => {
             navigateToHub();
         });
 
-        document.getElementById('btn-sound')?.addEventListener('click', (e) => {
-            const enabled = AudioManager.toggle();
-            e.currentTarget.classList.toggle('muted', !enabled);
+        document.getElementById('btn-sound')?.addEventListener('click', () => {
+            const enabled = !AudioManager.isEnabled();
+            sesiAyarla(enabled);
             Progress.saveSetting('soundEnabled', enabled);
             if (enabled) AudioManager.play('tap');
         });
@@ -520,6 +520,55 @@ const App = (() => {
         document.getElementById('game-fullscreen')?.addEventListener('click', toggleFullscreen);
         document.addEventListener('fullscreenchange', updateFullscreenUI);
         document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+        // Üst çubuğa ya da oyun çerçevesinin kenarına basınca klavye oyundan kopmasın: basış odağı taşımaz, düğmeler yine tıklanır
+        document.getElementById('game-container')?.addEventListener('mousedown', (e) => {
+            if (oyunCercevesi() || e.target.closest('#game-toolbar')) e.preventDefault();
+        });
+    }
+
+    // Açık oyun çerçevede (iframe) çalışıyorsa o çerçeve, değilse null
+    function oyunCercevesi() { return document.querySelector('#game-area iframe'); }
+
+    // ── Ses: üst çubuktaki düğme ne diyorsa hub da, açık oyun çerçevesi de ona uyar ──
+    function sesiAyarla(acik) {
+        AudioManager.setEnabled(acik);
+        document.getElementById('btn-sound')?.classList.toggle('muted', !acik);
+        cerceveSesi(oyunCercevesi());
+    }
+
+    // Çerçevedeki oyunun sesi kendi penceresinde çalar (EduKit ya da kendi AudioContext'i). Hepsi `destination`'a bağlanır:
+    // araya bir ses kısıcı (GainNode) konur, ses kapalıyken 0'dır. Bağlamın saati durmaz; müziğe göre akan oyun bozulmaz.
+    // Çerçeve eklenir eklenmez çağrılır: tarayıcı aynı pencereyi oyunun sayfasında da kullanır, oyun ses kurmadan hazırdır.
+    function cerceveSesi(cerceve) {
+        if (!cerceve) return;
+        try {
+            const w = cerceve.contentWindow;
+            if (!w.__bilnetKisici) {
+                const kisici = w.__bilnetKisici = new Map();   // AudioContext → GainNode
+                const B = w.BaseAudioContext || w.AudioContext || w.webkitAudioContext;
+                const cikis = B && Object.getOwnPropertyDescriptor(B.prototype, 'destination');
+                if (cikis) {                                   // tarayıcıda Web Audio yoksa oyun zaten sessizdir
+                    Object.defineProperty(B.prototype, 'destination', {
+                        configurable: true, enumerable: true,
+                        get() {
+                            if (!kisici.has(this)) {
+                                const g = this.createGain();
+                                g.gain.value = AudioManager.isEnabled() ? 1 : 0;
+                                g.connect(cikis.get.call(this));
+                                kisici.set(this, g);
+                            }
+                            return kisici.get(this);
+                        },
+                    });
+                }
+                if (w.speechSynthesis) {                       // sözcük okuma (Kelime Canavarları)
+                    const K = Object.getPrototypeOf(w.speechSynthesis), oku = K.speak;
+                    K.speak = function (soz) { if (AudioManager.isEnabled()) oku.call(this, soz); };
+                }
+            }
+            w.__bilnetKisici.forEach((g) => { g.gain.value = AudioManager.isEnabled() ? 1 : 0; });
+        } catch (e) { console.warn('Oyun çerçevesinin sesi ayarlanamadı:', e); }
     }
 
     function toggleFullscreen() {
@@ -533,6 +582,8 @@ const App = (() => {
         // hesaplaması için (layout sonrası) resize olayını tetikle. Aksi halde
         // canvas büyür ama düşük çözünürlükte kalıp bulanıklaşır.
         requestAnimationFrame(() => { try { window.dispatchEvent(new Event('resize')); } catch (e) {} });
+        // Klavyeyle basıldıysa odak düğmededir: çerçevedeki oyuna geri ver (yoksa sonraki Enter / boşluk büyütmeyi geri alır)
+        try { oyunCercevesi()?.contentWindow.focus(); } catch (e) {}
         // Yaş sayfası tam ekranı (js/tam-ekran.js): sayfa zaten tam ekranda ve çıkış yalnız Esc ile — burada
         // tarayıcı tam ekranına dokunulmaz (iç içe açıp kapatmak sayfanın tam ekranını düşürebilir), yalnız CSS büyütme.
         if (tamEkranZorunlu()) return;
@@ -569,12 +620,14 @@ const App = (() => {
         splash.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
         splash.style.opacity = '0';
         splash.style.transform = 'scale(1.05)';
+        splash.style.pointerEvents = 'none';        // solarken üstte durur: çocuğun ilk dokunuşu alttaki oyuna / karta gitsin
         const seoBlock = document.getElementById('seo-content');
         if (seoBlock) seoBlock.style.display = 'none';
         setTimeout(() => {
             splash.classList.add('hidden');
             splash.style.opacity = '';
             splash.style.transform = '';
+            splash.style.pointerEvents = '';
         }, 500);
     }
 
@@ -1262,6 +1315,7 @@ const App = (() => {
                 activeMpGame = game;
                 activeMpEntry = entry;
                 game.init(gameArea, {});
+                cerceveSesi(oyunCercevesi());
                 return;
             }
             Lobby.show(entry.id, gameArea, {
@@ -1269,6 +1323,7 @@ const App = (() => {
                     activeMpGame = game;
                     activeMpEntry = entry;
                     game.init(gameArea, data);
+                    cerceveSesi(oyunCercevesi());
                 }
             });
         });
@@ -1292,7 +1347,7 @@ const App = (() => {
         // CSS targeting için aktif oyun kimliği — portrait mobile auto-rotation
         document.body.dataset.activeGame = entry.id;
 
-        loadThenStart(entry, gameArea, (game) => { GameEngine.startGame(game, level); });
+        loadThenStart(entry, gameArea, (game) => { GameEngine.startGame(game, level); cerceveSesi(oyunCercevesi()); });
     }
 
     function cleanupActiveMpGame() {
@@ -1406,8 +1461,10 @@ const App = (() => {
         if (!authResolved || !adminConfigLoaded) return;
         applyResetTokenIfNewer();
         // Ses zorlaması (admin 'on'/'off' dayatabilir; yoksa cihazın kendi ayarı)
-        if (adminConfig.sound === 'off') { AudioManager.setEnabled(false); document.getElementById('btn-sound')?.classList.add('muted'); }
-        else if (adminConfig.sound === 'on') { AudioManager.setEnabled(true); document.getElementById('btn-sound')?.classList.remove('muted'); }
+        if (adminConfig.sound === 'off') sesiAyarla(false);
+        else if (adminConfig.sound === 'on') sesiAyarla(true);
+        else if (sesDayatildi) sesiAyarla(Progress.getSettings().soundEnabled !== false);
+        sesDayatildi = adminConfig.sound === 'off' || adminConfig.sound === 'on';
         updateStarCounter();
         if (currentView === 'hub') {
             renderHubGrid();

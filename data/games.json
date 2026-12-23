@@ -746,7 +746,7 @@
       "gorunus": ["esya", "nesne", "sakli", "gizle", "buyut", "resimde bul", "resmin icinde", "mutfak", "deniz", "bulm", "muze"],
       "teaches": "Fen kavramları, sınıflandırma, gözlem ve dikkat",
       "short": "Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!",
-      "about": "Bilim Dedektifi'nde müzedeki her şey birbirine karışmış! Dedektif sincap Zıp ile büyütecini gezdir, çalıların, kutuların ve perdelerin arkasına bak, görevdeki kanıtları bul. Orman, mutfak, geri dönüşüm, uzay, vücut, deniz, hava ve elektrik salonlarında 16 vaka var: omurgalı hayvanlar, ısı kaynakları, gök cisimleri, solungaçla soluyanlar, su döngüsü, iletkenler... Yanlış seçimin cezası yoktur; oyun nedenini tek cümleyle açıklar. Her vaka 3 soruluk bir sınavla kapanır, bulduğun kanıtlar bilgi cümleleriyle kanıt defterine yazılır. Nesneler ve sorular her oynayışta değişir. Ücretsiz, üyeliksiz, tarayıcıda oynanır.",
+      "about": "Bilim Dedektifi'nde müzedeki her şey birbirine karışmış! Dedektif sincap Zıp ile büyütecini gezdir, çalıların, kutuların ve perdelerin arkasına bak, görevdeki kanıtları bul. Orman, mutfak, geri dönüşüm, uzay, vücut, deniz, hava ve elektrik salonlarında 16 vaka var: omurgalı hayvanlar, ısı kaynakları, gök cisimleri, solungaçla soluyanlar, su döngüsü, iletkenler... Yanlış seçimde oyun durmaz, nedenini tek cümleyle açıklar. Her vaka 3 soruluk bir sınavla kapanır, bulduğun kanıtlar bilgi cümleleriyle kanıt defterine yazılır. Nesneler ve sorular her oynayışta değişir. Ücretsiz, üyeliksiz, tarayıcıda oynanır.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
