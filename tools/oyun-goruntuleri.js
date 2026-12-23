@@ -214,6 +214,15 @@ const ADIMLAR = {
     'matematik-patlatma': { tam: true, tikla: ['#bOyna'], ara: 300, sonra: 1500,      // zincir kurulu, kova yarı dolu
     kur: `let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; basla('2-3'); G.O.kova = G.kovada = 17; G.O.puan = 236; $('puan').textContent = 236;
           G.O.zincir = PatlatmaMotor.cozumler(G.O)[0].slice(0, 2); islemYaz(); $('balon').classList.remove('show');` },
+    'bilgi-kulesi': { tam: true,                               // Zıp 8. katta, Top balkonda bekliyor, gün ağarmış
+        kur: `(async () => {
+              await Sahne.GORSEL.hazir; S.plays = 5; S.can = { 1: 3 };
+              tirman(2, { c: 2, b: 6, y: 0, s: 5, d: 0, k: [1, 1, 1] }); T.kat = 8; Sahne.basla(8);
+              T.soru = Object.assign({}, T.soru, { d: 'fen', s: 'Güneş sistemindeki en büyük gezegen hangisidir?', siklar: ['Mars', 'Jüpiter', 'Dünya', 'Venüs'], dogru: 1 });
+              soruYaz(); yerlesim(); await document.fonts.ready;
+              for (let i = 0; i < 40; i++) zaman(1 / 30);
+              window.requestAnimationFrame = () => 0;
+            })()` },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));

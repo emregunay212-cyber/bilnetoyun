@@ -364,6 +364,13 @@ const ModulAdi = (() => {
 - Tabela yazısı `islemYaz()` ile yazılır: motor aynı bilginin uzundan kısaya biçimlerini verir (`islemler`, `nedenler`), ilk sığan seçilir.
 - Küçük resimler `bas()` ile önceden boyanır; kaldırılırsa WebKit yavaşlar.
 
+### Bilgi Kulesi (`games/bilgi-kulesi/`, 23 Ara 2026 baştan yazıldı: 12 kat, 7 çan + karışık Büyük çan, 201 soru)
+- `js/sorular.js` banka · `js/motor.js` kural ve kayıt (DOM'suz) · `js/cizim.js` sahne · `game.js` akış ve yerleşim.
+- Soru eklerken: basamak 1-4, İLK şık doğru, neden zorunlu; soru ≤62, şık ≤24, neden ≤62 karakter → `node tests/bilgi-kulesi-motor.mjs`; sonra spec (her soru on boyda taşma için ölçülür).
+- Yerleşim `yerlesim()` ile hesaplanır (dik / yatay / geniş; `--o` ölçek, `--u` üst çubuk), yazı `sigdir()` ile sığar; CSS'e elle boy yazma.
+- Kayıt: `plays/best/peaks/triesToday/day` eskiden kalma, silinmez; `can, gor, yan, acik, yerler, sonCan` yanına eklendi (yer çan başına: başka çana geçmek silmez). Puan 12. katta ANINDA, bir kez yazılır.
+- Çizim: `tools/blender/oyunlar/bilgi-kulesi.py` → `paketle.py`. **Test:** `npm run test:bilgi-kulesi`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

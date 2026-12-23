@@ -58,6 +58,7 @@ const ODAK = {
     'satranc': { x: 0.5, y: 1, olcek: 0.62 },   // tahtanın alt yarısı, seçili at
     'eslestirme-ustasi': { x: 0, y: 1 },                      // Zıp + açık iki mektup
     'matematik-patlatma': { x: 1, y: 1, olcek: 0.62 },       // Mısırcı Top, kova ve taneler
+    'bilgi-kulesi': { x: 0, y: 0.96, olcek: 0.5 },           // kulede Zıp + ışıklı pencere
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte

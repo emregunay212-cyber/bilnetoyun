@@ -1,0 +1,10 @@
+{
+    "sayfa": {
+        "kule": ["kat_*", "balkon*", "pervaz", "saat_kat", "akrep", "yelkovan", "can_kat*", "kubbe", "can"],
+        "zip": ["zip_*", "semsiye"],
+        "dost": ["baykus_dusun", "baykus_mutlu", "top_*"],
+        "gok": ["ay", "gunes", "bulut_*"]
+    },
+    "tek": { "kasaba_*": [80, 1536], "meydan": [82, 960] },
+    "html": { "can": 200, "can_gri": 200, "semsiye": 110, "i_esinti": 110, "i_halat": 110, "baykus_dusun": 150, "disli": 240 }
+}

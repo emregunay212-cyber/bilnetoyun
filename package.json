@@ -59,6 +59,7 @@
     "test:satranc": "node tests/satranc-motor.mjs && playwright test tests/satranc.spec.js",
     "test:eslestirme": "node tests/eslestirme-ustasi-motor.mjs && playwright test tests/eslestirme-ustasi.spec.js",
     "test:matpat": "node tests/matematik-patlatma-motor.mjs && playwright test tests/matematik-patlatma.spec.js",
+    "test:bilgi-kulesi": "node tests/bilgi-kulesi-motor.mjs && playwright test tests/bilgi-kulesi.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"

@@ -129,7 +129,7 @@ const TR = {
         'gunluk-kelime': 'Bugünün kelimesini 6 denemede bul — tüm okul aynı kelimeyi çözüyor!',
         'lingo': 'İlk harf verildi, kelimeyi 5 denemede bul! 2 harfle başla, her bölümde bir harf artsın, 10 harfte puanını gör.',
         'sayi-ninja': 'Kurala uyan fenerlere dokun, Zıp ile bahçeyi ışıklandır!',
-        'bilgi-kulesi': '12 soruluk kuleyi tırman — jokerler ve güvenli katlar seninle!',
+        'bilgi-kulesi': 'Soruları bil, saat kulesine tırman, yedi çanı uyandır!',
         'labirent-avcisi': 'Resme bak, kelimenin harflerini labirentte sırayla topla!',
         'cevap-kosusu': 'Koş, engellerden kaç, yol ayrımında doğru tabelaya gir!',
         'bilgi-savunmasi': 'Soru çözerek enerji üret, canavarcıkları doyur, bahçeni koru!',
