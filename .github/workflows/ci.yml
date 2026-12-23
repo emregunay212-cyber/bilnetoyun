@@ -43,6 +43,10 @@ jobs:
       - name: Ritim Koşusu bölüm doğrulama botu
         run: npm run test:ritim
 
+      # Zıp'ın oyun bulucusu: çocuk cümlesi (yazım yanlışlarıyla) → doğru oyunlar; her oyun bulunabilir mi (tarayıcısız, ~5 sn)
+      - name: Zıp oyun bulucusu cümle testi
+        run: npm run test:zip-bul
+
       # data/games.json TEK KAYNAK (B2a): üretilmişler commit'lenmiş hâliyle aynı olmalı.
       # 1) js/catalog.js + index.html altbilgisi (tools/build-catalog.js --check: şema + fark)
       # 2) oyunlar/, sitemap.xml, llms.txt (seo/build_seo.py). lastmod/dateModified satırları git tarihine
@@ -117,6 +121,13 @@ jobs:
       # Hub bilgi mimarisi (B2b): yaş rafı, çipler, öğretmen anahtarı, arama, klavye, kart durumları, /oyunlar/ süzgeci.
       - name: Hub bilgi mimarisi testi — hash'li çıktı üzerinde
         run: npm run test:hub-ia
+        env:
+          CI: true
+          SITE_ROOT: .build-check
+
+      # Ana sayfadaki sincap Zıp: anlatma, hazır seçenekler, yaş sorusu, yaş sayfası, küçük ekranlar, hareket.
+      - name: Zıp testi — hash'li çıktı üzerinde
+        run: npm run test:zip
         env:
           CI: true
           SITE_ROOT: .build-check
@@ -199,7 +210,7 @@ jobs:
           CI: true
           SITE_ROOT: .build-check
 
-      # Blender çizimli dört oyun: resim tablosu eksiksiz, emoji ikon yok, üç ekran boyunda oynanış, madencide doğru taş hep açıkta.
+      # Blender çizimli oyunlar (dört bilgi oyunu, Penaltı, Buz Kulesi): resim tablosu eksiksiz, emoji ikon yok, üç ekran boyunda oynanış, madencide doğru taş hep açıkta.
       - name: Blender çizimli oyunlar testi — hash'li çıktı üzerinde
         run: npm run test:blender-oyunlar
         env:

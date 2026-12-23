@@ -420,6 +420,7 @@
     <link rel="stylesheet" href="/css/main.css?v=10">
     <link rel="stylesheet" href="/css/animations.css?v=2">
     <link rel="stylesheet" href="/css/hub.css?v=5">
+    <link rel="stylesheet" href="/css/zip.css">
     <link rel="stylesheet" href="/css/multiplayer.css?v=2">
     <link rel="stylesheet" href="/css/games.css?v=3">
     <link rel="stylesheet" href="/css/responsive.css?v=2">
@@ -524,6 +525,26 @@
                 <img class="offline-maskot" src="/assets/maskot/bulut-uyuyan.svg" width="44" height="40" alt="" decoding="async">
                 <span>Çevrimdışısın, tek kişilik oyunlar açık</span>
             </div>
+            <!-- Zıp: çocuk ne oynamak istediğini anlatır, uyan oyunlar #hub-grid'e dizilir (js/zip.js; anlama js/zip-bul.js, tarayıcıda).
+                 Duran resim, kareler inene kadar ve azaltılmış harekette görünür. -->
+            <section id="zip" class="zip" aria-label="Zıp'a sor" hidden>
+                <button id="zip-sahne" class="zip-sahne" type="button" aria-label="Sincap Zıp">
+                    <img class="zip-resim" src="/assets/images/oyun/ana-sayfa/dur_0.webp" width="434" height="462" alt="" draggable="false">
+                    <canvas id="zip-tuval" class="zip-tuval" aria-hidden="true"></canvas>
+                </button>
+                <div class="zip-balon">
+                    <div class="zip-konusma" role="status">
+                        <p id="zip-soz" class="zip-soz"></p>
+                        <p id="zip-alt" class="zip-alt"></p>
+                    </div>
+                    <form id="zip-form" class="zip-form" role="search" aria-label="Zıp'a anlat">
+                        <label class="sr-only" for="zip-yazi">Nasıl bir oyun istersin?</label>
+                        <input id="zip-yazi" type="text" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+                        <button type="submit" class="zip-bul">Bul</button>
+                    </form>
+                    <div id="zip-secenek" class="zip-secenek" role="group"></div>
+                </div>
+            </section>
             <!-- Süzgeçler (B2b): yaş rafı (birinci eksen, radiogroup), kategori çipleri (ikinci eksen),
                  arama (yalnız öğretmen görünümünde). Hepsi js/app.js renderHubControls ile çizilir.
                  Yaş sayfalarında (/anaokulu/ …) yaş rafı satırı gizlidir: sayfa o rafa kilitli. -->
@@ -543,9 +564,9 @@
                     <span class="hub-ayar-ipucu">Öğrencilere yaşa göre bağlantı gönder</span>
                 </div>
             </nav>
-            <!-- Devam et: son oynanan 3 oyun (Progress v2 lastPlayed); hiç oynanmamışsa maskotlu boş durum -->
+            <!-- Devam et: son oynanan 3 oyun (Progress v2 lastPlayed); hiç oynanmamışsa çizilmez (Zıp karşılar) -->
             <section class="hub-continue" id="hub-continue" aria-labelledby="hub-continue-title"></section>
-            <!-- Raflar (Hepsi: raf başına yatay ray) ya da tek raf ızgarası ya da arama sonuçları -->
+            <!-- Raflar (Hepsi: raf başına yatay ray) ya da tek raf ızgarası ya da arama / Zıp sonuçları -->
             <div class="hub-grid" id="hub-grid">
                 <!-- Oyun kartları JS ile render edilecek -->
             </div>
@@ -775,6 +796,10 @@
     <script defer src="/js/hub-ia.js"></script><!-- yaş rafı / arama / klavye yardımcıları (B2b); app.js bundan önce yüklenmez -->
     <script defer src="/js/ogretmen.js"></script><!-- öğretmen şifre kapısı + öğretmen ayarları (yaş sayfası bağlantıları); app.js bundan önce yüklenmez -->
     <script defer src="/js/tam-ekran.js"></script><!-- yaş sayfası (data-raf) tam ekranı: çıkış yalnız Esc; ana sayfada bir şey yapmaz. app.js bundan önce yüklenmez -->
+    <script defer src="/js/oyun-gorsel.js"></script>
+    <script defer src="/js/gorsel/ana-sayfa.js"></script><!-- ÜRETİLMİŞ: Zıp'ın kareleri (tools/blender/oyunlar/paketle.py ana-sayfa) -->
+    <script defer src="/js/zip-bul.js"></script><!-- cümle → oyunlar; yalnız tarayıcıda -->
+    <script defer src="/js/zip.js"></script><!-- ana sayfadaki sincap Zıp; app.js bundan önce yüklenmez -->
     <script defer src="/js/app.js?v=24"></script>
     <script defer src="/js/hub-hareket.js"></script><!-- canlı hub: raf girişi, süzülen ikon, sayaç tepkisi (css/hub.css) -->
 </body>

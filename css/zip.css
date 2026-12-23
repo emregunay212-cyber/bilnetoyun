@@ -1,0 +1,235 @@
+/* ============================================
+   BİLNET OYUN - Ana sayfadaki sincap Zıp (js/zip.js)
+   --------------------------------------------
+   Solda Zıp (Blender kareleri, çimenin üstünde durur), sağda konuşma balonu: söz + yazı kutusu + resimli seçenekler.
+   Seçenekler geniş ekranda sarar; telefonda tek satır yana kayar. Token'lar css/tokens.css, jöle görünüm css/hub.css "Jöle çip".
+   ============================================ */
+
+.zip {
+    --zip-en: 236px;           /* karenin üçte biri zıplama payı: Zıp'ın kendisi ~130 px */
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+    max-width: var(--hub-genislik);
+    margin: 0 auto;
+    padding: var(--ara-3) var(--ara-5) var(--ara-2);
+}
+.zip[hidden] { display: none; }
+
+/* Zıp: düğme (dokununca sevinir); resim ve tuval üst üste, tuval ilk kareyi çizince resim gizlenir */
+.zip-sahne {
+    position: relative;
+    flex: none;
+    width: var(--zip-en);
+    aspect-ratio: 434 / 462;
+    margin: -52px 0 0 -22px;   /* üst: zıplama payı balonu aşağı itmesin; sol: kuyruk içerik kenarına otursun */
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-kart);
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--sure-bas) var(--egri-out);
+}
+.zip-sahne:active { transform: scale(0.97); }
+.zip-sahne:focus-visible, .zip-bul:focus-visible, .zip-cip:focus-visible, .zip-geri:focus-visible { outline: 4px solid var(--odak); outline-offset: 3px; }
+/* Ayağının altında yumuşak gölge: gökyüzünde asılı durmaz */
+.zip-sahne::before {
+    content: "";
+    position: absolute;
+    left: 24%;
+    bottom: 1%;
+    width: 62%;
+    height: 9%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(31, 58, 77, 0.26), rgba(31, 58, 77, 0));
+}
+.zip-resim, .zip-tuval { position: absolute; inset: 0; width: 100%; height: 100%; }
+.zip-sahne.canli .zip-resim { visibility: hidden; }
+
+.zip-balon {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    padding: var(--ara-4) var(--ara-5) var(--ara-4);
+    background: var(--yuzey);
+    border-radius: var(--r-kart);
+    box-shadow: var(--golge-2);
+}
+/* Balonun kuyruğu Zıp'ın ağzına bakar */
+.zip-balon::before {
+    content: "";
+    position: absolute;
+    left: -19px;
+    top: 44%;
+    width: 22px;
+    height: 28px;
+    background: var(--yuzey);
+    clip-path: polygon(0 56%, 100% 0, 100% 100%);
+}
+
+.zip-soz {
+    margin: 0;
+    font-family: var(--font-body);      /* Fredoka'da ğ ş İ yok; söz oyun türünü söyler ("Arkadaşınla oynanan…") */
+    font-size: 1.55rem;
+    font-weight: 900;
+    line-height: 1.2;
+    color: var(--murekkep);
+    text-wrap: balance;
+}
+.zip-alt {
+    margin: 2px 0 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--murekkep-orta);
+}
+
+.zip-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--ara-3);
+    padding: 5px;
+    background: #F1E9FF;
+    border-radius: var(--r-hap);
+    box-shadow: inset 0 3px 6px rgba(74, 43, 174, 0.16);
+    transition: box-shadow var(--sure-gecis) var(--egri-out);
+}
+.zip-form:focus-within { box-shadow: inset 0 3px 6px rgba(74, 43, 174, 0.16), 0 0 0 3px #7E48F0; }
+.zip-form input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 var(--ara-2) 0 var(--ara-4);
+    border: 0;
+    outline: 0;                /* halka kap üzerinde (:focus-within) */
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: 1.15rem;        /* ≥ 16 px: iOS odakta büyütmez */
+    font-weight: 700;
+    color: var(--murekkep);
+}
+.zip-form input::placeholder { color: #6A5A96; opacity: 1; }
+
+/* "Bul": dolu mor jöle (css/hub.css "Jöle çip" seçili durumu) */
+.zip-bul {
+    flex: none;
+    min-width: 92px;
+    height: 48px;
+    padding: 0 var(--ara-5);
+    border: 0;
+    border-radius: var(--r-hap);
+    background-color: #7E48F0;
+    box-shadow: 0 10px 10px #C7A9FF inset, 0 5px 10px rgba(5, 5, 5, 0.21), 0 -10px 10px #6A2BEA inset;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--beyaz);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--sure-bas) var(--egri-out);
+}
+.zip-bul:active, .zip-cip:active, .zip-geri:active { transform: scale(0.97); }
+
+.zip-secenek {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ara-2);
+    margin-top: var(--ara-3);
+}
+.zip-cip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px 0 9px;
+    border: 0;
+    border-radius: var(--r-hap);
+    background-color: var(--mavi-050);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--murekkep);
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform var(--sure-bas) var(--egri-out), background-color var(--sure-gecis) var(--egri-out);
+}
+.zip-cip img { width: 28px; height: 28px; object-fit: contain; flex: none; }
+.zip-cip small { font-size: 0.85rem; font-weight: 600; opacity: 0.85; }
+.zip-cip:not(:has(img)) { padding: 0 var(--ara-4); }
+.zip-cip--sen { background-color: #FFE9A8; }
+
+/* Sonuçlar açıkken süzgeç satırları gizli (yaş/kategori sonuçları süzmez); öğretmen görünümünde araç satırı kalır */
+.hub.zip-acik:not(.ogretmen) .hub-nav { display: none; }
+.hub.zip-acik.ogretmen .hub-shelf-nav, .hub.zip-acik.ogretmen .hub-nav-scroll, .hub.zip-acik.ogretmen .hub-subject-nav { display: none; }
+.raf-baslik--zip { background: #7E48F0; color: var(--beyaz); }
+.zip-geri {
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 var(--ara-4);
+    border: 0;
+    border-radius: var(--r-hap);
+    background: var(--yuzey);
+    box-shadow: var(--golge-1);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--murekkep);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--sure-bas) var(--egri-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .zip-cip:hover { background-color: #D3ECF9; }
+    .zip-cip--sen:hover { background-color: #FFDF80; }
+    .zip-geri:hover { box-shadow: var(--golge-2); }
+}
+
+@media (max-width: 1100px) {
+    .zip { --zip-en: 200px; }
+    .zip-sahne { margin: -44px 0 0 -26px; }
+    .zip-soz { font-size: 1.35rem; }
+}
+
+/* Telefon: Zıp ile sözü yan yana, yazı kutusu ve seçenekler alta tam genişlik; seçenekler tek satır kayar */
+@media (max-width: 640px) {
+    .zip { --zip-en: 124px; padding: var(--ara-4) var(--ara-4) var(--ara-1); }
+    .zip-sahne { position: absolute; left: var(--ara-4); top: -4px; z-index: 1; margin: 0 0 0 -4px; }
+    .zip-balon { padding: var(--ara-3) var(--ara-3) var(--ara-3); }
+    .zip-balon::before { display: none; }
+    .zip-konusma { display: flex; flex-direction: column; justify-content: center; min-height: 96px; padding-left: 100px; }
+    .zip-soz { font-size: 1.15rem; }
+    .zip-alt { font-size: 0.95rem; line-height: 1.3; }
+    .zip-form { margin-top: var(--ara-2); }
+    .zip-form input { height: 44px; font-size: 1.05rem; }
+    .zip-bul { height: 44px; min-width: 72px; padding: 0 var(--ara-4); }
+    .zip-secenek {
+        flex-wrap: nowrap;
+        margin: var(--ara-2) calc(-1 * var(--ara-3)) 0;
+        padding: 2px var(--ara-3);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+    .zip-secenek::-webkit-scrollbar { display: none; }
+    .raf--zip .raf-sayi { display: none; }      /* sayıyı Zıp söylüyor; "Bütün oyunlar" başlıkla aynı satıra sığsın */
+}
+
+/* Yatay telefon: yükseklik az, Zıp küçülür */
+@media (max-height: 480px) and (min-width: 641px) {
+    .zip { --zip-en: 158px; padding-top: var(--ara-1); }
+    .zip-balon { padding: var(--ara-3) var(--ara-4); }
+    .zip-soz { font-size: 1.15rem; }
+    .zip-secenek { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * var(--ara-4)); }
+    .zip-secenek::-webkit-scrollbar { display: none; }
+}

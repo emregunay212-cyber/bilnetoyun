@@ -1,4 +1,4 @@
-/* global Dialog, HubIA, Ogretmen, TamEkran */   /* js/dialog.js (B3), js/hub-ia.js (B2b), js/ogretmen.js, js/tam-ekran.js — eslint.config.js hubCoreGlobals listesine eklenene kadar (config-protection hook) */
+/* global Dialog, HubIA, Ogretmen, TamEkran, Zip */   /* js/dialog.js (B3), js/hub-ia.js (B2b), js/ogretmen.js, js/tam-ekran.js — eslint.config.js hubCoreGlobals listesine eklenene kadar (config-protection hook) */
 /* ============================================
    OYUN BAHÇESİ - Ana Uygulama
    ============================================ */
@@ -82,6 +82,7 @@ const App = (() => {
             age: g.age,
             minutes: g.minutes,
             teaches: g.teaches,
+            anlat: g.anlat, anahtar: g.anahtar, gorunus: g.gorunus, players_range: g.players_range,   // Zıp'ın oyun bulucusu (js/zip-bul.js)
             kart: g.kart === true,               // küçük ekran görüntüsü var (js/catalog.js, tools/kart-gorselleri.js)
         };
     }
@@ -358,6 +359,7 @@ const App = (() => {
     let teacherMode = HubIA.readTeacher() && Ogretmen.acik();
     let searchQuery = '';
     let searchTimer = null;
+    let zipSonuc = null;         // Zıp'ın bulduğu oyunlar (js/zip.js): doluyken raflar yerine onlar çizilir; oyundan dönünce de durur
     // GameEngine/Multiplayer dışında, kendi Firebase dinleyicisiyle çalışan
     // multiplayer oyun (örn. Altın Avı). Geçişlerde destroy edilmeli.
     let activeMpGame = null;     // modül
@@ -579,6 +581,7 @@ const App = (() => {
         document.getElementById('top-bar').classList.remove('hidden');
 
         updateStarCounter();
+        zipKur();
         renderHubControls();
         renderContinue();
         renderHubGrid();
@@ -615,6 +618,31 @@ const App = (() => {
     }
     function shelfCards(shelf) {
         return allCards.filter(e => HubIA.inShelf(e.age, shelf) && cardPassesFilters(e));
+    }
+
+    // ── Zıp: çocuk anlatır, uyan oyunlar rafların yerine dizilir (js/zip.js) ──
+    let zipKuruldu = false;
+    function zipKur() {
+        if (zipKuruldu) return;
+        zipKuruldu = true;
+        Zip.kur({
+            kartlar: allCards,
+            yeni: newCards.map(e => e.id),
+            kilitliRaf: lockedShelf,
+            seciliRaf: () => HubIA.shelves().find(s => s.id === activeShelf) || null,
+            oynanir: e => (e.online ? isFirebaseOk() : true) && isGameUnlocked(e),
+            goster: zipGoster,
+        });
+    }
+    function zipGoster(oyunlar) {
+        if (!oyunlar && !zipSonuc) return;
+        zipSonuc = oyunlar;
+        clearTimeout(searchTimer);
+        searchQuery = '';                                    // öğretmen araması ile Zıp aynı anda sonuç göstermez
+        const input = document.getElementById('hub-search-input');
+        if (input) input.value = '';
+        renderContinue();
+        renderHubGrid();
     }
 
     // ── Çip grupları: bir kez kurulur, seçili durum her çizimde tazelenir ──
@@ -734,6 +762,7 @@ const App = (() => {
         const apply = () => {
             const q = String(value || '').trim();
             if (q === searchQuery) return;
+            if (q) Zip.temizle();
             searchQuery = q;
             renderContinue();
             renderHubGrid();
@@ -758,8 +787,8 @@ const App = (() => {
         const sec = document.getElementById('hub-continue');
         if (!sec) return;
         sec.textContent = '';
-        sec.hidden = !!searchQuery;              // arama açıkken satır gizli (sonuçlar tek odak)
-        if (searchQuery) return;
+        sec.hidden = !!(searchQuery || zipSonuc);   // arama / Zıp sonucu açıkken satır gizli (sonuçlar tek odak)
+        if (sec.hidden) return;
 
         const head = document.createElement('div');
         head.className = 'raf-bas';
@@ -776,28 +805,7 @@ const App = (() => {
             if (entries.length >= CONTINUE_MAX) break;
         }
         if (!entries.length) {
-            // Boş durum (sözleşme §3.09): maskot konuşur, teknik terim yok
-            sec.appendChild(head);
-            const empty = document.createElement('div');
-            empty.className = 'continue-empty';
-            const img = document.createElement('img');
-            img.className = 'continue-maskot';
-            img.src = 'assets/maskot/bulut-mutlu.svg';
-            img.alt = '';
-            img.width = 64; img.height = 58;
-            img.decoding = 'async';
-            const text = document.createElement('div');
-            text.className = 'continue-empty-text';
-            const t1 = document.createElement('p');
-            t1.className = 'continue-empty-title';
-            t1.textContent = 'Hadi başlayalım!';
-            const t2 = document.createElement('p');
-            t2.textContent = 'Bir oyun seç, kaldığın yeri burada tutarım.';
-            text.appendChild(t1);
-            text.appendChild(t2);
-            empty.appendChild(img);
-            empty.appendChild(text);
-            sec.appendChild(empty);
+            sec.hidden = true;                       // henüz oyun açılmadı: karşılamayı Zıp yapar, raflar yukarıda kalır
             return;
         }
         const tag = document.createElement('span');
@@ -1043,6 +1051,36 @@ const App = (() => {
         HubIA.bindRoving(holder, '.game-card', { grid }).refresh();
         return sec;
     }
+    // ── Zıp'ın buldukları: ızgara + "Bütün oyunlar" (raflara dönüş) ──
+    function zipSection(cards) {
+        const sec = document.createElement('section');
+        sec.className = 'raf raf--zip';
+        sec.setAttribute('aria-labelledby', 'raf-zip-baslik');
+        const head = document.createElement('div');
+        head.className = 'raf-bas';
+        const h2 = document.createElement('h2');
+        h2.className = 'raf-baslik raf-baslik--zip';
+        h2.id = 'raf-zip-baslik';
+        h2.textContent = 'Zıp\'ın buldukları';
+        head.appendChild(h2);
+        const n = document.createElement('span');
+        n.className = 'raf-sayi';
+        n.textContent = cards.length + ' oyun';
+        head.appendChild(n);
+        const geri = document.createElement('button');
+        geri.type = 'button';
+        geri.className = 'zip-geri';
+        geri.textContent = 'Bütün oyunlar';
+        geri.addEventListener('click', () => { AudioManager.play('tap'); Zip.temizle(); });
+        head.appendChild(geri);
+        sec.appendChild(head);
+        const izgara = document.createElement('div');
+        izgara.className = 'raf-izgara';
+        cards.forEach((e, i) => izgara.appendChild(createGameCard(e, { index: i })));
+        sec.appendChild(izgara);
+        HubIA.bindRoving(izgara, '.game-card', { grid: true }).refresh();
+        return sec;
+    }
     function emptyNote(title, text) {
         const box = document.createElement('div');
         box.className = 'hub-empty';
@@ -1065,7 +1103,14 @@ const App = (() => {
         const grid = document.getElementById('hub-grid');
         grid.textContent = '';
         grid.classList.remove('hub-grid--raflar', 'hub-grid--izgara', 'hub-grid--arama');
+        document.getElementById('hub').classList.toggle('zip-acik', !!zipSonuc);   // süzgeç satırları sonuçların önünde durmasın
         let cardIndex = 0;
+
+        if (zipSonuc) {
+            grid.classList.add('hub-grid--arama');
+            grid.appendChild(zipSection(zipSonuc));
+            return;
+        }
 
         if (searchQuery) {
             grid.classList.add('hub-grid--arama');
