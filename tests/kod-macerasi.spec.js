@@ -192,7 +192,8 @@ test('takılınca program silinmez, hatalı blok işaretlenir, tek dokunuşla de
     expect((await bak(page)).program, 'sonraki blok sona eklenir').toBe('RLUD');
 });
 
-test('hedefe varmadan biten program: üç denemede ipucu, altı denemede atlama; yardım haritayı örtmez', async ({ page }) => {
+test('hedefe varmadan biten program: üç denemede ipucu, altı denemede atlama; yardım haritayı örtmez', async ({ page, browserName }) => {
+    test.slow(browserName === 'webkit', 'ekran kartsız WebKit 15-33 saniyede bitiriyor');
     await page.clock.install();
     await ac(page, { ad: '1-2' });
     for (const c of 'RLUD') await page.keyboard.press(TUS[c]);
@@ -922,7 +923,7 @@ for (const ekran of [[1366, 768], [320, 568], [568, 320]]) {
         await page.reload();
         await expect(page.locator('.kms-wrap.hazir')).toHaveCount(1, { timeout: 20000 });
         await page.getByRole('button', { name: 'Harita', exact: true }).click();
-        for (const ad of ['5-5', '6-4']) { await git(page, ad); await page.keyboard.press('ArrowUp'); await page.waitForTimeout(350); expect(await okunmayan(page), ad).toEqual([]); }
+        for (const ad of ['5-5', '6-4']) { await git(page, ad); await page.keyboard.press('ArrowUp'); await expect.poll(() => okunmayan(page), { message: ad }).toEqual([]); }      // düğmenin rengi yumuşak geçer: oturmasını bekler
     });
 }
 
