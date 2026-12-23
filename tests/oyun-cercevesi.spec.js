@@ -70,7 +70,11 @@ test('üst çubuğa ve çerçevenin kenarına basınca klavye oyunda kalır; tam
     await f.evaluate(() => { window.__tus = []; addEventListener('keydown', (e) => window.__tus.push(e.key), true); });
     const ulasir = async (tus, ne) => { await page.keyboard.press(tus); expect(await f.evaluate(() => window.__tus.splice(0)), ne).toEqual([tus]); };
     const k = await page.locator('#game-area iframe').boundingBox();
-    const buyuk = (evet) => (evet ? expect(page.locator('#game-container')).toHaveClass(/is-fullscreen/) : expect(page.locator('#game-container')).not.toHaveClass(/is-fullscreen/));
+    const buyuk = async (evet) => {
+        await page.waitForTimeout(400);                                  // tarayıcının kendi tam ekranı geriden gelir, çıkış olayı küçültür
+        const kap = expect(page.locator('#game-container'));
+        await (evet ? kap.toHaveClass(/is-fullscreen/) : kap.not.toHaveClass(/is-fullscreen/));
+    };
 
     await page.mouse.click(k.x + 5, k.y + k.height - 5); await ulasir('ArrowUp', 'oyuna tıkladı');
     await page.mouse.click(k.x + k.width * 0.7, k.y / 2); await ulasir('ArrowLeft', 'çubuğun boş yeri');
@@ -87,17 +91,16 @@ function sesOlcer() {
     const bagla = AudioNode.prototype.connect, L = [];
     AudioNode.prototype.connect = function (hedef, ...a) {
         const s = bagla.call(this, hedef, ...a);
-        if (hedef instanceof AudioDestinationNode) { const n = this.context.createAnalyser(); bagla.call(this, n); L.push(n); }
+        if (hedef instanceof AudioDestinationNode) { const n = this.context.createAnalyser(); n.fftSize = 8192; bagla.call(this, n); L.push(n); }
         return s;
     };
+    // Süre sesin kendi saatiyle sayılır: bilgisayar yoğunken ses bir iki saniye geç başlıyor, saat o sırada 0'da durur
     window.__olc = async (cal) => {
-        const b = new Float32Array(2048); let tepe = 0;
-        await new Promise((t) => setTimeout(t, 120));                    // önceki sesin kuyruğu ölçülmesin
+        const b = new Float32Array(8192), c = L[0].context; let tepe = 0;   // son 0,2 saniye; iki bakış arasında ses kaçmaz
+        const gecsin = async (sn, bak) => { for (const son = c.currentTime + sn; c.currentTime < son; bak()) await new Promise((t) => setTimeout(t, 20)); };
+        await gecsin(0.25, () => {});                                    // önceki ses pencereden çıksın
         cal();
-        for (let i = 0; i < 20; i++) {
-            await new Promise((t) => setTimeout(t, 20));
-            for (const n of L) { n.getFloatTimeDomainData(b); for (const v of b) tepe = Math.max(tepe, Math.abs(v)); }
-        }
+        await gecsin(0.3, () => { for (const n of L) { n.getFloatTimeDomainData(b); for (const v of b) tepe = Math.max(tepe, Math.abs(v)); } });
         return tepe > 0.001 ? 'ses var' : 'sessiz';
     };
 }
@@ -111,8 +114,8 @@ function sahteYonetici() {
     window.__yonetici = (a) => dinle({ val: () => a });
 }
 const SESLI = {   // biri ortak kitin sesini kullanır, öteki kendi AudioContext'ini kurar
-    'sayi-ninja': { basla: async (o) => { await o.locator('#bOyna').click(); }, cal: () => window.__olc(() => window.EduKit.tone(440, 0.5)) },
-    'zindan-okcusu': { basla: async (o, f) => { await o.locator('#goMapBtn').click(); await f.evaluate('startChapter(0)'); }, cal: () => window.__olc(() => window.beep(440, 0.5)) },
+    'sayi-ninja': { basla: async (o) => { await o.locator('#bOyna').click(); }, cal: () => window.__olc(() => window.EduKit.tone(440, 0.2)) },
+    'zindan-okcusu': { basla: async (o, f) => { await o.locator('#goMapBtn').click(); await f.evaluate('startChapter(0)'); }, cal: () => window.__olc(() => window.beep(440, 0.2)) },
 };
 for (const [oyun, S] of Object.entries(SESLI)) {
     test(`ses düğmesi ve yöneticinin ses ayarı çerçevedeki oyunu da susturur: ${oyun}`, async ({ page, context }) => {
