@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Resimleri yazar: <id>-32.png (varsa <id>-16.png) + liste.json. Kullanım: python -X utf8 -B uret.py"""
+"""Resimleri yazar: <id>-32.png (varsa <id>-16.png), 48×32'lik turk-bayragi-48.png ve liste.json. Kullanım: python -X utf8 -B uret.py"""
 import json, pathlib
 from PIL import Image
 from bak import yukle, denetle
-from kalem import Resim
+import bayrak
 
 K = pathlib.Path(__file__).parent
 SIRA = 'hayvan yiyecek doga tasit esya giyim sekil kisi karo parca'.split()
@@ -23,6 +23,11 @@ for r in sorted(rs, key=lambda r: SIRA.index(r.grup)):
         Image.fromarray(kucuk, 'RGBA').save(K / f'{r.id}-16.png', optimize=True)
         kalan.add(f'{r.id}-16.png')
     liste.append({'id': r.id, 'ad': r.ad, 'grup': r.grup})
+bayrak.bayrak().save(K / f'{bayrak.ID}-{bayrak.EN}.png', optimize=True)
+kalan.add(f'{bayrak.ID}-{bayrak.EN}.png')
+assert bayrak.ID not in {x['id'] for x in liste}
+liste.insert(max(i for i, x in enumerate(liste) if x['grup'] == bayrak.GRUP) + 1,
+             {'id': bayrak.ID, 'ad': bayrak.AD, 'grup': bayrak.GRUP, 'en': bayrak.EN, 'boy': bayrak.BOY})
 for p in K.glob('*.png'):
     if p.name not in kalan:
         print('eski dosya duruyor:', p.name)

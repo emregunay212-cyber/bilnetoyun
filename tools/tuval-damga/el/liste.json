@@ -138,6 +138,7 @@
   {"id": "kayan-yildiz", "ad": "Kayan yıldız", "grup": "sekil"},
   {"id": "parilti", "ad": "Parıltı", "grup": "sekil"},
   {"id": "konfeti", "ad": "Konfeti patlaması", "grup": "sekil"},
+  {"id": "turk-bayragi", "ad": "Türk bayrağı", "grup": "sekil", "en": 48, "boy": 32},
   {"id": "kiz-cocuk", "ad": "Kız çocuk", "grup": "kisi"},
   {"id": "oglan-cocuk", "ad": "Oğlan çocuk", "grup": "kisi"},
   {"id": "astronot", "ad": "Astronot", "grup": "kisi"},
