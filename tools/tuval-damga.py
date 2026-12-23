@@ -394,6 +394,9 @@ def cevir_bir(d, kaynak):
     dis = d.get('dis', dis)                               # kaynağın kendi koyu kenarı varsa tarifte "dis": false
     cik = {}
     for n in d.get('boy', [32, 16]):
+        if n == 16 and d.get('kucult'):                   # 16'lığı kendi 32'liğinden
+            cik[n] = sikistir(yamala(el_kucuk(cik[32]), d.get('yama16', []), d.get('renk')))
+            continue
         if im is None:
             a = cizim.kare(d['k'].split(':', 1)[1], n)
             if isinstance(a, Image.Image):

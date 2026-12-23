@@ -802,6 +802,86 @@ SEKIL = {
 }
 
 
+# ── Nesneler: hazır setteki hâli küçülünce tanınmayanlar, katlı çizimle elde (32'lik; 16'lığı tarifte "kucult" ile bundan iner) ──
+BOYA.update({k: onalti(v) for k, v in {'α': '8fb032', 'β': 'c3da62', 'γ': '66851f', 'δ': '4a3a63', 'ε': '7d6a9c', 'ζ': '33284a', 'η': 'e2a55a', 'θ': 'f6cf8e', 'ι': 'b97532'}.items()})
+
+
+class Nesne(Kat):
+    def sekil(self, *p, kalin=0):
+        """Her biçimde çokgen ya da (kalin verilirse) yuvarlak uçlu kalın çizgi."""
+        m = Image.new('L', (256, 256), 0)
+        d, q = ImageDraw.Draw(m), [(x * 8, y * 8) for x, y in p]
+        if kalin:
+            d.line(q, fill=255, width=round(kalin * 8), joint='curve')
+            for x, y in q:
+                d.ellipse((x - kalin * 4, y - kalin * 4, x + kalin * 4, y + kalin * 4), fill=255)
+        else:
+            d.polygon(q, fill=255)
+        return np.asarray(m, float).reshape(32, 8, 32, 8).mean((1, 3)) > 127
+
+
+def n_bal():
+    k = Nesne()
+    k.kat(k.sekil((19, 12), (28, 3), kalin=3.4), 'hsH')                                                                     # kaşığın sapı
+    k.kat(k.sekil((5, 12), (23, 12), (26, 16), (26, 28), (23, 31), (5, 31), (2, 28), (2, 16)), 'yYo')                        # kavanoz
+    k.kat(k.kutu(3, 8, 25, 14), 'eSE')                                                                                      # ağzı
+    k.kat(k.kutu(3, 7, 25, 11) | k.kutu(5, 7, 10, 15) | k.kutu(14, 7, 18, 13) | k.kutu(20, 7, 24, 16), 'oyO')                  # taşan bal
+    k.kat(k.kutu(6, 17, 22, 29) & ~k.kutu(6, 17, 7, 18) & ~k.kutu(21, 17, 22, 18), 'S')                                      # etiketinde petek
+    k.des(10, 19, ['..O...O..', '.OyO.OyO.', 'OyyyOyyyO', 'OyyyOyyyO', '.OyOyOyO.', '..OyyyO..', '..OyyyO..', '...OyO...', '....O....'])
+    return k
+
+
+def n_zeytin():
+    k = Nesne()
+    k.kat(k.sekil((3, 3), (12, 5), (20, 5), (26, 10), kalin=2.6), 'hsH')
+    for p in (((12, 5), (17, 0), (25, 0), (30, 3), (23, 6), (17, 7)), ((8, 5), (3, 7), (0, 14), (2, 17), (7, 13), (10, 8))):
+        k.kat(k.sekil(*p), 'glG')
+    k.kat(k.elips(23, 20, 8, 9.6), 'δεζ').des(19, 14, ['.dd', 'dd.', 'd..'])
+    k.kat(k.elips(10.5, 21.5, 8.2, 9.8), 'αβγ').des(6, 16, ['.SS', 'SS.', 'S..'])
+    return k
+
+
+def n_kizak():
+    k = Nesne()
+    k.kat(k.sekil((30, 13), (31, 6), (26, 3), (20, 5), (14, 3), kalin=1.6), 'h', kenar=False)
+    k.kat(k.sekil((3, 26), (23, 26), (28, 23), (29.5, 18), (28, 13), kalin=3.6), 'RpD')
+    for x in (6, 18):
+        k.kat(k.kutu(x, 16, x + 4, 26), 'hsH')
+    k.kat(k.kutu(1, 12, 25, 18), 'ηθι')
+    return k
+
+
+def n_sandalye():
+    k = Nesne()
+    for x in (9, 20):
+        k.kat(k.kutu(x, 10, x + 3, 28), 'AaV')                                                                             # arka ayaklar, dikmeler
+    k.kat(k.kutu(7, 1, 25, 11) & ~k.kutu(7, 1, 8, 2) & ~k.kutu(24, 1, 25, 2), 'bcB')
+    for x in (4, 25):
+        k.kat(k.kutu(x, 20, x + 3, 32), 'AaV')
+    k.kat(k.sekil((8, 16), (24, 16), (29, 22), (29, 24), (3, 24), (3, 22)), 'bcB')
+    return k
+
+
+def n_turta():
+    k = Nesne()
+    dalga = np.zeros((32, 32), bool)
+    for t in np.arange(16) * np.pi / 8:
+        dalga |= k.elips(16 + 12.6 * np.cos(t), 14 + 9.2 * np.sin(t), 3.1, 3.1)
+    k.kat(k.sekil((3, 16), (29, 16), (25, 30), (7, 30)), 'AaV')                                                               # kalıp
+    k.kat(dalga | k.elips(16, 14, 12.6, 9.2), 'ηθι')
+    ic = k.elips(16, 13.6, 10.6, 7.2)
+    k.kat(ic, 'RpD')
+    k.a[((k.X.astype(int) - 2) % 5 < 2) & ic] = k.a[((k.Y.astype(int) - 2) % 5 < 2) & ic] = (*BOYA['θ'], 255)                    # kafes
+    k.a[ic & ~(np.roll(ic, 1, 0) & np.roll(ic, -1, 0) & np.roll(ic, 1, 1) & np.roll(ic, -1, 1))] = (*BOYA['ι'], 255)
+    dilim = k.sekil((15, 13), (32, 14), (32, 26), (21, 26)) & (dalga | k.elips(16, 14, 12.6, 9.2))                           # alınmış dilimin yeri
+    k.kat(dilim, 'a')
+    k.kat(k.sekil((15, 13), (31, 14), (30, 19), (17, 19)) & dilim, 'RpD')
+    return k
+
+
+NESNE = {f[2:]: globals()[f] for f in list(globals()) if f.startswith('n_')}
+
+
 # ── Harfler, sayılar: sitenin başlık yazısı (Fredoka, OFL) büyük basılır, eşikle kareye iner, üst kenarı ışıklı alt kenarı gölgeli boyanır ──
 HARF_RENK = ('RpD', 'oyO', 'glG', 'bcB', 'mvM', 'PqU')
 BOYA.update({'D': onalti('b8283f'), 'U': onalti('c93f7c')})
@@ -809,13 +889,19 @@ BOYA.update({'D': onalti('b8283f'), 'U': onalti('c93f7c')})
 
 ISARET = {                                               # yazı tipinde küçülünce kapanan işaretler elle: 32'lik boyda kare kare
     '+': lambda k: k.kutu(12, 5, 20, 27) | k.kutu(5, 12, 27, 20), '-': lambda k: k.kutu(6, 12, 26, 20), '=': lambda k: k.kutu(5, 7, 27, 14) | k.kutu(5, 18, 27, 25),
+    '÷': lambda k: k.kutu(4, 12, 28, 20) | k.kutu(12, 2, 20, 6) | k.kutu(13, 1, 19, 7) | k.kutu(12, 26, 20, 30) | k.kutu(13, 25, 19, 31),
+    '÷16': lambda k: k.kutu(4, 12.5, 28, 19.5) | k.kutu(12.5, 1, 19.5, 5.6) | k.kutu(12.5, 26.4, 19.5, 31),
     '×': lambda k: (np.abs((k.X - 16) - (k.Y - 16)) < 5.6) & (np.abs(k.X + k.Y - 32) < 19) | (np.abs(k.X + k.Y - 32) < 5.6) & (np.abs(k.X - k.Y) < 19)}
 
 
+KUYRUK = {32: ['.xxx..', '.xxxx.', '...xxx', 'x..xxx', 'xxxxxx', '.xxxx.'], 16: ['.xx.', '..xx', 'xxx.']}   # Ç ve Ş'nin çengeli: gövdeden bir sıra koyu kenarla ayrılır
+
+
 def harf(h, n, sira):
-    m = np.asarray(_yazi(h)) > 127
+    kuyruk = KUYRUK[n] if h in 'ÇŞ' else None
+    m = np.asarray(_yazi({'Ç': 'C', 'Ş': 'S'}.get(h, h))) > 127
     if h in ISARET:
-        m = np.repeat(np.repeat(ISARET[h](Kat()), 15, 0), 15, 1)
+        m = np.repeat(np.repeat(ISARET.get(f'{h}{n}', ISARET[h])(Kat()), 15, 0), 15, 1)
     b = np.asarray(_yazi('H')) > 127
     cap = np.where(b.any(1))[0]
     ys, xs = np.where(m)
@@ -823,7 +909,13 @@ def harf(h, n, sira):
     k = min(1, (n - 2) / ((ys.max() - ys.min() + 1) * o), (n - 2) / ((xs.max() - xs.min() + 1) * o))
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     gh, gw = max(2, round((y1 - y0) * o * k)), max(2, round((x1 - x0) * o * k))
+    if kuyruk:
+        gh -= 4 if n == 32 else 2
     c = np.asarray(Image.fromarray(m[y0:y1, x0:x1]).convert('L').resize((gw * 8, gh * 8), Image.BOX), float).reshape(gh, 8, gw, 8).mean((1, 3)) > 127
+    if kuyruk:
+        q = np.array([[t == 'x' for t in x] for x in kuyruk])
+        o = (c.shape[1] - q.shape[1] + 1) // 2
+        c = np.vstack([c, np.zeros((1, c.shape[1]), bool), np.pad(q, ((0, 0), (o, c.shape[1] - q.shape[1] - o)))])
     r = HARF_RENK[sira % len(HARF_RENK)]
     c = np.pad(c, 2)
     a = np.zeros(c.shape + (4,), np.uint8)
@@ -832,6 +924,10 @@ def harf(h, n, sira):
     a[c & ~np.roll(c, -alt, 0)] = (*BOYA[r[2]], 255)
     if n == 32:
         a[c & ~np.roll(c, 1, 0)] = (*BOYA[r[1]], 255)
+    if kuyruk and n == 16:                                # küçük çengel düz renk: gölge girince kayboluyor
+        q = c.copy()
+        q[:-5] = False
+        a[q] = (*BOYA[r[0]], 255)
     dis = (np.roll(c, 1, 0) | np.roll(c, -1, 0) | np.roll(c, 1, 1) | np.roll(c, -1, 1)) & ~c
     a[dis] = (*BOYA['#'], 255)
     return a
@@ -1169,6 +1265,8 @@ def kare(ad, n):
     if tur == 'sekil':
         f = SEKIL[x]
         return f(n) if f.__code__.co_argcount else f()
+    if tur == 'nesne':
+        return NESNE[x]().a
     if tur == 'harf':
         h, sira = x.rsplit('/', 1)
         return harf(h, n, int(sira))
