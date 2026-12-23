@@ -4,7 +4,7 @@
    Kıvrık'ın başı dugum[0]'ın ortasından sıradaki hücreye doğru `p` (0..1) kadar ilerlemiştir. Hücreye p = 0,5'te girilir: meyve o an yenir,
    engele o an değilir; p = 1'de hücre dugum[0] olur. Süre olay olay bölünür: 30, 60 ve 144 Hz'te aynı anda aynı yerdedir.
    Dönüş: hücre ortasını yeni geçtiyse (p < GEC) hemen döner, geçtiyse sıraya girer (en çok 2) ve sıradaki ortada döner.
-   Soru okunurken (okuma) çit ve engel yaprak götürmez: Kıvrık durur, çocuğun yönünü bekler. Beklerken her zaman gidilecek bir yön vardır.
+   Soru okunurken (okuma) çarpma yaprak götürmez: Kıvrık çitte durur, kendi gövdesinden geri kayar, çocuğun yönünü bekler. Beklerken her zaman gidilecek bir yön vardır.
      D = Motor.kur(bolum, rng, { sorucu })   Motor.yon(D, {x, y})   Motor.ilerle(D, sn)   Motor.yol(D, s) → çizim için konum
    D.olaylar'a düşenler: yola, soru, ye, carp, geri, durt, ugur, ugurUc, tunel, kenar, bitis, bitti, yandi
    Harita hep yatık (13 × 9) hesaplanır; dik ekranda çizim ve girdi satır-sütun değiştirir (Motor.cevir), kural değişmez.
@@ -161,9 +161,9 @@
         const i = D.meyveler.findIndex((m) => m.x === h.x && m.y === h.y);
         if (i >= 0 && !h.tunel) ye(D, i);
     }
-    /** Engele değdi: AF saniye içinde dönerse sayılmaz; koruma sürerken ya da soru okunurken yalnız durur (kendi gövdesinde durmaz: kuyruk çekilmez, yol açılmazdı) */
+    /** Engele değdi: AF saniye içinde dönerse sayılmaz; koruma sürerken ya da soru okunurken yaprak gitmez: çitte durup yön bekler, kendi gövdesindeyse geri kayar (beklese kuyruk çekilmez, yol açılmazdı) */
     function dayan(D, ne) {
-        D.durum = 'dayan'; D.ne = ne; D.islendi = false; D.nazik = D.koruma > 0 || (D.okuma > 0 && ne === 'engel'); D.dayan = AF;
+        D.durum = 'dayan'; D.ne = ne; D.islendi = false; D.nazik = D.koruma > 0 || D.okuma > 0; D.dayan = AF;
         // sırada bekleyen dönüş varsa ve yol açıksa çocuk zaten kurtulmuştur
         if (D.sira.length && acik(D, D.sira[0])) {
             const o = yol(D, D.p);
@@ -174,8 +174,8 @@
         }
         if (!D.nazik) return;
         D.olaylar.push({ t: 'durt' });
-        // açık tek yönü kendi gövdesi kapatıyorsa beklemek onu kurtarmaz: yaprak vermeden geri kayar
-        if (!YONLER.some((d) => !ayni(d, D.yon) && !ters(d, D.dugum[0].d) && acik(D, d))) gerile(D);
+        // çitte de açık tek yönü kendi gövdesi kapatıyorsa beklemek onu kurtarmaz
+        if (ne === 'govde' || !YONLER.some((d) => !ayni(d, D.yon) && !ters(d, D.dugum[0].d) && acik(D, d))) gerile(D);
     }
     function varis(D) {
         const h = D.durum === 'bitis' ? komsu(D, D.dugum[0].x, D.dugum[0].y, D.yon) : hedef(D);

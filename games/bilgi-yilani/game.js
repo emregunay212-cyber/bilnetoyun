@@ -304,6 +304,8 @@ window.Oyun = (function () {
         if (!D || (O.dur && !O.say)) return;
         const V = C.V, b = D.dugum[0], vx = x - C.ekranX(b.x, b.y), vy = y - C.ekranY(b.x, b.y), g = D.durum === 'bekle' ? b.d : D.yon, e = V.dik ? M.cevir(g) : g;
         const yatay = vx < 0 ? sol : sag, dusey = vy < 0 ? yuk : asa, esik = V.hucre * 0.5;
+        // engelde beklerken dokunulan yan neresiyse orası denenir, kapalıysa öbür eksen: köşede açık tek yol bakılan yönün tersi olabilir
+        if (D.durum === 'dayan' && D.nazik && !D.ugurda) { const [a, c] = Math.abs(vx) > Math.abs(vy) ? [yatay, dusey] : [dusey, yatay]; return void (yonVer(a) || yonVer(c)); }
         if (D.durum === 'bekle' && Math.abs(e.x ? vx : vy) > Math.abs(e.x ? vy : vx) && (e.x ? vx * e.x : vy * e.y) > 0) return void yonVer(e);
         if (e.x && Math.abs(vy) > esik) yonVer(dusey); else if (e.y && Math.abs(vx) > esik) yonVer(yatay);
     }

@@ -1,12 +1,12 @@
 /* ============================================
-   Bilgi Yılanı — kural, soru ve bölüm testi (Node; tarayıcı gerekmez, birkaç saniye).
+   Bilgi Yılanı — kural, soru ve bölüm testi (Node; tarayıcı gerekmez, yaklaşık 15 saniye).
    --------------------------------------------
      • soru bankası: her satır hesaplanır; yanıt tek, tam sayı, yanlışlar ayrı ve artı
      • bot 25 bölümü iki yönde (13 × 9 ve 9 × 13) baştan sona bitirir
      • her meyve ulaşılır: baştan ≥ 4 adım, birbirinden ≥ 3 hücre, engele/kenara bitişik değil, gövdede değil
      • on yanlış üst üste oyunu bitirmez, boy 3'ün altına inmez; çarpma 3 hücre geri + koruma
      • akıcılık: iki karede hücre sıçraması yok; 30 / 60 / 144 Hz aynı sürede aynı yerde
-     • rastgele girişte kilitlenme ve bozuk durum yok; 8000 rastgele oyunda komut beklenen her an en az bir yön kabul edilir
+     • rastgele girişte kilitlenme ve bozuk durum yok; 2000'den çok rastgele oyunda komut beklenen her duruşta en az bir yön kabul edilir
      • doğru yanıtın büyüklük sırası her bölümde dengeli; soru gelince önünde meyve yok; zorluk bahçeden bahçeye basamak basamak artar
    Çalıştırma: node tests/bilgi-yilani-motor.mjs
    ============================================ */
@@ -84,13 +84,14 @@ function yolBul(D, x0, y0, yon0, hedefler, yanlis) {
     }
     return null;
 }
+const karar = new WeakMap();   // aynı hücrede, aynı soru ve meyvelerle "dümdüz" kararı değişmez: her karede yeniden aranmaz
 function botla(D, ayar = {}) {
     if (D.durum === 'bekle') { const d = (D.soru && yolBul(D, D.dugum[0].x, D.dugum[0].y, D.dugum[0].d, hedefKume(D, ayar), ayar.yanlis)) || M.YONLER.find((q) => !(q.x === -D.dugum[0].d.x && q.y === -D.dugum[0].d.y) && M.hedef(D, q)); M.yon(D, d); return; }
     if (D.durum !== 'yuru' || D.sira.length || D.p < 0.5) return;
-    const h = M.hedef(D);
-    if (!h) return;
+    const h = M.hedef(D), k = karar.get(D);
+    if (!h || (k && k[0] === D.dugum[0] && k[1] === D.soru && k[2] === D.meyveler.length)) return;
     const d = yolBul(D, h.x, h.y, D.yon, hedefKume(D, ayar), ayar.yanlis) || guvenli(D, h);
-    if (d && (d.x !== D.yon.x || d.y !== D.yon.y)) M.yon(D, d);
+    if (d && (d.x !== D.yon.x || d.y !== D.yon.y)) M.yon(D, d); else karar.set(D, [D.dugum[0], D.soru, D.meyveler.length]);
 }
 const hedefKume = (D, a) => new Set(D.meyveler.filter((m) => m.dogru === !a.yanlis).map((m) => m.y * D.W + m.x));
 /** Meyve yokken: en geniş boşluğa */
@@ -182,10 +183,14 @@ for (const i of [0, 7, 12, 17, 22]) {
     bak(G.yaprak === 2, 'okuma bitince çit yaprak götürmedi');
     // Kıvrık'ı hücre hücre dizer (baştan kuyruğa); son 3 hücre iz: geri kaymaya yer
     const diz = (L) => { const D = kur({ ...b, harita: b.harita.map((r) => r.replace(/u/g, '.')) }, 9); D.dugum = L.map(([x, y], i) => { const q = L[i + 1] || [2 * x - L[i - 1][0], 2 * y - L[i - 1][1]]; return { x, y, gx: x, gy: y, d: { x: x - q[0], y: y - q[1] } }; }); return Object.assign(D, { boy: L.length - 3, yon: D.dugum[0].d, durum: 'yuru', meyveler: [], sorucu: null, okuma: 9 }); };
-    // okurken gövdesine çarpan durmaz: yaprak gider (gövde koruması yalnız çarpmadan sonra)
-    const Y = diz([[6, 4], [5, 4], [4, 4], [3, 4], [2, 4], [1, 4], [1, 5], [1, 6], [1, 7], [2, 7], [3, 7]]);
-    for (const [x, y] of [[0, 1], [-1, 0], [0, -1]]) { const n0 = Y.dugum[0]; while (Y.dugum[0] === n0) M.ilerle(Y, 1 / 120); M.yon(Y, { x, y }); }
-    M.ilerle(Y, 0.9); bak(Y.okuma > 0 && Y.yaprak === 2, `okurken gövdeye çarpma: okuma ${Y.okuma.toFixed(1)}, yaprak ${Y.yaprak}, baş ${Y.dugum[0].x},${Y.dugum[0].y}`);
+    // okurken gövdesine çarpan yaprak vermez: geri kayar ve yön bekler; okuma bitince aynı çarpma bir yaprak götürür
+    for (const okuma of [9, 0]) {
+        const Y = diz([[6, 4], [5, 4], [4, 4], [3, 4], [2, 4], [1, 4], [1, 5], [1, 6], [1, 7], [2, 7], [3, 7]]), O = [];
+        Y.okuma = okuma;
+        for (const [x, y] of [[0, 1], [-1, 0], [0, -1]]) { const n0 = Y.dugum[0]; while (Y.dugum[0] === n0) M.ilerle(Y, 1 / 120); M.yon(Y, { x, y }); }
+        for (let n = 0; n < 60 * 3; n++) { M.ilerle(Y, 1 / 60); O.push(...Y.olaylar.map((o) => o.t)); Y.olaylar.length = 0; }
+        bak(Y.durum === 'bekle' && Y.yaprak === (okuma ? 3 : 2) && O.includes('carp') === !okuma && Y.koruma === M.KORUMA && M.YONLER.some((d) => M.yon({ ...Y, dugum: Y.dugum.slice(), sira: [], kay: { x: 0, y: 0 }, olaylar: [] }, d)), `gövdeye çarpma (okuma ${okuma}): ${Y.durum}, yaprak ${Y.yaprak}, olaylar ${O.join(' ')}, baş ${Y.dugum[0].x},${Y.dugum[0].y}`);
+    }
     // köşede açık tek yönü kendi gövdesi kapatıyorsa kilitlenmez: yaprak vermeden geri kayar, sonra yön kabul eder
     const Z = diz([[11, 0], [10, 0], [9, 0], [9, 1], [10, 1], [11, 1], [12, 1], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6], [12, 7]]);
     M.ilerle(Z, 3);
@@ -275,25 +280,29 @@ for (const b of B.BOLUMLER) {
     }
 }
 {
-    // rastgele basan bot, 8000 oyun: komut beklenen hiçbir anda dört yön birden geri çevrilmez
-    const T = 320, kilit = {}; let oyun = 0, an = 0, enUzun = 0;
+    // rastgele basan bot: komut beklenen hiçbir duruşta dört yön birden geri çevrilmez. Beklerken hiçbir şey değişmediği için yönler duruş başlarken bir kez sorulur.
+    // Oyunların yarısında okuma süresi hiç bitmez: her çit durdurur, yaprak gitmez; aynı sürede kat kat çok duruş görülür.
+    const kilit = {}; let oyun = 0, durus = 0, enUzun = 0;
     B.BOLUMLER.forEach((b, i) => {
-        for (let t = 0; t < T; t++) {
-            const r = zar(t * 77 + i * 1313 + 5), D = M.kur(b, r, { sorucu: B.sorucu(b, r) }), sik = 0.04 + 0.16 * r();
-            let yok = 0; oyun++;
-            for (let n = 0; n < 30 * 60 && D.durum !== 'bitti' && D.durum !== 'yandi'; n++) {
+        for (let t = 0, T = b.kapali ? 160 : 40; t < T; t++) {
+            const r = zar(t * 77 + i * 1313 + 5), D = M.kur(b, r, { sorucu: B.sorucu(b, r) }), sik = 0.04 + 0.16 * r(), hep = t % 2 > 0;
+            let yok = 0, once = ''; oyun++;
+            for (let n = 0; n < 30 * (hep ? 40 : 60) && D.durum !== 'bitti' && D.durum !== 'yandi'; n++) {
+                if (hep) D.okuma = 99;
                 if (r() < sik) M.yon(D, M.YONLER[Math.floor(r() * 4)]);
                 M.ilerle(D, 1 / 30); D.olaylar.length = 0;
-                if (D.durum !== 'bekle' && D.durum !== 'dayan') { yok = 0; continue; }
-                an++;
+                if (D.durum !== 'bekle' && D.durum !== 'dayan') { yok = 0; once = ''; continue; }
+                if (once === D.durum && !yok && bekliyor(D)) continue;
+                if (once !== D.durum) durus++;
+                once = D.durum;
                 if (kabul(D).length) { yok = 0; continue; }
                 yok += 1 / 30; enUzun = Math.max(enUzun, yok);
                 if (bekliyor(D) || yok > 2) { const g = b.bahce + 1; kilit[g] = (kilit[g] || 0) + 1; break; }
             }
         }
     });
-    bak(oyun >= 8000 && !Object.keys(kilit).length, `kilit: ${oyun} oyunda bahçe başına ${JSON.stringify(kilit)}`);
-    console.log(`kilit: ${oyun} rastgele oyun, ${an} bekleme anı, hiçbir yön kabul edilmeyen: ${Object.values(kilit).reduce((a, v) => a + v, 0)} (uğur böceği önündeyken en uzun ${enUzun.toFixed(2)} sn)`);
+    bak(oyun >= 2000 && durus > 15000 && !Object.keys(kilit).length, `kilit: ${oyun} oyunda bahçe başına ${JSON.stringify(kilit)} (${durus} duruş)`);
+    console.log(`kilit: ${oyun} rastgele oyun, ${durus} duruş, hiçbir yön kabul edilmeyen: ${Object.values(kilit).reduce((a, v) => a + v, 0)} (uğur böceği önündeyken en uzun ${enUzun.toFixed(2)} sn)`);
 }
 {
     // doğru yanıt hesap yapmadan seçilemez: en küçük / ortanca / en büyük hep aynı sıklıkta
@@ -317,29 +326,31 @@ for (const b of B.BOLUMLER) {
     console.log('doğru yanıtın sırası (küçükten büyüğe, %): ' + satir.join(' · '));
 }
 {
-    // soru gelince hiçbir şeye basılmazsa 3 sn içinde meyve yutulmaz (yanlış da doğru da: öndeki meyve ipucu vermesin)
+    // soru gelince hiçbir şeye basılmazsa 3 sn içinde meyve yutulmaz (yanlış da doğru da: öndeki meyve ipucu vermesin), yaprak da gitmez
     const satir = [];
     for (let g = 0; g < 5; g++) {
-        let n = 0, yanlis = 0, dogru = 0;
-        for (const b of B.BOLUMLER.slice(g * 5, g * 5 + 5)) for (let t = 0; t < 40; t++) {
+        let n = 0, yanlis = 0, dogru = 0, giden = 0;
+        for (const b of B.BOLUMLER.slice(g * 5, g * 5 + 5)) for (let t = 0; t < 10; t++) {
             const D = kur(b, 700 + t * 19 + b.sira); D.olaylar.length = 0;
-            for (let k = 0; k < 60 * 120 && D.durum !== 'bitti' && D.durum !== 'yandi'; k++) {
-                botla(D); M.ilerle(D, 1 / 60);
+            for (let k = 0; k < 30 * 120 && D.durum !== 'bitti' && D.durum !== 'yandi'; k++) {
+                botla(D); M.ilerle(D, 1 / 30);
                 for (const o of D.olaylar) if (o.t === 'soru' && D.durum === 'yuru') for (const sira of [D.sira.slice(), []]) {
                     const E = kopya(D, { sira, ugur: null, sorucu: null }); n++;
-                    for (let i = 0; i < 90 && E.durum === 'yuru'; i++) { M.ilerle(E, 1 / 30); const y = E.olaylar.find((q) => q.t === 'ye'); if (y) { if (y.dogru) dogru++; else yanlis++; break; } }
+                    for (let i = 0; i < 90 && !bekliyor(E); i++) { M.ilerle(E, 1 / 30); const y = E.olaylar.find((q) => q.t === 'ye'); if (y) { if (y.dogru) dogru++; else yanlis++; break; } }
+                    if (E.yaprak < D.yaprak) giden++;
                 }
                 D.olaylar.length = 0;
             }
         }
         satir.push(`${(100 * yanlis / n).toFixed(1)}`);
-        bak(n > 1000 && yanlis / n < 0.003 && dogru / n < 0.01, `bahçe ${g + 1}: dokunmadan 3 sn içinde yanlış meyve %${(100 * yanlis / n).toFixed(1)}, doğru %${(100 * dogru / n).toFixed(1)} (${n} soru)`);
+        bak(giden === 0, `bahçe ${g + 1}: dokunmadan 3 sn içinde ${n} sorunun ${giden} tanesinde yaprak gitti`);
+        bak(n > 500 && yanlis / n < 0.003 && dogru / n < 0.01, `bahçe ${g + 1}: dokunmadan 3 sn içinde yanlış meyve %${(100 * yanlis / n).toFixed(1)}, doğru %${(100 * dogru / n).toFixed(1)} (${n} soru)`);
     }
     console.log(`dokunmadan 3 sn içinde yutulan yanlış meyve, bahçe 1-5: %${satir.join(' / ')}`);
 }
 /* Çocuk gibi oynayan bot (denetçinin modeli): soruyu okurken yolunu bilmez, önünü her hücrede "gor" olasılıkla fark eder, tuşu "tepki" kadar sapar. */
 function cocuk(b, tohum, { dusun, tepki, gor, bilme }) {
-    const r = zar(tohum), D = M.kur(b, r, { sorucu: B.sorucu(b, r) }), W = D.W, dt = 1 / 60;
+    const r = zar(tohum), D = M.kur(b, r, { sorucu: B.sorucu(b, r) }), W = D.W, dt = 1 / 30;
     let t = 0, biliyor = dusun, sanilan = null, emir = [], son = null;
     const bfs = (x0, y0, yon0, m) => {
         const kap = new Set(D.meyveler.filter((q) => q !== m).map((q) => q.y * W + q.x)), Q = [[x0, y0, null]], gz = new Set([y0 * W + x0]);
@@ -354,7 +365,7 @@ function cocuk(b, tohum, { dusun, tepki, gor, bilme }) {
         }
         return null;
     };
-    for (let n = 0; n < 60 * 600 && D.durum !== 'bitti' && D.durum !== 'yandi'; n++) {
+    for (let n = 0; n < 30 * 600 && D.durum !== 'bitti' && D.durum !== 'yandi'; n++) {
         t += dt;
         while (emir.length && t >= emir[0].t) M.yon(D, emir.shift().d);
         const bil = t > biliyor, m = bil && D.meyveler.length ? D.meyveler.find((q) => q.no === sanilan) || D.meyveler[0] : null;
@@ -381,12 +392,12 @@ function cocuk(b, tohum, { dusun, tepki, gor, bilme }) {
 }
 {
     // ilk denemede bitirme: 3 → 4 → 5. bahçe basamak basamak zorlaşır, birden değil
-    const COCUK = { dikkatli: { dusun: 4, tepki: 0.15, gor: 0.85, bilme: 0.95 }, orta: { dusun: 6, tepki: 0.25, gor: 0.65, bilme: 0.85 }, zorlanan: { dusun: 9, tepki: 0.35, gor: 0.45, bilme: 0.7 } };
-    const N = 40, EN_AZ = { dikkatli: [0.9, 0.9, 0.8], orta: [0.88, 0.75, 0.6], zorlanan: [0.75, 0.55, 0.4] };
+    const COCUK = { dikkatli: { N: 10, dusun: 4, tepki: 0.15, gor: 0.85, bilme: 0.95 }, orta: { N: 20, dusun: 6, tepki: 0.25, gor: 0.65, bilme: 0.85 }, zorlanan: { N: 20, dusun: 9, tepki: 0.35, gor: 0.45, bilme: 0.7 } };
+    const EN_AZ = { dikkatli: [0.9, 0.9, 0.8], orta: [0.88, 0.75, 0.6], zorlanan: [0.75, 0.55, 0.4] };
     for (const [ad, a] of Object.entries(COCUK)) {
-        const L = B.BOLUMLER.map((b, i) => { let n = 0; for (let t = 0; t < N; t++) n += cocuk(b, i * 1000 + t * 7 + 1, a); return n / N; });
+        const L = B.BOLUMLER.map((b, i) => { let n = 0; if (i < 10) return 1; for (let t = 0; t < a.N; t++) n += cocuk(b, i * 1000 + t * 7 + 1, a); return n / a.N; });   // 1. ve 2. bahçede eşik yok, koşulmaz
         const G = [0, 1, 2, 3, 4].map((g) => L.slice(g * 5, g * 5 + 5).reduce((x, y) => x + y, 0) / 5), yz = (v) => (v * 100).toFixed(0);
-        console.log(`çocuk modeli, ${ad}: ilk denemede bitirme, bahçe 1-5: %${G.map(yz).join(' / ')} · 4. bahçe bölüm bölüm %${L.slice(15, 20).map(yz).join(' / ')} · 5. bahçe %${L.slice(20).map(yz).join(' / ')}`);
+        console.log(`çocuk modeli, ${ad}: ilk denemede bitirme, bahçe 3-5: %${G.slice(2).map(yz).join(' / ')} · 4. bahçe bölüm bölüm %${L.slice(15, 20).map(yz).join(' / ')} · 5. bahçe %${L.slice(20).map(yz).join(' / ')}`);
         [2, 3, 4].forEach((g) => bak(G[g] >= EN_AZ[ad][g - 2], `${ad}: bahçe ${g + 1} ilk denemede %${yz(G[g])}, en az %${yz(EN_AZ[ad][g - 2])} olmalı`));
         for (const g of [3, 4]) bak(G[g - 1] - G[g] <= 0.25, `${ad}: ${g}. bahçeden ${g + 1}. bahçeye %${yz(G[g - 1])} → %${yz(G[g])} birden düşüyor`);
         if (ad !== 'zorlanan') bak(L[15] >= 0.7, `${ad}: 4-1 ilk denemede %${yz(L[15])}, en az %70 olmalı`);

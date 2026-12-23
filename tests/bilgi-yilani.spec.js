@@ -198,7 +198,7 @@ test('çarpınca yaprak düşer ve geri gelir; üç yaprak bitince yeniden denen
     expect(await D(page, '(D) => [D.B.kod, D.yaprak, D.durum]')).toEqual(['4-1', 3, 'bekle']);
 });
 
-test('köşede kilitlenmez: çarpıp geri kaydıktan sonra köşeye giren Kıvrık tuşla da parmakla da çıkar', async ({ page }) => {
+for (const tur of ['tuş', 'kaydırma', 'dokunuş', 'fare']) test(`köşede kilitlenmez: çarpıp geri kaydıktan sonra köşeye giren Kıvrık çıkar (${tur})`, async ({ page }) => {
     test.setTimeout(60000);
     await ac(page);
     const P = await parmak(page);
@@ -212,10 +212,15 @@ test('köşede kilitlenmez: çarpıp geri kaydıktan sonra köşeye giren Kıvr�
             D.dugum = [9, 8, 7, 6, 5, 4, 3].map((x) => ({ x, y: 0, gx: x, gy: 0, d: s }));
             Object.assign(D, { yon: s, durum: 'bekle', p: 0, koruma: YilanMotor.KORUMA, okuma: 0 });
         });
-        // kural yönü → ekrandaki tuş / kaydırma (dik ekranda satır ile sütun yer değiştirir)
+        // kural yönü → ekrandaki girdi (dik ekranda satır ile sütun yer değiştirir)
         const bas = async (x, y) => {
-            if (!dik) return page.keyboard.press(x > 0 ? 'ArrowRight' : x < 0 ? 'ArrowLeft' : y > 0 ? 'ArrowDown' : 'ArrowUp');
-            await P.bas(200, 420); await P.git(200 + y * 40, 420 + x * 40); await P.kaldir();
+            const [ex, ey] = dik ? [y, x] : [x, y];
+            if (tur === 'tuş') return page.keyboard.press(ex > 0 ? 'ArrowRight' : ex < 0 ? 'ArrowLeft' : ey > 0 ? 'ArrowDown' : 'ArrowUp');
+            if (tur === 'kaydırma') { await P.bas(200, 420); await P.git(200 + ex * 40, 420 + ey * 40); return P.kaldir(); }
+            // başın bir hücre yanı: beklerken yön oku tam orada çizilir
+            const [px, py] = await page.evaluate(([dx, dy]) => { const b = Oyun.O.D.dugum[0], C = YilanCizim; return [C.ekranX(b.x + dx, b.y + dy), C.ekranY(b.x + dx, b.y + dy)]; }, [x * 0.95, y * 0.95]);
+            if (tur === 'fare') return page.mouse.click(px, py);
+            await P.bas(px, py); await P.kaldir();
         };
         await bas(1, 0);
         await page.waitForFunction(() => Oyun.O.D.dugum[0].x >= 11);
@@ -226,7 +231,7 @@ test('köşede kilitlenmez: çarpıp geri kaydıktan sonra köşeye giren Kıvr�
         // beklerken yüzü çitin altında kalmaz: başın ortası hücrenin içinde
         expect(await page.evaluate(() => Math.abs(YilanMotor.bas(Oyun.O.D).y)), 'baş hücrenin içinde').toBeLessThan(0.2);
         await bas(0, 1);
-        await expect.poll(() => D(page, '(D) => D.dugum[0].y'), { timeout: 3000 }).toBeGreaterThan(0);
+        await expect.poll(() => D(page, '(D) => D.dugum[0].y'), { message: `${dik ? 'dik' : 'yatık'} ekranda ${tur} ile gösterilen oka doğru çıkar`, timeout: 3000 }).toBeGreaterThan(0);
         expect(await D(page, '(D) => [D.durum, D.yaprak]')).toEqual(['yuru', 3]);
     }
 });
