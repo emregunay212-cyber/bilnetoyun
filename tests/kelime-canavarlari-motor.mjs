@@ -2,13 +2,14 @@
    Kelime Canavarları — motor ve kelime bankası testi (Node; tarayıcı gerekmez).
    --------------------------------------------
      • her kelimenin resmi/ikonu gerçekten var, kategori başına en az 14 kelime, yazımlar temiz
+     • resmi iki yanıta da uyan çiftler (yeşil pastel boya / green) hiç yan yana gelmiyor; ikon boyaları dosyayla uyumlu
      • 1000 tohumda: öğünde kelime tekrarı yok, seçenekler ayrı, tek doğru var, karışan çiftler yan yana gelmiyor
      • sıfırdan başlayan bot 24/24'e ulaşıyor (arada yanlış yapan bot da)
      • eski kayıtlarda evre ve albüm sayısı hiç düşmüyor; her evre atlayışında görünen resim değişiyor
    Çalıştırma: node tests/kelime-canavarlari-motor.mjs
    ============================================ */
 import { createRequire } from 'node:module';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 const gerek = createRequire(import.meta.url);
 const M = gerek('../games/kelime-canavarlari/js/motor.js'), D = gerek('../games/kelime-canavarlari/js/kelimeler.js');
 const KOK = new URL('../assets/images/oyun/kelime-canavarlari/', import.meta.url);
@@ -33,7 +34,23 @@ for (const kat of M.KATLAR) {
 }
 bak(D.KELIME.paper.tr === 'kâğıt' && D.KELIME.wind.tr === 'rüzgâr', 'düzeltme işaretli yazımlar');
 for (const c of D.KARISIR) for (const p of c.startsWith('orange-renk-') ? ['orange-renk', c.slice(12)] : c.split('-')) bak(!!D.KELIME[p], `KARISIR: ${p} diye kelime yok`);
-for (const s of Object.keys(D.SUZGEC)) bak(!!D.KELIME[s] && !!D.KELIME[s].ikon, `SUZGEC: ${s} ikonu yok`);
+
+// ---- resmi iki yanıta da uyan çiftler: resimde görünen ya da resme benzeyen kelime o resmin yanında seçenek olamaz (resimlere tek tek bakılarak yazıldı)
+const GORUNEN = {
+    crayon: 'green yellow', paint: 'blue red yellow', brush: 'red yellow blue', palette: 'yellow blue green red crayon',
+    sandwich: 'cake cheese cookie bread', bread: 'cheese', pizza: 'cheese', soup: 'rice', salad: 'egg cherry', orange: 'lemon',
+    cactus: 'tree', moon: 'star', sea: 'wind', wind: 'river', mountain: 'snow', rainbow: 'cloud', snowflake: 'star',
+    tail: 'leg', leg: 'arm', egg: 'candy', panda: 'owl cat', penguin: 'owl', cat: 'lion fox', bear: 'monkey dog', book: 'paper', notebook: 'lesson',
+};
+for (const [a, L] of Object.entries(GORUNEN)) for (const b of L.split(' ')) bak(D.KELIME[a].kat === D.KELIME[b].kat && D.karisir(a, b), `${a} resminin yanında "${b}" da doğru sayılır`);
+for (const id of ['sandwich']) bak(!D.KELIME[id].resimli, `${id}: ikonu tanınmıyor, yalnız yazıyla sorulmalı`);
+// kaynaktaki ikon değişmez, gösterirken boyanır: değişecek renk dosyada gerçekten var, sonunda meyve ve sebzede mavi yaprak kalmaz
+for (const [ad, L] of Object.entries(D.BOYA || {})) {
+    bak(!!D.KELIME[ad] && !!D.KELIME[ad].ikon, `BOYA: ${ad} ikonu yok`);
+    const svg = readFileSync(new URL(`kelime/${ad}.svg`, KOK), 'utf8');
+    for (const [renk] of L) bak(svg.includes(renk), `BOYA: ${ad} içinde ${renk} yok`);
+}
+for (const ad of ['orange', 'cherry', 'carrot', 'grape', 'apple', 'lemon']) bak(!(D.boya ? D.boya(ad, readFileSync(new URL(`kelime/${ad}.svg`, KOK), 'utf8')) : '#4C9FE6').includes('#4C9FE6'), `${ad}: yaprağı ya da sapı mavi`);
 for (const f of readdirSync(new URL('kelime/', KOK))) bak(ikonlar.has(f), `kullanılmayan ikon: ${f}`);
 
 // ---- sorular

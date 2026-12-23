@@ -12,7 +12,7 @@ const KelimeCanavarlari = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/kelime-canavarlari/index.html?v=2';
+        iframe.src = 'games/kelime-canavarlari/index.html?v=3';
         iframe.className = 'kc-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');

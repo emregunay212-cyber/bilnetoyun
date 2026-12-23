@@ -126,8 +126,8 @@ const Ciz = (() => {
   };
   const odaParca = (kat, e) => (kat === 'cati' ? ['oda_cati', 'esya_isik'] : ['oda_' + kat, ...ESYA[kat].filter((x) => x[4] <= e).map((x) => 'esya_' + x[0]), ...(e >= 3 ? ['esya_isik'] : [])]);
 
-  /** Oda resmi: (cx, alt) ön döşemenin orta alt noktası */
-  function oda(c, kat, e, cx, alt, k, t, zemin) {
+  /** Oda resmi: (cx, alt) ön döşemenin orta alt noktası; esyaX: geniş ekranda soldaki ve sağdaki eşyanın ekrandaki yeri (canavarın iki yanı) */
+  function oda(c, kat, e, cx, alt, k, t, zemin, esyaX) {
     const y = alt - (ODA_YUK - ODA_AY) * k;
     if (!tek(c, 'oda_' + kat, cx, y, k)) {
       c.fillStyle = { animals: '#cdefe0', food: '#ffe9b8', colors: '#ffd6e0', school: '#cfe6ff', nature: '#ddf0c2', body: '#e4dbff', cati: '#f6cfe6' }[kat];
@@ -140,16 +140,17 @@ const Ciz = (() => {
     }
     for (const [ad, x, yy, o, ev] of ESYA[kat] || []) {
       if (e < ev) continue;
-      golge(c, cx + x * k, y - yy * k, 34 * o * k, 0.30);
-      tek(c, 'esya_' + ad, cx + x * k, y - yy * k + (ad === 'top' ? -22 * o * k : 0), o * k);
+      const X = esyaX ? esyaX[x < 0 ? 0 : 1] : cx + x * k;
+      golge(c, X, y - yy * k, 34 * o * k, 0.30);
+      tek(c, 'esya_' + ad, X, y - yy * k + (ad === 'top' ? -22 * o * k : 0), o * k);
     }
     if (e >= 3 || kat === 'cati') {                               // ışık süsü: büyük canavarın odası parıldar
-      const isik = 0.5 + 0.5 * Math.sin(t * 2.2);
+      const isik = 0.5 + 0.5 * Math.sin(t * 2.2), tel = Math.max(alt - 300 * k, 8 * k);     // geniş ekranda odanın tepesi görünmez: tel ekranın üst kenarına asılır
       for (const s of [-1, 1]) {
-        tek(c, 'esya_isik', cx + s * 98 * k, alt - 300 * k, k);
+        tek(c, 'esya_isik', cx + s * 98 * k, tel, k);
         c.save(); c.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 5; i++) {
-          const X = cx + (s * 98 - 82 + 41 * i) * k, Y = alt - (300 - [26, 38, 43, 38, 26][i]) * k, g = c.createRadialGradient(X, Y, 0, X, Y, 20 * k);
+          const X = cx + (s * 98 - 82 + 41 * i) * k, Y = tel + [26, 38, 43, 38, 26][i] * k, g = c.createRadialGradient(X, Y, 0, X, Y, 20 * k);
           g.addColorStop(0, `rgba(255,214,120,${0.20 + 0.22 * ((i + (s > 0 ? 1 : 0)) % 2 ? isik : 1 - isik)})`); g.addColorStop(1, 'rgba(255,214,120,0)');
           c.fillStyle = g; c.fillRect(X - 20 * k, Y - 20 * k, 40 * k, 40 * k);
         }
@@ -200,10 +201,10 @@ const Ciz = (() => {
   const HALKA = {
     head: ['vucut_zip', 270, 262, 300, 266, 268, 104, 88], eye: ['vucut_zip', 285, 282, 170, 252, 272, 27, 34], ear: ['vucut_zip', 290, 225, 210, 314, 190, 36, 50],
     nose: ['vucut_zip', 290, 300, 150, 292, 289, 21, 17], mouth: ['vucut_zip', 290, 300, 150, 291, 318, 25, 22], hand: ['vucut_zip', 335, 360, 200, 374, 375, 29, 29],
-    arm: ['vucut_zip', 320, 372, 210, 330, 370, 40, 27], foot: ['vucut_zip', 262, 430, 210, 240, 471, 36, 24],
-    leg: ['v_zip_vur', 246, 196, 176, 262, 208, 58, 34], tail: ['v_zip_vur', 104, 196, 230, 86, 222, 80, 60],
+    arm: ['vucut_zip', 320, 372, 210, 339, 370, 36, 26], foot: ['vucut_zip', 262, 430, 210, 240, 471, 36, 24],
+    leg: ['v_zip_vur', 207, 162, 236, 264, 194, 60, 36], tail: ['zip_salla_0', 130, 164, 184, 171, 156, 31, 84],
   };
-  const TABAN = { vucut_zip: 528, v_zip_vur: 330 };
+  const TABAN = { vucut_zip: 528, v_zip_vur: 330, zip_salla_0: 288 };
   function vucut(ad, boy) {
     const c = document.createElement('canvas'), o = Math.min(2, window.devicePixelRatio || 1), n = Math.round(boy * o), h = HALKA[ad], g = c.getContext('2d');
     c.width = c.height = n;
