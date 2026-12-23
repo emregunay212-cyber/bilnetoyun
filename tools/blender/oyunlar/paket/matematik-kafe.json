@@ -1,0 +1,17 @@
+{
+  "_aciklama": "bkz. ../paket.json; urun ve para resimleri DOM'da da kullanılır (OyunGorsel.oge)",
+  "sayfa": {
+    "musteri1": ["tavsan_*", "rakun_*", "panda_*"],
+    "musteri2": ["baykus_*", "kaplumbaga_*", "kedi_*", "penguen_*"],
+    "zip": ["zip_*"],
+    "urun": ["simit", "cay", "tost", "ayran", "kurabiye", "limonata", "sandvic", "pogaca", "pizza", "kek", "kakao", "dondurma", "meyve", "portakal", "m_*", "para_*", "kalp"],
+    "esya": ["tepsi", "kavanoz_*", "makine", "sus_*"]
+  },
+  "kontur": {
+    "zip_*": [1.0, "#4a2413"], "tavsan_*": [1.2, "#5a2f2a"], "rakun_*": [1.2, "#2b2c42"], "panda_*": [1.2, "#2a2836"], "baykus_*": [1.2, "#3d2012"], "kaplumbaga_*": [1.2, "#24451f"], "kedi_*": [1.2, "#5c3512"], "penguen_*": [1.2, "#1d3358"],
+    "para_*": [0.6, "#4a2c17"], "kalp": [1.0, "#7a1717"], "tepsi": [0.9, "#5a3218"], "kavanoz_*": [0.9, "#4f6f78"], "makine": [0.9, "#143f3c"], "sus_cicek": [0.7, "#4a2c17"], "sus_plak": [0.7, "#3a2348"], "sus_kupa": [0.7, "#5a3208"],
+    "simit": [0.9, "#4a2c17"], "cay": [0.9, "#4a2c17"], "tost": [0.9, "#4a2c17"], "ayran": [0.9, "#1f3f66"], "kurabiye": [0.9, "#4a2c17"], "limonata": [0.9, "#5c4408"], "sandvic": [0.9, "#4a2c17"], "pogaca": [0.9, "#4a2c17"], "pizza": [0.9, "#4a2c17"], "kek": [0.9, "#4a2c17"], "kakao": [0.9, "#143f3c"], "dondurma": [0.9, "#4a2c17"], "meyve": [0.9, "#28443a"], "portakal": [0.9, "#5c3408"], "m_*": [0.9, "#4a2c17"]
+  },
+  "tek": { "duvar": [80, 1996], "tezgah": [80, 2000] },
+  "html": { "pano": 600, "zip_sevinc_1": 420, "sus_kupa": 260 }
+}
