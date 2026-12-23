@@ -313,9 +313,11 @@ const Tuval = (() => {
         for (let i = 0; i < p.px.length; i++) if (d[i * 4 + 3] > 127) p.px[i] = (0x1000000 | (d[i * 4] << 16) | (d[i * 4 + 1] << 8) | d[i * 4 + 2]) >>> 0;
         return p;
     }
-    /** Küçük resim: yaprağın o parçası CSS ile, ekran pikseline tam kat büyür (yalnız görünenleri tarayıcı boyar) */
+    /** Küçük resim: yaprağın o parçası CSS ile, ekran pikseline tam kat büyür (yalnız görünenleri tarayıcı boyar).
+        Ayrıntılı çizim kutuya küçük düşüyorsa iri kareli olanı gösterilir. */
     function damgaResim(d, boy) {
-        const V = damgaVeri(), o = window.devicePixelRatio || 1, [x, y, en, by] = d.b[32] || d.b[16], k = Math.max(1, Math.floor(boy * o / Math.max(en, by))) / o;
+        const V = damgaVeri(), o = window.devicePixelRatio || 1, kat = (b) => Math.max(1, Math.floor(boy * o / Math.max(b[2], b[3]))) / o, A = d.b[32], B = d.b[16];
+        const b = !B || (A && kat(A) * Math.max(A[2], A[3]) >= 0.8 * kat(B) * Math.max(B[2], B[3])) ? A : B, [x, y, en, by] = b, k = kat(b);
         return h('i', { class: 'tv-damga-r', style: `width:${en * k}px;height:${by * k}px;background-image:url("${new URL(V.yaprak, document.baseURI).href}");background-size:${damga.w * k}px ${damga.h * k}px;background-position:${-x * k}px ${-y * k}px` });
     }
     function damgaGrup() {
@@ -379,6 +381,7 @@ const Tuval = (() => {
         el.tepsiAd.textContent = PANEL_AD[p];
         el.tepsi.dataset.p = p;
         el.tepsi.hidden = false;
+        el.tepsiIc.scrollTop = 0;
         if (p === 'damga') damgaYukle();
         if (p === 'kare') kareCiz();
         if (p === 'kat') katCiz();
@@ -646,8 +649,10 @@ const Tuval = (() => {
         el.aracYazili = false;
         if (yeniD === 'pc') {
             const P = 12, yan = W >= 1700 ? 384 : 320, d = D.usta ? Math.min(74, Math.floor((H - 2 * P - 16 - 7 * 6) / 8)) : Math.min(104, Math.floor((H - 2 * P - 16 - 3 * 10) / 4));
-            const arac = D.usta ? 2 * Math.max(62, Math.min(74, d)) + 6 + 16 : 112, kare = D.usta ? (H >= 620 ? 96 : 76) : 0, masa = W - 2 * P - arac - yan - 24, alet = D.usta ? 58 : 0;
+            const arac = D.usta ? 2 * Math.max(62, Math.min(74, d)) + 6 + 16 : 112, masa = W - 2 * P - arac - yan - 24, alet = D.usta ? 58 : 0, ikiSira = D.usta && masa < 640 && H - masa > 180;
+            const kare = !D.usta ? 0 : ikiSira ? 146 : H >= 620 ? 96 : 76;
             kagit = Math.floor(Math.min(masa - alet, H - 2 * P - 56 - 12 - (kare ? kare + 12 : 0)));
+            kok.classList.toggle('iki-sira', ikiSira);
             const bos_ = masa - kagit - alet, zipEn = bos_ >= 118 ? Math.min(bos_, 208) : 0;
             Object.assign(V, { '--yan': yan + 'px', '--arac': arac + 'px', '--d': d + 'px', '--kare': kare + 'px', '--zip': zipEn + 'px' });
             el.zip.hidden = !zipEn; el.fikirD.hidden = !!zipEn;

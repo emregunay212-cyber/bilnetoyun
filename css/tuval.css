@@ -140,6 +140,10 @@
 .tv-kat-sec { flex: 1; display: flex; align-items: center; gap: 12px; padding: 6px; border: 3px solid var(--cizgi); border-radius: 14px; background: #fff; cursor: pointer; font: 600 17px var(--font-display); color: inherit; }
 .tv-kat-sec[aria-pressed="true"] { border-color: var(--turuncu-koyu); background: #fff0d9; }
 .tv-kat-sec .tv-kucuk { width: 52px; height: 52px; box-shadow: 0 0 0 1px rgba(31, 58, 77, 0.2); }
+.tv-katlar ~ .tv-soluk { margin-top: 10px; }
+.tv[data-duzen="yatay"] .tv-kat-sec { padding: 4px 8px; }
+.tv[data-duzen="yatay"] .tv-kat-sec .tv-kucuk { width: 40px; height: 40px; }
+.tv[data-duzen="yatay"] .tv-katlar { gap: 5px; margin-bottom: 6px; }
 .tv-kat.gizli .tv-kat-sec { opacity: 0.5; }
 
 /* ── Kareler ── */
@@ -159,8 +163,8 @@
 .tv-tepsi-ic > .tv-panel-damga { flex: 1; }
 .tv-tepsi .tv-gruplar { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; padding: 0 2px 6px; }
 .tv-tepsi .tv-panel-damga > .tv-alt-baslik { display: none; }
-.tv-tepsi .tv-kareler { flex-wrap: wrap; justify-content: space-between; }
-.tv-tepsi .tv-kare-serit { order: -1; flex: 1 0 100%; }
+.tv-tepsi .tv-kareler, .tv.iki-sira .tv-kareler { flex-wrap: wrap; justify-content: space-between; }
+.tv-tepsi .tv-kare-serit, .tv.iki-sira .tv-kare-serit { order: -1; flex: 1 0 100%; }
 .tv-fikir { display: flex; align-items: center; gap: 14px; }
 .tv-fikir > div { flex: 1; min-width: 0; display: grid; gap: 12px; }
 .tv-fikir p { font: 600 22px/1.25 var(--font-display); }
@@ -213,7 +217,7 @@
 .tv.dar .tv-usta span { display: none; }
 .tv.dar .tv-ust, .tv.dar .tv-ust > div { gap: 5px; }
 .tv[data-duzen="dik"] .tv-secenek { min-height: 0; }
-.tv[data-duzen="dik"] .tv-kutupanel .tv-kutu-karar .tv-dugme:not(.tv-yesil) { flex-direction: column; gap: 3px; font-size: 15px; }
+.tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-karar .tv-dugme:not(.tv-yesil) { flex-direction: column; gap: 3px; font-size: 15px; }
 .tv[data-duzen="dik"] .tv-renkler { grid-auto-rows: var(--r); }
 .tv[data-duzen="dik"] .tv-arac { gap: 8px; }
 .tv[data-duzen="dik"] .tv-arac-d { flex: 1; min-width: 0; font-size: 16px; }
