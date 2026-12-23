@@ -247,6 +247,8 @@ img.is-bos { filter: grayscale(1); opacity: 0.3; }
 [data-duzen="dik"] .bl-okuma { font-size: 17px; padding: 5px 13px 7px; border-radius: 13px; }
 [data-duzen="dik"] .bl-okuma.is-ipucu { font-size: 15px; white-space: normal; width: max-content; max-width: calc(100% - 52px); }
 [data-duzen="dik"] .bl-guc { min-width: 150px; height: 8px; }
+.is-dar[data-duzen="dik"] .bl-okuma:not(.is-ipucu) { font-size: 14px; padding: 4px 6px 5px; gap: 4px; }
+.is-dar[data-duzen="dik"] .bl-okuma__ayrac { margin: 0 4px; }
 [data-duzen="dik"] .bl-toast { font-size: 19px; padding: 7px 14px; gap: 8px; border-radius: 14px; }
 [data-duzen="dik"] .bl-toast.is-bilgi { font-size: 15px; }
 [data-duzen="dik"] .bl-yildizlar img { width: 28px; height: 28px; }

@@ -186,11 +186,12 @@ const BalonLabirenti = (() => {
             const ilk = state === 'hazir' && iska === 0 && !aim && !klavye && labirent.ipucu && (K.no(labirent.id) === 0 || bosta < IPUCU_S);
             d.okuma.classList.toggle('is-ipucu', !!ilk);
             d.okuma.classList.toggle('is-acik', !!ilk);
-            if (ilk) d.okumaYazi.textContent = labirent.ipucu;
+            if (ilk) { d.okumaYazi.textContent = labirent.ipucu; d.okuma.style.marginLeft = ''; }
         } else {
             d.okuma.classList.remove('is-ipucu');
             d.okuma.classList.add('is-acik');
             d.okumaYazi.replaceChildren('açı ' + a.aci + '°', h('span', { class: 'bl-okuma__ayrac' }, '·'), 'kuvvet ' + a.kuvvet);
+            d.okuma.style.marginLeft = K.okumaYeri(labirent, sahne.yer()) + 'px';
             d.guc.style.transform = 'scaleX(' + a.kuvvet / 100 + ')';
             d.guc.dataset.bant = a.kuvvet > 75 ? 'cok' : a.kuvvet > 40 ? 'orta' : 'az';
         }

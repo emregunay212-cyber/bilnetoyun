@@ -121,5 +121,22 @@ window.BALON_LABIRENTI_KURAL = (() => {
         return null;
     }
 
-    return { ANAHTAR, BOLUMLER, SIRA, TOPLAM, SONRA_ISKA, kimlik, no, yildiz, bolumYildizi, bos, oku, isaretle, ilerlet, ulasilan, acilis, kademe, onizleme, ipucuYolu, kameraKutusu, eskizYeri };
+    // ---- "açı · kuvvet" kutusunun ortadan kayması (px): sahnenin üstünde, hiçbir balonu ve fırlatıcıyı örtmeyen en yakın yer ----
+    // g: sahnenin yerleşimi (balon-labirenti-cizim.js yerlesim)
+    function okumaBoyu(g) {                              // css/balon-labirenti.css .bl-okuma boyları (yarı genişlik, alt kenar)
+        if (g.duzen === 'dik') return g.w < 385 ? { yari: 80, alt: g.ustY + 46 } : { yari: 100, alt: g.ustY + 54 };
+        return g.h < 420 ? { yari: 94, alt: g.ustY + 54 } : { yari: 118, alt: g.ustY + 74 };
+    }
+    function okumaYeri(m, g) {
+        const { yari, alt } = okumaBoyu(g);
+        const sol = g.duzen === 'dik' ? 0 : g.sahne.x, en = g.duzen === 'dik' ? g.w : g.sahne.w, orta = sol + en / 2;
+        const engel = m.balonlar.map((b) => [b, 22]).concat([[m.baslangic, 44]])
+            .map(([p, r]) => ({ x: g.ox + (p.x - g.x0) * g.s, y: g.oy + p.y * g.s, r: r * g.s }))
+            .filter((p) => p.y - p.r < alt);
+        const enCok = Math.max(0, en / 2 - yari - 4);
+        for (let k = 0; k <= enCok; k += 4) for (const kay of [-k, k]) if (engel.every((p) => Math.abs(p.x - orta - kay) >= yari + p.r)) return kay || 0;
+        return 0;
+    }
+
+    return { ANAHTAR, BOLUMLER, SIRA, TOPLAM, SONRA_ISKA, kimlik, no, yildiz, bolumYildizi, bos, oku, isaretle, ilerlet, ulasilan, acilis, kademe, onizleme, ipucuYolu, kameraKutusu, eskizYeri, okumaBoyu, okumaYeri };
 })();

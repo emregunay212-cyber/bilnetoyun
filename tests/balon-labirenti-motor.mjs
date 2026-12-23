@@ -140,5 +140,18 @@ dene('yerleşim: altı ekranda sahne taşmaz; masaüstünde en az 1000 px', () =
     }
     assert.ok(S.yerlesim(1366, 712, { x0: 0, x1: 800 }).sahne.w >= 1000);
 });
+dene('açı/kuvvet kutusu hiçbir ekranda balonun üstüne gelmez', () => {
+    for (const [w, h] of [[1366, 712], [1280, 664], [1024, 712], [844, 344], [667, 329], [768, 968], [390, 724], [360, 584], [320, 512]]) {
+        for (const m of L) {
+            const g = S.yerlesim(w, h, K.kameraKutusu(m)), { yari, alt } = K.okumaBoyu(g);
+            const cx = (g.duzen === 'dik' ? w / 2 : g.sahne.x + g.sahne.w / 2) + K.okumaYeri(m, g);
+            assert.ok(cx - yari >= 0 && cx + yari <= w, `${w}×${h} ${m.id} kutu ekrandan taşıyor`);
+            for (const b of m.balonlar) {
+                const x = g.ox + (b.x - g.x0) * g.s, y = g.oy + b.y * g.s;
+                assert.ok(y - 20 * g.s >= alt || Math.abs(x - cx) >= yari + 20 * g.s, `${w}×${h} ${m.id} kutu balonu örtüyor`);
+            }
+        }
+    }
+});
 
 console.log(`\n${gecen} denetim geçti`);
