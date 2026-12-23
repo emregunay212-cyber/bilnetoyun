@@ -45,6 +45,13 @@ for (const [tur, L] of Object.entries(B.HAVUZ)) {
     }
 }
 bak(sayi > 1500, `soru sayısı ${sayi}`);
+// bahçenin konu yazısı sorduğu her işlemi anar; işlem sırası sözü havuzdaki çıkarmayı da söyler
+for (const [bas, soz] of [['top', /toplama/i], ['cik', /çıkarma/i], ['carp', /çarpma/i], ['bol', /bölme/i], ['eksik', /eksik sayı/i], ['oncelik', /işlem sırası/i], ['yuzde', /yüzde/i]])
+    for (const b of B.BOLUMLER) if (b.tur.some((t) => t.startsWith(bas))) bak(soz.test(b.konu.replace(/İ/g, 'i')), `${b.kod}: konu "${b.konu}" ${bas} sorularını anmıyor`);
+for (const t of ['oncelikKolay', 'oncelik']) {
+    const b = B.BOLUMLER.find((q) => q.tur[0] === t), var_ = (i) => B.HAVUZ[t].some((q) => q.s.includes(i));
+    bak((!var_('+') || /topla/.test(b.soz)) && (!var_('−') || /çıkar/.test(b.soz)), `${b.kod}: "${b.soz}" sorulan işlemleri anmıyor`);
+}
 {
     let n = 0;
     for (let t = 1; n < 5000; t++) for (const b of B.BOLUMLER) {

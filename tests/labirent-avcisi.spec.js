@@ -308,15 +308,17 @@ test('puan: 20 kez yakalanan çocuk, hiç yakalanmayandan az puan ve jeton alır
 });
 
 test('4:3 ekranda ve ekran dönünce taş ağaç kovuğunun çıkışına gelmez', async ({ page }) => {
+    test.slow();                                                 // 528 kuruluş: yüklü makinede WebKit'te 30 sn'yi bulur
     const hatalar = await ac(page, TAM);
     const say = () => page.evaluate(() => { const D = G.D; return D.L.kovuk.filter((k) => D.taslar.some((t) => t.i === k.oda)).length; });
     for (const [w, h] of [[1024, 768], [1080, 810], [1248, 932], [768, 1024]]) {
         await page.setViewportSize({ width: w, height: h });
         await expect.poll(() => page.evaluate(() => Sahne.V.w)).toBe(w);
         const [taslar, cevrilen] = await page.evaluate(() => {
-            const asil = LabirentMotor.cevir; let n = 0, k = 0; LabirentMotor.cevir = (D) => { k++; asil(D); };
+            const asil = LabirentMotor.cevir, kur = Sahne.kur; let n = 0, k = 0; LabirentMotor.cevir = (D) => { k++; asil(D); };
+            Sahne.kur = () => {};                                    // yalnız yerleşime bakılır: kare girmeden 132 zemin boyamak WebKit'i dakikalarca kilitler
             for (let i = 9; i < 20; i++) for (let s = 0; s < 12; s++) { startLevel(i); if (G.D.L.kovuk.some((o) => G.D.taslar.some((t) => t.i === o.oda))) n++; }
-            LabirentMotor.cevir = asil; return [n, k];
+            Sahne.kur = kur; startLevel(9); LabirentMotor.cevir = asil; return [n, k];
         });
         expect(taslar, `${w}×${h}: 132 kuruluşta kovuk ağzındaki taş`).toBe(0);
         expect(cevrilen, `${w}×${h}: bölüm doğru yönde kurulur, sonradan çevrilmez`).toBe(0);
@@ -407,5 +409,81 @@ test('mola ve sonuç penceresi açılınca klavye odağı düğmede: Enter çal�
     await expect(page.locator('#endMenu')).toBeFocused({ timeout: 8000 });
     await page.keyboard.press('Enter');
     await expect(page.locator('#screen-menu')).toHaveClass(/show/);
+    expect(hatalar).toEqual([]);
+});
+
+/* ── Son inceleme: tuvalde duran ikinci parmak, kelime kartı ekrandayken çıkış, menüde Enter ── */
+/** Birkaç parmak bir arada: bas/git/kalk(no, x, y). Chromium'da gerçek dokunma (CDP), WebKit'te aynı işaretçi olayları */
+async function parmaklar(page, browserName) {
+    const L = new Map();
+    if (browserName === 'chromium') {
+        const cdp = await page.context().newCDPSession(page), g = (type, N) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: N.map(([id, [x, y]]) => ({ id, x, y })) });
+        return { bas: (id, x, y) => { L.set(id, [x, y]); return g('touchStart', [...L]); }, git: (id, x, y) => { L.set(id, [x, y]); return g('touchMove', [...L]); }, kalk: (id) => { const p = [id, L.get(id)]; L.delete(id); return g('touchEnd', [p]); } };
+    }
+    const g = (tip, id, [x, y]) => page.evaluate(([t, i, X, Y, ilk]) => document.getElementById('cv').dispatchEvent(new PointerEvent(t, { pointerId: 20 + i, pointerType: 'touch', isPrimary: ilk, buttons: t === 'pointerup' ? 0 : 1, clientX: X, clientY: Y, bubbles: true })), [tip, id, x, y, id === 1]);
+    return { bas: (id, x, y) => { L.set(id, [x, y]); return g('pointerdown', id, [x, y]); }, git: (id, x, y) => { L.set(id, [x, y]); return g('pointermove', id, [x, y]); }, kalk: (id) => { const p = L.get(id); L.delete(id); return g('pointerup', id, p); } };
+}
+test('tuvalde bir parmak dururken öteki parmak dört yöne de yürütür; duran parmak yönü bozmaz', async ({ browser, browserName }) => {
+    const c = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }), page = await c.newPage(), hatalar = await ac(page, TAM), P = await parmaklar(page, browserName);
+    await page.evaluate(() => { startLevel(0); G.D.taslar.forEach((t) => { t.soluk = 1e6; }); });
+    const V = [[0, -1], [1, 0], [0, 1], [-1, 0]], istek = () => page.evaluate(() => G.D.istek[0]);
+    await P.bas(1, 24, 720);                                         // tableti tutan başparmak
+    await page.waitForTimeout(450);
+    for (let y = 0; y < 4; y++) {
+        await page.evaluate((a) => { const D = G.D; D.zip.y = -1; D.zip.i = [...Array(D.L.W * D.L.H).keys()].find((i) => Labirent.acikMi(D.L, i, a, true)); }, y);
+        const oda = await page.evaluate(() => G.D.zip.i);
+        await P.bas(2, 250, 500); await P.git(2, 250 + V[y][0] * 30, 500 + V[y][1] * 30);
+        await expect.poll(istek, { message: `${TUSLAR[y]}: duran parmak kaydırmayı yutmaz` }).toBe(y);
+        await expect.poll(() => page.evaluate(() => G.D.zip.i), { message: 'Zıp yürür' }).not.toBe(oda);
+        await P.git(1, 27, 722);                                     // duran parmak biraz oynar
+        await page.waitForTimeout(60);
+        expect(await istek(), 'duran parmağın titremesi yönü değiştirmez').toBe(y);
+        await page.waitForTimeout(260); await P.kalk(2);
+        await expect.poll(() => page.evaluate(() => G.D.istek.length)).toBe(0);
+    }
+    // iki başparmak sırayla: ikincisi kayınca yön onundur, birincinin kalkması durdurmaz
+    await P.bas(2, 250, 500); await P.git(2, 280, 500); await expect.poll(istek).toBe(1);
+    await P.git(1, 24, 680); await expect.poll(istek, { message: 'duran parmak kayınca yön onun' }).toBe(0);
+    await P.git(2, 282, 500); await page.waitForTimeout(60); expect(await istek()).toBe(0);
+    await P.kalk(2); await page.waitForTimeout(60); expect(await istek()).toBe(0);
+    await P.kalk(1); await expect.poll(() => page.evaluate(() => G.D.istek.length)).toBe(0);
+    // yön veren parmak sürerken konan avuç yönü almaz, kalkınca adım attırmaz
+    await P.bas(1, 250, 500); await P.git(1, 250, 530); await expect.poll(istek).toBe(2);
+    await P.bas(2, 40, 700); await P.kalk(2); await page.waitForTimeout(60);
+    expect(await page.evaluate(() => [G.D.istek[0], G.D.tampon])).toEqual([2, null]);
+    await P.kalk(1);
+    expect(hatalar).toEqual([]);
+    await c.close();
+});
+
+test('son kelimenin kartı ekrandayken çıkılınca bölüm, yıldız ve puan yazılmıştır; bir kez yazılır', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.locator('#bPlay').click();
+    let basili = -1;
+    for (let k = 0; k < 900 && await page.evaluate(() => !G.D.ara); k++) {   // gerçek tuşla son harfe kadar
+        const y = await yon(page);
+        if (y !== basili) { if (y >= 0) await page.keyboard.down(TUSLAR[y]); if (basili >= 0) await page.keyboard.up(TUSLAR[basili]); basili = y; }
+        await page.waitForTimeout(20);
+    }
+    await expect(page.locator('#kart')).toHaveClass(/show/);
+    const oku = () => page.evaluate(() => { const k = JSON.parse(localStorage.getItem('labirent_stats')); return [G.state, k.plays, k.words, k.ilerleme.acik, k.ilerleme.yildiz[0], JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]').length]; });
+    expect(await oku(), 'geçişi beklemeden').toEqual(['playing', 1, 1, 2, 3, 1]);
+    await expect.poll(() => page.evaluate(() => [G.no, G.state].join()), { timeout: 8000 }).toBe('1,playing');
+    expect((await oku()).slice(1), 'geçişte ikinci kez yazılmaz').toEqual([1, 1, 2, 3, 1]);
+    expect(hatalar).toEqual([]);
+});
+
+test('menüde Enter sıradaki bölümü başlatır (tam ekranda Tab kapalı); düğme odaktaysa o düğme çalışır', async ({ page }) => {
+    const hatalar = await ac(page, JSON.stringify({ ilerleme: { acik: 3, yildiz: { 0: 3, 1: 2 } } }));
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => [G.no, G.state].join())).toBe('2,playing');
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => [G.no, G.state].join()), 'oyunda Enter bir şey yapmaz').toBe('2,playing');
+    await page.keyboard.press('p');
+    await expect(page.locator('#bBastan')).toHaveText('Baştan başla');           // öbür oyunlarla aynı söz
+    await page.locator('#bQuit').click();
+    await page.locator('.lvlBtn').first().focus();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => [G.no, G.state].join())).toBe('0,playing');
     expect(hatalar).toEqual([]);
 });
