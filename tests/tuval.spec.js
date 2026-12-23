@@ -215,6 +215,7 @@ test.describe('Çizim (fare)', () => {
 
     test('boyama resimleri: satırlar üst üste binmez, kova bölgeyi boyar, çizgi durur', async ({ page }) => {
         await ac(page);
+        await expect(page.locator('.tv-ipucu-el'), 'ilk açılış: el işareti').toHaveCount(1);
         await dugme(page, 'Resimlerim').click();
         await page.locator('.tv-pencere').getByRole('button', { name: 'Boyama' }).click();
         const B = page.locator('.tv-boyama');
@@ -223,6 +224,7 @@ test.describe('Çizim (fare)', () => {
         expect(cakisan, 'çakışan ya da taşan kart').toBe(0);
         await page.locator('.tv-boyama[aria-label="Ayıcık"]').click();
         await expect(page.locator('.tv-pencere')).toHaveCount(0);
+        await expect(page.locator('.tv-ipucu-el'), 'el işareti boyama resminin üstünde kalmaz').toHaveCount(0);
         const say = () => page.evaluate((r) => { const D = Tuval.durum().T.duz(); const cizgi = D.filter((v) => v && ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255) < 200).length; return { kirmizi: D.filter((v) => v === r).length, cizgi }; }, KIRMIZI);
         const once = await say();
         await page.locator('.tv-renk [data-renk="#e8332c"]').click();

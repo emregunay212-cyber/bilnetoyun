@@ -97,7 +97,7 @@ const Tuval = (() => {
         sonra('kayit', kaydet, KAYIT_MS);
     }
     function cizimAc(belge, kimlik) {
-        kutuVazgec(); oynatDur();
+        kutuVazgec(); oynatDur(); ipucuBitir();
         T = M.ac(belge); cizimId = kimlik || null; kirli = false; dolduUyar = false;
         if (belge.cizgi) { D.arac = 'kova'; }
         K.sigdir(); aracCiz(); secenekCiz(); dugmeDurumu(); kareCiz(); katCiz(); damgaIzgara();
