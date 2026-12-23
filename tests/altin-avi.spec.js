@@ -683,6 +683,34 @@ test.describe('dokunma ve klavye', () => {
         await expect(page.locator('.aa-splash')).toHaveCount(0);
     });
 
+    test('kilitliyken başlayan basış, kilit açıldıktan sonra kalksa da cevap sayılmaz; sonraki dokunuş sayılır', async ({ page, browserName }) => {
+        const code = await openLobby(page);
+        await startPlaying(page);
+        const id = await myId(page, code);
+        const cevap = async () => (await dbGet(page, ROOMS + code + '/players/' + id)).answered;
+        const kutu = await page.locator('.aa-option-btn').nth(1).boundingBox();
+        const yer = { x: kutu.x + kutu.width / 2, y: kutu.y + kutu.height / 2 };
+        // Tarayıcı, kalkan silinince parmağın click'ini alttaki şıkka yolluyordu (gerçek dokunma yalnız Chromium'da CDP ile verilir)
+        const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+        const in_ = () => (cdp ? cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...yer, id: 3 }] }) : page.mouse.move(yer.x, yer.y).then(() => page.mouse.down()));
+        const kalk = () => (cdp ? cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }) : page.mouse.up());
+        await page.evaluate(() => { window.__tiklama = 0; window.addEventListener('click', () => { window.__tiklama++; }, true); });
+        await expect(page.locator('.aa-read-shield')).toHaveCount(1);
+        await in_();
+        await tick(page, READ_MS);
+        await expect(page.locator('.aa-read-shield'), 'kilit, parmak basılıyken açıldı').toHaveCount(0);
+        await kalk();
+        if (cdp) await expect.poll(() => page.evaluate(() => window.__tiklama), { message: 'tarayıcı click üretti' }).toBe(1);
+        await settle(page);
+        await expect(page.locator('.aa-splash')).toHaveCount(0);
+        expect(await cevap(), 'kilidi aşan basış cevap değil').toBe(0);
+        // Hemen ardından gelen gerçek dokunuş çalışır
+        await in_();
+        await kalk();
+        await expect(page.locator('.aa-splash')).toHaveCount(1);
+        expect(await cevap()).toBe(1);
+    });
+
     test('baştan sona klavye: 1-4 ve A-D şık, 1-3 sandık ve sandal, Enter devam', async ({ page }) => {
         const code = await openLobby(page);
         await addBot(page, code, 'PBOT1', 'Bot Bir', 200);
@@ -920,6 +948,7 @@ test.describe('ekran boyları', () => {
 
     for (const [w, h, sandik] of BOYLAR) {
         test(`${w}x${h}: soru, dört şık, süre ve kese aynı anda görünür; sandık en az ${sandik} px`, async ({ page }) => {
+            test.setTimeout(90000);         // on dört ekranı tek tek gezer; yavaş bilgisayarda WebKit 30 sn'yi aşıyordu
             await page.setViewportSize({ width: w, height: h });
             // Linux ve Android aynı yazıyı biraz geniş çizer: bütün ekranlar %2 harf aralığıyla ölçülür
             const genislet = () => page.addStyleTag({ content: '.aa-sahne *:not(.aa-code-value, .aa-code-input) { letter-spacing: .02em !important; }' });
@@ -1000,6 +1029,99 @@ test.describe('ekran boyları', () => {
     }
 });
 
+// ── Adlar okunur ── (kürsüde birincinin adı "Muha…" diye kesiliyor, listede "Muhamm / ed" diye bölünüyordu)
+test.describe('adlar', () => {
+    const ADLAR = ['Muhammed', 'Zeynep Naz', 'Hümeyra', 'Abdullah', 'Yusuf Eymen', 'Ahmet Yılmaz', 'Bedirhan', 'Muhammet', 'Asya Yıldız', 'Gökdeniz', 'Ömer Asaf', 'Kerem Kaya'];
+    const BOY = [[1366, 768], [1366, 625], [1280, 720], [1024, 768], [1920, 945], [768, 1024], [390, 664], [360, 640], [320, 568], [844, 390], [667, 375], [568, 320]];
+    // Kesilen, ortadan bölünen, ikiden çok satıra inen ya da 14 px'ten küçük yazılan adlar (boş olmalı)
+    const kusurlu = (page, sec) => page.evaluate((q) => {
+        const o = [], a = document.createRange();
+        const es = [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length);
+        for (const e of es) {
+            const t = e.firstChild, ad = t.textContent, b = parseFloat(getComputedStyle(e).fontSize);
+            a.selectNodeContents(e);
+            if (a.getBoundingClientRect().width > e.getBoundingClientRect().width + 0.6 || e.scrollHeight > e.clientHeight + b * 0.4) o.push('kesik: ' + ad);
+            if (a.getClientRects().length > 2) o.push('ikiden çok satır: ' + ad);
+            if (b < 14) o.push('küçük: ' + ad + ' ' + b);
+            let i = 0;
+            for (const s of ad.split(' ')) { a.setStart(t, i); a.setEnd(t, i + s.length); if (a.getClientRects().length > 1) o.push('bölük: ' + ad); i += s.length + 1; }
+        }
+        return es.length ? o : ['ad yok'];
+    }, sec);
+    const gez = async (page, sec, nerede, ek) => {
+        for (const [w, h] of BOY) {
+            await page.setViewportSize({ width: w, height: h });
+            await expect.poll(() => kusurlu(page, sec), { message: `${nerede} ${w}x${h}` }).toEqual([]);
+            if (ek) await ek(`${w}x${h}`);
+        }
+    };
+    // Linux ve Android yazıyı biraz geniş çizer
+    const genis = (page) => page.addStyleTag({ content: '.aa-sahne * { letter-spacing: .02em !important; }' });
+
+    test('bekleme odasında adlar kesilmez, sözcük ortasından bölünmez', async ({ page }) => {
+        test.setTimeout(90000);
+        const code = await openLobby(page, { name: 'Muhammed' });
+        await genis(page);
+        for (let i = 0; i < 7; i++) await addBot(page, code, 'PB' + i, ADLAR[i], 0);
+        await settle(page);
+        await expect(page.locator('.aa-yuzen .aa-player-chip')).toHaveCount(8);
+        await gez(page, '.aa-chip-name', 'sandallı', async (boy) => {
+            // Ad etiketi bölmenin içinde durur, komşu sandal üstüne binmez
+            await expect.poll(() => page.evaluate(() => {
+                const r = (e) => e.getBoundingClientRect(), g = r(document.querySelector('.aa-players-grid')), o = [];
+                const k = [...document.querySelectorAll('.aa-player-chip')].map((c) => ({ ad: c.innerText, y: r(c.querySelector('.aa-chip-yazi')), s: r(c.querySelector('.aa-tekne')) }));
+                k.forEach((a) => {
+                    if (a.y.bottom > g.bottom + 1 || a.y.left < g.left - 1 || a.y.right > g.right + 1) o.push('kırpık: ' + a.ad);
+                    if (k.some((b) => b !== a && b.s.left < a.y.right && b.s.right > a.y.left && b.s.top < a.y.bottom && b.s.bottom > a.y.top)) o.push('üst üste: ' + a.ad);
+                });
+                return o;
+            }), { message: 'sandallar ' + boy }).toEqual([]);
+        });
+        for (let i = 7; i < 29; i++) await addBot(page, code, 'PB' + i, ADLAR[i % 12], 0);
+        await settle(page);
+        await expect(page.locator('.aa-player-chip')).toHaveCount(30);
+        await gez(page, '.aa-chip-name', 'liste');
+    });
+
+    test('kürsüde ilk üçün adı tam okunur; en uzun ad da (16 harf) kesilmez', async ({ page }) => {
+        test.setTimeout(90000);
+        const code = await openLobby(page);
+        await genis(page);
+        await dbSet(page, ROOMS + code + '/state', 'FINISHED');
+        await expect(page.locator('.aa-podium-slot')).toHaveCount(1);
+        for (let i = 0; i < 12; i += 3) {
+            for (let j = 0; j < 3; j++) await addBot(page, code, 'PB' + j, ADLAR[i + j], 12345 - j);
+            await settle(page);
+            await expect(page.locator('.rank-1 .aa-podium-name')).toHaveText(ADLAR[i]);
+            await gez(page, '.aa-podium-name', 'kürsü');
+        }
+        await addBot(page, code, 'PB0', 'Abdurrahmanoğlu1', 12345);
+        await settle(page);
+        await expect(page.locator('.rank-1 .aa-podium-name')).toHaveText('Abdurrahmanoğlu1');
+        for (const [w, h] of BOY) {
+            await page.setViewportSize({ width: w, height: h });
+            await expect.poll(async () => (await kusurlu(page, '.rank-1 .aa-podium-name')).filter((x) => !x.startsWith('bölük')), { message: `16 harf ${w}x${h}` }).toEqual([]);
+        }
+    });
+
+    test('320 px\'te sıra satırında yalnız ad kısalır: sayı ve "altın fark" görünür', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        const code = await openLobby(page);
+        await genis(page);
+        await addBot(page, code, 'PB0', 'Abdurrahmanoğlu', 12345);
+        await startPlaying(page);
+        const satir = page.locator('.aa-konum');
+        await expect(satir).toHaveText('2. sıradasınönünde Abdurrahmanoğlu, 12345 altın fark');
+        const son = await satir.evaluate((e) => {
+            const k = e.getBoundingClientRect(), s = e.lastChild.lastChild.getBoundingClientRect(), a = e.querySelector('.aa-konum-ad').getBoundingClientRect();
+            return { sag: k.right - s.right, tam: e.lastChild.lastChild.scrollWidth <= e.lastChild.lastChild.clientWidth + 1, ad: a.width };
+        });
+        expect(son.sag, 'satır sonu kartın içinde').toBeGreaterThanOrEqual(0);
+        expect(son.tam).toBe(true);
+        expect(son.ad, 'addan da birkaç harf kalır').toBeGreaterThan(40);
+    });
+});
+
 // ── Öğretmenin tahtası ──
 test('sıralamayı büyüt: ilk on kaptan büyür, soru bekler, veritabanına hiçbir şey yazılmaz', async ({ page }) => {
     const code = await openLobby(page);
@@ -1056,6 +1178,29 @@ test('resimler hiç inmezse oyun yine oynanır ve durmadan istek gitmez', async 
     expect(await page.evaluate(() => [...document.querySelectorAll('.aa-sahne img')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.naturalWidth && e.complete).length), 'kırık resim simgesi görünmez').toBe(0);
     for (let i = 0; i < 3; i++) { await bir(); await page.locator('.aa-chest-box').first().click(); if (await page.locator('.aa-target-box').count()) await page.locator('.aa-target-box').first().click(); await page.locator('.aa-continue-btn').click(); }
     expect(istek - ilk, 'inmeyen resim yeniden yeniden istenmez').toBeLessThan(12);
+});
+
+test('resim inmeyince telefonda düğmeler boş kare kalmaz, üst çubuktaki sayılar yapışmaz', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.route(/assets\/images\/oyun\//, (r) => r.abort());
+    await openLobby(page);
+    await startPlaying(page);
+    await expect(page.locator('.aa-end-btn'), 'yeniden denenirken de yazar').toHaveText(/Bitir$/);
+    const bak = async (nerede) => {
+        for (const [d, soz] of [['.aa-end-btn', 'Bitir'], ['.aa-leave-btn', 'Ayrıl']]) {
+            await expect(page.locator(d + ' .aa-kisa-soz'), nerede).toBeVisible();
+            await expect(page.locator(d + ' .aa-kisa-soz')).toHaveText(soz);
+            const k = await page.locator(d).boundingBox();
+            expect(Math.min(k.width, k.height), nerede + ' ' + soz).toBeGreaterThanOrEqual(44);
+            expect(k.x + k.width).toBeLessThanOrEqual(390);
+        }
+        const bosluk = await page.evaluate(() => { const s = (q) => document.querySelector(q).getBoundingClientRect(); return [s('#aa-my-stats').left - s('#aa-my-gold').right, s('#aa-timer-num').left - s('#aa-my-stats').right]; });
+        for (const b of bosluk) expect(b, nerede + ': sayılar arası boşluk ' + bosluk).toBeGreaterThan(14);
+    };
+    await bak('ilk deneme');
+    for (let i = 0; i < 3; i++) await tick(page, 3500);
+    await expect(page.locator('.aa-leave-btn i.yok')).toHaveCount(1);
+    await bak('üç denemeden sonra');
 });
 
 // ── Söz: ekranda emoji, İngilizce, para işareti ya da "çalma" sözü yok ──

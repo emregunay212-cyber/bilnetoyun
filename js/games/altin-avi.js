@@ -13,7 +13,8 @@
 
    Okumadan basmaya karşı:
    - Şıklar her gösterimde oyuncuya özel KARIŞIR.
-   - Soru çizilince kısa OKUMA KİLİDİ: şıklar tıklanamaz (kilitliyken başlayan basış da sayılmaz).
+   - Soru çizilince kısa OKUMA KİLİDİ: şıklar tıklanamaz (kilitliyken başlayan basış, kilit açıldıktan sonra
+     kalksa da sayılmaz: bkz. basislariEskit).
    - Yanlış cevap BEDELSİZ DEĞİL: geçilemeyen bekleme (art arda yanlışla uzar) + küçük altın kaybı.
    Zaman: bitiş SUNUCU saatiyle yazılıp okunur (.info/serverTimeOffset).
 
@@ -164,6 +165,17 @@ const AltinAvi = (() => {
   // Basma: her pointerId ayrı izlenir → tableti tutan parmak dururken öteki parmak çalışır. Basış AYNI öğede başlayıp
   // bitmeli. `click` klavye, ekran okuyucu ve element.click() için kalır; parmak zaten işlediyse ikinci kez sayılmaz.
   let sonBasma = -1e9;
+  // Ekran değişirken (kilit açılırken, sandıklar gelirken) basılı duran parmak ESKİ ekrana aittir. Altındaki öğe
+  // gidince tarayıcı onun `click`ini yeni ekranda parmağın altına düşen düğmeye yollar: o tıklama yok sayılır.
+  // Öteki parmak pointerup yolundan, klavye ile element.click() de detail=0 olduğu için etkilenmez.
+  const basili = new Set();
+  let eskiBasis = new Set(), eskiKalkis = -1e9;
+  function parmakIndi(e) { if (e.isPrimary && e.pointerType !== 'mouse') basili.clear(); basili.add(e.pointerId); }
+  function parmakKalkti(e) {
+    basili.delete(e.pointerId);
+    if (eskiBasis.delete(e.pointerId)) eskiKalkis = e.timeStamp;
+  }
+  function basislariEskit() { eskiBasis = new Set(basili); }
   function bas(el, fn) {
     const inen = new Set();
     const birak = (e) => { inen.delete(e.pointerId); if (!inen.size) el.classList.remove('basili'); };
@@ -184,7 +196,7 @@ const AltinAvi = (() => {
     el.addEventListener('pointercancel', birak);
     el.addEventListener('pointerleave', birak);
     el.addEventListener('click', (e) => {
-      if (e.isTrusted && e.detail > 0 && e.timeStamp - sonBasma < 700) return;
+      if (e.isTrusted && e.detail > 0 && (eskiBasis.size || e.timeStamp - Math.max(sonBasma, eskiKalkis) < 700)) return;
       fn(e);
     });
   }
@@ -192,21 +204,23 @@ const AltinAvi = (() => {
   // ── Resimler ──
   const hareket = () => !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const yol = (ad, oyun) => (window.OyunGorsel ? window.OyunGorsel.yol(oyun || id, ad) : '');
-  // <img>; inmezse en çok 3 kez yeniden istenir, sonra yerinde CSS yedeği kalır (kutu, harfli daire)
+  // <img>; inmezse en çok 3 kez yeniden istenir. O sürede ve sonrasında `yok` sınıfıyla durur: CSS yedeği görünür
+  // (kutu, harfli daire, altın pulu), üst çubukta ikonun yeri korunur, düğmede kısa söz çıkar.
   const inmeyen = new Set();    // 3 denemede inmeyen resim bu açılışta bir daha istenmez
   function resim(ad, sinif, oyun) {
     const r = h('img', { class: sinif || '', alt: '', draggable: 'false' });
-    if (inmeyen.has(ad)) { r.hidden = true; return r; }
+    if (inmeyen.has(ad)) return yedek(r, ad);
     let deneme = 0;
-    r.addEventListener('load', () => { r.style.visibility = ''; if (r.parentNode && r.parentNode.classList) r.parentNode.classList.add('indi'); });
+    r.addEventListener('load', () => { r.classList.remove('yok'); if (r.parentNode && r.parentNode.classList) r.parentNode.classList.add('indi'); });
     r.addEventListener('error', () => {
-      r.style.visibility = 'hidden';        // tarayıcının kırık resim simgesi görünmesin
+      r.classList.add('yok');               // tarayıcının kırık resim simgesi görünmesin
       if (++deneme < 3) setTimeout(() => { if (r.isConnected) r.src = yol(ad, oyun) + '&t=' + deneme; }, 1500 * deneme);
-      else { inmeyen.add(ad); r.remove(); }
+      else { inmeyen.add(ad); if (r.parentNode) r.replaceWith(yedek(r, ad)); }
     });
     r.src = yol(ad, oyun);
     return r;
   }
+  function yedek(r, ad) { r.classList.add('yok'); return h('i', { class: r.className, 'data-ad': ad, 'aria-hidden': 'true' }); }
   const ikon = (ad) => resim(ad, 'aa-ikon', 'ortak');
   function onYukle(adlar) { adlar.forEach((ad) => { const r = new Image(); r.src = yol(ad); }); }
 
@@ -237,6 +251,34 @@ const AltinAvi = (() => {
     };
     e.poz(poz || 'bekle');
     return e;
+  }
+
+  // ── Adlar kutusuna sığar ── (.aa-ad: tek satır, .aa-ad2: en çok iki satır)
+  // Ad sözcük ortasından bölünmez, üç noktayla kesilmez: önce tek satırda biraz küçülür, sonra iki satıra iner,
+  // gerekirse 14 px'e kadar küçülür. 14 px'te de sığmayan boşluksuz ad (16 harf) harften bölünür (aa-bol).
+  function adlariSigdir(kapsam) {
+    const aralik = document.createRange();
+    let is = [...kapsam.querySelectorAll('.aa-ad, .aa-ad2')].filter((e) => e.getClientRects().length).map((e) => ({ e }));
+    is.forEach((x) => { x.e.style.fontSize = ''; x.e.classList.remove('aa-iki', 'aa-bol'); });
+    is.forEach((x) => {
+      x.boy = x.taban = parseFloat(getComputedStyle(x.e).fontSize);
+      x.tek = !x.e.classList.contains('aa-ad2') || !/\s/.test(x.e.textContent.trim());
+    });
+    // Her turda önce hepsi okunur, sonra hepsi yazılır: 30 kaptanlı listede de birkaç yerleşim hesabı yeter
+    while (is.length) {
+      is = is.filter((x) => {
+        aralik.selectNodeContents(x.e);
+        return aralik.getBoundingClientRect().width > x.e.getBoundingClientRect().width + 0.2 || (x.iki && aralik.getClientRects().length > 2);
+      });
+      is.forEach((x) => {
+        const alt = x.tek || x.iki ? 14 : Math.max(14, x.taban * 0.8);
+        if (x.boy > alt) x.boy = Math.max(alt, x.boy - Math.max(0.5, x.taban * 0.04));
+        else if (!x.tek && !x.iki) { x.iki = true; x.boy = x.taban; x.e.classList.add('aa-iki'); }
+        else { x.bitti = true; x.e.classList.add('aa-bol'); }
+        x.e.style.fontSize = x.boy.toFixed(2) + 'px';
+      });
+      is = is.filter((x) => !x.bitti);
+    }
   }
 
   // ── Lifecycle ──
@@ -272,12 +314,20 @@ const AltinAvi = (() => {
     if (window.ResizeObserver) { gozlemci = new ResizeObserver(olc); gozlemci.observe(kok); }
     window.addEventListener('resize', olc);
     window.addEventListener('keydown', tus);
+    window.addEventListener('pointerdown', parmakIndi, true);
+    window.addEventListener('pointerup', parmakKalkti, true);
+    window.addEventListener('pointercancel', parmakKalkti, true);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', olc);     // yazı tipi geç inerse adlar yeniden sığar
   }
 
   function kokuSok() {
     if (gozlemci) { gozlemci.disconnect(); gozlemci = null; }
     window.removeEventListener('resize', olc);
     window.removeEventListener('keydown', tus);
+    if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', olc);
+    window.removeEventListener('pointerdown', parmakIndi, true);
+    window.removeEventListener('pointerup', parmakKalkti, true);
+    window.removeEventListener('pointercancel', parmakKalkti, true);
     if (kok) kok.remove();
   }
 
@@ -290,12 +340,19 @@ const AltinAvi = (() => {
     const bic = b < 480 && w > b ? 'yatik' : (w < 900 || w / b < 0.95) ? 'dik' : 'genis';
     const r = REF[bic], k = Math.max(r[2], Math.min(r[3], Math.min(w / r[0], b / r[1])));
     kok.style.setProperty('--k', k.toFixed(3));
+    kok.style.setProperty('--en', w + 'px');
+    kok.style.setProperty('--boy', b + 'px');
     ['dik', 'yatik', 'genis'].forEach((x) => kok.classList.toggle('aa-' + x, x === bic));
     kok.classList.toggle('aa-enli', bic === 'genis' && w / k > 1420);
     kok.classList.toggle('aa-ikili', bic === 'dik' && w / k > 600);
     kok.classList.toggle('aa-basik', bic === 'genis' && b / k < 620);
     kok.classList.toggle('aa-kisa', bic === 'dik' && b / k < 690);
+    kok.classList.toggle('aa-ince', w < 350);
+    // Bekleme listesinde ada en az 82 px kalmıyorsa bir sütun eksilir ("Muhammed" 14 px'te 78 px)
+    kok.classList.toggle('aa-dar', bic === 'genis' ? (Math.min(w - 24 * k, 1500 * k) - 538 * k) / 5 - 76 * k < 82 : bic === 'yatik' && w < 640);
     fonKur(bic === 'dik' ? 'koy_dik' : 'koy_yatay');
+    if (lastRenderedPhase === 'WAITING') updateWaitingPlayers();       // sandal mı liste mi, boya göre
+    adlariSigdir(kok);
   }
 
   function fonKur(ad) {
@@ -494,10 +551,10 @@ const AltinAvi = (() => {
     return h('div', { class: 'aa-top-actions' },
       isHost ? h('button', { class: 'aa-tahta-btn', type: 'button', 'aria-pressed': 'false', onBas: tahtaDegistir }, ikon('kupa'), h('span', { text: 'Sıralamayı büyüt' })) : null,
       isHost ? h('button', { class: 'aa-end-btn', type: 'button', 'aria-label': 'Yarışı bitir', title: 'Yarışı bitir ve sıralamayı göster', onBas: endGameEarly },
-        ikon('bayrak'), h('span', { text: 'Yarışı bitir' })) : null,
+        ikon('bayrak'), h('span', { text: 'Yarışı bitir' }), h('b', { class: 'aa-kisa-soz', text: 'Bitir' })) : null,
       h('button', { class: 'aa-leave-btn', type: 'button', 'aria-label': 'Ayrıl', title: 'Ayrıl',
         onBas: () => onay('Yarıştan ayrılıyor musun? Bu yarışa geri dönemezsin.', 'Ayrıl', leaveAndExit) },
-        ikon('ev'), h('span', { text: 'Ayrıl' })));
+        ikon('ev'), h('span', { text: 'Ayrıl' }), h('b', { class: 'aa-kisa-soz', text: 'Ayrıl' })));
   }
 
   // ── GİRİŞ ──
@@ -855,7 +912,8 @@ const AltinAvi = (() => {
     yaz(container.querySelector('#aa-room-settings-info'), S.odaOzeti(Math.round((roomData.durationMs ?? GAME_DURATION_DEFAULT_MS) / 60000), stealOn()));
 
     // 8 kaptana kadar herkes sandalıyla koyda yüzer; kalabalıkta liste
-    const yuzen = players.length <= 8;
+    const yuzen = players.length <= 8 && !(kok.classList.contains('aa-yatik') && kok.classList.contains('aa-dar'));     // çok dar yatık telefonda dört sandal yan yana sığmaz
+    let adDegisti = grid.parentNode.classList.contains('aa-yuzen') !== yuzen;
     grid.parentNode.classList.toggle('aa-yuzen', yuzen);
     const kalan = new Set();
     players.forEach((p, i) => {
@@ -864,7 +922,8 @@ const AltinAvi = (() => {
       let c = cipler.get(p.id);
       if (!c || c.ad !== p.name) {
         if (c) c.el.remove();
-        const adEl = h('span', { class: 'aa-chip-name', text: p.name || '?' });
+        const adEl = h('span', { class: 'aa-chip-name aa-ad2', text: p.name || '?' });
+        adDegisti = true;
         c = { ad: p.name, el: h('div', { class: 'aa-player-chip' + (p.id === myId ? ' is-me' : '') }, yuz(p), h('span', { class: 'aa-chip-yazi' }, adEl, p.id === myId ? h('span', { class: 'aa-chip-alt', text: 'sen' }) : null)) };
         cipler.set(p.id, c);
       }
@@ -879,6 +938,8 @@ const AltinAvi = (() => {
     });
     cipler.forEach((c, k) => { if (!kalan.has(k)) { c.el.remove(); cipler.delete(k); } });
     grid.style.setProperty('--satir', Math.max(3, Math.ceil(players.length / 5)));
+    grid.style.setProperty('--satir4', Math.max(3, Math.ceil(players.length / 4)));
+    if (adDegisti) adlariSigdir(grid);
 
     if (startBtn.hidden === isHost || !startBtn.dataset.kuruldu) {
       startBtn.dataset.kuruldu = '1';
@@ -946,7 +1007,8 @@ const AltinAvi = (() => {
           h('div', { class: 'aa-timer-bar' }, h('div', { class: 'aa-timer-fill', id: 'aa-timer-fill' })),
           h('span', { class: 'aa-timer-num', id: 'aa-timer-num', text: '--:--' })),
         topBarEndButtons()),
-      h('div', { class: 'aa-konum' }, h('b', {}), h('span', {})),
+      // Dar telefonda yalnız ad kısalır; sayı ve "altın fark" hep görünür
+      h('div', { class: 'aa-konum' }, h('b', {}, h('span', {}), ' sıra', h('i', { text: 'dasın' })), h('span', {}, h('span', {}), h('span', { class: 'aa-konum-ad' }), h('span', {}))),
       h('div', { class: 'aa-yan' },
         h('div', { class: 'aa-leaderboard', id: 'aa-leaderboard' },
           h('h3', { class: 'aa-lb-title', text: 'Sıralama' }), h('div', { class: 'aa-lb-liste' })),
@@ -1099,6 +1161,7 @@ const AltinAvi = (() => {
     void readFill.offsetWidth;            // başlangıç genişliği (0) işlensin, sonra geçiş başlasın
     readFill.style.transform = 'scaleX(1)';
     later(() => {
+      basislariEskit();
       stageLocked = false;
       buttons.forEach((b) => { b.disabled = false; b.classList.remove('locked'); });
       shield.remove();
@@ -1228,6 +1291,7 @@ const AltinAvi = (() => {
   function renderChests() {
     const stage = container.querySelector('#aa-stage');
     if (!stage) return;
+    basislariEskit();
     clearEl(stage);
     sandikta(true);
     poz('bekle');
@@ -1352,6 +1416,7 @@ const AltinAvi = (() => {
   function renderStealTargets() {
     const stage = container.querySelector('#aa-stage');
     if (!stage) return;
+    basislariEskit();
     clearEl(stage);
     let picked = false;
 
@@ -1364,7 +1429,7 @@ const AltinAvi = (() => {
 
     const grid = h('div', { class: 'aa-target-grid' });
     const boxes = pool.map((p, i) => {
-      const nameEl = h('span', { class: 'aa-target-name', text: 'Gizli kaptan' });
+      const nameEl = h('span', { class: 'aa-target-name aa-ad2', text: 'Gizli kaptan' });
       const statEl = h('span', { class: 'aa-target-stats' });
       const tekne = h('span', { class: 'aa-sandal', 'aria-hidden': 'true' }, h('span', { class: 'aa-ortu' }, resim('ortu')), resim('sandal', 'aa-tekne'));
       const sec = async () => {
@@ -1376,11 +1441,12 @@ const AltinAvi = (() => {
         box.classList.add('selected');
         box.classList.remove('aa-target-hidden');
         nameEl.textContent = p.name || 'Kaptan';
+        adlariSigdir(box);
         tekne.insertBefore(kaptanKur(p.id, '', 'bekle'), tekne.firstChild);
         const ad = S.kaptanAdi(p.name);
         const yazim = stealFrom(p.id);
         const [stolen] = await Promise.all([enCok(yazim, K.WAVE_WAIT_MS), bekle(hareket() ? 420 : 0)]);
-        const goster = (n) => { statEl.textContent = n > 0 ? '+' + n : ''; };
+        const goster = (n) => { statEl.textContent = n > 0 ? '+' + n : ''; adlariSigdir(box); };
         if (stolen !== 0) dalgaGecir(box);
         const sozEl = showChestResult(stolen === null ? S.dalgaYolda : S.dalgaGetirdi(ad, stolen), box, stolen || 0);
         if (stolen !== null) goster(stolen);
@@ -1396,6 +1462,7 @@ const AltinAvi = (() => {
       h('div', { class: 'aa-pano aa-chest-title' }, resim('odul_dalga', 'aa-baslik-resim'),
         h('p', { class: 'aa-baslik' }, h('b', { text: 'Dalga sandığı!' }), ' Hangi sandaldan altın gelsin?')),
       grid));
+    adlariSigdir(grid);
     tusHedefi = { dugmeler: boxes };
   }
 
@@ -1480,6 +1547,7 @@ const AltinAvi = (() => {
     if (myRank > 5) top.push({ p: players[myRank - 1], sira: myRank });
 
     const kalan = new Set();
+    let sigdir = false;
     top.forEach(({ p, sira }, i) => {
       kalan.add(p.id);
       let s = satirlar.get(p.id);
@@ -1487,7 +1555,7 @@ const AltinAvi = (() => {
         if (s) s.el.remove();
         s = { ad: p.name, el: h('div', { class: 'aa-lb-row' + (p.id === myId ? ' is-me' : '') },
           h('span', { class: 'aa-lb-rank' }), yuz(p),
-          h('span', { class: 'aa-lb-name' }, h('span', { text: p.name || '?' }), p.id === myId ? h('small', { text: ' (sen)' }) : null),
+          h('span', { class: 'aa-lb-name aa-ad' }, h('span', { text: p.name || '?' }), p.id === myId ? h('small', { text: ' (sen)' }) : null),
           h('span', { class: 'aa-lb-gold' })) };
         s.sira = s.el.firstChild;
         s.altin = s.el.lastChild;
@@ -1498,12 +1566,19 @@ const AltinAvi = (() => {
       s.el.classList.toggle('ayri', i === 5);
       yaz(s.sira, sira + '.');
       yaz(s.altin, String(p.gold || 0));
+      const yer = (sira + '.' + (p.gold || 0)).length;      // altın basamak atlayınca ada kalan yer değişir
+      if (s.yer !== yer) { s.yer = yer; sigdir = true; }
     });
     satirlar.forEach((s, k) => { if (!kalan.has(k)) { s.el.remove(); satirlar.delete(k); } });
     liste.style.setProperty('--n', top.length);
+    if (sigdir) adlariSigdir(liste);
 
     const k = S.konum(players, myId), el = container.querySelector('.aa-konum');
-    if (el) { yaz(el.firstChild, k.sira ? k.sira + ' sıradasın' : ''); yaz(el.lastChild, k.soz); }
+    if (el) {
+      yaz(el.firstChild.firstChild, k.sira);
+      el.firstChild.hidden = !k.sira;
+      k.parca.forEach((s, i) => yaz(el.lastChild.children[i], s));
+    }
     yaz(container.querySelector('.aa-yatik-sira'), k.sira);
 
     // Yükselince küçük bildirim (düşünce yok); art arda yağmasın
@@ -1534,6 +1609,7 @@ const AltinAvi = (() => {
     const yer = container.querySelector('.aa-tahta');
     if (!yer) return;
     const ilk = K.sirala(playersArray().filter((p) => p.id)).slice(0, 10), kalan = new Set();
+    let sigdir = false;
     yer.classList.toggle('aa-tek-sira', ilk.length <= 5);
     ilk.forEach((p, i) => {
       kalan.add(p.id);
@@ -1542,7 +1618,7 @@ const AltinAvi = (() => {
         if (t) t.el.remove();
         t = { ad: p.name, sira: h('b', { class: 'aa-tahta-sira' }), altin: h('span', {}) };
         t.el = h('div', { class: 'aa-tahta-kaptan' }, sandalda(p.id, 'bekle'),
-          h('div', { class: 'aa-tahta-yazi' }, t.sira, h('span', { class: 'aa-tahta-ad', text: p.name || '?' }), h('span', { class: 'aa-tahta-altin' }, ikon('jeton'), t.altin)));
+          h('div', { class: 'aa-tahta-yazi' }, t.sira, h('span', { class: 'aa-tahta-ad aa-ad', text: p.name || '?' }), h('span', { class: 'aa-tahta-altin' }, ikon('jeton'), t.altin)));
         tahtadakiler.set(p.id, t);
         yer.appendChild(t.el);
       }
@@ -1551,8 +1627,11 @@ const AltinAvi = (() => {
       t.el.style.setProperty('--y', Math.floor(i / 5));
       yaz(t.sira, String(i + 1));
       yaz(t.altin, String(p.gold || 0));
+      const hane = String(p.gold || 0).length;
+      if (t.hane !== hane) { t.hane = hane; sigdir = true; }
     });
     tahtadakiler.forEach((t, k) => { if (!kalan.has(k)) { t.el.remove(); tahtadakiler.delete(k); } });
+    if (sigdir) adlariSigdir(yer);
   }
 
   // ── SON EKRAN ──
@@ -1577,7 +1656,7 @@ const AltinAvi = (() => {
     return {
       ilkUc: players.slice(0, 3),
       myRank,
-      rankText: me ? S.sonSozu(myRank, me.gold || 0, me.answered || 0, me.correct || 0) : '',
+      rankText: me ? S.sonSozu(myRank, me.gold || 0, me.answered || 0, me.correct || 0).replace(/ · /g, '\u00A0· ') : '',     // satır noktayla başlamasın
       titleText: S.basariBasligi(myRank)
     };
   }
@@ -1595,9 +1674,10 @@ const AltinAvi = (() => {
           kaptanKur(p.id, '', 'mutlu'),
           h('div', { class: 'aa-basamak' }, resim('kursu_' + (r + 1)),
             h('div', { class: 'aa-basamak-yazi' }, h('b', { class: 'aa-podium-sira', text: String(r + 1) }),
-              h('span', { class: 'aa-podium-name', text: p.name || '?' }),
+              h('span', { class: 'aa-podium-name aa-ad2', text: p.name || '?' }),
               h('span', { class: 'aa-podium-gold' }, ikon('jeton'), h('span', {}))))));
       });
+      if (podium.isConnected) adlariSigdir(podium);
     }
     ilkUc.forEach((p, r) => yaz(podium.querySelector('.rank-' + (r + 1) + ' .aa-podium-gold span'), String(p.gold || 0)));
   }
@@ -1646,6 +1726,7 @@ const AltinAvi = (() => {
         enTakilan(),
         h('div', { class: 'aa-final-buttons' },
           h('button', { class: 'aa-btn aa-btn-tertiary', type: 'button', onBas: leaveAndExit }, 'Oyunlara dön'), yeni))));
+    adlariSigdir(podium);
     yeni.focus({ preventScroll: true });
     announce(v.titleText + ' ' + v.rankText);
 

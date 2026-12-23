@@ -30,6 +30,14 @@
 :where(.aa-sahne) button:disabled { cursor: default; }
 .aa-sahne button:focus-visible, .aa-sahne input:focus-visible { outline: 3px solid #0B4F8A; outline-offset: 2px; }
 .aa-sahne img { display: block; pointer-events: none; }   /* süs: uçan örtü Devam düğmesinin üstünde dokunmayı yutuyordu */
+/* İnmeyen resim: tarayıcının kırık simgesi görünmez, <i> yedeği yer kaplamaz (üst çubuk dışında, bkz. Yarış) */
+.aa-sahne img.yok { visibility: hidden !important; }
+.aa-sahne i.yok { display: none; }
+/* Adlar (bkz. adlariSigdir): sözcük bölünmez; aa-iki = iki satıra indi, aa-bol = 14 px'te de sığmayan boşluksuz ad */
+.aa-ad, .aa-ad2 { white-space: nowrap; }
+.aa-ad { overflow: hidden; text-overflow: ellipsis; }
+.aa-ad2.aa-iki { white-space: normal; text-wrap: balance; }
+.aa-sahne .aa-ad2.aa-bol { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .aa-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ── Koy ── */
@@ -129,34 +137,44 @@
 .aa-waiting-title { font: 600 calc(30 * var(--s))/1.1 'Fredoka', sans-serif; color: #12625F; }
 .aa-lobi-say { font: 600 max(16px, calc(22 * var(--s)))/1.1 'Fredoka', sans-serif; white-space: nowrap; }
 .aa-players-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(var(--satir, 3), minmax(0, calc(96 * var(--s)))); gap: calc(8 * var(--s)); padding: 2px; }
-.aa-player-chip { --yb: calc(56 * var(--s)); display: flex; align-items: center; gap: calc(8 * var(--s)); min-width: 0; min-height: 0; background: #E3F6F2; border-radius: calc(14 * var(--s)); padding: calc(4 * var(--s)) calc(6 * var(--s)); animation: aa-gel .3s cubic-bezier(.2, .8, .3, 1.2); }
+.aa-genis.aa-dar :not(.aa-yuzen) > .aa-players-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(var(--satir4, 3), minmax(0, calc(96 * var(--s)))); }
+.aa-player-chip { --yb: calc(56 * var(--s)); position: relative; display: flex; align-items: center; gap: calc(8 * var(--s)); min-width: 0; min-height: 0; background: #E3F6F2; border-radius: calc(14 * var(--s)); padding: calc(4 * var(--s)) calc(6 * var(--s)); animation: aa-gel .3s cubic-bezier(.2, .8, .3, 1.2); }
 .aa-player-chip.is-me { background: #FFE9B3; box-shadow: inset 0 0 0 max(2px, calc(3 * var(--s))) var(--altin); }
 /* 8 kaptana kadar: sandallar koyda yüzer */
 .aa-player-chip .aa-sandal { display: none; }
 .aa-yuzen.aa-pano { border-image: none; border-color: transparent; background: none; }
 .aa-yuzen .aa-players-header { background: var(--bez); border: 2px solid #C08A55; border-radius: 99px; padding: calc(6 * var(--s)) calc(22 * var(--s)); }
 .aa-yuzen .aa-players-grid { grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); overflow: hidden; touch-action: none; }
-.aa-yuzen .aa-player-chip { --tb: calc(176 * var(--s)); flex-direction: column; justify-content: center; gap: calc(4 * var(--s)); padding: 0; background: none; box-shadow: none; position: relative; }
+.aa-yuzen .aa-player-chip { --tb: calc(176 * var(--s)); flex-direction: column; justify-content: center; gap: calc(4 * var(--s)); padding: 0; background: none; box-shadow: none; }
 .aa-yuzen .aa-sandal { display: block; flex: none; }
 .aa-yuzen .aa-player-chip:nth-child(even) .aa-sandal { animation-delay: -1.7s; }
 .aa-yuzen .aa-player-chip .aa-yuz { display: none; }
-.aa-yuzen .aa-chip-yazi { max-width: 100%; flex-direction: row; align-items: baseline; gap: .4em; background: var(--bez); border: 2px solid #C08A55; border-radius: 99px; padding: calc(3 * var(--s)) calc(14 * var(--s)); }
-.aa-yuzen .aa-chip-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aa-yuzen .aa-chip-yazi { max-width: 100%; background: var(--bez); border: 2px solid #C08A55; border-radius: 99px; padding: calc(3 * var(--s)) calc(14 * var(--s)); }
+.aa-yuzen .aa-chip-name { max-width: 100%; text-align: center; }
 .aa-yuzen .is-me .aa-chip-yazi { background: #FFE9B3; border-color: var(--altin); }
-.aa-yuzen .aa-player-chip > .aa-ikon { position: absolute; margin: 0; left: calc(50% + 56 * var(--s)); top: calc(50% - 74 * var(--s)); width: calc(38 * var(--s)); height: calc(38 * var(--s)); }
+/* "sen" sandalın solunda, kurucu bayrağının karşısında durur: adın yerini daraltmaz */
+.aa-yuzen .aa-chip-alt { position: absolute; right: calc(50% + 58 * var(--s)); top: calc(50% - 70 * var(--s)); padding: 1px .55em 2px; border-radius: 99px; background: #FFE9B3; box-shadow: inset 0 0 0 2px var(--altin); font-weight: 800; }
+.aa-dik .aa-yuzen .aa-chip-alt { right: calc(50% + 32 * var(--s)); top: 0; }
+.aa-yatik .aa-yuzen .aa-chip-alt { right: calc(50% + 28 * var(--s)); top: 0; }
+.aa-yuzen .aa-player-chip > .aa-ikon { left: calc(50% + 56 * var(--s)); top: calc(50% - 74 * var(--s)); width: calc(38 * var(--s)); height: calc(38 * var(--s)); }
 .aa-dik .aa-yuzen.aa-pano, .aa-yatik .aa-yuzen.aa-pano { --kenar: calc(4 * var(--s)); }
 .aa-dik .aa-yuzen .aa-players-header { padding: calc(4 * var(--s)) calc(16 * var(--s)); }
 .aa-dik .aa-yuzen .aa-players-grid { grid-template: repeat(4, minmax(0, 1fr)) / 1fr 1fr; }
 .aa-dik .aa-yuzen .aa-player-chip { gap: calc(2 * var(--s)); --tb: calc(73 * var(--s)); }
+.aa-dik .aa-yuzen .aa-chip-yazi { padding-left: calc(8 * var(--s)); padding-right: calc(8 * var(--s)); }
 .aa-kisa .aa-yuzen .aa-player-chip { --tb: calc(46 * var(--s)); }
+.aa-ince .aa-yuzen .aa-player-chip { --tb: calc(40 * var(--s)); gap: 0; }
+.aa-ince .aa-yuzen .aa-chip-yazi { padding: 1px 4px; line-height: 1.1; }
 .aa-dik .aa-yuzen .aa-player-chip > .aa-ikon { left: calc(50% + 34 * var(--s)); top: 0; width: calc(24 * var(--s)); height: calc(24 * var(--s)); }
 .aa-yatik .aa-yuzen .aa-players-grid { grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); }
-.aa-yatik .aa-yuzen .aa-player-chip { --tb: calc(94 * var(--s)); }
+.aa-yatik .aa-yuzen .aa-player-chip { --tb: calc(84 * var(--s)); gap: calc(2 * var(--s)); }
+.aa-yatik .aa-yuzen .aa-chip-yazi { padding: calc(2 * var(--s)) calc(8 * var(--s)); border-radius: calc(14 * var(--s)); line-height: 1.1; }
 .aa-yatik .aa-yuzen .aa-player-chip > .aa-ikon { left: calc(50% + 38 * var(--s)); top: 0; width: calc(26 * var(--s)); height: calc(26 * var(--s)); }
 .aa-chip-yazi { min-width: 0; display: flex; flex-direction: column; }
-.aa-chip-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 800; line-height: 1.1; font-size: max(14px, calc(18 * var(--s))); }
+.aa-chip-name { display: block; min-width: 0; font-weight: 800; line-height: 1.1; font-size: max(14px, calc(18 * var(--s))); }
 .aa-chip-alt { font-size: max(14px, calc(15 * var(--s))); line-height: 1.1; color: #7A4408; }
-.aa-player-chip > .aa-ikon { flex: none; width: calc(26 * var(--s)); height: calc(26 * var(--s)); margin-left: auto; }
+/* Odayı kuranın bayrağı kartın köşesinde: adın yerini daraltmaz */
+.aa-player-chip > .aa-ikon { position: absolute; left: calc(5 * var(--s)); top: calc(4 * var(--s)); width: calc(26 * var(--s)); height: calc(26 * var(--s)); min-width: 20px; min-height: 20px; }
 @keyframes aa-gel { from { transform: scale(.7); opacity: 0; } }
 
 /* ── Yarış ── */
@@ -165,6 +183,10 @@
 .aa-kese, .aa-dogru { display: flex; align-items: center; gap: calc(7 * var(--s)); white-space: nowrap; font: 600 max(18px, calc(30 * var(--s)))/1 'Fredoka', sans-serif; font-variant-numeric: tabular-nums; }
 .aa-kese .aa-ikon { width: max(26px, calc(40 * var(--s))); height: max(26px, calc(40 * var(--s))); }
 .aa-kese.hop .aa-ikon { animation: aa-hop .5s .35s 2; }
+/* Resim inmezse ikonun yeri korunur: altının yanında altın pul, doğrunun yanında yeşil pul */
+.aa-sahne .aa-game-top :is(.aa-kese, .aa-dogru, .aa-timer-wrap) i.yok { display: block; }
+.aa-kese i.yok { border-radius: 50%; background: var(--altin); box-shadow: inset 0 0 0 max(3px, calc(4 * var(--s))) #CE8F18; }
+.aa-dogru i.yok { border-radius: 50%; background: var(--dogru); }
 .aa-dogru { font-size: max(16px, calc(23 * var(--s))); }
 .aa-dogru .aa-ikon, .aa-timer-wrap .aa-ikon { width: max(20px, calc(28 * var(--s))); height: max(20px, calc(28 * var(--s))); }
 @keyframes aa-hop { 50% { transform: scale(1.3); } }
@@ -177,6 +199,7 @@
 .aa-top-actions { display: flex; gap: calc(8 * var(--s)); }
 .aa-end-btn, .aa-leave-btn, .aa-tahta-btn { display: flex; align-items: center; justify-content: center; gap: calc(7 * var(--s)); min-width: 44px; min-height: max(44px, calc(48 * var(--s))); padding: 0 calc(14 * var(--s)); border-radius: calc(13 * var(--s)); background: #F3DDB2; color: var(--kahve); font: 600 max(15px, calc(19 * var(--s)))/1 'Fredoka', sans-serif; }
 .aa-end-btn .aa-ikon, .aa-leave-btn .aa-ikon, .aa-tahta-btn .aa-ikon { width: calc(26 * var(--s)); height: calc(26 * var(--s)); min-width: 22px; min-height: 22px; }
+.aa-kisa-soz { display: none; }          /* yalnız telefonda ve ikon inmeyince: düğme boş kare kalmasın */
 .aa-konum, .aa-yatik-sira { display: none; }
 
 .aa-yan { display: flex; flex-direction: column; min-height: 0; gap: calc(6 * var(--s)); }
@@ -186,8 +209,9 @@
 .aa-lb-row { --yb: calc(38 * var(--s)); position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sb) - 4 * var(--s)); transform: translateY(calc(var(--sb) * var(--i))); transition: transform .22s ease-out; display: flex; align-items: center; gap: calc(6 * var(--s)); padding: 0 calc(8 * var(--s)); border-radius: calc(12 * var(--s)); background: #E3F6F2; font-size: max(14px, calc(17 * var(--s))); font-weight: 800; }
 .aa-lb-row.is-me { background: #FFE9B3; box-shadow: inset 0 0 0 2px var(--altin); }
 .aa-lb-rank { font-family: 'Fredoka', sans-serif; font-weight: 600; min-width: 1.3em; }
-.aa-lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aa-lb-name small { font-size: max(14px, calc(14 * var(--s))); font-weight: 700; }
+.aa-lb-name { flex: 1; min-width: 0; }
+.aa-lb-name small { font-size: max(14px, .84em); font-weight: 700; }
+.aa-lb-name.aa-bol small { display: none; }          /* ad sığsın: benim satırım zaten sarı */
 .aa-lb-gold { font-family: 'Fredoka', sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; color: #6B4305; }
 .aa-yan .aa-benim { --kb: calc(196 * var(--s)); margin: auto auto calc(-22 * var(--s)); }
 .aa-basik .aa-yan .aa-benim { --kb: calc(150 * var(--s)); }
@@ -294,7 +318,7 @@
 .aa-target-box.basili:not(:disabled) .aa-sandal { animation: none; transform: scale(.95); }
 .aa-target-box.silik { opacity: .5; }
 .aa-target-yazi { display: flex; align-items: center; gap: .5em; max-width: 100%; margin-top: calc(6 * var(--s)); padding: calc(4 * var(--s)) calc(16 * var(--s)); border-radius: 99px; background: var(--bez); border: 2px solid #C08A55; font-weight: 800; font-size: max(14px, calc(20 * var(--s))); }
-.aa-target-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aa-target-name { min-width: 0; max-width: 100%; text-align: center; }
 .aa-target-stats { font-family: 'Fredoka', sans-serif; font-weight: 600; color: #7A4408; }
 .aa-target-stats:empty { display: none; }
 .aa-target-box .aa-no { bottom: auto; top: calc(var(--tb) * .79); }
@@ -312,7 +336,7 @@
 .aa-tek-sira .aa-tahta-kaptan { --tb: calc(250 * var(--s)); height: 100%; }
 .aa-tahta-yazi { max-width: 96%; display: flex; align-items: center; gap: calc(7 * var(--s)); padding: calc(4 * var(--s)) calc(12 * var(--s)) calc(4 * var(--s)) calc(5 * var(--s)); border-radius: 99px; background: var(--bez); border: 2px solid #C08A55; font-size: max(15px, calc(21 * var(--s))); font-weight: 800; }
 .aa-tahta-sira { flex: none; display: grid; place-items: center; width: calc(38 * var(--s)); height: calc(38 * var(--s)); border-radius: 50%; background: var(--altin); color: var(--kahve); font: 600 calc(23 * var(--s))/1 'Fredoka', sans-serif; }
-.aa-tahta-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aa-tahta-ad { min-width: 0; }
 .aa-tahta-altin { flex: none; display: flex; align-items: center; gap: .2em; font-family: 'Fredoka', sans-serif; font-weight: 600; color: #6B4305; }
 .aa-tahta-altin .aa-ikon { width: 1.2em; height: 1.2em; }
 
@@ -336,13 +360,13 @@
 .aa-basamak-yazi { position: absolute; left: 13%; right: 13%; bottom: 8%; display: flex; flex-direction: column; align-items: center; background: var(--bez); border-radius: calc(12 * var(--s)); padding: calc(15 * var(--s)) calc(8 * var(--s)) calc(4 * var(--s)); line-height: 1.12; }
 .aa-podium-sira { position: absolute; left: 50%; top: 0; transform: translate(-50%, -58%); display: grid; place-items: center; width: calc(38 * var(--s)); height: calc(38 * var(--s)); min-width: 26px; min-height: 26px; border-radius: 50%; background: var(--altin); border: 2px solid var(--bez); color: var(--kahve); font: 600 max(15px, calc(22 * var(--s)))/1 'Fredoka', sans-serif; }
 .rank-1 .aa-podium-name { font-size: max(15px, calc(24 * var(--s))); }
-.aa-podium-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: max(14px, calc(20 * var(--s))); }
+.aa-podium-name { max-width: 100%; text-align: center; font-weight: 800; font-size: max(14px, calc(20 * var(--s))); }
 .aa-podium-gold { display: flex; align-items: center; gap: .3em; font: 600 max(15px, calc(21 * var(--s)))/1.1 'Fredoka', sans-serif; }
 .aa-podium-gold .aa-ikon { width: 1.15em; height: 1.15em; }
 .aa-podium-slot.is-me .aa-basamak-yazi { background: #FFE9B3; box-shadow: 0 0 0 max(2px, calc(3 * var(--s))) var(--altin); }
 .aa-final-card { max-width: 100%; display: grid; grid-template-columns: auto auto; align-items: center; gap: calc(8 * var(--s)) calc(28 * var(--s)); padding: calc(2 * var(--s)) calc(16 * var(--s)); }
 .aa-final-title { font: 600 calc(36 * var(--s))/1.1 'Fredoka', sans-serif; color: #12625F; }
-.aa-my-rank { --yb: calc(50 * var(--s)); grid-row: 2; display: flex; align-items: center; gap: calc(10 * var(--s)); font: 600 max(16px, calc(23 * var(--s)))/1.2 'Fredoka', sans-serif; }
+.aa-my-rank { --yb: calc(50 * var(--s)); grid-row: 2; display: flex; align-items: center; gap: calc(10 * var(--s)); font: 600 max(16px, calc(23 * var(--s)))/1.2 'Fredoka', sans-serif; text-wrap: balance; }
 .aa-takilan { grid-row: 3; grid-column: 1 / -1; max-width: calc(860 * var(--s)); padding-top: calc(7 * var(--s)); border-top: 2px dashed var(--cizgi); font-size: max(14px, calc(18 * var(--s))); text-wrap: balance; }
 .aa-takilan b { color: #1F6E42; }
 .aa-final-buttons { grid-row: 1 / 3; grid-column: 2; display: flex; gap: calc(10 * var(--s)); }
@@ -393,7 +417,7 @@
 .aa-dik .aa-waiting-title { font-size: calc(21 * var(--s)); }
 .aa-dik .aa-lobi-say { font-size: max(15px, calc(17 * var(--s))); }
 .aa-dik .aa-players-header { padding: 0 calc(4 * var(--s)); }
-.aa-dik .aa-players-grid, .aa-yatik .aa-players-grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: calc(54 * var(--s)); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; gap: calc(6 * var(--s)); }
+.aa-dik .aa-players-grid, .aa-yatik .aa-players-grid { grid-template-columns: 1fr 1fr; grid-template-rows: none; grid-auto-rows: minmax(calc(54 * var(--s)), max-content); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; gap: calc(6 * var(--s)); }
 .aa-dik .aa-player-chip, .aa-yatik .aa-player-chip { --yb: calc(40 * var(--s)); }
 .aa-ikili .aa-players-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
@@ -413,10 +437,18 @@
 .aa-dik:not(.aa-ikili) .aa-timer-wrap .aa-ikon { visibility: hidden; width: 0; }
 .aa-dik:not(.aa-ikili) .aa-dogru { word-spacing: -.12em; gap: calc(4 * var(--s)); }
 .aa-dik .aa-end-btn span, .aa-dik .aa-leave-btn span, .aa-yatik .aa-end-btn span, .aa-yatik .aa-leave-btn span { display: none; }
-.aa-dik .aa-end-btn, .aa-dik .aa-leave-btn, .aa-yatik .aa-end-btn, .aa-yatik .aa-leave-btn { padding: 0; width: 44px; }
+.aa-dik .aa-end-btn, .aa-dik .aa-leave-btn, .aa-yatik .aa-end-btn, .aa-yatik .aa-leave-btn { padding: 0; }
+:is(.aa-dik, .aa-yatik) .aa-top-actions .yok { display: none; }
+:is(.aa-dik, .aa-yatik) .yok ~ .aa-kisa-soz { display: block; padding: 0 6px; font-weight: 600; }
 .aa-dik .aa-konum { display: flex; align-items: center; justify-content: center; gap: .5em; min-height: calc(36 * var(--s)); padding: calc(4 * var(--s)) calc(10 * var(--s)); background: rgba(255, 248, 230, .95); border-radius: calc(12 * var(--s)); font-size: max(14px, calc(15 * var(--s))); white-space: nowrap; }
 .aa-konum b { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 1.1em; color: #12625F; }
-.aa-konum span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.aa-konum i { font-style: normal; }
+.aa-konum b { flex: none; }
+.aa-konum > span { min-width: 0; display: flex; }
+.aa-konum > span > span { flex: none; white-space: pre; }
+.aa-konum > span > .aa-konum-ad { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.aa-ince .aa-konum { gap: .35em; padding-left: 4px; padding-right: 4px; }
+.aa-ince .aa-konum i { display: none; }          /* "4. sıra": ada yer kalsın */
 .aa-dik .aa-yan, .aa-yatik .aa-yan { display: none; }
 .aa-dik .aa-game-main { grid-row: 3 / 5; grid-column: 1; }
 .aa-dik .aa-alt-kaptan { grid-row: 4; grid-column: 1; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
@@ -445,13 +477,13 @@
 .aa-dik .aa-chest-box .aa-no { bottom: calc(-2 * var(--s)); }
 .aa-dik .aa-target-grid { --tb: calc(120 * var(--s)); flex: none; gap: calc(4 * var(--s)); }
 .aa-dik .aa-target-yazi { padding: calc(3 * var(--s)) calc(7 * var(--s)); flex-direction: column; gap: 0; border-radius: calc(12 * var(--s)); line-height: 1.12; }
-.aa-dik .aa-target-name { white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .aa-dik.aa-yarista .aa-toastlar { left: calc(8 * var(--s)); right: calc(8 * var(--s)); top: calc(70 * var(--s)); }   /* sıra çubuğunun üstüne gelir: soruyu örtmez */
 .aa-dik.aa-yarista .aa-toast { width: 100%; padding: calc(8 * var(--s)); font-size: max(14px, calc(16 * var(--s))); }
 
 .aa-dik .aa-final { justify-content: center; }
-.aa-dik .aa-podium { --bg: calc(122 * var(--s)); flex: 0 1 auto; }
-.aa-dik .aa-basamak-yazi { left: 8%; right: 8%; padding: max(13px, calc(14 * var(--s))) calc(2 * var(--s)) calc(2 * var(--s)); }
+/* Kürsü sahnenin eninden: telefonda ad sığsın, dik tablette yanlar boş kalmasın (boyu kısa ekranda boyundan) */
+.aa-dik .aa-podium { --bg: min(calc(var(--en) * .325), calc(var(--boy) * .27)); flex: 0 1 auto; }
+.aa-dik .aa-basamak-yazi { left: 7%; right: 7%; padding: max(13px, calc(14 * var(--s))) calc(2 * var(--s)) calc(2 * var(--s)); }
 .aa-dik .aa-final-card { width: 100%; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: calc(4 * var(--s)); }
 .aa-dik .aa-final-title { font-size: calc(26 * var(--s)); }
 .aa-dik .aa-my-rank { --yb: calc(44 * var(--s)); font-size: max(15px, calc(17 * var(--s))); text-align: left; }
@@ -494,6 +526,7 @@
 .aa-yatik .aa-waiting-title { font-size: calc(20 * var(--s)); }
 .aa-yatik .aa-lobi-say { font-size: 16px; }
 .aa-yatik .aa-players-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.aa-yatik.aa-dar :not(.aa-yuzen) > .aa-players-grid { grid-template-columns: 1fr 1fr; }
 
 .aa-yatik .aa-game { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: calc(6 * var(--s)); }
 .aa-yatik .aa-game-top { min-height: 48px; gap: calc(14 * var(--s)); padding: 2px calc(4 * var(--s)) 2px calc(12 * var(--s)); border-radius: calc(14 * var(--s)); box-shadow: 0 2px 6px rgba(8, 70, 68, .22); }
@@ -523,13 +556,13 @@
 .aa-yatik .aa-continue-btn { min-width: calc(150 * var(--s)); }
 .aa-yatik .aa-chest-grid { --cb: calc(190 * var(--s)); gap: calc(6 * var(--s)); align-self: flex-end; }
 .aa-yatik .aa-target-grid { --tb: calc(166 * var(--s)); flex: none; gap: calc(6 * var(--s)); }
-.aa-yatik .aa-target-yazi { padding: 2px calc(10 * var(--s)); margin-top: 3px; }
+.aa-yatik .aa-target-yazi { padding: 2px calc(10 * var(--s)); margin-top: 3px; flex-wrap: wrap; justify-content: center; gap: 0 .5em; line-height: 1.15; border-radius: calc(14 * var(--s)); }
 .aa-yatik .aa-toastlar { top: calc(8 * var(--s)); }
 .aa-yatik .aa-toast { font-size: max(16px, calc(17 * var(--s))); padding: calc(8 * var(--s)) calc(18 * var(--s)); }
 
 .aa-yatik .aa-final { flex-direction: row; justify-content: center; align-items: center; gap: calc(14 * var(--s)); }
-.aa-yatik .aa-podium { --bg: calc(134 * var(--s)); flex: none; align-self: flex-end; }
-.aa-yatik .aa-basamak-yazi { left: 9%; right: 9%; padding: max(13px, calc(14 * var(--s))) calc(3 * var(--s)) 1px; }
+.aa-yatik .aa-podium { --bg: min(calc(155 * var(--s)), calc((var(--en) - 275px) / 2.95)); flex: none; align-self: flex-end; }
+.aa-yatik .aa-basamak-yazi { left: 7%; right: 7%; padding: max(13px, calc(14 * var(--s))) calc(3 * var(--s)) 1px; }
 .aa-yatik .aa-final-card { flex: 0 1 calc(390 * var(--s)); grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: calc(6 * var(--s)); }
 .aa-yatik .aa-final-title { font-size: calc(25 * var(--s)); }
 .aa-yatik .aa-my-rank { --yb: calc(42 * var(--s)); font-size: max(15px, calc(17 * var(--s))); text-align: left; }

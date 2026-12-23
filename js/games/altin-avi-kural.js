@@ -125,10 +125,11 @@
     sonSozu: (sira, altin, cevap, dogru) => (sira > 0 ? sira + '. oldun · ' : '') + altin + ' altın' + (cevap > 0 ? ' · ' + cevap + ' soruda ' + dogru + ' doğru' : ''),
     konum(sirali, benimKimlik) {
       const i = sirali.findIndex((p) => p.id === benimKimlik);
-      if (i < 0) return { sira: '', soz: '' };
-      if (sirali.length < 2) return { sira: '1.', soz: 'Koyda tek kaptansın' };
+      const yap = (sira, ...parca) => ({ sira, parca, soz: parca.join('') });   // parca: [önü, ad, ardı]; dar ekranda yalnız ad kısalır
+      if (i < 0) return yap('', '', '', '');
+      if (sirali.length < 2) return yap('1.', 'Koyda tek kaptansın', '', '');
       const o = sirali[i === 0 ? 1 : i - 1], fark = Math.abs((o.gold || 0) - (sirali[i].gold || 0));
-      return { sira: (i + 1) + '.', soz: (i === 0 ? 'arkanda ' : 'önünde ') + S.kaptanAdi(o.name) + (fark ? ', ' + fark + ' altın fark' : ', altınınız eşit') };
+      return yap((i + 1) + '.', i === 0 ? 'arkanda ' : 'önünde ', S.kaptanAdi(o.name), fark ? ', ' + fark + ' altın fark' : ', altınınız eşit');
     },
   };
 

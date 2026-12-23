@@ -117,6 +117,18 @@ dene('soru bankası: 4 tekil şık, tek doğru, zorluk 1-3, uzunluk ele vermez, 
   assert.ok(tek / BANKA.length <= 0.27); assert.ok(ortak / BANKA.length <= 0.40);
 });
 
+dene('soru bankası: ayraç ya da eğik çizgi yalnız doğru şıkta değil (biçim ele vermesin)', () => {
+  for (const q of BANKA) for (const [ad, im] of [['ayraç', /\(/], ['eğik çizgi', /\p{L}\/\p{L}/u]]) {
+    const olan = q.options.filter((o) => im.test(o));
+    assert.ok(!(olan.length === 1 && olan[0] === q.options[q.correctIdx] && !/HDD\/SSD/.test(olan[0])), ad + ' yalnız doğruda: ' + q.q + ' → ' + olan[0]);
+  }
+});
+
+dene('ana sayfa kartı doğru söyler: 2-30 oyuncu', () => {
+  const g = JSON.parse(oku('data/games.json')), k = (Array.isArray(g) ? g : g.games).find((x) => x.slug === 'altin-avi');
+  assert.equal(k.online.badge, '2-30 Oyuncu'); assert.deepEqual(k.players_range, [2, 30]); assert.match(k.players, /2-30/);
+});
+
 // Benzetim: rastgele basan çocuk, %75 bilen çocuğu en çok %4 oranında geçer (5 dakika)
 dene('karalama kazandırmaz (600 yarış)', () => {
   const r = tohumlu(2026);
