@@ -218,7 +218,7 @@ test('hedefe varmadan biten program: üç denemede ipucu, altı denemede atlama;
     await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-3');
 });
 
-test('Tekrarla kutusu: sayı döner, tur sayacı işler; Adım, Dur ve hız çalışır', async ({ page }) => {
+test('Tekrarla kutusu: sayı döner, tur sayacı işler; Adım ve Dur çalışır', async ({ page }) => {
     await page.clock.install();
     await ac(page, { ad: '3-1' });
     await page.locator('.kms-palet .kms-T').click();
@@ -238,13 +238,23 @@ test('Tekrarla kutusu: sayı döner, tur sayacı işler; Adım, Dur ve hız çal
     await durum(page, 'calis'); await durum(page, 'adim');
     expect((await bak(page)).robot.x).toBeCloseTo(H.bas.x + 2, 5);
     // Başlat kaldığı yerden sürer; Dur başa alır ve programı korur
-    await page.locator('.kms-basla').click();
+    await saatDur(page);                                             // sahte saat: yavaş makinede Dur'a basana kadar program bitmesin
+    const basla = () => page.locator('.kms-basla').dispatchEvent('pointerdown', { button: 0 });
+    await basla();
+    await page.clock.runFor(96);
     await expect(sayi).toHaveText('3/4');
-    await page.waitForTimeout(600);                                  // hemen ardından gelen dokunuş çift dokunma sayılır
-    await page.locator('.kms-basla').click();
-    await durum(page, 'bekle');
+    await page.clock.runFor(512);                                    // hemen ardından gelen dokunuş çift dokunma sayılır
+    expect((await bak(page)).durum).toBe('calis');
+    await basla();
+    await page.clock.runFor(96);
+    expect((await bak(page)).durum).toBe('bekle');
     expect(await bak(page)).toMatchObject({ program: '4(R)', robot: { x: H.bas.x, y: H.bas.y } });
-    // hız: aynı program ×2'de belirgin kısa sürer
+});
+
+test('hız: aynı program ×2\'de belirgin kısa sürer', async ({ page }) => {
+    await page.clock.install();
+    await ac(page, { ad: '3-1' });
+    await yaz(page, bolumu('3-1'), '4(R)');
     await saatDur(page);
     const sure = async () => { await page.keyboard.press('Enter'); const s = await ilerlet(page, 'hata'); await ilerlet(page, 'bekle'); return s; };
     const yavas = await sure();
