@@ -28,7 +28,7 @@
         n.append(...cocuk.flat().filter((c) => c != null));
         return n;
     }
-    const dugme = (metin, is, sinif) => el('button', { type: 'button', class: 'btn btn-sm ' + (sinif || 'btn-ghost'), text: metin, onclick: is });
+    const dugme = (metin, is, sinif) => el('button', { type: 'button', class: 'btn btn-sm ' + (sinif == null ? 'btn-ghost' : sinif), text: metin, onclick: is });
     let bildirimSaati = 0;
     function bildir(metin, tur) {
         const t = P && Dialog.isOpen(P.d) ? P.bildirim : $('toast');   // açık pencere üst katmandadır: sayfanın bildirimi altında kalır
@@ -115,9 +115,8 @@
         const sinir = Date.now() + fark - YIL;
         let silinen = 0, son = null;
         for (let i = 0; i < TEMIZLIK_TUR; i++) {
-            let q = cizimler().orderByChild('t');
-            if (son) q = q.startAt(son.t, son.id);
-            const gelen = listesi(await q.endAt(sinir).limitToFirst(101).once('value')).filter((k) => k.t <= sinir && (!son || k.id !== son.id));
+            const q = cizimler().orderByChild('t'), bas = son ? q.startAt(son.t, son.id) : q.startAt(0);   // 0: saati olmayan bozuk kayıt "eski" sayılmaz
+            const gelen = listesi(await bas.endAt(sinir).limitToFirst(101).once('value')).filter((k) => k.t <= sinir && (!son || k.id !== son.id));
             if (s !== surum || !gelen.length) break;
             const sil = gelen.filter((k) => !k.begenildi);
             if (sil.length) await cizimler().update(Object.fromEntries(sil.map((k) => [k.id, null])));
@@ -218,7 +217,7 @@
         P.arac = el('div', { class: 'ciz-dizi' }, P.begen, P.png, P.sil);
         d.append(el('div', { class: 'ciz-govde' },
             el('div', { class: 'ciz-ust' }, P.baslik, el('div', { class: 'ciz-dizi' }, P.onceki, P.sonraki, dugme('Kapat', () => Dialog.close(d)))),
-            P.bilgi, P.sahne, P.oynat, P.serit, P.arac, P.parcaKap), P.bildirim);
+            P.bilgi, el('div', { class: 'ciz-iki' }, el('div', {}, P.sahne, P.oynat, P.serit, P.arac), P.parcaKap)), P.bildirim);
         document.body.append(d);
         surukle(P.tuval, secimBasla, secimSur);
         surukle(P.parcaTuval, kareSil, kareSil);

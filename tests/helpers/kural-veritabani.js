@@ -73,10 +73,10 @@ class KuralliVeritabani {
 
     // ── Ağaç ──
     al(yol) { return kopya(new Anlik(this.agac).child(yol).v); }
-    koy(yol, v) { this.agac = this.degistir(this.agac, parcala(yol), this.cozSaat(v)); }
+    koy(yol, v) { this.simdi = this.saat(); this.agac = this.degistir(this.agac, parcala(yol), this.cozSaat(v)); }
     cozSaat(v) {
         if (!nesne(v)) return v === undefined ? null : v;
-        if (v['.sv'] === 'timestamp') return this.saat();
+        if (v['.sv'] === 'timestamp') return this.simdi;       // kuraldaki `now` ile aynı an: Firebase'de de tek işlemin tek saati vardır
         const o = {};
         for (const k of Object.keys(v)) { const r = this.cozSaat(v[k]); if (r !== null) o[k] = r; }
         return Object.keys(o).length ? o : null;

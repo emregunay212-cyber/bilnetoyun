@@ -21,7 +21,6 @@
 
     const GUNLUK = 10, SURE = 10000, BOS_PAY = 0.03, OZET_SAYISI = 200, ANAHTAR = 'tuval_gonderilen';
     const RESIM = '/assets/images/oyun/';
-    const ZIP = { sorar: 'ana-sayfa/dur_0.webp', sevinir: 'zipla-topla/zip-sevinc.webp' };
     const IKON = { gonder: 'kelime-kurtarma/kelime/ucak.svg', kalsin: 'kelime-kurtarma/kelime/ev.svg' };
 
     // ── Nereye ──
@@ -140,8 +139,7 @@
         d.setAttribute('aria-labelledby', 'tg-baslik');
         d.setAttribute('aria-describedby', 'tg-yazi');
         const kart = yap('div', 'tg-kart'), ust = yap('div', 'tg-ust'), alt = yap('div', 'tg-alt');
-        const zip = resimle(ZIP.sorar, 'tg-zip');
-        ust.append(zip);
+        ust.append(yap('span', 'tg-zip'));                 // Zıp: resmi css/tuval-gonder.css'te, süstür
         if (c) {
             const tuval = yap('canvas', 'tg-resim');
             tuval.setAttribute('role', 'img');
@@ -176,7 +174,6 @@
             yazi.textContent = '';
             yazi.append(yap('p', '', m.y));
             if (m.u) yazi.append(yap('p', 'tg-uyari', m.u));
-            zip.src = RESIM + (ad === 'gitti' ? ZIP.sevinir : ZIP.sorar);
             dugmeler.textContent = '';
             if (ad === 'soru') dugmeler.append(dugme('Bende kalsın', IKON.kalsin, kapan), dugme('Gönder', IKON.gonder, gonder));
             else if (ad === 'hata' && c) dugmeler.append(dugme('Bende kalsın', IKON.kalsin, kapan), dugme('Tekrar dene', IKON.gonder, gonder));

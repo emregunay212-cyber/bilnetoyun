@@ -7,7 +7,7 @@
        Yani tarayıcıdaki kod gerçek kurallara çarpar; bir sayfada gönderilen resmi yönetici sayfası görür.
      • `*.firebasedatabase.app` istekleri tarayıcıdan çıkmadan yakalanır, REST olarak aynı kurallı veritabanına gider
 
-     const S = await sahteKur(context, { vt, kimlik: null | 'yonetici' | 'uye', gecikme })
+     const S = await sahteKur(context, { vt, kimlik: null | 'yonetici' | 'uye', gecikme, kayma })     kayma: sunucu saati − cihaz saati (ms)
      S.istekler   → [{ yontem, adres, baslik, govde }]   tarayıcının veritabanına attığı her istek
      S.agKes = true → istek düşer · S.askida = true → istek hiç yanıtlanmaz · S.govde = '<html>' → 200 ile başka sayfa döner
    ============================================ */
@@ -51,7 +51,7 @@ function ortu(kok, kimlik) {
     F.auth.GoogleAuthProvider = function () {};
 }
 
-async function sahteKur(context, { vt, kimlik = null, gecikme = 0 }) {
+async function sahteKur(context, { vt, kimlik = null, gecikme = 0, kayma = 0 }) {
     const S = { istekler: [], agKes: false, askida: false, govde: null, islemler: [] };
     await context.route(/https:\/\/www\.gstatic\.com\/firebasejs\//, (r) => r.abort());
     await context.routeWebSocket(/firebasedatabase\.app|firebaseio\.com/, (w) => { S.istekler.push({ yontem: 'WS', adres: w.url() }); w.close(); });
@@ -71,7 +71,7 @@ async function sahteKur(context, { vt, kimlik = null, gecikme = 0 }) {
         const a = KISI[k] || null;
         return islem === 'oku' ? vt.oku(a, yol) : islem === 'sorgu' ? vt.sorgu(a, yol, veri) : islem === 'coklu' ? vt.coklu(a, yol, veri) : vt.yaz(a, yol, veri);
     });
-    await context.addInitScript(fakeFirebaseScript());
+    await context.addInitScript(fakeFirebaseScript({ offset: kayma }));
     await context.addInitScript(`(${ortu.toString()})(${JSON.stringify(KOK)}, ${JSON.stringify(kimlik)});`);
     return S;
 }
