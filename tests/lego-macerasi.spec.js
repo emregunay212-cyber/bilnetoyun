@@ -765,6 +765,45 @@ test('oyundan çıkınca kare döngüsü, tuş dinleyicisi ve sahne kalmaz', asy
     expect(await page.evaluate(() => LegoMacerasi.durum().sahne)).toBeNull();
 });
 
+test('klavyeyle seçilen Ana sayfa ve Tam ekran düğmesinde Enter o düğmeyi çalıştırır: Kasabam ve oyun açıkken', async ({ page }) => {
+    const buyuk = page.locator('#game-container.is-fullscreen'), menu = page.locator('.vu-menu');
+    const tus = async (sec, t) => { await page.locator(sec).focus(); await page.keyboard.press(t); };
+    // ölçülen, tuşun hangi düğmeye gittiği: tarayıcının gerçek tam ekranı geç haber verip hızlı açıp kapamada büyütmeyi siliyor, yalnız CSS büyütmesi kalır
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.resolve(); Element.prototype.webkitRequestFullscreen = () => {}; });
+    await ac(page, [1280, 720], kayit(2, '1-3'));
+    for (const yer of ['Kasabam', 'oyun']) {
+        if (yer === 'oyun') { await page.locator('.vu-ana').click(); await kur(page, '1-3'); }
+        await tus('#game-fullscreen', 'Enter');
+        await expect(buyuk, `${yer}: büyür`).toHaveCount(1);
+        await tus('#game-fullscreen', 'Space');
+        await expect(buyuk, `${yer}: küçülür`).toHaveCount(0);
+        await expect(menu).toBeVisible({ visible: yer === 'Kasabam' });
+    }
+    // blok dizmeye dönen çocuğun Enter'ı yine Çalıştır'dır; fareyle basılan düğme de Enter'ı almaz
+    const calisir = async (neden) => {
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Enter');
+        await expect.poll(async () => (await durum(page)).durum, { message: neden }).toBe('calis');
+        await expect(buyuk, neden).toHaveCount(1);
+    };
+    await tus('#game-fullscreen', 'Enter');
+    await calisir('klavyeyle büyüttükten sonra');
+    await page.reload();
+    await hazir(page);
+    await page.locator('#game-fullscreen').click();
+    await page.keyboard.press('Enter');
+    await expect(menu, 'Kasabam: fareyle büyütüp Enter oyunu başlatır').toBeHidden();
+    await kur(page, '1-3');
+    await calisir('fareyle büyüttükten sonra');
+    for (const yer of ['Kasabam', 'oyun']) {
+        await page.reload();
+        await hazir(page);
+        if (yer === 'oyun') { await page.locator('.vu-ana').click(); await kur(page, '1-3'); }
+        await tus('#game-home', 'Enter');
+        await expect(page.locator('#hub'), `${yer}: hub'a döner`).toBeVisible();
+    }
+});
+
 const hubYildiz = (page, p) => page.evaluate((n) => Progress.getLevelStars('lego-macerasi', n), p);
 
 test('projenin son işi biter bitmez hub yıldızı kaydolur: kutlama sürerken çıkan çocuk onu kaybetmez', async ({ page }) => {
@@ -773,7 +812,7 @@ test('projenin son işi biter bitmez hub yıldızı kaydolur: kutlama sürerken 
     await kur(page, '1-4');
     await yazTus(page, await cozum(page, 1, 4));
     await page.keyboard.press('Enter');
-    await expect.poll(async () => (await durum(page)).durum, { timeout: 20000 }).toBe('kutla');
+    await expect.poll(async () => { await sar(page, 0.5); return (await durum(page)).durum; }, { timeout: 20000 }).toBe('kutla');       // sarma: yavaş makinede gerçek süreye bağlı kalmasın
     await page.locator('#game-home').click();
     await expect(page.locator('#hub')).toBeVisible();
     expect(await hubYildiz(page, 1)).toBe(3);

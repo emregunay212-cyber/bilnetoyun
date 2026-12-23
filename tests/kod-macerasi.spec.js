@@ -761,6 +761,14 @@ test.describe('dokunmatik', () => {
         await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-2', { timeout: 6000 });
         expect(await page.evaluate(() => scrollY)).toBe(0);
     });
+
+    test('haritada kilitli bölüme dokununca hiçbir şey olmaz, açık bölüm açılır', async ({ page }) => {
+        await ac(page, { ekran: [390, 664], kayit: { '1-1': 3, '1-2': 3 } });
+        await page.getByRole('button', { name: 'Harita', exact: true }).tap();
+        for (const n of [3, 7, 25]) await kilideBas(page, n, (x, y) => page.touchscreen.tap(x, y));
+        await page.locator('.kms-goz').nth(2).tap();
+        await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-3');
+    });
 });
 
 // ---------------------------------------------------------------- ortak kusur sınıfları (çıkış, iki parmak, menü, ağ, geniş-basık ekran)
@@ -857,6 +865,74 @@ test('açılış kartında ve haritada odak kaçsa da Enter çalışır', async 
     await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-3');
 });
 
+/** Kilitli gözün ortasına gerçek basış (Playwright'ın click'i kapalı düğmeyi beklediği için koordinatla). */
+async function kilideBas(page, n, bas) {
+    const g = page.locator('.kms-goz').nth(n);
+    await expect(g).toBeDisabled();
+    await g.scrollIntoViewIfNeeded();
+    const r = await g.boundingBox();
+    await bas(r.x + r.width / 2, r.y + r.height / 2);
+    await page.waitForTimeout(120);
+    await expect(page.locator('.kms-harita'), `${n}. göz kilitli: harita açık kalır`).toHaveCount(1);
+    expect(await page.locator('.kms-wrap').getAttribute('data-bolum'), `${n}. göz kilitli: bölüm değişmez`).toBe('1-1');
+}
+test('haritada kilitli bölüme fareyle basınca hiçbir şey olmaz, açık bölüm açılır', async ({ page }) => {
+    await ac(page, { kayit: { '1-1': 3, '1-2': 3 } });
+    await page.getByRole('button', { name: 'Harita', exact: true }).click();
+    for (const n of [3, 7, 25]) await kilideBas(page, n, (x, y) => page.mouse.click(x, y));
+    await ikinciParmak(page, page.locator('.kms-goz').nth(25));
+    await expect(page.locator('.kms-harita')).toHaveCount(1);
+    await page.locator('.kms-goz').nth(2).click();
+    await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '1-3');
+    expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('kodmacerasi_ilerleme')).bolum)), 'kayıtta yeni bölüm yok').toEqual(['1-1', '1-2']);
+});
+
+test('klavyeyle seçilen Ana sayfa ve Tam ekran düğmesinde Enter o düğmeyi çalıştırır: kart, harita ve oyun açıkken', async ({ page }) => {
+    const buyuk = page.locator('#game-container.is-fullscreen'), kart = page.locator('.kms-kart'), harita = page.locator('.kms-harita');
+    const tus = async (sec, t) => { await page.locator(sec).focus(); await page.keyboard.press(t); };
+    // ölçülen, tuşun hangi düğmeye gittiği: tarayıcının gerçek tam ekranı geç haber verip hızlı açıp kapamada büyütmeyi siliyor, yalnız CSS büyütmesi kalır
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.resolve(); Element.prototype.webkitRequestFullscreen = () => {}; });
+    await ac(page, { kayit: { '1-1': 3, '1-2': 3 } });
+    for (const [ad, yer] of [['kart', kart], ['harita', harita], ['oyun', null]]) {
+        if (ad === 'harita') await page.getByRole('button', { name: 'Harita', exact: true }).click();
+        if (ad === 'oyun') { await page.keyboard.press('Escape'); await page.keyboard.press('ArrowRight'); }
+        await tus('#game-fullscreen', 'Enter');
+        await expect(buyuk, `${ad}: büyür`).toHaveCount(1);
+        await tus('#game-fullscreen', 'Space');
+        await expect(buyuk, `${ad}: küçülür`).toHaveCount(0);
+        if (yer) await expect(yer, `${ad} açık kalır`).toHaveCount(1);
+    }
+    expect(await bak(page), 'oyun yerinde durur').toMatchObject({ durum: 'bekle', program: 'R' });
+    await tus('#game-fullscreen', 'Enter');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await durum(page, 'calis');
+    await expect(buyuk, 'klavyeyle büyütüp blok dizen çocuğun Enter tuşu programı başlatır, büyütmeyi geri almaz').toHaveCount(1);
+    await page.keyboard.press('p');
+    await tus('#game-fullscreen', 'Enter');
+    await expect(buyuk).toHaveCount(0);
+    // fareyle basılan düğme Enter'ı almaz: çocuk büyütüp oyuna devam eder
+    await page.locator('#game-fullscreen').click();
+    await expect(buyuk).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await durum(page, 'calis');
+    await expect(buyuk).toHaveCount(1);
+    await page.reload();
+    await expect(page.locator('.kms-wrap.hazir')).toHaveCount(1, { timeout: 20000 });
+    await page.locator('#game-fullscreen').click();
+    await page.keyboard.press('Enter');
+    await expect(kart, 'kart: fareyle büyütüp Enter oyunu başlatır').toHaveCount(0);
+    await expect(buyuk).toHaveCount(1);
+    for (const ad of ['kart', 'harita', 'oyun']) {
+        await page.reload();
+        await expect(page.locator('.kms-wrap.hazir')).toHaveCount(1, { timeout: 20000 });
+        if (ad === 'harita') await page.getByRole('button', { name: 'Harita', exact: true }).click();
+        if (ad === 'oyun') await page.locator('.kms-devam').click();
+        await tus('#game-home', 'Enter');
+        await expect(page.locator('#hub'), `${ad}: hub'a döner`).toBeVisible();
+    }
+});
+
 test('klavyeyle Sil düğmesine bir kez basmak bir blok siler', async ({ page }) => {
     await ac(page, { ad: '1-4' });
     for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
@@ -882,6 +958,25 @@ test('yavaş ağda resimler asılı kalırsa oyun düz şekillerle başlar; resi
     const once = await renk();
     birak();
     await expect.poll(renk, { message: 'resimler inince sahne zenginleşir', timeout: 8000 }).toBeGreaterThan(once + 30);
+});
+
+test('resimler inmezken istek yağmaz; ağ düzelince sahne kendiliğinden resme döner', async ({ page, hatalar }) => {
+    const istek = {};
+    let ag = false;
+    await page.route(/assets\/images\/oyun\/kod-macerasi\/(kopuk|kum|deniz|arka|hazine)\.webp/, (r) => {
+        const ad = r.request().url().match(/(\w+)\.webp/)[1];
+        istek[ad] = (istek[ad] || 0) + 1;
+        return ag ? r.continue() : r.abort();
+    });
+    await ac(page, { ekran: [390, 780] });
+    await page.waitForTimeout(3000);
+    for (const ad of ['kopuk', 'kum', 'deniz', 'arka']) expect(istek[ad], `${ad} birkaç saniyede bir istenir, her karede değil`).toBeLessThanOrEqual(3);
+    // deniz dibi ve kareler (alttaki sabit katman) da yenilenir: bölüm değişmesi beklenmez
+    const renk = () => page.evaluate(() => { const k = document.createElement('canvas'), S = new Set(); k.width = k.height = 32; const x = k.getContext('2d'); x.drawImage(document.querySelector('canvas.kms-tuval'), 0, 0, 32, 32); const d = x.getImageData(0, 0, 32, 32).data; for (let i = 0; i < d.length; i += 4) S.add([d[i] >> 4, d[i + 1] >> 4, d[i + 2] >> 4].join()); return S.size; });
+    const once = await renk();
+    ag = true;
+    await expect.poll(renk, { message: 'sabit katman resme döner', timeout: 10000 }).toBeGreaterThan(once + 30);
+    hatalar.length = 0;
 });
 
 test('resimler inmeyince kırık resim simgesi görünmez; yalnız resimli düğmeler yazıyla anlaşılır', async ({ page, hatalar }) => {

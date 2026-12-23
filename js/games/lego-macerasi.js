@@ -31,6 +31,7 @@ const LegoMacerasi = (() => {
     let proje = 1, no = 1, is = null, program = [], imlec = { ust: 0, ic: null };
     let durum = 'kur';                                          // kur | calis | adim | hata | kutla | gosteri | menu
     let D = null, A_ = [], sira = 0, hizli = false, hatalar = 0, ipucuNo = 0, basAn = 0, tekrarAn = -CIFT, kapaAn = -CIFT, isaret = null, yildizlar = [], duraklat = false, tablo = null, surukle = null, tusRef = null, sekmeRef = null;
+    let fareDugme = null;                                       // son basılan düğme (fare, parmak): üst çubuktaki düğme basınca odakta kalır ama Enter ve Boşluk oyunundur
 
     /* ---------- küçük araçlar ---------- */
     function h(tur, ozellik, ...cocuk) {
@@ -106,6 +107,7 @@ const LegoMacerasi = (() => {
         if (sahne) { sahne.kapat(); sahne = null; }
         if (tablo) { tablo.kapat(); tablo = null; }
         if (tusRef) document.removeEventListener('keydown', tusRef);
+        document.removeEventListener('pointerdown', dugmeyeBasildi, true);
         if (sekmeRef) document.removeEventListener('visibilitychange', sekmeRef);
         tusRef = sekmeRef = null;
         surukleBitir();
@@ -158,6 +160,7 @@ const LegoMacerasi = (() => {
         });
         tusRef = tus;
         document.addEventListener('keydown', tusRef);
+        document.addEventListener('pointerdown', dugmeyeBasildi, true);
         sekmeRef = () => { if (document.hidden && (durum === 'calis' || durum === 'gosteri') && !duraklat) duraklatBas(); };
         document.addEventListener('visibilitychange', sekmeRef);
     }
@@ -642,18 +645,21 @@ const LegoMacerasi = (() => {
     function sallat(el) { el.classList.remove('salla'); void el.offsetWidth; el.classList.add('salla'); }
 
     /* ---------- klavye ---------- */
+    function dugmeyeBasildi(e) { fareDugme = e.target.closest ? e.target.closest('button') : null; }
     function tus(e) {
+        if (e.key === 'Tab') fareDugme = null;
         if (!kok || !kok.isConnected || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-        const k = e.key;
+        const k = e.key, ust = document.activeElement && document.activeElement.closest('button'), ustte = ust && !kok.contains(ust);      // ustte: üst çubuktaki Ana sayfa ya da Tam ekran odakta
         if (!E.menu.hidden) {
-            if (k === 'Enter' && !e.repeat && !(document.activeElement && E.menu.contains(document.activeElement))) { e.preventDefault(); E.menu.querySelector('.vu-ana').click(); }
+            if (k === 'Enter' && !e.repeat && !(ustte && ust !== fareDugme) && !(document.activeElement && E.menu.contains(document.activeElement))) { e.preventDefault(); E.menu.querySelector('.vu-ana').click(); }
             return;
         }
         if (k === 'p' || k === 'P') { e.preventDefault(); duraklatBas(); return; }
         if (duraklat) return;
-        const odakta = document.activeElement && document.activeElement.matches('button, a, input') && kok.contains(document.activeElement);
+        const odakta = ustte ? ust !== fareDugme : document.activeElement && document.activeElement.matches('button, a, input') && kok.contains(document.activeElement);
         if ((k === 'Enter' || k === ' ') && odakta) return;     // Sekme tuşuyla seçilen düğme kendi işini yapsın
         const t = { ArrowLeft: 'L', ArrowRight: 'R', a: 'A', A: 'A', b: 'B', B: 'B', t: 'T', T: 'T' }[k];
+        if (ustte && (t || (k >= '2' && k <= '5'))) ust.blur();  // blok dizmeye dönen çocuğun Enter'ı yine Çalıştır'dır
         if (t) { e.preventDefault(); if (!e.repeat) blokEkle(t); return; }
         if (k >= '2' && k <= '5') {                             // en yakın Tekrarla'nın sayısı
             const i = ic() ? imlec.ust : program[imlec.ust - 1] && program[imlec.ust - 1].t === 'T' ? imlec.ust - 1 : -1;

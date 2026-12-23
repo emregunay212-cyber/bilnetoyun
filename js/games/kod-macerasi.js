@@ -39,6 +39,7 @@ const KodMacerasi = (() => {
     let kos = null, hiz = 1, deneme = 0, vurgu = null, hatali = null, silTekrar = 0, silParmak = 0, kalkti = -1000, hazirSaati = 0;
     const basili = new Map();    // parmak kalkınca iş görecek basışlar: pointerId → { e, f }
     let gecisAn = -CIFT, odakKutu = -1, boslukSoylendi = false;
+    let fareDugme = null;        // son basılan düğme (fare, parmak): üst çubuktaki düğme basınca odakta kalır ama Enter ve Boşluk oyunundur
     let kayit = { v: 1, bolum: {} };
 
     // ---------------------------------------------------------------- küçük yardımcılar
@@ -73,7 +74,7 @@ const KodMacerasi = (() => {
         const b = basili.get(o.pointerId);
         kalkti = performance.now();
         parmakGitti(o);
-        if (!b || !b.e.isConnected || b.e.closest('[inert]')) return;
+        if (!b || b.e.disabled || !b.e.isConnected || b.e.closest('[inert]')) return;       // işaretçi olayları kapalı düğmeye de gelir: kilitli bölüm açılmasın
         const k = b.e.getBoundingClientRect();
         if (o.clientX >= k.left && o.clientX <= k.right && o.clientY >= k.top && o.clientY <= k.bottom) b.f(o);
     }
@@ -146,6 +147,7 @@ const KodMacerasi = (() => {
         oku();
         yildizYaz([1, 2, 3, 4, 5, 6].filter((d) => !(kayit.hub && kayit.hub[d])));
         document.addEventListener('keydown', tusla);
+        document.addEventListener('pointerdown', dugmeyeBasildi, true);
         document.addEventListener('pointerup', parmakKalkti);
         document.addEventListener('pointercancel', parmakGitti);
         kur();
@@ -167,6 +169,7 @@ const KodMacerasi = (() => {
         basili.clear();
         raf = 0; bekleyen = []; kos = null; durum = 'bos'; hazirMi = false; silTekrar = 0;
         document.removeEventListener('keydown', tusla);
+        document.removeEventListener('pointerdown', dugmeyeBasildi, true);
         document.removeEventListener('pointerup', parmakKalkti);
         document.removeEventListener('pointercancel', parmakGitti);
         if (sahne) { sahne.kapat(); sahne = null; }
@@ -392,7 +395,7 @@ const KodMacerasi = (() => {
         ses('pop');
         ciz();
     }
-    function silBas(o) { sil(); if (o.type === 'pointerdown') { silTekrar = 0.45; silParmak = o.pointerId; } }       // klavyeyle basış bir blok siler: kalkışı yoktur
+    function silBas(o) { if (el.sil.disabled) return; sil(); if (o.type === 'pointerdown') { silTekrar = 0.45; silParmak = o.pointerId; } }       // klavyeyle basış bir blok siler: kalkışı yoktur
     function titre(e) { e.classList.remove('kms-titre'); void e.offsetWidth; e.classList.add('kms-titre'); }
 
     // ---------------------------------------------------------------- program çizimi (DOM)
@@ -740,27 +743,31 @@ const KodMacerasi = (() => {
     }
 
     // ---------------------------------------------------------------- klavye
+    function dugmeyeBasildi(e) { fareDugme = e.target.closest ? e.target.closest('button') : null; }
     function tusla(e) {
+        if (e.key === 'Tab') fareDugme = null;
         if (!el.kok || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
-        const hedefDugme = e.target.closest && e.target.closest('button'), icerde = hedefDugme && el.kok.contains(hedefDugme);
+        // Enter ve Boşluk, klavyeyle seçilmiş düğmenindir (oyunun düğmeleri, üst çubuktaki Ana sayfa ve Tam ekran); düğme yoksa oyunun
+        const hedefDugme = e.target.closest && e.target.closest('button'), dugmenin = hedefDugme && (el.kok.contains(hedefDugme) || hedefDugme !== fareDugme);
         if (el.harita || el.kart) {
             if ((e.key === 'Backspace' || e.key === 'Escape') && el.harita) { e.preventDefault(); haritaKapat(); }
-            else if (e.key === 'Enter' && !icerde) { e.preventDefault(); if (!e.repeat) (el.harita || el.kart).querySelector('.simdi, .kms-devam').click(); }       // boşa dokununca odak düğmeden kalkıyor
+            else if (e.key === 'Enter' && !dugmenin) { e.preventDefault(); if (!e.repeat) (el.harita || el.kart).querySelector('.simdi, .kms-devam').click(); }       // boşa dokununca odak düğmeden kalkıyor
             return;
         }
         if (e.target.matches && e.target.matches('input, textarea, select')) return;
         const k = e.key.length === 1 ? e.key.toLocaleLowerCase('tr') : e.key;
+        if (hedefDugme && !el.kok.contains(hedefDugme) && (TUS[e.key] || /^[tk2-5]$/.test(k))) hedefDugme.blur();       // blok dizmeye dönen çocuğun Enter'ı yine Başlat'tır
         if (TUS[e.key]) { e.preventDefault(); if (!e.repeat) ekle(TUS[e.key]); }
         else if (k === 't' && tekrarVar()) {
             ekle('T');
             if (!boslukSoylendi && imlec.yer === 'tekrar' && !program[imlec.i].ic.length) { boslukSoylendi = true; soyle(CIKIS); }
-        } else if ((e.key === ' ' && !icerde) || e.key === 'Escape') { e.preventDefault(); disari(); }
+        } else if ((e.key === ' ' && !dugmenin) || e.key === 'Escape') { e.preventDefault(); disari(); }
         else if (k === 'k' && paketVar()) ekle('P');
         else if (/^[2-5]$/.test(k) && tekrarVar()) {
             const i = imlec.yer === 'tekrar' ? imlec.i : program.map((b) => typeof b !== 'string').lastIndexOf(true);
             if (i >= 0) sayiCevir(i, +k);
         } else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); sil(); }
-        else if (e.key === 'Enter' && !icerde) { e.preventDefault(); if (!e.repeat) baslat(false); }
+        else if (e.key === 'Enter' && !dugmenin) { e.preventDefault(); if (!e.repeat) baslat(false); }
         else if (k === 's' && !e.repeat) baslat(true);
         else if (k === 'p' && !e.repeat) dur();
     }
