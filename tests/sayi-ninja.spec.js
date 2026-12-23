@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
-/* global G, M, V, STATS, SayiCizim, basla, bolum, c2, C, bilgi, HAK_YAZI */
+/* global G, M, V, STATS, SayiCizim, cv, basla, bolum, c2, C, bilgi, HAK_YAZI */
 // İlk altısı ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
 const EKRANLAR = [[1366, 768], [1280, 720], [390, 780], [360, 640], [320, 568], [844, 390], [390, 724], [320, 512], [844, 344], [640, 314], [568, 274]];
 async function ac(page) {
@@ -347,3 +347,55 @@ for (const [w, h, ust] of [[390, 780, 56], [360, 640, 56], [320, 568, 56], [844,
         expect(await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight), 'sayfa kaymaz').toBeLessThanOrEqual(0);
     });
 }
+
+test('son dalga biter bitmez sonuç yazılır: o anda çıkan bölümünü kaybetmez, bekleyende ikinci kez yazılmaz', async ({ page }) => {
+    const hatalar = await ac(page);
+    const kayit = () => page.evaluate(() => [JSON.parse(localStorage.getItem('sayininja_stats') || '{}').plays || 0, JSON.parse(localStorage.getItem('bilnet_score_queue') || '[]').length]);
+    await page.locator('#bOyna').click();
+    await havada(page);
+    // son dalganın son feneri: gerçek tıkla yanar
+    await page.evaluate(() => { const O = G.O; O.dalgaNo = O.bolum.dalgalar.length - 1; O.kuyruk = []; O.fenerler = [O.fenerler.find((f) => f.durum === 'ucus' && f.dogru)]; });
+    expect(await kayit()).toEqual([0, 0]);
+    const d = await fener(page, true);
+    await page.mouse.click(d.x, d.y);
+    await expect.poll(() => page.evaluate(() => G.O.faz)).not.toBe('dalga');
+    expect(await page.evaluate(() => (G.durum === 'oyun' ? G.O.yazildi : 'geç kaldı')), 'bölüm kapanışından önce').toBe(true);
+    expect(await kayit()).toEqual([1, 1]);
+    await expect(page.locator('.edu-toast.show')).toContainText('Bölüm tamam!', { timeout: 10000 });
+    expect(await kayit()).toEqual([1, 1]);
+    expect(hatalar).toEqual([]);
+});
+
+test('menüde Enter bölümü başlatır; kilitli bahçe ne istediğini doğru ekle söyler; uzun basınca tarayıcı menüsü açılmaz', async ({ page }) => {
+    const hatalar = await ac(page);
+    for (const [i, ad] of [[1, "Bambu Bahçesi'nin"], [2, "Kiraz Köprüsü'nün"], [3, "Nilüfer Gölü'nün"], [4, "Kızıl Akçaağaç'ın"]]) {
+        await page.locator('.bahce').nth(i).click();
+        await expect(page.locator('#menuNot')).toHaveText(`Önce ${ad} son bölümünü geç.`);
+    }
+    await page.reload();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => [G.durum, G.bahce, G.no])).toEqual(['oyun', 1, 1]);
+    expect(await page.evaluate(() => cv.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))), 'menü engellenir').toBe(false);
+    await page.locator('#bEv').click();
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => G.durum), 'bölümden dönünce de').toBe('oyun');
+    expect(hatalar).toEqual([]);
+});
+
+test('mola düğmeleri simgeli; basık telefonda pencere ekrana sığar', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.locator('#bOyna').click();
+    await page.keyboard.press('p');
+    await expect(page.locator('#bBastan')).toHaveText('Baştan başla');
+    for (const [w, h] of [[288, 476], [320, 512], [568, 274], [1334, 676]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const r = await page.evaluate(() => {
+            const k = document.querySelector('#durVeil .oy-kart').getBoundingClientRect();
+            return [k.top >= 0 && k.bottom <= innerHeight && k.left >= 0 && k.right <= innerWidth, ...['bBastan', 'bCik', 'bSonEv'].map((i) => { const g = document.querySelector(`#${i} img`); return g && g.complete && g.naturalWidth > 0 ? g.dataset.ikon : 'yok'; })];
+        });
+        expect(r, `${w}×${h}`).toEqual([true, 'tekrar', 'ev', 'ev']);
+    }
+    // puanın simgesi yıldız değil: yıldız başarıyı gösterir
+    expect(await page.locator('#puanCip img').getAttribute('data-ikon')).toBe('kupa');
+    expect(hatalar).toEqual([]);
+});

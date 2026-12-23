@@ -126,10 +126,11 @@ for (const v of V.VAKALAR) {
 bak(sakliPay / toplamPay >= 0.5, `saklı pay ${sakliPay / toplamPay}`);
 
 /* ---- görünüm: güvenli alan her ekranda içeride; telefonda mercek altında nesne ≥ 70 piksel */
-for (const [w, h] of [[960, 600], [1000, 610], [560, 300], [344, 400], [326, 330], [300, 250], [700, 760]]) {
+for (const [w, h] of [[960, 600], [1000, 610], [560, 300], [344, 400], [326, 330], [300, 250], [700, 760], [700, 540], [964, 380], [936, 463], [1932, 1138], [2158, 723], [3038, 723]]) {
     const g = M.gorunum(w, h), S = M.GUVEN[g.yon];
     bak(g.x <= S.x + 1 && g.y <= S.y + 1 && g.x + g.w >= S.x + S.w - 1 && g.y + g.h >= S.y + S.h - 1, `${w}×${h}: güvenli alan kesiliyor`);
-    bak(g.x >= -0.01 && g.y >= -0.01 && g.x + g.w <= 1440.01 && g.y + g.h <= 900.01, `${w}×${h}: resmin dışı görünüyor`);
+    // resimden geniş tuvalde sahne ortada durur, iki yanı aynadaki resim doldurur (yanlara birer resim yeter)
+    bak(g.y >= -0.01 && g.y + g.h <= 900.01 && (g.w <= 1440 ? g.x >= -0.01 && g.x + g.w <= 1440.01 : Math.abs(g.x + g.w / 2 - 720) < 0.01 && g.w <= 3 * 1440), `${w}×${h}: resmin dışı görünüyor`);
     bak(84 * g.s * g.olcek * M.mercekKat(g) >= 70, `${w}×${h}: mercek altında nesne küçük`);
 }
 

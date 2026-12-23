@@ -84,7 +84,7 @@ function menuCiz() {
   });
   $('oynaYazi').textContent = !acikBahce ? 'Kilitli' : Object.keys(STATS.bolum).length || STATS.plays ? `Oyna: ${bolum().ad}` : 'Oyna';
   $('bOyna').disabled = !acikBahce;
-  $('menuNot').textContent = acikBahce ? '' : `Önce ${BAHCELER[G.bahce - 2].ad} son bölümünü geç.`;
+  $('menuNot').textContent = acikBahce ? '' : `Önce ${BAHCELER[G.bahce - 2].adNin} son bölümünü geç.`;
   const top = Object.values(STATS.bolum).reduce((s, v) => s + v, 0);
   $('toplam').textContent = `${top} / 75`; $('toplamKutu').hidden = !top;
   C.bahceYukle(slug()).catch(() => {});
@@ -158,14 +158,22 @@ function olaylar() {
     gosterge();
   }
 }
-function bitti(S) {
-  const b = bolum(), anahtar = b.no, tier = M.BASAMAK[G.bahce - 1];
-  G.durum = 'sonuc';
+/** Sonuç bir kez yazılır: son dalga söner sönmez (bitince), bölüm kapanışı beklenmez; o arada çıkan çocuk bölümünü kaybetmez */
+const bitmis = (O) => O.faz === 'ara' && (O.hakBitti || O.dalgaNo + 1 >= O.bolum.dalgalar.length);
+function yazSonuc(S) {
+  if (G.O.yazildi) return;
+  G.O.yazildi = true;
+  const anahtar = bolum().no, tier = M.BASAMAK[G.bahce - 1];
   STATS.plays++; STATS.cuts += S.yakilan; STATS.best[tier] = Math.max(STATS.best[tier] || 0, S.puan);
   if (S.yildiz > (STATS.bolum[anahtar] || 0)) STATS.bolum[anahtar] = S.yildiz;
   G.kalma[anahtar] = S.gecti ? 0 : (G.kalma[anahtar] || 0) + 1;
   saveStats();
   BilnetBridge.submitScore({ gameId: 'sayi-ninja', score: S.puan, tier, stats: { cuts: S.yakilan, badCuts: S.yanlis, maxCombo: S.enKombo } });
+}
+function bitti(S) {
+  const b = bolum();
+  G.durum = 'sonuc';
+  yazSonuc(S);
   if (S.gecti) {
     G.kutla = S.yildiz; C.zipHis('sevinc'); Ses.bitti();
     for (let i = 0; i < 5; i++) sonra(i * 260, () => C.isilti(EduKit.rand(V.w * 0.2, V.w * 0.8), EduKit.rand(V.ust, V.yer * 0.5), 12, 1.2));
@@ -219,10 +227,14 @@ cv.addEventListener('pointermove', (e) => {
   olaylar();
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, (e) => { if (G.parmak === e.pointerId) birak(); });
+addEventListener('contextmenu', (e) => e.preventDefault());            // uzun basınca tarayıcı menüsü açılmasın
 const YON = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { if (G.durum === 'oyun') { if (G.durakli) devam(); else duraklat(); e.preventDefault(); } return; }
-  if (G.durum !== 'oyun' || G.durakli || (document.activeElement && document.activeElement.tagName === 'BUTTON' && !YON[e.key])) return;
+  // menüde Enter ya da boşluk büyük düğmeye basar (tam ekranda Tab kapalı, düğmeye başka türlü gidilemez)
+  const odak = document.activeElement, dugme = odak && odak.tagName === 'BUTTON' && odak.getClientRects().length > 0;
+  if (G.durum === 'menu' && !dugme && (e.key === 'Enter' || e.key === ' ') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); $('bOyna').click(); return; }
+  if (G.durum !== 'oyun' || G.durakli || (dugme && !YON[e.key])) return;
   const O = G.O, su = G.imlec && O.fenerler.includes(G.imlec) && M.dokunulur(O, G.imlec) ? G.imlec : null;
   if (YON[e.key]) {
     Ses.init(); if (document.activeElement) document.activeElement.blur();
@@ -243,7 +255,7 @@ function dongu(ts) {
   G.sonTs = ts;
   if (!G.durakli) {
     G.t += dt;
-    if (G.O && G.durum === 'oyun') { M.adim(G.O, dt); olaylar(); } else if (G.O) for (const f of G.O.fenerler) f.durumT += dt;
+    if (G.O && G.durum === 'oyun') { M.adim(G.O, dt); olaylar(); if (G.O && bitmis(G.O)) yazSonuc(M.sonuc(G.O)); } else if (G.O) for (const f of G.O.fenerler) f.durumT += dt;
     C.zipAdim(dt);
   }
   ciz(G.durakli ? 0 : dt);

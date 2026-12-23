@@ -136,11 +136,14 @@
 
     function sahne(c) {
       const V = S.vaka, g = S.g, r = gorsel && gorsel.resim('sahne_' + S.salon);
-      if (r) c.drawImage(r, 0, 0, 1440, 900);
-      else {
+      if (r) {
+        c.drawImage(r, 0, 0, 1440, 900);
+        // resimden geniş tuval (basık pencere): iki yan resmin aynadaki devamı, ek yeri görünmez
+        if (g.x < 0) for (const x of [0, 2880]) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(r, 0, 0, 1440, 900); c.restore(); }
+      } else {
         const G = c.createLinearGradient(0, 0, 0, 900);
         G.addColorStop(0, zemin(S.salon)); G.addColorStop(1, RENK[S.salon][1]);
-        c.fillStyle = G; c.fillRect(0, 0, 1440, 900);
+        c.fillStyle = G; c.fillRect(-1440, 0, 4320, 900);
       }
       if (!V) return;
       const L = [];
@@ -153,7 +156,7 @@
         const q = S.isik, a = Math.min(1, q.t * 4, (q.sure - q.t) * 2), r2 = q.r * (S.sade ? 1 : 1 + 0.05 * Math.sin(q.t * 6));
         const G = c.createRadialGradient(q.x, q.y, r2 * 0.72, q.x, q.y, r2 * 1.12);
         G.addColorStop(0, 'rgba(18,27,60,0)'); G.addColorStop(1, `rgba(18,27,60,${0.58 * a})`);
-        c.fillStyle = G; c.fillRect(0, 0, 1440, 900);
+        c.fillStyle = G; c.fillRect(-1440, 0, 4320, 900);
         c.lineWidth = 6; c.strokeStyle = `rgba(255,214,90,${0.95 * a})`;
         c.beginPath(); c.arc(q.x, q.y, r2 * 0.9, 0, TAU); c.stroke();
       }

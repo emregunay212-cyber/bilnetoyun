@@ -153,14 +153,15 @@
     return iyi;
   }
 
-  /* Sahnenin ekrana oturması: güvenli alan her zaman görünür, artan yer resmin kenarıyla dolar. */
+  /* Sahnenin ekrana oturması: güvenli alan HER en/boy oranında görünür. Resimden geniş tuvalde x eksi olur; iki yan, resmin
+     aynadaki devamıyla dolar (cizim.js `zemin`). */
   const GUVEN = { genis: { x: 112, y: 92, w: 1216, h: 760 }, dar: { x: 334, y: 92, w: 772, h: 760 } };
   function gorunum(w, h) {
-    const yon = w / h >= 1.28 ? 'genis' : 'dar';
+    const yon = w / h >= GUVEN.genis.w / 900 ? 'genis' : 'dar';       // daha dik tuvalde geniş dizilişin iki ucu kesilirdi
     const g = GUVEN[yon];
-    const s = Math.max(Math.min(w / g.w, h / g.h), w / 1440, h / 900);
+    const s = Math.max(Math.min(w / g.w, h / g.h), h / 900);
     const vw = w / s, vh = h / s;
-    const x = Math.min(Math.max(g.x + g.w / 2 - vw / 2, 0), 1440 - vw);
+    const x = vw > 1440 ? 720 - vw / 2 : Math.min(Math.max(g.x + g.w / 2 - vw / 2, 0), 1440 - vw);
     const y = Math.min(Math.max(g.y + g.h / 2 - vh / 2, 0), 900 - vh);
     return { yon, s, x, y, w: vw, h: vh, olcek: AYAR.OLCEK[yon] };
   }

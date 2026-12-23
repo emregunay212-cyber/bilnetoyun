@@ -111,6 +111,8 @@ html,body{height:100%;overflow:hidden;background:#d6ece2;touch-action:none}
 #kutlaY img:nth-child(2){animation-delay:140ms}#kutlaY img:nth-child(3){animation-delay:280ms}
 @keyframes yildizGel{from{opacity:0;transform:scale(.4) translateY(30px)}}
 #durVeil .oy-kart,#sonVeil .oy-kart{display:grid;justify-items:center;gap:10px}
+.oy-sessiz img[data-ikon="tekrar"]{padding:4px;border-radius:50%;background:var(--mavi-800)}        /* ikon beyaz çizimli */
+.yatik #durVeil .oy-kart{grid-template-columns:auto auto;column-gap:6px}.yatik #durVeil .oy-kart>:not(.oy-sessiz){grid-column:1/-1}        /* basık ekranda iki küçük düğme yan yana */
 #sonVeil img.zip{display:none;height:150px}
 #sonVeil.gecti img.zip{display:block}
 #sonMetin{font-size:17px;font-weight:700;line-height:1.4;color:var(--murekkep-orta)}
@@ -163,7 +165,7 @@ html,body{height:100%;overflow:hidden;background:#d6ece2;touch-action:none}
       <span class="oy-cip" id="bolumCip"><img class="oy-ikon" data-ikon="bayrak" alt="Bölüm"><span id="bolumKutu"><span id="bolumNo">1-1</span><span id="bolumAd"></span><span id="dalgalar" role="img"></span></span></span>
       <span class="oy-cip" id="hakCip"><img class="oy-ikon" data-gorsel="sayi-ninja/palamut" alt="Kalan palamut"><span id="hak">5</span></span>
       <span class="oy-cip" id="fenerCip"><img class="oy-ikon" data-gorsel="sayi-ninja/fener_yuvarlak_yanik" alt="Yanan fener"><span id="yanan">0</span></span>
-      <span class="oy-cip" id="puanCip"><img class="oy-ikon" data-ikon="yildiz" alt="Puan"><span id="puan">0</span></span>
+      <span class="oy-cip" id="puanCip"><img class="oy-ikon" data-ikon="kupa" alt="Puan"><span id="puan">0</span></span>
       <span class="bosluk"></span>
       <button class="oy-yuvarlak" id="bDur" type="button" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
       <button class="oy-yuvarlak" id="bEv" type="button" aria-label="Bahçelere dön"><img class="oy-ikon" data-ikon="ev" alt=""></button>
@@ -179,8 +181,8 @@ html,body{height:100%;overflow:hidden;background:#d6ece2;touch-action:none}
     <h2 class="oy-baslik" id="durBas">Mola</h2>
     <p id="durMetin"><img data-gorsel="sayi-ninja/palamut" alt=""> Palamutların bitmeden 8 dalgayı tamamla.</p>
     <button class="oy-dugme yesil" id="bDevam" type="button"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button>
-    <button class="oy-sessiz" id="bBastan" type="button">Bölüme baştan başla</button>
-    <button class="oy-sessiz" id="bCik" type="button">Bahçeler</button>
+    <button class="oy-sessiz" id="bBastan" type="button"><img class="oy-ikon" data-ikon="tekrar" alt=""> Baştan başla</button>
+    <button class="oy-sessiz" id="bCik" type="button"><img class="oy-ikon" data-ikon="ev" alt=""> Bahçeler</button>
   </div>
 </div>
 
@@ -191,7 +193,7 @@ html,body{height:100%;overflow:hidden;background:#d6ece2;touch-action:none}
     <p id="sonMetin"></p>
     <ul id="sonListe"></ul>
     <button class="oy-dugme yesil" id="bTekrar" type="button"><img class="oy-ikon" data-ikon="tekrar" alt=""><span id="bTekrarYazi">Bir daha dene</span></button>
-    <button class="oy-sessiz" id="bSonEv" type="button">Bahçeler</button>
+    <button class="oy-sessiz" id="bSonEv" type="button"><img class="oy-ikon" data-ikon="ev" alt=""> Bahçeler</button>
   </div>
 </div>
 
