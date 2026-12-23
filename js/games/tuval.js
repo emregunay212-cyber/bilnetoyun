@@ -299,7 +299,7 @@ const Tuval = (() => {
         const V = damgaVeri();
         if (!V || (damga && !damga.hata)) return damga ? damga.soz : Promise.resolve(null);
         const r = new Image();
-        damga = { grup: V.gruplar[0].id, soz: null, hata: false };
+        damga = { grup: V.gruplar[0].id, soz: null, hata: false, yer: {} };
         damga.soz = new Promise((tamam) => {
             r.onload = () => { const c = h('canvas', { width: r.naturalWidth, height: r.naturalHeight }); damga.c = c.getContext('2d', { willReadFrequently: true }); damga.c.drawImage(r, 0, 0); damga.w = c.width; damga.h = c.height; tamam(damga); };
             r.onerror = () => { damga.hata = true; tamam(null); };
@@ -307,6 +307,15 @@ const Tuval = (() => {
         r.src = V.yaprak;
         damga.soz.then(() => { if (kok) { damgaGrup(); damgaIzgara(); } });
         return damga.soz;
+    }
+    /** Yapraktaki resmin boş kenarları atılmış yeri: yüz parçaları 32'lik karede durur, kutuları kendi boyunda (8 × 4'e kadar) açılsın */
+    function damgaYer(b) {
+        const no = b.join(), [x, y, en, boy] = b;
+        if (damga.yer[no]) return damga.yer[no];
+        const d = damga.c.getImageData(x, y, en, boy).data;
+        let x0 = en, y0 = boy, x1 = -1, y1 = -1;
+        for (let i = 0; i < en * boy; i++) if (d[i * 4 + 3] > 127) { const a = i % en, c = (i - a) / en; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, c); y1 = Math.max(y1, c); }
+        return (damga.yer[no] = x1 < 0 ? b : [x + x0, y + y0, x1 - x0 + 1, y1 - y0 + 1]);
     }
     /** Yapraktaki bir dikdörtgeni parçaya çevirir */
     function damgaParca([x, y, en, boy]) {
@@ -317,8 +326,8 @@ const Tuval = (() => {
     /** Küçük resim: yaprağın o parçası CSS ile, ekran pikseline tam kat büyür (yalnız görünenleri tarayıcı boyar).
         Ayrıntılı çizim kutuya küçük düşüyorsa iri kareli olanı gösterilir. */
     function damgaResim(d, boy) {
-        const V = damgaVeri(), o = window.devicePixelRatio || 1, kat = (b) => Math.max(1, Math.floor(boy * o / Math.max(b[2], b[3]))) / o, A = d.b[32], B = d.b[16];
-        const en_ = (b) => kat(b) * Math.max(b[2], b[3]), b = !A || !B ? A || B || Object.values(d.b)[0] : en_(A) >= 0.8 * en_(B) ? A : B, [x, y, en, by] = b, k = kat(b);
+        const V = damgaVeri(), o = window.devicePixelRatio || 1, kat = (b) => Math.max(1, Math.floor(boy * o / Math.max(b[2], b[3]))) / o, [A, B] = [32, 16].map((n) => d.b[n] && damgaYer(d.b[n]));
+        const en_ = (b) => kat(b) * Math.max(b[2], b[3]), b = !A || !B ? A || B || damgaYer(Object.values(d.b)[0]) : en_(A) >= 0.8 * en_(B) ? A : B, [x, y, en, by] = b, k = kat(b);
         return h('i', { class: 'tv-damga-r', style: `width:${en * k}px;height:${by * k}px;background-image:url("${new URL(V.yaprak, document.baseURI).href}");background-size:${damga.w * k}px ${damga.h * k}px;background-position:${-x * k}px ${-y * k}px` });
     }
     const sonDamgalar = () => { const V = damgaVeri(); return V ? D.damga.map((i) => V.damgalar.find((d) => d.id === i)).filter(Boolean) : []; };
@@ -350,7 +359,7 @@ const Tuval = (() => {
     const enb = (q) => Math.max(q.p.en, q.p.boy) * q.k;
     function damgaBoylari(d) {
         const L = {};
-        for (const b of boylar(d)) { const p = damgaParca(d.b[b]); for (let k = 1; k <= 4 && (b * k <= 64 || Math.max(p.en, p.boy) * k <= 32); k++) if (!L[b * k] || b > L[b * k].b) L[b * k] = { p, k, b, boy: b * k }; }
+        for (const b of boylar(d)) { const p = damgaParca(damgaYer(d.b[b])); for (let k = 1; k <= 4 && (b * k <= 64 || Math.max(p.en, p.boy) * k <= 32); k++) if (!L[b * k] || b > L[b * k].b) L[b * k] = { p, k, b, boy: b * k }; }
         // Küçüğü çizilmemiş damganın yarı boyu da olur; kâğıda sığmayan onunla gelir (bayrak: 48 × 32 → en az 24 × 16)
         const ilk = boylar(d)[0], p = L[ilk].p;
         if (ilk >= 32 && Math.max(p.en, p.boy) > 16) L[ilk / 2] = { p: M.yarila(p), k: 1, b: ilk / 2, boy: ilk / 2, yarim: true };
