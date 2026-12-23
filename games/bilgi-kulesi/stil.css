@@ -23,11 +23,14 @@ button:disabled { cursor: default; }
 .oy-yuvarlak { width: max(46px, calc(46px * var(--o))); height: max(46px, calc(46px * var(--o))); flex: none; background: linear-gradient(180deg, #e39a62, #a9602c); box-shadow: 0 4px 0 #6f3c17, inset 0 2px 0 rgba(255, 255, 255, .42); }
 .oy-yuvarlak .oy-ikon { width: 52%; height: 52%; }
 #semsiyeler { min-height: 38px; padding: 3px 9px; gap: 1px; background: rgba(255, 248, 234, .94); }
-#semsiyeler img { width: max(27px, calc(27px * var(--o))); height: max(32px, calc(32px * var(--o))); object-fit: contain; transition: opacity 260ms, filter 260ms; }
-#semsiyeler img.bitti { filter: grayscale(1); opacity: .26; }
+#semsiyeler .semsiye { display: block; width: max(27px, calc(27px * var(--o))); height: max(32px, calc(32px * var(--o))); transition: opacity 260ms, filter 260ms; }
+#semsiyeler img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#semsiyeler .bitti { filter: grayscale(1); opacity: .26; }
+#semsiyeler .duz { height: 13px; margin: 0 2px; border-radius: 14px 14px 2px 2px; background: #3f9a86; }      /* resim inmediyse */
+#semsiyeler .duz img { display: none; }
 
 /* ── Kadran göstergesi ── */
-#kadran { position: absolute; left: var(--kadran-x); top: var(--kadran-y); width: var(--kadran); height: var(--kadran); z-index: 4; filter: drop-shadow(0 4px 6px rgba(20, 24, 56, .35)); }
+#kadran { position: absolute; left: var(--kadran-x); top: var(--kadran-y); width: var(--kadran); height: var(--kadran); z-index: 4; overflow: visible; filter: drop-shadow(0 4px 6px rgba(20, 24, 56, .35)); }
 #disli { display: none; }
 .genis #disli { display: block; position: absolute; z-index: 1; width: calc(150px * var(--o)); height: calc(150px * var(--o)); left: calc(var(--pano-x) + var(--pano-en) - 118px * var(--o)); top: calc(var(--pano-y) - 62px * var(--o)); transition: transform 700ms var(--egri-out); }
 .kDis { fill: #c77b45; stroke: #8a4a1e; stroke-width: 2; }

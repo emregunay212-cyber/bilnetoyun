@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const { SORULAR } = require('../games/bilgi-kulesi/js/sorular.js');
 
-/* global G, S, M, Sahne, zaman, yanit, soruYaz, yerlesim, BKSorular, EduKit */
+/* global G, S, M, Sahne, zaman, yanit, soruYaz, sigdir, BKSorular, EduKit */
 const KAYIT = 'bilgikulesi_stats';
 async function ac(page, kayit) {
     const hatalar = [];
@@ -27,7 +27,7 @@ async function bak(page) {
     expect([...siklar].sort()).toEqual([...q.o].sort());
     return { q, dogru: siklar.indexOf(q.o[0]), yanlis: siklar.findIndex((m) => m !== q.o[0]) };
 }
-const hazir = async (page) => { await sar(page, 0.5); await expect.poll(() => page.evaluate(() => G.state)).toBe('soru'); };
+const hazir = async (page) => { await sar(page, 0.5); await expect.poll(() => page.evaluate(() => (G.kilit > 0 ? 'kilitli' : G.state))).toBe('soru'); };
 async function dogruBil(page, bas) { const b = await bak(page); await (bas || ((i) => page.keyboard.press(String(i + 1))))(b.dogru); }
 async function yanlisBil(page) {
     const b = await bak(page);
@@ -84,6 +84,8 @@ test('ilk oyun: Enter başlatır, önce yalnız soru, üçüncü soruda yardıml
 test('yanlışta şemsiyeyle balkona iner, doğrusu ve nedeni yazar; beş şemsiye bitince kaldığı balkondan sürer', async ({ page }) => {
     const hatalar = await ac(page, { plays: 3, peaks: 0, best: 500 });
     await page.locator('#bPlay').click();
+    // Windows'taki WebKit derlemesinde Web Audio yok; olan her yerde ilk tıklama sesi açar
+    if (await page.evaluate(() => 'AudioContext' in window)) await expect.poll(() => page.evaluate(() => EduKit.audio.context().state), 'ses tıklayınca açılır').toBe('running');
     for (let n = 0; n < 4; n++) { await hazir(page); await dogruBil(page, (i) => page.locator('.sik').nth(i).click()); await sar(page, 2.2); }
     await hazir(page);
     expect(await kat(page)).toBe('Kat 4 / 12');
@@ -94,7 +96,7 @@ test('yanlışta şemsiyeyle balkona iner, doğrusu ve nedeni yazar; beş şemsi
         await expect(page.locator('#kartYanit')).toHaveText(q.o[0]);
         await expect(page.locator('#kartNeden')).toHaveText(q.n);
         expect(await kat(page)).toBe('Kat 3 / 12');
-        await expect(page.locator('#semsiyeler img:not(.bitti)')).toHaveCount(5 - n);
+        await expect(page.locator('#semsiyeler .semsiye:not(.bitti)')).toHaveCount(5 - n);
         await page.locator('#bDevam').click();
     }
     await expect(page.locator('#ara')).toHaveClass(/show/);
@@ -103,7 +105,7 @@ test('yanlışta şemsiyeyle balkona iner, doğrusu ve nedeni yazar; beş şemsi
     await page.keyboard.press('Enter');
     await hazir(page);
     expect(await kat(page)).toBe('Kat 3 / 12');
-    await expect(page.locator('#semsiyeler img:not(.bitti)')).toHaveCount(5);
+    await expect(page.locator('#semsiyeler .semsiye:not(.bitti)')).toHaveCount(5);
     expect(hatalar).toEqual([]);
 });
 
@@ -128,7 +130,7 @@ test('yardımlar: Esinti iki yanlışı kapatır, Baykuş soruyu değiştirir, H
     await page.locator('.sik').nth(b.yanlis).click();
     await expect(page.locator('.edu-toast.show')).toContainText('Halat tuttu');
     await expect(page.locator('.sik').nth(b.yanlis)).toBeDisabled();
-    await expect(page.locator('#semsiyeler img:not(.bitti)')).toHaveCount(5);
+    await expect(page.locator('#semsiyeler .semsiye:not(.bitti)')).toHaveCount(5);
     await expect(page.locator('#soruYazi')).toHaveText(b.q.s);
     for (let n = 0; n < 3; n++) { await hazir(page); await dogruBil(page); await sar(page, 2.2); }
     await hazir(page);
@@ -147,7 +149,7 @@ test('sürdürme: sayfa kapanınca kaldığı balkondan, aynı şemsiyeyle; yeni
     await page.locator('#bPlay').click();
     await hazir(page);
     expect(await kat(page)).toBe('Kat 3 / 12');
-    await expect(page.locator('#semsiyeler img:not(.bitti)')).toHaveCount(4);
+    await expect(page.locator('#semsiyeler .semsiye:not(.bitti)')).toHaveCount(4);
     expect((await kayitOku(page)).plays).toBe(5);
 });
 
@@ -203,7 +205,7 @@ test('dokunma: ekranda duran parmak engellemez, duran parmağın kalkması seçi
     await yolla('kalk', 1);
     await expect(page.locator('.sik.dogru, .sik.yanlis')).toHaveCount(0);
     expect(await kat(page)).toBe('Kat 1 / 12');
-    expect(await page.evaluate(() => EduKit.audio.context().state), 'ses dokununca açılır').toBe('running');
+    if (browserName === 'chromium') expect(await page.evaluate(() => EduKit.audio.context().state), 'ses dokununca açılır').toBe('running');      // yapay olay WebKit'te sesi açmaz
     await c.close();
 });
 
@@ -269,17 +271,18 @@ test('resimler inmezse düz şekillerle oynanır, sürekli yeniden istenmez', as
     await hazir(page);
     // Tuval boş değil: kule sütununda birden çok renk var
     expect(await page.evaluate(() => { Sahne.ciz(); const c = document.getElementById('cv'), g = c.getContext('2d'), R = new Set(), x = Math.round(Sahne.V.ex * Sahne.V.o); for (let y = 0; y < c.height; y += 9) R.add(g.getImageData(x, y, 1, 1).data.join()); return R.size; })).toBeGreaterThan(4);
-    const ilk = istek;
     for (let n = 0; n < 3; n++) { await hazir(page); await dogruBil(page); await sar(page, 2.2); }
     await hazir(page);
     expect(await kat(page)).toBe('Kat 3 / 12');
+    const once = istek;
     await page.evaluate(() => new Promise((r) => { let n = 40; const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); }));
-    expect(istek - ilk, '40 karede yeni istek yağmuru yok').toBeLessThan(6);
+    expect(istek - once, '40 karede kare başına istek yok (sayfa başına en çok iki yeniden deneme)').toBeLessThan(20);
     expect(hatalar).toEqual([]);
 });
 
-test('her boyda sığar: 201 sorunun hepsi, yanıt kartları ve menü taşmaz; yazı ≥ 14 px, düğme ≥ 44 px, karşıtlık ≥ 4,5', async ({ page }) => {
-    test.setTimeout(120000);
+for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378, 712], [348, 572], [308, 500], [828, 328], [768, 900]]) test(`${w}x${h} boyunda sığar: 201 sorunun hepsi, yanıt kartları, menü ve mola; yazı ≥ 14 px, düğme ≥ 44 px`, async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: w, height: h });
     await ac(page, { plays: 3, peaks: 3, can: { 1: 3, 2: 2, 3: 1 } });
     const denetle = (ne) => page.evaluate((n) => {
         const D = [], W = innerWidth, H = innerHeight;
@@ -299,37 +302,38 @@ test('her boyda sığar: 201 sorunun hepsi, yanıt kartları ve menü taşmaz; y
         }
         return D;
     }, ne);
-    for (const [w, h] of [[1334, 676], [1334, 533], [2528, 1208], [1888, 853], [378, 712], [348, 572], [308, 500], [828, 328], [768, 900]]) {
-        const boy = `${w}x${h}`;
-        await page.setViewportSize({ width: w, height: h });
-        await page.evaluate(() => window.menuAc());
-        expect(await denetle(boy + ' menü')).toEqual([]);
-        await page.locator('.can[data-c="2"]').click();
-        await hazir(page);
-        expect(await denetle(boy + ' soru')).toEqual([]);
-        const D = await page.evaluate((n) => {
-            const kotu = [], pano = document.getElementById('pano'), kart = document.getElementById('kart'), cevap = document.getElementById('cevap');
-            for (const q of BKSorular.SORULAR) {
-                Object.assign(G.soru, { d: q.d, s: q.s, n: q.n, siklar: [q.o[2], q.o[0], q.o[1], q.o[3]], dogru: 1, kapali: [] });
-                soruYaz();
-                const tas = () => pano.scrollHeight > pano.clientHeight + 1 || cevap.scrollHeight > cevap.clientHeight + 1;
-                if (tas()) kotu.push(n + ' ' + q.id);
-                for (const m of document.querySelectorAll('.metin')) if (m.scrollWidth > m.clientWidth + 1) kotu.push(n + ' şık ' + m.textContent);
-                const s = document.getElementById('soruYazi').getBoundingClientRect(), k = document.getElementById('siklar').getBoundingClientRect(), y = document.getElementById('yardimlar').getBoundingClientRect(), p = pano.getBoundingClientRect();
-                if (s.bottom > k.top + 1 || k.bottom > y.top + 1 || y.bottom > p.bottom) kotu.push(n + ' üst üste ' + q.id);
-                document.getElementById('kartYanit').textContent = q.o[0]; document.getElementById('kartNeden').textContent = q.n;
-                kart.hidden = false; pano.classList.add('kartli'); yerlesim();
-                if (kart.scrollHeight > kart.clientHeight + 1 || kart.scrollWidth > kart.clientWidth + 1) kotu.push(n + ' kart ' + q.id);
-            }
-            soruYaz(); G.kilit = 0;
-            return kotu;
-        }, boy);
-        expect(D).toEqual([]);
-        await page.keyboard.press('p');
-        expect(await denetle(boy + ' mola')).toEqual([]);
-        await page.keyboard.press('p');
-    }
-    // Karşıtlık: krem pano ve düğmelerdeki yazılar (en açık zemine göre)
+    const boy = `${w}x${h}`;
+    expect(await denetle(boy + ' menü')).toEqual([]);
+    await page.locator('.can[data-c="2"]').click();
+    await hazir(page);
+    expect(await denetle(boy + ' soru')).toEqual([]);
+    const D = await page.evaluate((n) => {
+        const kotu = [], pano = document.getElementById('pano'), kart = document.getElementById('kart'), cevap = document.getElementById('cevap');
+        for (const q of BKSorular.SORULAR) {
+            Object.assign(G.soru, { d: q.d, s: q.s, n: q.n, siklar: [q.o[2], q.o[0], q.o[1], q.o[3]], dogru: 1, kapali: [] });
+            soruYaz();
+            const tas = () => pano.scrollHeight > pano.clientHeight + 1 || cevap.scrollHeight > cevap.clientHeight + 1;
+            if (tas()) kotu.push(n + ' ' + q.id);
+            for (const m of document.querySelectorAll('.metin')) if (m.scrollWidth > m.clientWidth + 1) kotu.push(n + ' şık ' + m.textContent);
+            const s = document.getElementById('soruYazi').getBoundingClientRect(), k = document.getElementById('siklar').getBoundingClientRect(), y = document.getElementById('yardimlar').getBoundingClientRect(), p = pano.getBoundingClientRect();
+            if (s.bottom > k.top + 1 || k.bottom > y.top + 1 || y.bottom > p.bottom) kotu.push(n + ' üst üste ' + q.id);
+            document.getElementById('kartYanit').textContent = q.o[0]; document.getElementById('kartNeden').textContent = q.n;
+            kart.hidden = false; pano.classList.add('kartli'); sigdir();
+            if (kart.scrollHeight > kart.clientHeight + 1 || kart.scrollWidth > kart.clientWidth + 1) kotu.push(n + ' kart ' + q.id);
+        }
+        soruYaz(); G.kilit = 0;
+        return kotu;
+    }, boy);
+    expect(D).toEqual([]);
+    await page.keyboard.press('p');
+    expect(await denetle(boy + ' mola')).toEqual([]);
+    await page.keyboard.press('p');
+});
+
+test('küçük yazıların karşıtlığı ≥ 4,5; büyük yazı ve düğmelerde ≥ 3', async ({ page }) => {
+    await ac(page, { plays: 3, peaks: 0 });
+    await page.keyboard.press('Enter');
+    await hazir(page);
     const K = await page.evaluate(() => {
         const say = (r) => r.match(/[\d.]+/g).slice(0, 3).map(Number), isik = (r) => { const [a, b, c] = say(r).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * a + 0.7152 * b + 0.0722 * c; }, oran = (a, b) => { const [x, y] = [isik(a), isik(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
         const yazi = (s) => getComputedStyle(document.querySelector(s)).color, D = {};

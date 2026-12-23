@@ -78,7 +78,7 @@ const Sahne = (() => {
   const topKutla = (kat) => { S.top = { kat, mutlu: 2.4, var_: true }; };
   const baykusUc = () => { S.baykus = { t: 0 }; };
   const esintiEs = () => { S.ruzgar = 1; };
-  function canCal() { S.ipVar = true; S.kam.hedefFinal = 1; S.top.var_ = false; S.zip.poz = 'ip'; S.zip.t = 0; }
+  function canCal() { S.ipVar = true; S.kam.hedefFinal = 1; S.top.var_ = false; S.zip.poz = 'ip'; S.zip.t = S.zip.ipT = 0; }
   const canVur = () => { S.canGuc = 1; S.zip.t = 0; sac(-112, tabanY(12) + SAAT + 70, 10, 150); };
   function menu(ayar) { S.mod = 'menu'; S.hareket = null; S.parcalar = []; Object.assign(S.menu, ayar); }
 
@@ -96,7 +96,7 @@ const Sahne = (() => {
     return Math.max(-Math.min(64, H * 0.17), ayak - H * V.ayak);
   }
   function adim(dt) {
-    S.zaman += dt; S.bosta += dt; S.zip.t += dt;
+    S.zaman += dt; S.bosta += dt; S.zip.t += dt; S.zip.ipT += dt * 2.5;
     const h = S.hareket, z = S.zip;
     if (h) {
       h.t += dt;
@@ -322,11 +322,13 @@ const Sahne = (() => {
     }
     const u = S.hareket ? 0 : Math.sin(S.zaman * 3) * 3;
     if (S.mod === 'oyun' && !S.hareket && S.kat < 12 && !S.kam.hedefFinal && S.okGoster) okCiz(sx(yuva(S.kat + 1).x), sy(tabanY(S.kat + 1) + 13) - (64 + u) * k, k);
-    if (S.top.var_ && S.top.kat >= ilk && S.top.kat <= son + 1) { const b = S.top.kat % 2 ? -1 : 1; topCiz(sx(b * 88), sy(tabanY(S.top.kat) + 11), k, S.top.mutlu > 0, -b); }
+    if (S.top.var_ && S.top.kat >= ilk && S.top.kat <= son + 1) { const b = S.top.kat % 2 ? -1 : 1; topCiz(sx(b * 88), sy(tabanY(S.top.kat) + 30), k, S.top.mutlu > 0, -b); }
     const z = S.zip;
     if (S.halat > 0.02) { const a = [sx(z.x), sy(z.y + 26)], y = sy(tabanY(Math.min(12, S.kat + 1)) + 16), h = [a[0] + (sx(z.x * 0.72) - a[0]), a[1] + (y - a[1]) * S.halat]; ipCiz([a, [(a[0] + h[0]) / 2 + 10 * k, (a[1] + h[1]) / 2], h], k * 0.9); c.fillStyle = '#c77b45'; daire(h[0], h[1], 5 * k); }
-    if (S.ipVar) ipCiz([[sx(-112), sy(tabanY(12) + SAAT + 4)], [sx(z.x + 30), sy(z.y + 40)], [sx(z.x + 27), sy(z.y + (S.canGuc > 0.55 ? 10 : 34))]].map((p, i) => (i === 0 ? p : [sx(z.x + 21), p[1]])), k);
-    zipCiz(sx(z.x), sy(z.y - 4), k, z);
+    // Çan çalarken ip Zıp'ı korkuluğun üstüne kaldırıp indirir
+    const yuk = S.ipVar ? 30 * yumus(clamp(z.ipT || 0, 0, 1)) + 26 * S.canGuc * Math.abs(Math.sin((S.canT || 0) * 4.25)) : 0;
+    if (S.ipVar) ipCiz([[sx(-112), sy(tabanY(12) + SAAT + 4)], [sx(z.x + 20), sy(z.y + yuk + (S.canGuc > 0.55 ? 16 : 40))]], k);
+    zipCiz(sx(z.x), sy(z.y - 4 + yuk), k, z);
     for (const [n, y] of onler) if (!R('balkon_on', ex, y, k)) { c.strokeStyle = '#a65a2c'; c.lineWidth = 4 * k; c.strokeRect(ex - 172 * k, y - 26 * k, 344 * k, 26 * k); void n; }
     parcaCiz(sx, sy, k);
     if (S.ruzgar > 0) ruzgarCiz(k);

@@ -150,7 +150,7 @@ function kadranYaz() {
   $('canAdi').textContent = canAd(T.c);
   const s = $('semsiyeler');
   s.setAttribute('aria-label', T.semsiye + ' şemsiye');
-  if (s.children.length !== M.SEMSIYE) s.replaceChildren(...Array.from({ length: M.SEMSIYE }, () => resim('semsiye')));
+  if (s.children.length !== M.SEMSIYE) s.replaceChildren(...Array.from({ length: M.SEMSIYE }, () => { const r = resim('semsiye'), d = el('i', 'semsiye'); r.onerror = () => d.classList.add('duz'); d.append(r); return d; }));
   [...s.children].forEach((r, i) => r.classList.toggle('bitti', i >= T.semsiye));
 }
 
@@ -169,7 +169,7 @@ function canlarYaz() {
     d.append(kutu, el('b', '', c.ad), yl);
     bas(d, () => {
       if (!M.acik(S, c.no)) { Ses.bas(); EduKit.toast(`Önce ${CANLAR[c.no - 2].ad} çanını uyandır!`, 2200); return; }
-      tirman(c.no);
+      Ses.can(c.hz); tirman(c.no);
     });
     return d;
   }));
@@ -266,7 +266,7 @@ function yanit(i) {
       bekle(0.5, () => {
         Sahne.topKutla(T.kat);
         if (r.geri) { yardimYaz(); $({ esinti: 'yEsinti', baykus: 'yBaykus', halat: 'yHalat' }[r.geri]).classList.add('geldi'); }
-        EduKit.toast(`Balkon! Saat ${T.kat} oldu.` + (r.geri ? ` Top ${{ esinti: 'Esinti’yi', baykus: 'Baykuş’u', halat: 'Halat’ı' }[r.geri]} geri verdi.` : ''), 2400);
+        EduKit.toast(`Balkon! Saat ${T.kat} oldu.` + (r.geri ? ` Top ${{ esinti: 'Esinti’yi', baykus: 'Baykuş’u', halat: 'Halat’ı' }[r.geri]} geri verdi.` : ''), r.geri ? 2400 : 1700);
       });
     }
     yarida(); kadranYaz();
