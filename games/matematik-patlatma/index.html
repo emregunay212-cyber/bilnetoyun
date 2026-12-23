@@ -106,14 +106,16 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #balon.alt::after{bottom:-10px;left:calc(50% + 20px);transform:rotate(45deg)}
 #balon.sag::after{right:-10px;top:calc(50% - 8px);transform:rotate(-45deg)}
 .dik #balon{padding:4px 10px}
-#kutla{position:fixed;left:0;right:0;top:24%;z-index:5;display:none;justify-content:center;gap:6px;pointer-events:none}
-#kutla.show{display:flex}
+#kutla{position:fixed;left:0;right:0;top:26%;z-index:5;display:none;justify-items:center;gap:10px;pointer-events:none}
+#kutla.show{display:grid}
+#kutlaYildiz{display:flex;justify-content:center;gap:6px}
+#kutlaYazi{padding:12px 24px;border-radius:26px;background:#fffdf6;box-shadow:0 0 0 4px #1e4e79,0 8px 18px rgba(20,40,60,.3);color:#1e4e79;font:600 clamp(19px,2.6vmin,34px)/1.25 Fredoka,Nunito,system-ui,sans-serif;text-align:center;animation:yildizGel 420ms 200ms var(--egri-out) backwards}
+#kutlaYazi b{display:block;font-size:1.35em;font-weight:700;color:#c8321f}
 #kutla img{width:clamp(56px,15vw,110px);height:auto;animation:yildizGel 420ms var(--egri-out) backwards;filter:drop-shadow(0 5px 0 rgba(90,50,0,.35))}
 #kutla img.bos{filter:grayscale(1) brightness(1.1);opacity:.75}
-#kutla img:nth-child(1),#kutla img:nth-child(3){margin-top:18px}
+#kutlaYildiz img:nth-child(1),#kutla img:nth-child(3){margin-top:18px}
 #kutla img:nth-child(2){animation-delay:140ms}#kutla img:nth-child(3){animation-delay:280ms}
 @keyframes yildizGel{from{opacity:0;transform:scale(.4) translateY(30px)}}
-.edu-toast{z-index:12}
 #durVeil .oy-kart,#sonVeil .oy-kart{display:grid;justify-items:center;gap:10px}
 #durVeil .oy-sessiz,#sonVeil .oy-sessiz{margin-top:0;color:#1e4e79}
 #sonVeil img.top{display:none;height:150px}
@@ -121,7 +123,7 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #durMetin,#sonMetin{font-size:17px;font-weight:700;line-height:1.4;color:var(--murekkep-orta);text-wrap:balance}
 .yatay #sonVeil img.top{display:none}
 .yatay #durVeil .oy-kart,.yatay #sonVeil .oy-kart{gap:6px;padding:12px 22px}
-@media (prefers-reduced-motion:reduce){#hedef.yeni,#kutla img{animation:none}#balon{transition:none}}
+@media (prefers-reduced-motion:reduce){#hedef.yeni,#kutla img,#kutlaYazi{animation:none}#balon{transition:none}}
 </style>
 </head>
 <body class="oy-govde">
@@ -156,7 +158,7 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
     <div id="islem" aria-live="polite"></div>
   </div>
   <div id="balon" role="status"></div>
-  <div id="kutla" aria-hidden="true"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></div>
+  <div id="kutla"><div id="kutlaYildiz"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></div><div id="kutlaYazi" role="status"></div></div>
 </div>
 
 <div class="oy-perde" id="durVeil" role="dialog" aria-modal="true" aria-labelledby="durBas">

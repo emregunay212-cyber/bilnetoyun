@@ -58,7 +58,7 @@
         const duzen = h > w * 0.95 ? 'dik' : h <= 430 ? 'yatay' : h < 560 ? 'basik' : 'genis';
         Object.assign(V, { w, h, o, N, duzen, menu: !!menu, dar: false });
         const S = V.S = duzen === 'dik' ? clamp(Math.min(w / 390, h / 724), 0.82, 1.9) : clamp(h / 676, 0.55, 2.1);
-        const pay = V.pay = Math.round(duzen === 'yatay' ? 5 : clamp(8 * S, 6, 14)), EN = 132;
+        const pay = V.pay = Math.round(duzen === 'yatay' ? (h < 300 ? 3 : 5) : clamp(8 * S, 6, 14)), EN = 132;
         let hu, cx = w / 2;
         if (duzen === 'dik') {
             const ust = 52, tabH = Math.round(clamp(h * 0.148, 88, 104 * S)), en = Math.floor((w - 12 - 2 * pay) / N), sig = (alt, t) => Math.floor((h - ust - tabH - 2 * pay - 6 - t - alt) / N);
@@ -86,10 +86,10 @@
             V.ufukY = V.dar ? altY + alt * 0.3 : Math.min(h - 40, altY + 26 * S);
             V.oyuncak = null;
         } else if (duzen === 'yatay') {
-            const tente = h < 300 ? 0 : 13;
-            hu = Math.min(EN, Math.floor((h - 8 - tente - 2 * pay) / N));
+            const tente = h < 300 ? 0 : 13, bos = h < 300 ? 2 : 8;
+            hu = Math.min(EN, Math.floor((h - bos - tente - 2 * pay) / N));
             const T = N * hu + 2 * pay, yan = (w - T) / 2, x = Math.round(cx - T / 2);
-            V.pano = { x, y: Math.round(4 + tente + (h - 8 - tente - T) / 2), w: T, h: T };
+            V.pano = { x, y: Math.round(bos / 2 + tente + (h - bos - tente - T) / 2), w: T, h: T };
             V.tente = { x: cx, y: -6, w: T + 26, h: tente + 16, var: tente > 0 };
             V.tabela = { x: 8, y: 56, w: yan - 18, h: clamp(h * 0.42, Math.min(140, h - 130), 150) };
             V.taban = null; V.yer = h - 8;

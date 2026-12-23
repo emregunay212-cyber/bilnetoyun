@@ -77,20 +77,19 @@ function menuCiz() {
 }
 function menuye() {
   G.durum = 'menu'; G.no = M.siradaki(STATS); G.durakli = false; G.parmak = null; G.ipucu = null; G.imlec = -1;
-  pencereKapat(); $('balon').classList.remove('show'); $('kutla').classList.remove('show'); toastKapat();
+  pencereKapat(); $('balon').classList.remove('show'); $('kutla').classList.remove('show');
   G.O = M.kur(bul('1-1'), 12); G.kovada = 24;
   boyut(true); C.tahtaKur(G.O, false); C.alevAyar(M.ALEV, true); C.topHis('');
   menuCiz(); ekran('screen-menu'); C.bolgeYukle(bolge());
   $('bOyna').focus({ preventScroll: true });
 }
-const toastKapat = () => document.querySelectorAll('.edu-toast').forEach((e) => e.classList.remove('show'));
 
 /* ── Bölüm ── */
 function basla(no) {
   const b = bul(no), O = M.kur(b, Math.floor(Math.random() * 2 ** 31));
   Object.assign(G, { durum: 'oyun', no, O, durakli: false, kovada: 0, atanan: 0, parmak: null, imlec: -1, klavye: false, ipucu: null, ipT: 0, elT: -0.7, sayac: 0, kutlandi: false, notT: 0, balonT: 0 });
   STATS.son = no; saveStats();
-  pencereKapat(); toastKapat(); $('kutla').classList.remove('show'); $('balon').classList.remove('show');
+  pencereKapat(); $('kutla').classList.remove('show'); $('balon').classList.remove('show');
   ekran('screen-game');
   C.V.gerek = O.gerek; boyut(true); C.tahtaKur(O, true); C.alevAyar(M.ALEV, true); C.topHis('');
   C.bolgeYukle(bolge()); if (b.sira === 6 && bolge() < 4) C.bolgeYukle(bolge() + 1);
@@ -107,7 +106,7 @@ function gosterge() {
 }
 /** Yazıyı kutusuna sığdırır: en uzun işlem satırı 320 px telefonda küçülür */
 function sigdir(e, en) { e.style.transform = ''; const w = e.offsetWidth; if (w > en) e.style.transform = `scale(${Math.max(0.5, en / w)})`; }
-const icEn = () => V.yuz.w - 8;
+const icEn = () => V.yuz.w - 14;
 function tabelaYaz(yeni) {
   const H = G.O.hedef, [is, on, arka] = SOZ[H.mod], h = $('hedef');
   $('tabela').dataset.mod = H.mod; $('hIsaret').textContent = is; $('hOn').textContent = on; $('hSayi').textContent = H.sayi; $('hArka').textContent = arka;
@@ -177,10 +176,10 @@ function bolumBitti() {
 function kutla() {
   const y = M.yildiz(G.O), s = BOLUMLER[BOLUMLER.indexOf(bul(G.no)) + 1];
   G.kutlandi = true;
-  [...$('kutla').children].forEach((r, i) => r.classList.toggle('bos', i >= y));
+  [...$('kutlaYildiz').children].forEach((r, i) => r.classList.toggle('bos', i >= y));
   $('kutla').classList.add('show'); $('balon').classList.remove('show');
   C.topHis('zafer'); C.konfeti(46); Ses.bitti(); C.EFEKT.parla = 2.6;
-  if (s) EduKit.toast(`Bölüm tamam! Sıradaki: ${s.sira === 1 ? BOLGELER[s.bolge - 1].ad + ' ' : ''}${s.no}`, 2100);
+  $('kutlaYazi').replaceChildren(oge('b', '', 'Bölüm tamam!'), s ? `Sıradaki: ${s.sira === 1 ? BOLGELER[s.bolge - 1].ad : s.no}` : 'Bütün lunaparkı dolaştın!');
 }
 function sondu() { G.durum = 'sondu'; G.sayac = 1.5; G.parmak = null; G.kalma[G.no] = (G.kalma[G.no] || 0) + 1; STATS.plays++; saveStats(); Ses.sondu(); }
 function sonPencere(gecti) {
@@ -188,7 +187,7 @@ function sonPencere(gecti) {
   G.durum = 'son';
   $('sonVeil').classList.toggle('gecti', gecti); $('kutla').classList.remove('show');
   $('sonBas').textContent = gecti ? 'Lunapark ışıl ışıl!' : 'Ocak söndü, yeniden yakalım!';
-  $('sonMetin').textContent = !gecti ? `Kovada ${O.kova} mısır var, ${O.gerek - O.kova} tane kalmıştı. İşlemi tabelanın altından izle.`
+  $('sonMetin').textContent = !gecti ? `Kovada ${O.kova} mısır var, ${O.gerek - O.kova} tane kalmıştı. Zinciri kurarken işlemi tabeladan izle.`
     : eksik ? `Son bölümü geçtin! ${eksik} bölüm daha seni bekliyor.` : `24 bölümü bitirdin. 72 yıldızın ${top} tanesi senin.`;
   $('bTekrarYazi').textContent = gecti ? 'Bir daha oyna' : 'Bir daha dene';
   $('sonVeil').classList.add('show'); $('bTekrar').focus({ preventScroll: true });

@@ -6,6 +6,7 @@
    Olaylar: uzadi {i} · geri {i} · birakildi {yol} · kisa {enAz} · patladi {yol, dusen, yeni, misir, puan, hedefDegisti}
             alevYandi · sallandi {nereden} · yanlis {neden, yol} · sondu · bolumBitti
    ============================================ */
+/* global module */
 (function (kok, kur) {
     if (typeof module === 'object' && module.exports) module.exports = kur();
     else kok.PatlatmaMotor = kur();

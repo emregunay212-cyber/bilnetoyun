@@ -6,6 +6,7 @@
    kova: gereken patlamış mısır · altin: altın tane çıkar mı · yeni: bölüm başındaki tek satırlık tanıtım
    Kural: toplam ve çarpımda en küçük hedef en büyük taneden büyüktür (tek tane zaten hedef olmasın).
    ============================================ */
+/* global module */
 (function (kok, kur) {
     if (typeof module === 'object' && module.exports) module.exports = kur();
     else kok.PatlatmaBolumler = kur();
