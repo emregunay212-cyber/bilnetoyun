@@ -365,6 +365,7 @@ function boyut(zorla) {
   $('tabela').style.setProperty('--b', b + 'px'); $('tabela').style.setProperty('--i', i + 'px');
   $('tabela').classList.toggle('iki', iki);
   if (G.O && G.durum !== 'menu') { tabelaYaz(false); balonYer(); }
+  if (!zorla && yon && G.yaris && G.durum === 'oyun' && G.sure < YARIS) duraklat();        // yarışta süre işler: tableti çeviren çocuk saniye yitirmesin
 }
 addEventListener('resize', () => boyut(false));
 $('bOyna').addEventListener('click', () => { Ses.init(); basla(G.no); });

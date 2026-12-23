@@ -197,6 +197,14 @@ test('60 saniye yarışı: üçüncü bölümden sonra açılır, süre ilk tane
     await page.evaluate(() => { basla('1-6', true); G.O.tahta[0].v = 6; G.O.tahta[1].v = 6; G.O.hedef = { mod: 't', sayi: 8, enAz: 2 }; });
     await surukle(page, [0, 1]);
     expect(await page.evaluate(() => [G.O.alev, G.sure < 55.1, G.durum])).toEqual([5, true, 'oyun']);
+    const boy = page.viewportSize();                          // yarışta ekran dönerse süre durur
+    await page.setViewportSize({ width: 500, height: 900 });
+    await expect(page.locator('#durVeil')).toHaveClass(/show/);
+    const kalan = await page.evaluate(() => G.sure);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => G.sure)).toBe(kalan);
+    await page.setViewportSize(boy);
+    await page.locator('#bDevam').click();
     await surukle(page, await cozum(page));
     await page.evaluate(() => { G.sure = 0.05; });
     await expect.poll(() => page.evaluate(() => G.durum)).not.toBe('oyun');
