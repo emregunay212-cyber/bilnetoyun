@@ -446,6 +446,15 @@
     .kms-palet[data-sayi='6'] { gap: 5px; }
     .kms-palet .kms-genis { font-size: 11px; }
     .kms-goz-yildiz img { width: 10px; height: 10px; }
+    /* Köpük'ün sözü kendi satırından aşağı taşıp haritayı örtmesin: yukarıdan başlar, dünya adının yerini de kullanır; ad ilk blokla geri gelir.
+       İki satırın boyu sabittir: haritaya ayrılan yer, yani karelerin boyu değişmez */
+    .kms-ust { grid-template-rows: 38px 38px; }
+    .kms-konus { grid-area: 1 / 1 / 3 / 3; z-index: 1; justify-self: start; height: auto; min-height: 38px; margin-right: 50px; }
+    .kms-soz { font-size: 14px; padding: 3px 10px; }
+    .kms-dunya, .kms-inci { transition: opacity 160ms ease-out; }
+    .kms-wrap.sozlu .kms-dunya, .kms-wrap.sozlu .kms-inci { opacity: 0; }
+    .kms-wrap.sozlu.ilk-soz.yazdi .kms-dunya, .kms-wrap.sozlu.ilk-soz.yazdi .kms-inci { opacity: 1; }
+    .kms-wrap.yazdi .kms-konus.ilk { opacity: 0; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 660px) {
     .kms-noktalar { display: none; }
@@ -455,6 +464,7 @@
     .kms-ust-sag { gap: 6px; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
+    .kms-soz { font-size: 13px; line-height: 1.1; padding: 2px 9px; }
     .kms-dunyalar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -467,7 +477,7 @@
 .kms-kisa .kms-atla { padding: 0 9px; font-size: 13px; background: #dff2f7; box-shadow: 0 2px 0 rgba(18, 62, 92, 0.28); }
 .kms-kisa .kms-program:not([data-yardim='0']) .kms-baslik-ad, .kms-kisa .kms-program[data-yardim='2'] .kms-yildizlar, .kms-kisa .kms-program[data-yardim='2'] .kms-ampul span { display: none; }
 .kms-kisa .kms-program[data-yardim='2'] .kms-ampul { width: 38px; padding: 0; justify-content: center; }
-@media (orientation: landscape) and (max-width: 600px) {
+@media (orientation: landscape) and (max-width: 740px) {
     .kms-program[data-yardim='2'] .kms-baslik, .kms-program[data-yardim='2'] .kms-yardimlar { gap: 4px; }
     .kms-kisa .kms-atla { padding: 0 6px; }
 }

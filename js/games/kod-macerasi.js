@@ -156,6 +156,7 @@ const KodMacerasi = (() => {
         el.serit = h('div', { class: 'kms-serit', role: 'list', 'aria-label': 'Program' });
         el.serit.addEventListener('scroll', () => el.serit.classList.toggle('kaymis', el.serit.scrollTop > 1));        // kayan bloklar başlık yazısının altına girmesin
         el.program = h('div', { class: 'kms-kutu kms-program' }, el.baslik = h('div', { class: 'kms-baslik' }, h('span', { class: 'kms-baslik-ad', text: 'Program' }), el.sayac), el.serit);
+        el.program.addEventListener('click', (e) => { if ([el.program, el.serit, el.baslik].includes(e.target)) disari(); });        // panonun boş yerine dokunmak kutudan çıkarır: küçük ekranda dıştaki yuva altta kalabiliyor
         el.paketSerit = h('div', { class: 'kms-serit', role: 'list', 'aria-label': 'Paketin içi' });
         el.paketKutu = h('div', { class: 'kms-kutu kms-paket', hidden: '' }, h('div', { class: 'kms-baslik' }, resim('i_paket'), h('span', { text: 'Paketin içi' })), el.paketSerit);
         el.palet = h('div', { class: 'kms-palet', role: 'group', 'aria-label': 'Bloklar' });
@@ -243,7 +244,7 @@ const KodMacerasi = (() => {
     function durumKoy(d) { durum = d; el.kok.dataset.durum = d; dugmeler(); }
     function soyle(yazi, tur) {
         el.konus.className = 'kms-konus' + (tur ? ' ' + tur : '') + (yazi ? '' : ' bos') + (yazi === B.ilk ? ' ilk' : '');     // boşken de yer tutar: harita oynamaz
-        el.kok.classList.toggle('sozlu', !!yazi);                   // kısa dik telefonda söz, dünya adının yerine geçer (haritayı örtmez)
+        el.kok.classList.toggle('sozlu', !!yazi);                   // küçük telefonda söz, dünya adının yerine geçer (haritayı örtmez)
         el.kok.classList.toggle('ilk-soz', yazi === B.ilk);
         if (yazi) el.soz.textContent = yazi;
     }
@@ -326,7 +327,7 @@ const KodMacerasi = (() => {
         ses('tap');
         ciz();
     }
-    /** Klavyeyle kutudan ya da paketten dışarı (Boşluk, Escape): dokununca bunu dıştaki boş yuva yapar. */
+    /** Kutudan ya da paketten dışarı: Boşluk, Escape ya da panonun boş yerine dokunmak. Dıştaki boş yuvaya dokunmak da aynı işi görür. */
     function disari() {
         if (imlec.yer === 'ana') return;
         if (el.soz.textContent === CIKIS) soyle(B.ilk);
@@ -559,7 +560,7 @@ const KodMacerasi = (() => {
     // ---------------------------------------------------------------- sonuçlar
     function takildi(op, c) {
         hatali = op;
-        const yer = op.p >= 0 ? 'Paketin içinde' : op.j >= 0 ? (op.tur > 0 ? `Tekrarla kutusunun ${op.tur + 1}. turunda` : 'Tekrarla kutusunda') : `${op.i + 1}. blokta`;
+        const yer = op.p >= 0 ? 'Paketin içinde' : op.j >= 0 ? (op.tur > 0 ? `Kutunun ${op.tur + 1}. turunda` : 'Tekrarla kutusunda') : `${op.i + 1}. blokta`;
         const ne = c.neden === 'kenar' ? 'kumun kenarına geldim' : c.neden === 'kapi' ? 'uyuyan istiridyeye çarptım. Önce düğmesine bas' : `${sahne.engelAdi(c.x, c.y)} çarptım`;
         olmadi(`Bip! ${yer} ${ne}.`);
         if (c.neden !== 'kenar') sahne.uyari({ x: c.x, y: c.y });
