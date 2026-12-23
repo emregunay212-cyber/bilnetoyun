@@ -4,7 +4,7 @@
     "tane": ["tane_*", "misir_*", "konfeti_*", "parilti_*", "el"],
     "araba": ["tente", "taban", "direk", "tabela", "kova_*", "alev_*"],
     "top": ["top_*"],
-    "park": ["kabin_*", "bulut_*", "esya_isik"]
+    "park": ["kabin_*", "bulut_*", "esya_isik", "sus_balon"]
   },
   "kontur": {
     "tane_*": [1.0, "#7a4312"], "misir_*": [1.0, "#8a5a22"], "top_*": [1.1, "#2b3358"], "kova_on": [1.0, "#2c5f86"], "alev_*": [0.9, "#7a3410"], "el": [1.0, "#5a3018"]

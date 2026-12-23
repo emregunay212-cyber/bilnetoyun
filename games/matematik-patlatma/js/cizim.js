@@ -213,10 +213,15 @@ if (var_('zemin')) zeminCiz(c, y);
     }
     /** Taş meydan: resim ince şeritler hâlinde, uzakta küçük yakında büyük çizilir (duvar gibi durmasın) */
     function zeminCiz(c, y0) {
-        const t = TABLO.tek.zemin, r = GORSEL.resim('zemin'), o = t[0] / t[2], ust = 6, boy = t[3] - 15;
-        for (let y = y0, v = 0; y < V.h; y += 1.5) {
-            const k = (0.30 + 0.0062 * (y - y0) / V.S) * V.S, en = 768 * k, dv = 1.5 / (k * 0.52);
-            for (let x = V.w / 2 - Math.ceil(V.w / 2 / en + 0.5) * en; x < V.w; x += en) if (x + en > 0) c.drawImage(r, 0, (ust + v % boy) * o, t[0], Math.min(dv, boy - v % boy) * o, x, y, en + 0.6, 2.1);
+        // Önce yatay sıkıştırılmamış, dikey yarıya inmiş kopya: uzak şeritlerde ince derz kırık çizgiye dönmesin
+        const t = TABLO.tek.zemin, o = t[0] / t[2], ust = 6 * o, boy = Math.floor((t[3] - 15) * o);
+        const kucult = (r, w, h, sy, sh) => { const k = document.createElement('canvas'); k.width = w; k.height = h; const q = k.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(r, 0, sy, r.width, sh, 0, 0, w, h); return k; };
+        const L = [kucult(GORSEL.resim('zemin'), t[0], boy, ust, boy)];
+        for (let i = 0; i < 3; i++) L.push(kucult(L[i], L[i].width >> 1, L[i].height >> 1, 0, L[i].height));
+        const adim = 1 / V.o;
+        for (let y = y0, v = 0; y < V.h; y += adim) {
+            const k = (0.34 + 0.0060 * (y - y0) / V.S) * V.S, en = 768 * k, dv = adim / (k * 0.56) * o, m = clamp(Math.round(Math.log2(dv)), 0, 3), r = L[m], h = r.height, d = dv * h / boy, sy = Math.min(h - d, (v % boy) * h / boy);
+            for (let x = V.w / 2 - Math.ceil(V.w / 2 / en + 0.5) * en; x < V.w; x += en) if (x + en > 0) c.drawImage(r, 0, sy, r.width, Math.max(1, d), x, y, en + 0.6, adim * 1.5);
             v += dv;
         }
     }
@@ -485,6 +490,10 @@ if (var_('zemin')) zeminCiz(c, y);
         c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(GOK, 0, 0); c.setTransform(V.o, 0, 0, V.o, 0, 0);
         const kb = clamp(V.w / 900, 0.5, 1.6);
         BULUT.forEach(([x, y, k, i], n) => { if (!var_('bulut_' + i)) return; const en = 260 * kb, X = ((x * V.w + (DURGUN.matches ? 0 : t * (5 + n * 1.5))) % (V.w + 2 * en)) - en * 0.5; if (X > -en && X < V.w + en) { c.globalAlpha = B.bulut; bas(c, 'bulut' + n, X, y * V.ufukY + 40 * kb, 230 * k * kb, 130 * k * kb, (q) => ciz(q, 'bulut_' + i, 0, 0, k * kb)); c.globalAlpha = 1; } });
+        if (V.oyuncak && var_('sus_balon')) {                                   // sağ gökte süzülen balon demeti
+            const k = V.S * 1.15, s = DURGUN.matches ? 0 : Math.sin(t * 0.5), x = Math.min(V.w - 60 * k, V.top.x + 30 * k) - 26 * k * s, y = V.ufukY - 235 * V.S + 12 * k * (DURGUN.matches ? 0 : Math.sin(t * 0.8));
+            bas(c, 'balon', x, y, 220 * k, 260 * k, (q) => ciz(q, 'sus_balon', 0, 0, k), 1, 0.05 * s);
+        }
         cark(c, t, bolge);
         c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(ON, 0, 0); c.setTransform(V.o, 0, 0, V.o, 0, 0);
         if (V.sade) return;
