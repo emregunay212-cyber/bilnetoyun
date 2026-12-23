@@ -1352,7 +1352,7 @@
       "gorunus": ["sag", "sol", "engel", "yol", "kacar", "kacan", "tabela", "kutuk", "kaya", "atla", "uc yol", "sonsuz", "degmed"],
       "teaches": "Tüm dersler + hızlı karar verme ve refleks",
       "short": "3 şeritli sonsuz koşu — yol ayrımında DOĞRU tabelanın şeridine geç!",
-      "about": "Cevap Koşusu, sonsuz koşucu heyecanını bilgiyle birleştirir: 3 şeritli yolda koşar, kütüklerden zıplar, kayalardan kaçarsın. Her 15 saniyede YOL AYRIMI gelir — üç tabelada üç cevap; soruyu okuyup doğru tabelanın şeridine geçersen bonus, yanlış şerit çamurlu yol olur ve 5 saniye yavaşlarsın (ölüm yok!). Sincap Zıp koştukça manzara değişir: çiçekli çayır, sonbahar ormanı, karlı dağlar ve yıldızlı gece. Ücretsiz, üyeliksiz.",
+      "about": "Cevap Koşusu, sonsuz koşucu heyecanını bilgiyle birleştirir: 3 şeritli yolda koşar, kütüklerin üstünden zıplar, çalı kapılarının altından kayar, kayalardan yana kaçarsın. Yoldaki yeşil, mavi ve kırmızı şeritler ne zaman ne yapacağını gösterir. Her 15 saniyede YOL AYRIMI gelir — üç tabelada üç cevap; soruyu okuyup doğru tabelanın şeridine geçersen bonus, yanlış şerit çamurlu yol olur ve 5 saniye yavaşlarsın (ölüm yok!). Sincap Zıp koştukça manzara değişir: çiçekli çayır, sonbahar ormanı, karlı dağlar ve yıldızlı gece. Ücretsiz, üyeliksiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,

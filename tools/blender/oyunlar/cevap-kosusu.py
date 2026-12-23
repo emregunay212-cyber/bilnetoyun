@@ -34,7 +34,24 @@ def kosucular():
     kay = K.poz(kalca=-0.30, egil=30, ezil=0.60, bas=(0, -24, 0), ayak_l=(0.95, 0.0, 0), ayak_r=(-0.75, 0.0, -14), el_l=(-0.75, 1.65, 1.55), el_r=(-0.60, 1.60, 1.70),
                 kuyruk=-0.3, kuyruk_yat=0.6, kulak=-48, atki=1.2, atki_kalk=1.3, agiz='acik')
     L.append(kosucu('kay', kay, 0))
+    for i in range(8):
+        L.append(yuvarlanan(i))
     return L
+
+
+def yuvarlanan(i):
+    """Öne takla: Zıp top gibi toplanır, yolda ileri yuvarlanır (8 kare, dayanak: yerdeki değme noktası)."""
+    def f():
+        p = K.poz(kalca=-0.35, egil=62, ezil=0.74, bas=(0, 34, 0), bas_yer=(-0.35, -0.30), ayak_l=(0.85, 0.75, 40), ayak_r=(0.80, 0.75, 40), el_l=(0.95, 0.85, 0.95), el_r=(0.95, 0.80, 1.05),
+                  kuyruk=0.2, kuyruk_yat=1.0, kulak=-52, atki=0.6 * i, atki_kalk=0.5, goz='kirp', agiz='gulus')
+        kok = sincap('zip', p, 90, 0, (0.72, 0.80, 0.36))
+        m = bos('takla', C.KOK, (0, 0, 1.12), (0, 0, 0))
+        kok.parent = m
+        kok.scale = (0.80, 0.80, 0.80)
+        kok.location = (0, 0.15, -1.22)
+        m.rotation_euler = (math.radians(-45 * i), 0, 0)
+        cekim(f'yuv_{i}', 56, 56, 28, 40, 6, 18)
+    return f'yuv_{i}', f
 
 
 # ---------------------------------------------------------------- engeller ve kapı
@@ -42,52 +59,74 @@ AHSAP = lambda: malzeme('ahsap', '#8f5a30', 0.75, gurultu=0.12, gurultu_olcek=1.
 AHSAP2 = lambda: malzeme('ahsap2', '#c98b4e', 0.65, gurultu=0.10, gurultu_olcek=1.4)
 
 
+def boya(ad, renk):
+    return malzeme('boya' + ad, renk, 0.32, kaplama=0.55)
+
+
+OK_ASAGI = [(-0.24, 0.80), (0.24, 0.80), (0.24, 0.02), (0.74, 0.02), (0, -0.86), (-0.74, 0.02), (-0.24, 0.02)]
+
+
+def isaret(yer, r, renk, oklar):
+    """Yuvarlak tabela: beyaz çerçeve, renkli zemin, beyaz ok. oklar: [(dönüş, x, z, büyüklük)]."""
+    cember = lambda q: [(q * math.cos(2 * math.pi * k / 40), q * math.sin(2 * math.pi * k / 40)) for k in range(40)]
+    d = bos('isaret', C.KOK, yer, (0, 0, 0))
+    levha('cerceve', cember(r), 0.30, boya('beyaz', '#ffffff'), d, pah=0.09)
+    d2 = bos('isaret2', C.KOK, (yer[0], yer[1] - 0.12, yer[2]), (0, 0, 0))
+    levha('zemin', cember(r * 0.84), 0.26, boya(renk, renk), d2, pah=0.07)
+    for don, x, z, b in oklar:
+        c, s = math.cos(math.radians(don)), math.sin(math.radians(don))
+        P = [(x + b * (px * c - pz * s), z + b * (px * s + pz * c)) for px, pz in OK_ASAGI]
+        levha('ok', P, 0.24, boya('beyaz', '#ffffff'), bos('isaret3', C.KOK, (yer[0], yer[1] - 0.24, yer[2]), (0, 0, 0)), pah=0.05)
+
+
 def kutuk():
-    KB, IC, IC2 = malzeme('kabuk', '#8a5630', 0.85, gurultu=0.16, gurultu_olcek=2.2), malzeme('kesit', '#f0c48a', 0.7), malzeme('halka', '#c98f55', 0.7)
-    tomruk(0.90, 4.7, KB, IC, IC2, (0, 0, 0.90), 20)
-    YS = malzeme('yosun', '#6cc044', 0.8, r2='#9be05c', aralik=(1.0, 1.9))
-    kaynastir('yosun', [(-1.2, -0.15, 1.52, 0.55, 0.62, 0.22), (-0.6, -0.1, 1.55, 0.5, 0.55, 0.2), (0.9, -0.2, 1.52, 0.6, 0.6, 0.2)], YS, aralik=0.06, yumusat=3)
-    boru('dal', [(0.6, -0.55, 1.2), (0.8, -0.8, 1.75), (1.05, -0.85, 2.15)], (0.20, 0.15, 0.10), KB, C.KOK, n=10, seg=14)
-    kure('yaprak', (1.22, -0.88, 2.32), (0.32, 0.10, 0.19), YS, C.KOK, rot=(0, -30, 0))
-    m = malzeme('msapka', '#ff5a4d', 0.35, kaplama=0.5)
-    for x, b in ((0.35, 0.55), (0.85, 0.4)):
-        boru('msap', [(x, -1.35, 0.0), (x, -1.38, b)], (0.13, 0.11), malzeme('msap', '#fff3df', 0.6), C.KOK, n=6, seg=12)
-        kure('msapka', (x, -1.38, b), (0.33, 0.33, 0.24), m, C.KOK, sekil=lambda a, c, z: (a, c, max(z, -0.15)), seg=24, hal=16)
-        kure('benek', (x - 0.08, -1.68, b + 0.12), 0.055, malzeme('beyaz', '#ffffff', 0.3, isima=0.55), C.KOK, seg=10, hal=8)
-    cekim('kutuk', 62, 32, 31, 28, 5, 14)
+    """ZIPLA: yere yatık alçak kütük, yeşil beyaz bantlı; üstünden atlanır."""
+    KB, IC, IC2 = malzeme('kabuk', '#7a4726', 0.85, gurultu=0.16, gurultu_olcek=2.2), malzeme('kesit', '#ffdca6', 0.7), malzeme('halka', '#d79a5c', 0.7)
+    tomruk(0.86, 5.2, KB, IC, IC2, (0, 0, 0.86), 0)
+    for k, x in enumerate((-1.92, -0.96, 0.0, 0.96, 1.92)):
+        n = 44
+        g, r = 0.80, 0.93
+        P = [(x - g / 2, r - 0.05), (x - g / 2 + 0.07, r), (x + g / 2 - 0.07, r), (x + g / 2, r - 0.05)]
+        v = [(px, pr * math.cos(2 * math.pi * j / n), 0.86 + pr * math.sin(2 * math.pi * j / n)) for px, pr in P for j in range(n)]
+        nesne('bant', v, [(s * n + j, s * n + (j + 1) % n, (s + 1) * n + (j + 1) % n, (s + 1) * n + j) for s in range(3) for j in range(n)], boya('yesil', '#2fbf4a') if k % 2 == 0 else boya('beyaz', '#ffffff'), C.KOK)
+    for x in (-1.5, 1.5):                                           # yuvarlanmasın diye takoz
+        tas((x, -0.95, 0.12), (0.34, 0.26, 0.26), malzeme('ktas', '#97a1b0', 0.8, r2='#c6ced9', aralik=(-0.6, 0.7)), 4)
+    cekim('kutuk', 64, 34, 32, 28, 5, 14)
 
 
 def kaya():
-    M = malzeme('kaya', '#7d8797', 0.8, r2='#b9c2cf', aralik=(-0.7, 0.9), gurultu=0.08, gurultu_olcek=1.4)
-    tas((-0.35, 0.1, 1.15), (1.95, 1.4, 2.15), M, 5)
-    tas((1.35, -0.25, 0.65), (1.10, 0.95, 1.15), M, 11)
-    tas((-1.65, -0.45, 0.42), (0.80, 0.70, 0.72), M, 8)
-    YS = malzeme('yosun', '#6cc044', 0.8, r2='#9be05c', aralik=(1.0, 1.9))
+    """KAÇ: Zıp'ın zıplayışından yüksek dev kaya, şeridi kapatır; yanından geçilir."""
+    M = malzeme('kaya', '#6f7b8f', 0.8, r2='#b4bfce', aralik=(-0.7, 0.9), gurultu=0.08, gurultu_olcek=1.4)
+    tas((-0.25, 0.25, 2.5), (2.35, 1.6, 4.4), M, 5)
+    tas((1.65, -0.15, 1.35), (1.15, 1.15, 2.5), M, 11)
+    tas((-1.85, -0.25, 1.05), (1.0, 1.0, 1.9), M, 8)
+    tas((0.75, 0.1, 4.2), (1.25, 1.1, 1.9), M, 14)
     G = malzeme('cayirot', '#5cb83e', 0.7)
     rnd = random.Random(4)
-    for x in (-2.2, -0.7, 0.5, 2.2):
-        ot(x, -1.15, 0, G, 0.7, 5, rnd)
-    kaynastir('yosun', [(-0.5, -0.5, 2.75, 0.75, 0.6, 0.26), (0.15, -0.3, 2.60, 0.6, 0.5, 0.24)], YS, aralik=0.06, yumusat=4)
-    cekim('kaya', 58, 46, 29, 40, 5, 14)
+    for x in (-2.5, -1.2, 1.1, 2.6):
+        ot(x, -1.35, 0, G, 0.75, 5, rnd)
+    isaret((-0.15, -1.75, 3.15), 1.42, '#e8384a', [(-90, -0.62, 0.0, 0.66), (90, 0.62, 0.0, 0.66)])
+    cekim('kaya', 66, 82, 33, 74, 5, 14)
 
 
 def dal():
-    """Alçak dal: iki kütük arasında yapraklı sırık; altından kayılır."""
-    KB = malzeme('kabuk', '#8a5630', 0.85, gurultu=0.16, gurultu_olcek=2.2)
-    Y1, Y2 = malzeme('dyap', '#3f9f46', 0.7, r2='#7fd04f', aralik=(-0.6, 0.6)), malzeme('dyap2', '#63bb3f', 0.7, r2='#a6e35a', aralik=(-0.6, 0.6))
-    for x in (-2.55, 2.55):
-        boru('direk', [(x, 0, -0.05), (x * 1.01, 0, 1.6), (x, 0, 3.5)], (0.42, 0.33, 0.30), KB, C.KOK, n=16, seg=22, kabart=lambda t, a: 1 + 0.05 * math.cos(9 * a))
-        boru('ip', [(x + 0.36 * math.cos(2 * math.pi * i / 12), 0.36 * math.sin(2 * math.pi * i / 12) - 0.05, 2.95) for i in range(13)], [0.11] * 13, malzeme('ip', '#f4d9a4', 0.8), C.KOK, n=30, seg=10)
-    boru('sirik', [(-3.0, -0.25, 2.90), (0, -0.30, 2.75), (3.0, -0.25, 2.95)], (0.27, 0.23, 0.25), KB, C.KOK, n=24, seg=20, kabart=lambda t, a: 1 + 0.05 * math.cos(8 * a + 12 * t))
+    """KAY: iki direk arasında yüksek çalı duvarı, altı boş; altından kayılır, üstünden atlanmaz."""
+    mavi, beyaz = boya('mavi', '#2b8df0'), boya('beyaz', '#ffffff')
+    for x in (-2.62, 2.62):
+        for k in range(7):
+            kutu('direk', (x, 0, 0.46 + 0.92 * k), (0.62, 0.62, 0.92), mavi if k % 2 == 0 else beyaz, C.KOK, pah=0.10)
+        kure('topuz', (x, 0, 6.62), 0.46, malzeme('pirinc', '#ffd257', 0.25, kaplama=0.6), C.KOK)
+    Y = malzeme('calid', '#2f8f43', 0.8, r2='#79cf52', aralik=(2.9, 6.6), sss=0.06)
     rnd = random.Random(7)
-    for i in range(34):
-        u = (i + rnd.uniform(0.1, 0.9)) / 34
-        x = -2.25 + 4.5 * u
-        yon = 1 if i % 3 else -0.75
-        kure('yaprak', (x, -0.45 - rnd.uniform(0, 0.35), 2.80 + yon * rnd.uniform(0.25, 0.85)), (0.52, 0.08, 0.27), Y1 if i % 2 else Y2, C.KOK, rot=(rnd.uniform(-25, 25), rnd.uniform(-75, 75), rnd.uniform(-20, 20)), sekil=lambda a, b, c: (a, b, c * (1 - 0.4 * a * a)), seg=20, hal=12)
-    for x in (-1.3, 0.2, 1.5):
-        kure('meyve', (x, -0.82, 2.35), 0.20, malzeme('meyve#ff4d5e', '#ff4d5e', 0.3, kaplama=0.6), C.KOK, seg=20, hal=12)
-    cekim('dal', 70, 48, 35, 43, 5, 14)
+    T = [(-2.0 + 4.0 * (i + 0.5 * (j % 2)) / 6.5, rnd.uniform(-0.12, 0.12), 3.75 + 0.78 * j, 0.62, 0.55, 0.60) for j in range(4) for i in range(7)]
+    kaynastir('cali', T, Y, aralik=0.10, yumusat=2)
+    Y2 = malzeme('dyap2', '#5fbf45', 0.7, r2='#b6ec6e', aralik=(-0.6, 0.6))
+    for i in range(46):
+        kure('yaprak', (rnd.uniform(-2.1, 2.1), -0.55 - rnd.uniform(0, 0.12), rnd.uniform(3.5, 6.4)), (0.36, 0.07, 0.20), Y2, C.KOK, rot=(rnd.uniform(-20, 20), rnd.uniform(-75, 75), rnd.uniform(-20, 20)), sekil=lambda a, b, c: (a, b, c * (1 - 0.4 * a * a)), seg=16, hal=10)
+    for k in range(7):                                              # alt kenar: çizgili kiriş (yukarısı kapalı, altı açık)
+        kutu('kiris', (-2.0 + 4.0 * (k + 0.5) / 7 - 0.0, -0.10, 3.02), (4.62 / 7, 0.66, 0.50), beyaz if k % 2 == 0 else mavi, C.KOK, pah=0.08)
+    isaret((0, -0.95, 4.85), 1.36, '#2b8df0', [(0, 0, 0.02, 0.98)])
+    cekim('dal', 70, 86, 35, 77, 5, 14)
 
 
 def kapi():

@@ -15,6 +15,15 @@ const CONFIG = {
     { d: 3000, ad:'gece' },
   ],
 };
+/* Zıplama ve kayma. Yükseklik çizim pikselidir (çp): Zıp 45, kütük 18, çalı kirişinin altı 27, kaya 70 çp.
+   Süre hep aynı, hız arttıkça zıplayış uzar (10 m/sn'de ~5,5 m, 20 m/sn'de ~11 m). */
+const HAREKET = {
+  ITIS: 350, YUK: 1230, IN: 1600,       // kalkış hızı; çıkarken ve inerken yerçekimi (iniş daha hızlı)
+  TEPE: 70, TEPE_YUK: 0.62,             // tepede kısa asılı kalma
+  DALIS: 950,                           // havadayken aşağı kaydırınca iniş hızı (en yüksekten ~0,05 sn)
+  KAY: 0.55, BELLEK: 0.22,              // kayma süresi; havadayken basılan "zıpla" bu kadar sn hatırlanır
+  KUTUK_YUK: 7, KUTUK_BOY: 0.45, DAL_BOY: 0.6,   // engel payı bilerek cömert: çizimden küçük
+};
 const { randInt: rnd, pick, shuffle } = EduKit;   // paylaşılan yardımcılar (games/_shared/edu-kit.js)
 /* 3 şıklı kısa sorular (tabela boyutu — §4.21) */
 function buildQ(){
@@ -48,7 +57,9 @@ const Audio2 = (() => {
   const { init, tone } = EduKit.audio;   // tek AudioContext + ilk jestte resume (games/_shared/edu-kit.js)
   return { init,
     coin: () => tone(900,0.07,'square',0.04),
-    jump: () => tone(440,0.09,'square',0.04),
+    jump: () => { tone(430,0.07,'triangle',0.09); tone(640,0.09,'triangle',0.06,0.05); },
+    kay: () => { tone(300,0.10,'triangle',0.07); tone(200,0.14,'triangle',0.05,0.07); },
+    in: () => tone(150,0.06,'sine',0.08),
     ok: () => { tone(660,0.1,'triangle',0.07); tone(880,0.13,'triangle',0.07,0.09); },
     mud: () => { tone(180,0.3,'sawtooth',0.06); tone(140,0.35,'sawtooth',0.05,0.15); },
     crash: () => { tone(220,0.25,'sawtooth',0.07); tone(150,0.35,'sawtooth',0.07,0.15); },
@@ -61,8 +72,8 @@ const BilnetBridge = {
       q.push(rec); while(q.length>50)q.shift(); await window.storage.set(this.QUEUE_KEY,JSON.stringify(q)); }catch(e){} },
 };
 const STATS_KEY = 'cevapkosusu_stats';
-let STATS = { plays:0, best:0, bestDist:0, correct:0 };
-function loadStats(){ try{ window.storage.get(STATS_KEY).then(r=>{ if(r&&r.value){ try{ STATS=Object.assign(STATS,JSON.parse(r.value)); }catch(e){} } refreshBest(); }); }catch(e){} }
+let STATS = { plays:0, best:0, bestDist:0, correct:0, ogren:{ log:0, branch:0, rock:0 } };   // ogren: kaç kez doğru geçti (ilk üçünde engelin üstünde yazı)
+function loadStats(){ try{ window.storage.get(STATS_KEY).then(r=>{ if(r&&r.value){ try{ const o=JSON.parse(r.value); STATS=Object.assign(STATS,o,{ ogren:Object.assign(STATS.ogren,o.ogren) }); }catch(e){} } refreshBest(); }); }catch(e){} }
 function saveStats(){ try{ window.storage.set(STATS_KEY,JSON.stringify(STATS)); }catch(e){} }
 
 /* ================= Game (pseudo-3D segment yol) ================= */
@@ -71,10 +82,11 @@ const cv = $('cv'), ctx2 = cv.getContext('2d');
 const G = {
   state:'menu',
   lane:1, targetLane:1, laneX:1,        // 0,1,2
-  jumpT:0, slideT:0,
+  y:0, vy:0, hava:false, dalis:false, slideT:0,   // y: ayağın yerden yüksekliği (çp)
+  bekle:null, inis:0, hiz:CONFIG.SPEED_MIN,        // bekle: sırada bekleyen zıplama; inis: iniş esnemesi; hiz: yolun o anki hızı
   speed:CONFIG.SPEED_MIN, dist:0, coins:0, correct:0, wrong:0,
   mudUntil:0,
-  objs:[],                               // {z, lane, type:'log'|'rock'|'branch'|'coin'|'sign', txt?, correct?}
+  objs:[],                               // {z, lane, type:'log'|'rock'|'branch'|'coin'|'sign', y?, txt?, correct?}
   q:null, forkTimer:CONFIG.FORK_START, nextSpawn:0,
   raf:0, lastTs:0,
   sure:0, adim:0, gecen:[], camurBas:0, camurSon:0,   // yalnız görünüm: saniye, koşu adımı, altından geçilen kapılar, çamurlu yol
@@ -87,7 +99,9 @@ function spawnRow(z){
   const r = Math.random();
   if (r < 0.34){
     const lane = rnd(0,2);
-    G.objs.push({ z, lane, type: pick(['log','rock','branch']) });
+    const type = pick(['log','rock','branch']);
+    G.objs.push({ z, lane, type });
+    if (type === 'log' && Math.random() < 0.6) jetonYayi(z, lane);
   } else if (r < 0.6){
     const lane = rnd(0,2);
     for (let i=0;i<4;i++) G.objs.push({ z: z+i*3, lane, type:'coin' });
@@ -96,6 +110,11 @@ function spawnRow(z){
     G.objs.push({ z, lane:l1, type:pick(['log','rock']) });
     G.objs.push({ z, lane:l2, type:pick(['rock','branch']) });
   }
+}
+/** Kütüğün üstüne, zıplayışın tam izlediği yola beş altın: çocuk ne kadar ileri ve yükseğe zıpladığını görür. */
+function jetonYayi(z, lane){
+  const v = Math.min(CONFIG.SPEED_MAX, G.speed + CONFIG.SPEED_RAMP * z / G.speed);
+  for (const u of [0.14, 0.32, 0.5, 0.68, 0.86]) G.objs.push({ z: z + (u - 0.5) * UCUS.sure * v, lane, type:'coin', y: UCUS.yuk(u * UCUS.sure) });
 }
 function spawnFork(){
   G.q = genQ();
@@ -108,7 +127,7 @@ function startRound(){
   G.state='playing';
   layout();
   G.lane=1; G.targetLane=1; G.laneX=1;
-  G.jumpT=0; G.slideT=0;
+  dur();
   G.speed=CONFIG.SPEED_MIN; G.dist=0; G.coins=0; G.correct=0; G.wrong=0;
   G.mudUntil=0; G.objs=[]; G.q=null; G.gecen=[]; G.camurSon=0; efektler=[]; sonTema='cayir';
   G.forkTimer=CONFIG.FORK_START; G.nextSpawn=20;
@@ -136,11 +155,10 @@ function loop(ts){
   G.dist += spd * dt;
   G.sure += dt; G.adim += dt * (1.5 + spd * 0.075);
   temaIndir();
+  G.hiz = spd;
   // şerit yumuşak geçiş
-  G.laneX += (G.targetLane - G.laneX) * Math.min(1, dt*12);
-  // zıpla/kay zamanlayıcıları
-  if (G.jumpT > 0){ G.jumpT -= dt; if (G.jumpT <= 0) for (const v of [-1, 1]) efekt('toz', v * 6, 1, [v * 12, 5]); }
-  if (G.slideT > 0) G.slideT -= dt;
+  G.laneX += (G.targetLane - G.laneX) * (1 - Math.exp(-dt * 16));
+  hareket(dt);
   // nesneler yaklaşır
   for (const o of G.objs) o.z -= spd * dt;
   for (const o of G.gecen) o.z -= spd * dt;
@@ -170,18 +188,19 @@ function loop(ts){
     }
     if (o.lane !== Math.round(G.laneX)) continue;
     if (o.type === 'coin'){
-      if (Math.abs(o.z) < 0.9){ o.hit = true; G.coins++; Audio2.coin(); refreshHUD(); efekt('jeton_0', 0, 34, [0, 26]); }
+      if (Math.abs(o.z) < 0.9 && (!o.y || Math.abs(G.y - o.y) < 26)){ o.hit = true; G.coins++; Audio2.coin(); refreshHUD(); efekt('jeton_0', 0, 34 + G.y, [0, 26]); }
       continue;
     }
-    if (Math.abs(o.z) < 0.7){
-      const dodged = (o.type==='log' && G.jumpT>0) || (o.type==='branch' && G.slideT>0);
-      if (!dodged){
+    if (Math.abs(o.z) < (o.type === 'log' ? HAREKET.KUTUK_BOY : HAREKET.DAL_BOY)){
+      if (gecer(o)) o.gecti = true;
+      else {
         o.hit = true;
         Audio2.crash();
         return endRound();                     // engele çarpış koşuyu bitirir
       }
     }
   }
+  for (const o of G.objs) if (o.gecti && o.z < -0.7){ o.gecti = false; STATS.ogren[o.type]++; }   // bu engeli öğreniyor
   G.objs = G.objs.filter(o => o.z > -3 && !o.hit);
   // spawn ilerisi
   if (G.dist > G.nextSpawn){
@@ -199,6 +218,63 @@ function loop(ts){
   refreshHUD();
   draw(dt);
   G.raf = requestAnimationFrame(loop);
+}
+/* ================= Zıplama, kayma =================
+   Parmak kayar kaymaz olur; hiçbir hareket ötekini beklemez:
+   yerde ↑ zıplar (kayıyorsa kaymayı keser) · havada ↓ hemen yere dalar ve yuvarlanır · havada ↑ inince yeniden zıplar. */
+function dur(){ G.y = G.vy = G.slideT = G.inis = 0; G.hava = G.dalis = false; G.bekle = null; }
+const cekim = vy => (vy > 0 ? HAREKET.YUK : HAREKET.IN) * (Math.abs(vy) < HAREKET.TEPE ? HAREKET.TEPE_YUK : 1);
+/** Zıplayışın tamamı bir kez hesaplanır: süresi, t anındaki yükseklik, kütüğe değmeyen aralık. */
+const UCUS = (() => {
+  const A = 1 / 240, Y = [0]; let y = 0, vy = HAREKET.ITIS;
+  while (y >= 0){ const g = cekim(vy); y += vy * A - g * A * A / 2; vy -= g * A; Y.push(Math.max(0, y)); }
+  const ilk = Y.findIndex(h => h > HAREKET.KUTUK_YUK), son = Y.length - 1 - [...Y].reverse().findIndex(h => h > HAREKET.KUTUK_YUK);
+  return { sure: (Y.length - 1) * A, tepe: Math.max(...Y), bas: ilk * A, son: son * A, yuk: t => Y[Math.max(0, Math.min(Y.length - 1, Math.round(t / A)))] };
+})();
+/** Havadaki Zıp'ın yere değmesine kalan süre (sn) */
+function inmeyeKalan(){
+  let y = G.y, vy = G.vy, t = 0;
+  while (y > 0 && t < 1){ const g = G.dalis ? 0 : cekim(vy); y += vy / 120 - g / 28800; vy -= g / 120; t += 1 / 120; }
+  return t;
+}
+const seritte = o => o.lane === Math.round(G.laneX);
+/** Zıp şu an bir çalı kirişinin altında mı: kalkarsa çarpar, kalkışı biraz bekletilir */
+const altinda = () => G.objs.some(o => o.type === 'branch' && seritte(o) && Math.abs(o.z) < HAREKET.DAL_BOY + 0.2);
+const gecer = o => (o.type === 'log' && G.y > HAREKET.KUTUK_YUK) || (o.type === 'branch' && (G.slideT > 0 || G.dalis));
+const tozlar = (x, h) => { for (const v of [-1, 1]) efekt('toz', v * x, 1, [v * h, 6]); };
+function jump(){
+  if (G.hava || (G.slideT > 0 && altinda())) G.bekle = { son: G.sure + HAREKET.BELLEK, alt: !G.hava };
+  else havalan();
+}
+function havalan(){
+  G.hava = true; G.dalis = false; G.slideT = 0; G.bekle = null; G.inis = 0; G.vy = HAREKET.ITIS;
+  tozlar(6, 12); Audio2.jump();
+}
+function slide(){
+  G.bekle = null;
+  if (G.hava){ if (!G.dalis){ G.dalis = true; G.vy = -HAREKET.DALIS; Audio2.kay(); } }
+  else { kay(); Audio2.kay(); }
+}
+function kay(){ G.slideT = HAREKET.KAY; G.inis = 0; tozlar(9, 15); }
+function hareket(dt){
+  if (G.inis > 0) G.inis -= dt;
+  if (G.hava){
+    const g = G.dalis ? 0 : cekim(G.vy);
+    G.y += G.vy * dt - g * dt * dt / 2; G.vy -= g * dt;
+    if (G.y <= 0){                                                 // yere değdi
+      const daldi = G.dalis;
+      G.y = G.vy = 0; G.hava = G.dalis = false;
+      if (daldi) kay(); else { G.inis = 0.13; tozlar(6, 14); Audio2.in(); }
+    }
+  } else if (G.slideT > 0){
+    G.slideT -= dt;
+    if (G.slideT <= 0 && altinda()) G.slideT = 0.001;              // kirişin altındayken doğrulmaz
+  }
+  if (G.bekle && !G.hava){
+    if (G.slideT > 0 && altinda()) return;
+    const gecerli = G.bekle.alt || G.sure <= G.bekle.son; G.bekle = null;
+    if (gecerli) havalan();
+  }
 }
 /* ================= Görünüm =================
    Resimler Blender'da çizildi (tools/blender/oyunlar/cevap-kosusu.py → js/gorsel/cevap-kosusu.js); çizici js/oyun-gorsel.js.
@@ -375,23 +451,80 @@ function tabelaYaz(txt, p){
 }
 const NESNE = {
   coin(o, p){ const y = 13 + Math.sin(G.sure * 4 + o.z) * 1.5; golge(p.x, p.y, 8 * p.k, 2.4 * p.k, 0.7);
-    RG.ciz(ctx2, 'jeton_' + (Math.floor(G.sure * 11 + o.z * 0.6 + 800) % 8), p.x, p.y - y * p.k, p.k * 1.12); },
+    RG.ciz(ctx2, 'jeton_' + (Math.floor(G.sure * 11 + o.z * 0.6 + 800) % 8), p.x, p.y - (y + (o.y || 0)) * p.k, p.k * 1.12); },
   log(o, p){ golge(p.x, p.y, 31 * p.k, 6 * p.k); RG.ciz(ctx2, 'kutuk', p.x, p.y, p.k); },
   rock(o, p){ golge(p.x, p.y, 30 * p.k, 7 * p.k); RG.ciz(ctx2, 'kaya', p.x, p.y, p.k); },
   branch(o, p){ golge(p.x, p.y, 32 * p.k, 5 * p.k, 0.8); RG.ciz(ctx2, 'dal', p.x, p.y, p.k); },
   sign(o, p){ for (const y of [-25, 25]) golge(p.x + y * p.k, p.y, 8 * p.k, 2.6 * p.k); RG.ciz(ctx2, 'kapi', p.x, p.y, p.k); tabelaYaz(o.txt, p); },
 };
-const SURE_HAREKET = 0.55;                                         // zıplama / kayma süresi (jump, slide ile aynı)
+/* Yol işaretleri: engelin önündeki renkli şerit, tam o hareketin işe yaradığı yerdir. Zıp şeride girince parlar: "şimdi!"
+   yeşil ⌃ = üstünden zıpla, mavi ⌄ = altından kay, kırmızı ‹ › = yana kaç (oklar parmağın yönü). */
+const ISARET = { log: ['#1fb544', '#7dff9a', 'ZIPLA'], branch: ['#1f7fe6', '#8fd2ff', 'KAY'], rock: ['#e0283c', '#ff9aa5', 'KAÇ'] };
+/** [yakın, uzak] m: kaydırınca engeli geçiren aralık */
+function isaretYeri(type){
+  if (type === 'log') return [HAREKET.KUTUK_BOY + UCUS.bas * G.hiz + 0.3, UCUS.son * G.hiz - HAREKET.KUTUK_BOY];
+  if (type === 'branch') return [HAREKET.DAL_BOY + 0.3, HAREKET.KAY * G.hiz - HAREKET.DAL_BOY];
+  return [1.1, Math.max(4, 0.42 * G.hiz)];
+}
+function yolda(noktalar, lane){                                     // [[şerit kayması, z], …] → yol üstünde çokgen
+  ctx2.beginPath();
+  for (const [dx, z] of noktalar){ const p = project(Math.max(-1.15, z), lane + dx); ctx2.lineTo(p.x, p.y); }
+  ctx2.closePath();
+}
+function isaretCiz(o){
+  const [koyu, acik] = ISARET[o.type], [y0, u0] = isaretYeri(o.type), yakin = o.z - u0, uzak = o.z - y0;   // koşucuya göre başı ve sonu
+  if (uzak < -1.1 || yakin > 46) return;
+  const benim = seritte(o), simdi = benim && yakin <= 0 && uzak >= 0 && !G.hava && G.slideT <= 0;
+  const solma = Math.min(1, (46 - yakin) / 12), G2 = 0.40;
+  ctx2.globalAlpha = solma * (simdi ? 0.92 : benim ? 0.62 : 0.42);
+  ctx2.fillStyle = simdi ? acik : koyu;
+  yolda([[-G2, yakin], [-G2, uzak], [G2, uzak], [G2, yakin]], o.lane); ctx2.fill();
+  ctx2.globalAlpha = solma * (benim ? 0.95 : 0.7); ctx2.fillStyle = simdi ? koyu : '#fff';
+  const boy_ = uzak - yakin, n = Math.max(1, Math.min(4, Math.round(boy_ / 1.7))), ad = boy_ / n, q = Math.min(1.5, ad * 0.8), kl = q * 0.42;
+  for (let i = 0; i < n; i++){
+    const c = yakin + ad * (i + 0.5);
+    if (c < -1) continue;
+    if (o.type === 'rock') for (const s of [-1, 1]) { yolda([[s * 0.33, c], [s * 0.12, c + q / 2], [s * 0.12, c - q / 2]], o.lane); ctx2.fill(); }
+    else {
+      const s = o.type === 'log' ? 1 : -1, z0 = c - s * q / 2, z1 = c + s * (q / 2 - kl);
+      yolda([[-0.27, z0], [0, z1], [0.27, z0], [0.27, z0 + s * kl], [0, z1 + s * kl], [-0.27, z0 + s * kl]], o.lane); ctx2.fill();
+    }
+  }
+  ctx2.globalAlpha = 1;
+}
+/** Havadayken Zıp'ın ineceği yer: yolda beyaz halka */
+function inisCiz(){
+  if (!G.hava) return;
+  const p = project(G.hiz * inmeyeKalan(), G.laneX);
+  ctx2.save(); ctx2.lineWidth = 3.2 * p.k; ctx2.strokeStyle = 'rgba(60,34,14,.30)';
+  for (let i = 0; i < 2; i++){ ctx2.beginPath(); ctx2.ellipse(p.x, p.y, 25 * p.k, 8 * p.k, 0, 0, 7); ctx2.stroke(); ctx2.lineWidth = 1.9 * p.k; ctx2.strokeStyle = 'rgba(255,255,255,.95)'; }
+  ctx2.restore();
+}
+function hap(x, y, w, h){ const r = h / 2; ctx2.beginPath(); ctx2.arc(x - w / 2 + r, y, r, Math.PI / 2, Math.PI * 1.5); ctx2.arc(x + w / 2 - r, y, r, -Math.PI / 2, Math.PI / 2); ctx2.fill(); }
+/** İlk üç karşılaşmada engelin üstünde ne yapılacağı yazar */
+function ogretCiz(o, p){
+  const ad = ISARET[o.type]; if (!ad || STATS.ogren[o.type] >= 3 || o.z > 28 || o.z < 4) return;
+  const f = Math.max(15, 13 * p.k), y = p.y - (o.type === 'log' ? 34 : 84) * p.k - f * 0.9;
+  ctx2.font = `900 ${f}px Nunito, system-ui`; ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+  const w = ctx2.measureText(ad[2]).width + f * 1.1, h = f * 1.5;
+  ctx2.fillStyle = '#fff'; hap(p.x, y, w + 4, h + 4);
+  ctx2.fillStyle = ad[0]; hap(p.x, y, w, h);
+  ctx2.fillStyle = '#fff'; ctx2.fillText(ad[2], p.x, y + f * 0.06);
+}
 function kosucuCiz(){
   if (G.state === 'menu') return;                                 // menüde Zıp panonun üstünde, yüzü bize dönük
-  const p = project(0, G.laneX), k = p.k * 1.08;
-  const j = G.jumpT > 0 ? Math.min(1, (SURE_HAREKET - G.jumpT) / SURE_HAREKET) : 0;
-  const yuk = G.jumpT > 0 ? Math.sin(j * Math.PI) * 34 : 0;
-  let ad = 'kos_' + (Math.floor(G.adim * 8) % 8);
-  if (G.jumpT > 0) ad = j < 0.36 ? 'yukari' : j < 0.62 ? 'tepe' : 'asagi';
-  else if (G.slideT > 0) ad = 'kay';
-  golge(p.x, p.y - 1 * p.k, (17 - yuk * 0.14) * p.k, (5 - yuk * 0.05) * p.k, 1 - yuk * 0.012);
-  RG.ciz(ctx2, ad, p.x, p.y - yuk * p.k, k, { don: (G.targetLane - G.laneX) * 0.16 });
+  const p = project(0, G.laneX), k = p.k * 1.08, yuvar = G.slideT > 0 || G.dalis;
+  let ad = 'kos_' + (Math.floor(G.adim * 8) % 8), ex = 1, ey = 1, ek = 0;
+  if (yuvar){                                                      // öne takla: kayma boyunca iki tur
+    ad = 'yuv_' + (Math.floor((G.dalis ? G.sure * 1.8 : 1 - G.slideT / HAREKET.KAY) * 16 + 1) % 8);
+    const o = RG.olcu(ad); if (o) ek = o.y + o.h - 1.5;             // topun altı hep yere değsin
+    ex = ey = 0.86;
+  } else if (G.hava){
+    ad = G.vy > 130 ? 'yukari' : G.vy > -110 ? 'tepe' : 'asagi';
+    const u = Math.min(1, Math.abs(G.vy) / HAREKET.ITIS); ey = 1 + 0.11 * u * u; ex = 1 - 0.07 * u * u;
+  } else if (G.inis > 0){ const u = Math.sin(Math.PI * Math.min(1, G.inis / 0.13)); ey = 1 - 0.17 * u; ex = 1 + 0.12 * u; }
+  golge(p.x, p.y - 1 * p.k, (17 - G.y * 0.12) * p.k, (5 - G.y * 0.035) * p.k, 1 - G.y * 0.007);
+  RG.ciz(ctx2, ad, p.x, p.y - (G.y + ek * ey) * p.k, k, { don: (G.targetLane - G.laneX) * 0.2, ex, ey });
 }
 /* kısa efektler: toz, toplanan jeton */
 let efektler = [];
@@ -421,9 +554,11 @@ function draw(dt = 0){
     const z = m - G.dist; if (z < -1.4) continue;
     const n = Math.round(m / 2.2), p = project(z, (n * 2) % 3 + (kesir(n) - 0.5) * 0.3); RG.ciz(ctx2, 'camur', p.x, p.y, p.k * (0.75 + kesir(n * 2) * 0.35), { ey: 0.8 });
   }
+  for (const o of G.objs) if (ISARET[o.type]) isaretCiz(o);
+  inisCiz();
   const liste = [];
   bitkiler(liste);
-  for (const o of G.objs) if (o.z >= -1.6 && o.z <= UZAK + 6) liste.push({ z: o.z, lane: o.lane, ciz: p => NESNE[o.type](o, p) });
+  for (const o of G.objs) if (o.z >= -1.6 && o.z <= UZAK + 6) liste.push({ z: o.z, lane: o.lane, engel: ISARET[o.type] && o, ciz: p => NESNE[o.type](o, p) });
   for (const o of G.gecen) liste.push({ z: o.z, lane: o.lane, ciz: p => NESNE.sign(o, p) });
   liste.sort((a, b) => b.z - a.z);
   let kosucu = false;
@@ -435,6 +570,7 @@ function draw(dt = 0){
     ctx2.globalAlpha = 1;
   }
   if (!kosucu) kosucuCiz();
+  for (const o of liste) if (o.engel) ogretCiz(o.engel, project(o.z, o.lane));   // yazılar altınların önünde
   efektCiz(dt);
   const gg = TEMA[simdi].golge;
   if (gg){ ctx2.globalCompositeOperation = 'multiply'; ctx2.fillStyle = gg; ctx2.fillRect(0, 0, en, boy); ctx2.globalCompositeOperation = 'source-over'; }
@@ -451,7 +587,7 @@ function vitrin(ts){
   if (!AZ_HAREKET.matches) requestAnimationFrame(vitrin);
 }
 function vitrinAc(){
-  G.objs = []; G.gecen = []; G.camurSon = 0; G.dist = 40; G.laneX = G.targetLane = 1; G.jumpT = G.slideT = 0;
+  G.objs = []; G.gecen = []; G.camurSon = 0; G.dist = 40; G.laneX = G.targetLane = 1; dur();
   layout(); requestAnimationFrame(vitrin);
 }
 function endRound(){
@@ -477,22 +613,35 @@ function endRound(){
 function refreshBest(){
   $('bestLine').textContent = STATS.best>0 ? `Rekorun: ${STATS.best} puan, ${STATS.bestDist} m` : '';
 }
-/* giriş: swipe 4 yön (§4.21) + ok tuşları */
-let touchStart=null;
-cv.addEventListener('pointerdown', e=>{ touchStart={x:e.clientX,y:e.clientY}; });
-cv.addEventListener('pointerup', e=>{
-  if (!touchStart || G.state!=='playing'){ touchStart=null; return; }
-  const dx=e.clientX-touchStart.x, dy=e.clientY-touchStart.y;
-  touchStart=null;
-  if (Math.abs(dx)<18 && Math.abs(dy)<18) return;
-  if (Math.abs(dx)>Math.abs(dy)) move(Math.sign(dx));
-  else dy<0 ? jump() : slide();
+/* giriş: 4 yöne kaydırma (§4.21) + ok tuşları.
+   Yön, parmak daha kalkmadan, birkaç piksel kayar kaymaz tanınır. Parmak basılıyken yeni yöne kıvrılırsa o da sayılır
+   (yukarı, ardından aşağı); aynı yönde uzayan tek kaydırma bir kez sayılır. */
+let parmak = null;
+const kaymaPayi = () => Math.max(12, Math.min(24, Math.min(en, boy) * 0.04));
+function kaydir(e){
+  if (!parmak || e.pointerId !== parmak.id) return;
+  if (G.state !== 'playing'){ parmak = null; return; }
+  const dx = e.clientX - parmak.x, dy = e.clientY - parmak.y, a = Math.abs(dx), b = Math.abs(dy), S = parmak.son;
+  if (S && e.timeStamp - parmak.t > 160 && a + b > 0) parmak.son = null;               // parmak durup yeniden kaydı: yeni kaydırma
+  else if (S && (S[0] ? a >= b && dx * S[0] > 0 : b >= a && dy * S[1] > 0)){ parmak.x = e.clientX; parmak.y = e.clientY; parmak.t = e.timeStamp; return; }
+  const pay = kaymaPayi() * (parmak.son ? 1.5 : 1), uzun = Math.max(a, b);
+  if (a + b > 0) parmak.t = e.timeStamp;
+  if (uzun < pay || (Math.min(a, b) > uzun * 0.85 && uzun < pay * 1.7)) return;        // çok kısa ya da tam çapraz: biraz daha bekle
+  const yon = a > b ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+  parmak.x = e.clientX; parmak.y = e.clientY; parmak.son = yon;
+  if (yon[0]) move(yon[0]); else if (yon[1] < 0) jump(); else slide();
+}
+cv.addEventListener('pointerdown', e => {
+  parmak = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, son: null };
+  try { cv.setPointerCapture(e.pointerId); } catch (_){ /* yapay olayda yakalanacak işaretçi yok */ }
 });
+cv.addEventListener('pointermove', kaydir);
+cv.addEventListener('pointerup', e => { kaydir(e); if (parmak && e.pointerId === parmak.id) parmak = null; });
+cv.addEventListener('pointercancel', () => { parmak = null; });
 function move(d){ G.targetLane = Math.max(0, Math.min(2, G.targetLane + d)); }
-function jump(){ if (G.jumpT<=0 && G.slideT<=0){ G.jumpT=0.55; Audio2.jump(); } }
-function slide(){ if (G.slideT<=0 && G.jumpT<=0){ G.slideT=0.55; for (const v of [-1, 1]) efekt('toz', v * 8, 2, [v * 14, 7]); } }
 addEventListener('keydown', e=>{
   if (G.state!=='playing') return;
+  if (e.repeat){ if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); return; }   // basılı tutmak bir kez sayılır
   if (e.code==='ArrowLeft'||e.code==='KeyA') move(-1);
   if (e.code==='ArrowRight'||e.code==='KeyD') move(1);
   if (e.code==='ArrowUp'||e.code==='KeyW'||e.code==='Space'){ e.preventDefault(); jump(); }
