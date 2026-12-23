@@ -317,16 +317,25 @@ test('bilim-dedektifi: açıklama okunacak kadar kalır, dokununca geçer; ipucu
     await page.evaluate(() => { ipucu(); ipucu(); ipucu(); });
     await expect(page.locator('#gorev')).toContainText('İpucun kalmadı.');
     await page.evaluate(() => G.vaka.nesne.forEach((n, i) => { if (n.hedef) nesneSec(i); }));
-    // son kanıtın gerekçesi: 2,5 saniyeden önce sınav gelmez
+    // son kanıtın gerekçesi: 2,5 saniyeden önce sınav gelmez; ipucu tuşu ya da düğmesi gerekçeyi silmez
+    const gerekce = await page.locator('#gorev').textContent();
+    await page.keyboard.press('Space');
+    await page.evaluate(() => ipucu());
+    await expect(page.locator('#gorev')).toHaveText(gerekce);
     await page.waitForTimeout(2200);
     expect(await page.evaluate(() => G.vaka.asama)).toBe('gecis');
     await sikHazir(page);
     await page.evaluate((d) => cevapla(d), await dogruSik(page));
     await page.waitForTimeout(2200);
     expect(await page.evaluate(() => [G.vaka.asama, G.vaka.soruNo])).toEqual(['cevap', 0]);
-    await page.locator('#bGec').click();                                      // "sıradaki" düğmesi beklemeden geçer
+    await page.locator('#bGec').click();                                      // "Devam" düğmesi beklemeden geçer
     await expect(page.locator('#qzInfo')).toHaveText('Vaka sınavı 2/3', { timeout: 1000 });
     await expect(page.locator('#bGec')).toBeHidden();
+    // basılı kalan tuş (kendini yineler) soruyu yanıtlamaz
+    await page.keyboard.down('1');
+    for (let i = 0; i < 16; i++) { await page.waitForTimeout(100); await page.keyboard.down('1'); }
+    await page.keyboard.up('1');
+    expect(await page.evaluate(() => [G.vaka.asama, G.vaka.soruNo])).toEqual(['sinav', 1]);
     // son kanıttan sonra sahneye dokununca da beklenmez
     await vakayaGir(page, 1);
     await page.evaluate(() => G.vaka.nesne.forEach((n, i) => { if (n.hedef) nesneSec(i); }));

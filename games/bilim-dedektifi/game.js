@@ -337,7 +337,7 @@ function ucur(n, k) {
 }
 
 function ipucu() {
-  if (G.state !== 'playing' || !G.hazir) return;
+  if (!oynanir()) return;                                  // son gerekçe okunurken ipucu yok, yazıyı silmesin
   const i = G.vaka.ipucuVer();
   if (i < 0) { bilgi('degil', 'İpucun kalmadı.', 'Merceği köşelerde gezdir.', 2.4); return; }
   const k = M.kutu(G.vaka.nesne[i], C.S.g.yon, C.S.g.olcek, G.vaka.nesne[i].acik ? 1 : 0), s = C.S.g;
@@ -570,6 +570,7 @@ addEventListener('keydown', (e) => {
       if (G.vaka.asama === 'gecis') G.vaka.gec(); else if (oynanir() && B.acik) eylem(B.hedef);
     }
   } else if (G.state === 'quiz') {
+    if (e.repeat) { e.preventDefault(); return; }            // basılı kalan tuş soruyu yanıtlamaz
     if (e.key >= '1' && e.key <= '4') { if (G.vaka.asama === 'cevap') gec(); else cevapla(+e.key - 1); }
     else if ((e.key === 'Enter' || e.key === ' ') && G.vaka.asama === 'cevap') { e.preventDefault(); gec(); }
   }
