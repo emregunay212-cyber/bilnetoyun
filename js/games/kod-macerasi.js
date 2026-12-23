@@ -277,7 +277,7 @@ const KodMacerasi = (() => {
             const T = program[imlec.i];
             T.ic.splice(imlec.j, 0, ne);
             imlec.j++;
-            if (T.ic.length >= KmMotor.IC_EN_COK) { odakKutu = imlec.i; imlec = { yer: 'ana', i: imlec.i + 1 }; }
+            if (T.ic.length >= KmMotor.IC_EN_COK) { odakKutu = imlec.i; imlec = { yer: 'ana', i: imlec.i + 1 }; cikildi(); }
         } else {
             if (imlec.yer === 'paket') imlec = { yer: 'ana', i: program.length };
             if (imlec.yer === 'tekrar') imlec = { yer: 'ana', i: imlec.i + 1 };
@@ -320,17 +320,19 @@ const KodMacerasi = (() => {
         ses('flip');
         ciz();
     }
+    /** Kutudan nasıl çıkılırsa çıkılsın "Boşluk tuşuna bas" sözü kalkar. */
+    function cikildi() { if (imlec.yer !== 'tekrar' && el.soz.textContent === CIKIS) soyle(B.ilk); }
     function sec(yer, i, j) {
         if (!duzenle()) return;
         delik = 0;
         imlec = yer === 'tekrar' ? { yer, i, j } : { yer, i };
+        cikildi();
         ses('tap');
         ciz();
     }
     /** Kutudan ya da paketten dışarı: Boşluk, Escape ya da panonun boş yerine dokunmak. Dıştaki boş yuvaya dokunmak da aynı işi görür. */
     function disari() {
         if (imlec.yer === 'ana') return;
-        if (el.soz.textContent === CIKIS) soyle(B.ilk);
         sec('ana', imlec.yer === 'tekrar' ? imlec.i + 1 : program.length);
     }
     /** Sil tuşu: imlecin solundaki blok, solda blok yoksa sondaki; kutu boşsa kutunun kendisi. Program doluyken hiç sessiz kalmaz. */

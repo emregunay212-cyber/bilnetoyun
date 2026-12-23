@@ -344,6 +344,14 @@ test('yalnız klavyeyle Tekrarla kutusundan çıkılır: 5-5 üç yıldızla bit
     await expect(page.locator('.kms-kutlama img.dolu')).toHaveCount(3);
     await page.clock.resume();
     await expect(page.locator('.kms-wrap')).toHaveAttribute('data-bolum', '6-1', { timeout: 10000 });       // dünya bitti: sıradaki kendiliğinden gelir
+    // kutu dolunca ya da dışarı dokununca da "Boşluk'a bas" sözü ekranda kalmaz
+    for (const cik of [() => bas('RRRR'), () => page.locator('.kms-program .kms-serit > .kms-yuva').first().click()]) {
+        await git(page, '5-5');
+        await bas('t');
+        await expect(page.locator('.kms-soz')).toContainText('Boşluk');
+        await cik();
+        await expect(page.locator('.kms-soz')).toHaveText(bolumu('5-5').ilk);
+    }
     // kutu fareyle eklendiyse de Boşluk çıkarır, düğmeyi yeniden basmaz
     await git(page, '3-2');
     await page.locator('.kms-palet .kms-T').click();
@@ -691,6 +699,7 @@ for (const [en, boy] of [[390, 780], [320, 568], [844, 390], [568, 320], [640, 3
         test.setTimeout(90000);
         await page.clock.install();
         await ac(page, { ekran: [en, boy], ad: '6-5' });
+        await page.waitForTimeout(250);                                           // 6-5'in paket panosu yerleşsin: erken okununca önceki bölümün boyu geliyor
         const once = (await bak(page)).kare;
         for (const c of 'UkD') await page.keyboard.press(TUS[c] || c);
         await page.locator('.kms-program .kms-yuva').first().click();
