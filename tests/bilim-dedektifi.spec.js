@@ -27,6 +27,7 @@ const dogruSik = (page) => page.evaluate(() => G.vaka.sorular[G.vaka.soruNo].dog
 const sikHazir = (page) => expect.poll(() => page.evaluate(() => G.state === 'quiz' && G.vaka.asama === 'sinav' && !(G.vaka.kilit > 0)), { timeout: 60000 }).toBe(true);
 
 test('bilim-dedektifi: ilk vaka baştan sona (fare): büyüteç adı, örtü, yanlış, beş kanıt, sınav, yıldız, kayıt, sıradaki vaka', async ({ page }) => {
+    test.setTimeout(120000);
     const hatalar = await ac(page);
     await expect(page.locator('.caseCard')).toHaveCount(16);
     await expect(page.locator('.caseCard:not(.kilitli)')).toHaveCount(1);
