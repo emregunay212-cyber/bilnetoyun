@@ -4,7 +4,6 @@
 /* global BTMotor, BTBolumler, Sahne, OyunGorsel */
 const M = BTMotor, { DERSLER, ARKADASLAR, BOLUMLER, BOLGELER } = BTBolumler, { clamp } = EduKit;
 const $ = (id) => document.getElementById(id), b = document.body;
-const DURGUN = Sahne.DURGUN;
 
 /* ── Kayıt ── */
 const BilnetBridge = {

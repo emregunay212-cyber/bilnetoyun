@@ -7,6 +7,7 @@
    boy: yapının zeminden yüksekliği (kamera ona göre uzaklaşır). Yapıların parça sırası ve yerleri YAPI tablosundadır; parça sayısı js/bolumler.js ile aynı olmalı (tests/bilgi-takimi.spec.js bakar).
    ============================================ */
 /* global OyunGorsel, BTBolumler, Sahne:writable */
+/* exported Sahne */
 const Sahne = (() => {
   'use strict';
   const { clamp } = EduKit, { ARKADASLAR, DERSLER, BOLUMLER } = BTBolumler;
