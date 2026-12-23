@@ -56,6 +56,7 @@ const ODAK = {
     'balon-labirenti': { x: 0.66, y: 0.88, olcek: 0.68 },
     'ritim-sorulari': { x: 0.27, y: 0.62, olcek: 0.56 },   // davulcu Zıp + iki davul
     'satranc': { x: 0.5, y: 1, olcek: 0.62 },   // tahtanın alt yarısı, seçili at
+    'eslestirme-ustasi': { x: 0, y: 1 },                      // Zıp + açık iki mektup
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte

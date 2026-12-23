@@ -349,6 +349,14 @@ const ModulAdi = (() => {
 - Geri al, oyunu FEN'den değil hamle listesinden kurar (üç tekrar sayacı bozulmasın). Taş derslerinde şah yok: `chess.js` değil `dersHamleler` kullanılır.
 - Kayıt `satranc_ilerleme` (`yarim`: rakip başına hamle listesi, `son`: en son oynanan; eski `mac` alanı okunur); hub seviyesi 1-6 rakipler, 7 Taş Okulu; `onComplete` çağrılmaz.
 
+### Eşleştirme Ustası (`games/eslestirme-ustasi/`, 23 Ara 2026 baştan yazıldı: 3 yol × 8 durak)
+- `js/desteler.js` çiftler ve cümleler · `js/motor.js` kural, masa kurucu, kayıt (ikisi de DOM'suz) · `game.js` akış ve yerleşim · `stil.css`. Tuval yok: her zarf gerçek bir `<button>`.
+- Eşleşme `deger` ile denetlenir, sıra numarasıyla değil. Deste değişince `node tests/eslestirme-ustasi-motor.mjs`; bir masada iki anlama gelebilecek iki çift `CAKISMA`'ya yazılır. Uzun sözcüğe hece yeri `\u00AD` konur, sonra spec'in ekran testleri koşulur.
+- Pul kuralı: keşif bedava, görülmüş eşi unutmak ya da eski zarfı boşuna açmak bir pul (`ac()` → `neden`, sözü `PUL_SOZ`). Kısa bakış "görülmüş" saydırmaz.
+- Ekran testleri hub'daki çerçeve boyunda koşar (`EKRANLAR`); hub çubuğu değişirse o tablo da değişir. Balona ya da desteye yazı ekleyince testi koş.
+- Sütun, zarf ve yazı boyu `yerlesim()`'den gelir; CSS'e elle ölçü yazılmaz. Zaman `bekle()` ile akar (molada durur), `setTimeout` kullanma.
+- Kayıt anahtarı `eslestirme_stats`: `plays/pairs/best` eskiden kalma, silinmez; duraklar `yol` altında. **Test:** `npm run test:eslestirme`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

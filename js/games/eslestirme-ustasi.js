@@ -1,5 +1,5 @@
-/* OYUN: Eşleştirme Ustası — ilişkili çift hafıza kartları (Faz 4 / 4.11)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/eslestirme-ustasi/index.html),
+/* OYUN: Eşleştirme Ustası — "Postacı Zıp ve Karışan Mektuplar": ilişkili çift hafıza oyunu, 3 yol × 8 durak (Faz 4 / 4.11)
+   Eğitsel seri — bağımsız HTML oyunu (games/eslestirme-ustasi/index.html),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const EslestirmeUstasi = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/eslestirme-ustasi/index.html?v=1';
+        iframe.src = 'games/eslestirme-ustasi/index.html?v=2';
         iframe.className = 'eu-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');

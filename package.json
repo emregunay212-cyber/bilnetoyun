@@ -57,6 +57,7 @@
     "test:tuval-kutu": "node tests/tuval-kutu-motor.mjs && playwright test tests/tuval-kutu.spec.js",
     "test:ritim-sorulari": "node tests/ritim-sorulari-motor.mjs && playwright test tests/ritim-sorulari.spec.js",
     "test:satranc": "node tests/satranc-motor.mjs && playwright test tests/satranc.spec.js",
+    "test:eslestirme": "node tests/eslestirme-ustasi-motor.mjs && playwright test tests/eslestirme-ustasi.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"

@@ -121,7 +121,7 @@ const TR = {
         'bilim-dedektifi': 'Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!',
         'bilgi-ciftligi': 'Soru çöz, tohum kazan, ek — bitkiler gerçek zamanda büyür!',
         'kelime-canavarlari': 'Canavarını İngilizce kelimelerle besle, büyüt, partide yeni arkadaş kazan!',
-        'eslestirme-ustasi': 'İlişkili kartları eşleştir: 7×8 kartının eşi 56!',
+        'eslestirme-ustasi': 'Zarfları aç, birbiriyle ilgili iki mektubu eşleştir!',
         'kelime-kurtarma': 'Harfleri bul, kelimeyi yaz; balonlu sepet yükselsin, yavruyu kurtar!',
         'bilgi-yilani': 'Doğru cevabı taşıyan meyveyi ye, uza, piknik sepetini doldur!',
         'ritim-sorulari': 'Doğru yanıtın davuluna vur, şarkıyı sen kur!',
