@@ -95,6 +95,8 @@ const QuestionBank = (() => {
   }
 
   // Prosedürel üretici — tier başına ayrı zorluk (Etek/Yamaç/Tırmanış/Zirve)
+  // kesir ve yüzde okunuşunun eki: 1/2'si, 1/4'ü, %10'u, %25'i, %50'si
+  const EK = { 2: 'si', 4: 'ü', 5: 'i', 10: 'u', 25: 'i', 50: 'si' };
   const PROC = {
     1: () => {
       const k = rnd(0, 2);
@@ -112,14 +114,14 @@ const QuestionBank = (() => {
       const k = rnd(0, 3);
       if (k === 0){ const a = rnd(6, 15), b = rnd(3, 9); return { q: `${a} × ${b} = ?`, ...numOpts(a * b, 14) }; }
       if (k === 1){ const b = rnd(3, 9), c = rnd(4, 15); return { q: `${b * c} ÷ ${b} = ?`, ...numOpts(c, 5) }; }
-      if (k === 2){ const den = pick([2, 4, 5, 10]), n = den * rnd(2, 9); return { q: `${n} sayısının 1/${den}'i?`, ...numOpts(n / den, 5) }; }
+      if (k === 2){ const den = pick([2, 4, 5, 10]), n = den * rnd(2, 9); return { q: `${n} sayısının 1/${den}'${EK[den]}?`, ...numOpts(n / den, 5) }; }
       const m = rnd(2, 5), nu = rnd(1, 4) * m, de = rnd(nu / m + 1, 6) * m, g = sgcd(nu, de);
       return { q: `${nu}/${de} kesrinin en sade hali?`, ...fracOpts(nu / g, de / g) };
     },
     4: () => {
       const k = rnd(0, 3);
       if (k === 0){ const a = rnd(3, 9), b = rnd(3, 9), c = rnd(5, 30); return { q: `${a} × ${b} + ${c} = ?`, ...numOpts(a * b + c, 12) }; }
-      if (k === 1){ const p = pick([10, 25, 50]), base = (100 / p) * rnd(2, 9); return { q: `${base} sayısının %${p}'i?`, ...numOpts(base * p / 100, 7) }; }
+      if (k === 1){ const p = pick([10, 25, 50]), base = (100 / p) * rnd(2, 9); return { q: `${base} sayısının %${p}'${EK[p]}?`, ...numOpts(base * p / 100, 7) }; }
       if (k === 2){ const b2 = rnd(2, 6), e = rnd(2, 3); return { q: `${b2}${e === 2 ? '²' : '³'} = ?`, ...numOpts(Math.pow(b2, e), 11) }; }
       const m = rnd(2, 6), nu = rnd(1, 5) * m, de = rnd(nu / m + 1, 7) * m, g = sgcd(nu, de);
       return { q: `${nu}/${de} kesrinin en sade hali?`, ...fracOpts(nu / g, de / g) };

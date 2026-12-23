@@ -3,3 +3,7 @@
     border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.35); background: #7ec850; display: block; }
 .is-fullscreen .bc-iframe { height: 100%; min-height: 0; max-width: none; border-radius: 0; }
 @media (max-width: 768px) { .bc-iframe { height: 80vh; min-height: 0; border-radius: 8px; } }
+/* Yatay telefon: üst çubuk (54px) ve iç boşluk düşülünce oyun ekrana sığsın */
+@media (max-height: 560px) {
+    .bc-iframe { height: calc(100vh - 62px); height: calc(100dvh - 62px); min-height: 0; }
+}

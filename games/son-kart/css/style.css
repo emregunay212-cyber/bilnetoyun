@@ -38,7 +38,7 @@ body {
 .sk-btn:disabled { filter: grayscale(.6) brightness(.8); cursor: default; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
 
 /* ── Menü ── */
-#screen-menu { align-items: center; justify-content: center; gap: 18px; padding: 24px; }
+#screen-menu { align-items: center; justify-content: center; justify-content: safe center; overflow-y: auto; gap: 18px; padding: 24px; }
 .sk-logo { text-align: center; margin-bottom: 6px; }
 .sk-logo h1 {
   margin: 0; font-size: clamp(2.4rem, 9vw, 4rem); font-weight: 800;
@@ -46,7 +46,7 @@ body {
 }
 .sk-logo .tag { opacity: .85; font-weight: 600; }
 .sk-menu-cards { display: flex; gap: 10px; margin-bottom: 8px; }
-.sk-menu-cards .sk-card { width: 64px; }
+.sk-menu-cards .sk-card { width: min(64px, calc((100vw - 96px) / 5)); }
 .sk-menu-list { display: flex; flex-direction: column; gap: 12px; width: min(340px, 86vw); }
 .sk-menu-list .sk-btn { width: 100%; font-size: 1.1rem; }
 .sk-sub { display: flex; flex-direction: column; gap: 12px; width: min(340px, 86vw); align-items: stretch; }
@@ -66,7 +66,7 @@ body {
 .sk-back { position: absolute; top: 14px; left: 14px; }
 
 /* ── Lobi ── */
-#screen-lobby { align-items: center; justify-content: center; gap: 16px; padding: 24px; }
+#screen-lobby { align-items: center; justify-content: center; justify-content: safe center; overflow-y: auto; gap: 16px; padding: 24px; }
 .sk-code-box { text-align: center; }
 .sk-code-box .code {
   font-size: clamp(2.4rem, 12vw, 4rem); font-weight: 800; letter-spacing: 10px;
@@ -85,7 +85,7 @@ body {
    Satırlar: üst bar / rakipler / akış / MASA (esner) / el.
    1fr MASA'da olmalı (odak orta); aksi halde rakipler şişip her şeyi ezer. */
 #screen-game { display: none; }
-#screen-game.active { display: grid; grid-template-rows: auto auto auto 1fr auto; height: 100%; }
+#screen-game.active { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; height: 100%; }
 .sk-topbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
 .sk-topbar .sk-status { flex: 1; text-align: center; font-weight: 800; font-size: clamp(.95rem,3.4vw,1.2rem); }
 .sk-opponents { display: flex; justify-content: center; align-items: flex-start; gap: 10px; flex-wrap: wrap; padding: 8px 8px 4px; }
@@ -135,7 +135,7 @@ body {
 }
 @keyframes unoPulse { 0%,100%{ transform: scale(1);} 50%{ transform: scale(1.06);} }
 .sk-hand {
-  display: flex; justify-content: center; align-items: flex-end; gap: 0;
+  display: flex; justify-content: center; justify-content: safe center; align-items: flex-end; gap: 0;
   padding: 8px 12px; overflow-x: auto; overflow-y: hidden; min-height: 132px;
 }
 .sk-hand .sk-card { margin-left: -22px; transition: transform .12s; flex: 0 0 auto; }
@@ -294,3 +294,43 @@ body {
 .rules-body > .rule-d { font-size: .9rem; opacity: .9; line-height: 1.5; }
 .rule-legend { margin: 6px 0 0; padding-left: 18px; }
 .rule-legend li { margin-bottom: 8px; font-size: .85rem; line-height: 1.45; opacity: .9; }
+
+/* ── Dik telefon: yedi kart yan yana sığar ── */
+@media (max-width: 480px) {
+  .sk-hand { padding: 14px 6px 8px; }
+  .sk-hand .sk-card { --w: 76px; margin-left: -33px; }
+}
+
+/* ── Yatay telefon: menü iki sütun, oynama düğmesi kaydırmadan görünür ── */
+@media (max-height: 480px) and (min-width: 600px) {
+  #screen-menu.active { display: grid; grid-template-columns: minmax(0, 1fr) min(330px, 44vw); align-content: safe center; align-items: center; gap: 6px 24px; padding: 12px 24px; }
+  .sk-logo { align-self: end; }
+  .sk-logo h1 { font-size: 2.6rem; }
+  .sk-menu-cards { grid-column: 1; align-self: start; justify-content: center; margin: 0; }
+  .sk-menu-cards .sk-card { width: 52px; }
+  .sk-menu-list { grid-column: 2; grid-row: 1 / span 2; width: 100%; gap: 7px; }
+  .sk-menu-list .sk-btn { padding: 9px 18px; font-size: 1rem; }
+  .sk-sub { width: 100%; gap: 6px; }
+  .sk-field input { min-width: 0; padding: 8px; }
+  .sk-field .sk-btn { width: auto; }
+  .sk-hint:empty { display: none; }
+
+  /* Oyun: rakipler solda, masa ortada, el altta; hepsi kaydırmadan sığar */
+  #screen-game.active { grid-template-columns: minmax(104px, auto) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .sk-topbar { grid-column: 1 / -1; padding: 4px 10px; }
+  .sk-turnbanner { padding: 5px 16px; font-size: 1.05rem; }
+  .sk-opponents { grid-column: 1; grid-row: 2 / span 2; flex-direction: column; flex-wrap: nowrap; align-items: stretch; align-self: center; gap: 5px; padding: 0 0 0 10px; }
+  .sk-opp { padding: 3px 10px; gap: 0; }
+  .sk-opp .mini, .sk-opp .turn-pip { display: none; }
+  .sk-feed { grid-column: 2; padding: 0 8px; }
+  .sk-table { grid-column: 2; padding: 0 12px; gap: 40px; }
+  .sk-pile { gap: 4px; }
+  .pile-disc { position: relative; }
+  .pile-disc .sk-card { --w: 70px; }
+  .sk-draw-card .sk-cardback { width: 62px; }
+  .sk-color-ind { position: absolute; left: calc(100% + 12px); top: 50%; white-space: nowrap; }
+  .sk-handwrap { grid-column: 1 / -1; position: relative; padding: 0 0 4px; }
+  .sk-actions { position: absolute; right: 12px; bottom: 100%; padding: 0 0 4px; z-index: 2; }
+  .sk-hand { min-height: 0; padding: 14px 12px 4px; }
+  .sk-hand .sk-card { --w: 62px; margin-left: -14px; }
+}
