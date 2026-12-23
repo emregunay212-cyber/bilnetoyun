@@ -38,10 +38,10 @@ const test = base.extend({
 
 const bak = (page) => page.evaluate(() => KodMacerasi.bak());
 const durum = (page, d, s = 15000) => expect.poll(async () => (await bak(page)).durum, { timeout: s }).toBe(d);
-/** Saati durdurur: kareleri test ilerletir, ölçüm bilgisayarın hızına bağlı kalmaz. Geri açmak: page.clock.resume() */
+/** Saati durdurur: kareleri test ilerletir, ölçüm bilgisayarın hızına bağlı kalmaz. Geri açmak: page.clock.resume().
+    Saat sayfa açılmadan kurulur (ac'dan önce page.clock.install()): sonradan kurulunca bekleyen gerçek kare araya girip sıçrama gibi görünüyor. */
 async function saatDur(page) {
-    if (!page.saatKurulu) { await page.clock.install(); page.saatKurulu = true; }
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50));
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000));      // pay geniş: yavaş makinede saat bu arada ilerliyor
 }
 /** Duran saati istenen duruma dek ilerletir, geçen oyun süresini (ms) verir. kare: 16 olağan akış; büyük sayı yavaş cihaz (her adımda tek kare). */
 async function ilerlet(page, d, kare = 16, enCok = 20000) {
@@ -111,14 +111,12 @@ test('klavye: iki okla sandık açılır, kayıt yazılır, sıradaki bölüm ke
     expect((await bak(page)).program).toBe('');
 });
 
-test('parlayan blok robotla aynı karede; robot kareden kareye atlamadan yürür', async ({ page }) => {
-    await ac(page);
-    // son satır yavaş cihaz: 90 ms'lik karelerde de blok ile robot ayrılmaz, adım atlanmaz
-    for (const [ad, kare] of [['1-3', 16], ['3-3', 16], ['3-3', 90]]) {
+// son satır yavaş cihaz: 90 ms'lik karelerde de blok ile robot ayrılmaz, adım atlanmaz
+for (const [ad, kare] of [['1-3', 16], ['3-3', 16], ['3-3', 90]]) {
+    test(`parlayan blok robotla aynı karede; robot kareden kareye atlamadan yürür (${ad}, ${kare} ms)`, async ({ page }) => {
         const B = bolumu(ad), H = KmMotor.kur(B);
-        await page.evaluate(() => { localStorage.setItem('kodmacerasi_ilerleme', JSON.stringify({ v: 1, bolum: Object.fromEntries([1, 2, 3].flatMap((d) => [1, 2, 3, 4, 5].map((n) => [d + '-' + n, 1]))) })); });
-        if (ad === '1-3') { await page.reload(); await expect(page.locator('.kms-wrap.hazir')).toHaveCount(1, { timeout: 20000 }); await page.getByRole('button', { name: 'Harita', exact: true }).click(); }
-        await git(page, ad);
+        await page.clock.install();
+        await ac(page, { ad });
         await yaz(page, B);
         await saatDur(page);
         await page.evaluate(() => {
@@ -154,10 +152,11 @@ test('parlayan blok robotla aynı karede; robot kareden kareye atlamadan yürür
         expect(iz.filter((k) => Math.abs(k.x - Math.round(k.x)) + Math.abs(k.y - Math.round(k.y)) > 0.1).length, 'ara konumlar çizilir').toBeGreaterThan(kare === 16 ? 60 : 8);
         await page.clock.resume();
         await durum(page, 'bekle');
-    }
-});
+    });
+}
 
 test('takılınca program silinmez, hatalı blok işaretlenir, tek dokunuşla değişir; başarısızlıkta yardım gelir', async ({ page }) => {
+    await page.clock.install();
     await ac(page, { ad: '1-2' });
     const B = bolumu('1-2');
     for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight');
@@ -176,12 +175,14 @@ test('takılınca program silinmez, hatalı blok işaretlenir, tek dokunuşla de
     expect((await bak(page)).program, 'sonraki blok sona eklenir').toBe('RLUD');
     // hedefe varmadan biten program ve üç denemede ipucu, altı denemede atlama
     await page.locator('.kms-hiz').click();
+    await saatDur(page);
     for (let i = 1; i < 6; i++) {
         await expect(page.locator('.kms-yardim').first()).toBeVisible({ visible: i >= 3 });
         await page.keyboard.press('Enter');
-        await durum(page, 'donus');
-        await durum(page, 'bekle');
+        await ilerlet(page, 'donus');
+        await ilerlet(page, 'bekle');
     }
+    await page.clock.resume();
     for (const [width, height] of [[844, 390], [390, 780], [1366, 768]]) {
         await page.setViewportSize({ width, height });
         await expect.poll(() => page.evaluate(() => document.querySelector('.kms-yardim').getBoundingClientRect().top - document.querySelector('.kms-sahne').getBoundingClientRect().top - KodMacerasi.bak().tahtaAlt), { message: `${width}: yardım düğmeleri haritayı örtmez` }).toBeGreaterThan(-1);
@@ -193,6 +194,7 @@ test('takılınca program silinmez, hatalı blok işaretlenir, tek dokunuşla de
 });
 
 test('Tekrarla kutusu: sayı döner, tur sayacı işler; Adım, Dur ve hız çalışır', async ({ page }) => {
+    await page.clock.install();
     await ac(page, { ad: '3-1' });
     await page.locator('.kms-palet .kms-T').click();
     await expect(page.locator('.kms-tekrar')).toHaveClass(/icte/);
