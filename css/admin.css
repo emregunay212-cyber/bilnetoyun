@@ -124,6 +124,80 @@ h1, h2 { font-family: var(--font-display); }
 .btn:disabled { opacity: 0.55; cursor: default; filter: none; transform: none; }
 #teacher-form .field input { max-width: 360px; font-size: 1rem; }
 
+/* ── Çocukların çizimleri (js/admin-cizimler.js) ── */
+#cizim-kart [hidden], #parca-kart [hidden], .ciz-pencere [hidden] { display: none !important; }
+.ciz-dizi { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ciz-suzgec { justify-content: space-between; margin-bottom: 12px; }
+.ciz-suzgec .seg button { min-height: 44px; padding: 6px 16px; }
+#cizim-kart .btn-sm, #parca-kart .btn-sm, .ciz-pencere .btn-sm { min-height: 44px; }
+.ciz-durum { font-size: 0.85rem; font-weight: 700; margin-bottom: 10px; }
+#ciz-temizlik { margin-bottom: 10px; }
+#ciz-temizlik:empty { display: none; }
+.ciz-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ciz-izgara:empty { display: none; }
+.ciz-kart {
+    position: relative; aspect-ratio: 1; padding: 4px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--beyaz); border: 1px solid var(--cizgi); border-radius: var(--r-giris); overflow: hidden;
+    transition: border-color var(--sure-gecis) var(--egri-out);
+}
+.ciz-kart:hover { border-color: var(--mavi-800); }
+.ciz-kart canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.ciz-etiket {
+    position: absolute; right: 6px; bottom: 6px; padding: 1px 8px;
+    background: var(--murekkep); color: var(--beyaz); border-radius: var(--r-hap); font-family: inherit; font-size: 0.72rem; font-weight: 700;
+}
+.ciz-bozuk { color: var(--murekkep-orta); font-family: var(--font-body); font-size: 0.78rem; text-align: center; }
+
+/* Büyük görünüm: js/dialog.js açar (hub.css bu sayfada yok, kap burada) */
+.ciz-pencere {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    margin: 0; padding: 16px; border: 0; background: var(--perde); color: var(--metin);
+    overflow: auto; overscroll-behavior: contain;
+}
+.ciz-pencere[open] { display: flex; }
+.ciz-pencere::backdrop { background: transparent; }
+.ciz-govde { width: 100%; max-width: 640px; margin: auto; padding: 18px; background: var(--yuzey); border-radius: var(--r-giris); }
+.ciz-ust { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.ciz-ust h2 { font-size: 1.1rem; }
+.ciz-ust h2:focus { outline: none; }
+.ciz-govde .hint { color: var(--murekkep-orta); font-size: 0.85rem; margin-bottom: 12px; }
+.ciz-sahne {
+    position: relative; width: min(100%, 58vh, 440px); aspect-ratio: var(--oran, 1); margin: 0 auto 12px;
+    background: var(--beyaz); box-shadow: 0 0 0 2px var(--cizgi);
+}
+.ciz-buyuk { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: crosshair; touch-action: none; }
+/* Seçim: iki tonlu çerçeve her renk üstünde görünür */
+.ciz-kutu { position: absolute; pointer-events: none; outline: 2px solid var(--beyaz); box-shadow: 0 0 0 4px var(--murekkep); }
+.ciz-serit { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
+.ciz-kare { width: 56px; height: 56px; padding: 2px; background: var(--beyaz); border: 2px solid var(--cizgi); border-radius: 8px; cursor: pointer; }
+.ciz-kare[aria-pressed="true"] { border-color: var(--mavi-800); box-shadow: 0 0 0 2px var(--mavi-800); }
+.ciz-kare canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.ciz-parca { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--cizgi); }
+.ciz-parca h3 { font-family: var(--font-display); font-size: 1rem; margin-bottom: 4px; }
+.ciz-dik { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.ciz-dik label { font-size: 0.78rem; color: var(--murekkep-orta); }
+.ciz-dik input, .ciz-parca .field select {
+    display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 10px; border: 2px solid var(--cizgi); border-radius: var(--r-giris);
+    background: var(--yuzey); color: var(--metin); font-family: inherit; font-size: 1rem;
+}
+.ciz-parca .field input { font-size: 1rem; }
+.ciz-duzen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+.ciz-parca-sol { display: grid; gap: 10px; justify-items: center; }
+/* Damalı zemin = boş kare */
+.ciz-parca-tuval, .parca canvas {
+    image-rendering: pixelated;
+    background: repeating-conic-gradient(var(--cizgi) 0 25%, var(--beyaz) 0 50%) 0 0 / 16px 16px;
+}
+.ciz-parca-tuval { display: block; box-shadow: 0 0 0 2px var(--cizgi); cursor: pointer; touch-action: none; }
+
+.parca-liste { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.parca-liste:empty { display: none; }
+.parca { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--mavi-050); border: 1px solid var(--cizgi); border-radius: var(--r-giris); }
+.parca canvas { flex: none; width: 48px; height: 48px; object-fit: contain; }
+.parca-ad { flex: 1; min-width: 0; font-weight: 700; font-size: 0.9rem; overflow-wrap: anywhere; }
+.parca-ad small { display: block; color: var(--murekkep-orta); font-weight: 400; font-size: 0.78rem; }
+
 .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
     background: var(--murekkep); border: 2px solid var(--murekkep); color: var(--beyaz);
