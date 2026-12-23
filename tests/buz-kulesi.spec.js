@@ -103,6 +103,8 @@ for (const ekran of EKRANLAR) {
         await ac(page, ekran);
         expect(await renkSayisi(page), 'tuval boyandı').toBeGreaterThan(20);
         const [en, boy] = ekran;
+        await page.waitForTimeout(700);
+        expect(await page.evaluate(() => window.__d.kameraY), 'ilk zıplamaya dek kule kaymaz, sincabın ayağı kesilmez').toBe(0);
         await page.evaluate(() => window.__tirman());
         await expect.poll(() => yukseklik(page), { message: 'basamaklardan yukarı çıkılır', timeout: 60000 }).toBeGreaterThan(20);
         await page.evaluate(() => { window.__dur = true; });
