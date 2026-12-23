@@ -19,6 +19,15 @@ window.BALON_LABIRENTI_KURAL = (() => {
     const kimlik = (no) => 'b' + (Math.floor(no / SIRA) + 1) + '-' + (no % SIRA + 1);
     const no = (id) => { const m = /^b([1-6])-([1-5])$/.exec(id || ''); return m ? (m[1] - 1) * SIRA + (m[2] - 1) : -1; };
 
+    // Klavyenin başlangıç nişanı: 30 labirentin hiçbirini çözmez (motor testi denetler) — çözmek için nişan almak gerekir
+    const BAS_NISAN = { aci: 75, kuvvet: 40 };
+
+    // ---- Açının dili (yalnız gösterim; atış ve kayıtlı çözümler 0-359° kalır) ----
+    // Yatayın üstü "açı 53°", altı "aşağı 53°": sayı her zaman yataydan ölçülür, 1° ile "aşağı 1°" komşudur
+    const aciYaz = (a) => (a <= 180 ? 'açı ' + a + '°' : 'aşağı ' + (360 - a) + '°');
+    // Açıölçer yayının süpürdüğü derece (tuval yönü: artı = saat yönü = aşağı); hep kısa yoldan
+    const yaySupurme = (a) => (a === 0 ? 0 : a <= 180 ? -a : 360 - a);
+
     // ---- Yıldız ----
     const yildiz = (atis) => (atis <= 2 ? 3 : atis <= 5 ? 2 : 1);
     function bolumYildizi(il, bolum) {
@@ -44,9 +53,13 @@ window.BALON_LABIRENTI_KURAL = (() => {
     }
     function isaretle(il, id, y) { il.lab[id] = Math.max(il.lab[id] || 0, y); }
     function ilerlet(il, id) { if (no(id) > no(il.son)) il.son = id; }
+    // Eski sürümde oynamış çocuk: bu kayıt yok ama hub'da bölüm yıldızı var. hub: yıldızı olan en ileri bölüm (0-6)
+    function hubdan(il, hub) {
+        if (hub > 0 && il.son === null && !Object.keys(il.lab).length) il.son = kimlik(hub < BOLUMLER.length ? hub * SIRA : 0);
+    }
     // Haritada açık olan en ileri labirent (0-29)
-    function ulasilan(il) {
-        let n = Math.max(0, no(il.son));
+    function ulasilan(il, hub) {
+        let n = Math.max(0, no(il.son), (hub || 0) * SIRA);
         for (const k of Object.keys(il.lab)) n = Math.max(n, no(k) + 1);
         return Math.min(TOPLAM - 1, n);
     }
@@ -123,9 +136,9 @@ window.BALON_LABIRENTI_KURAL = (() => {
 
     // ---- "açı · kuvvet" kutusunun ortadan kayması (px): sahnenin üstünde, hiçbir balonu ve fırlatıcıyı örtmeyen en yakın yer ----
     // g: sahnenin yerleşimi (balon-labirenti-cizim.js yerlesim)
-    function okumaBoyu(g) {                              // css/balon-labirenti.css .bl-okuma boyları (yarı genişlik, alt kenar)
-        if (g.duzen === 'dik') return g.w < 385 ? { yari: 80, alt: g.ustY + 46 } : { yari: 100, alt: g.ustY + 54 };
-        return g.h < 420 ? { yari: 94, alt: g.ustY + 54 } : { yari: 118, alt: g.ustY + 74 };
+    function okumaBoyu(g) {                              // css/balon-labirenti.css .bl-okuma ve .bl-sonra boyları (en uzun yazıyla yarı genişlik, alt kenar; ölçen test: spec "üst yazılar")
+        if (g.duzen === 'dik') return g.w < 385 ? { yari: 84, alt: g.ustY + 52 } : { yari: 108, alt: g.ustY + 56 };
+        return g.h < 420 ? { yari: 104, alt: g.ustY + 54 } : { yari: 136, alt: g.ustY + 74 };
     }
     function okumaYeri(m, g) {
         const { yari, alt } = okumaBoyu(g);
@@ -138,5 +151,5 @@ window.BALON_LABIRENTI_KURAL = (() => {
         return 0;
     }
 
-    return { ANAHTAR, BOLUMLER, SIRA, TOPLAM, SONRA_ISKA, kimlik, no, yildiz, bolumYildizi, bos, oku, isaretle, ilerlet, ulasilan, acilis, kademe, onizleme, ipucuYolu, kameraKutusu, eskizYeri, okumaBoyu, okumaYeri };
+    return { ANAHTAR, BOLUMLER, SIRA, TOPLAM, SONRA_ISKA, BAS_NISAN, aciYaz, yaySupurme, hubdan, kimlik, no, yildiz, bolumYildizi, bos, oku, isaretle, ilerlet, ulasilan, acilis, kademe, onizleme, ipucuYolu, kameraKutusu, eskizYeri, okumaBoyu, okumaYeri };
 })();

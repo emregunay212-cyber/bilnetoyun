@@ -11,7 +11,7 @@
    Gözlem kancaları (test): .bl-wrap[data-durum=nisan|ucus|temizlendi|kacirdi|bitti] data-bolum data-labirent
    data-kalan data-balon data-atis data-ipucu data-kademe; BalonLabirenti.durum(). ?dev=1: [ ] labirent atla + konsol.
    ============================================ */
-/* global OyunGorsel */
+/* global OyunGorsel, Progress */
 
 const BalonLabirenti = (() => {
     const id = 'balon-labirenti';
@@ -36,6 +36,7 @@ const BalonLabirenti = (() => {
     let yayT = 1, yayGuc = 0, gelis = 0, yuz = { ad: 'bak', son: 0 }, bosta = 0, atisYapildi = false;
     let azHareket = false, mq = null, dev = false;
     let rafId = 0, rafAktif = false, lastTime = 0, accum = 0, panel = null;
+    let ipucuSon = 0, hub = 0;    // kısa ipucunun kalkacağı an (bosta) · hub'da yıldızı olan en ileri bölüm
     let sonTapMs = 0, sonPopMs = 0, tostT = 0;
     const dinle = [];             // [hedef, olay, işlev]
 
@@ -52,12 +53,24 @@ const BalonLabirenti = (() => {
         for (const c of cocuk.flat()) if (c || c === 0) el.append(c);
         return el;
     }
-    const ikon = (ad) => h('img', { src: OyunGorsel.yol('ortak', ad), alt: '', draggable: 'false' });
+    // Ortak ikon; inmezse kırık resim kutusu yerine aynı işi gören yazı işareti
+    const YEDEK = { bayrak: '☰', tekrar: '↻', duraklat: 'II', oynat: '›', carpi: '×', yildiz: '★', kilit: '' };
+    function ikon(ad, sinif) {
+        const r = h('img', { src: OyunGorsel.yol('ortak', ad), alt: '', draggable: 'false', class: sinif });
+        r.addEventListener('error', () => r.replaceWith(h('i', { class: 'bl-yedek bl-yedek--' + ad + (sinif ? ' ' + sinif : ''), 'aria-hidden': 'true' }, YEDEK[ad])), { once: true });
+        return r;
+    }
     const dugme = (sinif, ik, yazi, ad, on) => h('button', { type: 'button', class: sinif, 'aria-label': ad || yazi, on }, ik && ikon(ik), yazi && h('span', null, yazi));
 
     // ---- Kayıt ----
     function kayitOku() { try { return K.oku(localStorage.getItem(K.ANAHTAR)); } catch (e) { return K.bos(); } }
     function kayitYaz() { try { localStorage.setItem(K.ANAHTAR, JSON.stringify(il)); } catch (e) { /* gizli pencere: kayıtsız oynanır */ } }
+
+    function hubBolumu() {        // eski sürümde kazanılmış bölüm yıldızları (js/progress.js)
+        let b = 0;
+        try { levels.forEach((x, i) => { if (Progress.getLevelStars(id, i + 1) > 0) b = i + 1; }); } catch (e) { /* ilerleme yok */ }
+        return b;
+    }
 
     // ---- Init / Destroy ----
     function init(gameArea, level, cbs) {
@@ -77,6 +90,8 @@ const BalonLabirenti = (() => {
         labirentler = LEVELS.filter((m) => m.bolum === bolum);
         GameEngine.setTotal(labirentler.length);
         il = kayitOku();
+        hub = hubBolumu();
+        K.hubdan(il, hub);
 
         // Nereden başlanacak: harita/"Devam et" seçimi > 1. bölümde kalınan yer > bölümün başı; ilerideyse kart sorulur
         let basla = 0, kart = null;
@@ -137,8 +152,8 @@ const BalonLabirenti = (() => {
             d.kalanKutu = h('div', { class: 'bl-kalan' }, balonIkon, d.kalan, h('span', null, 'balon')));
         d.yeniden = dugme('bl-dugme bl-yeniden', 'tekrar', 'Yeniden', 'Labirenti yeniden başlat', () => { yeniden(); odakla(); });
         d.sag = h('div', { class: 'bl-sag' },
-            dugme('bl-dugme bl-harita-ac', 'bayrak', 'Bölümler', 'Bölümler ve yıldızlar', haritaAc), d.yeniden,
-            dugme('bl-dugme bl-dur', 'duraklat', 'Duraklat', 'Duraklat', () => duraklat()));
+            dugme('bl-dugme bl-harita-ac', 'bayrak', 'Bölümler', 'Bölümler ve yıldızlar', haritaAc),
+            dugme('bl-dugme bl-dur', 'duraklat', 'Duraklat', 'Duraklat', () => duraklat()), d.yeniden);
         d.okumaYazi = h('span'); d.guc = h('i');
         d.okuma = h('div', { class: 'bl-okuma', 'aria-hidden': 'true' }, d.okumaYazi, h('span', { class: 'bl-guc' }, d.guc));
         d.toast = h('div', { class: 'bl-toast', 'aria-hidden': 'true' });
@@ -180,36 +195,40 @@ const BalonLabirenti = (() => {
     }
     function tostKapat() { tostT = 0; if (dom) dom.toast.classList.remove('is-acik'); }
 
+    // Üst ortada aynı anda TEK yazı durur: nişan kutusu > tost > "sonra çözeyim" > labirentin ipucu
     function okumaGuncelle(a) {
-        const d = dom;
+        const d = dom, yerVar = state === 'hazir' && !a && tostT <= 0, sonra = yerVar && iska >= K.SONRA_ISKA;
         if (!a) {
-            const ilk = state === 'hazir' && iska === 0 && !aim && !klavye && labirent.ipucu && (K.no(labirent.id) === 0 || bosta < IPUCU_S);
+            const ilk = yerVar && !sonra && iska === 0 && !aim && !klavye && labirent.ipucu && (K.no(labirent.id) === 0 || bosta < ipucuSon);
             d.okuma.classList.toggle('is-ipucu', !!ilk);
             d.okuma.classList.toggle('is-acik', !!ilk);
             if (ilk) { d.okumaYazi.textContent = labirent.ipucu; d.okuma.style.marginLeft = ''; }
         } else {
             d.okuma.classList.remove('is-ipucu');
             d.okuma.classList.add('is-acik');
-            d.okumaYazi.replaceChildren('açı ' + a.aci + '°', h('span', { class: 'bl-okuma__ayrac' }, '·'), 'kuvvet ' + a.kuvvet);
+            d.okumaYazi.replaceChildren(K.aciYaz(a.aci), h('span', { class: 'bl-okuma__ayrac' }, '·'), 'kuvvet ' + a.kuvvet);
             d.okuma.style.marginLeft = K.okumaYeri(labirent, sahne.yer()) + 'px';
             d.guc.style.transform = 'scaleX(' + a.kuvvet / 100 + ')';
             d.guc.dataset.bant = a.kuvvet > 75 ? 'cok' : a.kuvvet > 40 ? 'orta' : 'az';
         }
-        d.sonra.hidden = !(state === 'hazir' && !a && iska >= K.SONRA_ISKA);
-        if (!d.sonra.hidden) d.okuma.classList.remove('is-acik');
+        d.sonra.hidden = !sonra;
+        if (sonra) d.sonra.style.marginLeft = K.okumaYeri(labirent, sahne.yer()) + 'px';
+        // "Yeniden" yalnız yapacak işi varken: uçuşu keser ya da atış sayısını sıfırlar
+        d.yeniden.classList.toggle('is-bos', atis === 0 || state === 'temizlendi' || state === 'bitti');
     }
 
     // ---- Labirent akışı ----
     function labirentYukle(i) {
         idx = kis(i, 0, labirentler.length - 1);
         labirent = labirentler[idx];
-        iska = 0; atis = 0; sonYon = 45;
+        iska = 0; atis = 0; sonYon = 45; sonAtis = null; ipucuSon = IPUCU_S;
         K.ilerlet(il, labirent.id);
         kayitYaz();
         const soz = sahne.kur(labirent, saat);
         dom.balonIkon.replaceChildren(sahne.oge('balon_' + (idx % 5), 30) || h('i', { class: 'bl-balon-duz' }));
         hazirla();
         duyur('Bölüm ' + bolum + ', labirent ' + (idx + 1) + ': ' + labirent.ad + '. ' + labirent.balonlar.length + ' balon. ' + (labirent.ipucu || ''));
+        soz.then(() => { if (dom && sahne && !sahne.resimli()) dom.balonIkon.replaceChildren(h('i', { class: 'bl-balon-duz' })); });
         if (document.activeElement === document.body) odakla();
         return soz;
     }
@@ -281,7 +300,7 @@ const BalonLabirenti = (() => {
         }
     }
 
-    const yildizlar = (n) => h('span', { class: 'bl-yildizlar', role: 'img', 'aria-label': n + ' yıldız' }, [1, 2, 3].map((i) => h('img', { src: OyunGorsel.yol('ortak', 'yildiz'), alt: '', class: i <= n ? '' : 'is-bos' })));
+    const yildizlar = (n) => h('span', { class: 'bl-yildizlar', role: 'img', 'aria-label': n + ' yıldız' }, [1, 2, 3].map((i) => ikon('yildiz', i <= n ? '' : 'is-bos')));
 
     function sonraki() {
         tostKapat();
@@ -301,16 +320,26 @@ const BalonLabirenti = (() => {
         if (state !== 'hazir') return;
         K.isaretle(il, labirent.id, 0);
         kayitYaz();
-        tost('bilgi', 2, 'Bölümler\'den geri dönebilirsin.');
-        const t = tostT;
         sonraki();
-        if (state === 'hazir') { dom.toast.classList.add('is-acik'); tostT = t; odakla(); }
+        if (state === 'hazir') bilgi('Bölümler\'den geri dönebilirsin.');
+        odakla();
+    }
+    function bilgi(yazi) {                                      // yazı kalkınca labirentin ipucu kendi süresini tam kullanır
+        tost('bilgi', 2, yazi);
+        ipucuSon = IPUCU_S + 2;
+        okumaGuncelle(null);
     }
 
     function yeniden() {
         if (panel) return;
         if (state === 'ucus') { shot.sonuc = 'iptal'; atisBitti('iptal'); }        // uçuşu kes: ıska sayılır
-        else if (state === 'hazir') { aim = klavye = onizleme = null; okumaGuncelle(null); }
+        else if (state === 'hazir' && atis > 0) {                                 // baştan: atış sayısı ve iz silinir, yardım kalır
+            atis = 0; sonAtis = null; sonYon = 45;
+            tostKapat();
+            sahne.kur(labirent, saat);
+            hazirla();
+            bilgi('Baştan! Yine 3 yıldız alabilirsin.');
+        } else if (state === 'hazir') { aim = klavye = onizleme = null; okumaGuncelle(null); }
     }
 
     // ---- Paneller: duraklat, harita, devam kartı (açıkken oyun saati durur) ----
@@ -352,7 +381,7 @@ const BalonLabirenti = (() => {
     function haritaAc() {
         if (state === 'destroyed' || state === 'bitti') return;
         if (panel && panel.tur === 'harita') { panelKapat(); return; }
-        const acik = K.ulasilan(il), simdi = K.no(labirent.id);
+        const acik = K.ulasilan(il, hub), simdi = K.no(labirent.id);
         const kap = dugme('bl-dugme bl-kapat', 'carpi', null, 'Haritayı kapat', () => panelKapat());
         const izgara = h('div', { class: 'bl-harita' }, levels.map((b, i) => {
             const r = window.BalonSahne.BOLUM[i];
@@ -364,7 +393,7 @@ const BalonLabirenti = (() => {
                         type: 'button', class: 'bl-kare' + (kilitli ? ' is-kilitli' : '') + (n === simdi ? ' is-simdi' : ''), disabled: kilitli, 'data-lab': m.id,
                         'aria-label': (s + 1) + '. labirent, ' + (kilitli ? 'kilitli' : m.ad + (y > 0 ? ', ' + y + ' yıldız' : ', çözülmedi')),
                         on: () => git(i + 1, s),
-                    }, h('b', null, s + 1), kilitli ? h('img', { class: 'bl-kare__kilit', src: OyunGorsel.yol('ortak', 'kilit'), alt: '' }) : h('span', { class: 'bl-kare__yildiz' }, [1, 2, 3].map((k) => h('img', { src: OyunGorsel.yol('ortak', 'yildiz'), alt: '', class: k <= (y || 0) ? '' : 'is-bos' }))));
+                    }, h('b', null, s + 1), kilitli ? ikon('kilit', 'bl-kare__kilit') : h('span', { class: 'bl-kare__yildiz' }, [1, 2, 3].map((k) => ikon('yildiz', k <= (y || 0) ? '' : 'is-bos'))));
                     if (n === simdi) el.dataset.odak = '';
                     return el;
                 })));
@@ -462,7 +491,7 @@ const BalonLabirenti = (() => {
             e.preventDefault();
             aim = null; bosta = 0;
             tostKapat();
-            const n = klavye || { aci: 45, kuvvet: 60 }, da = e.shiftKey ? 15 : 3, dk = e.shiftKey ? 20 : 5;
+            const n = klavye || sonAtis || K.BAS_NISAN, da = e.shiftKey ? 15 : 3, dk = e.shiftKey ? 20 : 5;
             klavye = {
                 aci: (n.aci + (k === 'ArrowLeft' ? da : k === 'ArrowRight' ? -da : 0) + 360) % 360,       // sol ok: yukarı/sola döner
                 kuvvet: kis(n.kuvvet + (k === 'ArrowUp' ? dk : k === 'ArrowDown' ? -dk : 0), 10, 100),
@@ -471,7 +500,7 @@ const BalonLabirenti = (() => {
         } else if ((k === 'Enter' || k === ' ') && !dugmede) {
             e.preventDefault();
             if (klavye) atesle({ aci: klavye.aci, kuvvet: klavye.kuvvet });
-            else { klavye = { aci: 45, kuvvet: 60 }; okumaGuncelle(klavye); }
+            else { const n = sonAtis || K.BAS_NISAN; klavye = { aci: n.aci, kuvvet: n.kuvvet }; tostKapat(); okumaGuncelle(klavye); }
         }
     }
     function panelTab(e) {                                      // odak panelde kalsın
@@ -535,9 +564,9 @@ const BalonLabirenti = (() => {
         saat += dt; bosta += dt; yayT += dt;
         gelis = Math.min(1, gelis + dt / 0.28);
         sahne.ilerlet(dt);
-        if (bosta >= IPUCU_S && bosta - dt < IPUCU_S && state === 'hazir' && !aim && !klavye) okumaGuncelle(null);
+        if (bosta >= ipucuSon && bosta - dt < ipucuSon && state === 'hazir' && !aim && !klavye) okumaGuncelle(null);
         if (ipucu) ipucu.alfa = Math.min(1, ipucu.alfa + dt / 0.25);
-        if (tostT > 0 && tostT < 90) { tostT -= dt; if (tostT <= 0) tostKapat(); }
+        if (tostT > 0 && tostT < 90) { tostT -= dt; if (tostT <= 0) { tostKapat(); if (state === 'hazir') okumaGuncelle(nisan()); } }
         if (saat > yuz.son) yuz = { ad: state === 'ucus' ? 'heyecan' : 'bak', son: Infinity };
         if (bekle) { bekle.t -= dt; if (bekle.t <= 0) { const is = bekle.is; bekle = null; is(); } }
     }

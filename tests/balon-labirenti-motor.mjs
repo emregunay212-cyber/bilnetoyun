@@ -56,6 +56,18 @@ dene('30 çözüm ±1° / ±2 toleransla temizliyor, 10 saniyeyi geçmiyor', () 
         assert.ok(F.simulate(m, m.cozum).sure <= 10, m.id + ' çok uzun');
     }
 });
+dene('klavyenin başlangıç nişanı 30 labirentin hiçbirini çözmüyor', () => {
+    const cozen = L.filter((m) => temiz(m, K.BAS_NISAN.aci, K.BAS_NISAN.kuvvet)).map((m) => m.id);
+    assert.deepEqual(duz(cozen), [], `${K.BAS_NISAN.aci}° / ${K.BAS_NISAN.kuvvet} nişan almadan çözüyor: ${cozen}`);
+});
+dene('iki labirent aynı atışla çözülmüyor (biri ötekinin tekrarı değil)', () => {
+    const gorulen = new Map();
+    for (const m of L) {
+        const a = m.cozum.aci + '/' + m.cozum.kuvvet;
+        assert.ok(!gorulen.has(a), `${m.id} ile ${gorulen.get(a)} aynı çözüm: ${a}`);
+        gorulen.set(a, m.id);
+    }
+});
 dene('başarılı atış oranı: 1. bölüm ≥ %6 · 2-3 ≥ %3 · 4-6 ≥ %1,5; ilk labirent en zor değil', () => {
     const HEDEF = [6, 3, 3, 1.5, 1.5, 1.5];
     const oran = L.map((m) => {
@@ -152,6 +164,40 @@ dene('açı/kuvvet kutusu hiçbir ekranda balonun üstüne gelmez', () => {
             }
         }
     }
+});
+dene('açının dili: üstte "açı 1°", altta "aşağı 1°"; yay hep kısa yoldan, sıçramadan', () => {
+    assert.deepEqual([0, 1, 53, 180, 181, 270, 359].map(K.aciYaz), ['açı 0°', 'açı 1°', 'açı 53°', 'açı 180°', 'aşağı 179°', 'aşağı 90°', 'aşağı 1°']);
+    for (let a = 0; a < 360; a++) {
+        const y = K.yaySupurme(a), sonraki = K.yaySupurme((a + 1) % 360), sayi = (x) => Number(/(\d+)°/.exec(K.aciYaz(x % 360))[1]);
+        assert.ok(Math.abs(y) <= 180, a + '° yay uzun yoldan: ' + y);
+        assert.equal(Math.abs(y), sayi(a), a + '°: yazı ile yay ayrı söylüyor');
+        assert.ok(Math.abs(sayi(a) - sayi(a + 1)) <= 1, `yazı ${a}° ile ${a + 1}° arasında sıçrıyor`);
+        if (a !== 180) assert.ok(Math.abs(sonraki - y) <= 1, `yay ${a}° ile ${a + 1}° arasında sıçrıyor`);
+        assert.ok(a === 0 || a >= 180 || y < 0, a + '° yukarı atış, yay aşağıda');
+        assert.ok(a <= 180 || y > 0, a + '° aşağı atış, yay yukarıda');
+    }
+});
+dene('yastıktaki yazılar çentiklere değmez ve kutudaki yazıyla aynı sayıyı söyler', () => {
+    for (const r of [100, 110, 128, 150, 190]) {
+        const boy = r > 110 ? 14 : 12, y = S.yastikYazilari(r, (t) => t.length * boy * 0.6);
+        assert.deepEqual(duz(y.map((e) => e.aci)).sort((a, b) => a - b), [0, 45, 90, 135, 180, 225, 270, 315]);
+        for (const e of y) {
+            assert.ok(K.aciYaz(e.aci).endsWith(e.yazi) || K.aciYaz(e.aci) === e.yazi, `${e.aci}°: yastık "${e.yazi}", kutu "${K.aciYaz(e.aci)}"`);
+            // yazının kutusu, o yöndeki uzun çentiğin iç ucunu (r - 16) geçmesin
+            const kos = Math.cos(e.aci * Math.PI / 180), sin = Math.sin(e.aci * Math.PI / 180), dis = Math.min(Math.abs(e.g / 2 / (kos || 1e-9)), Math.abs(boy / 2 / (sin || 1e-9)));
+            assert.ok(Math.hypot(e.x, e.y) + dis <= r - 17, `r=${r} "${e.yazi}" çentiğe değiyor`);
+        }
+        assert.ok(y.some((e) => e.aci > 180 && e.yazi.startsWith('aşağı')), 'alt yarıda "aşağı" yazmıyor');
+    }
+});
+dene('eski oyuncu: hub yıldızları haritayı ve kalınan yeri açar, var olan kayda dokunmaz', () => {
+    const son = (b) => { const il = K.bos(); K.hubdan(il, b); return il.son; };
+    assert.deepEqual([0, 1, 4, 5, 6].map(son), [null, 'b2-1', 'b5-1', 'b6-1', 'b1-1']);
+    assert.deepEqual([0, 1, 4, 6].map((b) => K.ulasilan(K.bos(), b)), [0, 5, 20, 29]);
+    assert.equal(K.ulasilan({ lab: {}, son: 'b3-2' }, 1), 11);
+    const il = { v: 1, lab: { 'b1-1': 2 }, son: 'b1-2' };
+    K.hubdan(il, 4);
+    assert.deepEqual(il, { v: 1, lab: { 'b1-1': 2 }, son: 'b1-2' });
 });
 
 console.log(`\n${gecen} denetim geçti`);

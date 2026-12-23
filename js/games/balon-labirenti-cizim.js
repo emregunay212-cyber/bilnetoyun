@@ -51,6 +51,16 @@ window.BalonSahne = (() => {
         return { duzen: yan ? 'yan' : 'ust', w, h, s, x0: 0, ox, oy: hud, ustY: hud, masaY: hud + H * s, sahne: { x: ox, y: hud, w: W * s, h: H * s }, yastik: null };
     }
 
+    // ---- Nişan yastığının açı yazıları (saf). r: yastığın yarıçapı · olc: yazı → genişlik (px). Çentiklerin içinde kalır ----
+    // Alt yarı kutudaki dille: "aşağı 90°"; yanlardakilere yalnız sayı sığar
+    function yastikYazilari(r, olc) {
+        return [0, 45, 90, 135, 180, 225, 270, 315].map((aci) => {
+            const yazi = aci === 270 ? 'aşağı 90°' : (aci <= 180 ? aci : 360 - aci) + '°', g = olc(yazi), a = -aci * Math.PI / 180, kos = Math.cos(a), sin = Math.sin(a);
+            const u = r - 20 - Math.min(Math.abs(g / 2 / (kos || 1e-9)), Math.abs(8 / (sin || 1e-9)));
+            return { aci, yazi, g, x: kos * u, y: sin * u };
+        });
+    }
+
     // t: { kok, wrap, arka, duvar, hareket, yastik } · K: kurallar · F: fizik
     function ac(t, F, K) {
         const G = window.OyunGorsel && (window.OYUN_GORSEL || {})['balon-labirenti'] ? OyunGorsel.ac('balon-labirenti', { once: ['oyun', 'masa'] }) : null;
@@ -419,12 +429,12 @@ window.BalonSahne = (() => {
         }
         // Açıölçer yayı: 0°'den atış yönüne; ucunda ok
         function yayCiz(c, x, y, r, atis, kalin) {
-            const a = aciRad(atis.aci);
+            const a = K.yaySupurme(atis.aci) * Math.PI / 180;      // yatayın altına inince yay da aşağı açılır
             c.save();
             c.lineCap = 'round';
             c.strokeStyle = 'rgba(34,56,74,.35)'; c.lineWidth = kalin * 0.45;
             c.beginPath(); c.moveTo(x, y); c.lineTo(x + r + kalin * 2, y); c.stroke();
-            for (const [renk, w] of [['#fff', kalin + 3], [VURGU, kalin]]) { c.strokeStyle = renk; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, a, true); c.stroke(); }
+            for (const [renk, w] of [['#fff', kalin + 3], [VURGU, kalin]]) { c.strokeStyle = renk; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, a, a <= 0); c.stroke(); }
             c.translate(x + Math.cos(a) * r, y + Math.sin(a) * r); c.rotate(a);
             c.beginPath(); c.moveTo(kalin * 3.6, 0); c.lineTo(-kalin * 0.6, -kalin * 1.8); c.lineTo(-kalin * 0.6, kalin * 1.8); c.closePath();
             c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.fillStyle = VURGU; c.fill();
@@ -502,6 +512,8 @@ window.BalonSahne = (() => {
             c.shadowColor = 'rgba(80,48,16,.35)'; c.shadowBlur = 10 * dpr; c.shadowOffsetY = 3 * dpr;
             c.fillStyle = '#F7FBFC'; c.beginPath(); c.arc(cx, cy, r, 0, PI2); c.fill();
             c.restore();
+            // Yatayın altı hafif koyu: "aşağı" açıların yarısı
+            c.fillStyle = 'rgba(128,186,198,.2)'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI); c.fill();
             c.strokeStyle = b.duvar; c.lineWidth = 5; c.beginPath(); c.arc(cx, cy, r - 2.5, 0, PI2); c.stroke();
             // Kuvvet halkaları: çekiş uzadıkça parmak dış halkaya yaklaşır
             c.strokeStyle = 'rgba(128,186,198,.75)'; c.lineWidth = 1.5; c.setLineDash([4, 5]);
@@ -515,7 +527,10 @@ window.BalonSahne = (() => {
             }
             c.globalAlpha = 1;
             c.fillStyle = MUREKKEP; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 ' + (r > 110 ? 14 : 12) + "px Nunito, sans-serif";
-            for (const a of [0, 45, 90, 135, 180]) c.fillText(a + '°', cx + Math.cos(aciRad(a)) * (r - 29), cy + Math.sin(aciRad(a)) * (r - 26));
+            for (const e of yastikYazilari(r, (t) => c.measureText(t).width)) {
+                if (e.aci % 180 === 0) { c.fillStyle = 'rgba(34,56,74,.28)'; c.fillRect(cx, cy - 0.75, Math.sign(e.x) * (Math.abs(e.x) - e.g / 2 - 5), 1.5); c.fillStyle = MUREKKEP; }   // yatay çizgi rakama kadar
+                c.fillText(e.yazi, cx + e.x, cy + e.y);
+            }
             const k = kis(r / 88, 0.85, 1.75);
             ciz(c, 'firlatici_taban', cx, cy, k * 1.06);
             if (d.atis && !d.gosteri && !bosta) yayCiz(c, cx, cy, 46 * k, d.atis, 5.5);
@@ -536,8 +551,8 @@ window.BalonSahne = (() => {
         if (gozcu) gozcu.observe(t.kok); else window.addEventListener('resize', boyutla);
         function kapat() { kapandi = true; if (gozcu) gozcu.disconnect(); else window.removeEventListener('resize', boyutla); }
 
-        return { kur, boyutla, kareCiz, ilerlet, patla, kutla, carp, izEkle, izKapat, dunyaya, cekisOlcegi, sinir, kapat, yer: () => g, oge: (ad, boy, sinif) => (G ? G.oge(ad, boy, sinif) : null) };
+        return { kur, boyutla, kareCiz, ilerlet, patla, kutla, carp, izEkle, izKapat, dunyaya, cekisOlcegi, sinir, kapat, yer: () => g, oge: (ad, boy, sinif) => (G ? G.oge(ad, boy, sinif) : null), resimli: () => !!(G && G.resim('oyun')) };
     }
 
-    return { ac, yerlesim, BOLUM };
+    return { ac, yerlesim, yastikYazilari, BOLUM };
 })();

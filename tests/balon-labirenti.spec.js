@@ -266,12 +266,12 @@ test.describe('Balon Labirenti — canlı akış', () => {
         await page.locator('.bl-wrap canvas').focus();
         await page.keyboard.press('ArrowLeft');
         await expect(page.locator('.bl-okuma')).toHaveClass(/is-acik/);
-        await expect(page.locator('.bl-okuma')).toContainText('açı 48°');
+        await expect(page.locator('.bl-okuma')).toContainText('açı 78°');
         await page.keyboard.press('ArrowUp');
-        await expect(page.locator('.bl-okuma')).toContainText('kuvvet 65');
+        await expect(page.locator('.bl-okuma')).toContainText('kuvvet 45');
         await page.keyboard.press('Enter');
         await expect(wrap(page)).toHaveAttribute('data-durum', 'ucus');
-        await expect(wrap(page)).toHaveAttribute('data-atis', '48,65');
+        await expect(wrap(page)).toHaveAttribute('data-atis', '78,45');
         await expect(page.locator('.bl-duyuru')).toContainText(/temizlendi|Iskaladın/, { timeout: 15000 });
         errors.assertClean();
     });
@@ -412,6 +412,199 @@ test.describe('Balon Labirenti — kayıt, harita ve yardım', () => {
         expect(await page.evaluate((s) => Progress.getLevelStars(s, 1), SLUG)).toBe(3);
         expect((await kayit(page)).son).toBe('b2-1');
         errors.assertClean();
+    });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Denetim turu 1: her kusurun kendi testi
+const okuma = (page) => page.locator('.bl-okuma');
+async function labirenteGit(page, id) {
+    await page.locator('.bl-harita-ac').click();
+    await page.locator(`[data-lab="${id}"]`).click();
+    await expect(wrap(page)).toHaveAttribute('data-bolum', id[1]);
+    await expect(wrap(page)).toHaveAttribute('data-labirent', id[3] + '/5');
+    await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan');
+}
+const HEPSI_ACIK = { v: 1, lab: { 'b6-5': 1 }, son: 'b1-1' };
+
+test.describe('Balon Labirenti — denetim 1', () => {
+    test('klavyede nişan almadan Enter, Enter labirenti çözmez', async ({ context, page, errors }) => {
+        await kayitKoy(context, HEPSI_ACIK);
+        await openGame(page);
+        for (const id of ['b1-1', 'b1-2', 'b6-1']) {                    // eski başlangıç nişanı (45° / 60) üçünü de çözüyordu
+            await labirenteGit(page, id);
+            await page.keyboard.press('Enter');
+            await expect(okuma(page)).toHaveClass(/is-acik/);
+            await page.keyboard.press('Enter');
+            await expect(wrap(page)).toHaveAttribute('data-durum', /kacirdi|temizlendi/, { timeout: 15000 });
+            await expect(wrap(page), id).toHaveAttribute('data-durum', 'kacirdi');
+            await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan', { timeout: 5000 });
+        }
+        errors.assertClean();
+    });
+
+    test('ıskadan sonra klavye nişanı son atıştan sürer; yeni labirentte başa döner', async ({ page, errors }) => {
+        await openGame(page);
+        for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
+        await page.keyboard.press('ArrowDown');
+        await expect(okuma(page)).toContainText('açı 87°');
+        await page.keyboard.press('Enter');
+        await expect(wrap(page)).toHaveAttribute('data-atis', '87,35');
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'kacirdi', { timeout: 15000 });
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan', { timeout: 5000 });
+        await page.keyboard.press('Enter');                             // önce nişanı gösterir
+        await expect(okuma(page)).toContainText('açı 87°');
+        await expect(okuma(page)).toContainText('kuvvet 35');
+        await page.keyboard.press('ArrowRight');
+        await expect(okuma(page)).toContainText('açı 84°');
+        await page.keyboard.press('Enter');
+        await expect(wrap(page)).toHaveAttribute('data-atis', '84,35');
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'kacirdi', { timeout: 15000 });
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'nisan', { timeout: 5000 });
+        await page.keyboard.press('ArrowUp');                           // oka basınca da oradan sürer
+        await expect(okuma(page)).toContainText('açı 84°');
+        await expect(okuma(page)).toContainText('kuvvet 40');
+        await cek(page);                                                // fareyle çöz → yeni labirent, yeni başlangıç
+        await expect(wrap(page)).toHaveAttribute('data-labirent', '2/5', { timeout: 15000 });
+        await page.keyboard.press('Enter');
+        await expect(okuma(page)).toContainText('açı 75°');
+        errors.assertClean();
+    });
+
+    for (const [ad, w, h] of [['masaüstü', 1366, 768], ['dik telefon', 390, 780]]) {
+        test(`${ad}: yatayın altına inince "aşağı 1°" yazar, açı yayı tam çember olmaz`, async ({ page }) => {
+            await page.setViewportSize({ width: w, height: h });
+            await openGame(page);
+            // Yayın kırmızı pikselleri: 1° ile 359° neredeyse aynı kalmalı
+            const kirmizi = async (dy) => {
+                const f = await firlatici(page), uz = 0.5 * 140 * f.o;
+                await page.mouse.move(f.x, f.y);
+                await page.mouse.down();
+                await page.mouse.move(f.x - uz, f.y + dy * f.o, { steps: 4 });
+                await expect(okuma(page)).toHaveClass(/is-acik/);
+                await page.waitForTimeout(120);
+                const n = await page.evaluate(() => {
+                    const c = document.querySelector(BalonLabirenti.durum().yer.yastik ? '.bl-yastik' : '.bl-hareket');
+                    const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+                    let t = 0;
+                    for (let i = 0; i < p.length; i += 4) if (p[i] === 229 && p[i + 1] === 83 && p[i + 2] === 61 && p[i + 3] === 255) t++;
+                    return t;
+                });
+                const yazi = await okuma(page).textContent();
+                await page.evaluate(() => document.querySelector('.bl-sahne').dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })));
+                await page.mouse.up();
+                return { n, yazi };
+            };
+            const ust = await kirmizi(1.3), alt = await kirmizi(-1.3);
+            expect(ust.yazi).toMatch(/^açı 1°/);
+            expect(alt.yazi).toMatch(/^aşağı 1°/);
+            expect(alt.n).toBeLessThan(ust.n * 1.4 + 40);
+        });
+    }
+
+    for (const [ad, w, h] of [['masaüstü', 1366, 768], ['dik telefon', 390, 780], ['en dar telefon', 320, 568], ['yatay telefon', 844, 390]]) {
+        test(`${ad}: üst yazılar hiçbir karede birbirine binmez, en uzunları da sığar`, async ({ context, page, errors }) => {
+            test.setTimeout(90000);
+            await page.setViewportSize({ width: w, height: h });
+            await kayitKoy(context, HEPSI_ACIK);
+            await openGame(page);
+            // b2-3: ipucu en uzunlardan. Her karede görünen yazıların kutuları karşılaştırılır
+            await labirenteGit(page, 'b2-3');
+            await page.evaluate(() => {
+                window.__binen = new Set(); window.__gorulen = new Set();
+                const bak = () => {
+                    const g = [...document.querySelectorAll('.bl-okuma, .bl-toast, .bl-sonra')].filter((e) => !e.hidden && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.02);
+                    for (const e of g) window.__gorulen.add(e.textContent.replace(/\d+/g, '#'));
+                    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+                        const a = g[i].getBoundingClientRect(), b = g[j].getBoundingClientRect();
+                        if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) window.__binen.add(g[i].textContent + ' × ' + g[j].textContent);
+                    }
+                    requestAnimationFrame(bak);
+                };
+                bak();
+            });
+            for (let i = 0; i < 6; i++) await iskala(page);
+            await expect(page.locator('.bl-sonra')).toBeVisible({ timeout: 4000 });
+            await page.waitForTimeout(300);
+            await page.locator('.bl-sonra').click();
+            await expect(wrap(page)).toHaveAttribute('data-labirent', '4/5');
+            await expect(page.locator('.bl-toast')).toContainText('geri dönebilirsin');
+            await expect(okuma(page)).toHaveClass(/is-ipucu/, { timeout: 4000 });   // yeni labirentin ipucu sırasını bekler
+            const { binen, gorulen } = await page.evaluate(() => ({ binen: [...window.__binen], gorulen: [...window.__gorulen] }));
+            expect(binen).toEqual([]);
+            for (const y of ['Bunu sonra çözeyim', 'Olmadı, bir daha!', 'Bölümler\'den geri dönebilirsin.']) expect(gorulen).toContain(y);
+            // En uzun metinler: ekrandan ve yan göstergelerden taşmaz; nişan kutusu ile düğme, balonlardan kaçış hesabındaki boyu aşmaz
+            const olcu = await page.evaluate(() => {
+                const K = window.BALON_LABIRENTI_KURAL, L = window.BALON_LABIRENTI_LEVELS, g = BalonLabirenti.durum().yer, sahne = document.querySelector('.bl-sahne').getBoundingClientRect();
+                const o = document.querySelector('.bl-okuma'), y = o.firstElementChild, t = document.querySelector('.bl-toast'), s = document.querySelector('.bl-sonra'), sorun = [];
+                const yan = [...document.querySelectorAll('.bl-sol, .bl-sag')].map((e) => e.getBoundingClientRect());
+                const bak = (e, ad) => {
+                    const r = e.getBoundingClientRect();
+                    if (r.left < sahne.left + 2 || r.right > sahne.right - 2) sorun.push('taşıyor: ' + ad);
+                    for (const b of yan) if (r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom) sorun.push('göstergeye biniyor: ' + ad);
+                    return r;
+                };
+                o.style.marginLeft = ''; o.className = 'bl-okuma is-acik is-ipucu';
+                for (const m of L) { y.textContent = m.ipucu; bak(o, m.ipucu); }
+                o.className = 'bl-okuma is-acik';
+                const n = document.createElement('span'); n.className = 'bl-okuma__ayrac'; n.textContent = '·';
+                y.replaceChildren(K.aciYaz(202), n, 'kuvvet 100');
+                const boy = K.okumaBoyu(g), r1 = bak(o, 'nişan'), sinir = (r, ad) => { if (r.width / 2 > boy.yari + 1 || r.bottom - sahne.top > boy.alt + 1) sorun.push(`${ad} ${Math.round(r.width / 2)}×${Math.round(r.bottom - sahne.top)} > ${boy.yari}×${Math.round(boy.alt)}`); };
+                sinir(r1, 'nişan kutusu');
+                s.hidden = false; sinir(bak(s, 'sonra'), 'sonra düğmesi'); s.hidden = true;
+                for (const [tur, yazi] of [['iska', '3 balon patladı, 5 kaldı.'], ['iska', 'Az kaldı! 2 balon kaldı.'], ['bilgi', 'Bölümler\'den geri dönebilirsin.'], ['bilgi', 'Baştan! Yine 3 yıldız alabilirsin.']]) { t.className = 'bl-toast is-acik is-' + tur; t.style.transition = 'none'; t.textContent = yazi; bak(t, yazi); }
+                return sorun;
+            });
+            expect(olcu).toEqual([]);
+            errors.assertClean();
+        });
+    }
+
+    test('eski hub yıldızı olan çocukta harita açık, oyun kaldığı bölümü önerir', async ({ page, errors }) => {
+        await openGame(page);
+        await page.locator('#game-home').click();
+        await page.evaluate(([s, k]) => { for (let b = 1; b <= 4; b++) Progress.setLevelStars(s, b, 2); localStorage.removeItem(k); }, [SLUG, KAYIT]);
+        await page.locator(`#hub-grid .game-card[data-game="${SLUG}"]`).first().click();
+        await expect(page.locator('.bl-panel')).toContainText('Devam et: 5. bölüm');
+        await page.getByRole('button', { name: 'Baştan' }).click();
+        await page.locator('.bl-harita-ac').click();
+        await expect(page.locator('.bl-kare:not(:disabled)')).toHaveCount(21);
+        await expect(page.locator('[data-lab="b5-1"]')).toBeEnabled();
+        errors.assertClean();
+    });
+
+    test('"Yeniden" atış yokken görünmez; ıskadan sonra atış sayısını sıfırlar, yardım kalır', async ({ page, errors }) => {
+        await openGame(page);
+        const dugme = page.locator('.bl-yeniden');
+        await expect(dugme).toBeHidden();
+        for (let i = 0; i < 3; i++) await iskala(page);
+        await expect(dugme).toBeVisible();
+        await dugme.click();
+        await expect(dugme).toBeHidden();
+        expect(await page.evaluate(() => BalonLabirenti.durum().atis)).toBe(0);
+        await expect(wrap(page)).toHaveAttribute('data-ipucu', '1');
+        await cek(page);
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'ucus');
+        await expect(dugme).toBeVisible();
+        await expect(wrap(page)).toHaveAttribute('data-durum', 'temizlendi', { timeout: 15000 });
+        expect((await kayit(page)).lab['b1-1']).toBe(3);
+        errors.assertClean();
+    });
+
+    test('ortak ikonlar da inmezse kırık resim kutusu kalmaz, harita ve yıldızlar okunur', async ({ context, page }) => {
+        await kayitKoy(context, { v: 1, lab: { 'b1-1': 3, 'b1-2': 1 }, son: 'b1-3' });
+        await page.route(/assets\/images\/oyun\//, (route) => route.abort());
+        await openGame(page);
+        const kirik = () => page.evaluate(() => [...document.querySelectorAll('.bl-sahne img')].filter((i) => i.complete && !i.naturalWidth).length);
+        await expect.poll(kirik).toBe(0);
+        for (const k of ['.bl-harita-ac', '.bl-dur']) await expect(page.locator(k + ' .bl-yedek')).toBeVisible();
+        await page.locator('.bl-harita-ac').click();
+        await expect.poll(kirik).toBe(0);
+        await expect(page.locator('.bl-kapat .bl-yedek')).toBeVisible();
+        await expect(page.locator('[data-lab="b1-1"] .bl-yedek:not(.is-bos)')).toHaveCount(3);
+        await expect(page.locator('[data-lab="b1-2"] .bl-yedek:not(.is-bos)')).toHaveCount(1);
+        await page.locator('.bl-kapat').click();
+        await expect(page.locator('.bl-panel')).toHaveCount(0);
     });
 });
 

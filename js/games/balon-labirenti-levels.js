@@ -60,13 +60,13 @@ window.BALON_LABIRENTI_LEVELS = [
     },
     {
         id: 'b1-4', bolum: 1, sira: 4, ad: 'Yüksek Raf',
-        baslangic: { x: 130, y: 320 },
+        baslangic: { x: 150, y: 320 },
         duvarlar: [
             { x: 360, y: 340, w: 416, h: 24 },
             { x: 752, y: 40, w: 24, h: 300 },
         ],
         balonlar: [{ x: 560, y: 316 }, { x: 620, y: 316 }, { x: 680, y: 316 }],
-        cozum: { aci: 35, kuvvet: 55 },
+        cozum: { aci: 37, kuvvet: 52 },
         ipucu: 'Rafa çıkar; topun yolu bir yay çizer.',
     },
     {
@@ -181,16 +181,16 @@ window.BALON_LABIRENTI_LEVELS = [
     },
     {
         id: 'b3-3', bolum: 3, sira: 3, ad: 'Çatı',
-        baslangic: { x: 100, y: 340 },
+        baslangic: { x: 110, y: 320 },
         duvarlar: [
-            { x: 0, y: 436, w: 800, h: 24 },
-            { x: 300, y: 240, w: 500, h: 24 },
-            { x: 300, y: 240, w: 24, h: 120 },
-            { x: 776, y: 264, w: 24, h: 172 },
+            { x: 360, y: 300, w: 24, h: 136 },
+            { x: 384, y: 300, w: 206, h: 24 },
+            { x: 360, y: 436, w: 440, h: 24 },
+            { x: 776, y: 90, w: 24, h: 346 },
         ],
-        balonlar: [{ x: 312, y: 398 }, { x: 560, y: 412 }, { x: 640, y: 412 }, { x: 720, y: 412 }],
-        cozum: { aci: 359, kuvvet: 35 },
-        ipucu: 'Çatının altına alçaktan gir.',
+        balonlar: [{ x: 434, y: 412 }, { x: 530, y: 412 }, { x: 700, y: 412 }],
+        cozum: { aci: 47, kuvvet: 60 },
+        ipucu: 'Çatıyı aş, duvardan dön, altına yuvarlan.',
     },
     {
         id: 'b3-4', bolum: 3, sira: 4, ad: 'Baca',
@@ -252,7 +252,7 @@ window.BALON_LABIRENTI_LEVELS = [
     },
     {
         id: 'b4-3', bolum: 4, sira: 3, ad: 'İnen Çıkan Kapı',
-        baslangic: { x: 130, y: 340 },
+        baslangic: { x: 130, y: 270 },
         duvarlar: [
             { x: 340, y: 300, w: 440, h: 24 },
             { x: 340, y: 436, w: 440, h: 24 },
@@ -260,7 +260,7 @@ window.BALON_LABIRENTI_LEVELS = [
         ],
         hareketli: [{ x: 500, y: 328, w: 20, h: 24, hedef: { x: 500, y: 408 }, sure: 2.0 }],
         balonlar: [{ x: 410, y: 400 }, { x: 590, y: 400 }, { x: 680, y: 400 }],
-        cozum: { aci: 19, kuvvet: 46 },
+        cozum: { aci: 3, kuvvet: 43 },
         ipucu: 'Kapı inip çıkar; açık yanından geç.',
     },
     {
