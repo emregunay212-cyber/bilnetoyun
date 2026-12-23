@@ -150,7 +150,7 @@ def kopuk_kur(yon='on', faz=None, goz='acik', agiz='gul', kol='yan', egil=0.0, k
 def kopuk(ad, **k):
     def f():
         kopuk_kur(**k)
-        cekim(ad, 80, 104, 40, 89, 3, 30)
+        cekim(ad, 80, 107, 40, 92, 3, 30)
     return ad, f
 
 
@@ -444,7 +444,7 @@ def sandik(i):
                 p = kure('para', (x, y, z), (0.42, 0.42, 0.09), malzeme('kpara', '#ffd23f', 0.2, kaplama=0.8, isima=0.18), d, rot=(rnd.uniform(-50, 10), rnd.uniform(-35, 35), a), seg=24, hal=10)
             for x, y in ((-1.0, -0.6), (0.5, -0.85), (1.35, 0.1)):
                 kure('inc', (x, y, 2.95 - 0.12 * abs(x)), 0.36, malzeme('inci', '#ffd9e6', 0.14, kaplama=0.9, isima=0.22), d, seg=24, hal=16)
-        cekim(f'sandik_{i}', 76, 84, 38, 62, 3, 34)
+        cekim(f'sandik_{i}', 76, 92, 38, 70, 3, 34)
     return f'sandik_{i}', f
 
 
@@ -609,7 +609,7 @@ def sus_yildiz():
 def sus_kabuk():
     t = bos('t', C.KOK, (0.1, 1.1, 0.05), (0, 0, 24))
     tarak(t, 2.0, malzeme('skb', '#ffb9a0', 0.45, kaplama=0.4, r2='#fff0e0', eksen='y', aralik=(-2.0, -0.2)), bombe=0.42)
-    cekim('s_kabuk', 40, 34, 20, 18, 3, 44)
+    cekim('s_kabuk', 46, 36, 21, 19, 3, 44)
 
 
 def baloncuk():
