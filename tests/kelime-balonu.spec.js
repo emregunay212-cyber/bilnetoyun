@@ -540,6 +540,7 @@ const dolapta = (page) => page.evaluate(() => {
 });
 for (const [w, h, enAz] of EKRANLAR) {
     test(`${w}×${h}: menü, sekiz harfli kelime, şerit ve kartlar sığar; yazılar okunur`, async ({ page }) => {
+        test.setTimeout(120000);                                       // on iki sahne iki kez ölçülür; yavaş bilgisayarda 30 sn yetmez
         const bos = async (f, ad) => { let L; for (let i = 0; i < 25; i++) { L = await f(page); if (!L.length) return; await page.waitForTimeout(60); } expect.soft(L, ad).toEqual([]); };   // açılış hareketi bitene kadar bakar
         await page.setViewportSize({ width: w, height: h });
         const hatalar = await ac(page, () => {
@@ -571,7 +572,7 @@ for (const [w, h, enAz] of EKRANLAR) {
             await page.evaluate(() => { basla('1-1'); document.getElementById('bDur').click(); });
             await bos(denetle, 'mola' + aralik);
             await page.evaluate(() => { basla('1-1'); while (G.O.durum === 'oyun') { const E = KBMotor.erisim(G.O.T); at(G.O.T.b.find((x) => x.h !== G.O.kalan[0].h && E.has(x))); } });
-            await expect(page.locator('#sonPerde')).toHaveClass(/show/, { timeout: 6000 });
+            await expect(page.locator('#sonPerde')).toHaveClass(/show/, { timeout: 30000 });   // kart oyun saatiyle gelir
             await bos(denetle, 'köpük bitti' + aralik);
         }
         expect(hatalar).toEqual([]);
