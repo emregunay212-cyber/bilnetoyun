@@ -178,6 +178,7 @@ test('palamut bitince bölüm o anda biter, sona kadar oynatılmaz', async ({ pa
     await expect(page.locator('#hak')).toHaveText('0');
     await expect(page.locator('#sonVeil')).toHaveClass(/show/, { timeout: 6000 });
     await expect(page.locator('#sonMetin')).toHaveText('Palamutların bitti, 8 dalga kalmıştı. Önce kuralı oku, sonra dokun.');
+    await expect(page.locator('#dalgalar i.bitti'), 'noktalar yazıyla aynı şeyi söyler: palamutun bittiği dalga tamamlanmış sayılmaz').toHaveCount(0);
     expect(hatalar).toEqual([]);
 });
 

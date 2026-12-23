@@ -112,7 +112,7 @@ function gosterge() {
   const O = G.O;
   if (!O) return;
   $('yanan').textContent = O.yakilan; $('puan').textContent = O.puan; $('hak').textContent = O.hak;
-  const cip = $('hakCip'), biten = O.dalgaNo + (O.faz === 'ara' || O.faz === 'bitti' ? 1 : 0);
+  const cip = $('hakCip'), biten = O.dalgaNo + (!O.hakBitti && (O.faz === 'ara' || O.faz === 'bitti') ? 1 : 0);   // palamutun bittiği dalga tamamlanmış sayılmaz
   if (O.hak !== G.hak) { cip.classList.remove('azaldi', 'artti'); void cip.offsetWidth; cip.classList.add(O.hak < G.hak ? 'azaldi' : 'artti'); G.hak = O.hak; }
   cip.classList.toggle('son', O.hak <= 1);
   [...$('dalgalar').children].forEach((n, i) => { n.className = i < biten ? 'bitti' : i === Math.max(0, biten) ? 'simdi' : ''; });
