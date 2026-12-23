@@ -46,7 +46,7 @@
         { w: 9, h: 6, tohum: 51, kac: 3, havuz: K('KİRAZ EKMEK ROBOT PASTA LAMBA ÇANTA'), bulut: ['sakaci', 'merakli'], gecit: 3, kovuk: true, kure: 1, yazi: 'yok', sahte: 2, ipucu: 14, yeni: 'Bu kez üç kelime var' },
         { w: 9, h: 6, tohum: 52, kac: 3, havuz: K('ANAHTAR ŞEMSİYE KELEBEK TELEFON MADALYA'), bulut: ['sakaci', 'uykulu', 'uykulu'], gecit: 3, kovuk: true, kure: 2, yazi: 'yok', sahte: 2, ipucu: 14 },
         { w: 9, h: 6, tohum: 53, kac: 3, havuz: K('YUMURTA SÜPÜRGE UÇURTMA KURBAĞA TENCERE'), bulut: ['sakaci', 'merakli', 'uykulu'], gecit: 3, kovuk: true, kure: 2, yazi: 'yok', sahte: 3, ipucu: 15 },
-        { w: 9, h: 6, tohum: 54, kac: 3, havuz: K('BİSİKLET DONDURMA TELESKOP MIKNATIS MİKROFON YELKENLİ AMBULANS KURABİYE'), bulut: ['sakaci', 'merakli', 'merakli'], gecit: 3, kovuk: true, kure: 2, yazi: 'yok', sahte: 3, ipucu: 16 },
+        { w: 9, h: 6, tohum: 54, kac: 3, havuz: K('BİSİKLET DONDURMA TELESKOP MIKNATIS MİKROFON YELKENLİ AMBULANS KURABİYE'), bulut: ['sakaci', 'merakli', 'uykulu'], gecit: 3, kovuk: true, kure: 2, yazi: 'yok', sahte: 3, ipucu: 16 },
     ];
     BOLUMLER.forEach((b, i) => { b.no = i; b.dunya = Math.floor(i / 4); });
 

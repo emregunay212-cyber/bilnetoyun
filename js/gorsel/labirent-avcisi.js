@@ -2,7 +2,7 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['labirent-avcisi'] = {
-    surum: 'c6c50feb6b',
+    surum: 'db3d49a9cf',
     sayfalar: ["bahce", "esya", "kar", "kitap", "kristal", "oyuncak", "zip"],
     tek: {"dis_bahce": [540, 540, 360, 360, 180.0, 180.0], "dis_kar": [540, 540, 360, 360, 180.0, 180.0], "dis_kitap": [540, 540, 360, 360, 180.0, 180.0], "dis_kristal": [540, 540, 360, 360, 180.0, 180.0], "dis_oyuncak": [540, 540, 360, 360, 180.0, 180.0], "zemin_bahce": [640, 640, 360, 360, 180.0, 180.0], "zemin_kar": [640, 640, 360, 360, 180.0, 180.0], "zemin_kitap": [640, 640, 360, 360, 180.0, 180.0], "zemin_kristal": [640, 640, 360, 360, 180.0, 180.0], "zemin_oyuncak": [640, 640, 360, 360, 180.0, 180.0]},
     kare: {
@@ -36,7 +36,7 @@
         "direk_kristal_1": ["kristal", 763, 0, 92, 113, -19.8, -34.0, 36.8, 45.2],
         "direk_oyuncak_0": ["oyuncak", 574, 0, 89, 119, -17.8, -35.6, 35.6, 47.6],
         "direk_oyuncak_1": ["oyuncak", 665, 0, 89, 119, -17.8, -35.6, 35.6, 47.6],
-        "gecit_d": ["esya", 736, 214, 202, 119, -33.67, -30.67, 67.33, 39.67],
+        "gecit_d": ["esya", 736, 214, 196, 118, -32.67, -30.67, 65.33, 39.33],
         "gecit_y": ["esya", 0, 0, 118, 212, -19.67, -46.33, 39.33, 70.67],
         "harf_0": ["esya", 364, 0, 164, 162, -27.33, -27.0, 54.67, 54.0],
         "harf_1": ["esya", 530, 0, 164, 162, -27.33, -27.0, 54.67, 54.0],

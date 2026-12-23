@@ -283,12 +283,12 @@ def kutuk(yon):
     def f():
         rnd = random.Random(5)
         R, IC, z0 = 1.72, 1.34, 1.72
-        L = 4.3 / SE if yon == 'y' else 4.0
+        L = 4.3 / SE if yon == 'y' else 4.9
         KB = malzeme('kabuk', '#9a5a2e', 0.85, r2='#cf8a4c', aralik=(-1.9, 1.9))
         KS, IS = malzeme('kesit', '#f3cf95', 0.7), malzeme('icbos', '#3a1f14', 0.9)
         d_ = bos('kut', C.KOK, (0, 0, z0), (0, 0, 90 if yon == 'y' else 0))        # kütüğün ekseni x
         n, hal = 64, 22
-        egik = 0.0 if yon == 'y' else 0.62                                          # yandan bakılan kütükte ağızlar öne eğik kesilir: deliği görünsün
+        egik = 0.0 if yon == 'y' else 0.30                                          # yandan bakılan kütükte ağızlar öne eğik kesilir: deliği görünsün
         V, F = [], []
         kabart = lambda a, u: 1 + 0.030 * COS(9 * a + 1.2 * u) + 0.018 * COS(17 * a)
         for k in range(hal):

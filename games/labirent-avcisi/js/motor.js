@@ -15,7 +15,7 @@
     'use strict';
 
     const Lab = typeof module !== 'undefined' && module.exports ? require('./labirent.js') : kok.Labirent;
-    const DT = 1 / 60;
+    const DT = 1 / 120;
     const ZIP_HIZ = 3.1;
     const TAMPON = 0.35;                                    // erken basılan dönüş bu kadar hatırlanır (sn)
     const SERSEM = 1.2, DOKUNMA = 3, DON = 5, ARA = 1.7;
@@ -65,8 +65,10 @@
     }
 
     const dolu = (D) => new Set(D.taslar.map((t) => t.i));
+    /** Taş ve küre konmayacak odalar: kovuk önü, kütük ağzı (kütük taşın önünü örter), küre, Zıp'ın yolu */
     function yasak(D) {
         const s = new Set(D.L.kovuk.map((k) => k.oda));
+        for (let i = 0; i < D.L.W * D.L.H; i++) for (const y of [1, 2]) if (Lab.aralik(D.L, i, y) === 2) { s.add(i); s.add(Lab.komsu(D.L, i, y)); }
         if (D.kure) s.add(D.kure.i);
         if (D.zip.y >= 0) { s.add(D.zip.i); s.add(Lab.komsu(D.L, D.zip.i, D.zip.y)); }
         return s;
