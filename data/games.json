@@ -1737,8 +1737,8 @@
       "anahtar": ["kasa", "sinifca", "kahoot"],
       "gorunus": ["sandik", "acma", "acan", "acip", "sinif", "butun sinif", "hep birlikte", "ogretmen", "altin cal", "herkes", "kalabalik"],
       "teaches": "Bilişim bilgisi ve hızlı düşünme",
-      "short": "5-30 kişilik bilgi yarışı: doğru cevapla kasa aç, altın topla.",
-      "about": "Altın Avı, 5-30 kişinin aynı anda katıldığı online bir bilgi yarışı oyunudur. Bilişim sorularını okuyup doğru cevaplayınca gizemli kasalardan altın kazanır, şansın varsa rakibinden altın çalar ve lider tablosunda yükselirsin. Öğretmen çalma kasasını kapatabilir. Bilişim bilgisini ve hızlı düşünmeyi geliştiren ücretsiz çok oyunculu oyun.",
+      "short": "30 kişiye kadar bilgi yarışı: soruyu bil, sandığı aç, altın topla.",
+      "about": "Altın Avı, 30 kişiye kadar bütün sınıfın aynı anda katıldığı online bir bilgi yarışıdır. Herkes hazine koyuna kendi hayvan kaptanıyla gelir, bilişim sorularını kendi hızında çözer. Doğru bilen üç sandıktan birini açar: altın çıkabilir, altını ikiye katlanabilir ya da dalga sandığı başka bir sandaldan altın getirebilir. Süre bitince en çok altını olan kürsünün tepesine çıkar. Öğretmen süreyi ve dalga sandığını kendisi ayarlar. Bilişim bilgisini ve okuduğunu anlamayı geliştiren ücretsiz çok oyunculu oyun.",
       "players": "Online (5-30 kişi)",
       "players_range": [5, 30],
       "active": true,
@@ -1750,8 +1750,8 @@
         "stars": 70
       },
       "files": {
-        "js": ["js/games/altin-avi-questions.js", "js/games/altin-avi.js"],
-        "css": ["css/altin-avi.css", "css/fonts-altin-avi.css"]
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/altin-avi.js", "js/games/altin-avi-questions.js", "js/games/altin-avi-kural.js", "js/games/altin-avi.js"],
+        "css": ["css/altin-avi.css"]
       }
     },
     {

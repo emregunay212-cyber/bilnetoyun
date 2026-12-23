@@ -1,66 +1,52 @@
 /* ============================================
-   ALTIN AVI — 2-30 Kişilik Toplu Quiz Yarışı
-   Blooket / Crypto Hack tarzı: herkes KENDİ HIZINDA
-   soru çözer. Doğru cevap → 3 gizemli kasadan birini
-   seç (altın / x2 / rakipten çalma). Süre dolunca en
-   çok altını olan kazanır.
+   ALTIN AVI — "Hazine Koyu": 2-30 kişilik toplu bilgi yarışı
+   --------------------------------------------
+   Herkes KENDİ HIZINDA soru çözer. Doğru cevap → kumdan çıkan 3 sandıktan birini aç
+   (altın / ikiye katlama / dalga sandığı). Süre dolunca en çok altını olan kürsünün tepesinde.
 
-   Senkron tur YOK: her oyuncu yalnız kendi verisini
-   yazar → bir oyuncunun kopması/donması diğerlerini
-   asla bekletmez (eski faz-makinesi donmalarının kökü
-   buydu). Tek paylaşılan geçiş: state PLAYING→FINISHED
-   (transaction, herhangi bir istemci tetikleyebilir).
+   Senkron tur YOK: her oyuncu yalnız kendi verisini yazar → bir oyuncunun kopması/donması
+   diğerlerini asla bekletmez. Tek paylaşılan geçiş: state PLAYING→FINISHED (transaction,
+   herhangi bir istemci tetikleyebilir).
 
-   "Tıklayarak geç" istismarına karşı (sınıfta çocuklar soruyu okumadan hep aynı yere basıyordu):
-   - Şıklar her gösterimde oyuncuya özel KARIŞIR (soru bankasında doğru cevap %64 B'ydi).
-   - Soru çizilince kısa OKUMA KİLİDİ: şıklar tıklanamaz (devreden tıklama da cevap sayılmaz).
-   - Yanlış cevap BEDELSİZ DEĞİL: tıklanamayan bekleme (art arda yanlışla uzar) + küçük altın cezası.
-   - Çalma kasası kalır (Blooket tarzı) ama host oda kurarken KAPATABİLİR (room.stealEnabled).
-   Zaman: bitiş SUNUCU saatiyle yazılıp okunur (.info/serverTimeOffset) — kayık saatli tek cihaz
-   oyunu herkes için erken bitiremez.
+   Dalga sandığı = oda verisindeki `stealEnabled` (alan adı eski sürümle ortak, değişmez): seçilen
+   sandaldaki altının %20'si dalgayla sana gelir. Öğretmen oda kurarken kapatabilir.
 
-   Sorular: Bilişim Teknolojileri (BT)
-   Mimari: kendi /rooms/altin-avi/{code} Firebase path'i
+   Okumadan basmaya karşı:
+   - Şıklar her gösterimde oyuncuya özel KARIŞIR.
+   - Soru çizilince kısa OKUMA KİLİDİ: şıklar tıklanamaz (kilitliyken başlayan basış da sayılmaz).
+   - Yanlış cevap BEDELSİZ DEĞİL: geçilemeyen bekleme (art arda yanlışla uzar) + küçük altın kaybı.
+   Zaman: bitiş SUNUCU saatiyle yazılıp okunur (.info/serverTimeOffset).
+
+   Ekran: kök `.aa-sahne` > `.aa-fon` (koy) + `.aa-icerik` (ekranlar) + `.aa-ust` (bildirim, onay
+   penceresi, uçan altın; ekran değişince silinmez). Ölçek `--k` ve yerleşim sınıfı (dik / yatik / genis)
+   kökün boyundan hesaplanır. Kaptanlar kimlikten YEREL olarak atanır, veritabanına yazılmaz.
+   Kurallar ve sözler: js/games/altin-avi-kural.js. Resimler: tools/blender/oyunlar/altin-avi.py.
+   Kendi /rooms/altin-avi/{code} Firebase yolu.
    ============================================ */
 
 const AltinAvi = (() => {
   const id = 'altin-avi';
   const isMultiplayer = true;
 
+  const K = window.AltinAviKural;
+  const S = K.SOZ;
+  const { CORRECT_SPLASH_MS, STEAL_RATE, GOLD_CAP, WRONG_LOCK_MS, WRONG_GOLD_PENALTY } = K;
   const MAX_PLAYERS = 30;
   const GAME_DURATION_DEFAULT_MS = 5 * 60000;
-  const CORRECT_SPLASH_MS = 900;  // doğru ekranı: kısa kutlama, sonra kasalar
-  const STEAL_RATE = 0.20;        // ÇAL kasası: hedef altınının %20'si
-  const GOLD_CAP = 999999;
   const CODE_CHARS = 'ABCDEFGHJKLMNPRSTUVYZ';
+  const ACILIS_MS = 450;          // sandığın açılışı (hareket azaltılmışsa beklenmez)
 
-  // Yanlış cevabın bedeli (tests/altin-avi.spec.js bu sayıları kilitler)
-  const WRONG_LOCK_MS = [3000, 5000, 8000];   // art arda 1., 2., 3.+ yanlış → tıklanamayan bekleme; doğruda sıfırlanır
-  const WRONG_GOLD_PENALTY = 10;              // yanlışta kaybedilen altın (elindekinden fazlası değil)
-  // Okuma kilidi: soru uzadıkça uzar, en çok 3 sn (yavaş okuyan 7 yaşı da bekletmez, mash'i keser)
-  const READ_LOCK_BASE_MS = 900;
-  const READ_LOCK_PER_CHAR_MS = 25;
-  const READ_LOCK_MAX_MS = 3000;
-
-  // Kasa ödül havuzu (ağırlıklı çekiliş — Blooket Crypto Hack dağılımına yakın)
-  const CHEST_POOL = [
-    { type: 'gold', amount: 10, w: 25 },
-    { type: 'gold', amount: 25, w: 30 },
-    { type: 'gold', amount: 50, w: 20 },
-    { type: 'gold', amount: 75, w: 10 },
-    { type: 'double', w: 5 },
-    { type: 'steal', w: 10 },
-  ];
-
-  // ── Host ayar seçimleri (createRoom öncesi doldurulur) ──
+  // ── Oda kuranın seçimleri (createRoom öncesi doldurulur) ──
   let pendingSettings = {
     maxPlayers: 30,
     durationMin: 5,
-    steal: true,                // çalma kasası açık mı (Blooket'in kimliği; öğretmen kapatabilir)
+    steal: true,                // dalga sandığı açık mı (öğretmen kapatabilir)
   };
 
   // ── State ──
-  let container = null;
+  let kok = null;               // .aa-sahne
+  let ust = null;               // bildirim ve pencere katmanı: ekran değişince silinmez
+  let container = null;         // .aa-icerik: ekranlar buraya kurulur
   let myId = null;
   let myName = '';
   let myRoomCode = null;
@@ -80,17 +66,23 @@ const AltinAvi = (() => {
   let offsetListener = null;
   let serverOffset = 0;
   let timers = [];              // bekleyen zamanlayıcılar (destroy/final/yeni oyunda temizlenir)
-  let finalRoster = {};         // final ekranında id → SON BİLİNEN oyuncu kaydı (çıkanların düğümü silinse de podyum bozulmasın)
+  let finalRoster = {};         // final ekranında id → SON BİLİNEN oyuncu kaydı (çıkanların düğümü silinse de kürsü bozulmasın)
 
   // Kendi-hızında oyun durumu (tamamen yerel — oda event'leri buna dokunmaz)
-  let myOrder = [];             // soru indekslerinin bana özel karışık sırası
+  let myOrder = [];             // soru indekslerinin bana özel sırası (kolaydan zora)
   let myPos = 0;
+  let donenler = new Set();     // yanlış bilinip bir kez geri konan sorular
   let myAnswered = 0;
   let myCorrect = 0;
   let wrongStreak = 0;          // art arda yanlış sayısı → bekleme süresi basamağı
-  let prevMyGold = 0;           // düşüş tespiti → "çalındı!" bildirimi
+  let prevMyGold = 0;           // düşüş tespiti → "dalga … taşıdı" bildirimi
   let stageLocked = false;      // cevap girişi kilidi (okuma kilidi + çift tıklama koruması)
   let lastFinishTry = 0;
+  let sonSira = 0;              // sıra yükselince küçük bildirim
+  let sonSiraZamani = 0;
+  let son30 = false;
+  let tusHedefi = null;         // klavye: 1-4 / A-D hangi düğmelere gider
+  let hizliArama = false;       // "Hemen oyna" ile mi katılınıyor (hata nereye yazılsın)
 
   // Sunucu saati: bitiş her istemcide AYNI saatle hesaplanır (kayık saatli cihaz oyunu erken bitiremez)
   function serverNow() { return Date.now() + serverOffset; }
@@ -121,9 +113,9 @@ const AltinAvi = (() => {
     timers = [];
   }
 
-  // Çalma kasası bu odada açık mı? (eski odalarda alan yok → açık)
+  // Dalga sandığı bu odada açık mı? (eski odalarda alan yok → açık)
   function stealOn() { return !roomData || roomData.stealEnabled !== false; }
-  // Altın yalnız oyun sürerken yazılır (final sonrası yolda kalan tıklamalar podyumu bozmasın)
+  // Altın yalnız oyun sürerken yazılır (final sonrası yolda kalan tıklamalar kürsüyü bozmasın)
   function canWriteGold() { return !!(myRoomCode && myId && roomData && roomData.state === 'PLAYING'); }
 
   // 30 kişilik odada her oyuncunun yazımı herkeste bir 'value' event tetikler. O(N) maliyetli
@@ -138,16 +130,14 @@ const AltinAvi = (() => {
     });
   }
 
-  // ── DOM helper (XSS-güvenli, sadece textContent kullanır) ──
+  // ── DOM helper (XSS-güvenli, sadece textContent kullanır). onBas: her parmağı ayrı izleyen basma (bkz. bas) ──
   function h(tag, props, ...children) {
     const el = document.createElement(tag);
     if (props) {
       for (const key in props) {
         if (key === 'class') el.className = props[key];
-        else if (key === 'style' && typeof props[key] === 'object') {
-          Object.assign(el.style, props[key]);
-        }
         else if (key === 'text') el.textContent = props[key];
+        else if (key === 'onBas') bas(el, props[key]);
         else if (key.startsWith('on') && typeof props[key] === 'function') {
           el.addEventListener(key.substring(2).toLowerCase(), props[key]);
         }
@@ -171,9 +161,85 @@ const AltinAvi = (() => {
     return el;
   }
 
+  // Basma: her pointerId ayrı izlenir → tableti tutan parmak dururken öteki parmak çalışır. Basış AYNI öğede başlayıp
+  // bitmeli. `click` klavye, ekran okuyucu ve element.click() için kalır; parmak zaten işlediyse ikinci kez sayılmaz.
+  let sonBasma = -1e9;
+  function bas(el, fn) {
+    const inen = new Set();
+    const birak = (e) => { inen.delete(e.pointerId); if (!inen.size) el.classList.remove('basili'); };
+    el.addEventListener('pointerdown', (e) => {
+      if (el.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      inen.add(e.pointerId);
+      el.classList.add('basili');
+    });
+    el.addEventListener('pointerup', (e) => {
+      const vardi = inen.has(e.pointerId);
+      birak(e);
+      if (!vardi || el.disabled) return;
+      const r = el.getBoundingClientRect();
+      if (e.clientX < r.left - 8 || e.clientX > r.right + 8 || e.clientY < r.top - 8 || e.clientY > r.bottom + 8) return;
+      sonBasma = e.timeStamp;
+      fn(e);
+    });
+    el.addEventListener('pointercancel', birak);
+    el.addEventListener('pointerleave', birak);
+    el.addEventListener('click', (e) => {
+      if (e.isTrusted && e.detail > 0 && e.timeStamp - sonBasma < 700) return;
+      fn(e);
+    });
+  }
+
+  // ── Resimler ──
+  const hareket = () => !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const yol = (ad, oyun) => (window.OyunGorsel ? window.OyunGorsel.yol(oyun || id, ad) : '');
+  // <img>; inmezse en çok 3 kez yeniden istenir, sonra yerinde CSS yedeği kalır (kutu, harfli daire)
+  function resim(ad, sinif, oyun) {
+    const r = h('img', { class: sinif || '', alt: '', draggable: 'false' });
+    let deneme = 0;
+    r.addEventListener('load', () => { if (r.parentNode && r.parentNode.classList) r.parentNode.classList.add('indi'); });
+    r.addEventListener('error', () => {
+      if (++deneme < 3) setTimeout(() => { if (r.isConnected) r.src = yol(ad, oyun) + '&t=' + deneme; }, 1500 * deneme);
+      else r.remove();
+    });
+    r.src = yol(ad, oyun);
+    return r;
+  }
+  const ikon = (ad) => resim(ad, 'aa-ikon', 'ortak');
+  function onYukle(adlar) { adlar.forEach((ad) => { const r = new Image(); r.src = yol(ad); }); }
+
+  // Baş portresi: flama renginde halka; resim inene dek (ya da inmezse) adın ilk harfi görünür
+  function yuz(p, sinif) {
+    const k = K.kaptan(p.id);
+    const e = h('span', { class: 'aa-yuz ' + (sinif || ''), 'aria-hidden': 'true' },
+      h('i', { text: (p.name || '?').trim().charAt(0).toLocaleUpperCase('tr') || '?' }), resim(k.hayvan + '_yuz'));
+    e.style.setProperty('--f', k.renk);
+    return e;
+  }
+  // Boydan kaptan; poz: bekle | mutlu | dusun (yeni pozun resmi inene dek eskisi durur)
+  function kaptanKur(kimlik, sinif, poz) {
+    const k = K.kaptan(kimlik);
+    const e = h('span', { class: 'aa-kaptan ' + (sinif || ''), 'aria-hidden': 'true' });
+    e.style.setProperty('--f', k.renk);
+    e.poz = (p) => {
+      if (e.dataset.poz === p) return;
+      e.dataset.poz = p;
+      let r = e.querySelector('[data-p="' + p + '"]');
+      const goster = () => { if (e.dataset.poz === p) e.querySelectorAll('img').forEach((x) => x.classList.toggle('acik', x === r)); };
+      if (!r) {
+        r = resim(k.hayvan + '_' + p);
+        r.dataset.p = p;
+        r.addEventListener('load', goster);
+        e.appendChild(r);
+      } else goster();
+    };
+    e.poz(poz || 'bekle');
+    return e;
+  }
+
   // ── Lifecycle ──
-  function init(gameArea, data) {
-    container = gameArea;
+  let gozlemci = null;
+  function init(gameArea) {
+    kokuKur(gameArea);
     myId = generatePlayerId();
     myName = (localStorage.getItem('mp_name') || '').trim();
     myRoomCode = null;
@@ -187,7 +253,58 @@ const AltinAvi = (() => {
     renderEntryMenu();
   }
 
-  function destroy() { cleanup(); unwatchServerOffset(); }
+  function kokuKur(gameArea) {
+    if (kok) kokuSok();
+    container = h('div', { class: 'aa-icerik' });
+    ust = h('div', { class: 'aa-ust' },
+      h('div', { class: 'aa-toastlar' }),
+      h('div', { id: 'aa-live', class: 'aa-sr-only', role: 'status', 'aria-live': 'polite' }));
+    kok = h('div', { class: 'aa-sahne' },
+      h('div', { class: 'aa-fon', 'aria-hidden': 'true' }), container, ust);
+    kok.style.setProperty('--pano', 'url("' + yol('pano') + '")');
+    // Uzun basınca tarayıcı menüsü açılmasın (yazı kutusunda yapıştırma kalsın)
+    kok.addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
+    gameArea.appendChild(kok);
+    olc();
+    if (window.ResizeObserver) { gozlemci = new ResizeObserver(olc); gozlemci.observe(kok); }
+    window.addEventListener('resize', olc);
+    window.addEventListener('keydown', tus);
+  }
+
+  function kokuSok() {
+    if (gozlemci) { gozlemci.disconnect(); gozlemci = null; }
+    window.removeEventListener('resize', olc);
+    window.removeEventListener('keydown', tus);
+    if (kok) kok.remove();
+  }
+
+  // Ölçek ve yerleşim ailesi kökün boyundan: ekran boyu değil, çünkü tam ekran ve araç çubuğu alanı değiştirir
+  const REF = { dik: [390, 724, 0.8, 1.7], yatik: [844, 344, 0.75, 1.35], genis: [1334, 676, 0.76, 1.75] };
+  function olc() {
+    if (!kok) return;
+    const w = kok.clientWidth, b = kok.clientHeight;
+    if (!w || !b) return;
+    const bic = b < 480 && w > b ? 'yatik' : (w < 900 || w / b < 0.95) ? 'dik' : 'genis';
+    const r = REF[bic], k = Math.max(r[2], Math.min(r[3], Math.min(w / r[0], b / r[1])));
+    kok.style.setProperty('--k', k.toFixed(3));
+    ['dik', 'yatik', 'genis'].forEach((x) => kok.classList.toggle('aa-' + x, x === bic));
+    kok.classList.toggle('aa-enli', bic === 'genis' && w / k > 1420);
+    kok.classList.toggle('aa-ikili', bic === 'dik' && w / k > 600);
+    kok.classList.toggle('aa-basik', bic === 'genis' && b / k < 620);
+    kok.classList.toggle('aa-kisa', bic === 'dik' && b / k < 690);
+    fonKur(bic === 'dik' ? 'koy_dik' : 'koy_yatay');
+  }
+
+  function fonKur(ad) {
+    const fon = kok.firstChild;
+    if (fon.dataset.ad === ad) return;
+    fon.dataset.ad = ad;
+    clearEl(fon);
+    fon.appendChild(resim(ad, 'aa-koy'));
+    if (ad === 'koy_yatay') { fon.appendChild(resim('palmiye', 'aa-palmiye')); fon.appendChild(resim('palmiye', 'aa-palmiye sag')); }
+  }
+
+  function destroy() { cleanup(); unwatchServerOffset(); kokuSok(); kok = null; }
 
   function cleanup() {
     clearTimers();
@@ -212,18 +329,24 @@ const AltinAvi = (() => {
     roomData = null;
     roomRef = null;
     roomListener = null;
+    onayKapat();
     resetMyGameState();
   }
 
   function resetMyGameState() {
     myOrder = [];
     myPos = 0;
+    donenler = new Set();
     myAnswered = 0;
     myCorrect = 0;
     wrongStreak = 0;
     prevMyGold = 0;
     stageLocked = false;
     lastFinishTry = 0;
+    sonSira = 0;
+    sonSiraZamani = 0;
+    son30 = false;
+    tusHedefi = null;
     finalRoster = {};
   }
 
@@ -272,23 +395,30 @@ const AltinAvi = (() => {
     return Object.values(roomData.players);
   }
   function clearContainer() {
-    while (container.firstChild) container.removeChild(container.firstChild);
+    tusHedefi = null;
+    kok.classList.remove('aa-yarista');
+    clearEl(container);
   }
   function clearEl(el) {
     while (el && el.firstChild) el.removeChild(el.firstChild);
   }
+  function yaz(el, metin) { if (el && el.textContent !== metin) el.textContent = metin; }
+
   // Ekran okuyucu duyurusu: kalıcı bir canlı bölgeye yazılır (yeni eklenen düğümdeki metin çoğu okuyucuda
   // okunmaz; boşaltıp kısa gecikmeyle doldurmak güvenilir). Görsel arayüze dokunmaz.
   function announce(msg) {
-    const el = container && container.querySelector('#aa-live');
+    const el = ust && ust.querySelector('#aa-live');
     if (!el) return;
     el.textContent = '';
     later(() => { el.textContent = msg; }, 60);
   }
-  function toast(msg, ms) {
-    const el = h('div', { class: 'aa-toast', text: msg });
-    container.appendChild(el);
-    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, ms || 2500);
+  function toast(msg, ms, sinif) {
+    if (!ust) return;
+    const yer = ust.querySelector('.aa-toastlar');
+    while (yer.childElementCount > 1) yer.firstChild.remove();   // üst üste yığılmasın
+    const el = h('div', { class: 'aa-toast ' + (sinif || ''), role: 'status', text: msg });
+    yer.appendChild(el);
+    setTimeout(() => { el.remove(); }, ms || 2800);
   }
   function sfx(name) {
     if (typeof AudioManager !== 'undefined' && AudioManager.play) {
@@ -305,185 +435,205 @@ const AltinAvi = (() => {
     return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
   }
 
-  // Host: oyunu erken bitir → state FINISHED → herkeste podyum gösterilir.
-  async function endGameEarly() {
+  // ── Klavye: şıklar 1-4 ya da A-D, sandıklar ve sandallar 1-3; Enter/Boşluk odaktaki düğme ──
+  function tus(e) {
+    if (!tusHedefi || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (ust && ust.querySelector('.aa-onay'))) return;
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    const c = String(e.key).toLowerCase();
+    let i = '1234'.indexOf(c);
+    if (i < 0 && tusHedefi.harf) i = 'abcd'.indexOf(c);
+    const b = c.length === 1 && i >= 0 ? tusHedefi.dugmeler[i] : null;
+    if (!b || !b.isConnected || b.disabled) return;
+    e.preventDefault();
+    b.click();
+  }
+
+  // ── Onay penceresi (tarayıcının kendi penceresi tam ekrandan çıkarıyordu) ──
+  let onayOdak = null;
+  function onayKapat() {
+    const p = ust && ust.querySelector('.aa-onay');
+    if (!p) return;
+    p.remove();
+    if (onayOdak && onayOdak.isConnected) onayOdak.focus({ preventScroll: true });
+    onayOdak = null;
+  }
+  function onay(baslik, evet, tamam) {
+    onayKapat();
+    onayOdak = document.activeElement;
+    const kal = h('button', { class: 'aa-btn aa-btn-secondary aa-onay-kal', type: 'button', onBas: onayKapat }, 'Devam et');
+    const git = h('button', { class: 'aa-btn aa-btn-tertiary aa-onay-evet', type: 'button', onBas: () => { onayKapat(); tamam(); } }, evet);
+    const perde = h('div', { class: 'aa-onay' },
+      h('div', { class: 'aa-pano aa-onay-kart', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': baslik },
+        h('p', { class: 'aa-onay-soz', text: baslik }), h('div', { class: 'aa-onay-dugmeler' }, kal, git)));
+    perde.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onayKapat(); }
+      if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === kal ? git : kal).focus(); }
+    });
+    ust.appendChild(perde);
+    kal.focus({ preventScroll: true });
+  }
+
+  // Oda sahibi: yarışı erken bitir → state FINISHED → herkeste kürsü gösterilir.
+  function endGameEarly() {
     if (!isHost || !roomRef) return;
-    if (!confirm('Oyunu şimdi bitirmek istediğine emin misin? Sıralama hemen gösterilecek.')) return;
-    try {
-      await roomRef.update({ state: 'FINISHED' });
-    } catch (e) {
-      console.error('endGameEarly error', e);
-      toast('Bitirilemedi.');
-    }
+    onay('Yarış bitsin mi? Sıralama herkese gösterilir.', 'Bitir', async () => {
+      if (!isHost || !roomRef) return;
+      try {
+        await roomRef.update({ state: 'FINISHED' });
+      } catch (e) {
+        console.error('endGameEarly error', e);
+        toast('Yarış bitirilemedi. Bir daha dene.');
+      }
+    });
   }
 
-  // Oyun içi üst bar sağ aksiyonları: host'a "BİTİR" + herkese "ayrıl" (🚪).
   function topBarEndButtons() {
-    const children = [];
-    if (isHost) {
-      children.push(h('button', {
-        class: 'aa-end-btn',
-        title: 'Oyunu bitir ve sıralamayı göster',
-        onClick: endGameEarly
-      }, '⏹ BİTİR'));
-    }
-    children.push(h('button', {
-      class: 'aa-leave-btn',
-      onClick: () => { if (confirm('Oyundan ayrılmak istediğine emin misin?')) leaveAndExit(); }
-    }, '🚪'));
-    return h('div', { class: 'aa-top-actions' }, ...children);
+    return h('div', { class: 'aa-top-actions' },
+      isHost ? h('button', { class: 'aa-end-btn', type: 'button', 'aria-label': 'Yarışı bitir', title: 'Yarışı bitir ve sıralamayı göster', onBas: endGameEarly },
+        ikon('bayrak'), h('span', { text: 'Yarışı bitir' })) : null,
+      h('button', { class: 'aa-leave-btn', type: 'button', 'aria-label': 'Ayrıl', title: 'Ayrıl',
+        onBas: () => onay('Yarıştan ayrılıyor musun? Bu yarışa geri dönemezsin.', 'Ayrıl', leaveAndExit) },
+        ikon('ev'), h('span', { text: 'Ayrıl' })));
   }
 
-  // ── AYAR SEÇİCİ ──
-  function renderSettingRow(label, options, getValue, onSelect) {
-    const row = h('div', { class: 'aa-setting-row' },
-      h('span', { class: 'aa-setting-label', text: label })
-    );
-    const btnGroup = h('div', { class: 'aa-setting-options' });
+  // ── GİRİŞ ──
+  const farePar = () => !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+
+  // Koyda sandalında bekleyen kaptan (giriş, kod, bekleme ekranı)
+  function sandalda(kimlik, poz, sinif) {
+    return h('div', { class: 'aa-sandal ' + (sinif || ''), 'aria-hidden': 'true' }, kaptanKur(kimlik, '', poz), resim('sandal', 'aa-tekne'));
+  }
+
+  function renderEntryMenu() {
+    lastRenderedPhase = 'ENTRY';
+    clearContainer();
+
+    const nameInput = h('input', { id: 'aa-name-input', type: 'text', maxlength: '16', placeholder: 'Adını yaz', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'go' });
+    nameInput.value = myName;
+    nameInput.addEventListener('input', () => { myName = nameInput.value.trim(); });
+
+    const adla = (sonra) => () => {
+      const n = nameInput.value.trim();
+      if (!n) { sfx('error'); toast('Önce adını yaz.'); nameInput.focus(); return; }
+      myName = n;
+      localStorage.setItem('mp_name', n);
+      sfx('tap');
+      sonra();
+    };
+    const katil = adla(() => renderJoinCode());
+    const adim = (gorsel, soz) => h('li', {}, gorsel, h('span', { text: soz }));
+    const kodla = h('button', { class: 'aa-btn aa-btn-primary', type: 'submit' }, 'Kodla katıl');
+
+    container.appendChild(h('div', { class: 'aa-entry' },
+      h('div', { class: 'aa-giris-sahne' },
+        sandalda(myId, 'mutlu'),
+        h('p', { class: 'aa-etiket', text: 'Senin kaptanın: ' + K.kaptan(myId).ad })),
+      h('div', { class: 'aa-pano aa-entry-card' },
+        h('h2', { class: 'aa-entry-title', text: 'Altın Avı' }),
+        h('p', { class: 'aa-entry-sub', text: 'Soruyu bil, sandığı aç, en çok altını sen topla!' }),
+        h('ol', { class: 'aa-adimlar', 'aria-label': 'Nasıl oynanır: soruyu bil, sandığı aç, altını topla' },
+          adim(h('b', { class: 'aa-soru-im', text: '?' }), 'Bil'), adim(resim('sandik_0'), 'Aç'), adim(resim('odul_3'), 'Topla')),
+        h('form', { class: 'aa-entry-form', novalidate: '', onSubmit: (e) => { e.preventDefault(); katil(); } },
+          h('div', { class: 'aa-entry-name' }, h('label', { for: 'aa-name-input', text: 'Kaptan adın' }), nameInput),
+          h('div', { class: 'aa-entry-buttons' }, kodla,
+            h('button', { class: 'aa-btn aa-btn-secondary', type: 'button', onBas: adla(() => quickPlay()) }, 'Hemen oyna'),
+            h('button', { class: 'aa-btn aa-btn-tertiary', type: 'button', onBas: adla(() => renderRoomSettings()) }, 'Oda aç'))),
+        h('button', { class: 'aa-back-btn', type: 'button', onBas: leaveAndExit }, 'Oyunlara dön'))));
+    // Klavyeli bilgisayarda Enter hemen çalışsın; dokunmatikte ekran klavyesi kendiliğinden açılmasın
+    if (myName) kodla.focus({ preventScroll: true });
+    else if (farePar()) nameInput.focus({ preventScroll: true });
+  }
+
+  // ── ODA AYARLARI ──
+  function renderSettingRow(label, options, getValue, onSelect, not) {
+    const btnGroup = h('div', { class: 'aa-setting-options', role: 'group', 'aria-label': label });
+    btnGroup.style.setProperty('--n', options.length);
+    btnGroup.style.setProperty('--m', options.length > 4 ? 3 : options.length);   // dik ekranda satır başına
     options.forEach(opt => {
       const btn = h('button', {
-        class: 'aa-btn aa-setting-btn' + (getValue() === opt.value ? ' aa-setting-btn-active' : ''),
-        onClick: () => {
+        class: 'aa-setting-btn', type: 'button', 'aria-pressed': String(getValue() === opt.value),
+        onBas: () => {
           onSelect(opt.value);
-          btnGroup.querySelectorAll('.aa-setting-btn').forEach(b => b.classList.remove('aa-setting-btn-active'));
-          btn.classList.add('aa-setting-btn-active');
+          sfx('tap');
+          btnGroup.querySelectorAll('.aa-setting-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
         }
       }, opt.label);
       btnGroup.appendChild(btn);
     });
-    row.appendChild(btnGroup);
-    return row;
+    return h('div', { class: 'aa-setting-row' }, h('span', { class: 'aa-setting-label', text: label }), btnGroup,
+      not ? h('p', { class: 'aa-setting-not', text: not }) : null);
   }
 
   function renderRoomSettings() {
     lastRenderedPhase = 'SETTINGS';
     clearContainer();
-
-    const card = h('div', { class: 'aa-entry-card' },
-      h('div', { class: 'aa-entry-header' },
-        h('div', { class: 'aa-coin-big', text: '$' }),
-        h('h2', { class: 'aa-entry-title', text: 'ODA AYARLARI' })
-      ),
-      h('div', { class: 'aa-settings-form' },
-        renderSettingRow(
-          'MAKS OYUNCU',
-          [2,5,10,15,20,30].map(v => ({ value: v, label: String(v) })),
-          () => pendingSettings.maxPlayers,
-          v => { pendingSettings.maxPlayers = v; }
-        ),
-        renderSettingRow(
-          'OYUN SÜRESİ',
-          [3,5,7,10].map(v => ({ value: v, label: v + ' dk' })),
-          () => pendingSettings.durationMin,
-          v => { pendingSettings.durationMin = v; }
-        ),
-        renderSettingRow(
-          'ÇALMA KASASI',
-          [{ value: true, label: 'AÇIK' }, { value: false, label: 'KAPALI' }],
-          () => pendingSettings.steal,
-          v => { pendingSettings.steal = v; }
-        )
-      ),
-      h('div', { class: 'aa-entry-buttons' },
-        h('button', {
-          class: 'aa-btn aa-btn-primary',
-          onClick: createRoom
-        }, '◆ ODA KUR'),
-        h('button', { class: 'aa-back-btn', onClick: renderEntryMenu }, '◂◂ GERİ')
-      )
-    );
-
-    container.appendChild(h('div', { class: 'aa-entry' }, card));
+    const kur = h('button', { class: 'aa-btn aa-btn-primary', type: 'button', onBas: () => { sfx('tap'); createRoom(); } }, 'Odayı kur');
+    container.appendChild(h('div', { class: 'aa-entry aa-ayar' },
+      h('div', { class: 'aa-pano aa-entry-card' },
+        h('h2', { class: 'aa-entry-title', text: 'Oda ayarları' }),
+        h('div', { class: 'aa-settings-form' },
+          renderSettingRow('En çok kaç kişi?', [2, 5, 10, 15, 20, 30].map(v => ({ value: v, label: String(v) })),
+            () => pendingSettings.maxPlayers, v => { pendingSettings.maxPlayers = v; }),
+          renderSettingRow('Kaç dakika?', [3, 5, 7, 10].map(v => ({ value: v, label: String(v) })),
+            () => pendingSettings.durationMin, v => { pendingSettings.durationMin = v; }),
+          renderSettingRow('Dalga sandığı', [{ value: true, label: 'Açık' }, { value: false, label: 'Kapalı' }],
+            () => pendingSettings.steal, v => { pendingSettings.steal = v; },
+            'Dalga, bir kaptanın altınından birazını başka sandala taşır.')),
+        h('div', { class: 'aa-entry-buttons aa-yan-yana' },
+          h('button', { class: 'aa-btn aa-btn-tertiary aa-back-btn2', type: 'button', onBas: renderEntryMenu }, 'Geri'), kur))));
+    kur.focus({ preventScroll: true });
   }
 
-  // ── ENTRY MENU ──
-  function renderEntryMenu() {
-    lastRenderedPhase = 'ENTRY';
-    clearContainer();
-
-    const nameInput = h('input', {
-      id: 'aa-name-input', type: 'text', maxlength: '16', placeholder: 'Adını yaz...'
-    });
-    nameInput.value = myName;
-    nameInput.addEventListener('input', () => { myName = nameInput.value.trim(); });
-
-    const ensureName = () => {
-      const n = nameInput.value.trim();
-      if (!n) { toast('Önce adını yaz!'); nameInput.focus(); return null; }
-      myName = n;
-      localStorage.setItem('mp_name', n);
-      return n;
-    };
-
-    const card = h('div', { class: 'aa-entry-card' },
-      h('div', { class: 'aa-entry-header' },
-        h('div', { class: 'aa-coin-big', text: '$' }),
-        h('h2', { class: 'aa-entry-title', text: 'ALTIN AVI' }),
-        h('p', { class: 'aa-entry-sub', text: '2-30 OYUNCU · KENDİ HIZINDA YARIŞ' })
-      ),
-      h('div', { class: 'aa-entry-name' },
-        h('label', { for: 'aa-name-input', text: 'MACERACI ADI:' }),
-        nameInput
-      ),
-      h('div', { class: 'aa-entry-buttons' },
-        h('button', {
-          class: 'aa-btn aa-btn-primary',
-          onClick: () => { if (ensureName()) renderRoomSettings(); }
-        }, '◆ ODA AÇ'),
-        h('button', {
-          class: 'aa-btn aa-btn-secondary',
-          onClick: () => { if (ensureName()) renderJoinCode(); }
-        }, '▸ KODLA KATIL'),
-        h('button', {
-          class: 'aa-btn aa-btn-tertiary',
-          onClick: () => { if (ensureName()) quickPlay(); }
-        }, '⚡ HIZLI EŞLEŞTİR')
-      ),
-      h('button', { class: 'aa-back-btn', onClick: leaveAndExit }, '◂◂ GERİ')
-    );
-
-    container.appendChild(h('div', { class: 'aa-entry' }, card));
-  }
-
-  function renderJoinCode() {
+  // ── KOD EKRANI ── (yanlış kodda çocuk burada kalır: kod yerinde durur, neden kutunun altında yazar)
+  function renderJoinCode(eskiKod, ileti) {
     lastRenderedPhase = 'JOIN';
+    hizliArama = false;
     clearContainer();
 
     // Canlı value yeniden yazımı YAPMA: input olayında .value'yu değiştirmek
     // mobil/Türkçe klavyelerin IME birleştirmesini bozup harf düşürüyordu
     // (bazen hiç yazılamıyordu). Büyük harf gösterimi CSS text-transform ile,
-    // filtre/normalize KATIL'da yapılıyor. maxlength=5 uzunluğu doğal sınırlar.
+    // filtre/normalize Katıl'da yapılıyor. maxlength=5 uzunluğu doğal sınırlar.
     const codeInput = h('input', {
-      id: 'aa-code-input', class: 'aa-code-input', maxlength: '5',
-      placeholder: 'ABCDE', autocomplete: 'off',
+      id: 'aa-code-input', class: 'aa-code-input', maxlength: '5', 'aria-label': 'Oda kodu', 'aria-describedby': 'aa-kod-ileti',
+      placeholder: 'ABCDE', autocomplete: 'off', enterkeyhint: 'go',
       autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false'
     });
+    codeInput.value = eskiKod || '';
+    const iletiEl = h('p', { class: 'aa-kod-ileti', id: 'aa-kod-ileti', role: 'alert', text: ileti || '' });
+    codeInput.addEventListener('input', () => { iletiEl.textContent = ''; });
 
-    const card = h('div', { class: 'aa-entry-card' },
-      h('h2', { class: 'aa-entry-title', text: 'KOD GİR' }),
-      h('p', { class: 'aa-entry-sub', text: '5 KARAKTERLİ ODA KODU' }),
-      h('div', { class: 'aa-code-input-wrap' }, codeInput),
-      h('div', { class: 'aa-entry-buttons' },
-        h('button', {
-          class: 'aa-btn aa-btn-primary',
-          onClick: async () => {
-            const code = codeInput.value.toUpperCase()
-              .split('').filter(c => CODE_CHARS.includes(c)).join('');
-            if (code.length !== 5) { toast('5 KARAKTER GİR!'); return; }
-            await joinRoom(code);
-          }
-        }, '▸ KATIL')
-      ),
-      h('button', { class: 'aa-back-btn', onClick: renderEntryMenu }, '◂◂ GERİ')
-    );
+    const gonder = async (e) => {
+      if (e) e.preventDefault();
+      const code = codeInput.value.toUpperCase()
+        .split('').filter(c => CODE_CHARS.includes(c)).join('');
+      if (code.length !== 5) { sfx('error'); iletiEl.textContent = 'Kod 5 harfli olmalı.'; codeInput.focus(); return; }
+      sfx('tap');
+      await joinRoom(code);
+    };
 
-    container.appendChild(h('div', { class: 'aa-entry' }, card));
-    setTimeout(() => codeInput.focus(), 50);
+    container.appendChild(h('div', { class: 'aa-entry aa-kod' },
+      h('div', { class: 'aa-giris-sahne' }, sandalda(myId, ileti ? 'dusun' : 'bekle')),
+      h('form', { class: 'aa-pano aa-entry-card', novalidate: '', onSubmit: gonder },
+        h('h2', { class: 'aa-entry-title', text: 'Oda kodunu yaz' }),
+        h('p', { class: 'aa-entry-sub', text: 'Kod, odayı kuran kişinin ekranında yazar.' }),
+        h('div', { class: 'aa-code-input-wrap' }, codeInput),
+        iletiEl,
+        h('div', { class: 'aa-entry-buttons aa-yan-yana' },
+          h('button', { class: 'aa-btn aa-btn-tertiary aa-back-btn2', type: 'button', onBas: renderEntryMenu }, 'Geri'),
+          h('button', { class: 'aa-btn aa-btn-primary', type: 'submit' }, 'Katıl')))));
+    if (ileti) sfx('error');
+    codeInput.focus({ preventScroll: true });     // hemen: gecikince çabuk basılan Enter boşa gidiyordu
+  }
+
+  // Katılamadı: kodla gelen kod ekranında kalır, "Hemen oyna" ile gelen girişe döner; ikisi de nedenini okur
+  function katilamadi(code, neden) {
+    if (hizliArama) { renderEntryMenu(); toast(neden, 4000); } else renderJoinCode(code, neden);
   }
 
   // ── ROOM OPERATIONS ──
   async function createRoom() {
-    showLoading('Oda oluşturuluyor...');
+    showLoading('Oda kuruluyor');
     try {
       let code, exists = true, attempts = 0;
       while (exists && attempts < 5) {
@@ -519,20 +669,20 @@ const AltinAvi = (() => {
       listenToRoom(code);
     } catch (e) {
       console.error('[AltinAvi] createRoom error', e);
-      toast('Oda oluşturulamadı: ' + (e.message || 'bağlantı hatası'));
+      toast('Oda kurulamadı. İnterneti kontrol edip bir daha dene.', 4000);
       renderEntryMenu();
     }
   }
 
   async function joinRoom(code) {
-    showLoading('Odaya katılınıyor...');
+    showLoading('Koya giriliyor');
     try {
       const snap = await db.ref('rooms/altin-avi/' + code).once('value');
       const room = snap.val();
-      if (!room) { toast('Oda bulunamadı!'); renderEntryMenu(); return; }
-      if (room.state !== 'WAITING') { toast('Oyun çoktan başladı!'); renderEntryMenu(); return; }
+      if (!room) { katilamadi(code, 'Bu kodla oda yok. Kodu bir daha oku.'); return; }
+      if (room.state !== 'WAITING') { katilamadi(code, 'Bu yarış başlamış. Yeni oda açılmasını bekle.'); return; }
       const pcount = room.players ? Object.keys(room.players).length : 0;
-      if (pcount >= (room.maxPlayers ?? MAX_PLAYERS)) { toast('Oda dolu!'); renderEntryMenu(); return; }
+      if (pcount >= (room.maxPlayers ?? MAX_PLAYERS)) { katilamadi(code, 'Oda dolu.'); return; }
 
       await db.ref('rooms/altin-avi/' + code + '/players/' + myId).set(makePlayer(myName));
       myRoomCode = code;
@@ -541,13 +691,13 @@ const AltinAvi = (() => {
       listenToRoom(code);
     } catch (e) {
       console.error('[AltinAvi] joinRoom error', e);
-      toast('Katılım hatası: ' + (e.message || 'bağlantı hatası'));
-      renderEntryMenu();
+      katilamadi(code, 'Odaya girilemedi. İnterneti kontrol edip bir daha dene.');
     }
   }
 
   async function quickPlay() {
-    showLoading('Açık oda aranıyor...');
+    showLoading('Açık oda aranıyor');
+    hizliArama = true;
     try {
       const snap = await db.ref('rooms/altin-avi').orderByChild('state').equalTo('WAITING').once('value');
       let targetCode = null;
@@ -658,74 +808,70 @@ const AltinAvi = (() => {
     }
   }
 
-  // ── WAITING ROOM ──
+  // ── BEKLEME ODASI ──
+  let cipler = new Map();       // id → oyuncu kartı: yerinde güncellenir (30 kişide resimler titremesin)
   function renderWaitingRoom() {
     clearContainer();
-    const card = h('div', { class: 'aa-waiting-card' },
-      h('h2', { class: 'aa-waiting-title', text: 'LOBBY' }),
-      h('div', { class: 'aa-code-box' },
-        h('span', { class: 'aa-code-label', text: 'ODA KODU' }),
-        h('span', { class: 'aa-code-value', id: 'aa-code-value', text: myRoomCode || '?????' })
-      ),
-      h('div', { class: 'aa-players-header' },
-        h('span', {},
-          'OYUNCU ',
-          h('span', { id: 'aa-pcount', text: '0' }),
-          h('span', { id: 'aa-maxplayers-display', text: ' / ' + (roomData?.maxPlayers ?? MAX_PLAYERS) })
-        ),
-        h('span', { class: 'aa-room-settings-info', id: 'aa-room-settings-info' })
-      ),
-      h('div', { class: 'aa-players-grid', id: 'aa-players-grid' }),
-      h('div', { class: 'aa-waiting-actions' },
-        h('button', { class: 'aa-btn aa-btn-primary', id: 'aa-start-btn', onClick: startGame }, '▶ BAŞLAT'),
-        h('button', { class: 'aa-btn aa-btn-tertiary', onClick: leaveAndExit }, '✕ AYRIL')
-      ),
-      h('p', { class: 'aa-waiting-hint', id: 'aa-waiting-hint' })
-    );
-    container.appendChild(h('div', { class: 'aa-waiting' }, card));
+    cipler = new Map();
+    container.appendChild(h('div', { class: 'aa-waiting' },
+      h('div', { class: 'aa-pano aa-lobi-sol' },
+        h('div', { class: 'aa-code-box' },
+          h('span', { class: 'aa-code-label', text: 'Oda kodu' }),
+          h('span', { class: 'aa-code-value', id: 'aa-code-value', text: myRoomCode || '?????' })),
+        h('p', { class: 'aa-lobi-yol' }, 'bilnetoyun.com', h('i', { text: '›' }), 'Altın Avı', h('i', { text: '›' }), 'Kodla katıl'),
+        h('p', { class: 'aa-room-settings-info', id: 'aa-room-settings-info' }),
+        h('div', { class: 'aa-waiting-actions' },
+          h('button', { class: 'aa-btn aa-btn-primary', type: 'button', id: 'aa-start-btn', onBas: () => { sfx('tap'); startGame(); } }, 'Yarışı başlat'),
+          h('button', { class: 'aa-btn aa-btn-tertiary aa-ayril', type: 'button', onBas: leaveAndExit }, 'Ayrıl')),
+        h('p', { class: 'aa-waiting-hint', id: 'aa-waiting-hint' })),
+      h('div', { class: 'aa-pano aa-lobi-sag' },
+        h('div', { class: 'aa-players-header' },
+          h('h2', { class: 'aa-waiting-title', text: 'Kaptanlar toplanıyor' }),
+          h('span', { class: 'aa-lobi-say' }, h('b', { id: 'aa-pcount', text: '0' }), h('span', { id: 'aa-maxplayers-display' }), ' kaptan')),
+        h('div', { class: 'aa-players-grid', id: 'aa-players-grid' }))));
     updateWaitingPlayers();
+    // Yarışta gereken resimler çocuklar beklerken insin
+    onYukle(['sandik_0', 'sandik_1', 'sandik_2', 'odul_1', 'odul_2', 'odul_3', 'odul_4', 'odul_kese', 'odul_dalga', 'sandal', 'ortu'].concat(['bekle', 'mutlu', 'dusun'].map((p) => K.kaptan(myId).hayvan + '_' + p)));
   }
 
   function updateWaitingPlayers() {
     const grid = container.querySelector('#aa-players-grid');
-    const pcountEl = container.querySelector('#aa-pcount');
     const startBtn = container.querySelector('#aa-start-btn');
-    const hint = container.querySelector('#aa-waiting-hint');
     if (!grid || !roomData) return;
 
-    clearEl(grid);
     const players = playersArray().sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
-    pcountEl.textContent = String(players.length);
+    yaz(container.querySelector('#aa-pcount'), String(players.length));
+    yaz(container.querySelector('#aa-maxplayers-display'), ' / ' + (roomData.maxPlayers ?? MAX_PLAYERS));
+    yaz(container.querySelector('#aa-room-settings-info'), S.odaOzeti(Math.round((roomData.durationMs ?? GAME_DURATION_DEFAULT_MS) / 60000), stealOn()));
 
-    players.forEach(p => {
-      const chip = h('div', { class: 'aa-player-chip' +
-          (p.id === roomData.hostId ? ' is-host' : '') +
-          (p.id === myId ? ' is-me' : '') },
-        h('span', { class: 'aa-chip-name', text: (p.name || '?') + (p.id === myId ? ' (sen)' : '') }),
-        p.id === roomData.hostId ? h('span', { class: 'aa-chip-host', text: '👑' }) : null
-      );
-      grid.appendChild(chip);
+    const kalan = new Set();
+    players.forEach((p, i) => {
+      if (!p.id) return;
+      kalan.add(p.id);
+      let c = cipler.get(p.id);
+      if (!c || c.ad !== p.name) {
+        if (c) c.el.remove();
+        const adEl = h('span', { class: 'aa-chip-name', text: p.name || '?' });
+        c = { ad: p.name, el: h('div', { class: 'aa-player-chip' + (p.id === myId ? ' is-me' : '') }, yuz(p), h('span', { class: 'aa-chip-yazi' }, adEl, p.id === myId ? h('span', { class: 'aa-chip-alt', text: 'sen' }) : null)) };
+        cipler.set(p.id, c);
+      }
+      const kurucu = p.id === roomData.hostId;          // odayı kuranın kartında bayrak
+      if (kurucu !== c.el.classList.contains('is-host')) {
+        c.el.classList.toggle('is-host', kurucu);
+        if (kurucu) { const b = ikon('bayrak'); b.alt = 'odayı kuran'; c.el.appendChild(b); }
+        else c.el.querySelector(':scope > .aa-ikon').remove();
+      }
+      if (grid.children[i] !== c.el) grid.insertBefore(c.el, grid.children[i] || null);
     });
+    cipler.forEach((c, k) => { if (!kalan.has(k)) { c.el.remove(); cipler.delete(k); } });
+    grid.style.setProperty('--satir', Math.max(3, Math.ceil(players.length / 5)));
 
-    // Ayar özeti güncelle
-    const settingsInfo = container.querySelector('#aa-room-settings-info');
-    if (settingsInfo && roomData) {
-      const dk = Math.round((roomData.durationMs ?? GAME_DURATION_DEFAULT_MS) / 60000);
-      settingsInfo.textContent = dk + ' DK · ÇALMA ' + (stealOn() ? 'AÇIK' : 'KAPALI');
+    if (startBtn.hidden === isHost || !startBtn.dataset.kuruldu) {
+      startBtn.dataset.kuruldu = '1';
+      startBtn.hidden = !isHost;
+      if (isHost) startBtn.focus({ preventScroll: true });
     }
-    const maxDisplay = container.querySelector('#aa-maxplayers-display');
-    if (maxDisplay && roomData) {
-      maxDisplay.textContent = ' / ' + (roomData.maxPlayers ?? MAX_PLAYERS);
-    }
-
-    if (isHost) {
-      startBtn.style.display = '';
-      startBtn.disabled = false;
-      hint.textContent = players.length + ' OYUNCU HAZIR';
-    } else {
-      startBtn.style.display = 'none';
-      hint.textContent = 'HOST BEKLENİYOR...';
-    }
+    yaz(container.querySelector('#aa-waiting-hint'), S.lobiSozu(isHost, players.length));
   }
 
   async function startGame() {
@@ -745,10 +891,15 @@ const AltinAvi = (() => {
   }
 
   // ── KENDİ HIZINDA OYUN ──
-  function startMyGame() {
+  function yeniSira() {
     const qs = (roomData && roomData.questions) || [];
-    myOrder = shuffleIndices(qs.length);
+    myOrder = K.soruSirasi(K.zorluklar(qs, window.ALTIN_AVI_QUESTIONS), Math.random);
     myPos = 0;
+    donenler = new Set();
+  }
+
+  function startMyGame() {
+    yeniSira();
     const me = roomData.players && roomData.players[myId];
     myAnswered = (me && me.answered) || 0;
     myCorrect = (me && me.correct) || 0;
@@ -756,44 +907,58 @@ const AltinAvi = (() => {
     stageLocked = false;
     wrongStreak = 0;
     lastFinishTry = 0;
+    sonSira = 0;
+    sonSiraZamani = Date.now();
+    son30 = false;
     clearTimers();
     renderGameShell();
     showQuestion();
   }
 
+  let satirlar = new Map();     // id → sıralama satırı
   function renderGameShell() {
     clearContainer();
-
-    const topBar = h('div', { class: 'aa-game-top' },
-      h('div', { class: 'aa-round-info' },
-        h('span', { class: 'aa-round-label', text: 'ALTIN' }),
-        h('span', { class: 'aa-round-num' },
-          '$', h('span', { id: 'aa-my-gold', text: '0' })
-        ),
-        h('span', { class: 'aa-stats-chip', id: 'aa-my-stats', text: '✓0/0' })
-      ),
-      h('div', { class: 'aa-timer-wrap' },
-        h('div', { class: 'aa-timer-bar' },
-          h('div', { class: 'aa-timer-fill', id: 'aa-timer-fill' })
-        ),
-        h('span', { class: 'aa-timer-num aa-timer-clock', id: 'aa-timer-num', text: '--:--' })
-      ),
-      topBarEndButtons()
-    );
-
-    const leaderboard = h('div', { class: 'aa-leaderboard', id: 'aa-leaderboard' });
-    const stage = h('div', { class: 'aa-stage', id: 'aa-stage' });
+    satirlar = new Map();
+    kok.classList.add('aa-yarista');
 
     container.appendChild(h('div', { class: 'aa-game' },
-      topBar,
-      leaderboard,
-      h('div', { class: 'aa-game-main' }, stage),
-      h('div', { id: 'aa-live', class: 'aa-sr-only', role: 'status', 'aria-live': 'polite' })
-    ));
+      h('div', { class: 'aa-game-top' },
+        h('div', { class: 'aa-kese', 'aria-label': 'Altının' }, ikon('jeton'), h('span', { id: 'aa-my-gold', text: '0' })),
+        h('div', { class: 'aa-dogru', 'aria-label': 'Doğru sayın' }, ikon('tik'), h('span', { id: 'aa-my-stats', text: S.dogruSayisi(0, 0) })),
+        h('div', { class: 'aa-yatik-sira', 'aria-hidden': 'true' }),
+        h('div', { class: 'aa-timer-wrap' }, ikon('saat'),
+          h('div', { class: 'aa-timer-bar' }, h('div', { class: 'aa-timer-fill', id: 'aa-timer-fill' })),
+          h('span', { class: 'aa-timer-num', id: 'aa-timer-num', text: '--:--' })),
+        topBarEndButtons()),
+      h('div', { class: 'aa-konum' }, h('b', {}), h('span', {})),
+      h('div', { class: 'aa-yan' },
+        h('div', { class: 'aa-leaderboard', id: 'aa-leaderboard' },
+          h('h3', { class: 'aa-lb-title', text: 'Sıralama' }), h('div', { class: 'aa-lb-liste' })),
+        kaptanKur(myId, 'aa-benim', 'bekle')),
+      h('div', { class: 'aa-game-main' }, h('div', { class: 'aa-stage', id: 'aa-stage' })),
+      h('div', { class: 'aa-alt-kaptan' }, kaptanKur(myId, 'aa-benim', 'bekle'))));
 
     renderLeaderboard();
     updateGameHud();
     startGameClock();
+  }
+  function sandikta(v) { const g = container.querySelector('.aa-game'); if (g) g.classList.toggle('aa-sandikta', v); }
+  function poz(p) { container.querySelectorAll('.aa-benim').forEach((k) => k.poz(p)); }
+
+  // Kesedeki sayı sayarak değişir (hareket azaltılmışsa hemen)
+  let altinSayaci = null;
+  function altinYaz(g) {
+    const el = container.querySelector('#aa-my-gold');
+    if (!el) return;
+    if (altinSayaci) { cancelAnimationFrame(altinSayaci); altinSayaci = null; }
+    const bas0 = Number(el.textContent) || 0, t0 = performance.now();
+    if (!hareket() || bas0 === g) { yaz(el, String(g)); return; }
+    const adim = () => {
+      const t = Math.min(1, (performance.now() - t0) / 450);
+      el.textContent = String(Math.round(bas0 + (g - bas0) * (1 - (1 - t) * (1 - t))));
+      altinSayaci = t < 1 && el.isConnected ? requestAnimationFrame(adim) : null;
+    };
+    altinSayaci = requestAnimationFrame(adim);
   }
 
   // Kendi kazancımı transaction sonucundan ANINDA yaz (oda event'i + rAF beklemeden):
@@ -801,27 +966,24 @@ const AltinAvi = (() => {
   function setMyGoldHud(g) {
     if (typeof g !== 'number') return;
     prevMyGold = g;
-    const el = container.querySelector('#aa-my-gold');
-    if (el) el.textContent = String(g);
+    altinYaz(g);
   }
 
-  // Oda event'i geldikçe: altınım + istatistik çipi + liderlik tablosu.
-  // Soru/kasa sahnesi TAMAMEN yerel — buradan asla yeniden çizilmez.
+  // Oda event'i geldikçe: altınım + doğru sayım + sıralama.
+  // Soru/sandık sahnesi TAMAMEN yerel — buradan asla yeniden çizilmez.
   function updateGameHud() {
     if (!roomData) return;
     const me = roomData.players && roomData.players[myId];
     if (me) {
       const g = me.gold || 0;
-      const goldEl = container.querySelector('#aa-my-gold');
-      if (goldEl) goldEl.textContent = String(g);
       if (g < prevMyGold) {
-        toast('🚨 ' + (prevMyGold - g) + '$ ÇALINDI!', 2200);
+        toast(S.dalgaGoturdu(prevMyGold - g), 2600, 'aa-toast-dalga');
         sfx('error');
       }
       prevMyGold = g;
+      altinYaz(g);
     }
-    const statsEl = container.querySelector('#aa-my-stats');
-    if (statsEl) statsEl.textContent = '✓' + myCorrect + '/' + myAnswered;
+    yaz(container.querySelector('#aa-my-stats'), S.dogruSayisi(myCorrect, myAnswered));
     renderLeaderboard();
   }
 
@@ -835,8 +997,14 @@ const AltinAvi = (() => {
       const num = container.querySelector('#aa-timer-num');
       if (endsAt) {
         const remaining = Math.max(0, endsAt - serverNow());
-        if (fill) fill.style.width = ((remaining / total) * 100) + '%';
-        if (num) num.textContent = fmtClock(remaining);
+        if (fill) fill.style.transform = 'scaleX(' + Math.min(1, remaining / total).toFixed(4) + ')';
+        yaz(num, fmtClock(remaining));
+        if (remaining <= 30000 && !son30) {
+          son30 = true;
+          const s = container.querySelector('.aa-game');
+          if (s) s.classList.add('aa-son30');
+          if (remaining > 3000) { toast('Son 30 saniye!', 2200); sfx('tap'); }
+        }
         // Süre doldu: HERHANGİ bir istemci bitişi tetikleyebilir (host'a bağımlılık yok).
         // Transaction idempotent — ilk başaran kazanır, gerisi no-op.
         if (remaining <= 0 && roomRef && Date.now() - lastFinishTry > 2000) {
@@ -856,18 +1024,17 @@ const AltinAvi = (() => {
     const stage = container.querySelector('#aa-stage');
     const qs = (roomData && roomData.questions) || [];
     if (!stage || !qs.length) return;
-    if (myPos >= myOrder.length) {        // banka bitti → yeniden karıştır, devam
-      myOrder = shuffleIndices(qs.length);
-      myPos = 0;
-    }
+    if (myPos >= myOrder.length) yeniSira();        // banka bitti → yeniden karıştır, devam
     const q = qs[myOrder[myPos]];
 
     // Şıkları BU gösterim için karıştır: doğru cevabın ekrandaki yeri her seferinde rastgele →
     // "hep aynı yere bas" (soru bankasında doğru cevap %64 B idi) işe yaramaz.
     const shown = shuffleIndices(q.options.length);
-    const readMs = readLockMs(q.q);
+    const readMs = K.okumaSuresi(q.q);
     // Okuma kilidi: bitene dek cevap yok — önceki ekrandan devreden tıklama yeni soruyu cevaplamasın
     stageLocked = true;
+    sandikta(false);
+    poz('bekle');
 
     clearEl(stage);
     const optsRoot = h('div', { class: 'aa-options' });
@@ -877,19 +1044,19 @@ const AltinAvi = (() => {
         type: 'button',
         disabled: 'disabled',
         data: { idx: String(pos) },
-        onClick: () => onAnswer(origIdx === q.correctIdx, q)
+        onBas: () => onAnswer(origIdx === q.correctIdx, q, btn)
       },
         h('span', { class: 'aa-opt-letter', text: String.fromCharCode(65 + pos) }),
         h('span', { class: 'aa-opt-text', text: q.options[origIdx] })
       );
+      if (origIdx === q.correctIdx) btn.dogruMu = true;
       optsRoot.appendChild(btn);
       return btn;
     });
 
-    // Okuma göstergesi SORUNUN HEMEN ALTINDA (şıkların üstünde): küçük ekranda şıklar ekran altına
-    // taşsa da çocuk kilidin sebebini görür. Bitince yer değiştirmez: "CEVAPLA!" ipucuna dönüşür.
+    // Okuma göstergesi SORUNUN HEMEN ALTINDA, şıkların üstünde. Bitince yer değiştirmez: "Şimdi seç!" olur.
     const readFill = h('div', { class: 'aa-read-fill' });
-    const readHint = h('span', { class: 'aa-read-hint', text: 'SORUYU OKU' });
+    const readHint = h('span', { class: 'aa-read-hint', text: 'Soruyu oku' });
     const readWrap = h('div', { class: 'aa-read-wrap', 'aria-hidden': 'true' },
       readHint,
       h('div', { class: 'aa-read-bar' }, readFill)
@@ -898,61 +1065,68 @@ const AltinAvi = (() => {
     // (devre dışı düğme olay üretmez → çocuk "bozuk" sanıp daha çok basıyordu).
     const shield = h('div', {
       class: 'aa-read-shield',
-      onClick: () => {
+      onBas: () => {
+        yaz(readHint, 'Önce oku');
         readWrap.classList.add('nudge');
         later(() => readWrap.classList.remove('nudge'), 450);
       }
     });
     optsRoot.appendChild(shield);
-    stage.appendChild(h('div', { class: 'aa-question-card' },
+    stage.appendChild(h('div', { class: 'aa-pano aa-question-card' },
       h('div', { class: 'aa-question-text', text: q.q }),
-      readWrap,
+      h('div', { class: 'aa-serit' }, readWrap),
       optsRoot
     ));
 
     readFill.style.transitionDuration = readMs + 'ms';
     void readFill.offsetWidth;            // başlangıç genişliği (0) işlensin, sonra geçiş başlasın
-    readFill.style.width = '100%';
+    readFill.style.transform = 'scaleX(1)';
     later(() => {
       stageLocked = false;
       buttons.forEach((b) => { b.disabled = false; b.classList.remove('locked'); });
       shield.remove();
-      readHint.textContent = 'CEVAPLA!';
+      readHint.textContent = 'Şimdi seç!';
       readWrap.classList.add('done');
+      tusHedefi = { dugmeler: buttons, harf: true };
     }, readMs);
   }
 
-  // Okuma süresi: soru uzadıkça uzar, üst sınırlı
-  function readLockMs(text) {
-    return Math.min(READ_LOCK_MAX_MS, READ_LOCK_BASE_MS + String(text || '').length * READ_LOCK_PER_CHAR_MS);
-  }
-
-  function onAnswer(correct, q) {
+  function onAnswer(correct, q, btn) {
     if (stageLocked) return;
     stageLocked = true;
+    tusHedefi = null;
     myAnswered++;
     if (correct) myCorrect++;
     writeMyStats();
-    const statsEl = container.querySelector('#aa-my-stats');
-    if (statsEl) statsEl.textContent = '✓' + myCorrect + '/' + myAnswered;
+    yaz(container.querySelector('#aa-my-stats'), S.dogruSayisi(myCorrect, myAnswered));
+    // Soru ve şıklar yerinde kalır: doğrusu yeşil, ötekiler silik (doğrusunu soruyla birlikte okusun)
+    container.querySelectorAll('.aa-option-btn').forEach((b) => {
+      b.disabled = true;
+      b.classList.add(b.dogruMu ? 'dogru' : 'silik');
+      if (b === btn && !correct) b.classList.add('yanlis');
+      if (b.dogruMu) b.appendChild(ikon('tik'));
+    });
 
     if (correct) {
       wrongStreak = 0;
       sfx('success');
+      poz('mutlu');
       showCorrectSplash(() => renderChests());
     } else {
-      // Yanlış bedelsiz DEĞİL: tıklanamayan bekleme (art arda yanlışla uzar) + küçük altın cezası
+      // Yanlış bedelsiz DEĞİL: geçilemeyen bekleme (art arda yanlışla uzar) + küçük altın kaybı
       const lockMs = WRONG_LOCK_MS[Math.min(wrongStreak, WRONG_LOCK_MS.length - 1)];
       wrongStreak++;
+      K.yanlisiDondur(myOrder, myPos, donenler);
       sfx('error');
+      poz('dusun');
       const lossEl = showWrongSplash(q.options[q.correctIdx], lockMs);
       applyGoldPenalty(WRONG_GOLD_PENALTY).then((res) => {
         if (res.lost > 0) {
           setMyGoldHud(res.total);
-          if (lossEl && lossEl.parentNode) lossEl.textContent = '−' + res.lost + ' ALTIN';
+          if (lossEl && lossEl.parentNode) lossEl.textContent = S.kayip(res.lost);
         }
-        announce('Yanlış. Doğru cevap: ' + q.options[q.correctIdx] + '.' +
-          (res.lost > 0 ? ' ' + res.lost + ' altın kaybettin.' : '') +
+        announce('Bu kez olmadı. Doğrusu: ' + q.options[q.correctIdx] + '.' +
+          (res.lost > 0 ? ' ' + res.lost + ' altın gitti.' : '') +
           ' ' + Math.round(lockMs / 1000) + ' saniye bekle.');
       });
     }
@@ -970,136 +1144,172 @@ const AltinAvi = (() => {
     playerRef(myId).update({ answered: myAnswered, correct: myCorrect }).catch(() => {});
   }
 
-  // Doğru: kısa kutlama; ödül olduğu için tıklayınca hemen kasalara geçilebilir.
+  // Sorunun altındaki şerit (okuma ipinin yeri): doğru / yanlış sözü burada, soru ve şıklar yerinden oynamaz
+  function seritYaz(el) {
+    const s = container.querySelector('.aa-serit');
+    if (!s) return false;
+    clearEl(s);
+    s.appendChild(el);
+    return true;
+  }
+
+  // Doğru: kısa kutlama; ödül olduğu için dokununca hemen sandıklara geçilebilir.
   function showCorrectSplash(onDone) {
-    const stage = container.querySelector('#aa-stage');
-    if (!stage) return;
-    clearEl(stage);
     let fired = false;
     const proceed = () => {
       if (fired) return;
       fired = true;
       onDone();
     };
-    stage.appendChild(h('div', { class: 'aa-splash correct', onClick: proceed },
-      h('div', { class: 'aa-splash-title', text: 'DOĞRU!' }),
-      h('div', { class: 'aa-splash-mark', text: '✓' }),
-      h('div', { class: 'aa-splash-hint', text: 'KASALAR AÇILIYOR...' })
-    ));
+    if (!seritYaz(h('div', { class: 'aa-splash correct' }, ikon('tik'),
+      h('div', { class: 'aa-splash-title', text: 'Doğru!' }),
+      h('div', { class: 'aa-splash-hint', text: 'Sandıklar geliyor' })))) return;
+    // Hemen bağlanmaz: cevabı veren tıklama karta da ulaşıp sevinci hiç göstermeden geçiyordu
+    const kart = container.querySelector('.aa-question-card');
+    later(() => bas(kart, proceed), 250);
+    announce('Doğru! Sandıklar geliyor.');
     later(proceed, CORRECT_SPLASH_MS);
   }
 
-  // Yanlış: TIKLANAMAZ bekleme. Tıklayarak geçmek yok → hız kazandıran şey okumak. Doğru cevap
-  // gösterilir (öğrenme), geri sayım bitince kendiliğinden sonraki soruya geçilir.
-  // Döndürdüğü öğe: altın cezası satırı (ceza yazımı tamamlanınca doldurulur).
+  // Yanlış: GEÇİLEMEZ bekleme. Hız kazandıran şey okumak; doğru cevap gösterilir, geri sayım bitince
+  // kendiliğinden sonraki soruya geçilir. Döndürdüğü öğe: altın kaybı satırı (yazım bitince dolar).
   function showWrongSplash(correctText, lockMs) {
-    const stage = container.querySelector('#aa-stage');
-    if (!stage) return null;
-    clearEl(stage);
-    const lossEl = h('div', { class: 'aa-splash-loss' });
-    const hint = h('div', { class: 'aa-splash-hint' });
-    stage.appendChild(h('div', { class: 'aa-splash wrong locked' },
-      h('div', { class: 'aa-splash-title', text: 'YANLIŞ!' }),
-      h('div', { class: 'aa-splash-mark', text: '✕' }),
-      h('div', { class: 'aa-splash-answer', text: 'Doğru Cevap: ' + correctText }),
-      lossEl,
-      hint
-    ));
+    const lossEl = h('span', { class: 'aa-splash-loss' });
+    const sayi = h('b', {});
+    const halka = h('div', { class: 'aa-halka', 'aria-hidden': 'true' }, sayi);
+    if (!seritYaz(h('div', { class: 'aa-splash wrong locked' }, halka,
+      h('div', { class: 'aa-splash-yazi' },
+        h('div', { class: 'aa-splash-ust' }, h('span', { class: 'aa-splash-title', text: 'Bu kez olmadı' }), lossEl),
+        h('div', { class: 'aa-splash-answer', text: S.dogrusu(correctText) }),
+        h('div', { class: 'aa-splash-hint', text: 'Doğrusunu oku' }))))) return null;
     const endAt = Date.now() + lockMs;
     const step = () => {
       const left = endAt - Date.now();
       if (left <= 0) { nextQuestion(); return; }
-      hint.textContent = 'DUR VE OKU · ' + Math.ceil(left / 1000);
-      later(step, Math.min(250, left));
+      yaz(sayi, String(Math.ceil(left / 1000)));
+      halka.style.setProperty('--oran', (left / lockMs).toFixed(3));
+      later(step, Math.min(100, left));
     };
     step();
     return lossEl;
   }
 
-  // ── KASA SEÇİMİ ──
-  function drawReward() {
-    // Çalma kapalıysa havuzdan çıkar (ağırlıklar kalan ödüller üzerinden yeniden dağılır)
-    const pool = stealOn() ? CHEST_POOL : CHEST_POOL.filter(c => c.type !== 'steal');
-    const totalW = pool.reduce((s, c) => s + c.w, 0);
-    let r = Math.random() * totalW;
-    for (const c of pool) {
-      r -= c.w;
-      if (r <= 0) return c;
-    }
-    return pool[0];
+  // ── SANDIKLAR ──
+  // Söz verilen süreden önce çözülürse sonucu, çözülmezse null: ağ yavaşken ekran beklemez, yazım arkada sürer
+  function enCok(soz, ms) {
+    return new Promise((tamam) => {
+      soz.then(tamam);
+      later(() => tamam(null), ms);
+    });
   }
+  const bekle = (ms) => new Promise((r) => { if (ms > 0) later(r, ms); else r(); });
 
   function renderChests() {
     const stage = container.querySelector('#aa-stage');
     if (!stage) return;
     clearEl(stage);
+    sandikta(true);
+    poz('bekle');
     let picked = false;
 
-    const grid = h('div', { class: 'aa-chest-grid' });
-    const boxes = [];
-    for (let i = 0; i < 3; i++) {
-      const qmark = h('span', { class: 'aa-chest-q', text: '?' });
-      // <button>: klavyeyle (Tab/Enter) ve ekran okuyucuyla da açılabilsin
-      const box = h('button', {
-        class: 'aa-chest-box',
-        type: 'button',
-        'aria-label': 'Kasa ' + (i + 1),
-        onClick: async () => {
-          if (picked) return;
-          picked = true;
-          sfx('flip');
-          const reward = drawReward();
-          // Seçilmeyenler soluk + DEVRE DIŞI: Tab soluk kutulara girmesin, klavye odağı DEVAM'a gitsin
-          boxes.forEach(b => { b.disabled = true; if (b !== box) b.classList.add('dimmed'); });
-          box.classList.add('opened');
+    const boxes = [0, 1, 2].map((i) => {
+      // <button>: klavyeyle (Tab/Enter, 1-3) ve ekran okuyucuyla da açılabilsin
+      const odul = h('span', { class: 'aa-odul', 'aria-hidden': 'true' });
+      const box = h('button', { class: 'aa-chest-box', type: 'button', 'aria-label': 'Sandık ' + (i + 1), onBas: () => sec(box, odul) },
+        h('span', { class: 'aa-sandik', 'aria-hidden': 'true' }, resim('sandik_0', 'k0'), resim('sandik_1', 'k1'), resim('sandik_2', 'k2')),
+        odul,
+        h('span', { class: 'aa-no', 'aria-hidden': 'true', text: String(i + 1) }));
+      return box;
+    });
 
-          const others = playersArray().filter(p => p.id !== myId);
-          if (reward.type === 'steal' && others.length > 0) {
-            qmark.textContent = '🏴‍☠️';
-            renderStealTargets();
-            return;
-          }
-          if (reward.type === 'double') {
-            const res = await applyDouble();
-            setMyGoldHud(res.total);
-            qmark.textContent = '×2';
-            showChestResult(stage, res.gained > 0
-              ? 'ALTININ İKİYE KATLANDI! +' + res.gained + '$'
-              : 'İKİYE KATLAMA — kasan boştu (0$)');
-          } else {
-            const amount = (reward.type === 'gold') ? reward.amount : 30;
-            const total = await applyGoldDelta(amount);
-            setMyGoldHud(total);
-            qmark.textContent = '+' + amount + '$';
-            showChestResult(stage, '+' + amount + ' ALTIN KAZANDIN!');
-          }
-        }
-      }, qmark);
-      boxes.push(box);
-      grid.appendChild(box);
-    }
+    // Altının yazımı HEMEN başlar; açılış canlandırması ve ağ onayı birbirini beklemez
+    const sec = async (box, odul) => {
+      if (picked) return;
+      picked = true;
+      tusHedefi = null;
+      sfx('flip');
+      const reward = K.odulCek(Math.random, stealOn());
+      // Seçilmeyenler kuma gömülür + DEVRE DIŞI: Tab onlara girmesin, klavye odağı Devam'a gitsin
+      boxes.forEach(b => { b.disabled = true; if (b !== box) b.classList.add('dimmed'); });
+      box.classList.add('opened');
+      const acilis = hareket() ? ACILIS_MS : 0;
+      const others = playersArray().filter(p => p.id !== myId);
+
+      if (reward.type === 'steal' && others.length > 0) {
+        odul.appendChild(resim('odul_dalga'));
+        await bekle(acilis ? acilis + 500 : 0);
+        renderStealTargets();
+        return;
+      }
+      if (reward.type === 'double') {
+        odul.appendChild(resim('odul_kese'));
+        const yazim = applyDouble();
+        const [res] = await Promise.all([enCok(yazim, K.DOUBLE_WAIT_MS), bekle(acilis)]);
+        const sozEl = showChestResult(res ? S.ikiKat(res.gained) : S.ikiKatYolda, box, res ? res.gained : 1);
+        if (res) setMyGoldHud(res.total);
+        else yazim.then((r) => { setMyGoldHud(r.total); if (sozEl && sozEl.isConnected) yaz(sozEl, S.ikiKat(r.gained)); });
+      } else {
+        const amount = (reward.type === 'gold') ? reward.amount : 30;
+        odul.appendChild(resim('odul_' + (amount >= 75 ? 4 : amount >= 30 ? 3 : amount >= 25 ? 2 : 1)));
+        applyGoldDelta(amount).then((total) => { if (total) setMyGoldHud(total); });
+        if (acilis) await bekle(acilis);
+        showChestResult(S.altin(amount), box, amount);
+      }
+    };
 
     stage.appendChild(h('div', { class: 'aa-chest-wrap' },
-      h('div', { class: 'aa-chest-title', text: '▶ BİR KASA SEÇ!' }),
-      grid
-    ));
+      h('div', { class: 'aa-pano aa-chest-title' }, h('p', { class: 'aa-baslik', text: 'Bir sandık seç!' })),
+      h('div', { class: 'aa-chest-grid' }, boxes)));
+    tusHedefi = { dugmeler: boxes };
   }
 
-  function showChestResult(stage, text) {
+  // Sonuç, başlığın yerine yazılır (yerleşim oynamaz); altınlar açılan yerden keseye uçar
+  function showChestResult(text, kaynak, miktar) {
+    const baslik = container.querySelector('.aa-chest-title');
+    if (!baslik) return null;
     sfx('star');
-    stage.appendChild(h('div', { class: 'aa-chest-result', text: text }));
+    if (miktar > 0) { poz('mutlu'); altinUcur(kaynak, miktar); }
+    clearEl(baslik);
+    const soz = h('p', { class: 'aa-chest-result', text: text });
     const btn = h('button', {
-      class: 'aa-btn aa-btn-primary aa-continue-btn',
-      onClick: () => { sfx('tap'); nextQuestion(); }
-    }, 'DEVAM ▸');
-    stage.appendChild(btn);
+      class: 'aa-btn aa-btn-primary aa-continue-btn', type: 'button',
+      onBas: () => { sfx('tap'); nextQuestion(); }
+    }, 'Devam');
+    baslik.classList.add('aa-sonuc');
+    baslik.appendChild(soz);
+    baslik.appendChild(btn);
     announce(text);
-    // Odak tıklanan kasada/hedefte kaldıysa (ya da devre dışı kalıp gövdeye düştüyse) DEVAM'a taşı
-    const a = document.activeElement;
+    // Odak tıklanan sandıkta kaldıysa (ya da devre dışı kalıp gövdeye düştüyse) Devam'a taşı
+    const a = document.activeElement, stage = container.querySelector('#aa-stage');
     if (!a || a === document.body || stage.contains(a)) btn.focus({ preventScroll: true });
+    return soz;
   }
 
-  // ÇAL: 3 gizli hedef kutusu — isimler seçimden sonra görünür (sürpriz korunur)
+  function altinUcur(kaynak, miktar) {
+    const hedef = container.querySelector('.aa-kese');
+    if (!hareket() || !hedef || !kaynak || !kaynak.isConnected || !Element.prototype.animate) return;
+    const k = kok.getBoundingClientRect(), a = kaynak.getBoundingClientRect(), b = hedef.getBoundingClientRect();
+    const x0 = a.left + a.width / 2 - k.left, y0 = a.top + a.height * 0.35 - k.top;
+    const x1 = b.left + b.height / 2 - k.left, y1 = b.top + b.height / 2 - k.top;
+    const n = Math.min(10, 5 + Math.floor(miktar / 15));
+    for (let i = 0; i < n; i++) {
+      const p = resim('jeton', 'aa-ucan', 'ortak');
+      const sx = (Math.random() - 0.5) * a.width * 0.9, sy = -a.height * (0.15 + Math.random() * 0.35);
+      ust.appendChild(p);
+      const t = (x, y, o) => 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-50%) scale(' + o + ')';
+      const c = p.animate([
+        { transform: t(x0, y0, 0.4), opacity: 0, easing: 'cubic-bezier(.2,.8,.4,1)' },
+        { transform: t(x0 + sx, y0 + sy, 1), opacity: 1, offset: 0.38, easing: 'cubic-bezier(.6,0,.7,.4)' },
+        { transform: t(x1, y1, 0.7), opacity: 1 },
+      ], { duration: 720, delay: i * 45, fill: 'both' });
+      c.onfinish = c.oncancel = () => p.remove();
+    }
+    hedef.classList.remove('hop');
+    void hedef.offsetWidth;
+    hedef.classList.add('hop');
+  }
+
+  // DALGA SANDIĞI: 3 gizli sandal — kaptan ve adı seçimden sonra görünür (sürpriz korunur)
   function renderStealTargets() {
     const stage = container.querySelector('#aa-stage');
     if (!stage) return;
@@ -1108,39 +1318,45 @@ const AltinAvi = (() => {
 
     const others = playersArray().filter(p => p.id !== myId);
     if (others.length === 0) { renderChests(); return; }
-    // Altını olanlar öncelikli (boş hedef anti-klimaks); hiç yoksa herkes
+    // Altını olanlar öncelikli (boş sandal hayal kırıklığı); hiç yoksa herkes
     const withGold = others.filter(p => (p.gold || 0) > 0);
     const pool = (withGold.length > 0 ? withGold : others)
       .slice().sort(() => Math.random() - 0.5).slice(0, 3);
 
     const grid = h('div', { class: 'aa-target-grid' });
-    pool.forEach(p => {
-      const nameEl = h('span', { class: 'aa-target-name', text: '???' });
-      const statEl = h('span', { class: 'aa-target-stats', text: '$ ?' });
-      const box = h('button', { class: 'aa-target-box aa-target-hidden', type: 'button',
-        'aria-label': 'Gizli hedef ' + (pool.indexOf(p) + 1),
-        onClick: async () => {
-          if (picked) return;
-          picked = true;
-          sfx('flip');
-          grid.querySelectorAll('.aa-target-box').forEach(b => { b.disabled = true; });
-          box.classList.add('selected');
-          box.classList.remove('aa-target-hidden');
-          nameEl.textContent = p.name || '?';
-          const stolen = await stealFrom(p.id);
-          statEl.textContent = stolen > 0 ? '+' + stolen + '$ ÇALDIN!' : 'KASASI BOŞTU! (0$)';
-          showChestResult(stage, stolen > 0
-            ? (p.name || '?') + ' oyuncusundan ' + stolen + '$ çaldın! 🏴‍☠️'
-            : (p.name || '?') + ' oyuncusunun kasası boş çıktı!');
-        }
-      }, nameEl, statEl);
+    const boxes = pool.map((p, i) => {
+      const nameEl = h('span', { class: 'aa-target-name', text: 'Gizli kaptan' });
+      const statEl = h('span', { class: 'aa-target-stats' });
+      const tekne = h('span', { class: 'aa-sandal', 'aria-hidden': 'true' }, h('span', { class: 'aa-ortu' }, resim('ortu')), resim('sandal', 'aa-tekne'));
+      const sec = async () => {
+        if (picked) return;
+        picked = true;
+        tusHedefi = null;
+        sfx('flip');
+        boxes.forEach(b => { b.disabled = true; if (b !== box) b.classList.add('silik'); });
+        box.classList.add('selected');
+        box.classList.remove('aa-target-hidden');
+        nameEl.textContent = p.name || 'Kaptan';
+        tekne.insertBefore(kaptanKur(p.id, '', 'bekle'), tekne.firstChild);
+        const ad = S.kaptanAdi(p.name);
+        const yazim = stealFrom(p.id);
+        const [stolen] = await Promise.all([enCok(yazim, K.WAVE_WAIT_MS), bekle(hareket() ? 420 : 0)]);
+        const goster = (n) => { statEl.textContent = n > 0 ? '+' + n : ''; };
+        const sozEl = showChestResult(stolen === null ? S.dalgaYolda : S.dalgaGetirdi(ad, stolen), box, stolen || 0);
+        if (stolen !== null) goster(stolen);
+        else yazim.then((n) => { if (sozEl && sozEl.isConnected) { yaz(sozEl, S.dalgaGetirdi(ad, n)); goster(n); } });
+      };
+      const box = h('button', { class: 'aa-target-box aa-target-hidden', type: 'button', 'aria-label': 'Gizli kaptan ' + (i + 1), onBas: sec },
+        tekne, h('span', { class: 'aa-target-yazi' }, nameEl, statEl), h('span', { class: 'aa-no', 'aria-hidden': 'true', text: String(i + 1) }));
       grid.appendChild(box);
+      return box;
     });
 
-    stage.appendChild(h('div', { class: 'aa-chest-wrap' },
-      h('div', { class: 'aa-chest-title aa-chest-title-steal', text: '🏴‍☠️ HACK! KİMDEN ÇALACAKSIN?' }),
-      grid
-    ));
+    stage.appendChild(h('div', { class: 'aa-chest-wrap aa-dalga' },
+      h('div', { class: 'aa-pano aa-chest-title' }, resim('odul_dalga', 'aa-baslik-resim'),
+        h('p', { class: 'aa-baslik' }, h('b', { text: 'Dalga sandığı!' }), ' Hangi sandaldan altın gelsin?')),
+      grid));
+    tusHedefi = { dugmeler: boxes };
   }
 
   // ── ALTIN İŞLEMLERİ (hepsi transaction — eşzamanlı çalmalarla yarış güvenli) ──
@@ -1214,137 +1430,139 @@ const AltinAvi = (() => {
     }
   }
 
-  // ── LEADERBOARD ──
+  // ── SIRALAMA ── (satırlar kimliğe göre yerinde güncellenir; sıra değişince kayar)
   function renderLeaderboard() {
-    const root = container.querySelector('#aa-leaderboard');
-    if (!root) return;
-    clearEl(root);
-
-    const players = playersArray().sort((a, b) => (b.gold || 0) - (a.gold || 0));
+    const liste = container.querySelector('.aa-lb-liste');
+    if (!liste) return;
+    const players = K.sirala(playersArray().filter((p) => p.id));
     const myRank = players.findIndex(p => p.id === myId) + 1;
-    const top = players.slice(0, 5);
+    const top = players.slice(0, 5).map((p, i) => ({ p, sira: i + 1 }));
+    if (myRank > 5) top.push({ p: players[myRank - 1], sira: myRank });
 
-    root.appendChild(h('div', { class: 'aa-lb-title', text: 'RANKING' }));
-
-    top.forEach((p, i) => {
-      const row = h('div', { class: 'aa-lb-row' + (p.id === myId ? ' is-me' : '') },
-        h('span', { class: 'aa-lb-rank', text: pad2(i + 1) }),
-        h('span', { class: 'aa-lb-name', text: (p.name || '?') + (p.id === myId ? ' [you]' : '') }),
-        h('span', { class: 'aa-lb-gold', text: (p.gold || 0) + '$' })
-      );
-      root.appendChild(row);
+    const kalan = new Set();
+    top.forEach(({ p, sira }, i) => {
+      kalan.add(p.id);
+      let s = satirlar.get(p.id);
+      if (!s || s.ad !== p.name) {
+        if (s) s.el.remove();
+        s = { ad: p.name, el: h('div', { class: 'aa-lb-row' + (p.id === myId ? ' is-me' : '') },
+          h('span', { class: 'aa-lb-rank' }), yuz(p),
+          h('span', { class: 'aa-lb-name' }, h('span', { text: p.name || '?' }), p.id === myId ? h('small', { text: ' (sen)' }) : null),
+          h('span', { class: 'aa-lb-gold' })) };
+        s.sira = s.el.firstChild;
+        s.altin = s.el.lastChild;
+        satirlar.set(p.id, s);
+        liste.appendChild(s.el);
+      }
+      s.el.style.setProperty('--i', i);
+      s.el.classList.toggle('ayri', i === 5);
+      yaz(s.sira, sira + '.');
+      yaz(s.altin, String(p.gold || 0));
     });
+    satirlar.forEach((s, k) => { if (!kalan.has(k)) { s.el.remove(); satirlar.delete(k); } });
+    liste.style.setProperty('--n', top.length);
 
-    if (myRank > 5) {
-      root.appendChild(h('div', { class: 'aa-lb-sep', text: '· · ·' }));
-      const me = players[myRank - 1];
-      root.appendChild(
-        h('div', { class: 'aa-lb-row is-me' },
-          h('span', { class: 'aa-lb-rank', text: pad2(myRank) }),
-          h('span', { class: 'aa-lb-name', text: (me.name || '?') + ' [you]' }),
-          h('span', { class: 'aa-lb-gold', text: (me.gold || 0) + '$' })
-        )
-      );
+    const k = S.konum(players, myId), el = container.querySelector('.aa-konum');
+    if (el) { yaz(el.firstChild, k.sira ? k.sira + ' sıradasın' : ''); yaz(el.lastChild, k.soz); }
+    yaz(container.querySelector('.aa-yatik-sira'), k.sira);
+
+    // Yükselince küçük bildirim (düşünce yok); art arda yağmasın
+    if (myRank && sonSira && myRank < sonSira && players.length > 2 && Date.now() - sonSiraZamani > 6000) {
+      sonSiraZamani = Date.now();
+      toast(S.yukseldin(myRank), 1800);
+      sfx('tap');
     }
+    if (myRank) sonSira = myRank;
   }
 
-  // ── FINAL SCREEN ──
-  // Sıralama görünümü: podyum yuvaları + benim satırım + başlık. renderFinalScreen VE bitişten sonra
+  // ── SON EKRAN ──
+  // Sıralama görünümü: kürsü + benim satırım + başlık. renderFinalScreen VE bitişten sonra
   // gelen yazımlar (updateFinalStandings) aynı yerden çizer → cihazlar aynı sonucu gösterir.
-  // Kaynak canlı oyuncu listesi DEĞİL, finalRoster: podyuma bakan biri HUB/RESTART ile çıkınca (ya da sekmesi
-  // kapanınca) düğümü silinir; canlı listeden çizersek herkesin sıralaması kayar (birinci gidince ikinci
-  // "WINNER" olur). Roster yalnız günceller, asla silmez.
+  // Kaynak canlı oyuncu listesi DEĞİL, finalRoster: kürsüye bakan biri çıkınca (ya da sekmesi kapanınca)
+  // düğümü silinir; canlı listeden çizersek herkesin sıralaması kayar. Roster yalnız günceller, asla silmez.
   function mergeFinalRoster() {
     const ps = (roomData && roomData.players) || {};
     Object.keys(ps).forEach((k) => {
       const p = ps[k];
-      if (!p || !p.name) return;          // isimsiz kısmi düğüm (self-heal öncesi) podyuma girmesin
+      if (!p || !p.name) return;          // isimsiz kısmi düğüm (self-heal öncesi) kürsüye girmesin
       finalRoster[k] = Object.assign({ id: k }, finalRoster[k], p);
     });
   }
 
   function standingsView() {
     mergeFinalRoster();
-    const players = Object.keys(finalRoster).map((k) => finalRoster[k])
-      .sort((a, b) => (b.gold || 0) - (a.gold || 0));
+    const players = K.sirala(Object.keys(finalRoster).map((k) => finalRoster[k]));
     const myRank = players.findIndex(p => p.id === myId) + 1;
-    const winner = players[0];
-    const iWon = !!(winner && winner.id === myId);
-
-    const slots = [];
-    [1, 0, 2].forEach(rankIdx => {
-      if (!players[rankIdx]) return;
-      const p = players[rankIdx];
-      const medal = rankIdx === 0 ? '🥇' : rankIdx === 1 ? '🥈' : '🥉';
-      slots.push(h('div', {
-        class: 'aa-podium-slot rank-' + (rankIdx + 1) + (p.id === myId ? ' is-me' : '')
-      },
-        h('div', { class: 'aa-podium-medal', text: medal }),
-        h('div', { class: 'aa-podium-name', text: p.name || '?' }),
-        h('div', { class: 'aa-podium-gold', text: (p.gold || 0) + ' 💰' })
-      ));
-    });
-
     const me = players[myRank - 1];
     return {
-      slots,
+      ilkUc: players.slice(0, 3),
       myRank,
-      iWon,
-      rankText: me
-        ? '> RANK ' + pad2(myRank) + ' · ' + (me.gold || 0) + '$ · ✓' + (me.correct || 0) + '/' + (me.answered || 0) + ' SORU <'
-        : '',
-      titleText: iWon ? '★ WINNER ★' : (myRank > 0 && myRank <= 3 ? 'GOOD RUN' : 'GAME OVER')
+      rankText: me ? S.sonSozu(myRank, me.gold || 0, me.answered || 0, me.correct || 0) : '',
+      titleText: S.basariBasligi(myRank)
     };
   }
 
-  // Bitiş anında yolda olan yazımlar (son kasa, son cevap) sonradan gelir; podyum bir kez çizilip
+  // Kürsü yalnız sıralama değişince yeniden kurulur; yalnız altın değişince sayı güncellenir
+  function kursuKur(podium, ilkUc) {
+    const imza = ilkUc.map((p) => p.id + p.name).join('|');
+    if (podium.dataset.imza !== imza) {
+      podium.dataset.imza = imza;
+      clearEl(podium);
+      [1, 0, 2].forEach((r) => {
+        const p = ilkUc[r];
+        if (!p) return;
+        podium.appendChild(h('div', { class: 'aa-podium-slot rank-' + (r + 1) + (p.id === myId ? ' is-me' : '') },
+          kaptanKur(p.id, '', 'mutlu'),
+          h('div', { class: 'aa-basamak' }, resim('kursu_' + (r + 1)),
+            h('div', { class: 'aa-basamak-yazi' }, h('b', { class: 'aa-podium-sira', text: String(r + 1) }),
+              h('span', { class: 'aa-podium-name', text: p.name || '?' }),
+              h('span', { class: 'aa-podium-gold' }, ikon('jeton'), h('span', {}))))));
+      });
+    }
+    ilkUc.forEach((p, r) => yaz(podium.querySelector('.rank-' + (r + 1) + ' .aa-podium-gold span'), String(p.gold || 0)));
+  }
+
+  // Bitiş anında yolda olan yazımlar (son sandık, son cevap) sonradan gelir; kürsü bir kez çizilip
   // kalırsa iki cihaz farklı kazanan gösterebilir → sonraki oda olaylarında sıralamayı tazele.
   function updateFinalStandings() {
     const podium = container.querySelector('#aa-podium');
     if (!podium || !roomData) return;
     const v = standingsView();
-    clearEl(podium);
-    v.slots.forEach(s => podium.appendChild(s));
-    const rankEl = container.querySelector('#aa-my-rank');
-    if (rankEl) rankEl.textContent = v.rankText;
-    const titleEl = container.querySelector('#aa-final-title');
-    if (titleEl) titleEl.textContent = v.titleText;
+    kursuKur(podium, v.ilkUc);
+    yaz(container.querySelector('#aa-my-rank'), v.rankText);
+    yaz(container.querySelector('#aa-final-title'), v.titleText);
   }
 
   function renderFinalScreen() {
     if (timerRafId) { cancelAnimationFrame(timerRafId); timerRafId = null; }
-    clearTimers();          // bekleyen okuma kilidi / geri sayım final ekranına yazmasın
+    clearTimers();          // bekleyen okuma kilidi / geri sayım son ekrana yazmasın
+    onayKapat();
     stageLocked = true;
     clearContainer();
 
     const v = standingsView();
-    const myRank = v.myRank;
-    const iWon = v.iWon;
-
     const podium = h('div', { class: 'aa-podium', id: 'aa-podium' });
-    v.slots.forEach(s => podium.appendChild(s));
+    kursuKur(podium, v.ilkUc);
+    const yeni = h('button', {
+      class: 'aa-btn aa-btn-primary', type: 'button',
+      onBas: () => {
+        cleanup();
+        myId = generatePlayerId();
+        renderEntryMenu();
+      }
+    }, 'Yeni yarış');
 
-    const card = h('div', { class: 'aa-final-card' },
-      h('h2', { class: 'aa-final-title', id: 'aa-final-title', text: v.titleText }),
-      podium,
-      h('div', { class: 'aa-my-rank', id: 'aa-my-rank', text: v.rankText }),
-      h('div', { class: 'aa-final-buttons' },
-        h('button', {
-          class: 'aa-btn aa-btn-primary',
-          onClick: () => {
-            cleanup();
-            myId = generatePlayerId();
-            renderEntryMenu();
-          }
-        }, '↻ RESTART'),
-        h('button', { class: 'aa-btn aa-btn-tertiary', onClick: leaveAndExit }, '⌂ HUB')
-      )
-    );
-
-    container.appendChild(h('div', { class: 'aa-final' }, card));
+    container.appendChild(h('div', { class: 'aa-final' }, podium,
+      h('div', { class: 'aa-pano aa-final-card' },
+        h('h2', { class: 'aa-final-title', id: 'aa-final-title', text: v.titleText }),
+        h('div', { class: 'aa-my-rank' }, yuz({ id: myId, name: myName }), h('span', { id: 'aa-my-rank', text: v.rankText })),
+        h('div', { class: 'aa-final-buttons' },
+          h('button', { class: 'aa-btn aa-btn-tertiary', type: 'button', onBas: leaveAndExit }, 'Oyunlara dön'), yeni))));
+    yeni.focus({ preventScroll: true });
+    announce(v.titleText + ' ' + v.rankText);
 
     sfx('complete');
-    if (typeof Particles !== 'undefined' && Particles.celebrate && (iWon || (myRank > 0 && myRank <= 3))) {
+    if (typeof Particles !== 'undefined' && Particles.celebrate && v.myRank > 0 && v.myRank <= 3) {
       try { Particles.celebrate(); } catch (e) {}
     }
 
@@ -1357,15 +1575,12 @@ const AltinAvi = (() => {
     }
   }
 
-  // ── LOADING ──
+  // ── BEKLEME ──
   function showLoading(msg) {
     clearContainer();
     container.appendChild(
-      h('div', { class: 'aa-loading' },
-        h('div', { class: 'aa-spinner' }),
-        h('div', { class: 'aa-loading-text', text: msg || 'Yükleniyor...' })
-      )
-    );
+      h('div', { class: 'aa-loading' }, sandalda(myId, 'bekle'),
+        h('p', { class: 'aa-pano aa-loading-text', role: 'status', text: msg })));
   }
 
   // ── PUBLIC ──
