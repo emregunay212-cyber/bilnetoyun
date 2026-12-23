@@ -5,6 +5,7 @@
    is: { oturum() → T, kare() → çizilecek kare, sogan() → soluk görünecek kare ya da -1, izgara() → bool, ayna() → 0-3, onizleme() → ek çizim,
          bas(x, y, { sag, esit }) → { git(x, y), bitir(), iptal() } | 'kaydir' | null,     kareye ilk dokunuş
          kutuBirak() }                                                                     tutamaçlı kutunun dışına dokunuldu
+         kutuBoyu() }                                                                      kutunun boyu ya da yönü değişti
    K.kirlet()  bir sonraki karede yeniden çiz      K.boyutla(px)  kâğıdın ekrandaki kenarı      K.sigdir() / K.yakinlas(k)
    K.kutu      { parcalar: [{ p, k }], sira, yan, dik, don, x, y } | null   (K.kutuKoy / K.kutuDegisti)
    Bir parmak çizer, iki parmak yalnız yakınlaştırır ve gezdirir: ikinci parmak gelince yeni başlamış vuruş geri alınır.
@@ -133,6 +134,7 @@ window.TuvalKagit = (() => {
             const p = kutuParca();
             if (sabit) { k.x = sabit[2] ? sabit[0] : sabit[0] - p.en; k.y = sabit[3] ? sabit[1] : sabit[1] - p.boy; } else { k.x = Math.round(mx - p.en / 2); k.y = Math.round(my - p.boy / 2); }
             kutuSinir(); kirlet();
+            if (is.kutuBoyu) is.kutuBoyu();
         }
         function kutuSinir() {
             const k = K.kutu, p = kutuParca(), N = n(), px = Math.min(3, p.en), py = Math.min(3, p.boy);

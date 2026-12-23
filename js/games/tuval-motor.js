@@ -238,14 +238,18 @@
             let nokta;
 
             if (arac === 'kalem' || arac === 'silgi') {
-                const say = new Uint16Array(n * n), yol = [];   // piksel-kusursuz: L köşesinin ortası geri alınır (yalnız 1 karelik uçta)
+                const say = new Uint16Array(n * n), yol = [];   // piksel-kusursuz: merdiven basamağının ortası geri alınır (yalnız 1 karelik uçta)
+                let bekle = false;                         // düz çizgiden dönülen köşe: gerçek köşe mi basamak mı, sonraki karede belli olur
+                const at = (i) => { const [s] = yol.splice(i, 1); aynala(s[0], s[1], ayna, (p, q) => { if (iceride(p, q) && --say[q * n + p] === 0) d[q * n + p] = taban[q * n + p]; }); };
                 const bir = (px, py) => {
                     if (b > 1) { firca(px, py, koy); return; }
-                    const s = yol[yol.length - 1], o = yol[yol.length - 2];
+                    let s = yol[yol.length - 1];
                     if (s && s[0] === px && s[1] === py) return;
+                    if (bekle) { bekle = false; const k = yol[yol.length - 2]; if (px - s[0] !== s[0] - k[0] || py - s[1] !== s[1] - k[1]) at(yol.length - 2); }
+                    s = yol[yol.length - 1];
+                    const o = yol[yol.length - 2], oo = yol[yol.length - 3];
                     if (o && Math.abs(o[0] - px) === 1 && Math.abs(o[1] - py) === 1 && (s[0] === px || s[1] === py) && (s[0] === o[0] || s[1] === o[1])) {
-                        aynala(s[0], s[1], ayna, (p, q) => { if (iceride(p, q) && --say[q * n + p] === 0) d[q * n + p] = taban[q * n + p]; });
-                        yol.pop();
+                        if (!oo || (oo[0] + s[0] === 2 * o[0] && oo[1] + s[1] === 2 * o[1])) bekle = true; else at(yol.length - 1);
                     }
                     yol.push([px, py]);
                     aynala(px, py, ayna, (p, q) => { if (iceride(p, q)) { say[q * n + p]++; d[q * n + p] = v; } });

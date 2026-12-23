@@ -100,7 +100,7 @@
 .tv-sekil { width: 26px; height: 22px; border: 4px solid var(--murekkep); border-radius: 2px; }
 .tv-sekil.yuvarlak { width: 26px; height: 26px; border-radius: 50%; }
 .tv-sekil.dolu { background: var(--murekkep); }
-.tv-ipucu { background: rgba(255, 255, 255, 0.93); border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 16px; }
+.tv-ipucu { background: rgba(255, 255, 255, 0.93); border-radius: 14px; padding: 6px 12px; font-weight: 800; font-size: 16px; line-height: 1.12; min-width: 0; text-align: center; }
 .tv-ayna-2 .tv-ikon { transform: rotate(90deg); }
 .tv-ayna-3::after { content: '4'; position: absolute; right: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; font-size: 13px; line-height: 18px; text-align: center; }
 
@@ -178,7 +178,7 @@
 .tv[data-duzen="pc"] .tv-arac-d[aria-pressed="true"] { transform: translateX(8px); }
 .tv[data-duzen="pc"] .tv-ust { display: flex; }
 .tv[data-duzen="pc"] .tv-ust .tv-dugme { min-width: 52px; min-height: 52px; }
-.tv[data-duzen="pc"] .tv-secenek { grid-area: ust; justify-self: center; align-self: center; pointer-events: none; }
+.tv[data-duzen="pc"] .tv-secenek { grid-area: ust; justify-self: start; margin-left: 118px; width: var(--secen); align-self: center; pointer-events: none; }
 .tv[data-duzen="pc"] .tv-secenek > * { pointer-events: auto; }
 .tv-yan { grid-area: yan; display: flex; flex-direction: column; min-height: 0; padding: 12px !important; }
 .tv:not([data-duzen="pc"]) .tv-yan { display: none; }
@@ -210,7 +210,10 @@
 
 /* ═══ Telefon, dik ═══ */
 .tv[data-duzen="dik"] { padding: 6px 8px; gap: 6px; grid-template: "ust" var(--ust) "masa" minmax(0, 1fr) "secenek" var(--sec) "renk" var(--renkler) "arac" var(--arac) / minmax(0, 1fr); }
+.tv.dar .tv-usta span { display: none; }
+.tv.dar .tv-ust, .tv.dar .tv-ust > div { gap: 5px; }
 .tv[data-duzen="dik"] .tv-secenek { min-height: 0; }
+.tv[data-duzen="dik"] .tv-kutupanel .tv-kutu-karar .tv-dugme:not(.tv-yesil) { flex-direction: column; gap: 3px; font-size: 15px; }
 .tv[data-duzen="dik"] .tv-renkler { grid-auto-rows: var(--r); }
 .tv[data-duzen="dik"] .tv-arac { gap: 8px; }
 .tv[data-duzen="dik"] .tv-arac-d { flex: 1; min-width: 0; font-size: 16px; }

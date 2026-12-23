@@ -195,7 +195,7 @@ const Tuval = (() => {
             else C.push(uc(D.boy, 'Kalınlık ' + D.boy + '. Değiştir', () => { D.boy = D.boy % 4 + 1; ses('tap'); secenekCiz(); }));
         }
         if (a === 'silgi') C.push(dugme('temizle', 'Hepsini sil', temizle, { yazi: 'Hepsini sil', sinif: 'tv-genis' }));
-        if (IPUCU[a] && (a !== 'gecis' || en > 420)) C.push(h('span', { class: 'tv-ipucu', text: IPUCU[a] }));
+        if (IPUCU[a] && en > C.length * 52 + (ayna ? 52 : 0) + (duzen === 'pc' ? 240 : 130)) C.push(h('span', { class: 'tv-ipucu', text: IPUCU[a] }));
         if (ayna) C.push(dugme('ayna', 'Ayna: ' + AYNA_AD[D.ayna], () => { D.ayna = (D.ayna + 1) % 4; ses('flip'); secenekCiz(); K.kirlet(); }, { basili: D.ayna > 0, sinif: 'tv-ayna tv-ayna-' + D.ayna }));
         el.secenek.replaceChildren(...C);
     }
@@ -259,9 +259,9 @@ const Tuval = (() => {
     function kutuAc(k) {
         K.kutuKoy(k);
         kok.dataset.kutu = k.tur;
-        const secim = k.tur === 'secim', cevir = (f) => () => { ses('flip'); K.kutuDegisti(f); }, boy = (y) => () => { const q = K.kutu; if (q.parcalar[q.sira + y]) { ses('tap'); K.kutuDegisti((p) => { p.sira += y; }); } boyDurum(); };
+        const secim = k.tur === 'secim', cevir = (f) => () => { ses('flip'); K.kutuDegisti(f); }, boy = (y) => () => { const q = K.kutu; if (q.parcalar[q.sira + y]) { ses('tap'); K.kutuDegisti((p) => { p.sira += y; }); } };
         const kucuk = dugme('kucult', 'Küçült', boy(-1)), buyuk = dugme('buyut', 'Büyüt', boy(1));
-        const boyDurum = () => { kucuk.disabled = !K.kutu.parcalar[K.kutu.sira - 1]; buyuk.disabled = !K.kutu.parcalar[K.kutu.sira + 1]; };
+        const boyDurum = el.boyDurum = () => { kucuk.disabled = !K.kutu.parcalar[K.kutu.sira - 1]; buyuk.disabled = !K.kutu.parcalar[K.kutu.sira + 1]; };
         el.kutuPanel.replaceChildren(
             h('div', { class: 'tv-kutu-alet' }, kucuk, buyuk, dugme('ayna', 'Yana çevir', cevir((p) => { if (p.don % 2) p.dik = !p.dik; else p.yan = !p.yan; })),
                 dugme('ayna', 'Baş aşağı çevir', cevir((p) => { if (p.don % 2) p.yan = !p.yan; else p.dik = !p.dik; }), { sinif: 'tv-dik' }), dugme('dondur', 'Döndür', cevir((p) => { p.don = (p.don + 1) % 4; })),
@@ -645,14 +645,15 @@ const Tuval = (() => {
         let kagit, sutun = 7, satir = 2;
         el.aracYazili = false;
         if (yeniD === 'pc') {
-            const P = 12, yan = W >= 1700 ? 384 : W >= 1200 ? 320 : 292, d = D.usta ? Math.min(74, Math.floor((H - 2 * P - 16 - 7 * 6) / 8)) : Math.min(104, Math.floor((H - 2 * P - 16 - 3 * 10) / 4));
+            const P = 12, yan = W >= 1700 ? 384 : 320, d = D.usta ? Math.min(74, Math.floor((H - 2 * P - 16 - 7 * 6) / 8)) : Math.min(104, Math.floor((H - 2 * P - 16 - 3 * 10) / 4));
             const arac = D.usta ? 2 * Math.max(62, Math.min(74, d)) + 6 + 16 : 112, kare = D.usta ? (H >= 620 ? 96 : 76) : 0, masa = W - 2 * P - arac - yan - 24, alet = D.usta ? 58 : 0;
             kagit = Math.floor(Math.min(masa - alet, H - 2 * P - 56 - 12 - (kare ? kare + 12 : 0)));
             const bos_ = masa - kagit - alet, zipEn = bos_ >= 118 ? Math.min(bos_, 208) : 0;
             Object.assign(V, { '--yan': yan + 'px', '--arac': arac + 'px', '--d': d + 'px', '--kare': kare + 'px', '--zip': zipEn + 'px' });
             el.zip.hidden = !zipEn; el.fikirD.hidden = !!zipEn;
             el.damgaBoy = Math.floor((yan - 24 - 3 * 8 - 14) / 4) - 8;
-            el.secenekEn = masa - 2 * 58 - (zipEn ? 3 : 4) * 58 - 64;
+            el.secenekEn = masa - 118 - (zipEn ? 2 : 3) * 58 - 104;   // geri/ileri ile sağdaki düğmelerin arası
+            V['--secen'] = el.secenekEn + 'px';
             if (zipEn) { const boy = Math.min(196, zipEn * 1.12), o = Math.min(2, window.devicePixelRatio || 1); el.zipC.width = Math.round(boy * 0.9 * o); el.zipC.height = Math.round(boy * o); el.zipC.style.width = boy * 0.9 + 'px'; el.zipC.style.height = boy + 'px'; if (zip) { zip.ad = ''; zipAdim(); } }
         } else if (yeniD === 'dik') {
             const P = 8, A = 6, UST = 48, SEC = 46, tam = W - 2 * P, en = (c) => (tam - (c - 1) * A) / c;
@@ -682,6 +683,7 @@ const Tuval = (() => {
             Object.assign(V, { '--d': d + 'px', '--r': d + 'px', '--ust': d + 'px', '--sag': sag + 'px' });
             el.secenekEn = sag; el.zip.hidden = true; el.fikirD.hidden = false; el.damgaBoy = 48;
         }
+        kok.classList.toggle('dar', yeniD === 'dik' && W < 380);
         V['--sutun'] = sutun; V['--satir'] = satir; V['--kagit'] = kagit + 'px';
         el.renkAdet = (sutun - 1) * satir;
         for (const k in V) kok.style.setProperty(k, V[k]);
@@ -713,7 +715,7 @@ const Tuval = (() => {
         if (k) {
             const Y = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[t];
             if (Y) { yut(); k.x += Y[0]; k.y += Y[1]; K.kutuSinir(); K.kirlet(); return; }
-            if (t === 'Enter' && !(e.target && e.target.tagName === 'BUTTON')) { yut(); kutuYapistir(); return; }
+            if (t === 'Enter' && !el.kutuPanel.contains(e.target)) { yut(); kutuYapistir(); return; }
             if (t === 'Backspace') { yut(); kutuVazgec(); return; }
         }
         if (/^Arrow|^ $/.test(t)) { if (K.tusla(t)) yut(); return; }
@@ -761,7 +763,7 @@ const Tuval = (() => {
         K = TuvalKagit.kur(el.kagit, {
             oturum: () => T, kare: () => (oyna ? oyna.i % T.b.kareler.length : T.kare), sogan: () => (D.usta && D.sogan && !oyna && T.kare > 0 ? T.kare - 1 : -1),
             izgara: () => D.izgara && !oyna, ayna: () => (D.usta && !oyna && (AYNALI.includes(D.arac) || K.kutu) ? D.ayna : 0), onizleme: (c, e, hc) => { if (onizle) onizle(c, e, hc); },
-            bas: kagitaBas, kutuBirak: kutuYapistir, gorunum: (yakin) => { el.sigdir.hidden = !yakin; },
+            bas: kagitaBas, kutuBirak: kutuYapistir, kutuBoyu: () => { if (el.boyDurum) el.boyDurum(); }, gorunum: (yakin) => { el.sigdir.hidden = !yakin; },
         });
         GameEngine.setTotal(1);
         fikirCiz(); yerlestir(); zipKur();
