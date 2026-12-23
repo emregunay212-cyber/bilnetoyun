@@ -317,10 +317,11 @@ window.Oyun = (function () {
         if (D.durum === 'dayan' && D.nazik && !D.ugurda) { const [a, c] = Math.abs(vx) > Math.abs(vy) ? [yatay, dusey] : [dusey, yatay]; return void (yonVer(a) || yonVer(c)); }
         if (D.durum === 'bekle' && Math.abs(e.x ? vx : vy) > Math.abs(e.x ? vy : vx) && (e.x ? vx * e.x : vy * e.y) > 0) return void yonVer(e);
         if (e.x && Math.abs(vy) > esik) yonVer(dusey); else if (e.y && Math.abs(vx) > esik) yonVer(yatay);
+        else if (D.sira.length && Math.abs(e.x ? vx : vy) > esik) yonVer(e.x ? yatay : dusey);      // ilk dönüş sırada beklerken gelen ikinci dokunuş (U dönüşü) kaybolmaz
     }
     cv.addEventListener('pointerdown', (e) => {
         for (const o of parmaklar.values()) o.yalniz = false;
-        const p = { x: e.clientX, y: e.clientY, t: performance.now(), oynadi: e.pointerType === 'mouse', yalniz: !parmaklar.size };
+        const p = { x: e.clientX, y: e.clientY, t: performance.now(), kaydi: -Infinity, oynadi: e.pointerType === 'mouse', yalniz: !parmaklar.size };
         parmaklar.set(e.pointerId, p);
         try { cv.setPointerCapture(e.pointerId); } catch (x) { /* sentetik olay */ }
         if (p.oynadi) dokun(e.clientX, e.clientY);
@@ -331,14 +332,16 @@ window.Oyun = (function () {
         const x = e.clientX - p.x, y = e.clientY - p.y, esik = Math.max(12, Math.min(22, C.V.hucre * 0.4));
         if (Math.max(Math.abs(x), Math.abs(y)) < esik) return;
         for (const o of parmaklar.values()) o.oynadi = true;                     // kaydırma sürerken basılı olan hiçbir parmak kalkınca dokunuş sayılmaz
-        p.x = e.clientX; p.y = e.clientY;
+        p.x = e.clientX; p.y = e.clientY; p.kaydi = performance.now();
         yonVer(Math.abs(x) > Math.abs(y) ? (x < 0 ? sol : sag) : y < 0 ? yuk : asa);
     });
     const birak = (e) => {
-        const p = parmaklar.get(e.pointerId);
+        const p = parmaklar.get(e.pointerId), simdi = performance.now();
         parmaklar.delete(e.pointerId);
         if (e.type !== 'pointerup' || !p || p.oynadi) return;
-        if (p.yalniz || performance.now() - p.t < 400) dokun(e.clientX, e.clientY);     // öteki parmakla birlikte uzun duran, tableti tutan eldir
+        // yön veren parmak basılıyken değip kalkan avuçtur; 3 sn'dir kaymayan parmak ise yalnız duruyordur, öteki elin dokunuşunu engellemez
+        if ([...parmaklar.values()].some((o) => simdi - o.kaydi < 3000)) return;
+        if (p.yalniz || simdi - p.t < 400) dokun(e.clientX, e.clientY);     // öteki parmakla birlikte uzun duran, tableti tutan eldir
     };
     cv.addEventListener('pointerup', birak); cv.addEventListener('pointercancel', birak);
     addEventListener('contextmenu', (e) => e.preventDefault());

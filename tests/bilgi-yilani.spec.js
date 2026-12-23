@@ -369,6 +369,42 @@ test.describe('iki parmak', () => {
         await P.kalk(1); await P.kalk(2);
         expect(hatalar).toEqual([]);
     });
+    test('yön veren parmak basılıyken kısa değen avuç döndürmez; kaydırdıktan sonra öylece duran parmak öteki elin dokunuşunu engellemez', async ({ page }) => {
+        const hatalar = await ac(page), P = await parmaklar(page);
+        await page.locator('#oynaBtn').tap();
+        await D(page, '(D) => { D.meyveler = []; D.sorucu = null; }');
+        const yon = () => page.evaluate(() => { const d = Oyun.O.D, y = YilanMotor.cevir(d.sira[d.sira.length - 1] || d.yon); return `${y.x},${y.y}`; });
+        for (const [x, y] of [[1, 0], [0, -1]]) {                    // sol alt köşe birinde aşağıya, ötekinde sola düşer
+            await P.bas(1, 220, 420); await P.git(1, 220 + x * 40, 420 + y * 40);
+            await expect.poll(yon, { timeout: 600 }).toBe(`${x},${y}`);
+            await page.waitForFunction(() => !Oyun.O.D.sira.length);
+            await P.bas(2, 40, 660); await P.kalk(2); await page.waitForTimeout(80);
+            expect(await yon(), 'avuç yönü değiştirmez').toBe(`${x},${y}`);
+            if (x) await P.kalk(1);
+        }
+        await P.git(1, 262, 380); await expect.poll(yon, { message: 'aynı parmak yön vermeyi sürdürür', timeout: 600 }).toBe('1,0');
+        await page.waitForTimeout(3100);
+        await P.bas(2, 200, 700); await P.kalk(2);
+        await expect.poll(yon, { message: 'duran parmak dokunuşu yutmaz', timeout: 600 }).toBe('0,1');
+        await P.kalk(1);
+        expect(hatalar).toEqual([]);
+    });
+    test('iki başparmakla dokunarak: üst üste binen iki dokunuşun ikisi de sayılır (U dönüşü)', async ({ page }) => {
+        const hatalar = await ac(page), P = await parmaklar(page);
+        await page.locator('#oynaBtn').tap();
+        await D(page, '(D) => { D.meyveler = []; D.sorucu = null; D.B = { ...D.B, hiz: 0.4 }; }');
+        await P.bas(1, 200, 420); await P.git(1, 240, 420); await P.kalk(1);
+        await expect.poll(() => D(page, '(D) => D.durum')).toBe('yuru');
+        await page.waitForFunction(() => Oyun.O.D.p > 0.4 && !Oyun.O.D.sira.length);        // hücrenin ortası: ilk dönüş sırada bekler
+        const b = await page.evaluate(() => { const h = Oyun.O.D.dugum[0], r = document.getElementById('cv').getBoundingClientRect(); return [r.left + YilanCizim.ekranX(h.x, h.y), r.top + YilanCizim.ekranY(h.x, h.y)]; });
+        await P.bas(1, b[0] + 60, b[1] - 80); await P.kalk(1);           // sabırsız çocuk aynı yere iki kez dokunur: tek dönüştür
+        await P.bas(1, b[0] + 60, b[1] - 80); await P.bas(2, b[0] - 60, b[1] + 3); await P.kalk(1); await P.kalk(2);
+        await page.waitForTimeout(50);
+        expect(await page.evaluate(() => Oyun.O.D.sira.map((s) => { const y = YilanMotor.cevir(s); return `${y.x},${y.y}`; })), 'yukarı, sonra sola').toEqual(['0,-1', '-1,0']);
+        await P.bas(1, b[0] - 60, b[1] + 3); await P.kalk(1); await page.waitForTimeout(50);
+        expect(await D(page, '(D) => D.sira.length'), 'fazladan dokunuş üçüncü dönüş eklemez').toBe(2);
+        expect(hatalar).toEqual([]);
+    });
 });
 
 for (const ne of ['sekme gizlenince', 'ekran dönünce', 'P', 'mola düğmesi']) test(`moladan dönüş sayılırken de mola verilir: ${ne}`, async ({ page }) => {
