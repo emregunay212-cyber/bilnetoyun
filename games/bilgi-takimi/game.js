@@ -51,7 +51,7 @@ const yildizlar = (n) => [1, 2, 3].map((i) => ikon('yildiz', i <= n ? 'yil' : 'y
 /* İnmeyen <img> kırık simge göstermez */
 addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) e.target.classList.add('inmedi'); }, true);
 for (const r of document.images) if (r.src && r.complete && !r.naturalWidth) r.classList.add('inmedi');
-{ const yol = OyunGorsel.yol('bilgi-takimi', 'tahta'), r = new Image(); r.onload = () => { b.style.setProperty('--tahta', `url("${yol}")`); b.classList.add('resimli'); }; r.src = yol; }
+{ const yol = OyunGorsel.yol('bilgi-takimi', 'tahta'), r = new Image(); r.onload = () => { b.style.setProperty('--tahta', `url("${yol}")`); b.classList.add('resimli'); olc(); }; r.src = yol; }
 const ekran = (ad) => { for (const e of document.querySelectorAll('.screen')) e.classList.toggle('show', e.id === 'screen-' + ad); b.dataset.ekran = ad; };
 const acikPerde = () => document.querySelector('.oy-perde.show');
 const perde = (ad) => { for (const e of document.querySelectorAll('.oy-perde')) e.classList.toggle('show', e.id === ad); $('screen-game').inert = $('screen-menu').inert = !!ad; if (ad) { const d = $(ad).querySelector('.oy-dugme'); d.focus({ preventScroll: true }); } };
@@ -77,18 +77,19 @@ function dokun(d, is) {
 }
 
 /* ── Zıp'ın sözü ── */
-let balonIs = null;
+let balonIs = null, kalici = '';      // kalici: çocuk bir şey yapana dek duran söz; araya giren kısa söz bitince geri gelir
 function balon(metin, sn = 2.6) {
   const d = $('balon');
   if (balonIs) balonIs.iptal = true;
   balonIs = null;
+  if (!metin || !sn) kalici = metin;
   if (!metin) { d.hidden = true; return; }
   d.textContent = metin; d.hidden = true; void d.offsetWidth; d.hidden = false;
-  if (sn) { const is = { sn, is: () => { if (balonIs === is) { d.hidden = true; balonIs = null; } } }; balonIs = is; isler.push(is); }
+  if (sn) { const is = { sn, is: () => { if (balonIs === is) balon(kalici, 0); } }; balonIs = is; isler.push(is); }
 }
 
 /* ── Yerleşim: sahne, takım ve pano pencereden hesaplanır ── */
-const Y = { taban: 0, ex: 0, k: 1, dost: 90, alt: 0, sahneEn: 0 };
+const Y = { taban: 0, ex: 0, k: 1, sahneEn: 0, dar: false };      // dar: arkadaşın yeri "dinleniyor" yazısına yetmiyor
 function yerlesim() {
   const W = innerWidth, H = innerHeight, s = b.style, px = (ad, v) => s.setProperty(ad, Math.round(v * 10) / 10 + 'px');
   const yatay = H < 480 && W > H * 1.05, dik = !yatay && W < Math.max(720, H * 1.02), genis = !yatay && !dik;
@@ -105,8 +106,8 @@ function yerlesim() {
     Object.assign(Y, { mod: 'menu', w: W, h: H });
     return;
   }
-  const boy = Sahne.YAPI[T.b.no].boy, n = T.takim.length, takimVar = S.chars.length > 3;
-  let P, takim;                                             // P: pano, takim: { x, y (ayak), en, ara }
+  const boy = Sahne.YAPI[T.b.no].boy, n = T.takim.length, takimVar = S.chars.length > 3, kopru = T.b.no === 2;
+  let P, takim;                                             // P: pano, takim: { x, alt (ayak), en, ara, boy }
   if (genis) {
     o = clamp(Math.min(H / 680, W / 1240), 0.78, 1.9);
     const h = 214 * o;
@@ -117,7 +118,7 @@ function yerlesim() {
     Object.assign(Y, { taban: P.y - 84 * o, k, ex: Math.max(bas + 186 * k, Math.min((bas + W) / 2, W - 200 * k)), sahneEn: W });
     if (Y.ex + 190 * k > W) Y.ex = W - 190 * k;
     px('--bt-x', takim.x + (n * (takim.en + takim.ara)) + 2); px('--bt-y', takim.alt - 48 * o);
-    px('--on-x', takim.x); px('--on-y', takim.alt - takim.boy - 52 * o); px('--on-en', 3.4 * takim.en);
+    px('--on-x', takim.x); px('--on-y', takim.alt - takim.boy - 78 * o); px('--on-en', 3.4 * takim.en);
     px('--balon-x', Y.ex); px('--balon-y', 60 * o); px('--balon-en', W * 0.5);
   } else if (dik) {
     o = clamp(Math.min(W / 390, H / 712), 0.8, 1.6);
@@ -128,37 +129,47 @@ function yerlesim() {
     const taban = P.y - td - 10 * o, k = clamp(Math.min((taban - (boy > 240 ? 48 : 30)) / boy, W / 392), 0.5, 1.5);
     Object.assign(Y, { taban, k, ex: W / 2 + 6 * k, sahneEn: W });
     px('--bt-x', W - btEn); px('--bt-y', takim.alt - td * 0.62);
-    px('--on-x', 10); px('--on-y', taban - 54 * o); px('--on-en', W - 20);
+    px('--on-x', 10); px('--on-y', takim.alt - takim.boy - 24 - 48 * Math.max(1, o)); px('--on-en', W - 20);
     px('--balon-x', W / 2); px('--balon-y', 56 * Math.max(1, o)); px('--balon-en', W - 20);
   } else {
     o = clamp(Math.min(H / 328, W / 760), 0.84, 1.35);
     const w = W * 0.535;
     P = { x: W - w, y: 0, w, h: H };
-    const en = Math.min(92 * o, (P.x - (takimVar ? 84 : 12)) / 3);
+    const en = Math.min(92 * o, (P.x - (takimVar ? 38 + 3 * Math.max(15, 17 * o) : 12)) / 3);      // Takım düğmesinin eni yazısıyla büyür
     takim = { x: 8, en, ara: 0, boy: 98 * o, alt: H - 4 };
     const taban = H - 92 * o, k = clamp(Math.min((taban - (boy > 240 ? 50 : 30)) / boy, P.x / 372), 0.48, 1.4);
     Object.assign(Y, { taban, k, ex: P.x / 2, sahneEn: P.x });
-    px('--bt-x', P.x - 78); px('--bt-y', H - 52);
-    px('--on-x', 8); px('--on-y', H - 98 * o - 46); px('--on-en', P.x - 16);
+    px('--bt-y', H - 52);
+    px('--on-x', 8); px('--on-y', takim.alt - takim.boy - 70); px('--on-en', P.x - 16);
     px('--balon-x', P.x / 2); px('--balon-y', 54); px('--balon-en', P.x - 14);
   }
   s.setProperty('--o', o);
   px('--pano-x', P.x); px('--pano-y', P.y); px('--pano-en', P.w); px('--pano-boy', P.h); px('--sahne-en', Y.sahneEn);
-  px('--takim-x', takim.x); px('--takim-y', takim.alt - takim.boy); px('--takim-ara', takim.ara); px('--dost-en', takim.en); px('--dost-boy', takim.boy);
-  // Tuvaldeki yerler: ayak, ad etiketinin hemen üstünde
+  px('--takim-y', takim.alt - takim.boy); px('--dost-en', takim.en); px('--dost-boy', takim.boy);
+  b.classList.toggle('darT', takim.en < 80);
+  if ((takim.en < 66) !== Y.dar) { Y.dar = !Y.dar; takimYaz(); }
+  // Tuvaldeki yerler: ayak, ad etiketinin hemen üstünde. Köprü'de iki arkadaş iki kıyıda durur; dereye denk gelenin altına kütük çizilir
   const ad = 24 * Math.max(0.9, o), kd = Math.min((takim.boy - ad - 8 * o) / 146, takim.en / 104);
-  T.takim.forEach((id, i) => { const d = Sahne.S.dostlar[id] || (Sahne.S.dostlar[id] = {}); Object.assign(d, { x: takim.x + i * (takim.en + takim.ara) + takim.en / 2, y: takim.alt - ad, k: kd }); });
+  const kiyi = kopru && !genis && n === 2 && !takimVar;
+  T.takim.forEach((id, i) => {
+    const d = Sahne.S.dostlar[id] || (Sahne.S.dostlar[id] = {}), e = $('takim').children[i].style, yari = takim.en / 2;
+    const x = kiyi ? clamp(Y.ex + [-112, 124][i] * Y.k, yari + 2, Y.sahneEn - yari - 2) : takim.x + i * (takim.en + takim.ara) + yari, yer = (x - Y.ex) / Y.k;
+    Object.assign(d, { x, y: takim.alt - ad, k: kd, su: kopru && yer > -98 && yer < 104 });
+    e.setProperty('--yer', x - yari + 'px'); e.setProperty('--tepe', ad + Sahne.tepe(id) * kd * 1.08 + 'px');
+  });
   Sahne.S.sira = T.takim;
   Sahne.kamera({ x: Sahne.YER[(T.b.no - 1) % 5], k: Y.k, ex: Y.ex, taban: Y.taban, bolge: T.b.bolge, gece: T.b.no === 9 ? 0.55 + 0.45 * T.ok / T.b.parca : 0 }, Y.w !== W || Y.h !== H);
   Object.assign(Y, { mod: 'oyun', w: W, h: H });
-  ustSigdir();
+  ustSigdir(); siradaYaz();
   sigdir();
 }
-/** Üst sıra dar gelirse ipler tek yumak + sayı olur */
+/** Üst sıra dar gelirse önce ipler tek yumak + sayı olur, yetmezse yapının adı gizlenir; parça sayacı hep görünür. En geniş sayıyla ölçülür: yapı kurulurken ad gidip gelmesin */
 function ustSigdir() {
-  const u = $('ust');
-  b.classList.remove('sayili');
-  if (u.scrollWidth > u.clientWidth + 1 || $('yapiCip').scrollWidth > $('yapiCip').clientWidth + 1) b.classList.add('sayili');
+  const u = $('ust'), p = $('parcaYazi'), yazi = p.textContent;
+  b.classList.remove('sayili', 'adsiz');
+  p.textContent = `${T.b.parca}/${T.b.parca}`;
+  for (const s of ['sayili', 'adsiz']) if (u.scrollWidth > u.clientWidth) b.classList.add(s);
+  p.textContent = yazi;
 }
 /** Yazılar kutusuna sığana kadar küçülür (14 px'in altına inmez) */
 function sigdir() {
@@ -226,7 +237,7 @@ function basla(no) {
   Ses.bas();
   T = M.kur(S, no, {});
   isler = []; balonIs = null; balon('');
-  G.state = 'gecis'; G.nesil++; G.mola = G.takimAcik = false;
+  G.state = 'gecis'; G.nesil++; G.mola = G.takimAcik = false; G.ogretSay = 0;
   perde('');
   Sahne.S.dostlar = {};
   const dizi = { ...S.kamp.yildiz };
@@ -260,6 +271,7 @@ function tahtaKur() {
 function soruYaz() {
   const q = T.soru, pano = $('pano'), D = DERSLER[q.d];
   G.state = 'soru'; G.kilit = 0.25; G.degisir = T.dogruSay + T.yanlis === 0;
+  G.sira = T.takim.length > 1 ? M.gorunen(T) : [];
   $('ders').textContent = D.ad; $('ders').style.setProperty('--ders', D.renk);
   $('soruYazi').textContent = q.s;
   [...$('siklar').children].forEach((d, i) => { d.className = 'tahta'; d.querySelector('.metin').textContent = q.siklar[i]; d.setAttribute('aria-label', `${i + 1}: ${q.siklar[i]}`); const t = d.querySelector('.tikI'); if (t) t.remove(); });
@@ -267,39 +279,56 @@ function soruYaz() {
   $('siklar').inert = false;
   pano.classList.toggle('kisaS', q.s.length <= 20); pano.classList.toggle('kisaC', q.siklar.every((m) => m.length <= 5));      // işlem sorusu: iri rakam
   pano.classList.remove('yeni'); void pano.offsetWidth; pano.classList.add('yeni');
-  siradaYaz(); takimYaz(); oneriYaz(); ustYaz();
+  takimYaz(); oneriYaz(); ustYaz();
   yerlesim();
   soz();
   if (G.odak) $('siklar').children[0].focus({ preventScroll: true });      // Tab ile oynayan yerini kaybetmesin
 }
+/** Sıradaki dersler. Dar kartta "Sonra:" sözü yerini küçük oka bırakır, yetmezse yalnız ilk ders yazar */
 function siradaYaz() {
-  const g = T.takim.length > 1 ? M.gorunen(T) : [];
-  $('sirada').hidden = !g.length;
-  $('sirada').replaceChildren('Sonra:', ...g.map((d, i) => { const e = el('b', '', DERSLER[d].ad + (i < g.length - 1 ? ',' : '')); e.style.setProperty('--ders', DERSLER[d].renk); return e; }));
+  const g = G.sira, s = $('sirada'), u = $('soruUst');
+  const yaz = (D, bas_) => { s.replaceChildren(bas_, ...D.map((d, i) => { const e = el('b', '', DERSLER[d].ad + (i < D.length - 1 ? ',' : '')); e.style.setProperty('--ders', DERSLER[d].renk); return e; })); return u.scrollWidth <= u.clientWidth; };
+  s.hidden = !g.length; u.classList.remove('dar');
+  s.setAttribute('aria-label', 'Sonra: ' + g.map((d) => DERSLER[d].ad).join(', '));
+  if (yaz(g, 'Sonra:')) return;
+  u.classList.add('dar');
+  if (!yaz(g, el('i', 'okS'))) yaz(g.slice(0, 1), el('i', 'okS'));
 }
 /** Kısa öğretici sözler: yalnız yeni bir şey geldiğinde */
 function soz() {
   const n = T.dogruSay + T.yanlis, no = T.b.no, yeni = !S.kamp.yildiz[no], onde = M.kisi(T.onde).ad;
+  G.ogret = ''; ogretYaz();
   if (no === 1 && yeni && n < 2) return balon(`Doğru tahtaya dokun, ${onde} taşısın!`, 0);
   if (T.kontrol && !T.kontrolDendi) { T.kontrolDendi = true; return balon('Son kontrol: ipleri sıkıştıralım.', 3); }
   if (no === 2 && yeni && n === 1 && T.takim.length > 1) { const din = T.takim.find((id) => T.din[id]); if (din) return balon(`${M.kisi(din).ad} dinleniyor. Şimdi sıra: ${onde}`, 3.2); }
-  if (no === 3 && yeni && n === 0 && T.takim.length > 1) return balon('Dersi iyi bilen iki parça taşır. Kim gitsin?', 4);
-  if (!balonIs) balon('');
+  if (T.takim.length > 1 && !T.kontrol && !G.oneri) {
+    // Arkadaş seçmeyi öğretir: çocuk ilk kez birini seçene dek ilk beş yapıda en çok ikişer kez; söz seçene ya da yanıt verene kadar durur
+    const U = M.uygun(T).filter((id) => M.usta(id, T.soru.d)), bilir = DERSLER[T.soru.d].bilir;
+    if (!S.kamp.secti && U.length && !U.includes(T.onde) && no <= 5 && G.ogretSay < 2) {
+      G.ogretSay++; G.ogret = U[0];
+      ogretYaz();
+      return balon(`${M.kisi(U[0]).ad} ${bilir}\nOna dokun, iki parça taşısın!`, 0);
+    }
+    if (no === 2 && yeni && n === 0 && U.includes(T.onde)) return balon(`${onde} ${bilir}\nİki parça taşır!`, 0);
+    if (no === 3 && yeni && n === 0) return balon('Dersi iyi bilen iki parça taşır. Kim gitsin?', 0);
+  }
+  if (balonIs) kalici = ''; else balon('');
 }
+const ogretYaz = () => { for (const d of $('takim').children) d.classList.toggle('ogret', d.dataset.id === G.ogret); };
 
 /* ── Takım ── */
 const HARF = ['Q', 'W', 'E'];
 function takimYaz() {
-  const uy = M.uygun(T), tek = T.takim.length < 2, kutu = $('takim');
+  const uy = M.uygun(T), tek = T.takim.length < 2, kutu = $('takim'), son = G.state === 'son';      // kutlamada dinlenen de sevinir
   if (kutu.children.length !== T.takim.length || [...kutu.children].some((d, i) => d.dataset.id !== T.takim[i])) {
     kutu.replaceChildren(...T.takim.map((id, i) => { const d = el('button', 'dost'); d.type = 'button'; d.dataset.id = id; d.setAttribute('aria-keyshortcuts', HARF[i]); d.append(el('span', 'ad')); dokun(d, () => dostSec(id)); return d; }));
   }
   for (const d of kutu.children) {
-    const id = d.dataset.id, k = M.kisi(id), din = !uy.includes(id), on = T.onde === id, iki = !tek && !din && G.state === 'soru' && M.usta(id, T.soru.d) && !T.kontrol;
+    const id = d.dataset.id, k = M.kisi(id), din = !son && !uy.includes(id), on = !son && T.onde === id, iki = !tek && !din && G.state === 'soru' && M.usta(id, T.soru.d) && !T.kontrol;
     d.classList.toggle('on', on && !din); d.classList.toggle('din', din);
     d.setAttribute('aria-pressed', on ? 'true' : 'false');
     d.setAttribute('aria-label', `${k.tam}, ${DERSLER[k.ders].ad}${din ? ', dinleniyor' : iki ? ', iki parça taşır' : ''}`);
-    d.querySelector('.ad').textContent = din ? 'dinleniyor' : k.ad;
+    d.querySelector('.ad').textContent = din ? (Y.dar ? 'yorgun' : 'dinleniyor') : k.ad;
     const e = d.querySelector('.iki');
     if (iki && !e) d.append(el('span', 'iki', '2 parça')); else if (!iki && e) e.remove();
     const q = Sahne.S.dostlar[id] || (Sahne.S.dostlar[id] = {});
@@ -307,13 +336,16 @@ function takimYaz() {
   }
   Sahne.S.isaret = T.kontrol ? 0 : M.usta(T.onde, T.soru.d) ? 2 : 1;
   const t = $('bTakim');
-  t.hidden = S.chars.length < 4;
+  t.hidden = S.chars.length < 4 || son;      // kutlamada gizli: dördüncü arkadaş gelince yeri henüz ayrılmamıştır
   t.classList.toggle('kilitli', !G.degisir);
 }
 function dostSec(id) {
   if (G.state !== 'soru' || G.mola) return;
+  const once = T.onde;
   if (!M.sec(T, id)) { Ses.bas(); balon(`${M.kisi(id).ad} şimdi dinleniyor.`, 1.8); return; }
   Ses.sec(); takimYaz();
+  if (id !== once && !S.kamp.secti) { S.kamp.secti = true; kaydet(); }
+  if (G.ogret && id !== once) { G.ogret = kalici = ''; ogretYaz(); balon(M.usta(id, T.soru.d) ? 'Harika! Şimdi doğru tahtaya dokun.' : ''); }
 }
 function oneriYaz() {
   const o = G.degisir ? M.oneri(S, T.b.no) : null, d = $('oneri');
@@ -331,7 +363,8 @@ function oneriAl() {
 function takimDegisti() {
   M.takimKur(T, S.kamp.takim); kaydet();
   Sahne.S.dostlar = {};
-  takimYaz(); siradaYaz(); oneriYaz(); yerlesim();
+  G.sira = T.takim.length > 1 ? M.gorunen(T) : []; G.ogretSay = 0;
+  takimYaz(); oneriYaz(); yerlesim(); soz();
 }
 
 /* ── Yanıt ── */
@@ -342,14 +375,15 @@ function yanit(i) {
   G.state = 'gecis'; G.degisir = false; G.odak = D[i] === document.activeElement;
   $('siklar').inert = true; $('oneri').hidden = true; $('bTakim').classList.add('kilitli');
   for (const e of $('takim').querySelectorAll('.iki')) e.remove();      // arkadaş taşımaya gidince rozeti boş yerde asılı kalmasın; takimYaz() yeni soruda geri koyar
+  G.ogret = ''; ogretYaz();
   kaydet();
-  if (!balonIs) balon('');
+  if (balonIs) kalici = ''; else balon('');
   if (y.tip === 'dogru') {
     D[i].classList.add('dogru'); D[i].append(ikon('tik', 'tikI'));
     for (const d of D) if (d !== D[i]) d.classList.add('soluk');
     Ses.dogru();
     Sahne.tasi(y.kim, y.parca);
-    if (y.bitti) kazan();
+    if (y.bitti) { kazan(); G.sira = []; siradaYaz(); }      // gelmeyecek dersin adı kalmasın
     bekle(0.46, Sahne.cak);
     bekle(0.64, () => { Ses.tok(); Sahne.vur(once); if (y.parca) ustYaz(once + 1); });
     bekle(0.91, () => { Ses.tok(); Sahne.vur(once + Math.max(0, y.parca - 1)); if (y.parca > 1) { ustYaz(); Ses.cift(); balon(T.takim.length > 1 || T.cift < 3 ? `Çift! ${M.kisi(y.kim).ad} iki parça taşıdı.` : 'Çift!', 1.5); } });

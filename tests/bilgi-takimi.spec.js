@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 const { BANKA, SOZCUKLER } = require('../games/bilgi-takimi/js/sorular.js');
 const { BOLUMLER, ARKADASLAR } = require('../games/bilgi-takimi/js/bolumler.js');
 
-/* global G, T, M, Sahne, zaman, soruYaz, sigdir, basla, menuAc, kutla, BTMotor, BTSorular, EduKit, kisilerYaz */
+/* global G, T, M, Sahne, zaman, soruYaz, sigdir, basla, menuAc, kutla, balon, takimYaz, yerlesim, ustYaz, BTMotor, BTSorular, EduKit, kisilerYaz */
 const KAYIT = 'bilgitakimi_save', IST = 'bilgitakimi_stats', HEPSI = ARKADASLAR.map((a) => a.id);
 async function ac(page, kayit, ist) {
     const hatalar = [];
@@ -203,6 +203,55 @@ test('takım: dersi bilen iki parça taşır, taşıyan dinlenir; öneri takıma
     expect(hatalar).toEqual([]);
 });
 
+test('arkadaş seçmeyi öğreten söz: çocuk seçene ya da yanıtlayana dek durur, seçmediyse bir kez daha çıkar, seçince bir daha çıkmaz', async ({ page }) => {
+    const hatalar = await ac(page, kampli(1, ['asli', 'defne'])), soz = page.locator('#balon'), OGRET = /^(Defne Türkçeyi|Burak Feni) iyi bilir\.\s+Ona dokun, iki parça taşısın!$/;
+    // Köprü: "2 parça" rozeti ilk kez görünür, ikisi de anlatılır
+    for (const [d, metin] of [['tr', 'Defne Türkçeyi iyi bilir. Ona dokun, iki parça taşısın!'], ['mat', 'Aslı Matematiği iyi bilir. İki parça taşır!']]) {
+        await page.evaluate((k) => { do basla(2); while (T.soru.d !== k); }, d);
+        await expect(soz).toHaveText(metin);
+        await expect(page.locator('.dost.ogret')).toHaveCount(d === 'tr' ? 1 : 0);
+        await sar(page, 12);
+        await expect(soz, 'on iki saniye sonra da duruyor').toHaveText(metin);
+        await expect(page.locator('.dost .iki')).toHaveCount(1);
+    }
+    // Çadırlar: ilk soruda dersi bilen hiçbir zaman önde değildir
+    await page.evaluate((k) => { S_(k); function S_(x) { G.S.kamp.yildiz[2] = 3; G.S.chars.push(x); G.S.kamp.takim.push(x); basla(3); } }, 'burak');
+    await hazir(page);
+    await expect(soz).toHaveText(OGRET);
+    await expect(page.locator('.dost.ogret .iki')).toHaveCount(1);
+    await page.evaluate(() => { balon('Kısa söz', 1); });
+    await expect(soz).toHaveText('Kısa söz');
+    await sar(page, 1.2);
+    await expect(soz, 'araya giren kısa sözden sonra geri gelir').toHaveText(OGRET);
+    // Seçmeden yanıtlar: söz gider; sıradaki soruda dersi bilen yine önde değilse bir kez daha çıkar, üçüncüde çıkmaz
+    for (const [ders, metin] of [['fen', 'Burak Feni iyi bilir. Ona dokun, iki parça taşısın!'], ['mat', '']]) {
+        await bil(page);
+        await expect(soz, 'yanıt verince gider').toBeHidden();
+        await page.evaluate((d) => { T.kuyruk[0] = { d, q: null }; }, ders);
+        await hazir(page);
+        await expect(page.locator('.dost .iki')).toHaveCount(1);
+        await expect(page.locator('.dost.on .iki')).toHaveCount(0);
+        if (metin) await expect(soz).toHaveText(metin); else await expect(soz).toBeHidden();
+        await expect(page.locator('.dost.ogret')).toHaveCount(metin ? 1 : 0);
+    }
+    await page.evaluate(() => { basla(3); });
+    await hazir(page);
+    await expect(soz).toHaveText(OGRET);
+    const id = await page.locator('.dost.ogret').getAttribute('data-id');
+    await page.locator('.dost.ogret').click();
+    await expect(page.locator('.dost.on')).toHaveAttribute('data-id', id);
+    await expect(soz).toHaveText('Harika! Şimdi doğru tahtaya dokun.');
+    await expect(page.locator('.dost.ogret')).toHaveCount(0);
+    expect((await oku(page, KAYIT)).kamp.secti).toBe(true);
+    await sar(page, 3);
+    for (let n = 0; n < 5; n++) { await expect(soz).toBeHidden(); await bil(page); if (!await kalan(page)) break; await hazir(page); }
+    await page.reload();
+    await page.evaluate(() => { menuAc(2); });
+    await page.evaluate(() => { do basla(2); while (T.soru.d !== 'tr'); });
+    await expect(soz, 'öğrenen çocuğa bir daha söylenmez').toBeHidden();
+    expect(hatalar).toEqual([]);
+});
+
 test('eski kayıt: kimse eksilmez, alanlar kalır, borçlu üye bir kez gelir; bozuk kayıt oyunu durdurmaz', async ({ page, browser, baseURL }) => {
     const eski = { energy: 3, energyDay: '2026-12-1', xp: 460, score: 1500, chars: ['asli', 'max', 'burak', 'selin'], questsDone: 23, daily: [{ tip: 'fast' }], dailyDay: 'x', seasonKey: '2026-12', seasonDone: [1, 2] };
     const hatalar = await ac(page, eski, { quests: 23, correct: 90, wrong: 9, seasonsCompleted: 1 });
@@ -329,6 +378,9 @@ test('bütün kamp: on yapı arka arkaya kendiliğinden, her birinde yeni arkada
         for (let n = 0; n < 60 && await kalan(page); n++) { await hazir(page); await page.evaluate(() => { const u = M.uygun(T).find((k) => M.usta(k, T.soru.d)); if (u) document.querySelector(`.dost[data-id="${u}"]`).dispatchEvent(new PointerEvent('pointerdown', { pointerId: 4, button: 0, bubbles: true })); }); await bil(page); }
         await sar(page, 1.6);
         await expect(page.locator('#seritBas')).toHaveText(b.biter);
+        await expect(page.locator('#sirada'), 'biten yapıda gelmeyecek ders yazmaz').toBeHidden();
+        await expect(page.locator('#bTakim'), 'Takım düğmesi kutlamada belirmez').toBeHidden();
+        await expect(page.locator('.dost.din')).toHaveCount(0);
         expect(await page.evaluate(() => Sahne.S.kurulu)).toBe(b.parca);
         await sar(page, 3.4);
         await expect(page.locator('#senlik')).toHaveClass(b.no === 10 ? /show/ : /^((?!show).)*$/);
@@ -387,7 +439,7 @@ test('hareket azaltılmışsa taşıma ve sekme yok, parça yerinde belirir', as
 });
 
 /* ── Sığma: bütün banka, sözlük ve üretilen işlemler her boyda; yazı %2 genişken de (Linux ve Android aynı yazıyı daha geniş çizer) ── */
-const BOYLAR = [[1346, 680], [1346, 537], [390, 712], [360, 572], [320, 500], [828, 328], [2540, 1212], [768, 936], [640, 298]];
+const BOYLAR = [[1346, 680], [1346, 537], [390, 712], [360, 572], [320, 500], [828, 328], [2540, 1212], [768, 936], [640, 298], [552, 258]];
 for (const [en, boy] of BOYLAR) {
     test(`sığma ${en}×${boy}: her soru, kart ve şerit taşmadan; düğme en az 44, yazı en az 14 px`, async ({ page }) => {
         test.setTimeout(90000);
@@ -438,6 +490,62 @@ for (const [en, boy] of BOYLAR) {
                     for (const e of document.querySelectorAll('.kisi')) { e.focus(); let n = 30; while (!acik(e) && n--) await new Promise((r) => requestAnimationFrame(r)); if (!acik(e)) kotu.push(e.textContent); }       // WebKit odağa bir kare sonra kaydırır
                     return kotu;
                 }), 'ulaşılamayan kişi').toEqual([]);
+            }
+        }
+        expect(hatalar).toEqual([]);
+    });
+}
+
+/* ── On yapının onunda: parça sayacı kesilmez, "Sonra" satırı kartta kalır, ad ve rozetler yüze ve birbirine binmez, kimse suda durmaz ── */
+for (const [en, boy] of [...BOYLAR, [651, 313], [724, 298], [355, 598]]) {
+    test(`üst sıra ve takım ${en}×${boy}: sayaç, sıradaki dersler, adlar ve "2 parça" rozeti yerine sığar`, async ({ page }) => {
+        await page.setViewportSize({ width: en, height: boy });
+        const hatalar = await ac(page, kampli(10, ['asli', 'defne', 'kerem']));
+        await page.evaluate(() => Promise.all([document.fonts.ready, Sahne.ilk]));
+        for (const aralik of ['0', '.02em']) {
+            await page.addStyleTag({ content: `body, body * { letter-spacing: ${aralik} !important; }` });
+            const sorun = await page.evaluate(() => {
+                const kotu = [], gor = (id) => document.getElementById(id), kutu = (e) => e.getBoundingClientRect(), yazi = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+                const biner = (a, b2, p = 0) => Math.min(a.right, b2.right) - Math.max(a.left, b2.left) > p && Math.min(a.bottom, b2.bottom) - Math.max(a.top, b2.top) > p;
+                const ust = (ad) => {
+                    const c = kutu(gor('yapiCip')), y = yazi(gor('parcaYazi')), i = kutu(gor('ipler')), m = kutu(gor('bMola'));
+                    if (y.width < 15 || y.left < c.left + 5 || y.right > c.right - 5) kotu.push(`${ad}: sayaç çipten taşıyor ${(y.right - c.right).toFixed(0)}`);
+                    if (c.right > i.left || i.right > m.left || c.left < kutu(gor('bMenu')).right) kotu.push(`${ad}: üst sıra üst üste`);
+                };
+                const takim = (ad) => {
+                    const D = [...document.querySelectorAll('.dost')], A = D.map((d) => kutu(d.querySelector('.ad'))), R = [...document.querySelectorAll('.dost .iki')].map(kutu), t = gor('bTakim').hidden || getComputedStyle(gor('bTakim')).visibility === 'hidden' ? null : kutu(gor('bTakim')), o = gor('oneri').hidden ? null : kutu(gor('oneri'));
+                    A.forEach((a, i) => { if (a.left < -0.5 || a.right > innerWidth + 0.5) kotu.push(`${ad}: ad ekran dışında`); if (i && biner(A[i - 1], a, 0.5)) kotu.push(`${ad}: adlar üst üste ${(A[i - 1].right - a.left).toFixed(1)}`); if (t && biner(a, t, 0.5)) kotu.push(`${ad}: ad Takım düğmesinin altında`); });
+                    R.forEach((r, i) => { if (r.left < -0.5) kotu.push(`${ad}: rozet ekran dışında`); if (i && biner(R[i - 1], r, 0.5)) kotu.push(`${ad}: rozetler üst üste`); if (o && biner(r, o)) kotu.push(`${ad}: öneri rozeti örtüyor`); });
+                    for (const d of D) { const r = d.querySelector('.iki'), s = Sahne.S.dostlar[d.dataset.id]; if (r && kutu(r).bottom > s.y - Sahne.tepe(d.dataset.id) * s.k + 1) kotu.push(`${ad}: rozet yüzü örtüyor`); }
+                };
+                for (const b of BTBolumler_()) {
+                    basla(b.no); ust(b.ad);
+                    takim(b.ad);
+                    for (const ok of [b.parca - 1, b.parca]) { ustYaz(ok); ust(b.ad + ' ' + ok); }
+                    ustYaz();
+                    const D = [...new Set(b.dersler)], K = gor('soru');
+                    for (const x of D) for (const y of D) for (const z of D) {
+                        T.soru.d = x; T.kuyruk = [{ d: y }, { d: z }]; soruYaz();
+                        const e = gor('ders'), q = yazi(gor('sirada')), k = kutu(K), P = parseFloat(getComputedStyle(K).paddingRight), n = gor('sirada').querySelectorAll('b').length, ad = `${b.ad} ${x}|${y},${z}`;
+                        if (q.right > k.right - P + 1 || kutu(e).right > q.left - 3 || q.height > 2 * parseFloat(getComputedStyle(gor('sirada')).fontSize)) kotu.push(`${ad}: sıradaki dersler taşıyor`);
+                        if (n < 1 || (n < 2 && innerWidth > 330 && innerWidth !== 552)) kotu.push(`${ad}: ${n} ders yazıyor`);
+                    }
+                    // biri dinlenirken (en uzun ad etiketi) ve herkes iki parça taşırken
+                    G.degisir = false;                      // biri dinleniyorsa ilk yanıt verilmiştir: Takım düğmesi kilitlidir
+                    for (const i of [0, 1, 2]) { T.takim.forEach((k, j) => { T.din[k] = i === j ? 1 : 0; }); T.onde = T.takim[(i + 1) % 3]; takimYaz(); yerlesim(); takim(`${b.ad} dinlenen ${i}`); }
+                }
+                // Köprü: iki kişi kıyıda; üç kişide dereye denk gelenin altında kütük
+                const kiyi = (ad, iki) => { for (const k of T.takim) { const d = Sahne.S.dostlar[k], yer = (d.x - Sahne.H.ex) / Sahne.H.k; if (iki ? d.su || Math.abs(yer) < 98 : Math.abs(yer) < 95 && !d.su) kotu.push(`Köprü ${ad}: ${k} suda (${yer.toFixed(0)})`); } };
+                basla(2); kiyi('üç kişi', false);
+                const C = G.S.chars; G.S.chars = ['asli', 'defne']; G.S.kamp.takim = ['asli', 'defne']; basla(2); kiyi('iki kişi', true); takim('Köprü iki kişi'); G.S.chars = C;
+                function BTBolumler_() { return window.BTBolumler.BOLUMLER; }
+                return [...new Set(kotu)].slice(0, 14);
+            });
+            expect(sorun, 'aralık ' + aralik).toEqual([]);
+            // Menü: her yapının "Sürdür: …" düğmesi (en uzunu Kamp masası)
+            for (const b of BOLUMLER) {
+                await page.evaluate((no) => { const y = G.S.kamp.yildiz; G.S.kamp.yildiz = Object.fromEntries(Object.entries(y).filter(([k]) => +k < no)); menuAc(no); G.S.kamp.yildiz = y; }, b.no);
+                expect(await tasanlar(page, '#screen-menu'), `menü ${b.ad} ${aralik}`).toEqual([]);
             }
         }
         expect(hatalar).toEqual([]);

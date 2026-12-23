@@ -61,7 +61,7 @@
         ['tr3-04', "“Damlaya damlaya göl olur.” ne öğütler?", ["biriktirmeyi", "yüzmeyi", "yağmurda gezmeyi", "temizliği"], "Azar azar biriken şey sonunda çok olur."],
         ['tr3-05', "“Bir elin nesi var, iki elin sesi var.” neyi anlatır?", ["birlikte çalışmayı", "alkışlamayı", "el yıkamayı", "müzik dinlemeyi"], "Birlikte yapılan iş daha kolaydır."],
         ['tr3-06', "“Sakla samanı, gelir zamanı.” ne öğütler?", ["eşyayı boşa atmamayı", "erken kalkmayı", "hızlı koşmayı", "saat takmayı"], "Bugün gerekmeyen şey yarın işe yarayabilir."],
-        ['tr3-07', "Hangi sözcüğün birbirinden farklı iki anlamı vardır?", ["yüz", "defter", "kalem", "pencere"], "Yüz: hem 100 sayısı hem çehre."],
+        ['tr3-07', "Hangi sözcüğün birbirinden farklı iki anlamı vardır?", ["yüz", "defter", "silgi", "pencere"], "Yüz: hem 100 sayısı hem yüzümüz."],
         ['tr3-08', "“kitaplık” sözcüğünün kökü hangisidir?", ["kitap", "kitaplı", "lık", "kit"], "Kitap + lık: kök “kitap”tır."],
         ['tr3-09', "“gözlükçü” sözcüğünün kökü hangisidir?", ["göz", "gözlük", "gözlü", "çü"], "Göz + lük + çü: kök “göz”dür."],
         ['tr3-10', "Hangi sözcük doğru yazılmıştır?", ["hiçbir", "hiç bir", "hiçbır", "hiçpir"], "“Hiçbir” bitişik yazılır."],

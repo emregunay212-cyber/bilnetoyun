@@ -60,7 +60,7 @@ const Sahne = (() => {
     },
     (x) => {                                                  // 2 Köprü
       const p = [...Array(9)].map((_, i) => { const d = -112 + 28 * i; return { r: [['kopru_tahta', d, kemerY(d) - GY, 1.04, { don: Math.atan(0.00378 * d) }]], m: [d, kemerY(d) - GY - 6, 22] }; });
-      return { on: [['kopru_kemer', 0, 16, 1]], parca: p, son: [['kopru_korkuluk', 0, 16, 1]], zip: (i) => (i ? [p[i].m[0] - 34, kemerY(p[i].m[0] - 34) - GY + 2] : [-150, 22]), dost: [-164, 36], dostSabit: true, gelX: 146 };
+      return { on: [['kopru_kemer', 0, 16, 1]], parca: p, son: [['kopru_korkuluk', 0, 16, 1]], zip: (i) => (i ? [p[i].m[0] - 34, kemerY(p[i].m[0] - 34) - GY + 2] : [-160, 14]), dost: [-164, 36], dostSabit: true, sagdan: 160, gelX: -14, gelY: (d) => kemerY(clamp(d, -126, 126)) - GY + 2 };
     },
     (x) => {                                                  // 3 Çadırlar
       const p = [];
@@ -279,10 +279,16 @@ const Sahne = (() => {
     if (S.gelen) S.gelen.t += dt;
   }
   const kucuk = (d) => d.k;                                   // evdeki arkadaşın ölçeği (game.js düğme boyundan verir)
+  function kutukCiz(d) {                                      // derede ayağının altına kütük: kimse suda durmaz
+    const k = d.k * 1.06;
+    c.fillStyle = 'rgba(255, 255, 255, .5)'; c.beginPath(); c.ellipse(d.x, d.y + 7 * k, 58 * k, 13 * k, 0, 0, TAU); c.fill();
+    R('basamak', d.x, d.y + 5 * k, k);
+  }
   function takimCiz() {
     const t = S.tasima;
     for (const id of S.sira) {
       const d = S.dostlar[id];
+      if (d && d.su) kutukCiz(d);
       if (!d || (t && t.id === id)) continue;
       const on = d.on && !DURGUN.matches, z = d.sevin ? Math.abs(Math.sin(S.zaman * 7 + d.x)) * 22 : on ? Math.max(0, Math.sin(S.zaman * 3.4)) * 7 : 0;
       if (d.on) { c.fillStyle = 'rgba(255, 240, 190, .85)'; c.beginPath(); c.ellipse(d.x, d.y - 2, 50 * d.k, 14 * d.k, 0, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = '#e0a93b'; c.stroke(); }
@@ -317,12 +323,12 @@ const Sahne = (() => {
     isikCiz();
     if (S.mod === 'menu') kamptakiler();
     if (S.mod === 'oyun' || S.zipVar) zipCiz();
-    if (S.mod === 'oyun') takimCiz();
     if (S.gelen) {                                            // yeni arkadaş yandan zıplayarak gelir
-      const g = S.gelen, Y = YAPI[S.no], q = DURGUN.matches ? 1 : clamp(g.t / 0.9, 0, 1), bas_ = V.w + 60, gx = Y.x + (Y.gelX || 20), hd = dunya(gx, GY + 52), x = bas_ + (hd[0] - bas_) * yumusak(q);
-      dostCiz(g.id, x, hd[1], DK * V.k * 1.2, { mutlu: true, zip: DURGUN.matches ? 0 : Math.abs(Math.sin(g.t * 6.5)) * (q < 1 ? 26 : 15) });
-      if (q === 1 && !g.vardi) { g.vardi = true; parilti(gx, GY - 30, 14, 160); }
+      const g = S.gelen, Y = YAPI[S.no], q = DURGUN.matches ? 1 : clamp(g.t / 0.9, 0, 1), bas_ = V.w + 60, gx = Y.x + g.dx, hd = dunya(gx, GY + 52), x = bas_ + (hd[0] - bas_) * yumusak(q), gy = Y.gelY ? GY + Y.gelY((x - V.ex) / V.k + V.x - Y.x) : GY + 52;
+      dostCiz(g.id, x, dunya(gx, gy)[1], DK * V.k * 1.2, { mutlu: true, zip: DURGUN.matches ? 0 : Math.abs(Math.sin(g.t * 6.5)) * (q < 1 ? 26 : 15) });
+      if (q === 1 && !g.vardi) { g.vardi = true; parilti(gx, gy - 82, 14, 160); }
     }
+    if (S.mod === 'oyun') takimCiz();
     efektCiz(dt);
     if (S.perde > 0) { c.fillStyle = `rgba(247, 236, 208, ${S.perde})`; c.fillRect(0, 0, V.w, V.h); }
   }
@@ -348,7 +354,7 @@ const Sahne = (() => {
   function tasi(id, n) {
     const Y = YAPI[S.no], i = Math.min(S.kurulu, Y.parca.length - 1), hizli = DURGUN.matches;
     zipGit(i);
-    const z = S.zip, yan = Y.dostSabit ? Y.dost[0] : z.hbak > 0 && H.ex + (Y.x + z.hx - 54 - H.x) * H.k > 34 * H.k ? z.hx - 54 : Math.max(z.hx, Y.parca[i].m[0]) + 56;
+    const z = S.zip, yan = Y.dostSabit ? (Y.sagdan && S.dostlar[id] && S.dostlar[id].x > H.ex + 60 * H.k ? Y.sagdan : Y.dost[0]) : z.hbak > 0 && H.ex + (Y.x + z.hx - 54 - H.x) * H.k > 34 * H.k ? z.hx - 54 : Math.max(z.hx, Y.parca[i].m[0]) + 56;
     S.tasima = hizli ? null : { id, t: 0, sure: 1.30, x: yan, y: Math.max(Y.dost[1], Y.dostSabit ? 0 : z.hy + 8), bos: !n };
     for (let j = 0; j < n; j++) S.gor[S.kurulu + j] = S.zaman + (hizli ? 0 : 0.64 + j * 0.27);
     S.kurulu += n;
@@ -357,10 +363,20 @@ const Sahne = (() => {
   const vur = (i) => { const Y = YAPI[S.no], m = Y.parca[clamp(i, 0, Y.parca.length - 1)].m; tozKopar(Y.x + m[0], GY + m[1] + 10, 8); parilti(Y.x + m[0], GY + m[1], 6, 95); };
   const poz = (p) => { S.zip.poz = p; S.zip.t = 0; };
   function kutla() { const Y = YAPI[S.no]; S.hop = 1; poz('sevinc'); for (const id of S.sira) if (S.dostlar[id]) S.dostlar[id].sevin = true; parilti(Y.x, GY - 90, 26, 230); }
-  const gel = (id) => { S.gelen = { id, t: 0 }; };
+  /** Yeni arkadaş yapının önüne gelir; dar ekranda orada takım duruyorsa iki arkadaşın arasına, Zıp'tan uzak olana */
+  function gel(id) {
+    const Y = YAPI[S.no], D = S.sira.map((q) => S.dostlar[q].x).sort((p, q) => p - q), sx = (dx) => V.ex + (Y.x + dx - V.x) * V.k, zx = sx(S.zip.hx);
+    let dx = Y.gelX || 20;
+    if (!Y.gelY && D.some((x) => Math.abs(x - sx(dx)) < 62 * V.k)) {
+      const ara = D.length > 1 ? D.slice(1).map((x, i) => (x + D[i]) / 2).sort((p, q) => Math.abs(q - zx) - Math.abs(p - zx))[0] : D[0] + (zx < D[0] ? 78 : -78) * V.k;
+      dx = (ara - V.ex) / V.k + V.x - Y.x;
+    }
+    S.gelen = { id, t: 0, dx };
+  }
+  const tepe = (id) => -kare(ARKADASLAR.find((q) => q.id === id).tur + '_bekle')[6];      // başın üstü, ayaktan ölçülür
 
   yukle('hayvan'); yukle('zip');
   const ilk = Promise.all([yukle('hayvan'), yukle('fon_gol'), yukle('kamp1')]).then(() => { yukle('kamp2'); yukle('fon_tepe'); });
   if (DURGUN.addEventListener) DURGUN.addEventListener('change', () => { V.eski = ''; });
-  return { S, V, H, YAPI, YER, GY, DURGUN, BOLUMLER, GORSEL, hazir, ilk, boyut, kamera, dunya, ciz, basla, menu, tasi, zipGit, cak, vur, poz, kutla, gel, parilti };
+  return { S, V, H, YAPI, YER, GY, DURGUN, BOLUMLER, GORSEL, hazir, ilk, boyut, kamera, dunya, ciz, basla, menu, tasi, zipGit, cak, vur, poz, kutla, gel, parilti, tepe };
 })();
