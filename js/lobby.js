@@ -11,6 +11,9 @@ const Lobby = (() => {
       .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
 
+  // Kelime girişi olmayan oyunlar: oda dolunca GAME_START gelir, maç hemen başlar
+  const HEMEN_BASLAR = ['kod-macerasi', 'satranc', 'penalti-mp', 'ates-buz', 'zipla-topla-coop', 'hava-hokeyi'];
+
   const TURKISH_KEYBOARD = [
     ['A','B','C','Ç','D','E','F','G','Ğ','H'],
     ['I','İ','J','K','L','M','N','O','Ö','P'],
@@ -94,7 +97,7 @@ const Lobby = (() => {
     // Önce eski listener'ları temizle — aksi halde stale LOBBY_CREATED handler'ları tetiklenebilir
     Multiplayer.offAll();
 
-    const isKod = currentGameType === 'kod-macerasi' || currentGameType === 'satranc' || currentGameType === 'penalti-mp' || currentGameType === 'ates-buz' || currentGameType === 'zipla-topla-coop' || currentGameType === 'hava-hokeyi';
+    const isKod = HEMEN_BASLAR.includes(currentGameType);
     const isSatranc = currentGameType === 'satranc';
     const isPenalti = currentGameType === 'penalti-mp';
 
@@ -210,26 +213,15 @@ const Lobby = (() => {
         <button class="lobby-back-btn" data-action="cancel">${TR.mp.cancel}</button>
       </div>`;
 
-    Multiplayer.on('PLAYER_JOINED', (data) => {
-      if (currentGameType === 'kod-macerasi' || currentGameType === 'satranc' || currentGameType === 'penalti-mp' || currentGameType === 'ates-buz' || currentGameType === 'zipla-topla-coop' || currentGameType === 'hava-hokeyi') {
-        // Kelime girisi yok, GAME_START bekle
-        Multiplayer.on('GAME_START', (gameData) => {
-          Multiplayer.off('GAME_START');
-          Multiplayer.off('PLAYER_JOINED');
-          if (onGameStart) onGameStart(gameData);
-        });
-      } else {
-        renderWordSetup(data);
-      }
-    });
-
-    // Also listen for GAME_START directly (for joiner)
-    if (currentGameType === 'kod-macerasi' || currentGameType === 'satranc' || currentGameType === 'ates-buz' || currentGameType === 'zipla-topla-coop' || currentGameType === 'hava-hokeyi') {
+    // GAME_START yalnız BURADA dinlenir. PLAYER_JOINED içinde ikinci kez dinlenince oyun kurucuda iki kez
+    // kuruluyordu (satrançta rakibin aldığı her taş iki görünüyordu)
+    if (HEMEN_BASLAR.includes(currentGameType)) {
       Multiplayer.on('GAME_START', (gameData) => {
         Multiplayer.off('GAME_START');
-        Multiplayer.off('PLAYER_JOINED');
         if (onGameStart) onGameStart(gameData);
       });
+    } else {
+      Multiplayer.on('PLAYER_JOINED', renderWordSetup);
     }
 
     container.querySelector('[data-action="cancel"]').onclick = () => {
@@ -250,6 +242,26 @@ const Lobby = (() => {
         <button class="lobby-refresh-btn">${TR.mp.refresh}</button>
         <button class="lobby-back-btn" data-action="back">← ${TR.mp.back}</button>
       </div>`;
+
+    // Dinleyiciler ekran başına BİR kez kurulur: her "Katıl" dokunuşunda eklenince çift dokunan ya da dolu odadan
+    // sonra başka oda seçen çocukta oyun iki kez kuruluyordu
+    let joinedData = null;
+    Multiplayer.on('PLAYER_JOINED', (data) => {
+      joinedData = data;
+    });
+    if (HEMEN_BASLAR.includes(currentGameType)) {
+      Multiplayer.on('GAME_START', (gameData) => {
+        Multiplayer.offAll();
+        if (onGameStart) onGameStart(gameData);
+      });
+    } else {
+      Multiplayer.on('WORD_SETUP', (data) => {
+        Multiplayer.offAll();
+        doRenderWordSetup(data.wordLength, joinedData?.opponentName || '?');
+      });
+    }
+    const katilKilit = (kapali) => container.querySelectorAll('.lobby-join-btn').forEach(b => { b.disabled = kapali; });
+    Multiplayer.on('ERROR', (data) => { katilKilit(false); showError(data.message); });
 
     Multiplayer.on('LOBBY_LIST', (data) => {
       const listContainer = container.querySelector('.lobby-list-container');
@@ -277,22 +289,7 @@ const Lobby = (() => {
 
       listContainer.querySelectorAll('.lobby-join-btn').forEach(btn => {
         btn.onclick = () => {
-          let joinedData = null;
-          Multiplayer.on('PLAYER_JOINED', (data) => {
-            joinedData = data;
-          });
-          if (currentGameType === 'kod-macerasi' || currentGameType === 'satranc' || currentGameType === 'penalti-mp' || currentGameType === 'ates-buz' || currentGameType === 'zipla-topla-coop' || currentGameType === 'hava-hokeyi') {
-            Multiplayer.on('GAME_START', (gameData) => {
-              Multiplayer.offAll();
-              if (onGameStart) onGameStart(gameData);
-            });
-          } else {
-            Multiplayer.on('WORD_SETUP', (data) => {
-              Multiplayer.offAll();
-              doRenderWordSetup(data.wordLength, joinedData?.opponentName || '?');
-            });
-          }
-          Multiplayer.on('ERROR', (data) => showError(data.message));
+          katilKilit(true);
           Multiplayer.send('JOIN_LOBBY', { lobbyId: btn.dataset.id });
         };
       });
@@ -315,7 +312,7 @@ const Lobby = (() => {
     Multiplayer.on('PLAYER_JOINED', (data) => {
       joinedData = data;
     });
-    if (currentGameType === 'kod-macerasi' || currentGameType === 'satranc' || currentGameType === 'ates-buz' || currentGameType === 'penalti-mp' || currentGameType === 'zipla-topla-coop' || currentGameType === 'hava-hokeyi') {
+    if (HEMEN_BASLAR.includes(currentGameType)) {
       Multiplayer.on('GAME_START', (gameData) => {
         Multiplayer.offAll();
         if (onGameStart) onGameStart(gameData);

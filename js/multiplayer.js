@@ -291,7 +291,8 @@ const Multiplayer = (() => {
     // Host presence'ı hiç görünmezse (sekmeyi katılımdan önce kapatmış) misafir sonsuza dek
     // beklemesin: 20 sn içinde presence gelmezse "rakip ayrıldı"
     setTimeout(() => {
-      if (currentLobbyId === lobbyId && currentRole === 'guest' && !oppEverSeen) {
+      // lobbyRef: dinleme sürüyorsa. "Rakip ayrıldı" zaten dendiyse ya da maç bittiyse ikinci kez denmez
+      if (lobbyRef && currentLobbyId === lobbyId && currentRole === 'guest' && !oppEverSeen) {
         emit('OPPONENT_LEFT', { reason: 'host_absent' });
         stopListening();
       }
@@ -819,11 +820,14 @@ const Multiplayer = (() => {
     let prevHostGuesses = 0;
     let prevGuestGuesses = 0;
     let prevLastMove = null;
+    // Maç bittiyse ayrılan olmaz: biten odayı iki taraf da siler (5 sn sonra ya da çıkınca), öteki çocuğun
+    // sonuç kartı "Rakip ayrıldı, sen kazandın"a dönmesin
+    const rakipAyrildi = (reason) => { if (prevState !== 'FINISHED') emit('OPPONENT_LEFT', { reason }); };
 
     lobbyListener = lobbyRef.on('value', (snapshot) => {
       const lobby = snapshot.val();
       if (!lobby) {
-        emit('OPPONENT_LEFT', { reason: 'lobby_deleted' });
+        rakipAyrildi('lobby_deleted');
         stopListening();
         return;
       }
@@ -839,7 +843,7 @@ const Multiplayer = (() => {
       } else if (oppEverSeen && !oppGoneTimer) {
         oppGoneTimer = setTimeout(() => {
           oppGoneTimer = null;
-          emit('OPPONENT_LEFT', { reason: 'presence_lost' });
+          rakipAyrildi('presence_lost');
           stopListening();
         }, LOBBY_GRACE_MS);
       }
@@ -959,8 +963,8 @@ const Multiplayer = (() => {
         }
       }
 
-      // Satranç: hamle dinleme
-      if (lobby.gameType === 'satranc' && lobby.state === 'PLAYING') {
+      // Satranç: hamle dinleme. Maçı bitiren hamle FINISHED ile birlikte gelir: yenilen çocuk onu da görsün
+      if (lobby.gameType === 'satranc' && (lobby.state === 'PLAYING' || lobby.state === 'FINISHED')) {
         const lm = lobby.lastMove;
         if (lm && lm.mover !== currentRole && JSON.stringify(lm) !== JSON.stringify(prevLastMove)) {
           emit('CHESS_UPDATE', {
@@ -968,8 +972,8 @@ const Multiplayer = (() => {
             lastMove: lm,
             captured: lm.captured,
             mover: lm.mover,
-            checkmate: false,
-            stalemate: false,
+            checkmate: lobby.winReason === 'checkmate',
+            stalemate: lobby.winReason === 'stalemate',
           });
         }
         if (lm) prevLastMove = { ...lm };
@@ -1060,6 +1064,7 @@ const Multiplayer = (() => {
       if (lobby.state === 'FINISHED' && prevState !== 'FINISHED') {
         const payload = {
           winner: lobby.winner,
+          winReason: lobby.winReason || null,   // yalnız satranç yazar: 'checkmate' | 'stalemate' (her beraberlik)
           hostWord: lobby.hostWord,
           guestWord: lobby.guestWord,
           hostGuesses: (lobby.hostGuesses || []).length,
