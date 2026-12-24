@@ -99,6 +99,7 @@ function yerlesim() {
   if (G.state === 'menu' || G.state === 'yukleniyor') {
     o = dik ? clamp(Math.min(W / 390, H / 700), 0.8, 1.6) : genis ? clamp(Math.min(H / 680, W / 1180), 0.78, 1.9) : clamp(Math.min(H / 328, W / 760), 0.84, 1.3);
     s.setProperty('--o', o);
+    oynaYaz();
     const P = H - $('menuPano').offsetHeight, en = genis ? Math.max(W / 1600, Math.min(P / 470, 1.75)) : clamp(P / 400, 0.4, 1.5), taban = P - (yatay ? 104 : 112) * en;
     const yarim = W / 2 / en, x = W / en > 1560 ? 800 : clamp(Sahne.YER[(G.secili - 1) % 5], Math.min(yarim, 800), Math.max(1600 - yarim, 800));
     Sahne.kamera({ x, k: en, ex: W / 2, taban, bolge: G.bolge, gece: 0 }, Y.mod !== 'menu' || Y.w !== W || Y.h !== H);
@@ -199,6 +200,11 @@ function yapilarYaz() {
     return d;
   }));
 }
+/** Büyük düğme: basık telefonda iki düğme yan yana sığmıyorsa yalnız yapının adı yazar */
+function oynaYaz() {
+  const m = $('menuAlt');
+  for (const s of G.oyna || []) { $('playAd').textContent = s; if (m.scrollWidth <= m.clientWidth) break; }
+}
 function yapiSec(no) {
   Ses.bas();
   if (!M.acik(S, no)) { balon('Önce sıradaki yapıyı bitirelim.', 2); return; }
@@ -209,7 +215,7 @@ function menuYaz() {
   const q = BOLUMLER[G.secili - 1], y = S.kamp.yildiz[q.no], ilk = !Object.keys(S.kamp.yildiz).length;
   $('bolgeAd').textContent = BOLGELER[G.bolge - 1].ad;
   $('bGeri').disabled = G.bolge === 1; $('bIleri').disabled = G.bolge === 2;
-  $('playAd').textContent = y ? 'Yeniden kur' : (ilk ? 'Başla: ' : 'Sürdür: ') + q.ad;
+  G.oyna = y ? ['Yeniden kur'] : [(ilk ? 'Başla: ' : 'Sürdür: ') + q.ad, q.ad];
   $('takimSay').textContent = `${S.chars.length}/${ARKADASLAR.length}`;
   yapilarYaz();
   Sahne.menu({ secili: q.no, dizi: S.kamp.yildiz, kampta: S.chars, acik: !y && bolgeNo(q.no) === G.bolge });

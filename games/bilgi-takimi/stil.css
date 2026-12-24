@@ -173,6 +173,7 @@ body:not(.resimli) #ipler b::before { content: 'İp '; }
 .yapi.kapali { background: #c9d2bf; box-shadow: 0 4px 0 #93a08a; color: #43513f; }
 .yapi.secili { background: #fff; box-shadow: 0 0 0 5px #ffc53d, 0 6px 0 5px #b57d16; }
 #menuAlt { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(8px * var(--o)) calc(16px * var(--o)); }
+#playAd { white-space: nowrap; }
 #bPlay { min-width: calc(300px * var(--o)); min-height: max(50px, calc(62px * var(--o))); padding: 6px calc(28px * var(--o)); font-size: max(19px, calc(25px * var(--o))); }
 #bTakimMenu { min-height: max(46px, calc(54px * var(--o))); padding: 6px calc(22px * var(--o)); font-size: max(16px, calc(20px * var(--o))); gap: 6px; }
 .dik #yapilar { gap: max(4px, calc(6px * var(--o))); padding: 0; }
@@ -188,9 +189,9 @@ body:not(.resimli) #ipler b::before { content: 'İp '; }
 .yatay #bolge b { min-width: 5.6em; }
 .yatay #menuAlt { flex-wrap: nowrap; margin-left: 210px; }
 .yatay .yapi { min-height: 54px; padding: 3px; }
-.yatay #menuAlt { gap: 8px 12px; min-width: 0; }
-.yatay #bPlay { flex: 0 1 auto; min-height: 48px; min-width: 0; padding: 4px 22px; font-size: 19px; line-height: 1.05; white-space: normal; }
-.yatay #bTakimMenu { flex: none; min-height: 46px; padding: 6px 14px; }
+.yatay #menuAlt { align-self: stretch; gap: 8px 10px; }
+.yatay #bPlay { flex: none; min-height: 48px; min-width: min(220px, 100% - 140px); padding: 4px 16px; font-size: 19px; }
+.yatay #bTakimMenu { flex: none; min-height: 46px; padding: 6px 12px; }
 
 /* ── Pencereler ── */
 .oy-perde { padding: 10px; }

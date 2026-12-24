@@ -546,6 +546,7 @@ for (const [en, boy] of [...BOYLAR, [651, 313], [724, 298], [355, 598]]) {
             for (const b of BOLUMLER) {
                 await page.evaluate((no) => { const y = G.S.kamp.yildiz; G.S.kamp.yildiz = Object.fromEntries(Object.entries(y).filter(([k]) => +k < no)); menuAc(no); G.S.kamp.yildiz = y; }, b.no);
                 expect(await tasanlar(page, '#screen-menu'), `menü ${b.ad} ${aralik}`).toEqual([]);
+                expect(await page.evaluate((ad) => { const p = document.getElementById('playAd'), o = document.getElementById('bPlay'); return [p.textContent.endsWith(ad), p.offsetHeight < 1.7 * parseFloat(getComputedStyle(p).fontSize), p.getBoundingClientRect().right < o.getBoundingClientRect().right - 8]; }, b.ad), `menüde büyük düğme ${b.ad} ${aralik}`).toEqual([true, true, true]);
             }
         }
         expect(hatalar).toEqual([]);
