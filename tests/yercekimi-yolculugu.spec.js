@@ -30,9 +30,9 @@ function createUnityInstance(canvas, ayar, ilerle) {
     o.okUzak = () => F[641];
     const u = { Module: { HEAPU32: B, pauseMainLoop() { o.dongu = false; }, resumeMainLoop() { o.dongu = true; } },
         SendMessage(ad, is, n) { o.baslat.push([ad, is, n]); o.seviye = n + 1; o.yaz('Seviye ' + (n + 1) + ' hazır: ' + (3 + 2 * n) + ' gezegen'); } };
-    // Sahne kimi zaman örnek verildikten sonra, açılış logosu bitince başlar (gecSahne)
-    const sahne = () => { o.seviye = 1; o.yaz('Seviye 1 hazır: 3 gezegen'); };
-    return new Promise((r) => setTimeout(() => { if (!window.__gecSahne) sahne(); r(u); if (window.__gecSahne) setTimeout(sahne, 900); }, 50));
+    // Sahne kimi zaman örnek verildikten sonra, açılış logosu bitince başlar (gecSahne: test başlatır)
+    const sahne = o.sahne = () => { o.seviye = 1; o.yaz('Seviye 1 hazır: 3 gezegen'); };
+    return new Promise((r) => setTimeout(() => { if (!window.__gecSahne) sahne(); r(u); }, 50));
 }`;
 
 const test = base.extend({
@@ -408,6 +408,7 @@ test.describe('seviye ve kayıt', () => {
         await page.keyboard.press('2');                                 // logo dururken basılan tuş ezilmiş bir istek bırakmaz
         await expect(page.locator('#yy-secim')).toBeHidden();
         expect(await oyun(page, () => window.__oyun.baslat.length)).toBe(0);
+        await oyun(page, () => window.__oyun.sahne());
         await durum(page).toBe('hazir 3');
         expect(await oyun(page, () => window.__oyun.baslat)).toEqual([['Oyun Yöneticisi', 'StartLevel', 2]]);
         await oyun(page, () => window.__oyun.gelen(1, 1, 6, 0));
