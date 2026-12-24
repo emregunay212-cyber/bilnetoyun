@@ -83,12 +83,53 @@ test.describe('Çizim (fare)', () => {
         await page.locator('.tv-damga').nth(1).click();
         await dugme(page, 'Bir daha').click();
         await expect(page.locator('.tv-kutu')).toBeVisible();
+        const bir = await dolu(page);
+        expect(bir, 'ilk kopya kâğıtta').toBeGreaterThan(80);
         await dugme(page, 'Yapıştır').click();
-        expect(await dolu(page), 'iki kopya').toBeGreaterThan(d1);
+        expect(await dolu(page), 'iki kopya').toBeGreaterThan(bir * 1.5);
         const once = await dolu(page);
         await page.locator('.tv-damga').nth(2).click();
         await dugme(page, 'Vazgeç').click();
         expect(await dolu(page)).toBe(once);
+    });
+
+    test('emoji her boya gelir: düğme, köşe, tekerlek, + ve - tuşu', async ({ page }) => {
+        await ac(page);
+        const boy = () => page.evaluate(() => { const p = Tuval.durum().K.kutuParca(); return Math.max(p.en, p.boy); });
+        for (const n of [16, 32, 64]) {
+            await page.evaluate((b) => { const { T } = Tuval.durum(); if (T.b.n !== b) T.boyutla(b); }, n);
+            await page.locator('.tv-damga').first().click();
+            const B = [await boy()];
+            for (let i = 0; i < 40 && await dugme(page, 'Büyüt').isEnabled(); i++) { await dugme(page, 'Büyüt').click(); B.push(await boy()); }
+            expect(B[B.length - 1], `${n}: kâğıdı doldurana kadar büyür`).toBe(n);
+            for (let i = 1; i < B.length; i++) expect(B[i] - B[i - 1], `${n}: adım küçük ve hep büyür (${B})`).toBeGreaterThan(0);
+            for (let i = 1; i < B.length; i++) expect(B[i] / B[i - 1], `${n}: sıçramadan büyür (${B})`).toBeLessThan(1.35);
+            for (let i = 0; i < 40 && await dugme(page, 'Küçült').isEnabled(); i++) await dugme(page, 'Küçült').click();
+            expect(await boy(), `${n}: 6 kareye kadar küçülür`).toBe(6);
+            await dugme(page, 'Vazgeç').click();
+        }
+        await page.evaluate(() => Tuval.durum().T.boyutla(32));
+        await page.locator('.tv-damga').first().click();
+        const kutu = () => page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(); return { x: K.kutu.x, y: K.kutu.y, en: p.en }; }), a = await kutu(), g = await page.locator('.tv-tut-gd').boundingBox();
+        const kare1 = (await nokta(page, 1, 0))[0] - (await nokta(page, 0, 0))[0], gx = g.x + g.width / 2, gy = g.y + g.height / 2, G = [];
+        await page.mouse.move(gx, gy); await page.mouse.down();
+        for (const k of [1, 2, 3, 5, 4, 0, -3, -6]) { await page.mouse.move(gx + k * kare1, gy + k * kare1, { steps: 3 }); G.push((await kutu()).en - a.en); }
+        await page.mouse.up();
+        expect(G, 'köşe parmağı kare kare izler').toEqual([1, 2, 3, 5, 4, 0, -3, -6]);
+        const b = await kutu();
+        expect([b.x, b.y], 'karşı köşe yerinde').toEqual([a.x, a.y]);
+        await page.mouse.move(...(await nokta(page, b.x + 4, b.y + 4)));
+        await page.mouse.wheel(0, -120);
+        await expect.poll(boy, { message: 'tekerlek büyütür' }).toBeGreaterThan(b.en);
+        const c = await boy();
+        await page.mouse.wheel(0, 120);
+        await expect.poll(boy, { message: 'tekerlek küçültür' }).toBeLessThan(c);
+        const d = await boy();
+        await page.keyboard.press('+');
+        expect(await boy()).toBeGreaterThan(d);
+        await page.keyboard.press('-');
+        expect(await boy()).toBeLessThanOrEqual(d);
+        expect(await page.evaluate(() => document.querySelector('.tv-sigdir').hidden), 'kâğıt yakınlaşmadı').toBe(true);
     });
 
     test('kenardan taşan ve küçücük damga: tutamaçlar kâğıtta kalır, resim taşan yerinden kesilir', async ({ page }) => {
@@ -100,7 +141,7 @@ test.describe('Çizim (fare)', () => {
             return { icte: L.every(([x, y]) => x >= 11 && y >= 11 && x <= k.width - 11 && y <= k.height - 11), ara };
         });
         for (const [x, y] of [[-10, -10], [40, -10], [40, 40], [-10, 40]]) {
-            const a = await page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(), n = 32; return [Math.max(1, Math.min(n - 2, K.kutu.x + (p.en >> 1))), Math.max(1, Math.min(n - 2, K.kutu.y + (p.boy >> 1)))]; });
+            const a = await page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(), orta = (b, uz) => (Math.max(0, b) + Math.min(31, b + uz - 1)) >> 1; return [orta(K.kutu.x, p.en), orta(K.kutu.y, p.boy)]; });   // görünen yerinin ortası: uçlarda boy tutamacı var
             await cek(page, a, [x, y]);
             const o = await olc();
             expect(o.icte, `${x},${y}: tutamaçlar kâğıtta`).toBe(true);
@@ -137,10 +178,10 @@ test.describe('Çizim (fare)', () => {
         expect(await page.evaluate(() => Tuval.durum().T.b.n)).toBe(64);
         expect(await boy(), 'bayrak yeni kâğıtta hazır').toEqual([48, 32]);
         expect((await kayitli(page)).liste.length, 'önceki resim albümde').toBe(1);
-        await expect(dugme(page, 'Büyüt')).toBeDisabled();
-        await dugme(page, 'Küçült').click();
-        expect(await boy()).toEqual([24, 16]);
-        await expect(dugme(page, 'Küçült')).toBeDisabled();
+        for (let i = 0; i < 9 && await dugme(page, 'Büyüt').isEnabled(); i++) await dugme(page, 'Büyüt').click();
+        expect(await boy(), 'kâğıdın enine kadar büyür').toEqual([64, 43]);
+        for (let i = 0; i < 9 && (await boy())[0] > 24; i++) await dugme(page, 'Küçült').click();
+        expect(await boy(), 'küçülürken elle çizilmiş boyda durur').toEqual([24, 16]);
         await dugme(page, 'Vazgeç').click();
         await expect(B, 'büyük kâğıtta soluk değil').not.toHaveClass(/sigmaz/);
         await page.evaluate(() => Tuval.durum().T.boyutla(16));
@@ -369,7 +410,7 @@ test.describe('Çizim (fare)', () => {
         await page.locator('.tv-pencere').getByRole('button', { name: 'Kapat' }).click();
         await expect.poll(() => page.evaluate(() => window.__g.length)).toBe(1);
         const g = await page.evaluate(() => window.__g[0]);
-        expect(g).toEqual({ kap: 'tv', kayit: { v: 1, en: 32, boy: 32, hiz: 1, p: 'e8332c', k: expect.stringMatching(/^3o\.0,7\.1,/) } });
+        expect(g).toEqual({ kap: expect.stringMatching(/^tv( |$)/), kayit: { v: 1, en: 32, boy: 32, hiz: 1, p: 'e8332c', k: expect.stringMatching(/^3o\.0,7\.1,/) } });
         await dugme(page, 'Kaydet, indir').click();
         await Promise.all([page.waitForEvent('download'), page.locator('.tv-pencere').getByRole('button', { name: 'Resmi indir' }).click()]);
         await page.locator('.tv-pencere').getByRole('button', { name: 'Kapat' }).click();
@@ -446,6 +487,21 @@ test.describe('Dokunma (telefon)', () => {
 });
 
 test.describe('Yerleşim', () => {
+    // Site sahibi: "boyama ekranı daha da büyük gözüksün". Kâğıt pencerenin kısa kenarını doldurur; site çubuğu da kullanılır kalır.
+    for (const [w, h, oran] of [[1920, 1080, 0.94], [1536, 730, 0.94], [1366, 640, 0.94], [1280, 720, 0.94], [1024, 768, 0.75], [844, 390, 0.94], [740, 360, 0.94], [390, 844, 0.97], [820, 1180, 0.98]]) {
+        test(`${w}×${h}: kâğıt ekranı doldurur, Ana sayfa ve Tam ekran açıkta`, async ({ page }) => {
+            await page.setViewportSize({ width: w, height: h });
+            await ac(page);
+            const r = await page.evaluate(() => {
+                const acik = (id) => { const e = document.getElementById(id), q = e.getBoundingClientRect(); return !q.width || (q.width >= 43 && q.left >= 0 && q.top >= 0 && e.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))); };
+                const k = document.querySelector('.tv-kagit').getBoundingClientRect(), orten = [...document.querySelectorAll('.tv-kagit-yer')].map(() => [[0.02, 0.02], [0.5, 0.01], [0.98, 0.02], [0.02, 0.98], [0.98, 0.98]].filter(([x, y]) => { const e = document.elementFromPoint(k.left + k.width * x, k.top + k.height * y); return !(e && e.closest('.tv-kagit, .tv-sigdir')); }))[0];
+                return { oran: k.width / Math.min(innerWidth, innerHeight), ev: acik('game-home'), tam: acik('game-fullscreen'), orten };
+            });
+            expect.soft(r.oran).toBeGreaterThan(oran);
+            expect.soft([r.ev, r.tam, r.orten]).toEqual([true, true, []]);
+        });
+    }
+
     for (const [w, h] of EKRANLAR) {
         test(`${w}×${h}: hepsi ekranda, düğmeler parmak boyunda, kâğıt büyük`, async ({ page }) => {
             await page.setViewportSize({ width: w, height: h });

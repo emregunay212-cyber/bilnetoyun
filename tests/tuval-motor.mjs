@@ -402,5 +402,20 @@ if (fs.existsSync(tablo)) {
     console.log(`  damga: ${D.damgalar.length}, çizgi resim: ${D.cizgiler.length}`);
 } else console.log('  damga tablosu henüz yok (tuval-damga dalı)');
 
+// Serbest boy: her kare boyu var, sıra artar, asıl çizim değişmeden durur; renk uydurulmaz
+{
+    const p = M.parca(16, 12); for (let i = 0; i < p.px.length; i++) p.px[i] = (i * 7) % 3 ? K : B; p.px[0] = 0;
+    const q = M.parca(30, 22); q.px.fill(K);
+    const L = M.serbestBoylar([{ p, k: 1 }, { p: q, k: 1 }], 6, 64), enb = (a) => Math.max(...M.parcaBoyu(a));
+    bak(L.length === 59 && L.every((a, i) => enb(a) === 6 + i), 'her boy sırayla');
+    bak(L[10].p === p && L[10].asil && M.parcaYap(L[10]) === p && L[24].p === q, 'asıl boy olduğu gibi');
+    for (const a of L) { const r = M.parcaYap(a), [en, boy] = M.parcaBoyu(a); bak(r.en === en && r.boy === boy && r.px.length === en * boy && r.px.every((v) => v === 0 || v === K || v === B), 'ölçü ve renk ' + en); }
+    const Y = [10]; for (let y = 1, i = 10; (i = M.boyAdimi(L, i, y)) !== Y[Y.length - 1];) Y.push(i);
+    bak(Y[Y.length - 1] === 58 && Y.includes(24), 'büyüt sona kadar gider, asıl boyda durur');
+    let i = 58, say = 0; while (M.boyAdimi(L, i, -1) !== i && say < 99) { i = M.boyAdimi(L, i, -1); say++; }
+    bak(i === 0 && say < 30, 'küçült başa kadar gider');
+    bak(M.serbestBoylar([{ p: q, k: 1 }], 6, 16).length === 25, 'kâğıttan büyük tek boy da küçülür');
+}
+
 console.log(hata ? `\n✗ ${hata} hata, ${gecen} geçti` : `✓ Tuval motoru: ${gecen} denetim geçti`);
 process.exit(hata ? 1 : 0);
