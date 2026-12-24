@@ -25,10 +25,14 @@
         { hiz: 12.5, guc: 18, gec: 14, hata: 32, bekle: 8, ongoru: 1, sektir: 0.35, dalgin: 0.02, maxV: 13, kale: 200 },
     ];
 
-    /** Yenilen çocuğa el verme: rakip her yenilgide biraz yavaşlar ve şaşar (en çok 3 kademe). */
+    /* Yenilen çocuğa el verme: rakip her yenilgide en kolay hâle doğru yaklaşır (YARDIM payı; 5 kademe). Hızı, gücü, disk tavanı düşer,
+       gecikmesi, şaşması ve kalesi büyür. Paylar ölçülerek seçildi: üç yenilgiden sonra 370 ms gecikmeli çocuk da her maçın yarısını kazanır. */
+    const EN_KOLAY = { hiz: 3.6, guc: 5.5, gec: 32, hata: 105, bekle: 50, ongoru: 0, sektir: 0, dalgin: 0.32, maxV: 9, kale: 285 }, YARDIM = [0, 0.2, 0.38, 0.54, 0.66, 0.76];
     function kolay(z, kez) {
-        const k = kis(kez || 0, 0, 3), o = 1 - 0.1 * k;
-        return Object.assign({}, z, { hiz: z.hiz * o, guc: z.guc * o, hata: z.hata * (1 + 0.2 * k), dalgin: z.dalgin + 0.04 * k });
+        const k = kis(kez || 0, 0, YARDIM.length - 1), c = {};
+        for (const a in z) c[a] = z[a] + (EN_KOLAY[a] - z[a]) * YARDIM[k];
+        c.gec = Math.round(c.gec); c.kale = Math.round(c.kale); c.ongoru = k > 1 ? 0 : z.ongoru;
+        return c;
     }
 
     /** z huyuyla i. tokmağı yürüten işlev: her adımda m.t[i].hx / hy yazar. Tokmak ivmeyle hızlanır, ışınlanmaz. */
@@ -69,5 +73,5 @@
         };
     }
 
-    return { HUY, kolay, bot };
+    return { HUY, YARDIM, kolay, bot };
 });

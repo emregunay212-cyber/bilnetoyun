@@ -5,6 +5,7 @@
    (ağdaki pvx / pvy ile aynı anlam). Her adım 4 ara adımdır: tokmak süpürülerek yürür, diskin içinden geçmez.
    m.d disk · m.t[0] alttaki, m.t[1] üstteki tokmak: gerçek yeri x, y; hedefi hx, hy · m.kale [alttakinin, üsttekinin] ağız genişliği
    m.olay o adımda olanlar: ['duvar' | 'direk' | 'engel' | 'kalkan' | 'vurus' | 'ufle', x, y, güç, kim]
+   m.enAz > 0: disk bu hızın altına düşmez (uzayan altın gol; js/kural.js açar)
    m.sonVuran (0 / 1 / -1) ve m.sekme: son vuruştan beri yan duvara değme sayısı ("sektirme golü" bununla anlaşılır)
    ============================================ */
 /* global module */
@@ -35,7 +36,7 @@
     /** o: { maxV, kale, engel: [{ x, y, r }], servis: 0 / 1, rnd, yok: rakip tokmağı olmayan masa } */
     function yeni(o) {
         o = o || {};
-        const m = { d: null, t: [yeniTokmak(0), yeniTokmak(1)], maxV: o.maxV || S.MAXV, dur: 0, olay: [], kalkan: [0, 0], kale: o.kale ? o.kale.slice() : [S.KALE, S.KALE], engel: o.engel || [], rnd: o.rnd || Math.random, sonVuran: -1, sekme: 0, sikis: 0 };
+        const m = { d: null, t: [yeniTokmak(0), yeniTokmak(1)], maxV: o.maxV || S.MAXV, enAz: 0, dur: 0, olay: [], kalkan: [0, 0], kale: o.kale ? o.kale.slice() : [S.KALE, S.KALE], engel: o.engel || [], rnd: o.rnd || Math.random, sonVuran: -1, sekme: 0, sikis: 0 };
         if (o.yok) m.t[1].yok = true;
         servis(m, o.servis || 0);
         return m;
@@ -45,6 +46,15 @@
     function diskKoy(m, x, y) { m.d = { x, y, vx: 0, vy: 0 }; m.dur = 0; m.sonVuran = -1; m.sekme = 0; }
 
     function sinirla(m) { const d = m.d, h = Math.hypot(d.vx, d.vy); if (h > m.maxV) { d.vx *= m.maxV / h; d.vy *= m.maxV / h; } }
+
+    /** Uzayan altın gol: masanın havası artar, yavaş disk azar azar m.enAz hızına çıkar ve hep bir kaleye doğru gider. */
+    function canlandir(m) {
+        const d = m.d, h = Math.hypot(d.vx, d.vy), en = m.enAz, yon = Math.sign(d.vy) || (d.y < S.H / 2 ? 1 : -1);
+        if (h >= en) return;
+        const hx = h > 0.05 ? d.vx / h * en : 0, hy = h > 0.05 ? d.vy / h * en : yon * en;
+        d.vx += kis(hx - d.vx, -0.15, 0.15);
+        d.vy += kis((Math.abs(hy) < en * 0.6 ? yon * en * 0.6 : hy) - d.vy, -0.15, 0.15);
+    }
 
     /** Yan ve arka duvar, yuvarlak köşe, kale direği, kalkan. Dönen: golü atan 0 / 1, yoksa -1. */
     function duvar(m) {
@@ -135,7 +145,9 @@
             if (!t.pk) continue;
             if (--t.pk.n <= 0) { t.hx = t.pk.x; t.hy = t.pk.y; t.pk = null; } else { t.hx += t.pk.dx; t.hy += t.pk.dy; }
         }
-        d.vx *= S.SUR; d.vy *= S.SUR; sinirla(m);
+        d.vx *= S.SUR; d.vy *= S.SUR;
+        if (m.enAz) canlandir(m);
+        sinirla(m);
         const bas = m.t.map((t) => [t.x, t.y]);
         const yol = m.t.map((t) => { const dx = t.hx - t.x, dy = t.hy - t.y, u = Math.hypot(dx, dy), k = u > S.EL ? S.EL / u : 1; return [dx * k / S.ALT, dy * k / S.ALT]; });
         m.t.forEach((t, i) => {      // vuruş hızı: son 3 adımın ortalaması (imleç titremesi vuruşu değiştirmez)

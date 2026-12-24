@@ -8,7 +8,7 @@
    ============================================ */
 'use strict';
 
-/* global HokeyDurum, GameEngine, Progress, EduKit */
+/* global HokeyDurum, GameEngine, Progress, EduKit, HavaHokeyi */
 const { test: base, expect } = require('@playwright/test');
 const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
 const { seedGuest } = require('./helpers/guest-seed');
@@ -77,13 +77,15 @@ async function oyna(p, bitti, ms = 80000, es) {
 }
 /** Çok parmaklı dokunma. Chromium'da gerçek dokunma (CDP), WebKit'te işaretçi olayı. */
 async function dokunmatik(page, browserName) {
-    const P = new Map(), cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
-    const olay = (tur, id, x, y) => page.evaluate(([t, i, a, b]) => { const h = document.elementFromPoint(a, b) || document.body; h.dispatchEvent(new PointerEvent(t, { pointerId: i + 10, pointerType: 'touch', clientX: a, clientY: b, bubbles: true, cancelable: true })); }, [tur, id, x, y]);
-    const yolla = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...P].map(([id, [x, y]]) => ({ id, x, y })) });
+    const P = new Map(); let ilk = null;                                    // ilk: ekrana önce değen parmak (isPrimary)
+    const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+    const olay = (tur, id, x, y) => page.evaluate(([t, i, a, b, bir]) => { const h = document.elementFromPoint(a, b) || document.body; h.dispatchEvent(new PointerEvent(t, { pointerId: i + 10, pointerType: 'touch', isPrimary: bir, clientX: a, clientY: b, bubbles: true, cancelable: true })); }, [tur, id, x, y, id === ilk]);
+    const yolla = (type, L = P) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...L].map(([id, [x, y]]) => ({ id, x, y })) });
     return {
-        async bas(id, x, y) { P.set(id, [x, y]); if (cdp) await yolla('touchStart'); else await olay('pointerdown', id, x, y); },
+        async bas(id, x, y) { if (!P.size) ilk = id; P.set(id, [x, y]); if (cdp) await yolla('touchStart'); else await olay('pointerdown', id, x, y); },
         async kay(id, x, y, n = 6) { const [a, b] = P.get(id); for (let i = 1; i <= n; i++) { P.set(id, [a + (x - a) * i / n, b + (y - b) * i / n]); if (cdp) await yolla('touchMove'); else await olay('pointermove', id, ...P.get(id)); } },
-        async kaldir(id) { const q = P.get(id); P.delete(id); if (cdp) await yolla('touchEnd'); else await olay('pointerup', id, ...q); },
+        // touchEnd'e KALKAN parmak yazılır (kalanlar yazılırsa Chromium yanlış parmağı kaldırır); son parmakta liste boştur
+        async kaldir(id) { const q = P.get(id); P.delete(id); if (cdp) await yolla('touchEnd', P.size ? [[id, q]] : []); else await olay('pointerup', id, ...q); },
     };
 }
 
@@ -256,6 +258,96 @@ test('dokunma: tokmak parmağın 28 px ilerisinde; duran parmak engel olmaz, kal
     await context.close();
 });
 
+test('duran parmak varken düğmeler çalışır: Başla, yanıt, Mola, Devam et; tokmağı tutan parmak moladan sonra da oynar', async ({ browser, browserName, baseURL }) => {
+    for (const boy of [[390, 724], [1024, 712]]) {
+        const context = await browser.newContext({ hasTouch: true, viewport: { width: boy[0], height: boy[1] }, baseURL });
+        await disariKapali(context);
+        await kayitli(context, { okul: OKUL_TAMAM, mac: { 1: 2 } });
+        const page = await context.newPage();
+        await page.addInitScript(() => { window.__tik1 = []; window.addEventListener('click', (e) => window.__tik1.push(e.target.closest('button') ? e.target.closest('button').id || 'şık' : '-')); });
+        await ac(page, boy);
+        const D = await dokunmatik(page, browserName);
+        const bas = async (l) => { await l.evaluate((e) => Promise.all(e.closest('body').getAnimations({ subtree: true }).filter((a) => a.effect.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => 0)))); const k = await l.boundingBox(); await D.bas(2, k.x + k.width / 2, k.y + k.height / 2); await page.waitForTimeout(50); await D.kaldir(2); };
+        await D.bas(1, 5, boy[1] * 0.55);                                   // tableti tutan başparmak
+        await bas(page.locator('#basla'));
+        await evre(page, 'soru', 2000);
+        await bas(page.locator('#soruSik button').nth((await durum(page)).dogru));
+        await expect(page.locator('#soruDers')).toHaveText('Doğru! Kalkan senin.');
+        await D.kaldir(1);
+        await evre(page, 'oyna');
+        const tokmak = async (x, y) => { await page.waitForTimeout(150); const t = await ekran(page, ...(await durum(page)).tokmak[0]), a = await ekran(page, x, y); return Math.hypot(t[0] - a[0], t[1] - a[1]); };
+        const yer = async (x, y) => { const e = await ekran(page, x, y); return boy[0] > boy[1] ? [e[0] - 28, e[1]] : [e[0], e[1] + 28]; };
+        await D.bas(1, ...(await yer(120, 720)));                           // tokmağı tutan parmak
+        expect(await tokmak(120, 720)).toBeLessThanOrEqual(4);
+        await bas(page.locator('#molaBtn'));
+        await expect(page.locator('#mola')).toBeVisible();
+        await bas(page.locator('#devam'));
+        await expect(page.locator('#mola')).toBeHidden();
+        await D.kay(1, ...(await yer(330, 700)));
+        expect(await tokmak(330, 700), 'hiç kalkmayan parmak tokmağı sürer').toBeLessThanOrEqual(4);
+        await D.kaldir(1);
+        expect(await page.evaluate(() => window.__tik1), 'her basış bir kez sayılır').toEqual(['basla', 'şık', 'molaBtn', 'devam']);
+        await context.close();
+    }
+});
+
+test('yıldız görevleri her ekranda yazıyla okunur: geri sayım, mola, maç sonu; Baştan başla kalkanı korur', async ({ page, context, hatalar }) => {
+    test.setTimeout(150000);
+    const GOREV = ['Maçı kazan', 'En çok 1 gol ye', 'Bir golü duvardan sektir'];
+    await kayitli(context, { okul: OKUL_TAMAM, mac: { 1: 3 }, yenilgi: { 2: 5 } });
+    await page.addInitScript(sanalSaat);
+    const okunan = (kap) => page.evaluate((k) => [...document.querySelectorAll(k + ' span')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && getComputedStyle(e).position !== 'absolute' && e.checkVisibility(); }).map((e) => e.textContent), kap);
+    for (const boy of [[390, 618], [844, 344], [768, 978], [1024, 722]]) {
+        const ad = boy.join('x');
+        await ac(page, boy);
+        await page.locator('#basla').click();
+        await page.locator('#soruSik button').nth((await durum(page)).dogru).click();
+        await page.evaluate(() => { window.__sar(5, () => HokeyDurum().evre === 'say'); window.__sar(0.5); });
+        expect(await okunan('#gorevler'), ad + ' geri sayım').toEqual(GOREV);
+        const telefon = Math.min(...boy) < 700;
+        await page.evaluate(() => window.__sar(4, () => HokeyDurum().evre === 'oyna'));
+        expect(await okunan('#gorevler'), ad + ' oyun: telefonda masa açılır, tablette yazı durur').toEqual(telefon ? [] : GOREV);
+        await page.keyboard.press('KeyP');
+        expect(await okunan('#molaGorev'), ad + ' mola').toEqual(GOREV);
+        await expect(page.locator('#molaGorev img[data-ikon="kilit"], #gorevler img[data-ikon="kilit"]')).toHaveCount(0);
+        await page.locator('#bastan').click();
+        expect(await durum(page), ad + ' soruyla kazanılan kalkan durur').toMatchObject({ no: 2, evre: 'say', skor: [0, 0], kalkan: [1, 0] });
+    }
+    let s;
+    for (let i = 0; i < 3; i++) { s = await oyna(page, (d) => ['kutla', 'son'].includes(d.evre)); if (s.skor[0] > s.skor[1]) break; await page.evaluate(() => window.__sar(5, () => HokeyDurum().evre === 'son')); await expect(page.locator('#sonAlt'), 'kaybedene bir öğüt').not.toHaveText(''); await page.locator('#yeniden').click(); }
+    const sonuc = await page.evaluate(() => [...document.querySelectorAll('#sonYildiz span')].map((e) => [e.textContent, e.className === 'dolu'])), y = (await kayit(page)).mac[2];
+    expect(sonuc.map((x) => x[0]), 'alınmayan yıldızın görevi de yazılı').toEqual(GOREV);
+    expect([sonuc[0][1], sonuc[1][1], sonuc.filter((x) => x[1]).length]).toEqual([true, s.skor[1] <= 1, y]);
+    expect(hatalar).toEqual([]);
+});
+
+test('çevrim içi açılıştan tek başına geçilince kazanılan yıldız hub\'a yazılır', async ({ page, context, hatalar, browserName }) => {
+    test.setTimeout(browserName === 'webkit' ? 360000 : 180000);        // Windows'taki WebKit hub'ı ağır çizer
+    await seedGuest(context, ['hava-hokeyi']);
+    await kayitli(context, { okul: { 1: 3, 2: 3, 3: 3 }, yenilgi: { 1: 5 } });
+    await context.addInitScript(sanalSaat);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/');
+    await page.waitForFunction(() => typeof Progress !== 'undefined' && document.getElementById('total-stars'));
+    await page.addScriptTag({ url: '/js/games/hava-hokeyi.js' });
+    await page.evaluate(() => { const k = document.createElement('div'); k.id = 'deneme'; k.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff'; document.body.append(k); HavaHokeyi.init(k, { lobbyId: 'HUBYILDIZ', yourRole: 'guest', opponentName: 'Bora' }); document.querySelector('.hh-iframe').style.cssText = 'width:100%;height:100%;border:0'; });
+    const f = await (await page.waitForSelector('.hh-iframe')).contentFrame();
+    await f.waitForFunction(() => window.HokeyDurum && window.__sar);
+    await f.evaluate(() => window.__sar(1));
+    await f.locator('#sonMenu').click();                                    // "Bağlantı kurulamadı" → Menü
+    await f.waitForSelector('.macKart');
+    await expect(f.locator('#arkadas'), 'odadayken ikinci oda açılmaz').toBeHidden();
+    await f.locator('#basla').click();
+    const p = { evaluate: (...a) => f.evaluate(...a), waitForTimeout: (n) => page.waitForTimeout(n), mouse: page.mouse };
+    for (let i = 0; i < 4; i++) { const s = await oyna(p, (d) => ['kutla', 'son'].includes(d.evre)); if (s.skor[0] > s.skor[1]) break; await f.evaluate(() => window.__sar(5, () => HokeyDurum().evre === 'son')); await f.locator('#yeniden').click(); }
+    const y = await f.evaluate((a) => JSON.parse(localStorage.getItem(a)).mac[1], ANAHTAR);
+    expect(y).toBeGreaterThanOrEqual(1);
+    expect(await page.evaluate(() => [Progress.getLevelStars('hava-hokeyi', 1), document.getElementById('total-stars').textContent])).toEqual([y, String(y)]);
+    await page.evaluate(() => HavaHokeyi.destroy());
+    expect(await page.evaluate(() => typeof window.HavaHokeyiKopru)).toBe('undefined');
+    expect(hatalar).toEqual([]);
+});
+
 test('klavye: ok tuşu ekrandaki yöne götürür, Boşluk vurur ve gol olur (yatay ve dikey)', async ({ page, hatalar }) => {
     for (const [boy, ileri] of [[[1366, 712], 'ArrowRight'], [[390, 724], 'KeyW']]) {
         await ac(page, boy);
@@ -355,7 +447,16 @@ test('yerleşim: 11 boyda masa ve iki kale tam ekranda; düğme ≥ 44 px, yazı
         if (Math.min(m.sol, m.ust, m.sag, m.alt) < -4) kusur.push(ad + ': masa taşıyor ' + JSON.stringify(m));
         expect(m.yatay, ad + ' yön').toBe(boy[0] / boy[1] >= 1.05);
         kusur.push(...await olc(ad + ' maç'));
+        // Geri sayımda görevler, tuvaldeki rakip sözünün (sahne.js buyuk) altında ve ekranda kalır
+        kusur.push(...await page.evaluate((a) => {
+            const V = HokeyDurum().yer, g = document.getElementById('gorevler').getBoundingClientRect(), kis = (x, p, q) => Math.max(p, Math.min(q, x)), kay = !V.yatay ? -0.17 : V.basik ? -0.14 : 0;
+            const alt = V.y0 + V.h * (0.5 + kay) + kis(V.s * 120, 26, 150) * 0.7 + kis(V.s * 26, 15, 34);
+            return g.top < alt - 2 && g.right > V.x0 && g.left < V.x0 + V.w || g.bottom > innerHeight + 1 ? [`${a}: görevler rakip sözüne biniyor (${Math.round(g.top)} < ${Math.round(alt)})`] : [];
+        }, ad));
         await page.keyboard.press('KeyP'); kusur.push(...await olc(ad + ' mola')); await page.locator('#menuye').click();
+        // Maç sonu: üç görev yazılı kart ve öğütlü kayıp kartı (en uzun sözlerle)
+        for (const kaz of [true, false]) { await page.evaluate((k) => { const s = document.getElementById('son'), y = document.getElementById('sonYildiz'), uc = [...document.querySelectorAll('#gorevler li span')].map((e) => e.textContent); s.hidden = false; y.hidden = !k; y.className = 'gorevli'; document.getElementById('sonSoz').textContent = k ? 'Kazandın!' : 'Bu maç Kaplumbağa’nın. İyi oynadın!'; document.getElementById('sonAlt').textContent = k ? '' : 'Vurduktan sonra kalenin önüne dön.'; y.replaceChildren(...uc.map((t) => { const a = document.createElement('span'), i = document.createElement('img'), b = document.createElement('small'); i.className = 'bos'; b.textContent = t; a.append(i, b); return a; })); document.getElementById('yeniden').hidden = k; document.getElementById('sonMenu').hidden = k; }, kaz); kusur.push(...await olc(`${ad} ${kaz ? 'kazandı' : 'kaybetti'}`)); }
+        await page.evaluate(() => { document.getElementById('son').hidden = true; });
         await page.locator('#basla').click();
         kusur.push(...await olc(ad + ' soru'));
         await page.keyboard.press('1'); kusur.push(...await olc(ad + ' yanıt'));

@@ -16,7 +16,7 @@
     const sahne = HokeySahne.kur($('zemin'), $('cv'), { azalt }), G = sahne.G;
     let kayit = K.oku(null), V = sahne.yer(), kutuBen = null, kutuO = null;
 
-    const D = { kip: 'menu', evre: '', n: 0, mola: false, m: null, k: null, bot: null, no: 0, sira: 'sira', ben: 0, atan: -1, deneme: 0, atis: 0, vurN: 0, ovurN: 0, yazi: null, yaziN: 0, yol: null, golYol: null, iz: [], izSek: [], parla: null, kalkan: false, onceTur: '', dogru: 0, yanlis: 0, sonra: null };
+    const D = { kip: 'menu', evre: '', n: 0, mola: false, m: null, k: null, bot: null, no: 0, sira: 'sira', ben: 0, atan: -1, deneme: 0, atis: 0, vurN: 0, ovurN: 0, yazi: null, yaziN: 0, yol: null, golYol: null, iz: [], izSek: [], parla: null, kalkan: false, onceTur: '', dogru: 0, yanlis: 0, sonra: null, hak: false, uzun: 0 };
     const hedef = { x: 240, y: 660 }, once = { d: { x: 240, y: 500 }, t: [{ x: 240, y: 660 }, { x: 240, y: 140 }] };
     const kopru = () => { try { return window.parent !== window && window.parent.HavaHokeyiKopru || null; } catch (e) { return null; } };
 
@@ -54,7 +54,15 @@
     const yaz = (el, t) => { t = String(t); if (el.textContent !== t) el.textContent = t; };
     const goster = (id, v) => { $(id).hidden = !v; };
     const perde = (id, v) => $(id).classList.toggle('show', v);
+    /** Üç yıldızın görevi yazıyla: maçta köşede ya da altta, molada listede; dar ekranda ayrıca geri sayımda masanın üstünde (tanit). */
+    const tanit = (v) => document.body.classList.toggle('tanit', v);
+    $('molaGorev').append(...[...$('gorevler').children].map((e) => e.cloneNode(true)));
     const yildizlar = (el, n, sinif) => { el.textContent = ''; for (let i = 0; i < 3; i++) { const r = document.createElement('img'); r.src = OyunGorsel.yol('ortak', 'yildiz'); r.alt = ''; r.draggable = false; r.className = (i < n ? 'dolu' : 'bos') + (sinif ? ' ' + sinif : ''); el.append(r); } };
+    /** Maç sonunda her yıldız kendi göreviyle: alınmayanın ne istediği okunur. g: [true, false, true] */
+    function yildizGorev(el, g) {
+        yildizlar(el, 0);
+        [...el.children].forEach((r, i) => { const k = document.createElement('span'), s = document.createElement('small'); r.className = g[i] ? 'dolu' : 'bos'; s.textContent = K.GOREV[i]; k.className = r.className; k.append(r, s); el.append(k); });
+    }
     function soyle(ust, alt, adim, o) { D.yazi = Object.assign({ ust, alt: alt || '', yas: 0 }, o); D.yaziN = adim; }
     function sonra(adim, f) { D.sonra = { n: adim, f }; }
     const evre = (e) => { D.evre = e; D.n = 0; };
@@ -62,9 +70,9 @@
     function yerles() {
         const en = window.innerWidth, boy = window.innerHeight;
         if (!en || !boy) return;
-        V = sahne.boyutla(en, boy, D.ben === 1);
+        V = sahne.boyutla(en, boy, D.ben === 1, D.kip === 'mac');
         const U = V.y0 - V.c * V.s, yan = V.x0 - V.c * V.s, b = document.body.classList, st = document.documentElement.style;
-        b.toggle('yatay', V.yatay); b.toggle('basik', V.basik); b.toggle('dikey', !V.yatay); b.toggle('dar-yan', V.yatay && yan < 160);
+        b.toggle('yatay', V.yatay); b.toggle('basik', V.basik); b.toggle('dikey', !V.yatay); b.toggle('serit', V.serit);
         b.toggle('sekmeli', V.basik || boy < 560 || (!V.yatay && boy < 800)); b.toggle('okul-hep', !V.yatay && boy >= 640); b.toggle('kisa', boy < 420);
         for (const [a, d] of [['--ust', U], ['--yan', Math.floor(yan)], ['--alt', V.alt], ['--mx', V.x0], ['--my', V.y0], ['--mw', V.w], ['--mh', V.h]]) st.setProperty(a, Math.round(d) + 'px');
         if (V.yatay) {                                                          // iki yanda, adını yazan tahta levhanın arkasında
@@ -82,33 +90,45 @@
 
     /* ---------- giriş ---------- */
     const hedefKoy = (x, y) => M.tokmakSinir(hedef, D.ben, x, y);
+    /* Ekrandaki parmaklar: pointerId → { ax, ay: son yeri, d: üstüne bastığı düğme, cok: o sırada başka parmak da var } */
     const parmak = new Map();
-    let etkin = null;
+    let etkin = null, uretilen = null;
     const oynaniyor = () => D.kip !== 'menu' && !D.mola && (CANLI[D.evre] || D.evre === 'bekle' || D.evre === 'koptu');
     /** Dokunmada tokmak parmağın 28 px ilerisinde (rakibe doğru) durur: parmak örtmez. */
     function imlec(e) { const t = e.pointerType === 'touch' ? 28 : 0, q = sahne.D(e.clientX + (V.yatay ? t : 0), e.clientY - (V.yatay ? 0 : t)); hedefKoy(q[0], q[1]); D.elle = true; }
     const kendiYarim = (X, Y) => { const [x, y] = sahne.D(X, Y); return x > -8 && x < S.W + 8 && (D.ben ? y > -8 && y < S.H / 2 : y > S.H / 2 && y < S.H + 8); };
     window.addEventListener('pointerdown', (e) => {
         if (e.pointerType !== 'touch') { if (oynaniyor() && !e.target.closest('button')) imlec(e); return; }
-        const p = { ax: e.clientX, ay: e.clientY };
-        parmak.set(e.pointerId, p);
-        if (!oynaniyor() || e.target.closest('button')) return;
+        const d = e.target.closest('button');
+        parmak.forEach((q) => { q.cok = true; });
+        parmak.set(e.pointerId, { ax: e.clientX, ay: e.clientY, d, cok: parmak.size > 0 || !e.isPrimary });
+        if (d || !oynaniyor()) return;
         if (kendiYarim(e.clientX, e.clientY)) { etkin = e.pointerId; imlec(e); }
     });
     window.addEventListener('pointermove', (e) => {
-        if (!oynaniyor()) return;
-        if (e.pointerType !== 'touch') { imlec(e); return; }
         const p = parmak.get(e.pointerId);
-        if (!p) return;
+        if (!oynaniyor()) { if (p) { p.ax = e.clientX; p.ay = e.clientY; } return; }
+        if (e.pointerType !== 'touch') { imlec(e); return; }
+        if (!p || p.d) return;                                          // düğmeye basan parmak tokmağı çekmez
         if (etkin !== e.pointerId) {                                    // duran parmak ancak 6 px oynayınca tokmağı alır
             if (Math.hypot(e.clientX - p.ax, e.clientY - p.ay) <= 6) return;
             etkin = e.pointerId;
         }
-        for (const [id, q] of parmak) if (id === e.pointerId) { q.ax = e.clientX; q.ay = e.clientY; }
+        p.ax = e.clientX; p.ay = e.clientY;
         imlec(e);
     });
     const birak = (e) => { parmak.delete(e.pointerId); if (etkin === e.pointerId) etkin = null; };
-    window.addEventListener('pointerup', birak);
+    /** Tarayıcı "click"i yalnız ekranda tek parmak varken yollar. Tableti ya da tokmağı tutan parmak dururken düğmeye basan parmağın tıkını oyun üretir. */
+    window.addEventListener('pointerup', (e) => {
+        const p = parmak.get(e.pointerId);
+        birak(e);
+        if (!p || !p.d || !p.cok || !p.d.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+        uretilen = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+        p.d.click();
+    });
+    window.addEventListener('click', (e) => {                           // tarayıcı aynı dokunuş için kendi tıkını da yollarsa iki kez sayılmaz
+        if (e.isTrusted && uretilen && e.timeStamp - uretilen.t < 400 && Math.hypot(e.clientX - uretilen.x, e.clientY - uretilen.y) < 24) { e.stopImmediatePropagation(); e.preventDefault(); }
+    }, true);
     window.addEventListener('pointercancel', birak);
     window.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -140,7 +160,7 @@
     function temizle() {
         D.sonra = null; D.yazi = null; D.yol = D.golYol = D.parla = null; D.iz = []; D.izSek = []; D.atan = -1; D.vurN = D.ovurN = 0; D.elle = false; D.mola = false; D.dogru = D.yanlis = 0;
         kv.x = kv.y = kv.vur = 0; basili.clear();
-        perde('soru', false); perde('mola', false); goster('son', false); goster('toren', false);
+        perde('soru', false); perde('mola', false); goster('son', false); goster('toren', false); tanit(false);
         sahne.etki.sil();
     }
     function sahneyeGec() {
@@ -186,12 +206,13 @@
         const r = c.aci * Math.PI / 180, y = M.yol(D.m, 10 * Math.sin(r), -10 * Math.cos(r), 2);
         D.parla = o.sekme ? [y.sek[0].x, y.sek[0].y] : [y.nokta[y.nokta.length - 1][0], S.DUV];
     }
+    const OKUL_SOZ = 'İlk 2 denemede gol atarsan 3 yıldız.';
     function okulBitti() {
         const y = K.okulYildiz(D.deneme), ilk = !kayit.okul[D.no];
         kayit.okul[D.no] = Math.max(kayit.okul[D.no] || 0, y); kayit.son = 'okul-' + D.no; sakla();
         if (ilk) puanYolla(100, 1, D.no);
         D.k.sk[0] = 1; golGoster(0, D.m.sekme > 0);
-        sonucGoster(D.golYol ? 'Sektirme golü!' : 'Gol!', y);
+        sonucGoster(D.golYol ? 'Sektirme golü!' : 'Gol!', y, { alt: y < 3 ? OKUL_SOZ : '' });
         evre('kutla');
     }
 
@@ -199,15 +220,17 @@
     function macAc(no, sira, kalkan) {
         temizle();
         const r = K.MAC[no], kez = kayit.yenilgi[no] || 0, huy = HokeyRakip.kolay(HokeyRakip.HUY[no - 1], kez);
-        D.kip = 'mac'; D.no = no; D.sira = sira; D.ben = 0;
+        D.kip = 'mac'; D.no = no; D.sira = sira; D.ben = 0; D.hak = !!kalkan;
         D.k = K.macKur({ kale: [S.KALE, huy.kale] });
         D.m = M.yeni({ maxV: huy.maxV, kale: D.k.kale });
         D.m.kalkan[0] = kalkan || kez > 0 ? 1 : 0;
         D.bot = HokeyRakip.bot(huy, 1);
         yaz($('adO'), r.ad); yaz($('soz'), '');
         tokmakKoy(240, 660);
-        evre('say'); sahneyeGec(); gosterge();
+        evre('say'); sahneyeGec(); gosterge(); tanit(true);
     }
+    /** Aynı maç yeniden: soruyla kazanılan kalkan ve sorunun sonucu durur. */
+    function macYeniden() { const a = D.dogru, b = D.yanlis; macAc(D.no, D.sira, D.hak); D.dogru = a; D.yanlis = b; }
     const cupta = (no) => (K.MAC[no].sira > 1);
     /** Kupada 2. ve 3. maçtan önce bir soru. */
     function macaGir(no, sira) { if (sira !== 'tek' && cupta(no)) soruAc(no, sira); else macAc(no, sira, false); }
@@ -217,7 +240,8 @@
         const m = D.m, k = D.k;
         if (D.evre === 'say') {
             rakipYerine(); M.yalnizTokmak(m);
-            if (D.n % 60 === 1 && D.n < 180) { ses.say(); soyle(4 - Math.ceil(D.n / 60), D.dondu ? '' : K.MAC[D.no].soz, 60, { boy: 120, kay: V.yatay ? 0 : -0.17 }); }
+            if (D.n % 60 === 1 && D.n < 180) { ses.say(); soyle(4 - Math.ceil(D.n / 60), D.dondu ? '' : K.MAC[D.no].soz, 60, { boy: 120, kay: !V.yatay ? -0.17 : V.basik && !D.dondu ? -0.14 : 0 }); }
+            if (D.n === 130) tanit(false);                                       // son saniye masa açık
             if (D.n >= 180) { D.dondu = false; ses.git(); soyle('Başla!', '', 36); evre('oyna'); }
         } else if (D.evre === 'hazir') { rakipYerine(); M.yalnizTokmak(m); if (D.n >= 42) evre('oyna'); } else if (D.evre === 'gol') {
             M.yalnizTokmak(m);
@@ -228,7 +252,7 @@
             olaylar(m);
             if (g >= 0) { golOldu(g); return; }
             const s = K.macAdim(k, m);
-            if (s === 'altin') { soyle('Altın gol!', 'İlk golü atan kazanır.', 100, { renk: '#985800' }); ses.git(); evre('hazir'); } else if (s === 'bitti') macBitti();
+            if (s === 'altin') { soyle('Altın gol!', 'İlk golü atan kazanır.', 100, { renk: '#985800' }); ses.git(); evre('hazir'); } else if (s === 'hizli') soyle('Disk hızlanıyor!', '', 70, { boy: 54, renk: '#985800' }); else if (s === 'bitti') macBitti();
         }
     }
     function golOldu(atan) {
@@ -255,21 +279,25 @@
             const h = kopru();
             if (h && h.yildiz) { try { h.yildiz(no, kayit.mac[no]); } catch (e) { /* üst sayfa kapanıyor */ } }
             puanYolla(K.macPuan(ilk, y), c, no);
-        } else kayit.yenilgi[no] = Math.min(3, (kayit.yenilgi[no] || 0) + 1);
+        } else kayit.yenilgi[no] = Math.min(K.EN_YENILGI, (kayit.yenilgi[no] || 0) + 1);
         kayit.son = 'mac-' + no; sakla();
         D.atan = kaz ? 0 : 1;
         if (kaz) { ses.kazan(); sahne.etki.kutla(); }
         gosterge();
-        sonucGoster(kaz ? 'Kazandın!' : 'Bu maç ' + K.MAC[no].iye + '. İyi oynadın!', kaz ? y : -1);
+        sonucGoster(kaz ? 'Kazandın!' : 'Bu maç ' + K.MAC[no].iye + '. İyi oynadın!', kaz ? K.gorevler(k) : -1, { alt: kaz ? '' : K.ogut(kayit.yenilgi[no]) });
+        D.uzun = kaz && y < 3 ? 40 : 0;                                      // alınmayan yıldızın görevi okunsun
         evre('kutla');
     }
-    /** Masanın üstündeki sonuç: söz, yıldızlar, gerekiyorsa düğmeler. yildiz -1: yıldız yok */
+    /** Masanın üstündeki sonuç: söz, yıldızlar, alt söz, gerekiyorsa düğmeler. yildiz -1: yıldız yok; dizi: görev görev yazılır */
     function sonucGoster(soz, yildiz, dugme) {
         D.yazi = null;
         yaz($('sonSoz'), soz);
-        yildizlar($('sonYildiz'), Math.max(0, yildiz), 'gel');
-        goster('sonYildiz', yildiz >= 0);
+        const g = Array.isArray(yildiz);
+        $('sonYildiz').classList.toggle('gorevli', g);
+        if (g) yildizGorev($('sonYildiz'), yildiz); else yildizlar($('sonYildiz'), Math.max(0, yildiz));
+        goster('sonYildiz', g || yildiz >= 0);
         dugme = dugme || {};
+        yaz($('sonAlt'), dugme.alt || '');
         goster('yeniden', !!dugme.yeniden); goster('tek', !!dugme.tek); goster('sonMenu', !!dugme.menu);
         if (dugme.yeniden) yaz($('yeniden').lastElementChild, dugme.yeniden);
         goster('son', true);
@@ -281,7 +309,7 @@
             if (D.sira === 'okul') { if (D.no < 6) okulAc(D.no + 1, 'okul'); else menuAc(); } else siradakiAc();
             return;
         }
-        if (D.k.sk[0] <= D.k.sk[1]) { sonucGoster($('sonSoz').textContent, -1, { yeniden: 'Bir daha dene', menu: true }); evre('son'); return; }
+        if (D.k.sk[0] <= D.k.sk[1]) { sonucGoster($('sonSoz').textContent, -1, { yeniden: 'Bir daha dene', menu: true, alt: $('sonAlt').textContent }); evre('son'); return; }
         if (D.toren) { torenAc(D.toren); return; }
         if (D.sira === 'kupa' && K.MAC[D.no].sira < 3) macaGir(D.no + 1, 'kupa'); else if (D.sira === 'sira') siradakiAc(); else menuAc();
     }
@@ -376,13 +404,15 @@
     /* ---------- mola ---------- */
     function molaVer() {
         if (D.kip === 'ag' || D.kip === 'menu' || D.mola || !CANLI[D.evre]) return;
-        D.mola = true; perde('mola', true);
+        D.mola = true; gosterge();
+        goster('molaGorev', D.kip === 'mac'); yaz($('molaSoz'), D.kip === 'mac' ? 'Üç yıldız için:' : OKUL_SOZ);
+        perde('mola', true);
     }
     function molaBitir() {
         if (!D.mola) return;
-        D.mola = false; perde('mola', false); saat.sifirla(); onceki = 0; parmak.clear(); etkin = null;
+        D.mola = false; perde('mola', false); saat.sifirla(); onceki = 0;      // parmaklar silinmez: mola boyunca basılı kalan parmak oynamayı sürdürür
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        if (D.kip === 'mac') { if (D.evre === 'gol') { M.servis(D.m, 1 - D.atan); ani(); } D.dondu = D.k.n > 0 || D.k.sk[0] + D.k.sk[1] > 0; evre('say'); }
+        if (D.kip === 'mac') { if (D.evre === 'gol') { M.servis(D.m, 1 - D.atan); ani(); } D.dondu = D.k.n > 0 || D.k.sk[0] + D.k.sk[1] > 0; evre('say'); tanit(!D.dondu); }
     }
 
     /* ---------- menü ---------- */
@@ -436,8 +466,8 @@
         if (D.kip === 'ag') { yaz($('sure'), 'İlk 7 gol'); return; }
         const s = K.kalanSn(k); yaz($('sure'), k.altin ? 'Altın gol' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
         $('sure').classList.toggle('az', !k.altin && s <= 10);
-        const g = K.gorevler(k), L = $('gorevler').children, olur = [true, k.sk[1] <= 1, true];
-        for (let i = 0; i < 3; i++) { L[i].classList.toggle('dolu', g[i] && (i !== 1 || k.bitti)); L[i].classList.toggle('yok', !olur[i]); }
+        const g = K.gorevler(k), olur = [true, k.sk[1] <= 1, true];
+        for (const L of [$('gorevler').children, $('molaGorev').children]) for (let i = 0; i < 3; i++) { L[i].classList.toggle('dolu', g[i] && (i !== 1 || k.bitti)); L[i].classList.toggle('yok', !olur[i]); }
     }
 
     /* ---------- masada olanlar: ses, etki, sekme izi ---------- */
@@ -601,7 +631,7 @@
         if (D.vurN) D.vurN--;
         if (D.ovurN) D.ovurN--;
         if (D.kip === 'menu' || !D.m) return;
-        if (D.evre === 'kutla') { D.golN++; if (D.n >= (D.kip === 'okul' ? 100 : 132)) ilerle(); return; }
+        if (D.evre === 'kutla') { D.golN++; if (D.n >= (D.kip === 'okul' ? 100 : 132 + D.uzun)) ilerle(); return; }
         if (D.evre === 'soru' || D.evre === 'toren') return;
         once.d.x = D.m.d.x; once.d.y = D.m.d.y; D.m.t.forEach((t, i) => { once.t[i].x = t.x; once.t[i].y = t.y; });
         klavye();
@@ -641,10 +671,10 @@
     $('arkadas').addEventListener('click', () => { const h = kopru(); if (h && h.cevrimIci) h.cevrimIci(); });
     $('molaBtn').addEventListener('click', molaVer);
     $('devam').addEventListener('click', molaBitir);
-    $('bastan').addEventListener('click', () => { if (D.kip === 'okul') okulAc(D.no, D.sira); else macAc(D.no, D.sira, false); });
+    $('bastan').addEventListener('click', () => { if (D.kip === 'okul') okulAc(D.no, D.sira); else macYeniden(); });
     $('menuye').addEventListener('click', menuAc);
     $('sonMenu').addEventListener('click', () => { if (D.kip === 'ag') tekBasina(false); else menuAc(); });
-    $('yeniden').addEventListener('click', () => { if (D.kip === 'ag') agYeniden(); else macAc(D.no, D.sira, false); });
+    $('yeniden').addEventListener('click', () => { if (D.kip === 'ag') agYeniden(); else macYeniden(); });
     $('tek').addEventListener('click', () => tekBasina(true));
     $('torenTamam').addEventListener('click', torenBitir);
     EduKit.onHidden(molaVer);

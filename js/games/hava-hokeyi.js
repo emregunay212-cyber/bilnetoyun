@@ -2,8 +2,9 @@
    OYUN: Hava Hokeyi — tek kişilik (Sektirme Okulu + üç kupa, bilgisayara karşı) ve çevrim içi 2 kişilik
    --------------------------------------------
    İki kip de aynı sayfayı açar: games/hava-hokeyi/index.html (iframe.hh-iframe).
-     init(alan, seviye, callbacks)  tek kişilik; yıldızlar window.HavaHokeyiKopru ile buraya gelir (9 maç = 9 bölüm)
+     init(alan, seviye, callbacks)  tek kişilik (9 maç = 9 bölüm)
      init(alan, { lobbyId, yourRole, opponentName })  çevrim içi (js/multiplayer.js çağırır); ağ işi oyunun sayfasındadır
+   Yıldızlar iki kipte de window.HavaHokeyiKopru ile buraya gelir: çevrim içi çerçeve "Tek başıma oyna" ile tek kişiliğe dönebilir.
    ============================================ */
 const HavaHokeyi = (() => {
     const id = 'hava-hokeyi', SAYFA = 'games/hava-hokeyi/index.html';
@@ -24,13 +25,17 @@ const HavaHokeyi = (() => {
             if (typeof db !== 'undefined' && db) lobbyRef = db.ref('lobbies/' + mac.lobbyId);
         } else {
             iframe.src = SAYFA;
-            const cb = callbacks || {}, lobi = typeof App !== 'undefined' && typeof App.cevrimIciAc === 'function';
-            window.HavaHokeyiKopru = {
-                /** Kazanılan maçın yıldızı, kazanıldığı anda (no 1-9). */
-                yildiz(no, yildiz) { if (cb.onLevelPick) cb.onLevelPick(no); if (cb.onLevelRepeat) cb.onLevelRepeat(yildiz); },
-                cevrimIci: lobi ? () => App.cevrimIciAc(id) : null,
-            };
         }
+        const cb = callbacks || {}, lobi = typeof App !== 'undefined' && typeof App.cevrimIciAc === 'function';
+        window.HavaHokeyiKopru = {
+            /** Kazanılan maçın yıldızı, kazanıldığı anda (no 1-9). Çevrim içi açılışta oyun motoru yoktur: yıldız doğrudan yazılır. */
+            yildiz(no, yildiz) {
+                if (mac) { Progress.setLevelStars(id, no, yildiz); App.updateStarCounter(); return; }
+                if (cb.onLevelPick) cb.onLevelPick(no);
+                if (cb.onLevelRepeat) cb.onLevelRepeat(yildiz);
+            },
+            cevrimIci: lobi && !mac ? () => App.cevrimIciAc(id) : null,      // odadayken ikinci oda açılmaz
+        };
         iframe.className = 'hh-iframe';
         iframe.title = 'Hava Hokeyi';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
