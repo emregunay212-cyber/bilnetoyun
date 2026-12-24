@@ -842,21 +842,21 @@
       "cat": "Okul Öncesi",
       "subject": "sanat",
       "age": [4, 7],
-      "minutes": 3,
-      "levels": 3,
+      "minutes": 6,
+      "levels": 6,
       "anlat": ["renk", "boya", "hafiza"],
       "gorunus": ["kirmizi", "mavi", "sari", "yesil", "ayni renk", "birles"],
-      "teaches": "Renk tanıma ve eşleştirme",
-      "short": "Renkleri eşleştir, okul öncesi renk bilgini geliştir.",
-      "about": "Renk Eşleştirme, küçük çocukların renkleri tanıyıp eşleştirdiği okul öncesi bir oyundur. Renk ayırt etme ve dikkat becerisini güçlendirir. Anaokulu yaş grubu için ücretsiz ve basit arayüzlü.",
+      "teaches": "Renk tanıma, eşleştirme, gruplama ve renk karıştırma",
+      "short": "Pamuk'un istediği rengi bul, gökkuşağını tamamla!",
+      "about": "Renk Eşleştirme'de bulut Pamuk renklerini yitirmiş: istediği renkteki elmayı, balinayı, çiçeği bulup ona verirsin, gökkuşağı kuşak kuşak boyanır, soluk çayır canlanır. Altı bölümde aynı rengi bulma, toplama, sepetlere ayırma, açıktan koyuya dizme, renk karıştırma ve rengi adıyla tanıma var. Okuma bilmeyen 4-7 yaş için resimli, süresiz ve ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/renk-eslestirme.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/renk-eslestirme.js", "js/games/renk-eslestirme-motor.js", "js/games/renk-eslestirme.js"],
+        "css": ["css/renk-eslestirme.css"]
       }
     },
     {

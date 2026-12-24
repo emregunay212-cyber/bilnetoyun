@@ -1,0 +1,160 @@
+/* ============================================
+   RENK EŞLEŞTİRME — Gökkuşağı Tepesi (js/games/renk-eslestirme.js)
+   Yerler ve boylar JS'ten gelir (yerlestir): burada renk, kutu biçimi ve hareket durur. Nesnenin zemini hep nötr krem taştır.
+   --renk 0→1: çayır soluktan canlıya · --n: hücre boyu · [data-bicim] yan | dik | basik (yatık telefon) · .dar: 350 px altı
+   ============================================ */
+.re-kap {
+    --re-yazi: #3B2F4A; --re-krem: #FFFBF2; --re-halka: #3B2F4A; --renk: 0;
+    --sol: env(safe-area-inset-left, 0px); --sag: env(safe-area-inset-right, 0px);
+    position: absolute; inset: 0; overflow: hidden; outline: none; isolation: isolate;
+    font-family: 'Fredoka', sans-serif; color: var(--re-yazi); background: #EFEBE2;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+}
+.re-kap [hidden] { display: none !important; }
+.re-kap button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; outline: none; }
+.re-kap[data-giris="tus"] button:focus { outline: 5px solid #1D5FE0; outline-offset: -3px; border-radius: 26px; box-shadow: 0 0 0 3px #FFF inset; }
+
+/* ---- gökyüzü, gökkuşağı, çayır ---- */
+.re-gok { position: absolute; inset: 0; background: linear-gradient(180deg, #E9E6DF 0%, #F6F3EC 62%); }
+.re-gok2 { background: linear-gradient(180deg, #A9DBFA 0%, #E2F4FF 62%); opacity: var(--renk); transition: opacity .8s ease-out; }
+.re-bulut { position: absolute; height: auto; animation: reSuz 26s ease-in-out infinite alternate; opacity: .95; }
+.re-bulut.b0 { width: clamp(90px, 13%, 220px); left: 4%; top: 7%; }
+.re-bulut.b1 { width: clamp(70px, 10%, 170px); right: 5%; top: 16%; animation-duration: 34s; animation-direction: alternate-reverse; }
+.re-bulut.b2 { width: clamp(60px, 7%, 120px); left: 20%; top: 27%; animation-duration: 40s; }
+.re-kap[data-bicim="dik"] .re-bulut.b2, .re-kap[data-bicim="basik"] .re-bulut.b2 { display: none; }
+@keyframes reSuz { from { transform: translateX(-14px); } to { transform: translateX(26px); } }
+.re-kusak { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; }
+.re-kusak path { fill: none; }
+.re-kusak .k, .re-kusak .p { stroke-dasharray: 100 101; transition: stroke-dashoffset .9s cubic-bezier(.4, 0, .2, 1); }
+.re-tepe { position: absolute; pointer-events: none; }
+.re-tepe img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.re-tepe .re-soluk { filter: grayscale(1) sepia(.24) brightness(1.10) contrast(.70); }
+.re-tepe .re-soluk.indi { opacity: 1; }
+.re-tepe .re-canli.indi { opacity: var(--renk); transition: opacity .8s ease-out; }
+.re-tepe.duz::before { content: ''; position: absolute; left: 0; right: 0; top: var(--sirt, 20%); bottom: 0; border-radius: 50% 50% 0 0 / 26% 26% 0 0; background: #DDE2CF; }
+.re-ayak { position: absolute; }
+.re-kap.yanli .re-kusak, .re-kap.yanli .re-ayak, .re-kap[data-bicim="dik"] .re-kusak, .re-kap[data-bicim="dik"] .re-ayak { z-index: 1; }
+
+/* ---- resimler: her biri kendi canvas'ında; inmezse rengiyle duran yuvarlak ---- */
+.re-r { display: block; object-fit: contain; pointer-events: none; }
+.re-r.duz { animation: reBelir .2s .45s both; }
+.re-nes.duz, .re-damla.duz { border-radius: 46% 46% 50% 50%; background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.7), transparent 34%), var(--r, #FFF); box-shadow: inset 0 -8px 14px rgba(0,0,0,.14); }
+.re-altlik.duz { border-radius: 50%; background: #F1E6CF; }
+.re-poz.duz { border-radius: 48%; background: #FFF; box-shadow: inset 0 -10px 24px #CFE2F7, 0 0 0 2px #8FB2D6; }
+.re-sarka.duz { opacity: 0; }
+.re-son.duz { border-radius: 10% 10% 34% 34%; background: linear-gradient(transparent 36%, var(--r) 36%); }
+.re-kap1.duz { border-radius: 8% 8% 26% 26%; background: linear-gradient(transparent 26%, #D5DEE8 26%); }
+.re-kap2.duz { border-radius: 50%; background: radial-gradient(ellipse 44% 15% at 50% 32%, var(--r) 98%, transparent); }
+.re-kelebek.duz { border-radius: 50%; background: var(--r); }
+@keyframes reBelir { from { opacity: 0; } }
+
+/* ---- bulut Pamuk ---- */
+.re-pamuk { position: absolute; z-index: 2; }
+.re-pic { position: absolute; inset: 0; display: block; animation: reYuz 3.6s ease-in-out infinite; }
+@keyframes reYuz { 50% { transform: translateY(-3.5%); } }
+.re-poz { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.re-pamuk[data-poz="bekle"] .p-bekle, .re-pamuk[data-poz="sevin"] .p-sevin, .re-pamuk[data-poz="dusun"] .p-dusun { opacity: 1; }
+.re-pamuk.hop { animation: reHop .7s cubic-bezier(.3, 1.4, .5, 1); }
+.re-pamuk.gidik { animation: reGidik .6s ease-out; }
+@keyframes reHop { 30% { transform: translateY(-9%) scale(1.06, .97); } 62% { transform: translateY(0) scale(.98, 1.03); } }
+@keyframes reGidik { 20% { transform: rotate(-5deg); } 45% { transform: rotate(5deg); } 70% { transform: rotate(-3deg); } }
+.re-karin { position: absolute; left: 50%; top: 57%; width: 31%; height: 37%; transform: translateX(-50%); display: block; }
+.re-karin .re-damla { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 2px #FFF) drop-shadow(0 2px 2px rgba(59, 47, 74, .28)); }
+.re-bosdamla { position: absolute; left: 50%; top: 46%; width: 52%; aspect-ratio: 1; transform: translate(-50%, -40%) rotate(45deg); border: calc(var(--p, 200px) * .016) dashed #8A7FA0; border-radius: 0 50% 50% 50%; box-sizing: border-box; animation: reNabiz 1.3s ease-in-out infinite; }
+@keyframes reNabiz { 50% { scale: 1.12; } }
+.gel { animation: reGel .34s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes reGel { from { transform: scale(.3); opacity: 0; } }
+
+/* ---- yönerge ---- */
+.re-soz { position: absolute; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+.re-yazi { background: var(--re-krem); border-radius: 999px; padding: 6px 20px 7px; font-weight: 600; font-size: clamp(21px, 2.3vmin + 10px, 34px); line-height: 1.15; white-space: nowrap; box-shadow: 0 3px 0 #D9CDB6, 0 6px 14px rgba(74, 58, 34, .16); }
+.re-kap[data-bicim="basik"] .re-yazi, .re-kap.dar .re-yazi { font-size: 20px; padding: 6px 14px 7px; }
+.re-soz.oldu .re-yazi { animation: reHop .5s ease-out; }
+.re-ek { display: flex; align-items: center; gap: 4px; }
+.re-ek:empty { display: none; }
+.re-ek .re-damla, .re-yuva { width: 40px; height: 44px; flex: none; }
+.re-kap.dar .re-ek .re-damla, .re-kap.dar .re-yuva, .re-kap[data-bicim="basik"] .re-ek .re-damla, .re-kap[data-bicim="basik"] .re-yuva { width: 30px; height: 36px; }
+.re-ek .re-damla { filter: drop-shadow(0 0 2px #FFF) drop-shadow(0 1px 1px rgba(59, 47, 74, .3)); }
+.re-ek b { font-size: 26px; font-weight: 700; }
+.re-yuva { position: relative; display: block; }
+.re-yuva::before { content: ''; position: absolute; left: 50%; bottom: 6%; width: 68%; aspect-ratio: 1; transform: translateX(-50%) rotate(45deg); background: rgba(255, 251, 242, .92); border: 3px dashed #7E7391; border-radius: 0 50% 50% 50%; box-sizing: border-box; }
+.re-yuva.dolu::before { display: none; }
+.re-yuva .re-damla { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.re-dinle { pointer-events: auto; width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50% !important; background: var(--re-krem) !important; box-shadow: 0 3px 0 #D9CDB6, 0 6px 14px rgba(74, 58, 34, .16); }
+
+/* ---- nesneler: nötr taş altlık üstünde ---- */
+.re-alan { position: absolute; z-index: 2; }
+.re-nesneler, .re-kovalar { position: absolute; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; }
+.re-nesne { position: relative; flex: none; width: var(--n); height: var(--n); animation: reCik .34s calc(var(--i) * 45ms) cubic-bezier(.3, 1.35, .5, 1) backwards; transition: transform .22s ease-out; }
+@keyframes reCik { from { transform: scale(.55); opacity: 0; } }
+.re-altlik { position: absolute; left: 3%; bottom: 2%; width: 94%; height: 44%; }
+.re-nesne > .re-nes { position: absolute; left: 13%; bottom: 19%; width: 74%; height: 74%; object-position: 50% 100%; transition: transform .16s ease-out, filter .16s, opacity .2s; filter: drop-shadow(0 3px 2px rgba(74, 58, 34, .22)); }
+@media (hover: hover) and (pointer: fine) { .re-nesne:hover > .re-nes, .re-kova:hover .re-kovaic { transform: translateY(-3%) scale(1.03); } }
+.re-nesne:active > .re-nes { transform: scale(.94); }
+.re-nesne.sonuk > .re-nes, .re-sepet.sonuk { opacity: .32; }
+.re-nesne.sonuk { cursor: default; }
+.re-nesne.gitti > .re-nes { opacity: 0; transition: none; }
+.re-nesne.gitti > .re-altlik { opacity: .45; }
+.re-nesne.secili > .re-nes { transform: translateY(-7%) scale(1.08); }
+.re-nesne.secili::before, .re-nesne.parla::before, .re-nesne.tamam::before { content: ''; position: absolute; left: 7%; bottom: 5%; width: 86%; height: 38%; border-radius: 50%; border: 5px solid var(--re-halka); box-sizing: border-box; background: rgba(255, 255, 255, .55); z-index: 0; }
+.re-nesne.secili::before { border-style: dashed; }
+.re-nesne > .re-nes { z-index: 1; }
+.re-nesne.parla > .re-nes, .re-kova.parla .re-kovaic { animation: reParla .9s ease-in-out infinite; }
+@keyframes reParla { 50% { transform: translateY(-9%) scale(1.09); } }
+.re-nesne.surukle { z-index: 9; transition: none; animation: none; cursor: grabbing; }
+.re-nesne.surukle > .re-altlik, .re-nesne.surukle::before { opacity: 0; }
+.salla { animation: reSalla .45s ease-in-out !important; }
+@keyframes reSalla { 20%, 60% { transform: translateX(-6%) rotate(-3deg); } 40%, 80% { transform: translateX(6%) rotate(3deg); } }
+.cagir .re-nesne:not(.gitti) > .re-nes { animation: reParla .5s ease-in-out 2; }
+.re-tik { position: absolute; right: 6%; top: 4%; width: 30%; max-width: 54px; aspect-ratio: 1; z-index: 2; display: none; }
+.re-tik svg { width: 100%; height: 100%; display: block; }
+.re-tik circle { fill: #FFF; stroke: var(--re-halka); stroke-width: 1.8; }
+.re-tik path { fill: none; stroke: var(--re-halka); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tamam > .re-tik { display: block; animation: reGel .3s cubic-bezier(.3, 1.5, .5, 1) both; }
+
+/* ---- 3. bölüm: sepetler ---- */
+.re-sepetler { position: absolute; display: flex; justify-content: center; gap: max(6px, calc(var(--n) * .10)); }
+.re-sepet { position: relative; width: var(--n); height: var(--n); flex: none; transition: transform .18s ease-out, opacity .2s; }
+.re-sepet > .re-r { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 3px rgba(74, 58, 34, .22)); }
+.re-ic { position: absolute; left: 13%; right: 13%; bottom: 33%; height: 38%; display: flex; justify-content: center; align-items: flex-end; }
+.re-ic .re-nes { width: 40%; height: 100%; margin: 0 -4%; object-position: 50% 100%; }
+.re-sepet.ustunde { transform: scale(1.09); }
+.re-sepet.parla { animation: reParla .9s ease-in-out infinite; }
+.re-sepet.bekler:not(.ustunde):not(.parla) { animation: reBekler 1.2s ease-in-out infinite; }
+@keyframes reBekler { 50% { transform: translateY(-4%); } }
+.re-sepet.hop { animation: reHop .5s ease-out; }
+.re-sepet .re-tik { right: 34%; top: 56%; width: 32%; }
+
+/* ---- 4. bölüm: açıktan koyuya merdiven ---- */
+.re-merdiven { position: absolute; display: flex; }
+.re-merdiven::before { content: ''; position: absolute; left: -6px; right: -6px; top: 12%; bottom: 4%; border-radius: 999px; background: var(--serit); box-shadow: inset 0 0 0 4px var(--re-krem), 0 4px 0 #D9CDB6, 0 8px 16px rgba(74, 58, 34, .18); }
+.re-basamak { position: relative; width: var(--n); height: var(--n); flex: none; }
+.re-basamak::before { content: ''; position: absolute; left: 13%; top: 21%; width: 74%; height: 74%; border-radius: 50%; background: var(--re-krem); border: 4px dashed #A99FB8; box-sizing: border-box; }
+.re-basamak.dolu::before { border: 0; }
+.re-basamak .re-nes { position: absolute; left: 18%; top: 24%; width: 64%; height: 68%; }
+
+/* ---- 5. bölüm: boya kovaları ve kâse ---- */
+.re-kase { position: absolute; }
+.re-kap1, .re-kap2 { position: absolute; inset: 0; width: 100%; height: 100%; }
+.re-kase > .re-kap1, .re-kovaic > .re-kap1 { filter: drop-shadow(0 4px 3px rgba(74, 58, 34, .25)); }
+.re-kboya { position: absolute; inset: 0; }
+.re-kboya .git { opacity: 0; transition: opacity .25s; }
+.re-kboya .don { animation: reDon .5s ease-out both; }
+@keyframes reDon { from { opacity: 0; transform: scale(.72, .9); } 60% { opacity: 1; transform: scale(1.05, 1.02); } }
+.re-kova { position: relative; flex: none; width: var(--n); height: calc(var(--n) * 1.22); animation: reCik .34s calc(var(--i) * 45ms) cubic-bezier(.3, 1.35, .5, 1) backwards; }
+.re-kovaic { position: absolute; inset: 3% 5%; display: block; transition: transform .2s ease-out; }
+.re-kova.secili .re-kovaic { transform: translateY(-8%) rotate(-7deg); }
+.re-kova.secili::before { content: ''; position: absolute; left: 12%; bottom: 0; width: 76%; height: 24%; border-radius: 50%; border: 5px dashed var(--re-halka); box-sizing: border-box; background: rgba(255, 255, 255, .55); }
+
+/* ---- uçanlar, gösteren el, bölüm sonu ---- */
+.re-ust { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.re-akan { position: absolute; width: clamp(34px, 6vmin, 58px); height: clamp(40px, 7vmin, 68px); transform: translate(-50%, -50%); }
+.re-ucan { position: absolute; transform: translate(-50%, -50%); }
+.re-el { position: absolute; width: clamp(64px, 12vmin, 104px); margin: -4px 0 0 -8px; filter: drop-shadow(0 4px 4px rgba(59, 47, 74, .35)); transform-origin: 14% 8%; }
+.re-kelebek { position: absolute; width: clamp(54px, 10vmin, 96px); height: auto; animation: reKelebek 1.9s calc(var(--i) * 110ms) ease-in-out both; }
+@keyframes reKelebek { from { transform: translate(-40px, 90px) scale(.2) rotate(-24deg); opacity: 0; } 35% { opacity: 1; } 60% { transform: translate(12px, -14px) scale(1.08) rotate(10deg); } to { transform: none; opacity: 1; } }
+.senlik .re-pamuk { animation: reHop .8s ease-in-out 3; }
+
+@media (prefers-reduced-motion: reduce) {
+    .re-kap *, .re-kap *::before { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
