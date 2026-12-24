@@ -97,15 +97,15 @@ const SayiSayma = (() => {
         return c;
     }
     /** Yolcunun yalnız yüzü (soru kartı): yuvarlak çerçeve içinde. */
-    function yuz(hayvan) {
+    function yuz(hayvan, boy) {
         const c = h('span', 'ss-yuz ss-h-' + hayvan, { 'aria-hidden': 'true' });
-        c.append(kucuk(hayvan + '_bekle', 82, 41, 94));
+        c.append(kucuk(hayvan + '_bekle', 82, 41, 94, boy));
         return c;
     }
     /** Yazı boyuyla ölçeklenen küçük resim: parçanın (boy × boy) penceresi, kabını doldurur. */
-    function kucuk(ad, boy, dx, dy) {
-        const c = h('canvas', 'ss-kucuk', { 'aria-hidden': 'true' }), q = kareBilgi(ad), k = 2;
-        c.width = c.height = boy * k;
+    function kucuk(ad, boy, dx, dy, en) {
+        const c = h('canvas', 'ss-kucuk', { 'aria-hidden': 'true' }), q = kareBilgi(ad), px = Math.round(Math.max(48, en * Math.min(2, window.devicePixelRatio || 1))), k = px / boy;
+        c.width = c.height = px;
         if (q) { const boya = (r) => { const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(r, q[1], q[2], q[3], q[4], (q[5] + dx) * k, (q[6] + dy) * k, q[7] * k, q[8] * k); }; const r = G && G.resim(q[0]); if (r) boya(r); else sayfaIste(q[0]).then(boya, () => {}); }
         return c;
     }
@@ -445,11 +445,11 @@ const SayiSayma = (() => {
         el.yuvaSoru = h('b', 'ss-soru', { text: T.bilindi ? S.yanit : '?' });
         if (T.bilindi) el.yuvaSoru.classList.add('dolu');
         if (S.tur === 'say') {
-            gor.append(h('span', 'ss-yuzler', {}, [...new Set(S.yolcu)].slice(0, 3).map((a) => yuz(a))), sayi('=', 'im'), el.yuvaSoru);
+            gor.append(h('span', 'ss-yuzler', {}, [...new Set(S.yolcu)].slice(0, 3).map((a) => yuz(a, f * 1.12))), sayi('=', 'im'), el.yuvaSoru);
         } else if (S.tur === 'topla') gor.append(sayi(S.a, 'sa'), sayi('+', 'im'), sayi(S.b, 'sb'), sayi('=', 'im'), el.yuvaSoru);
         else if (S.tur === 'cikar') gor.append(sayi(S.a, 'sa'), sayi('−', 'im'), sayi(S.b, 'sc'), sayi('=', 'im'), el.yuvaSoru);
         else {
-            const y = h('span', 'ss-yuk-simge', { 'aria-hidden': 'true' }, kucuk('y_' + S.yuk.ad, 84, 42, 46));
+            const y = h('span', 'ss-yuk-simge', { 'aria-hidden': 'true' }, kucuk('y_' + S.yuk.ad, 84, 42, 46, f * 1.1));
             el.nokta = Array.from({ length: S.yanit }, () => h('i', ''));
             gor.append(sayi(S.yanit, 'istek'), h('span', 'ss-noktalar', { 'aria-hidden': 'true' }, el.nokta), y);
             el.yuvaSoru = gor.firstChild;
@@ -459,9 +459,11 @@ const SayiSayma = (() => {
         el.kart.append(gor, alt, oku);
         el.ust.append(el.kart);
         el.kart.style.setProperty('--f', f + 'px');
-        // yazı kutuya sığana kadar küçülür (geniş harfli cihazlar)
+        // yazı kutuya sığana kadar küçülür; ölçü %5 geniş harfle alınır (aynı yazıyı Android ve Linux daha geniş çizer)
+        el.kart.style.letterSpacing = '.05em';
         const tasiyor = () => gor.lastChild.getBoundingClientRect().right - gor.firstChild.getBoundingClientRect().left > gor.clientWidth + 1 || gor.offsetHeight + alt.offsetHeight + (q.h < 66 ? 11 : 20) > q.h || alt.scrollWidth > alt.clientWidth + 1;
         for (let k = 0.95; k > 0.3 && tasiyor(); k -= 0.05) el.kart.style.setProperty('--f', Math.max(18, f * k) + 'px');
+        el.kart.style.letterSpacing = '';
         if (L.zip) { el.zip = yer(h('div', 'ss-zip', { 'aria-hidden': 'true' }), { left: L.zip.x, top: L.zip.y }); el.zip.append(...zipYap(L.zip.k * 0.82)); el.ust.append(el.zip); }
     }
     function biletCiz() {
