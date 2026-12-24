@@ -872,17 +872,14 @@
       "anlat": ["boya", "resim", "renk", "sakin", "hayvan"],
       "gorunus": ["kalem", "kitab", "kirmizi", "hazir resim", "sablon"],
       "teaches": "Yaratıcılık ve renk bilgisi",
-      "short": "Resimleri istediğin gibi boya, 10 resim.",
-      "about": "Boyama, çocukların hazır şablonları diledikleri renklerle boyadığı bir sanat oyunudur. Yaratıcılık, renk bilgisi ve ince motor becerisini destekler. Tüm yaşlara uygun, ücretsiz.",
+      "short": "Kalemini seç, dokun, boya! 20 resim, bitince canlanıyor.",
+      "about": "Boyama, okuma bilmeyen çocuğun da tek başına oynadığı bir boya masasıdır: resmini seçer, kalemini alır, dokunduğu yer boyanır. Kolaydan zengine 20 resim vardır; bütün yerler boyanınca resim canlanır. Boyananlar bu cihazda kendiliğinden saklanır, yanlış diye bir şey yoktur. Renk bilgisini, dikkati ve ince motor becerisini destekler. Okul öncesi ve ilkokul için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
-      "files": {
-        "js": ["js/games/boyama.js"],
-        "css": []
-      }
+      "files": { "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/boyama.js", "js/gorsel/boyama-resim.js", "js/oyun-oku.js", "js/games/boyama-motor.js", "js/games/boyama.js"], "css": ["css/boyama.css"] }
     },
     {
       "slug": "tuval",
