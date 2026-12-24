@@ -45,7 +45,8 @@
 .ht-kova { position: absolute; z-index: 1; object-fit: contain; filter: drop-shadow(0 5px 4px rgba(120, 74, 28, .3)); }
 
 /* ---- ıslak kum levhası ve harf ---- */
-.ht-islak { position: absolute; z-index: 1; border-radius: 44% 40% 46% 38% / 30% 34% 28% 34%; background: radial-gradient(ellipse at 50% 46%, #E6B979, #DFAF6E); box-shadow: 0 0 26px 18px #DFAF6E; pointer-events: none; }
+.ht-islak { position: absolute; z-index: 1; pointer-events: none; }
+.ht-islak::before { content: ''; position: absolute; inset: -17px; border-radius: 44% 40% 46% 38% / 30% 34% 28% 34%; background: radial-gradient(ellipse at 50% 46%, #E6B979, #DFAF6E); filter: blur(11px); }
 .ht-kum { position: absolute; z-index: 2; pointer-events: none; }
 .ht-uc { position: absolute; z-index: 3; width: var(--b); height: var(--b); margin: calc(var(--b) / -2) 0 0 calc(var(--b) / -2); pointer-events: none; animation: htNabiz 1.1s ease-in-out infinite; }
 .ht-uc svg { width: 100%; height: 100%; display: block; transform: rotate(var(--a)); filter: drop-shadow(0 2px 2px rgba(74, 42, 23, .4)); }
