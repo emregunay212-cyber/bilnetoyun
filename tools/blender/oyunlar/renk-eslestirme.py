@@ -19,7 +19,7 @@ cek_ = D.nesne_cek
 
 
 def sig(ad, boy=100, asili=False, donuk=0, egim=14, kat=KAT):
-    POZ(cek_)(ad, boy, asili=asili, kat=kat, egim=egim, donuk=donuk)
+    POZ(cek_, 0.0 if ad in ('havuc', 'portakal', 'balkabagi') else -0.30)(ad, boy, asili=asili, kat=kat, egim=egim, donuk=donuk)
 
 
 def POZ(f, e=-0.30):
@@ -84,7 +84,7 @@ def domates():
 
 
 def havuc():
-    M_ = malzeme('havuc', '#ef6c0c', 0.45, kaplama=0.35, r2='#ff9a2e', eksen='x', aralik=(-5, 4), sss=0.06)
+    M_ = malzeme('havuc', '#f56a04', 0.45, kaplama=0.35, r2='#ff8d1a', eksen='x', aralik=(-5, 4), sss=0.06)
     d = KUR_('h', 0, eg=-32)
     P = [(-5.6, 0.16), (-4.6, 0.62), (-2.6, 1.15), (0, 1.62), (2.2, 1.98), (3.4, 1.92), (4.1, 1.35), (4.3, 0.5)]
     boru('g', [(x, 0, 0.18 * S(x)) for x, _ in P], [r for _, r in P], M_, d, n=90, seg=44, kabart=lambda u, a: 1 + 0.030 * max(0, S(u * 60 + 2 * S(a))) ** 6)
@@ -98,7 +98,7 @@ def havuc():
 
 
 def balkabagi():
-    M_ = malzeme('balkabak', '#ea6f0a', 0.42, kaplama=0.4, r2='#ffa02c', nitelik='t', aralik=(0.05, 0.9), sss=0.05)
+    M_ = malzeme('balkabak', '#f06a04', 0.42, kaplama=0.4, r2='#ff9018', nitelik='t', aralik=(0.05, 0.9), sss=0.05)
     n, hal, v, f, t = 160, 60, [], [], []
     for i in range(hal + 1):
         q = math.pi * i / hal
@@ -523,8 +523,8 @@ def tepe(ad, G, H, kat, sirt, agaclar, tarh):
 
 
 calistir([
-    ('elma', meyve('elma', Y.elma)), ('cilek', meyve('cilek', Y.cilek)), ('domates', domates),
-    ('havuc', havuc), ('portakal', meyve('portakal', Y.portakal, lambda: malzeme('portakal', '#ee6606', 0.45, kaplama=0.35, r2='#ff9a28', aralik=(-3, 3.8), sss=0.05, gurultu=0.04, gurultu_olcek=5))), ('balkabagi', balkabagi),
+    ('elma', meyve('elma', Y.elma)), ('cilek', meyve('cilek', Y.cilek, lambda: malzeme('cilek', '#d8101a', 0.34, kaplama=0.4, r2='#ff3a34', aralik=(-4, 3.4), sss=0.05))), ('domates', domates),
+    ('havuc', havuc), ('portakal', meyve('portakal', Y.portakal, lambda: malzeme('portakal', '#f56a02', 0.45, kaplama=0.35, r2='#ff8f14', aralik=(-3, 3.8), sss=0.05, gurultu=0.04, gurultu_olcek=5))), ('balkabagi', balkabagi),
     ('limon', meyve('limon', Y.limon)), ('muz', muz),
     ('civciv', civciv), ('bezelye', bezelye), ('kurbaga', odunc_nesne('kurbaga', lambda: (malzeme('kurba', '#cfeaa2', 0.5, sss=0.1), D.kurbaga()))),
     ('balina', odunc_nesne('balina', lambda: (malzeme('balk', '#b9dafa', 0.5, kaplama=0.3), D.balina()))), ('yabanmersini', yabanmersini), ('mavikus', mavikus),

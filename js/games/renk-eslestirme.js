@@ -131,15 +131,17 @@ const RenkEslestirme = (() => {
         // İki katlı bölümler (sepet, merdiven, kova) geniş ekranda sağdaki sütunu boydan boya kullanır; gökkuşağı solda durur
         const yanli = basik || (!dik && cift);
         kap.dataset.bicim = basik ? 'basik' : dik ? 'dik' : 'yan';
-        kap.classList.toggle('dar', W < 350);
-        const sozY = basik ? 56 : dik ? (H < 560 ? 56 : 62) : 64;
+        kap.classList.toggle('dar', W < 380);
+        const olc = basik || dik ? 1 : Math.max(1, Math.min(1.7, H / 760, W / 1340)), sozY = basik ? 98 : dik ? (H < 560 ? 56 : 62) : 64 * olc;
+        kap.style.setProperty('--o', olc.toFixed(2));
         let cx = W / 2, ufuk, R, A, sozX = 0, sozW = W, sirt;
         if (yanli) {
-            const L = Math.min(basik ? 360 : 860, Math.max(190, W * (basik ? 0.37 : 0.40)));
+            const L = Math.min(basik ? 360 : 1100, Math.max(190, W * (basik ? 0.37 : 0.40)));
             cx = sol + L / 2 + 4;
-            R = Math.min(L * (basik ? 0.48 : 0.45), (H - sozY - 24) / 1.14);
-            ufuk = (H - (R * 1.12 + 6 + sozY)) / 2 + R;
+            R = Math.min(L * (basik ? 0.48 : 0.45), (H - sozY - 24) / 1.26);
+            ufuk = (H - (R * 1.26 + 6 + sozY)) / 2 + R;
             sozX = sol; sozW = L + 8;
+            kap.style.setProperty('--yz', Math.min(20, (L - 16) / 11.6).toFixed(1) + 'px');
             A = { x: sol + L + 12, y: basik ? 8 : 20, w: W - sol - sag - L - (basik ? 22 : 40), h: H - (basik ? 14 : 38) };
             sirt = basik ? H * 0.36 : H * 0.31;
         } else if (dik) {
@@ -149,7 +151,7 @@ const RenkEslestirme = (() => {
             ufuk = sirt = H * (cift ? 0.42 : 0.485);
             R = Math.min(W * 0.32, ufuk * 0.95);
         }
-        const pw = R * 0.86, ph = pw * 176 / 208, py = ufuk - R * 0.20 - ph / 2, sozUst = Math.round(py + ph * 0.97 + (yanli ? 4 : 2));
+        const pw = R * (dik || basik ? 1.04 : 0.88), ph = pw * 176 / 208, py = ufuk - R * (dik || basik ? 0.13 : 0.20) - ph / 2, sozUst = Math.round(py + ph * 0.97 + (yanli ? 4 : 2) + (olc - 1) * 30);
         if (!A) A = { x: 10 + sol, y: sozUst + sozY + (dik ? 8 : 10), w: W - 20 - sol - sag, h: 0 };
         if (!A.h) A.h = H - A.y - (dik ? 10 : 14);
         yer(el.pamuk, cx - pw / 2, py, pw, ph);
@@ -165,11 +167,11 @@ const RenkEslestirme = (() => {
         yer(el.tepe, W / 2 - T.w * k / 2, sirt - (T.h - T.s) * k, T.w * k, T.h * k);
         el.tepe.style.setProperty('--sirt', (T.h - T.s) * k + 'px');
         if (el.tepe.dataset.ad !== T.ad) { el.tepe.dataset.ad = T.ad; el.tepe.querySelectorAll('img').forEach((i) => { i.src = OyunGorsel.yol(id, T.ad); }); }
-        alanDiz(A, basik, dik);
+        alanDiz(A, basik, dik, Math.max(1, H / 760));
         elYenile();
     }
 
-    function alanDiz(A, basik, dik) {
+    function alanDiz(A, basik, dik, buyuk) {              // buyuk: en büyük boylar büyük ekranda ekranla büyür
         const s = O.soru, a = el.alan, ara = dik || basik ? 8 : 14;
         if (!s) return;
         const kutu = (e, x, y, w, yuk) => { if (e) yer(e, x, y, w, yuk); };
@@ -181,20 +183,20 @@ const RenkEslestirme = (() => {
         };
         const nes = a.querySelector('.re-nesneler');
         if (s.tip === 'ayir') {
-            const m = s.sepetler.length, b = Math.floor(Math.min(A.w / m - 6, A.h * 0.46, 300)), sp = a.querySelector('.re-sepetler');
+            const m = s.sepetler.length, b = Math.floor(Math.min((A.w - 12) / (m + (m - 1) * 0.1), A.h * 0.46, 300 * buyuk)), sp = a.querySelector('.re-sepetler');
             kutu(sp, 0, A.h - b, A.w, b);
             sp.style.setProperty('--n', b + 'px');
-            dizi(nes, s.nesneler.length, 0, A.h - b - ara, 1, 240);
+            dizi(nes, s.nesneler.length, 0, A.h - b - ara, 1, 240 * buyuk);
         } else if (s.tip === 'ton') {
-            const m = s.tonlar.length, b = Math.floor(Math.min((A.w - 12) / m, A.h * 0.44, 250)), sp = a.querySelector('.re-merdiven');
+            const m = s.tonlar.length, b = Math.floor(Math.min((A.w - 12) / m, A.h * 0.44, 250 * buyuk)), sp = a.querySelector('.re-merdiven');
             kutu(sp, (A.w - b * m) / 2, 0, b * m, b);
             sp.style.setProperty('--n', b + 'px');
-            dizi(nes, m, b + ara, A.h - b - ara, 1, 270);
+            dizi(nes, m, b + ara, A.h - b - ara, 1, 270 * buyuk);
         } else if (s.tip === 'karistir') {
-            const y = Math.min(A.h * 0.46, A.w * 0.62, 380), w = y * 146 / 120, ks = a.querySelector('.re-kase');
+            const y = Math.min(A.h * 0.46, A.w * 0.62, 380 * buyuk), w = y * 146 / 120, ks = a.querySelector('.re-kase');
             kutu(ks, (A.w - w) / 2, 0, w, y);
-            dizi(a.querySelector('.re-kovalar'), s.kovalar.length, y + ara / 2, A.h - y - ara / 2, 1.22, 250);
-        } else dizi(nes, s.nesneler.length, 0, A.h, 1, 300);
+            dizi(a.querySelector('.re-kovalar'), s.kovalar.length, y + ara / 2, A.h - y - ara / 2, 1.22, 250 * buyuk);
+        } else dizi(nes, s.nesneler.length, 0, A.h, 1, 300 * buyuk);
     }
 
     // ------------------------------------------------------------ gökkuşağı
@@ -503,6 +505,38 @@ const RenkEslestirme = (() => {
         later(() => eski.forEach((x) => x.remove()), 420);
         return c;
     }
+    // İki boya kâsede döne döne karışır (~0,6 sn): altta ilk boya, üstünde sarmal kollarla ikincisi, sonunda çıkan renk
+    const KARIS = 620;
+    function karistirCiz(a, b, c) {
+        const eski = [...el.kaseBoya.children], [A, B, C] = [a, b, c].map((r) => resim('kase_boya_n', r, 're-kap2')), t0 = performance.now();
+        const son = () => { el.kaseBoya.appendChild(C); eski.forEach((x) => x.remove()); };
+        if (AZ() || !el.kaseBoya.animate) { son(); return; }
+        const t = h('canvas', 're-r re-kap2', el.kaseBoya), x = t.getContext('2d');
+        const kare = () => {
+            if (!kap || !t.isConnected) return;
+            const s = Math.min(1, (performance.now() - t0) / KARIS);
+            if (s >= 1 || A.classList.contains('duz') && s > 0.5) { son(); t.remove(); return; }
+            if (!A.classList.contains('duz')) {
+                if (t.width !== A.width) { t.width = A.width; t.height = A.height; eski.forEach((e) => e.remove()); }
+                const g = t.width, y = t.height, d = s * 9, R = g * 0.6;
+                x.clearRect(0, 0, g, y);
+                x.drawImage(A, 0, 0);
+                x.save();
+                x.beginPath();
+                for (let k = 0; k < 3; k++) {                    // üç sarmal kol, bakış açısına göre basık
+                    for (let i = 0; i <= 14; i++) { const u = i / 14, o = d + k * 2.094 - u * 2.6; x[i ? 'lineTo' : 'moveTo'](g * 0.5 + Math.cos(o) * u * R, y * 0.365 + Math.sin(o) * u * R * 0.45); }
+                    for (let i = 14; i >= 0; i--) { const u = i / 14, o = d + k * 2.094 - u * 2.6 + 1.05; x.lineTo(g * 0.5 + Math.cos(o) * u * R, y * 0.365 + Math.sin(o) * u * R * 0.45); }
+                    x.closePath();
+                }
+                x.clip();
+                x.drawImage(B, 0, 0);
+                x.restore();
+                x.globalAlpha = s * s; x.drawImage(C, 0, 0); x.globalAlpha = 1;
+            }
+            requestAnimationFrame(kare);
+        };
+        kare();
+    }
     function kovaSec(k) {
         const s = O.soru, b = dugme('k', k), renk = s.kovalar[k];
         if (secili === k) { secili = null; b.classList.remove('secili'); kaseRenk(null); ses('pop'); return; }
@@ -513,9 +547,11 @@ const RenkEslestirme = (() => {
         kilit = true;
         const r = O.dene({ a: ilk, b: k });
         ses('pop');
+        const c = RENKLER[r.cikan], son = r.turBitti && O.i === O.liste.length - 1;
+        if (son) bildir(r);                                      // son turda yıldız dokunulduğu anda yazılır: çıkan çocuk yitirmez
+        later(() => karistirCiz(RENKLER[s.kovalar[ilk]].hex, RENKLER[renk].hex, c.hex), 380);
         later(() => {
-            const c = RENKLER[r.cikan];
-            kaseRenk(c.hex, true); bildir(r);
+            if (!son) bildir(r);
             soz(r.sonuc === 'dogru' ? c.ad + '!' : c.ad + ' oldu!');
             say(r.sonuc === 'dogru' ? c.ad : c.ad + ' oldu.');
             el.soz.classList.add('oldu');
@@ -528,7 +564,7 @@ const RenkEslestirme = (() => {
                 if (r.parla.length) { tarifGoster(); parlat(r.parla, 'k'); }
                 bosSay();
             }, 1350);
-        }, 420);
+        }, AZ() ? 420 : 380 + KARIS);
     }
 
     function turBitti(renkler, ek = 0) {
@@ -560,9 +596,17 @@ const RenkEslestirme = (() => {
         el.soz.classList.add('oldu');
         poz('sevin');
         ['pembe', 'mavi', 'turuncu', 'mor', 'sari', 'kirmizi'].forEach((r, i) => {
-            const k = resim('kelebek_n', RENKLER[r].hex, 're-kelebek', el.alan);
+            // Geniş ekranda gökkuşağının iki yanında, dar ekranda ve sütunlu düzende nesnelerin yerinde
+            const yan = kap.dataset.bicim === 'yan' && !kap.classList.contains('yanli'), k = resim('kelebek_n', RENKLER[r].hex, 're-kelebek', yan ? el.ust : el.alan);
             k.style.setProperty('--i', i);
-            k.style.left = (4 + i * 17) + '%'; k.style.top = (i % 2 ? 14 : 46) + '%';
+            k.style.left = (yan ? [4, 13, 22, 70, 79, 88][i] : 3 + i * 16) + '%'; k.style.top = (yan ? [50, 30, 58, 58, 30, 50][i] : i % 2 ? 4 : 30) + '%';
+        });
+        // Çayırda çiçekler açar
+        ['sari', 'pembe', 'kirmizi', 'mor', 'turuncu', 'mavi', 'pembe', 'sari'].forEach((r, i) => {
+            const k = h('span', 're-acan', el.ust);
+            k.style.setProperty('--i', i); k.style.setProperty('--b', [1, 0.74, 0.9, 0.68][i % 4]);
+            k.style.left = (6 + i * 12.6) + '%';
+            resim('cicek_n', RENKLER[r].hex, '', k);
         });
         later(() => cb.onComplete(), GOSTERI);
     }

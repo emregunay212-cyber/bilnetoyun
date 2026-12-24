@@ -2,7 +2,7 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['renk-eslestirme'] = {
-    surum: '45b3ef6781',
+    surum: 'd06c787751',
     sayfalar: ["arac", "ilk", "nesne1", "nesne2"],
     tek: {"tepe": [1690, 550, 1536, 500, 768.0, 500], "tepe_dik": [900, 1250, 900, 1250, 450.0, 1250]},
     kare: {

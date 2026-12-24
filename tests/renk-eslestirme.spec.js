@@ -245,6 +245,27 @@ test.describe('davranış', () => {
         await expect(page.locator('.re-yazi')).toHaveText('Turuncu!');
     });
 
+    test('hareket açıkken: tur ortasında ekran döner, seçim korunur; boya karışırken bölüm değişince eski iş kalmaz', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await ac(page, 5);
+        const b = await bak(page), bas = async (s) => { const o = await orta(page, s); await page.mouse.click(o.x, o.y); };
+        await bas(b.dogru[0][0]);
+        await page.setViewportSize({ width: 844, height: 390 });
+        await expect(page.locator('.re-kap')).toHaveAttribute('data-bicim', 'basik');
+        await expect(page.locator(b.dogru[0][0])).toHaveClass(/secili/);
+        await bas(b.dogru[0][1]);
+        await expect(page.locator('.re-yazi')).toHaveText('Turuncu!');
+        expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
+        await expect.poll(async () => { const x = await bak(page); return x && x.dogru.length; }, { timeout: 8000 }).toBeTruthy();
+        const y = await bak(page);
+        await bas(y.dogru[0][0]); await bas(y.dogru[0][1]);
+        await bolumAc(page, 1);
+        await expect(page.locator('.re-nesne')).toHaveCount(4);
+        await page.waitForFunction(() => new Promise((t) => setTimeout(() => t(true), 1200)));
+        expect(await puan(page)).toMatchObject({ correct: 0, wrong: 0 });
+        await expect(page.locator('.re-kap')).toHaveCount(1);
+    });
+
     test('gösteren el ilk turda doğruyu gösterir; adıyla bulda damla Pamuk\'a dokununca görünür', async ({ page }) => {
         await ac(page);
         const el = page.locator('.re-el');
@@ -337,15 +358,16 @@ test.describe('sığma', () => {
             test.setTimeout(60000);
             await page.setViewportSize({ width: w, height: h });
             await ac(page);
-            for (const ek of ['', '.re-kap * { letter-spacing: .05em !important; }']) {
-                if (ek) await page.addStyleTag({ content: ek });
+            for (const tur of ['ilk', 'son', 'son geniş']) {
+                if (tur === 'son geniş') await page.addStyleTag({ content: '.re-kap * { letter-spacing: .05em !important; }' });
+                // Son tur kalabalıktır: 3. bölümde 3 sepet 8 nesne, 4.'de 4 ton, 5.'de 4 kova
+                if (tur === 'son') await page.evaluate(() => { const f = RenkMotor.baslat; RenkMotor.baslat = (...a) => { const O = f(...a); while (O.i < O.liste.length - 1) { O.soru.bitti = true; O.sonraki(); } return O; }; });
                 for (const no of [1, 2, 3, 4, 5, 6]) {
                     await bolumAc(page, no);
-                    // Kalabalık son turları da ölç: 3. bölümde 3 sepet 8 nesne, 4.'de 4 ton, 5.'de 4 kova
                     const K = await page.evaluate(async (n) => {
                         const kap = document.querySelector('.re-kap'), k = kap.getBoundingClientRect(), S = [];
                         await Promise.all(kap.getAnimations({ subtree: true }).map((a) => { try { a.finish(); } catch (e) { a.cancel(); } return null; }));
-                        const en = Math.min(...[...kap.querySelectorAll('.re-alan [data-is]')].map((b) => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)));
+                        const en = Math.min(...[...kap.querySelectorAll('[data-is]')].map((b) => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)));
                         const kutu = [...kap.querySelectorAll('.re-alan [data-is], .re-yazi, .re-dinle:not([hidden]), .re-ek > *, .re-pamuk')].map((e) => [e.className.split(' ')[0], e.getBoundingClientRect()]);
                         kutu.forEach(([ad, r]) => { if (r.left < k.left - 1 || r.right > k.right + 1 || r.top < k.top - 1 || r.bottom > k.bottom + 1) S.push(`${n}. bölüm ${ad} taşıyor ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); });
                         kutu.forEach(([a, r], i) => kutu.slice(i + 1).forEach(([b, q]) => { const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top); if (x > 3 && y > 3 && !(a === 're-pamuk' && y < 14)) S.push(`${n}. bölüm ${a} / ${b} biniyor ${Math.round(x)}×${Math.round(y)}`); }));
