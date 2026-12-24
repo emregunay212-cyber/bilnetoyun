@@ -151,12 +151,12 @@ test('arkadaşı hiç oynamasa da sandık 15 saniyede açılır; geride kalan in
     await tusla(A, await oklar(A));
     await olsun(A, () => KodMacerasiMP.bak().tutan === 'arkadas');
     // beklerken robotuna dokunur: zıplar
-    await A.p.waitForTimeout(1200);
-    const yer = await A.p.evaluate(() => { const b = KodMacerasiMP.bak(), r = document.querySelector('.kms-tuval[role=img]').getBoundingClientRect(); return { b, r: { x: r.left, y: r.top, w: r.width, h: r.height } }; });
-    expect(yer.b.robot.hal).toBe('dur');
-    const n = await A.p.evaluate(() => window.__sesler.length);
-    for (let y = yer.r.y + yer.r.h * 0.2; y < yer.r.y + yer.r.h && await A.p.evaluate((k) => window.__sesler.length === k, n); y += 45) for (let x = yer.r.x + 40; x < yer.r.x + yer.r.w; x += 60) await A.p.mouse.click(x, y);
-    expect((await bak(A)).robot.hal).toBe('sevinc');
+    await olsun(A, () => KodMacerasiMP.bak().robot.hal === 'dur');        // kendiliğinden zıplaması bitti
+    const yer = await A.p.evaluate(() => { const b = KodMacerasiMP.bak(), r = document.querySelector('.kms-tuval[role=img]').getBoundingClientRect(); return { x: r.left + b.robotYer.x, y: r.top + b.robotYer.y - b.kare * 0.4, kare: b.kare }; });
+    const dokunduktan = (x, y) => A.p.mouse.click(x, y).then(() => A.p.evaluate(() => ({ ses: window.__sesler.length, hal: KodMacerasiMP.bak().robot.hal })));
+    const uzak = await dokunduktan(yer.x + yer.kare * (yer.x > 400 ? -2 : 2), yer.y), degdi = await dokunduktan(yer.x, yer.y);
+    expect(degdi.ses, 'ses yalnız robota değince çıkar').toBe(uzak.ses + 1);
+    expect(degdi.hal).toBe('sevinc');
     // Bora bu sırada yarım bir program çalıştırır
     await tusla(B, (await oklar(B)).slice(0, 2));
     await expect(B.p.locator('.kms-soz')).toContainText('sandığa varamadım');
@@ -366,7 +366,7 @@ test('yanlış program: robot çarpar, başa döner, ağdaki yeri de başa döne
     // Dur: yürürken basılınca program yerinde kalır, robot ve ağdaki yeri başa gelir
     for (let i = 0; i < 5; i++) await A.p.keyboard.press('Backspace');
     await tusla(A, p);
-    await A.p.waitForTimeout(520);
+    await expect.poll(() => veri(A, `lobbies/${oda}/rounds/1/hostRobotPos`), 'yürüyor').not.toEqual(z.start);
     await A.p.keyboard.press('p');
     expect(await bak(A).then((b) => [b.durum, b.program.replace(/[^URDL]/g, '')])).toEqual(['bekle', p]);
     await expect.poll(() => veri(A, `lobbies/${oda}/rounds/1/hostRobotPos`)).toEqual(z.start);

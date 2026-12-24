@@ -503,7 +503,7 @@ const KodMacerasiMP = (() => {
     function bak() {
         if (!T) return null;
         const Q = sahne.dost;
-        return { ...T.bak(), tek, tur, toplam, ben, puan: { ...puan }, ortak, iz: O.iz, cozum: O.cozum, enKisa: O.enKisa, agYer: { ...agYer }, tutan: elde && eldeSaat ? V.tutan : null, turBitti, acildi, yildizlar: [...yildizlar], hazine: hazineler.map((q) => q.ad), dost: { x: Q.x, y: Q.y, hal: Q.hal, gorunur: Q.gorunur, ag: D.ag, durum: D.hal } };
+        return { ...T.bak(), robotYer: sahne.yer(sahne.robot.x, sahne.robot.y), tek, tur, toplam, ben, puan: { ...puan }, ortak, iz: O.iz, cozum: O.cozum, enKisa: O.enKisa, agYer: { ...agYer }, tutan: elde && eldeSaat ? V.tutan : null, turBitti, acildi, yildizlar: [...yildizlar], hazine: hazineler.map((q) => q.ad), dost: { x: Q.x, y: Q.y, hal: Q.hal, gorunur: Q.gorunur, ag: D.ag, durum: D.hal } };
     }
 
     return { id, isMultiplayer: true, init, destroy, bak };
