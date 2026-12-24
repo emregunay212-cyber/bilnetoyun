@@ -1,7 +1,7 @@
 /* Kardan Adam Bahçesi — Unity WebGL başlatıcı (satır içi script yok: CSP).
    Özgün derlemenin index.html'indeki betikten uyarlandı; tam ekran düğmesi ve hata ayıklama paneli
    site çerçevesinde gereksiz olduğu için çıkarıldı (hub kendi tam ekranını sağlar). */
-/* global createUnityInstance */
+/* global createUnityInstance, KardanAdamYazilar */
 "use strict";
 (function () {
     const canvas = document.getElementById("unity-canvas");
@@ -10,6 +10,8 @@
     const ball = document.getElementById("progress-ball");
     const text = document.getElementById("progress-text");
     const errorBox = document.getElementById("error-box");
+    const ipucu = document.getElementById("ipucu");
+    const soru = document.getElementById("temizle-sor");
     const build = "Build/kardan-adam-bahcesi";
 
     function showError(message) {
@@ -24,8 +26,17 @@
         console.error(reason);
     });
 
-    const isTouchOnly = matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
-    if (isTouchOnly) {
+    // Oyun dokunmatiği yalnız tarayıcı kimliğindeki "Mobile / Android / iPad" sözünden tanır (loader.js: SystemInfo.mobile).
+    // iPad'in Safari'si kendini "Macintosh" diye tanıtır: çubuk ve düğmeler gelmiyor, çocuk hiç yürüyemiyordu.
+    // Asıl işaretçi parmaksa oyuna "Mobile" deriz. (Kalem ya da izleme yüzeyi takılı tablet de parmakla oynanır.)
+    const MOBIL = /Mobile|Android|iP(ad|hone)/;
+    const dokunmatik = MOBIL.test(navigator.appVersion) || matchMedia("(pointer: coarse)").matches;
+    function mobilKimlikle(is) {
+        if (!dokunmatik || MOBIL.test(navigator.appVersion)) return is();
+        Object.defineProperty(navigator, "appVersion", { configurable: true, value: navigator.appVersion + " Mobile" });
+        try { return is(); } finally { delete navigator.appVersion; }
+    }
+    if (dokunmatik) {
         document.body.classList.add("touch");
         // Uzun basma menüsü ve çift dokunma yakınlaştırması ekran düğmelerini bozar
         document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
@@ -34,7 +45,7 @@
 
     // Klavye odağı hep oyunda kalsın (iframe içinde WASD için)
     canvas.addEventListener("mousedown", function () { canvas.focus(); });
-    document.addEventListener("pointerdown", function () { canvas.focus(); });
+    document.addEventListener("pointerdown", function (e) { if (!soru.contains(e.target)) canvas.focus(); });
     window.addEventListener("keydown", function (e) {
         if ([" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(e.key) >= 0 && document.activeElement === canvas) {
             e.preventDefault();
@@ -77,6 +88,7 @@
         const k = canvas.getBoundingClientRect();
         if (!k.width || !k.height) return;
         const yeni = { x: (e.clientX - k.left) / k.width, y: Math.min(1, Math.max(0, (e.clientY - k.top) / k.height)) };
+        ustundeki = bakis ? dugmeBul(e.clientX, e.clientY) : null;
         if (bakis) {
             if (imlec) donus += (yeni.x - imlec.x) * k.width * YUKSEKLIK / k.height;
             hedefEgim = EGIM_ALT - (1 - yeni.y) * YUKSEKLIK;
@@ -85,8 +97,9 @@
             Object.defineProperty(e, "movementY", { value: 0 });
         }
         imlec = yeni;
+        if (bakis && !hazirDugme) ortayaAl(e, k);
     }, true);
-    document.documentElement.addEventListener("mouseleave", function () { imlec = null; });
+    document.documentElement.addEventListener("mouseleave", function () { imlec = ustundeki = null; });
 
     function kenarHizi() {
         if (!imlec || (imlec.x > 0.8 && imlec.y < 0.3)) return 0;      // sağ üst: oyunun Kamera / Ses düğmeleri
@@ -113,12 +126,280 @@
         kilit.dy += egim >= EGIM_ALT - 2 ? y + 20 : y;
     }
 
+    // ── Oyunun kendi düğmeleri ──
+    // Oyunun arayüzü bizde değil, yalnız resmi var: düğmelerin yeri ekrandan ölçüldü (1920x1080'lik tasarım birimi; oyun
+    // arayüzünü √(en × boy) ile ölçekler, üç boyda aynı çıktı). sag / orta / ust / alt: o dayanağa uzaklık.
+    const KAMERA = { sag: 30, en: 280, ust: 138, boy: 64 };
+    const SES = { sag: 30, en: 280, ust: 218, boy: 64 };
+    const TEMIZLE = { sag: 26, en: 250, alt: 173, boy: 75 };
+    const MENU_OKLARI = [{ orta: -807, en: 94, alt: 102, boy: 80 }, { orta: -408, en: 94, alt: 102, boy: 80 }];
+    const EKRAN_DUGMELERI = [
+        { sag: 86, en: 127, alt: 368, boy: 127, yuvarlak: true },       // KAMERA
+        { sag: 271, en: 119, alt: 301, boy: 119, yuvarlak: true },      // ZIPLA
+        { sag: 77, en: 227, alt: 87, boy: 227, yuvarlak: true },        // KAR TOPU
+        { sag: 340, en: 162, alt: 69, boy: 162, yuvarlak: true }        // AL / KOY
+    ];
+    function birim(k) { return Math.sqrt(k.width * k.height) / 1440; }
+    function yer(d) {
+        const k = canvas.getBoundingClientRect(), b = birim(k);
+        return {
+            x: d.sag !== undefined ? k.right - (d.sag + d.en) * b : k.left + k.width / 2 + d.orta * b,
+            y: d.ust !== undefined ? k.top + d.ust * b : k.bottom - (d.alt + d.boy) * b,
+            en: d.en * b, boy: d.boy * b
+        };
+    }
+    // Noktanın düğmeye uzaklığı ve düğmenin içindeki en yakın yer (px)
+    function yakinlik(d, x, y) {
+        const r = yer(d), ic = 2;
+        let ix, iy;
+        if (d.yuvarlak) {
+            const mx = r.x + r.en / 2, my = r.y + r.boy / 2, u = Math.hypot(x - mx, y - my), yc = r.en / 2 - ic;
+            if (u <= r.en / 2) return { uzak: 0 };
+            ix = mx + (x - mx) * yc / u;
+            iy = my + (y - my) * yc / u;
+        } else {
+            if (x >= r.x && x <= r.x + r.en && y >= r.y && y <= r.y + r.boy) return { uzak: 0 };
+            ix = Math.min(r.x + r.en - ic, Math.max(r.x + ic, x));
+            iy = Math.min(r.y + r.boy - ic, Math.max(r.y + ic, y));
+        }
+        return { uzak: Math.max(Math.abs(x - ix), Math.abs(y - iy)) - ic, dx: ix - x, dy: iy - y, kenar: Math.min(r.en, r.boy) };
+    }
+    function icinde(d, x, y) { return yakinlik(d, x, y).uzak === 0; }
+
+    // Oyunun düğmesine bizim yerimize basan parmak: oyun fareyi "kar topu", dokunuşu yalnız "düğme" sayar.
+    let sanal = false;
+    function dokunus(tip, parmak, ekranda) {
+        const e = new Event(tip, { bubbles: true, cancelable: true });
+        [["touches", ekranda], ["targetTouches", ekranda], ["changedTouches", [parmak]]].forEach(function (a) {
+            Object.defineProperty(e, a[0], { value: a[1] });
+        });
+        sanal = true;
+        canvas.dispatchEvent(e);
+        sanal = false;
+    }
+    function kareSonra(n, is) { requestAnimationFrame(function () { if (n > 1) kareSonra(n - 1, is); else is(); }); }
+    function dugmeyeBas(d) {
+        const r = yer(d), x = r.x + r.en / 2, y = r.y + r.boy / 2;
+        const p = { identifier: 9001, target: canvas, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y };
+        dokunus("touchstart", p, [p]);
+        kareSonra(3, function () { dokunus("touchend", p, []); });
+    }
+
+    // ── Oyunun ekranını okumak ──
+    // Oyun hangi aşamada olduğunu söylemez; ama arayüzünün renkleri sabittir ve sahnenin ışığından etkilenmez. Birkaç piksel,
+    // oyun kareyi çizdikten hemen sonra (aynı animasyon karesinde) okunur.
+    const TURUNCU = [211, 115, 42], KIRMIZI = [196, 61, 77];        // üstteki sıradaki adım, "Temizle" düğmesi
+    const SARI = [255, 209, 50], BEYAZ = [255, 255, 255];           // ortadaki nokta: yere bakıyor, boş
+    const YAZI = [11, 31, 79];                                      // yazilar.js'deki lacivert nişan yazısı
+    let gl = null;
+    let asama = 0;                 // 1 kar topu yap, 2 üst üste koy, 3 süsle; 0 menü, kutlama ya da okunamadı
+    let susleme = false;           // "Temizle" düğmesi ekranda
+    function benzer(p, i, renk) {
+        return Math.abs(p[i] - renk[0]) + Math.abs(p[i + 1] - renk[1]) + Math.abs(p[i + 2] - renk[2]) < 36;
+    }
+    function pikseller(x, y, en, boy) {
+        const k = canvas.getBoundingClientRect(), o = canvas.width / k.width;
+        const w = Math.max(1, Math.round(en * o)), h = Math.max(1, Math.round(boy * o)), p = new Uint8Array(w * h * 4);
+        const cerceve = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), tampon = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+        gl.readPixels(Math.round((x - k.left) * o), Math.round((k.bottom - y) * o) - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, p);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, cerceve);
+        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, tampon);
+        return p;
+    }
+    let bosOkuma = 0;
+    function asamaOku() {
+        const k = canvas.getBoundingClientRect(), b = birim(k), t = yer(TEMIZLE);
+        let yeni = 0;
+        [-390, 0, 390].forEach(function (orta, i) {
+            const p = pikseller(k.left + k.width / 2 + (orta - 100) * b, k.top + 90 * b, 1, 1);
+            if (benzer(p, 0, TURUNCU)) yeni = i + 1;
+        });
+        susleme = benzer(pikseller(t.x + t.en * 0.1, t.y + t.boy * 0.6, 1, 1), 0, KIRMIZI);
+        // Adımlar değişirken düğmeler zıplar, bir iki okuma boş çıkar: ipucu göz kırpmasın
+        bosOkuma = yeni ? 0 : bosOkuma + 1;
+        if (yeni || bosOkuma > 3) asama = yeni;
+        if (dokunmatik) ipucuYaz();
+    }
+    // Tıklayınca oyun bir şey yapacak mı (top alacak, koyacak, bırakacak), yoksa tık boşa mı gidecek?
+    function oyunaGidecek() {
+        const k = canvas.getBoundingClientRect(), b = birim(k), x = k.left + k.width / 2, y = k.top + k.height / 2;
+        const nokta = pikseller(x, y, 1, 1);
+        if (benzer(nokta, 0, SARI)) return false;           // yere bakıyor: kar topu başlatmak yerine düğmeye basılır
+        if (!benzer(nokta, 0, BEYAZ)) return true;          // yeşil / turuncu: top alınır ya da konur
+        const p = pikseller(x, y + 48 * b, 130 * b, 24 * b);        // beyaz: ya boş ya "Tıkla: Yere bırak"
+        let n = 0;
+        for (let i = 0; i < p.length; i += 4) if (benzer(p, i, YAZI)) n++;
+        return n > 6;
+    }
+    // Okumak ekran kartını bekletir: saniyede dört kez, bir de imleç bakarken bir düğmenin üstündeyse her karede.
+    let sonOkuma = 0;
+    function gor(t) {
+        const zamani = t - sonOkuma >= 250;
+        if (zamani || (bakis && ustundeki)) {
+            const k = canvas.getBoundingClientRect();
+            if (!k.width || !pikseller(k.left + k.width / 2, k.top + k.height / 2, 1, 1)[3]) {
+                // Saydam piksel: oyun bu karede henüz çizmemiş, bizden sonra çiziyor. Sıranın sonuna geç.
+                setTimeout(function () { requestAnimationFrame(gor); }, 0);
+                return;
+            }
+        }
+        if (zamani) {
+            sonOkuma = t;
+            asamaOku();
+        }
+        dugmeHazirla(t);
+        requestAnimationFrame(gor);
+    }
+
+    // ── Bakarken tıklamak ses düğmesine basmasın ──
+    // İmleç serbest olduğu için sağ yukarı bakan çocuğun tıkı hem topa hem "Ses" düğmesine gidiyordu. Bakarken oyun imleci hep
+    // ortada sanır, tık yalnız oyuna gider. Düğmeye basmak isteyen: imleç düğmede durur, çocuk yürümüyordur ve tıkın oyunda
+    // yapacağı bir şey yoktur. O zaman imleç el olur ve tık yalnız düğmeye gider.
+    let ustundeki = null;          // imlecin altındaki oyun düğmesi
+    let hazirDugme = null;
+    let dugmeZamani = 0;
+    let yutulan = false;
+    const yuruyen = new Set();
+    window.addEventListener("keydown", function (e) { if (/^(Key[WASD]|Arrow.*)$/.test(e.code)) yuruyen.add(e.code); }, true);
+    window.addEventListener("keyup", function (e) { yuruyen.delete(e.code); }, true);
+    window.addEventListener("blur", function () { yuruyen.clear(); });
+    function dugmeBul(x, y) { return [KAMERA, SES].find(function (d) { return icinde(d, x, y); }) || null; }
+    function dugmeHazirla(t) {
+        if (!bakis || !ustundeki || yuruyen.size || oyunaGidecek()) dugmeZamani = t;
+        hazirDugme = t - dugmeZamani > 200 ? ustundeki : null;
+        const el = hazirDugme ? "pointer" : "";
+        if (canvas.style.cursor !== el) canvas.style.cursor = el;
+    }
+    function ortayaAl(e, k) {
+        Object.defineProperty(e, "clientX", { value: k.left + k.width / 2 });
+        Object.defineProperty(e, "clientY", { value: k.top + k.height / 2 });
+    }
+    function fareTik(e) {
+        const basma = e.type === "mousedown";
+        if (basma && e.target !== canvas) return;
+        if (basma && e.button === 0) {
+            if (bakis && hazirDugme) {
+                yutulan = true;
+                dugmeyeBas(hazirDugme);
+            } else if (!bakis && susleme && icinde(TEMIZLE, e.clientX, e.clientY)) {
+                yutulan = true;
+                temizleSor();
+            }
+        }
+        if (yutulan) {
+            e.stopImmediatePropagation();
+            yutulan = basma;
+        } else if (bakis) {
+            ortayaAl(e, canvas.getBoundingClientRect());
+        }
+    }
+    window.addEventListener("mousedown", fareTik, true);
+    window.addEventListener("mouseup", fareTik, true);
+
+    // ── Dokunmatikte küçük düğmeler ──
+    // Telefonda Ses ve Kamera 23 px, karakter okları 29 px yüksek. Görünüşleri değişmez; 44 px'ten küçük düğmenin yakınına
+    // değen parmak düğmenin içine sayılır. İki düğmenin arasındaki parmak yakın olana gider.
+    const EN_AZ = 44;
+    const kayan = new Map();       // parmak no → { dx, dy, sor }
+    function kaydir(x, y) {
+        if (susleme && yakinlik(TEMIZLE, x, y).uzak < 4) {
+            const k = canvas.getBoundingClientRect(), b = birim(k);         // parmak süs panelinin boş köşesine sayılır
+            return { dx: k.left + 70 * b - x, dy: k.bottom - 26 * b - y, sor: true };
+        }
+        const aday = (asama === 0 ? MENU_OKLARI : [KAMERA, SES]).concat(asama === 1 || asama === 2 ? EKRAN_DUGMELERI : [])
+            .map(function (d) { return yakinlik(d, x, y); })
+            .sort(function (a, c) { return a.uzak - c.uzak; })[0];
+        return aday.uzak > 0 && aday.uzak <= EN_AZ - aday.kenar ? aday : null;
+    }
+    function parmak(e) {
+        if (sanal || e.target !== canvas) return;
+        const bitti = e.type === "touchend" || e.type === "touchcancel";
+        if (e.type === "touchstart") {
+            Array.from(e.changedTouches).forEach(function (t) {
+                const s = kaydir(t.clientX, t.clientY);
+                if (s) kayan.set(t.identifier, s);
+            });
+        }
+        if (!kayan.size) return;
+        [e.touches, e.changedTouches, e.targetTouches].forEach(function (l) {
+            Array.from(l).forEach(function (t) {
+                const s = kayan.get(t.identifier);
+                if (!s || t.kaydi) return;
+                t.kaydi = true;
+                [["clientX", s.dx], ["clientY", s.dy], ["pageX", s.dx], ["pageY", s.dy]].forEach(function (a) {
+                    Object.defineProperty(t, a[0], { value: t[a[0]] + a[1] });
+                });
+            });
+        });
+        if (!bitti) return;
+        Array.from(e.changedTouches).forEach(function (t) {
+            const s = kayan.get(t.identifier);
+            kayan.delete(t.identifier);
+            if (s && s.sor && e.type === "touchend") temizleSor();
+        });
+    }
+    ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (tip) {
+        window.addEventListener(tip, parmak, { capture: true, passive: true });
+    });
+
+    // Dokunmatikte ipucu: oyunun kendi paneli çocuğun, top ölçerin ve düğmelerin üstüne biniyordu (yazilar.js onu kapatır).
+    const IPUCU = ["", "KAR TOPU düğmesine basılı tut ve yürü: topun büyüsün!", "Topa yaklaş, AL / KOY düğmesine bas. Topları üst üste koy!"];
+    function ipucuYaz() {
+        const metin = IPUCU[asama] || "";
+        if (ipucu.textContent !== metin) ipucu.textContent = metin;
+        ipucu.hidden = !metin;
+        if (!metin) return;
+        const k = canvas.getBoundingClientRect(), b = birim(k);
+        ipucu.style.top = k.top + 112 * b + "px";
+        ipucu.style.maxWidth = k.width - 2 * 384 * b + "px";        // solda top sayacı, sağda Kamera / Ses
+    }
+
+    // "Temizle" bütün süsleri siliyor ve "Geri Al" onları getirmiyor: önce sorulur.
+    const kalsin = document.getElementById("temizle-kalsin");
+    const temizle = document.getElementById("temizle-evet");
+    function temizleSor() {
+        soru.hidden = false;
+        soru.classList.remove("acik");
+        setTimeout(function () { soru.classList.add("acik"); }, 350);        // soruyu açan dokunuş düğmelere de basmasın
+        kalsin.focus();
+    }
+    function sorKapat() {
+        soru.hidden = true;
+        canvas.focus();
+    }
+    kalsin.addEventListener("click", sorKapat);
+    temizle.addEventListener("click", function () {
+        sorKapat();
+        dugmeyeBas(TEMIZLE);
+    });
+    // Oyun bütün tuşları alıyor: soru açıkken tuşlar sorunundur
+    window.addEventListener("keydown", function (e) {
+        if (soru.hidden) return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (e.key === "Escape") sorKapat();
+        else if (e.key === "Enter" || e.key === " ") { if (!e.repeat) document.activeElement.click(); }
+        else if (e.key === "Tab" || /^Arrow/.test(e.key)) (document.activeElement === kalsin ? temizle : kalsin).focus();
+    }, true);
+
     if (typeof createUnityInstance !== "function") {
         showError("Oyun dosyaları yüklenemedi. Sayfayı yenileyip tekrar dene.");
         return;
     }
 
-    createUnityInstance(canvas, {
+    // Oyunun içindeki yazılar bellekte düzeltilir (yazilar.js). Bir şey ters giderse oyun kendi yazılarıyla açılır.
+    function yazilariDuzelt(veri) {
+        try {
+            const s = KardanAdamYazilar.duzelt(veri, dokunmatik);
+            if (!s.yazildi || s.eksik.length) console.warn("Kardan Adam yazıları düzeltilemedi:", s.eksik.join(" | ") || "tablo tanınmadı");
+        } catch (e) {
+            console.warn("Kardan Adam yazıları düzeltilemedi:", e);
+        }
+    }
+
+    mobilKimlikle(function () { return createUnityInstance(canvas, {
         dataUrl: build + ".data.unityweb",
         frameworkUrl: build + ".framework.js.unityweb",
         codeUrl: build + ".wasm.unityweb",
@@ -126,16 +407,25 @@
         companyName: "DefaultCompany",
         productName: "Kardan Adam Bahçesi",
         productVersion: "0.1.0",
-        devicePixelRatio: Math.min(window.devicePixelRatio || 1, isTouchOnly ? 1.25 : 1.5),
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, dokunmatik ? 1.25 : 1.5),
+        preRun: [function (modul) {
+            const asil = modul.FS_createDataFile;
+            modul.FS_createDataFile = function (yol, ad, veri) {
+                if (/global-metadata\.dat$/.test(yol)) yazilariDuzelt(veri);
+                return asil.apply(this, arguments);
+            };
+        }],
         showBanner: function (msg, type) { if (type === "error") showError(msg); else console.warn(msg); }
     }, function (oran) {
         const pct = Math.round(oran * 100);
         fill.style.width = pct + "%";
         ball.style.left = "calc(" + pct + "% - 14px)";
         text.textContent = (pct < 100 ? "Kar yağıyor... %" : "Kardan adamlar hazırlanıyor... %") + pct;
-    }).then(function (instance) {
+    }); }).then(function (instance) {
         window.unityInstance = instance;
-        if (!isTouchOnly) requestAnimationFrame(bak);
+        if (!dokunmatik) requestAnimationFrame(bak);
+        gl = canvas.getContext("webgl2");
+        if (gl) requestAnimationFrame(gor);
         loader.classList.add("done");
         setTimeout(function () { loader.remove(); }, 700);
         canvas.focus();

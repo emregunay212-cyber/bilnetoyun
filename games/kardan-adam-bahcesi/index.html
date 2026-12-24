@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
 <title>Kardan Adam Bahçesi</title>
+<link rel="stylesheet" href="../../css/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -25,21 +26,36 @@
         <p class="tagline">Kar topu yuvarla, kardan adamını kur ve süsle!</p>
         <div class="bar"><div class="fill" id="progress-fill"></div><div class="ball" id="progress-ball"></div></div>
         <p class="status" id="progress-text">Kar yağıyor... %0</p>
-        <p class="tip">İpucu: Etrafa bakmak için fareyi oynat. Dönmeye devam etmek için kenara götür!</p>
+        <p class="tip"><span class="tip-fare">İpucu: Etrafa bakmak için fareyi oynat. Dönmeye devam etmek için kenara götür!</span><span class="tip-dokun">İpucu: Yürümek için soldaki çubuğu it. Etrafa bakmak için parmağını kaydır!</span></p>
     </div>
 </div>
 
 <div id="rotate-note">
     <div class="loader-card">
         <div class="phone" aria-hidden="true"></div>
-        <h2>Telefonu yan çevir!</h2>
+        <h2>Ekranı yan çevir!</h2>
         <p>Kardan Adam Bahçesi yatay ekranda daha eğlenceli.</p>
+    </div>
+</div>
+
+<!-- Dokunmatikte aşamanın ipucu (boot.js: ipucuYaz) -->
+<p id="ipucu" hidden></p>
+
+<div id="temizle-sor" role="alertdialog" aria-labelledby="temizle-soru" hidden>
+    <div class="sor-kart">
+        <h2 id="temizle-soru">Bütün süsler silinsin mi?</h2>
+        <p>Silinen süsler geri gelmez.</p>
+        <div class="sor-dugmeler">
+            <button type="button" id="temizle-kalsin">Hayır, kalsın</button>
+            <button type="button" id="temizle-evet">Evet, sil</button>
+        </div>
     </div>
 </div>
 
 <div id="error-box" role="alert" hidden></div>
 
 <script src="Build/kardan-adam-bahcesi.loader.js"></script>
+<script src="yazilar.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>
