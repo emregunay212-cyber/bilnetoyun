@@ -1103,11 +1103,12 @@
         ipucu('');
         if (ilerleme.yildiz[bolumNo] > 0) return;
         if (bolumNo === 0) ipucu(DOKUN ? 'Parmağını kaydır, delik o yöne gider.' : 'Fareyi oynat ya da ok tuşlarına bas.', 8);
-        else if (bolumNo === 1) ipucu((DOKUN ? 'Önünde rakip varken biber düğmesine bas' : 'Önünde rakip varken E tuşuna bas') + ': biberi yiyen hapşırır, yuttuklarını saçar!', 11);
+        else if (bolumNo === 1) ipucu(DOKUN ? 'Rakip önündeyse biber at, hapşırsın!' : 'Rakip önündeyken E tuşuna bas: biberi yiyen hapşırır, yuttuklarını saçar!', 11);
     }
     function ipucu(metin, sn) { const e = $('ipucu'); if (e.textContent !== metin) e.textContent = metin; e.hidden = !metin; ipucuT = metin ? sn : 0; }
     function ekranGoster(id) {
         for (const e of ['menu', 'duraklat', 'sonuc']) $(e).hidden = e !== id;
+        $('etiketler').hidden = !!id;
         if (id) {      // menüde odak sıradaki bölümde: Enter onu başlatır
             const ilk = $(id).querySelector('.sira') || $(id).querySelector('button:not([disabled]):not([hidden])');
             if (ilk) { ilk.focus({ preventScroll: true }); if (id === 'menu') ilk.scrollIntoView({ block: 'nearest' }); }

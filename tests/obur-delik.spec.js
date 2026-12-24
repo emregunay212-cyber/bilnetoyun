@@ -250,6 +250,15 @@ for (const [ad, w, h] of [['küçük telefon', 288, 420], ['telefon', 358, 491],
             await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
             expect(kart.y + kart.height, 'ilk bölüm kaydırmadan görünür').toBeLessThanOrEqual(h);
 
+            // geri sayım rakamı ipucunun üstüne binmez (telefonda dokunmatik ipucu yazar)
+            expect(await page.evaluate((telefon) => {
+                __ob.oyna(1); __ob.dongu(1);
+                const i = document.getElementById('ipucu'), y = document.createRange(); if (telefon) i.textContent = 'Rakip önündeyse biber at, hapşırsın!';
+                y.selectNodeContents(document.getElementById('geri-sayim'));
+                const a = i.getBoundingClientRect(), b = y.getBoundingClientRect();
+                return { sayi: document.getElementById('geri-sayim').textContent, binen: a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, icerde: b.top >= 0 && b.bottom <= innerHeight };
+            }, w < 900)).toEqual({ sayi: '3', binen: false, icerde: true });
+
             // "Artık … yutabilirsin!" duyurusu: ekranda, kombo ve ipucu üstüne binmez
             await oyna(page, 1);
             expect(await olc('#sahne')).toEqual([]);
