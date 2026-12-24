@@ -46,7 +46,7 @@ const bolumAc = (page, bolum, ilk) => page.evaluate(([bolum, ilk]) => {
 /** s. soru sorulana kadar bekler: petek doldu, çiçekler açık. */
 async function hazir(page, s, saat = true, asama = 'soru') {
     await expect.poll(async () => {
-        if (saat) await page.clock.runFor(250);
+        if (saat) await page.clock.runFor(400);
         return page.evaluate(() => { const k = document.querySelector('.mt-kok'); return k && !k.classList.contains('mt-bekle') ? k.dataset.soru + ' ' + k.dataset.asama : 'yükleniyor'; });
     }, { timeout: 20000, intervals: [40] }).toBe(s + ' ' + asama);
 }
@@ -77,11 +77,12 @@ async function bolumOyna(page, sec, bas, bak) {
     }
 }
 
-test('bilen çocuk: sekiz bölüm fareyle baştan sona, petek işlemle aynı, hepsi 3 yıldız, bölümler kendi geçer', async ({ page, hatalar }) => {
+// sekiz bölüm iki yarıda: yavaş bilgisayarda bir koşu uzamasın
+for (const [ilk, son] of [[1, 4], [5, 8]]) test(`bilen çocuk: ${ilk}-${son}. bölümler fareyle, petek işlemle aynı, hepsi 3 yıldız, bölümler kendi geçer`, async ({ page, hatalar }) => {
     test.setTimeout(240000);
     await page.emulateMedia({ reducedMotion: 'no-preference' });                    // hareketler açıkken de (ayar dosyası azaltılmış açar)
-    await ac(page);
-    for (let b = 1; b <= 8; b++) {
+    await ac(page, { bolum: ilk });
+    for (let b = ilk; b <= son; b++) {
         expect(await durum(page)).toBe(b + ' PLAYING');
         await bolumOyna(page, (q) => q.yanit, (l) => l.click(), async () => {
             // petekteki gözler karttaki işlemi gösterir
@@ -95,32 +96,33 @@ test('bilen çocuk: sekiz bölüm fareyle baştan sona, petek işlemle aynı, he
         expect((await yildizlar(page))[b], 'yıldız gösteriden önce').toBe(3);
         await hazir(page, 6, true, 'gosteri');
         await expect(page.locator('.mt-rafta')).toHaveCount(8);
-        await expect(page.locator('.mt-rafta:not(.bos)')).toHaveCount(b);
+        await expect(page.locator('.mt-rafta:not(.bos)')).toHaveCount(b - ilk + 1);
         await expect(page.locator('#level-complete')).toBeHidden();
         await page.clock.runFor(b < 8 ? 5600 : 6500);
     }
-    await expect(page.locator('#level-complete')).toBeVisible();
-    expect(await yildizlar(page)).toEqual({ 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 3 });
-    expect(await page.evaluate(() => Progress.getGameProgress('matematik').totalStars), 'yıldız iki kez sayılmaz').toBe(24);
+    if (son === 8) await expect(page.locator('#level-complete')).toBeVisible();
+    else expect(await durum(page), 'sıradaki bölüm kendi açıldı').toBe(son + 1 + ' PLAYING');
+    expect(await yildizlar(page)).toEqual(Object.fromEntries([0, 1, 2, 3].map((i) => [ilk + i, 3])));
+    expect(await page.evaluate(() => Progress.getGameProgress('matematik').totalStars), 'yıldız iki kez sayılmaz').toBe(12);
     expect(hatalar).toEqual([]);
 });
 
 test.describe('dokunmatik', () => {
     test.use({ viewport: { width: 390, height: 780 }, hasTouch: true });
 
-    test('rastgele basan çocuk: sekiz bölüm biter, sıkışmaz, yıldızı az', async ({ page, hatalar }) => {
+    for (const [ilk, son] of [[1, 4], [5, 8]]) test(`rastgele basan çocuk: ${ilk}-${son}. bölümler biter, sıkışmaz, yıldızı az`, async ({ page, hatalar }) => {
         test.setTimeout(300000);
-        await ac(page);
-        for (let b = 1; b <= 8; b++) {
+        await ac(page, { bolum: ilk });
+        for (let b = ilk; b <= son; b++) {
             expect(await durum(page)).toBe(b + ' PLAYING');
             await bolumOyna(page, (q) => q.acik[Math.floor(Math.random() * q.acik.length)], (l) => l.tap());
             await hazir(page, 6, true, 'gosteri');
             await page.clock.runFor(b < 8 ? 5600 : 6500);
         }
-        await expect(page.locator('#level-complete')).toBeVisible();
+        if (son === 8) await expect(page.locator('#level-complete')).toBeVisible();
         const y = Object.values(await yildizlar(page));
-        expect(y).toHaveLength(8);
-        expect(y.reduce((a, b) => a + b, 0), 'rastgele basmak yıldız getirmez: ' + y).toBeLessThanOrEqual(13);
+        expect(y).toHaveLength(4);
+        expect(y.reduce((a, b) => a + b, 0), 'rastgele basmak yıldız getirmez: ' + y).toBeLessThanOrEqual(6);
         expect(hatalar).toEqual([]);
     });
 
