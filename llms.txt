@@ -26,7 +26,7 @@
 - [Matematik Kafe](https://bilnetoyun.com/oyunlar/matematik-kafe/): Sincap Zıp'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver, bahşişi kavanoza at!
 - [Bilgi Yılanı](https://bilnetoyun.com/oyunlar/bilgi-yilani/): Doğru cevabı taşıyan meyveyi ye, uza, piknik sepetini doldur!
 - [Ritim Soruları](https://bilnetoyun.com/oyunlar/ritim-sorulari/): Doğru yanıtın davuluna vur, şarkıyı sen kur!
-- [Kesir 2048](https://bilnetoyun.com/oyunlar/kesir-2048/): 1/8 + 1/8 = 1/4 → 1 TAM! Pasta dilimleriyle kesirler gözünün önünde birleşir.
+- [Kesir 2048](https://bilnetoyun.com/oyunlar/kesir-2048/): Pizza dilimlerini kaydırıp birleştir, müşteriye istediği kesri ver. 4 dükkân, 24 bölüm!
 - [Sayı Ninja](https://bilnetoyun.com/oyunlar/sayi-ninja/): Kurala uyan fenerlere dokun, Zıp ile bahçeyi ışıklandır. 5 bahçe, 25 bölüm!
 - [Hafıza Kartları](https://bilnetoyun.com/oyunlar/hafiza-kartlari/): Eşleşen kartları bul, 10 seviyede hafızanı güçlendir.
 - [Şekil Bulmaca](https://bilnetoyun.com/oyunlar/sekil-bulmaca/): Şekilleri doğru yere yerleştir, bulmacayı çöz.
