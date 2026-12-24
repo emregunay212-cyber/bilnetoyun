@@ -108,7 +108,9 @@
     function ikiliSor(B, i, onceki, rnd) {
         const [KR, KS] = B.ikili[i].map((k) => birisi(k.split('|'), rnd));
         const p = Math.max(KR.length, KS.length), m = kacAyri(KR), n = kacAyri(KS);
-        const R = renkSec(Math.max(2, m), SIKI, rnd), S = karma(S6, rnd);
+        const R = renkSec(Math.max(2, m), SIKI, rnd);
+        let S;                                          // küre ile küpün dış çizgisi en yakın çifttir: yalnız biçimin ayırdığı bu bölümde yan yana gelmezler
+        do S = karma(S6, rnd); while (['kure', 'kup'].every((s) => S.slice(0, Math.max(2, n)).includes(s)));
         const ver = (k) => boncuk(S[harfNo(KS, k)], R[harfNo(KR, k)]);
         const gorunen = Math.max(2 * p, 5) + arasi(0, p === 3 ? 2 : 1, rnd);
         const dizi = Array.from({ length: gorunen + 1 }, (_, k) => ver(k)), d = dizi[gorunen];

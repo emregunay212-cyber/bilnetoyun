@@ -451,12 +451,14 @@ test.describe('resimler', () => {
             Object.assign(T, await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ds-goz .ds-b')].map((c) => {
                 const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, L = [[], [], []];
                 let dolu = 0;
-                const N = 12, iz = [];
                 for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { dolu++; if (i % 16 === 0) [0, 1, 2].forEach((k) => L[k].push(d[i + k])); }
-                const renk = L.map((q) => q.sort((a, b) => a - b)[q.length >> 1]), ac = (p) => 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2];
-                // Biçimin izi: dış çizgi + yüzlerin açıklığı (ortancaya göre), 12 × 12 göz
-                for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (Math.floor((y + 0.5) * c.height / N) * c.width + Math.floor((x + 0.5) * c.width / N)) * 4; iz.push(d[i + 3] > 128 ? ac([d[i], d[i + 1], d[i + 2]]) / ac(renk) : 0); }
-                return [c.dataset.s + '/' + c.dataset.c, { renk, pay: dolu / (c.width * c.height), iz }];
+                const renk = L.map((q) => q.sort((a, b) => a - b)[q.length >> 1]);
+                // Biçimin izi: ağırlık merkezinden 36 yöne dış çizgiye uzaklık (ortalamasına oranı); renge ve boya bağlı değildir
+                const dol = (x, y) => x >= 0 && y >= 0 && x < c.width && y < c.height && d[(y * c.width + x) * 4 + 3] > 128;
+                let n = 0, mx = 0, my = 0;
+                for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (dol(x, y)) { n++; mx += x; my += y; }
+                const iz = Array.from({ length: 36 }, (_, k) => { const t = Math.PI * k / 18; let u = 0; while (dol(Math.round(mx / n + Math.cos(t) * u), Math.round(my / n + Math.sin(t) * u))) u += 0.5; return u; }), o = iz.reduce((a, b) => a + b) / 36;
+                return [c.dataset.s + '/' + c.dataset.c, { renk, pay: dolu / (c.width * c.height), iz: iz.map((u) => u / o) }];
             }))));
             if (new Set(Object.keys(T).map((k) => k.split('/')[1])).size === 6 && new Set(Object.keys(T).map((k) => k.split('/')[0])).size === 6) break;
         }
@@ -466,7 +468,10 @@ test.describe('resimler', () => {
         expect(new Set(A.map((a) => a.s)).size, 'altı biçim görüldü').toBe(6);
         for (const a of A) for (const b of A) {
             if (a.r < b.r) expect.soft(Math.hypot(...a.l.map((v, i) => v - b.l[i])), `${a.r} / ${b.r}`).toBeGreaterThanOrEqual(20);
-            if (a.s < b.s && a.r === b.r) expect.soft(a.iz.filter((v, i) => Math.abs(v - b.iz[i]) > 0.2).length, `${a.s} / ${b.s} biçimi`).toBeGreaterThanOrEqual(18);
+            // En yakın çift küre ile küp: 0,05. Aynı biçimin iki rengi arasında 0,01'in altında kalır
+            const fark = a.iz.reduce((t, v, i) => t + Math.abs(v - b.iz[i]), 0) / 36;
+            if (a.s < b.s) expect.soft(fark, `${a.s} / ${b.s} biçimi`).toBeGreaterThanOrEqual(0.04);
+            else if (a.s === b.s) expect.soft(fark, `${a.s}: ${a.r} / ${b.r} aynı biçim`).toBeLessThan(0.02);
         }
     });
 

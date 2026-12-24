@@ -87,6 +87,7 @@ BOLUMLER.forEach((B, b) => {
             if (B.ikili) {                           // yarı doğrular: rengi tutan ve biçimi tutan yanlışlar vardır
                 const d = s.dizi[s.bosluk[0]], Y = s.secenek.filter((x) => !esit(x, d));
                 ok(Y.some((x) => x.r === d.r && x.s !== d.s) && Y.some((x) => x.r !== d.r && x.s === d.s), 'yarı doğru seçenekler var');
+                ok(!['kure', 'kup'].every((q) => hepsi.some((x) => x.s === q)), 'biçimin ayırdığı bölümde küre ile küp birlikte yok');
             }
             if (B.orta) ok(s.bosluk[0] >= 2 && s.bosluk[0] <= s.dizi.length - 3, 'eksik gerçekten ortada');
             if (B.buyu) ok(s.secenek.every((x) => x.n <= 4 && x.b >= 1 && x.b <= 4));
