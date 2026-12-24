@@ -203,10 +203,6 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     .siralama { left: 8px; min-width: 0; padding: 4px 7px; }
     .siralama li { gap: 5px; }
     .bk-yildiz { order: 1; width: 100%; }
-    .ekran { padding: 6px; }
-    .kart { padding: 14px 6px; }
-    .bolum-kart { padding: 8px 6px; }
-    .bk-ad { font-size: 14.5px; }
 }
 @media (max-height: 420px) {      /* yatay telefon: her şey tek ekranda, düğmeler kesilmesin */
     .ekran { padding: 8px; }
@@ -226,6 +222,12 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     .sonuc-liste li { padding: 0; }
     #afis { font-size: 20px; padding: 6px 16px; }
     .geri-sayim { font-size: 84px; }
+}
+@media (max-width: 380px) {      /* en dar telefon: uzun bölüm adı bölünmesin */
+    .ekran { padding: 6px; }
+    .kart { padding: 12px 6px; }
+    .bolum-kart { padding: 7px 6px; }
+    .bk-ad { font-size: 14.5px; }
 }
 @media (max-height: 300px) and (max-width: 600px) {      /* küçük yatay telefon: üst çubuk sıralama ile düğmelerin arasına girer */
     :root { --serit: 62px; }

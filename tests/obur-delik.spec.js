@@ -246,6 +246,7 @@ for (const [ad, w, h] of [['küçük telefon', 288, 420], ['telefon', 358, 491],
             await expect(page.locator('#menu')).toBeVisible();
             expect(await olc('#menu', true)).toEqual([]);
             await expect(page.locator('.bk-bilgi').first()).toHaveText('Tek başına · 1:30');
+            expect(await page.locator('.bk-ad').last().evaluate((e) => e.getBoundingClientRect().height), 'uzun bölüm adı bölünmedi').toBeLessThan(24);
             const kart = await page.locator('.bolum-kart').first().boundingBox();
             await page.evaluate(() => { document.getElementById('menu').scrollTop = 0; });
             expect(kart.y + kart.height, 'ilk bölüm kaydırmadan görünür').toBeLessThanOrEqual(h);

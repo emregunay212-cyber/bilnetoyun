@@ -1109,6 +1109,7 @@
     function ekranGoster(id) {
         for (const e of ['menu', 'duraklat', 'sonuc']) $(e).hidden = e !== id;
         $('etiketler').hidden = !!id;
+        if (id === 'menu' || id === 'sonuc') { afisKapat(); $('kombo').classList.remove('goster'); }      // pencerenin ardında yazı kalmasın
         if (id) {      // menüde odak sıradaki bölümde: Enter onu başlatır
             const ilk = $(id).querySelector('.sira') || $(id).querySelector('button:not([disabled]):not([hidden])');
             if (ilk) { ilk.focus({ preventScroll: true }); if (id === 'menu') ilk.scrollIntoView({ block: 'nearest' }); }
