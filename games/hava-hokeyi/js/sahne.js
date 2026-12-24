@@ -14,25 +14,30 @@ window.HokeySahne = (function () {
     const RENK = [MERCAN, MAVI], ACIK = ['#ffb3a6', '#a9d4f5'], KOYU = ['#b53a2c', '#1c639c'];
     const YUZ = { panda: '#4a4a5a', tavsan: '#f3b8b0', top: '#7f95c4', kedi: '#ecd49a', penguen: '#4f78c4', kaplumbaga: '#7cc45e', baykus: '#a7623a', zip: '#ee7a26' };
 
-    /** Masanın ekrandaki yeri. ters: çevrim içi misafir (kendisini hep solda / altta görür). */
-    function yerlesim(en, boy, ters) {
+    /** Masanın ekrandaki yeri. ters: çevrim içi misafir (kendisini hep solda / altta görür).
+        gorev: üç yıldız görevi gösterilecek; yanlarda yer yoksa altta yazıyla bir şerit olur (serit). */
+    function yerlesim(en, boy, ters, gorev) {
         const yatay = en / boy >= 1.05, basik = yatay && boy < 420, c = yatay && !basik ? 22 : 12;
-        let s, ust, yan = 0, alt = 0, x0, y0;
+        let s, ust, yan = 0, alt = 0, x0, y0, serit = false;
         if (yatay) {
             ust = basik ? 0 : Math.round(0.14 * boy);
             yan = basik ? Math.max(84, 0.155 * en) : Math.max(96, 0.09 * en);
             s = Math.min((en - 2 * yan) / (800 + 2 * c), (boy - ust - 6) / (480 + 2 * c), 2.2);
+            serit = !!gorev && !basik && (en - (800 + 2 * c) * s) / 2 < 160;
+            const dip = serit ? 44 : 0;
+            s = Math.min(s, (boy - ust - 6 - dip) / (480 + 2 * c));
             const w = (800 + 2 * c) * s, h = (480 + 2 * c) * s;
             yan = (en - w) / 2;
-            x0 = yan + c * s; y0 = ust + (boy - ust - h) / 2 + c * s;
+            x0 = yan + c * s; y0 = ust + (boy - ust - dip - h) / 2 + c * s;
         } else {
             ust = Math.round(Math.max(52, 0.125 * boy));
             s = Math.min(en / (480 + 2 * c), (boy - ust - 46) / (800 + 2 * c), 2.2);
             const w = (480 + 2 * c) * s, h = (800 + 2 * c) * s;
             yan = (en - w) / 2;
             x0 = yan + c * s; y0 = ust + (boy - ust - 46 - h) / 2 + c * s; alt = Math.round(boy - (y0 + (800 + c) * s));
+            serit = !!gorev && en - Math.min(alt, 108) * 0.9 - 126 >= 545;
         }
-        return { en, boy, yatay, basik, c, s, ust, yan, alt, x0, y0, ters: !!ters, w: (yatay ? 800 : 480) * s, h: (yatay ? 480 : 800) * s };
+        return { en, boy, yatay, basik, serit, c, s, ust, yan, alt, x0, y0, ters: !!ters, w: (yatay ? 800 : 480) * s, h: (yatay ? 480 : 800) * s };
     }
 
     function kur(zemin, cv, ayar) {
@@ -47,8 +52,8 @@ window.HokeySahne = (function () {
         /** Ekrandaki yönü masa yönüne çevirir (ok tuşları). */
         const yon = (X, Y) => (V.yatay ? [Y, V.ters ? X : -X] : [X, V.ters ? -Y : Y]);
 
-        function boyutla(en, boy, ters) {
-            V = yerlesim(en, boy, ters);
+        function boyutla(en, boy, ters, gorev) {
+            V = yerlesim(en, boy, ters, gorev);
             dpr = Math.min(2, window.devicePixelRatio || 1);
             for (const t of [zemin, cv]) { t.width = Math.round(en * dpr); t.height = Math.round(boy * dpr); t.style.width = en + 'px'; t.style.height = boy + 'px'; }
             salonAd = en / boy >= 0.9 ? 'salon_yatay' : 'salon_dik';

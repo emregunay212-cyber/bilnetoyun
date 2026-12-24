@@ -101,7 +101,7 @@ dene('misafirin 25 Hz paketi kurucuyla eşit vurur', () => {
 /* ---------- rakip zorluğu: çocuk örnekleri de bottur ---------- */
 const COCUK = { acemi: { hiz: 10, guc: 13, gec: 21, hata: 60, bekle: 24, ongoru: 0, sektir: 0.05, dalgin: 0.12 }, orta: { hiz: 14, guc: 18, gec: 17, hata: 36, bekle: 12, ongoru: 0, sektir: 0.15, dalgin: 0.05 }, iyi: { hiz: 19, guc: 24, gec: 13, hata: 20, bekle: 5, ongoru: 1, sektir: 0.3, dalgin: 0 } };
 let enDuran = 0; const sureler = [];
-function mac(cocuk, no, kez, r) {
+function mac(cocuk, no, kez, r) {      // kez: üst üste yenilgi (0-5)
     const z = R.kolay(R.HUY[no - 1], kez), m = M.yeni({ maxV: z.maxV, kale: [S.KALE, z.kale], rnd: r }), k = K.macKur({ kale: [S.KALE, z.kale] }), B = R.bot(z, 1, r); let dur = 0;
     if (kez) m.kalkan[0] = 1;
     while (!k.bitti) {
@@ -117,6 +117,23 @@ function mac(cocuk, no, kez, r) {
 }
 const oran = (yap, no, kez, N, t) => { let w = 0; for (let i = 0; i < N; i++) { const r = tohum(t + i * 101 + no * 7919), k = mac(yap(r), no, kez, r); if (k.sk[0] > k.sk[1]) w++; } return Math.round(100 * w / N); };
 const ornek = (ad) => (r) => R.bot(COCUK[ad], 0, r);
+/* Gerçek çocuğa yakın örnek: diski `gec` adım geriden görür, eli adımda en çok `el` birim gider, `sas` kadar şaşar.
+   kovala: hep diskin arkasında · karisik: arkasına geçip vurur · ort: yalnız kalesini örter */
+const cocuk = (tur, gec, el, sas) => (r) => {
+    const G = []; let sx = 0, say = 0, vx = 0, vy = 0, faz = 0;
+    return (m) => {
+        G.push({ ...m.d }); const g = G.length > gec ? G.shift() : G[0], t = m.t[0];
+        if (--say <= 0) { say = 30 + r() * 30; sx = (r() * 2 - 1) * sas; }
+        const px = Math.min(450, Math.max(30, g.x + g.vx * gec * 0.6)), py = g.y + g.vy * gec * 0.6; let hx, hy = 700;      // gecikmenin yarısı kadar ilerisini kestirir
+        if (tur === 'ort') hx = px + sx;
+        else if (tur === 'kovala') { if (py > 400) { hx = px + sx * 0.5; hy = t.y > py + 20 ? py - 10 : Math.min(756, py + 60); } else { hx = 240 + (px - 240) * 0.4 + sx * 0.5; hy = 690; } } else if (py > 400 && g.vy < 4) {
+            if (faz > 0) { faz--; hx = px + (px - t.x) * 0.2; hy = py - 40; } else { hx = px + sx * 0.5; hy = Math.min(752, py + 60); if (Math.hypot(t.x - px, t.y - (py + 60)) < 30) faz = 9; }
+        } else hx = (py > 400 ? px : 240 + (px - 240) * 0.5) + sx * 0.5;
+        const dx = hx - t.x, dy = hy - t.y, u = Math.hypot(dx, dy) || 1, k = Math.min(el, u * 0.45) / u;
+        vx += (dx * k - vx) * 0.6; vy += (dy * k - vy) * 0.6; t.hx = t.x + vx; t.hy = t.y + vy;
+    };
+};
+const KUCUK = [cocuk('kovala', 22, 13, 50), cocuk('karisik', 22, 13, 50)];      // 370 ms gecikme
 const gezgin = (r) => { let n = 0; return (m) => { if (n++ % 20 === 0) { m.t[0].hx = 40 + r() * 400; m.t[0].hy = 430 + r() * 330; } }; };
 
 const N = DOK ? 200 : 40, PAY = DOK ? 0 : 12;      // CI'da az maç: ölçüye örnekleme payı eklenir
@@ -133,6 +150,28 @@ dene(`rakip zorluğu (${N} maç)`, () => {
     sureler.sort((a, b) => a - b); const q = (p) => Math.round(sureler[Math.floor(sureler.length * p)]);
     assert.ok(q(0.95) <= 200, 'maçların %95’i ' + q(0.95) + ' sn'); assert.ok(enDuran < 240, 'disk en çok ' + enDuran / 60 + ' sn durdu');
     return '\n       ' + cik.join('\n       ') + `\n       süre ortanca ${q(0.5)} sn, %95'i ${q(0.95)} sn; duran disk en çok ${(enDuran / 60).toFixed(1)} sn`;
+});
+
+dene('yenilen çocuğa el verme: 5 kademe, her kademede kolaylaşır', () => {
+    assert.equal(R.YARDIM.length - 1, K.EN_YENILGI, 'kayıt ile yardım aynı kademede biter');
+    for (let no = 1; no <= 9; no++) for (let k = 1; k <= 5; k++) { const a = R.kolay(R.HUY[no - 1], k - 1), b = R.kolay(R.HUY[no - 1], k); assert.ok(b.hiz <= a.hiz && b.guc <= a.guc && b.maxV <= a.maxV && b.gec >= a.gec && b.hata >= a.hata && b.kale >= a.kale, `${no}, ${k}. kademe zorlaştı`); }
+    assert.deepEqual(R.kolay(R.HUY[8], 9), R.kolay(R.HUY[8], 5)); assert.deepEqual({ ...R.kolay(R.HUY[8], 0) }, { ...R.HUY[8] }, 'yenilmeyene rakip aynı');
+    const cik = [];
+    for (const no of [7, 8, 9]) for (const [i, y] of KUCUK.entries()) {
+        const o = [0, 3, 5].map((kez) => oran(y, no, kez, 2 * N, 71));
+        assert.ok(o[1] >= 45 - PAY && o[2] >= 60 - PAY && o[1] > o[0], `${no}: ${o}`); cik.push(`${no}${i ? 'b' : 'a'} %${o.join(' → %')}`);
+    }
+    return 'küçük çocuk 0, 3, 5 yenilgi sonrası ' + cik.join(', ');
+});
+
+dene('altın gol uzamaz: yalnız kalesini örten çocuğun maçı da 5 dakikadan önce biter', () => {
+    const b = sureler.length; let en = 0, uzun = 0;
+    for (const [q, y] of [cocuk('ort', 12, 28, 15), cocuk('ort', 18, 16, 35)].entries()) for (let no = 1; no <= 9; no++) for (let i = 0; i < N / 2; i++) { const r = tohum(501 + i * 37 + no * 91 + q), k = mac(y(r), no, i % 2 * 3, r); en = Math.max(en, k.n / 60); if (k.n > 12000) uzun++; }
+    sureler.length = b;
+    assert.ok(en <= 300, 'en uzun ' + en); assert.ok(uzun <= N * 9 * 0.05, '200 saniyeyi aşan ' + uzun);
+    const m = M.yeni({ rnd: tohum(3) }), k = K.macKur({}); let ses = ''; for (let i = 0; i < K.SURE + 599; i++) K.macAdim(k, m); assert.equal(m.enAz, 0); for (let i = 0; i < 2; i++) ses = K.macAdim(k, m) || ses; assert.equal(ses, 'hizli', 'çocuğa bir kez söylenir');
+    assert.equal(M.yeni().enAz, 0, 'çevrim içi maçta ve okulda kapalı');
+    return `en uzun ${en.toFixed(0)} sn, 200 sn'yi aşan ${uzun}/${N * 9}`;
 });
 
 dene('Sektirme Okulu: her görevin geniş bir yolu var, 3-6 düz vuruşla geçilmez, çizgi gerçek yolu gösterir', () => {
@@ -186,6 +225,7 @@ dene('kurallar: yıldız, altın gol, sıra, kayıt, ad', () => {
     assert.equal(K.sozu('mac-5'), 'Sınıf Kupası, 2. maç: Penguen'); assert.equal(K.sozu('okul-4'), 'Sektirme Okulu, 4. görev');
     for (const bozuk of ['{', 'null', '[]', '{"v":2}', '{"v":1,"mac":7,"okul":{"1":"x","99":3},"kupa":null,"son":"kötü"}', '"a"']) assert.deepEqual(K.oku(bozuk), { v: 1, mac: {}, okul: {}, kupa: {}, yenilgi: {}, son: '' });
     assert.equal(K.adKisalt('Ada %1'), 'Ada %1'); assert.equal(K.adKisalt(''), 'Rakip'); assert.equal(Array.from(K.adKisalt('🦊'.repeat(20))).length, 12); assert.equal(K.adKisalt('Abdurrahmangazi'), 'Abdurrahman…');
+    assert.equal(K.oku('{"v":1,"yenilgi":{"9":5,"8":3}}').yenilgi[9], 5); assert.equal(K.oku('{"v":1,"yenilgi":{"8":3}}').yenilgi[8], 3, 'eski kayıt geçerli'); assert.equal(new Set([1, 2, 3].map(K.ogut)).size, 3);
     assert.equal(K.macPuan(true, 3), 300); assert.equal(K.macPuan(false, 3), 100);
 });
 

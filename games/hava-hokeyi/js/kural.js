@@ -58,17 +58,18 @@
         return a.tur === 'okul' ? 'Sektirme Okulu, ' + a.no + '. görev' : KUPA[MAC[a.no].kupa].ad + ', ' + MAC[a.no].sira + '. maç: ' + MAC[a.no].ad;
     }
 
-    /* ---------- maç: ilk 3 gol ya da 2 dakika; eşitse altın gol, kaleler 5 sn'de bir 20 birim genişler (en çok 300) ---------- */
-    const HEDEF = 3, SURE = 120 * 60, HEDEF_AG = 7;
+    /* ---------- maç: ilk 3 gol ya da 2 dakika; eşitse altın gol: kaleler 5 sn'de bir 20 birim genişler (en çok 300),
+       10 saniyeden sonra disk de hızlanır (m.enAz): hep kalesinde duran çocuğun maçı da biter ---------- */
+    const HEDEF = 3, SURE = 120 * 60, HEDEF_AG = 7, HIZLAN = 10 * 60;
     function macKur(o) { return Object.assign({ sk: [0, 0], n: 0, hedef: HEDEF, sure: SURE, altin: false, bitti: false, kale: [S.KALE, S.KALE], sektirme: false }, o); }
-    /** Oyun sürerken her adım çağrılır. Dönen: 'altin' (altın gol başladı), 'bitti' ya da ''. */
+    /** Oyun sürerken her adım çağrılır. Dönen: 'altin' (altın gol başladı), 'hizli' (disk hızlanmaya başladı), 'bitti' ya da ''. */
     function macAdim(k, m) {
         k.n++;
         if (!k.sure || k.n < k.sure) return '';
         if (k.sk[0] !== k.sk[1]) { k.bitti = true; return 'bitti'; }
         const e = Math.min(300, S.KALE + 20 * Math.floor((k.n - k.sure) / 300));
         m.kale = [Math.max(k.kale[0], e), Math.max(k.kale[1], e)];
-        if (k.altin) return '';
+        if (k.altin) { const u = k.n - k.sure - HIZLAN; if (u >= 0) m.enAz = Math.min(8, u * 0.3 / 60); return u === 0 ? 'hizli' : ''; }
         k.altin = true;
         return 'altin';
     }
@@ -83,6 +84,9 @@
 
     /* ---------- yıldız ve puan ---------- */
     const GOREV = ['Maçı kazan', 'En çok 1 gol ye', 'Bir golü duvardan sektir'];
+    /** Yenilen çocuğa tek öğüt; her yenilgide sıradaki söylenir. */
+    const OGUT = ['Duvardan sektir: disk boş köşeyi bulur.', 'Vurduktan sonra kalenin önüne dön.', 'Disk sana gelince bekle, sonra hızla it.'];
+    const ogut = (kez) => OGUT[Math.max(0, (kez || 1) - 1) % OGUT.length];
     /** Üç ayrı görev: [kazandı, en çok 1 gol yedi, sektirme golü]. */
     const gorevler = (k) => { const kaz = k.sk[0] > k.sk[1]; return [kaz && k.bitti, kaz && k.sk[1] <= 1, !!k.sektirme]; };
     const macYildiz = (k) => (k.sk[0] > k.sk[1] ? gorevler(k).filter(Boolean).length : 0);
@@ -143,13 +147,14 @@
     function soru(kupa, once, r) { r = r || Math.random; const T = TURLER[kupa].filter((t) => t !== once); return URET[T[Math.floor(r() * T.length)]](r, kupa); }
 
     /* ---------- kayıt ---------- */
+    const EN_YENILGI = 5;      // yardım kademesi (js/rakip.js YARDIM)
     function oku(yazi) {
         const k = { v: 1, mac: {}, okul: {}, kupa: {}, yenilgi: {}, son: '' };
         let h = null;
         try { h = JSON.parse(yazi || 'null'); } catch (e) { /* bozuk kayıt: baştan */ }
         if (!h || h.v !== 1) return k;
         const al = (ad, enNo, enCok) => { const x = h[ad]; if (x && typeof x === 'object') for (let i = 1; i <= enNo; i++) { const s = Math.floor(+x[i]); if (s > 0) k[ad][i] = Math.min(enCok, s); } };
-        al('mac', 9, 3); al('okul', 6, 3); al('yenilgi', 9, 3);
+        al('mac', 9, 3); al('okul', 6, 3); al('yenilgi', 9, EN_YENILGI);
         if (h.kupa && typeof h.kupa === 'object') for (let i = 1; i <= 3; i++) if (h.kupa[i]) k.kupa[i] = true;
         if (SIRA.includes(h.son)) k.son = h.son;
         return k;
@@ -159,5 +164,5 @@
     /** Ekranda görünecek ad: boşsa "Rakip"; 12 harften uzunsa kısalır (emoji ortadan bölünmez). */
     function adKisalt(ad) { const h = Array.from(String(ad || '').trim() || 'Rakip'); return h.length > 12 ? h.slice(0, 11).join('').trim() + '…' : h.join(''); }
 
-    return { ANAHTAR, HAYVAN, MAC, KUPA, OKUL, SIRA, HEDEF, SURE, HEDEF_AG, GOREV, TURLER, URET, okulMasa, okulCozum, ayir, yildizi, siradaki, sozu, macKur, macAdim, golYaz, kalanSn, gorevler, macYildiz, okulYildiz, macPuan, soru, nisanYolu, oku, kupaTamam, adKisalt };
+    return { ANAHTAR, HAYVAN, MAC, KUPA, OKUL, SIRA, HEDEF, SURE, HEDEF_AG, GOREV, EN_YENILGI, ogut, TURLER, URET, okulMasa, okulCozum, ayir, yildizi, siradaki, sozu, macKur, macAdim, golYaz, kalanSn, gorevler, macYildiz, okulYildiz, macPuan, soru, nisanYolu, oku, kupaTamam, adKisalt };
 });

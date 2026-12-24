@@ -22,9 +22,9 @@
   <div class="puan o" id="puanO"><b id="adO"></b><strong id="skO">0</strong></div>
   <div id="sure" role="timer"></div>
   <p id="soz"></p>
-  <ul id="gorevler" aria-label="Üç yıldız görevi">
+  <ul id="gorevler" class="gorevDizi" aria-label="Üç yıldız görevi">
     <li aria-label="Maçı kazan"><img data-ikon="yildiz" alt=""><img class="simge" data-ikon="kupa" alt=""><span>Maçı kazan</span></li>
-    <li aria-label="En çok 1 gol ye"><img data-ikon="yildiz" alt=""><img class="simge" data-ikon="kilit" alt=""><span>En çok 1 gol ye</span></li>
+    <li aria-label="En çok 1 gol ye"><img data-ikon="yildiz" alt=""><img class="simge" data-gorsel="hava-hokeyi/kalkan_simge" alt=""><span>En çok 1 gol ye</span></li>
     <li aria-label="Bir golü duvardan sektir"><img data-ikon="yildiz" alt=""><img class="simge" data-ikon="hedef" alt=""><span>Bir golü duvardan sektir</span></li>
   </ul>
   <button type="button" id="molaBtn" class="oy-yuvarlak" aria-label="Mola"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
@@ -59,7 +59,8 @@
 <section id="mola" class="oy-perde" role="dialog" aria-modal="true" aria-label="Mola">
   <div class="oy-kart">
     <h2 class="oy-baslik">Mola</h2>
-    <p class="oy-metin">Maç seni bekliyor.</p>
+    <p class="oy-metin" id="molaSoz"></p>
+    <ul id="molaGorev" class="gorevDizi" aria-label="Üç yıldız görevi"></ul>
     <div class="dizi">
       <button type="button" id="devam" class="oy-dugme yesil"><img class="oy-ikon" data-ikon="oynat" alt="">Devam et</button>
       <button type="button" id="bastan" class="oy-sessiz"><img class="oy-ikon" data-ikon="tekrar" alt="">Baştan başla</button>
@@ -71,6 +72,7 @@
 <section id="son" hidden aria-label="Maç sonucu">
   <p id="sonSoz" role="status"></p>
   <div id="sonYildiz"></div>
+  <p id="sonAlt"></p>
   <div class="dizi">
     <button type="button" id="yeniden" class="oy-dugme"><img class="oy-ikon" data-ikon="tekrar" alt=""><span>Bir daha dene</span></button>
     <button type="button" id="tek" class="oy-dugme yesil"><span>Tek başıma oyna</span></button>

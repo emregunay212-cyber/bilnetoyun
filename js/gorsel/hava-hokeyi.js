@@ -2,9 +2,9 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['hava-hokeyi'] = {
-    surum: 'f94b463940',
+    surum: '5f432fae1b',
     sayfalar: ["bekle", "duygu", "masaustu", "takim"],
-    tek: {"masa": [1688, 1048, 844, 524, 422.0, 262.0], "salon_dik": [720, 1280, 360, 640, 180, 170], "salon_yatay": [1536, 864, 768, 432, 384, 122]},
+    tek: {"kalkan_simge": [96, 96, 34.5, 34.5, 17.25, 17.25], "masa": [1688, 1048, 844, 524, 422.0, 262.0], "salon_dik": [720, 1280, 360, 640, 180, 170], "salon_yatay": [1536, 864, 768, 432, 384, 122]},
     kare: {
         "baykus_bekle": ["bekle", 645, 0, 234, 293, -39.0, -83.33, 78.0, 97.67],
         "baykus_dusun": ["duygu", 1145, 0, 212, 303, -39.0, -86.67, 70.67, 101.0],
