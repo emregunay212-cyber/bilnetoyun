@@ -1,3 +1,4 @@
+/* global SK_Deck, SK_Engine, SK_Bot, SonKartUI, SonKartNet */
 /* ============================================
    SON KART — Akış: 10 masa, serbest masa, çevrim içi
    Kural engine.js, sözler ve masalar masalar.js, çizim ui.js, ağ net.js. Burası hamle sırasını, bekletmeleri ve kaydı yönetir.

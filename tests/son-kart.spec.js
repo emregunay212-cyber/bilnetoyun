@@ -593,7 +593,7 @@ test('Dosyalar: satır içi betik, emoji, dış yazı tipi yok; resimler ≤ 700
     const html = oku('games/son-kart/index.html');
     expect(html.match(/<script(?![^>]*\bsrc=)[^>]*>/g)).toBeNull();
     expect(html).not.toMatch(/googleapis|gstatic|databaseURL|on(click|load)=/);
-    for (const f of ['index.html', 'js/main.js', 'js/ui.js', 'js/kart.js', 'js/net.js', 'js/masalar.js', 'css/style.css'].map((x) => 'games/son-kart/' + x)) expect(oku(f).match(/\p{Extended_Pictographic}/gu), f).toBeNull();
+    for (const f of ['index.html', 'game.js', 'js/ui.js', 'js/kart.js', 'js/net.js', 'js/masalar.js', 'css/style.css'].map((x) => 'games/son-kart/' + x)) expect(oku(f).match(/\p{Extended_Pictographic}/gu), f).toBeNull();
     const d = path.join(kok, 'assets/images/oyun/son-kart');
     expect(fs.readdirSync(d).reduce((t, f) => t + fs.statSync(path.join(d, f)).size, 0)).toBeLessThan(700 * 1024);
 });

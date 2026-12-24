@@ -149,7 +149,9 @@ test('hub içinde kupa maçı fareyle kazanılır: yıldız, puan ve kayıt bir 
     await expect(page.locator('#toolbar-level')).toBeHidden();
     const kutu = await page.locator('iframe.hh-iframe').boundingBox();
     expect([Math.round(kutu.x), Math.round(kutu.width), Math.round(kutu.y + kutu.height)], 'çerçeve üst şeridin altını doldurur').toEqual([0, 1366, 768]);
-    const f = page.frames().find((x) => /games\/hava-hokeyi/.test(x.url()));
+    const bul = () => page.frames().find((x) => /games\/hava-hokeyi/.test(x.url()));
+    await expect.poll(() => !!bul(), { timeout: 15000 }).toBe(true);     // çerçeve önce boş sayfayla açılır
+    const f = bul();
     await f.waitForSelector('.macKart');
     await f.locator('#basla').click();
     // Fare üst sayfanın koordinatıyla gider: çerçevenin üst payı eklenir

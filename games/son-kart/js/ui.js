@@ -1,5 +1,5 @@
 /* ============================================
-   SON KART — Ekranlar (çizen katman): yerleşim, masa, el, rakipler, pencereler. Kural bilmez; main.js söyler, burası gösterir.
+   SON KART — Ekranlar (çizen katman): yerleşim, masa, el, rakipler, pencereler. Kural bilmez; game.js söyler, burası gösterir.
    Boyların tek kaynağı yerlesim(). Bütün yazılar textContent ile yazılır.
    ============================================ */
 /* global SK_Masalar, SonKartKart, OyunGorsel */
@@ -9,7 +9,7 @@ const SonKartUI = (() => {
   const $ = (id) => document.getElementById(id), b = document.body, kok = document.documentElement.style;
   const px = (ad, v) => kok.setProperty(ad, Math.round(v * 10) / 10 + 'px');
   const ikon = (ad, sinif) => { const r = el('img', sinif || 'oy-ikon'); K.iste(() => { r.src = OyunGorsel.yol('ortak', ad); }); r.alt = ''; r.draggable = false; return r; };
-  let is_ = {};                          // main.js'in verdiği işler
+  let is_ = {};                          // game.js'in verdiği işler
   let G = null, v = null;                // v: masanın son görünüşü
   let D = { kg: 78, gen: 300, mk: 90, duzen: null, L: [] };
 

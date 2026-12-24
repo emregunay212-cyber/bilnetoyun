@@ -605,13 +605,13 @@ test('maç sonu kartı sekiz ekranda sığar (açılamayan sandık düğmesiyle)
     }, sec);
     for (const [w, h] of EKRAN) {
         await ekran(B, w, h);
-        expect(await kart('.kod-round-card'), `${w}x${h} sandık kartı`).toEqual({ dis: false, kucuk: false, kesik: [] });
+        await expect.poll(() => kart('.kod-round-card'), `${w}x${h} sandık kartı`).toEqual({ dis: false, kucuk: false, kesik: [] });
     }
     await B.p.evaluate(() => window.__dinle.GAME_OVER({ winner: 'host', hostScore: 3, guestScore: 0 }));
     await expect(B.p.locator('#mp-telafi')).toBeVisible();
     for (const [w, h] of EKRAN) {
         await ekran(B, w, h);
-        expect(await kart('.kod-gameover-card'), `${w}x${h} maç sonu`).toEqual({ dis: false, kucuk: false, kesik: [] });
+        await expect.poll(() => kart('.kod-gameover-card'), `${w}x${h} maç sonu`).toEqual({ dis: false, kucuk: false, kesik: [] });
     }
     hatasiz(S);
 });

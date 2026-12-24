@@ -1,7 +1,6 @@
 /* Kod Macerası çevrim içi kuralları (js/games/kod-macerasi-yaris.js + -shared.js), tarayıcısız: node tests/kod-macerasi-mp-motor.mjs
    Haritalar adil ve çözülür, zorluk azar azar artar, ağ biçimi eskisiyle aynıdır; "birlikte açma" kuralı hiç kilitlenmez. */
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -70,16 +69,13 @@ function eskiHarita(z) {
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (z() < 0.36 && !(x === start.x && y === start.y) && !(x === target.x && y === target.y)) engel.push({ x, y });
     return { size, start, target, obstacles: engel };
 }
-let eskiUret = null;
-try {      // gerçek eski üreteç (git geçmişi varsa)
-    const b = vm.createContext({ TR: { kodMacerasi: {} }, Math, console });
-    vm.runInContext(execFileSync('git', ['show', '66caf25:js/games/kod-macerasi-shared.js'], { cwd: KOK, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) + '\nthis.C = KodMacerasiCore;', b);
-    eskiUret = (i) => JSON.parse(JSON.stringify(b.C.generateComplexPuzzle(5 + i % 3)));
-} catch (e) { console.log('(eski üreteç git geçmişinde yok: yalnız benzeri denendi)'); }
+// Yenilenmeden önceki kurucunun (commit 66caf25, generateComplexPuzzle) ürettiği 200 gerçek harita
+const ESKI = JSON.parse(fs.readFileSync(path.join(KOK, 'tests/veri/kod-macerasi-eski-haritalar.json'), 'utf8'));
+bak(ESKI.length === 200, 'eski haritalar eksik');
 let cozulen = 0;
 const sureler = [], olc = (P, s) => { const t = performance.now(), O = Y.oku(P, s); return [performance.now() - t, O]; };
 for (let i = 0; i < 1200; i++) {
-    const P = i < 200 && eskiUret ? eskiUret(i) : i === 200 ? { size: 5, start: { x: 0, y: 4 }, target: { x: 4, y: 0 } } : eskiHarita(zar(i)), s = 1 + i % 3, [ms, O] = olc(P, s);
+    const P = i < 200 ? ESKI[i] : i === 200 ? { size: 5, start: { x: 0, y: 4 }, target: { x: 4, y: 0 } } : eskiHarita(zar(i)), s = 1 + i % 3, [ms, O] = olc(P, s);
     sureler.push({ i, P, s, ms });
     if (!O) { bak(i > 200, `eski harita ${i} açılmadı`); continue; }
     cozulen++;
