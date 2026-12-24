@@ -985,12 +985,12 @@
         "order": 3,
         "stars": 50,
         "files": {
-          "js": ["js/games/kod-macerasi-shared.js", "js/games/kod-macerasi-mp.js"],
-          "css": ["css/kod-macerasi.css"]
+          "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/kod-macerasi.js", "js/gorsel/kod-macerasi-mp.js", "js/games/kod-macerasi-motor.js", "js/games/kod-macerasi-cizim.js", "js/games/kod-macerasi-tezgah.js", "js/games/kod-macerasi-yaris.js", "js/games/kod-macerasi-shared.js", "js/games/kod-macerasi-mp.js"],
+          "css": ["css/kod-macerasi-solo.css", "css/kod-macerasi.css"]
         }
       },
       "files": {
-        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/kod-macerasi.js", "js/games/kod-macerasi-motor.js", "js/games/kod-macerasi-bolumler.js", "js/games/kod-macerasi-cizim.js", "js/games/kod-macerasi.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/kod-macerasi.js", "js/games/kod-macerasi-motor.js", "js/games/kod-macerasi-bolumler.js", "js/games/kod-macerasi-cizim.js", "js/games/kod-macerasi-tezgah.js", "js/games/kod-macerasi.js"],
         "css": ["css/kod-macerasi-solo.css"]
       }
     },
