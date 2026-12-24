@@ -1211,6 +1211,7 @@ test.describe('tablet ve yatay telefon (dokunmatik)', () => {
     test('sığma: dik resmin örnek düğmesi 44 px, "+N" etiketi alçak ekranda da kesilmez, yazılar 14 px', async ({ page, hatalar }) => {
         await oyunuAc(page, 4, 1);
         await page.evaluate(() => Yapboz.__bekle(60000));
+        let etiketli = 0;
         for (const [en, boy] of [[320, 568], [568, 274], [844, 390], [360, 640]]) {
             await page.setViewportSize({ width: en, height: boy });
             for (const id of ['penguen', 'kaplumbaga-terbiyecisi', 'zebra']) {
@@ -1220,16 +1221,19 @@ test.describe('tablet ve yatay telefon (dokunmatik)', () => {
                     const e = document.querySelector('.yb-sirada-sayi');
                     const kare = document.querySelector('.yb-ornek');
                     const alan = document.getElementById('game-area').getBoundingClientRect();
-                    return { ornek: [kare.offsetWidth, kare.offsetHeight], etiket: e.hidden ? null : { alt: k('.yb-sirada-sayi').bottom, yazi: parseFloat(getComputedStyle(e).fontSize) }, alanAlt: Math.min(alan.bottom, innerHeight) };
+                    return { ornek: [kare.offsetWidth, kare.offsetHeight], etiket: e.hidden ? null : { alt: k('.yb-sirada-sayi').bottom, yazi: parseFloat(getComputedStyle(e).fontSize), ust: Number(getComputedStyle(e).zIndex) > Math.max(...[...document.querySelectorAll('.yb-parca:not(.yb-havada)')].map((x) => Number(getComputedStyle(x).zIndex) || 0)) }, alanAlt: Math.min(alan.bottom, innerHeight) };
                 });
                 expect(Math.min(...o.ornek), `${en}x${boy} ${id}: örnek resim düğmesi`).toBeGreaterThanOrEqual(44);
                 if (o.etiket) {
                     expect(o.etiket.alt, `${en}x${boy} ${id}: "+N" ekranın içinde`).toBeLessThanOrEqual(o.alanAlt);
                     expect(o.etiket.yazi).toBeGreaterThanOrEqual(14);
+                    expect(o.etiket.ust, `${en}x${boy} ${id}: parça çıkıntısı "+N"i örtmez`).toBe(true);
+                    etiketli++;
                 }
                 await page.locator('.yb-geri').click();
             }
         }
+        expect(etiketli, 'etiketin göründüğü durum gerçekten ölçüldü').toBeGreaterThan(0);
         expect(hatalar).toEqual([]);
     });
 });

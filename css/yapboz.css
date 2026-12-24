@@ -502,6 +502,8 @@
 /* Sırada bekleyen parça sayısı: tepsinin alt kenarına oturan jöle etiket (parçaların üstüne binmez) */
 .yb-sirada-sayi {
     position: absolute;
+    z-index: 4;                         /* tepsideki (seçili de olsa) parçanın çıkıntısı sayıyı örtmesin; dokunuş yine parçaya gider */
+    pointer-events: none;
     right: 14px;
     bottom: -13px;
     min-width: 40px;
