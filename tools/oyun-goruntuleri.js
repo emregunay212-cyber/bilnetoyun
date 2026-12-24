@@ -211,9 +211,10 @@ const ADIMLAR = {
               await B(700); window.requestAnimationFrame = () => 0; await B(60); document.getAnimations().forEach((a) => a.finish());
             })()`,
     },
-    'matematik-patlatma': { tam: true, tikla: ['#bOyna'], ara: 300, sonra: 1500,      // zincir kurulu, kova yarı dolu
+    'matematik-patlatma': { tam: true, tikla: ['#bOyna'], ara: 300, sonra: 1500,      // zincir kurulu, kova yarı dolu; Top tavanın yanında seviniyor (kart kırpmasında taneler ve Top birlikte görünsün)
     kur: `let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; basla('2-3'); G.O.kova = G.kovada = 17; G.O.puan = 236; $('puan').textContent = 236;
-          G.O.zincir = PatlatmaMotor.cozumler(G.O)[0].slice(0, 2); islemYaz(); $('balon').classList.remove('show');` },
+          const L = PatlatmaMotor.cozumler(G.O, 400); G.O.zincir = (L.find((y) => y.length > 2 && y.every((i) => i % 6 > 3 && i > 11)) || L[0]).slice(0, 2); islemYaz(); $('balon').classList.remove('show');
+          Object.assign(V.top, { x: V.pano.x + V.pano.w + 50, k: 3.4 }); V.kova.x = V.pano.x + V.pano.w + 160; C.topHis('zafer'); Object.defineProperty(C.TOP, 't', { get: () => 0.12, set() {} });` },
     'bilgi-kulesi': { tam: true,                               // Zıp 8. katta, Top balkonda bekliyor, gün ağarmış
         kur: `(async () => {
               await Sahne.GORSEL.hazir; S.plays = 5; S.can = { 1: 3 };

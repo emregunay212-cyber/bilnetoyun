@@ -292,10 +292,13 @@ test('matematik-kafe: müşteri düşünürken yalnız kıpırdayan yer boyanır
 
 test('matematik-kafe: yavaş cihazda tuval çözünürlüğü kendiliğinden düşer, görünen boy değişmez; işe yaramazsa geri gelir', async ({ browser }) => {
     const c = await browser.newContext({ viewport: { width: 820, height: 1088 }, deviceScaleFactor: 2, locale: 'tr-TR' }), page = await c.newPage();
+    // Ölçümü yalnız test besler: test makinesi yavaşsa oyunun kendi kareleri araya girip çözünürlüğü önceden düşürüyordu (0 ms'lik kare ölçülmez)
+    await page.addInitScript(() => { const r = window.requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = (f) => r(() => f(window.yuru ? t += 16.7 : t)); });
     await ac(page);
+    await page.evaluate(() => { const olc = S.kaliteOlc; let test = false; S.kaliteOlc = (ms) => { if (test) olc(ms); }; window.testOlcer = () => { test = true; }; window.yuru = true; });
     await gun(page, 3);
     const r = await page.evaluate(() => {
-        cancelAnimationFrame(G.raf);
+        cancelAnimationFrame(G.raf); window.testOlcer();
         const cv = document.getElementById('cv'), oku = () => ({ w: cv.width, css: cv.style.width, x: S.durum().musteri[0].x }), ver = (ms) => { for (let i = 0; i < 24; i++) S.kaliteOlc(ms); return oku(); };
         const R = { ilk: oku() };
         R.hizli = ver(16.7); R.yavas = ver(48); R.daha = ver(30); R.takilma = (() => { for (let i = 0; i < 24; i++) S.kaliteOlc(i % 8 ? 17 : 200); return oku(); })();

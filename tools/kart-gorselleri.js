@@ -57,7 +57,7 @@ const ODAK = {
     'ritim-sorulari': { x: 0.27, y: 0.62, olcek: 0.56 },   // davulcu Zıp + iki davul
     'satranc': { x: 0.5, y: 1, olcek: 0.62 },   // tahtanın alt yarısı, seçili at
     'eslestirme-ustasi': { x: 0, y: 1 },                      // Zıp + açık iki mektup
-    'matematik-patlatma': { x: 1, y: 1, olcek: 0.62 },       // Mısırcı Top, kova ve taneler
+    'matematik-patlatma': { x: 0.855, y: 0.98, olcek: 0.58 },   // sevinen Mısırcı Top + sayılı taneler
     'bilgi-kulesi': { x: 0, y: 0.96, olcek: 0.5 },           // kulede Zıp + ışıklı pencere
     'kesir-2048': { x: 0.66, y: 0.71, olcek: 0.46 },   // yarım ve dörtte üç dilim
     'altin-avi': { x: 0.73, y: 0.97, olcek: 0.5 },           // açık sandık ve altınlar
