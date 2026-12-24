@@ -341,6 +341,8 @@ test('320x454: üç yanlıştan sonra çıkan kartta Menü düğmesi de ekranda'
     await ac(page, [320, 454], kayit(1));
     await ana(page).click();
     await rotayiBitir(page, [false, false, false, true, true]);
+    await expect.poll(async () => { const s = await d(page); return s.k + s.durum; }, { timeout: 15000 }).toMatch(/^5(uc|duz)$/);
+    await kapiya(page); await yanitla(page, false);           // iniş kapısı: son bir şans
     await expect.poll(async () => (await d(page)).ekran, { timeout: 20000 }).toBe('sonuc');
     await expect(page.locator('.uw-sonuc h2')).toHaveText('Yakıt az kaldı');
     await expect(page.locator('.uw-ogren li')).toHaveCount(2);
@@ -357,13 +359,13 @@ test('Sonsuz Uçuş: hep yanlış yanıtlayan çocuğa bir soru en çok bir kez 
         await expect.poll(async () => { const s = await d(page); return s.k + s.ekran; }, { timeout: 15000 }).toBe(no + 'ucus');
         await page.evaluate(() => { SpaceWaves.durum().u.kalkan = 3; });
         await kapiya(page);
-        S.push([(await d(page)).q.id, await page.locator('.uw-konu').textContent()]);
+        S.push(await page.evaluate(() => SpaceWaves.durum().q.id));
         await yanitla(page, false);
         await expect(page.locator('.uw-soz')).toHaveText(no === 2 || no === 3 ? 'Doğrusu aklında kalsın!' : 'Birazdan yine soracağız!');
         await page.locator('.uw-devam').click();
     }
-    expect([S[2][0], S[3][0]], 'kaçırılan ikisi iki kapı sonra').toEqual([S[0][0], S[1][0]]);
-    expect(new Set(S.map((x) => x[0])).size, 'sonra yeni sorular gelir').toBe(4);
+    expect([S[2], S[3]], 'kaçırılan ikisi iki kapı sonra').toEqual([S[0], S[1]]);
+    expect(new Set(S).size, 'sonra yeni sorular gelir').toBe(4);
 });
 
 test('son rotadan sonra hub penceresi açılır', async ({ page }) => {
