@@ -5,13 +5,17 @@ const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
 const { disariKapali, kopru } = require('./helpers/iki-sayfa');
+const { seedGuest } = require('./helpers/guest-seed');
 
-/* global SonKartOyun, SonKartUI, SonKartNet, SK_Engine, SK_Deck */
+/* global SonKartOyun, SonKartUI, SonKartNet, SK_Engine, SK_Deck, EduKit */
 const YOL = '/games/son-kart/index.html', BOYLAR = [[320, 512], [360, 584], [390, 724], [844, 344], [1334, 533], [1334, 676], [768, 968], [2528, 1208]];   // hub'ın oyuna bıraktığı alan
 const GECTI = (n) => ({ v: 1, masa: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 1])), kayip: {}, gordu: ['skip', 'rev', 'd2', 'wild', 'wd4'], kazan: 0, oyna: 0 });
 
+/** Sahte saat yalnız testin dediği kadar ilerler; tutulmazsa gerçek süre de eklenir, yavaş bilgisayarda 4 saniyelik halka erken dolar */
+const saatiTut = async (page) => page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5000);
 /** Dış ağ ve soket, sayfa açılmadan önce kapanır: canlı veritabanına yol yok */
-async function ac(page, { kayit, boy, once, yol = YOL } = {}) {
+async function ac(page, { kayit, boy, once, yol = YOL, bekle = 'load', saat } = {}) {
+    if (saat) await page.clock.install();
     await disariKapali(page.context());
     const hatalar = [];
     page.on('pageerror', (e) => { if (!/readonly property/.test(String(e.stack || e))) hatalar.push(e.message); });
@@ -19,8 +23,9 @@ async function ac(page, { kayit, boy, once, yol = YOL } = {}) {
     if (kayit) await page.addInitScript((k) => { if (!localStorage.getItem('sonkart_stats')) localStorage.setItem('sonkart_stats', k); }, typeof kayit === 'string' ? kayit : JSON.stringify(kayit));
     if (boy) await page.setViewportSize({ width: boy[0], height: boy[1] });
     if (once) await once();
-    await page.goto(yol);
+    await page.goto(yol, { waitUntil: bekle });
     await page.waitForFunction(() => window.SonKartOyun && document.querySelector('.masaD'));
+    if (saat) await saatiTut(page);
     return hatalar;
 }
 const stats = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('sonkart_stats')));
@@ -67,7 +72,7 @@ async function bitir(page, bas, kosul, { saat = true, secenek } = {}) {
         if (await page.evaluate(kosul)) return;
         const n = await siradaki(page, secenek);
         if (n) await bas(n);
-        if (saat) await page.clock.runFor(120); else await page.waitForTimeout(40);
+        if (saat) await page.clock.runFor(n ? 120 : 300); else await page.waitForTimeout(40);
     }
     throw new Error('masa bitmedi: ' + JSON.stringify(await O(page, '(X) => ({ sira: X.s && X.s.turn, el: X.s && X.s.hands, perde: SonKartUI.acikPerde() })')));
 }
@@ -112,8 +117,7 @@ test.describe('İlk üç saniye', () => {
 
 test('Öğretici baştan sona dokunarak biter: SON KART beklenir, üç yıldız ve jeton bir kez yazılır, Masa 2 kendi açılır ve yeni kartını tanıtır', async ({ browser }) => {
     const c = await browser.newContext({ viewport: { width: 360, height: 584 }, hasTouch: true, baseURL: test.info().project.use.baseURL }), page = await c.newPage();
-    await page.clock.install();
-    const hatalar = await ac(page), tap = (n) => page.touchscreen.tap(...n);
+    const hatalar = await ac(page, { saat: true }), tap = (n) => page.touchscreen.tap(...n);
     await tap(await orta(page, '#bOyna'));
     const sozler = [];
     for (let i = 0; i < 400 && !(await O(page, '(X) => !!X.s.winner')); i++) {
@@ -145,10 +149,9 @@ test('Öğretici baştan sona dokunarak biter: SON KART beklenir, üç yıldız 
 });
 
 for (const [ad, no] of [['fare', 4], ['klavye', 6]]) test(`Masa ${no} ${ad} ile baştan sona oynanır; sonuç yazılır`, async ({ page }) => {
-    test.setTimeout(120000);
-    await page.clock.install();
-    const hatalar = await ac(page, { kayit: GECTI(no - 1) });
-    await page.locator(`.masaD[data-no="${no}"]`).click();
+    test.setTimeout(180000);
+    const hatalar = await ac(page, { saat: true, kayit: GECTI(no - 1) });
+    await tikla(page, `.masaD[data-no="${no}"]`);
     const once = await stats(page);
     if (ad === 'fare') await bitir(page, (n) => page.mouse.click(...n), () => !!window.SonKartOyun.s.winner);
     else for (let i = 0; i < 1500 && !(await O(page, '(X) => !!X.s.winner')); i++) {
@@ -158,13 +161,13 @@ for (const [ad, no] of [['fare', 4], ['klavye', 6]]) test(`Masa ${no} ${ad} ile 
             if (p === 'mevsim') await page.keyboard.press('4'); else if (p === 'halka') await page.keyboard.press('s'); else if (p) await page.keyboard.press('Enter');
             else if (await O(page, '(X) => X.uyanlar().length')) { if (await page.locator('#bSon').isVisible()) await page.keyboard.press('s'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter'); } else await page.keyboard.press('d');
         }
-        await page.clock.runFor(120);
+        await page.clock.runFor(n ? 120 : 300);
     }
     const [kazanan, S, K] = [await O(page, '(X) => X.s.winner'), await stats(page), await kuyruk(page)];
     if (kazanan === 'p0') { expect(S.masa[no]).toBeGreaterThanOrEqual(1); expect(K).toEqual([expect.objectContaining({ score: 150 + 50 * S.masa[no], tier: Math.ceil(no / 3) })]); } else { expect(S.kayip[no]).toBe(1); expect(S.masa).toEqual(once.masa); expect(K).toEqual([]); }
     await page.clock.runFor(4500);
     if (kazanan === 'p0') expect(await O(page, '(X) => X.masa.no')).toBe(no + 1);
-    else { await expect(page.locator('#sonucBas')).toContainText('kazandı'); await page.locator('#sonucDevam').click(); expect(await O(page, '(X) => [X.masa.no, X.s.winner]')).toEqual([no, null]); }
+    else { await expect(page.locator('#sonucBas')).toContainText('kazandı'); await tikla(page, '#sonucDevam'); expect(await O(page, '(X) => [X.masa.no, X.s.winner]')).toEqual([no, null]); }
     expect(await kuyruk(page)).toHaveLength(K.length);
     expect(hatalar).toEqual([]);
 });
@@ -190,9 +193,8 @@ test.describe('Haksız kayıp yok', () => {
         expect(await O(page, '(X) => X.s.hands.p0.length')).toBe(3);
     });
     test('düğmeye önceden basmadan ikinci kartını atan: 4 saniyede basarsa ceza yok, basmazsa tam iki kart', async ({ page }) => {
-        await page.clock.install();
-        await ac(page, { kayit: GECTI(4) });
-        await page.locator('.masaD[data-no="5"]').click();
+        await ac(page, { saat: true, kayit: GECTI(4) });
+        await tikla(page, '.masaD[data-no="5"]');
         for (const bas of [true, false]) {
             await elKur(page, 0, ['b3', 'r7']);
             await page.mouse.click(...await siradaki(page));
@@ -262,6 +264,17 @@ test.describe('El', () => {
         }
         expect(kotu).toEqual([]);
     });
+    test('rakip adları kısalmaz: "Kaplumbağa" sekiz boyda, üç rakiple bile tam okunur', async ({ page }) => {
+        await ac(page, { kayit: GECTI(10) });
+        await page.locator('#bSerbest').click(); await tikla(page, '#serbestler button:nth-child(3)');
+        for (const [w, h] of BOYLAR) {
+            await page.setViewportSize({ width: w, height: h });
+            await expect.poll(() => page.evaluate(() => {
+                const L = [...document.querySelectorAll('.rakip .isim')]; L.forEach((e) => { e.textContent = 'Kaplum\u00ADbağa'; e.style.letterSpacing = '.02em'; });
+                return L.length === 3 && L.every((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 2 && parseFloat(getComputedStyle(e).fontSize) >= 14);
+            }), { message: `${w}x${h}` }).toBe(true);
+        }
+    });
     test('320 px, 18 kart: her birine parmakla ulaşılır; dışarı kaydırınca vazgeçilir', async ({ browser }) => {
         test.skip(test.info().project.name !== 'chromium', 'gerçek dokunma sürüklemesi yalnız Chromium CDP ile verilir');
         const c = await browser.newContext({ viewport: { width: 320, height: 512 }, hasTouch: true, baseURL: test.info().project.use.baseURL }), page = await c.newPage();
@@ -289,9 +302,8 @@ test.describe('El', () => {
 });
 
 test('Mola, açık kural sayfası ve gizli sekme rakibi ve halkayı durdurur', async ({ page }) => {
-    await page.clock.install();
-    await ac(page, { kayit: GECTI(4) });
-    await page.locator('.masaD[data-no="5"]').click();
+    await ac(page, { saat: true, kayit: GECTI(4) });
+    await tikla(page, '.masaD[data-no="5"]');
     const sira = () => O(page, '(X) => X.s.turn');
     const gizle = (evet) => page.evaluate((g) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => g }); document.dispatchEvent(new Event('visibilitychange')); }, evet);
     await elKur(page, 0, ['b3', 'r7', 'g2', 'y1']);
@@ -330,10 +342,9 @@ test('Kazanma anında çıkılsa da yıldız ve jeton bir kez durur; bozuk kayı
 });
 
 test('Yarım kalan masa sürer: menüde "Devam et", aynı el; "Baştan başla" yeni el dağıtır', async ({ page }) => {
-    await page.clock.install();
-    await ac(page, { kayit: GECTI(4) });
+    await ac(page, { saat: true, kayit: GECTI(4) });
     await tikla(page, '.masaD[data-no="5"]');
-    for (let i = 0; i < 60 && (await O(page, '(X) => X.s.last.by')) !== 'b1'; i++) { const n = await siradaki(page); if (n) await page.mouse.click(...n); await page.clock.runFor(200); }
+    for (let i = 0; i < 60 && !(await O(page, '(X) => X.s.last.by === "b1" && X.s.last.action !== "draw"')); i++)      /* biten hamle yazılır; çekiş ortasında yenileyen aynı kartı yine çeker */ { const n = await siradaki(page); if (n) await page.mouse.click(...n); await page.clock.runFor(200); }
     const el = await O(page, '(X) => X.s.hands');
     await page.reload(); await page.waitForFunction(() => window.SonKartOyun && window.SonKartOyun.S.yarim);
     await expect(page.locator('#oynaYazi')).toHaveText('Devam et'); await expect(page.locator('#oynaAlt')).toHaveText('Masa 5: Tavşan');
@@ -344,16 +355,15 @@ test('Yarım kalan masa sürer: menüde "Devam et", aynı el; "Baştan başla" y
 });
 
 test('Onuncu masa bitince usta penceresi, sonra serbest masa; serbest masada kazanınca 200', async ({ page }) => {
-    await page.clock.install();
-    await ac(page, { kayit: GECTI(9) });
-    await page.locator('#bOyna').click();
+    await ac(page, { saat: true, kayit: GECTI(9) });
+    await tikla(page, '#bOyna');
     expect(await O(page, '(X) => X.masa.no')).toBe(10);
     await elKur(page, 0, ['b3']);
     await page.mouse.click(...await siradaki(page));
     await page.clock.runFor(5000);
     await expect(page.locator('#sonucBas')).toHaveText('Ağaç evin ustası sensin!');
-    await page.locator('#sonucDevam').click();
-    await page.locator('#serbestler button').nth(2).click();
+    await tikla(page, '#sonucDevam');
+    await tikla(page, '#serbestler button:nth-child(3)');
     expect(await O(page, '(X) => X.s.pids.length')).toBe(4);
     await elKur(page, 0, ['b3']);
     await page.mouse.click(...await siradaki(page));
@@ -391,6 +401,37 @@ test('Resimler inmezken kartlar çizilir ve oynanır; aynı adres saniyede birde
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('#iskarta .kart:last-child')).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     expect(Object.entries(say).filter(([, n]) => n > 5)).toEqual([]);
     expect(hatalar).toEqual([]);
+});
+
+test('Yavaş ağda "Oyna"ya hemen basan çocuk boş ekran görmez: resimler gelmeden kartlar çizilidir ve ilk hamle yapılır', async ({ page }) => {
+    let birak = () => {}; const kapi = new Promise((r) => { birak = r; });
+    await ac(page, { bekle: 'domcontentloaded', once: () => page.route(/images\/oyun\//, async (r) => { await kapi; await r.continue().catch(() => {}); }) });
+    await tikla(page, '#bOyna');
+    await expect(page.locator('#el .kart')).toHaveCount(4);
+    expect(await page.evaluate(() => [...document.querySelectorAll('#el .kart')].every((k) => /\S/.test(k.textContent) && getComputedStyle(k).backgroundColor !== 'rgba(0, 0, 0, 0)'))).toBe(true);
+    await page.mouse.click(...await siradaki(page));
+    await expect.poll(() => O(page, '(X) => X.s.hands.p0.length')).toBe(3);
+    birak();
+});
+
+test('Site içinde: karttan açılınca klavye tıklamadan oyundadır, ses ilk tuşla çalar; uzun basış menüsü açılmaz', async ({ page, context }) => {
+    await disariKapali(context); await seedGuest(context, ['son-kart', 'mp:son-kart']); await context.addInitScript(fakeFirebaseScript());
+    await context.addInitScript(() => { window.__ton = 0; const T = window.AudioContext || window.webkitAudioContext; if (T) { const o = T.prototype.createOscillator; T.prototype.createOscillator = function () { window.__ton++; return o.call(this); }; } });
+    await page.goto('/');
+    await page.locator('.game-card[data-online][data-game="son-kart"]').first().click();
+    const f = page.frameLocator('iframe.sk-iframe');
+    await expect(f.locator('#bOyna')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.className)).toContain('sk-iframe');
+    await page.keyboard.press('Enter');
+    await expect(f.locator('#bant')).toHaveText('Aynı mevsimi at!');
+    await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter');
+    const ic = page.frames().find((x) => x.url().includes('games/son-kart'));
+    await expect.poll(() => ic.evaluate(() => SonKartOyun.s.hands.p0.length)).toBe(3);
+    if (await ic.evaluate(() => !!(window.AudioContext || window.webkitAudioContext))) {
+        await expect.poll(() => ic.evaluate(() => window.__ton)).toBeGreaterThan(0);
+        expect(await ic.evaluate(() => EduKit.audio.context().state)).toBe('running');
+    }
+    expect(await ic.evaluate(() => [...document.querySelectorAll('#el .kart, #deste, #bMola, body')].map((x) => x.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))))).not.toContain(true);
 });
 
 test('Dosyalar: satır içi betik, emoji, dış yazı tipi yok; resimler ≤ 700 KB', () => {

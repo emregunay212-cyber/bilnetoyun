@@ -121,7 +121,7 @@ const SonKartUI = (() => {
     if (yatay) {
       sol = Math.round(clamp(W * 0.235, 146, 214)); solVer(sol);
       gen = W - sol - 16; elX = sol + 8; tabla = 0; ortaY = 4; ortaX = sol; ortaEn = W - sol; mkEn = kg * 1.3; haber = 0; bant = 32;
-      const satir = Math.min(104, (H - 6) / n), yuzB = clamp(Math.min(satir - 14, sol - 102), 42, 66), bas0 = (H - satir * n) / 2;
+      const satir = Math.min(104, (H - 6) / n), yuzB = clamp(Math.min(satir - 14, sol - 142), 42, 66), bas0 = (H - satir * n) / 2;
       px('--yuz', yuzB); px('--bilgi', sol - yuzB - 24);
       for (let i = 0; i < n; i++) rakipYer.push({ x: 7, y: bas0 + satir * i + (satir - yuzB) / 2, yuzB });
       px('--mola-x', W - 100);
@@ -129,6 +129,7 @@ const SonKartUI = (() => {
       px('--mola-x', 6);
       const ust = kisaH || !dik ? 0 : 48;
       if (dik) {
+        px('--isim', n > 2 && W < 380 ? 14 : 15);
         const rH = kisaH ? 92 : clamp(H * 0.215, 92, 260);
         tabla = Math.round(ust + rH - 44); gen = W - 12; elX = 6; ortaY = tabla + 46; mkEn = Math.min(kg * 1.45, W * 0.26);
       } else {
@@ -149,7 +150,8 @@ const SonKartUI = (() => {
     const mk = Math.round(clamp((ortaBoy - 10) / (n > 1 && !dik ? 1.62 : 1.4), 38, mkEn));
     if (yatay) ortaEn = Math.max(W - sol - 108, mk * 3 + 30);
     if (!dik && !yatay) { const ie = clamp(W * 0.24, 200, 420); px('--haber-x', W / 2 - mk * 1.7 - 26 - ie); px('--haber-en', ie); px('--haber-y', ortaY); px('--haber-boy', ortaBoy); }
-    px('--orta-x', ortaX); px('--orta-en', ortaEn); px('--orta-y', ortaY); px('--orta-boy', ortaBoy); px('--orta-ara', dik ? Math.min(20, W * 0.045) : mk * 0.24); px('--levha', Math.max(82, mk * 0.95));
+    px('--orta-x', ortaX); px('--orta-en', ortaEn); px('--orta-y', ortaY); px('--orta-boy', ortaBoy); px('--orta-ara', dik ? Math.min(20, W * 0.045) : mk * 0.24); const lev = Math.max(82, mk * 0.95);
+    px('--levha', lev); px('--levha-yazi', clamp((lev - 10) / 4.65, 14, 30));             // "Sonbahar" 4,33 em: geniş yazıda da çerçeveye değmez
     px('--kg', kg); px('--mk', mk); px('--el-x', elX); px('--el-en', gen); px('--el-boy', elBoy); px('--bant-x', yatay ? sol : 0); px('--bant-en', yatay ? W - sol : W); px('--bant-y', bantY); px('--bant-boy', bant);
     const ortX = elX + gen / 2, sonX = ortX + kg + 16, sonEn = clamp(W - sonX - 6, 70, Math.max(104, kg * 1.3));
     px('--son-x', sonX); px('--son-en', sonEn); px('--son-yazi', sonEn * 0.21); px('--son-y', H - 6 - kg * 0.7 - 30);
@@ -235,7 +237,7 @@ const SonKartUI = (() => {
         r.ark.style.left = Y.ax + 'px'; r.ark.style.bottom = `calc(100% - var(--tabla))`; r.etiket.style.maxWidth = Y.en ? Y.en + 'px' : '';
       }
       r.etiket.style.left = Y.x + 'px'; r.etiket.style.top = Y.y + 'px';
-      r.isim.textContent = o.ad; r.n.textContent = o.sayi === 1 ? 'SON KART' : String(o.sayi);
+      r.isim.textContent = o.ad.replace('Kaplumbağa', 'Kaplum\u00ADbağa'); r.n.textContent = o.sayi === 1 ? 'SON KART' : String(o.sayi);
       for (const d of [r.etiket, r.ark]) { d.classList.toggle('sirada', o.sira); d.classList.toggle('yok', !!o.yok); d.classList.toggle('ayrildi', !!o.yok); }
       r.etiket.classList.toggle('tek', o.sayi === 1);
       r.etiket.setAttribute('aria-label', o.ad + ', ' + o.sayi + ' kart' + (o.sira ? ', sıra onda' : ''));
