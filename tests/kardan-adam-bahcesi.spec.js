@@ -146,6 +146,7 @@ test.describe('bilgisayar', () => {
         expect(await oyunda(page, 'kimlik')).not.toMatch(/Mobile/);
         const ipucu = page.locator('#ipucu');
         await expect(ipucu).toHaveText('Kar topu yuvarla, kardan adamını kur ve süsle!');
+        await expect(ipucu).toBeVisible();
         const k = await ipucu.boundingBox(), b = Math.sqrt(1366 * 768) / 1440;
         expect(k.x + k.width, 'sağdaki tuş listesi').toBeLessThan(1366 - 608 * b);
         await git(page, 1);
@@ -250,12 +251,13 @@ test.describe('bilgisayar', () => {
 
     test('Temizle sorar: Hayır hiçbir şey silmez, sonra Evet siler; klavyeyle de yanıtlanır', async ({ page }) => {
         await ac(page);
+        await expect(page.locator('#ipucu')).toBeVisible();
         await git(page, 3);
+        await expect(page.locator('#ipucu'), 'süsleme ekranı okundu').toBeHidden();
         const t = await yer(page, 'TEMIZLE'), soru = page.locator('#temizle-sor');
         const bas = async () => {
             await expect.poll(async () => { if (!await soru.isVisible()) await page.mouse.click(t.ox, t.oy); return soru.isVisible(); }).toBe(true);
         };
-        await page.waitForTimeout(400);         // ekran okunsun
         await page.mouse.click(t.ox, t.oy);
         await expect(soru).toBeVisible();
         expect(await oyunda(page, 'tik'), 'tık oyuna gitmez').toEqual([]);
@@ -323,19 +325,20 @@ test.describe('telefon', () => {
             const y = ad === 'BAKIS' ? d.y - pay + 1 : d.y + d.boy + pay - 1;
             await bosalt(page);
             await page.touchscreen.tap(d.ox, y);
-            expect(await oyunda(page, 'dokun'), `${ad} kenarının ${Math.round(pay - 1)} px dışı`).toEqual([`start ${ad}`, `end ${ad}`]);
+            await expect.poll(() => oyunda(page, 'dokun'), `${ad} kenarının ${Math.round(pay - 1)} px dışı`).toEqual([`start ${ad}`, `end ${ad}`]);
         }
         await git(page, 1);
         await page.waitForTimeout(400);
         await bosalt(page);
         await page.touchscreen.tap(422, 250);
-        expect(await oyunda(page, 'dokun')).toEqual(['start sahne', 'end sahne']);
+        await expect.poll(() => oyunda(page, 'dokun')).toEqual(['start sahne', 'end sahne']);
     });
 
     test('Temizle telefonda da sorar; soruyu açan parmak yanıta basmaz', async ({ page }) => {
         await ac(page);
+        await expect(page.locator('#ipucu')).toHaveText(/^Kar topu yuvarla/);
         await git(page, 3);
-        await page.waitForTimeout(400);
+        await expect(page.locator('#ipucu'), 'süsleme ekranı okundu').toHaveText('');
         const t = await yer(page, 'TEMIZLE');
         await page.touchscreen.tap(t.ox, t.oy);
         await expect(page.locator('#temizle-sor')).toBeVisible();

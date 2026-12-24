@@ -27,7 +27,8 @@ function createUnityInstance(canvas) {
     window.KardanAdamLock = s;
     const o = window.__oyun = { yon: 0, egim: 0, serbestHareket: 0,
         basla() { o.egim = 0; s.setWant(true); s.request(); }, susle() { s.setWant(false); } };
-    canvas.addEventListener('mousemove', (e) => { if (!s.want) o.serbestHareket += Math.abs(e.movementX); });
+    // Playwright'ın WebKit'inde movementX hep 0'dır: sayfa hareketi sıfırlamadıysa (kendi özelliği yoksa) oyun almış sayılır
+    canvas.addEventListener('mousemove', (e) => { if (!s.want && !Object.hasOwn(e, 'movementX')) o.serbestHareket += 1; });
     (function kare() {
         requestAnimationFrame(kare);
         s.locked = document.pointerLockElement === canvas;

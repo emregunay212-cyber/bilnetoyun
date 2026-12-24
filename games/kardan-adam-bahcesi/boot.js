@@ -182,14 +182,17 @@
         canvas.dispatchEvent(new MouseEvent(tip, { bubbles: true, cancelable: true, view: window, button: 0, buttons: tip === "mousedown" ? 1 : 0, clientX: x, clientY: y }));
         sanal = false;
     }
-    function dokunus(tip, parmak, ekranda) {
+    function dokunus(tip, degisen, ekranda) {
         const e = new Event(tip, { bubbles: true, cancelable: true });
-        [["touches", ekranda], ["targetTouches", ekranda], ["changedTouches", [parmak]]].forEach(function (a) {
+        [["touches", ekranda], ["targetTouches", ekranda], ["changedTouches", degisen]].forEach(function (a) {
             Object.defineProperty(e, a[0], { value: a[1] });
         });
         sanal = true;
         canvas.dispatchEvent(e);
         sanal = false;
+    }
+    function parmakKopya(no, x, y) {
+        return { identifier: no, target: canvas, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y };
     }
     function kareSonra(n, is) { requestAnimationFrame(function () { if (n > 1) kareSonra(n - 1, is); else is(); }); }
     function dugmeyeBas(d) {
@@ -204,9 +207,9 @@
             });
             return;
         }
-        const p = { identifier: 9001, target: canvas, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y };
-        dokunus("touchstart", p, [p]);
-        kareSonra(3, function () { dokunus("touchend", p, []); });
+        const p = parmakKopya(9001, x, y);
+        dokunus("touchstart", [p], [p]);
+        kareSonra(3, function () { dokunus("touchend", [p], []); });
     }
 
     // ── Oyunun ekranını okumak ──
@@ -425,6 +428,7 @@
                 dugmeyeBas(hazirDugme);
             } else if (!bakis && susleme && icinde(TEMIZLE, e.clientX, e.clientY)) {
                 yutulan = true;
+                e.preventDefault();                       // odak tuvale kaçmasın, sorunun düğmesinde kalsın
                 temizleSor();
             }
         }
@@ -463,16 +467,16 @@
             });
         }
         if (!kayan.size) return;
-        [e.touches, e.changedTouches, e.targetTouches].forEach(function (l) {
-            Array.from(l).forEach(function (t) {
-                const s = kayan.get(t.identifier);
-                if (!s || t.kaydi) return;
-                t.kaydi = true;
-                [["clientX", s.dx], ["clientY", s.dy], ["pageX", s.dx], ["pageY", s.dy]].forEach(function (a) {
-                    Object.defineProperty(t, a[0], { value: t[a[0]] + a[1] });
-                });
+        // Dokunuşun yeri yerinde değiştirilmez (Safari değişikliği saymıyor): olay durur, oyuna düzeltilmiş kopyası gider
+        const kopya = function (l) {
+            return Array.from(l).map(function (t) {
+                const s = kayan.get(t.identifier) || { dx: 0, dy: 0 };
+                return parmakKopya(t.identifier, t.clientX + s.dx, t.clientY + s.dy);
             });
-        });
+        };
+        if (e.cancelable) e.preventDefault();             // yoksa tarayıcı ardından bir de fare tıkı gönderir
+        e.stopImmediatePropagation();
+        dokunus(e.type, kopya(e.changedTouches), kopya(e.targetTouches));
         if (!bitti) return;
         Array.from(e.changedTouches).forEach(function (t) {
             const s = kayan.get(t.identifier);
@@ -481,7 +485,7 @@
         });
     }
     ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (tip) {
-        window.addEventListener(tip, parmak, { capture: true, passive: true });
+        window.addEventListener(tip, parmak, { capture: true, passive: false });
     });
 
     // Sayfanın yazdığı iki şey (oyundaki yerleri yazilar.js'te boş). Menünün alt başlığı: ağaçların ve karın üstünde hiçbir
