@@ -5,9 +5,10 @@
 
    Kurulum tarayıcı UI'sı üzerinden değil, depolama tohumuyla yapılır (hızlı, deterministik;
    anahtarlar ve gerekçe: tests/helpers/guest-seed.js): misafir oturumu, tüm kilitler
-   öğretmen-izniyle açık (test canlı adminConfig'e bağımlı değildir — yalnız açık admin "lock"
-   bir oyunu hub'a geri atar, o da gerçek bir durumdur, test onu gösterir), resetToken
-   koruması ve temizlikçi eşiği (js/janitor.js canlı RTDB'de silme yapmasın).
+   öğretmen-izniyle açık, resetToken koruması ve temizlikçi eşiği.
+
+   Canlı veritabanına bağlanılmaz: gerçek Firebase SDK'sı her testte boş bir sahte sunucuya bağlanır ve yazıları
+   database.rules.json'a göre denetlenir (tests/helpers/canli-kapali.js). Kuralın reddettiği yazı burada HATA sayılır.
    ============================================ */
 'use strict';
 
@@ -49,8 +50,9 @@ const test = base.extend({
 
         page.on('pageerror', (err) => pageErrors.push(err.stack || String(err)));
         page.on('console', (msg) => {
-            if (msg.type() !== 'error') return;
             const text = msg.text();
+            if (msg.type() === 'warning' && /permission_denied/i.test(text)) { consoleErrors.push('veritabanı kuralı reddetti: ' + text); return; }
+            if (msg.type() !== 'error') return;
             const url = (msg.location() && msg.location().url) || '';
             // A4 hata yakalayıcısı (js/errors.js) görsel yükleme hatalarını da console.error basar → tolere edilen 404 gibi ele al
             const hubImg = text.match(/^\[Hub\] Kaynak yüklenemedi: (?:IMG|IMAGE|img) (\S+)/);
