@@ -3,8 +3,9 @@
    --------------------------------------------
    1) Altı bölüm gerçek girişle baştan sona (fare / dokunma / klavye): kusursuz oynayış 3 yıldız, bölüm arasında pencere yok.
    2) Yanlış, sönme, parlama, erken çıkış, iki parmak, sürükleme payı, gösteren el, adıyla bulda damla.
+      Çift dokunan ve parmağı titreyen çocuk ilerler; seçim halkası ekranda görünür; çıkıp giren kaldığı bölümden sürdürür.
    3) Paketlenen resimlerin ölçülen rengi bildirilen renk; resim inmezse de oynanır.
-   4) On boyda sığma ve dokunma yeri (geniş yazıyla da).
+   4) On üç boyda sığma ve dokunma yeri (geniş yazıyla da).
    Doğru yanıt ekrandan okunur: yazıdaki renk adı + resmin adı (data-r) + sepetin/kovanın adı.
    Çalıştırma: PORT=8765 npx playwright test tests/renk-eslestirme.spec.js
    ============================================ */
@@ -40,7 +41,7 @@ async function ac(page, bolum = 1) {
     if (bolum > 1) await bolumAc(page, bolum);
 }
 async function bolumAc(page, n) {
-    await page.evaluate((b) => GameEngine.startGame(GameEngine.getCurrentGame(), b), n);
+    await page.evaluate((b) => GameEngine.startGame(GameEngine.getCurrentGame(), b, true), n);
     await expect(page.locator('.re-kap')).toHaveCount(1);
 }
 
@@ -140,6 +141,21 @@ test.describe('dokunmatik telefon', () => {
         await expect(page.locator(b.dogru[0][1] + ' .re-ic .re-nes')).toHaveCount(1);
         expect((await puan(page)).correct).toBe(1);
     });
+
+    for (const no of [3, 5]) {
+        test(`her şeye çift dokunan çocuk ${no}. bölümü kusursuz bitirir`, async ({ page }) => {
+            test.setTimeout(90000);
+            await ac(page, no);
+            await oyna(page, no, async (s) => {
+                const o = await orta(page, s);
+                await page.touchscreen.tap(o.x, o.y);
+                await page.waitForTimeout(120);
+                await page.touchscreen.tap(o.x, o.y);
+            });
+            expect((await puan(page)).wrong).toBe(0);
+            expect(await yildiz(page, no)).toBe(3);
+        });
+    }
 });
 
 const orta = async (page, s) => { const k = await page.locator(s).boundingBox(); return { x: k.x + k.width / 2, y: k.y + k.height / 2, ...{ k } }; };
@@ -160,6 +176,90 @@ test.describe('davranış', () => {
         await page.locator(b.dogru[0][0]).click();
         await page.locator(b.yanlis[2][0]).click({ force: true });
         expect(await puan(page)).toMatchObject({ correct: 1, wrong: 2 });
+    });
+
+    test('halka ekranda görünür: seçilen, parlayan ve bulunan nesnenin altında', async ({ page }) => {
+        // Sınıfa değil ekrana bakar: altlığın nesne altında kalan ön şeridindeki koyu piksellerin payı
+        const koyu = async (s) => {
+            await expect.poll(() => page.locator(s).evaluate((b) => Math.abs(b.getBoundingClientRect().width - b.offsetWidth)), 'giriş hareketi bitti').toBeLessThan(0.5);
+            const k = await page.locator(s).boundingBox(), png = await page.screenshot({ clip: { x: k.x + k.width * 0.07, y: k.y + k.height * 0.82, width: k.width * 0.86, height: k.height * 0.14 } });
+            return page.evaluate(async (b64) => {
+                const r = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (h) => h.charCodeAt(0))], { type: 'image/png' })), c = document.createElement('canvas');
+                c.width = r.width; c.height = r.height;
+                const x = c.getContext('2d'); x.drawImage(r, 0, 0);
+                const d = x.getImageData(0, 0, c.width, c.height).data;
+                let n = 0;
+                for (let i = 0; i < d.length; i += 4) if (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] < 95) n++;
+                return n / (d.length / 4);
+            }, png.toString('base64'));
+        };
+        const indi = () => expect(page.locator('.re-nesne .re-r.duz')).toHaveCount(0);
+        await ac(page, 3);
+        await indi();
+        const a = (await bak(page)).dogru[0][0];
+        expect(await koyu(a), 'seçmeden önce').toBeLessThan(0.02);
+        await page.locator(a).click();
+        expect(await koyu(a), 'seçilince').toBeGreaterThan(0.06);
+        await bolumAc(page, 1);
+        await indi();
+        const b = await bak(page), dogru = b.dogru[0][0];
+        expect(await koyu(dogru), 'yanlıştan önce').toBeLessThan(0.02);
+        await page.locator(b.yanlis[0][0]).click(); await page.locator(b.yanlis[1][0]).click();
+        expect(await koyu(dogru), 'ikinci yanlışta doğrusu').toBeGreaterThan(0.1);
+        await page.locator(dogru).click();
+        expect(await koyu(dogru), 'bulununca').toBeGreaterThan(0.1);
+    });
+
+    test('titreyen parmak dokunuştur: nesne sepete düşmez, seçili kalır; boyayı geç gelen ikinci dokunuş geri alır', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await ac(page, 3);
+        // En alttaki nesnenin alt kenarı: sepetin yakalama payının içinde
+        const s = await page.evaluate(() => { const L = [...document.querySelectorAll('.re-nesne')].sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top); return `[data-is="n"][data-no="${L[0].dataset.no}"]`; });
+        const k = (await orta(page, s)).k, x = k.x + k.width / 2, y = k.y + k.height - 14;
+        await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 6, y + 12, { steps: 4 }); await page.mouse.up();
+        await expect(page.locator(s)).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator(s)).not.toHaveClass(/gitti|surukle/);
+        expect(await puan(page)).toMatchObject({ correct: 0, wrong: 0 });
+        // Yanlış sepetten sonra baştan başlayan çocuk: nesneye yeniden, sonra doğru sepete dokunur
+        const t = await bak(page), i = t.dogru.findIndex((d) => d[0] === s);
+        await page.locator(t.yanlis[i][1]).click();
+        expect((await puan(page)).wrong).toBe(1);
+        await page.locator(s).click();
+        await expect(page.locator(s)).toHaveAttribute('aria-pressed', 'true');
+        await page.locator(t.dogru[i][1]).click();
+        await expect(page.locator(t.dogru[i][1] + ' .re-ic .re-nes')).toHaveCount(1);
+        await bolumAc(page, 5);
+        const k1 = (await bak(page)).dogru[0][0];
+        await page.locator(k1).click();
+        await expect(page.locator(k1)).toHaveClass(/secili/);
+        await page.waitForTimeout(700);
+        await page.locator(k1).click();
+        await expect(page.locator(k1)).not.toHaveClass(/secili/);
+    });
+
+    test('çıkıp giren çocuk ilk yıldızsız bölümden sürdürür; hepsi yıldızlıysa 1. bölüm', async ({ page }) => {
+        test.setTimeout(90000);
+        const cik = async () => { await page.locator('.game-toolbar .toolbar-btn').first().click(); await expect(page.locator('.re-kap')).toHaveCount(0); };
+        const gir = async () => { await page.locator(`.continue-ray .game-card[data-game="${SLUG}"]`).click(); await expect(page.locator('.re-kap')).toBeVisible({ timeout: 20000 }); };
+        await ac(page);
+        await oyna(page, 1, (s) => page.locator(s).click());
+        await expect.poll(async () => (await puan(page)).seviye, { timeout: 10000 }).toBe(2);
+        await cik(); await gir();
+        expect(await puan(page)).toMatchObject({ seviye: 2, correct: 0, wrong: 0, durum: 'PLAYING' });
+        await expect(page.locator('.re-kap')).toHaveAttribute('data-tip', 'topla');
+        await expect(page.locator('#toolbar-level .level-dot').nth(1)).toHaveClass(/active/);
+        const b = await bak(page);
+        for (const [s] of b.dogru) await page.locator(s).click();
+        expect(await puan(page)).toMatchObject({ seviye: 2, correct: 3, wrong: 0 });
+        await cik();
+        await page.evaluate(() => [2, 3, 5].forEach((n) => Progress.setLevelStars('renk-eslestirme', n, 1)));
+        await gir();
+        expect((await puan(page)).seviye, 'arada kalan yıldızsız bölüm').toBe(4);
+        await cik();
+        await page.evaluate(() => [4, 6].forEach((n) => Progress.setLevelStars('renk-eslestirme', n, 2)));
+        await gir();
+        expect((await puan(page)).seviye, 'hepsi bitti: baştan').toBe(1);
+        expect(await yildiz(page, 1), 'yıldızlar durur').toBe(3);
     });
 
     test('rastgele basan bölümü bitirir ama 1 yıldız alır', async ({ page }) => {
@@ -282,6 +382,19 @@ test.describe('davranış', () => {
         await page.locator((await bak(page)).yanlis[0][0]).click();
         await expect(page.locator('.re-karin .re-damla'), 'ilk yanlışta da görünür').toHaveCount(1);
     });
+
+    test('hareket azaltılmışken 3. bölümde duran el önce nesneyi, seçince sepetini gösterir', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await ac(page, 3);
+        const el = page.locator('.re-el'), ustunde = async (s) => { const e = await el.boundingBox(), k = await page.locator(s).boundingBox(); return !!e && e.x + 8 > k.x && e.x + 8 < k.x + k.width && e.y + 4 > k.y && e.y + 4 < k.y + k.height; };
+        const [n, sepet] = (await bak(page)).dogru[0];
+        await expect(el).toBeVisible({ timeout: 5000 });
+        expect(await ustunde(n), 'el nesnenin üstünde').toBe(true);
+        await page.locator(n).click();
+        await expect(el).toBeHidden();
+        await expect(el).toBeVisible({ timeout: 8000 });
+        expect(await ustunde(sepet), 'el sepetin üstünde').toBe(true);
+    });
 });
 
 test.describe('resimler', () => {
@@ -351,7 +464,7 @@ test.describe('resimler', () => {
 });
 
 // ---- sığma: [en, boy]; en küçük ekranda da dokunma yeri 56 px
-const BOYLAR = [[1366, 768], [1280, 720], [1366, 625], [1920, 945], [2560, 1300], [768, 1024], [390, 780], [360, 640], [320, 568], [844, 390], [568, 320]];
+const BOYLAR = [[1366, 768], [1280, 720], [1366, 625], [1920, 945], [2560, 1300], [768, 1024], [390, 780], [360, 640], [320, 568], [844, 390], [568, 320], [320, 454], [568, 274]];
 test.describe('sığma', () => {
     for (const [w, h] of BOYLAR) {
         test(`${w}×${h}: altı bölüm ekrana sığar, düğmeler büyük ve ayrı`, async ({ page }) => {
@@ -374,6 +487,8 @@ test.describe('sığma', () => {
                         const y = kap.querySelector('.re-yazi');
                         if (y.scrollWidth > y.clientWidth + 1 || parseFloat(getComputedStyle(y).fontSize) < 14) S.push('yazı');
                         if (document.documentElement.scrollWidth > innerWidth) S.push('yatay kaydırma');
+                        const boy = (s) => (kap.querySelector(s) || { offsetWidth: 0 }).offsetWidth;
+                        if (boy('.re-sepet') && boy('.re-sepet') < boy('.re-nesne')) S.push(`sepet nesneden küçük: ${boy('.re-sepet')} / ${boy('.re-nesne')}`);
                         return { S, en };
                     }, no);
                     expect(K.S, `${w}×${h}`).toEqual([]);

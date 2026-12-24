@@ -15,13 +15,15 @@ const RenkEslestirme = (() => {
     const AZ = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const RESIMSIZ_BEKLE = 8000;      // inmeyen resim sayfası en çok 8 saniyede bir yeniden istenir
     const GECIS = 1500, GOSTERI = 2100;
+    const CIFT = 500;                // kova seçilince bu süre içinde gelen ikinci dokunuş çift dokunuştur, boyayı geri almaz
+    const TITREME = 24;              // parmak en çok bu kadar kaydıysa sürükleme değil dokunuştur (px)
 
     // Üst üste binen parçalar aynı çerçeveye çizilir: [en, boy, dayanak x, y] (tools/blender/oyunlar/renk-eslestirme.py çekim ölçüleri)
     const CERCEVE = [[/^pamuk_/, [208, 176, 104, 92]], [/^sepet_/, [122, 128, 61, 116]], [/^kova/, [96, 124, 48, 103.04]], [/^kase/, [146, 120, 73, 89.68]]];
 
     let G = null, sayfaHata = {};
     let kap, el, O, cb, bolum, zaman = [], bosta = 0, pozNo = 0;
-    let kilit, secili, suruk, tarifAcik, damlaAcik, boyanan, elAnim, dinleyen = [], gozcu = null, basilan = null, renkOku = '';
+    let kilit, secili, suruk, tarifAcik, damlaAcik, boyanan, elAnim, dinleyen = [], gozcu = null, basilan = null, renkOku = '', olayAn = 0, secAn = 0;
 
     const later = (f, ms) => { const t = setTimeout(() => { zaman = zaman.filter((x) => x !== t); f(); }, ms); zaman.push(t); return t; };
     const vazgec = (t) => { clearTimeout(t); zaman = zaman.filter((x) => x !== t); };
@@ -183,7 +185,10 @@ const RenkEslestirme = (() => {
         };
         const nes = a.querySelector('.re-nesneler');
         if (s.tip === 'ayir') {
-            const m = s.sepetler.length, b = Math.floor(Math.min((A.w - 12) / (m + (m - 1) * 0.1), A.h * 0.46, 300 * buyuk)), sp = a.querySelector('.re-sepetler');
+            const m = s.sepetler.length, sp = a.querySelector('.re-sepetler');
+            let b = Math.floor(Math.min((A.w - 12) / (m + (m - 1) * 0.1), A.h * 0.46, 300 * buyuk));
+            // Basık ekranda sepet küçülüp nesnelere yer açar: ikisi de 64 px'e yakın kalır
+            while (b > 64 && dizilim(s.nesneler.length, A.w, A.h - b - ara, 1, 240 * buyuk).b < 64) b--;
             kutu(sp, 0, A.h - b, A.w, b);
             sp.style.setProperty('--n', b + 'px');
             dizi(nes, s.nesneler.length, 0, A.h - b - ara, 1, 240 * buyuk);
@@ -339,6 +344,7 @@ const RenkEslestirme = (() => {
     function bas(e) {
         kap.dataset.giris = 'isaret';
         if (e.button > 0) return;
+        olayAn = e.timeStamp;
         const b = e.target.closest && e.target.closest('[data-is]');
         elGizle(); bosSay();
         if (!b || !kap.contains(b)) return;
@@ -352,7 +358,8 @@ const RenkEslestirme = (() => {
         if (!b) return;
         if (e.detail !== 0 && basilan && basilan.b === b) { basilan = null; return; }
         elGizle(); bosSay();
-        if (O.soru && O.soru.tip === 'ayir' && b.dataset.is === 'n') { sec(secili === +b.dataset.no ? null : +b.dataset.no); return; }
+        olayAn = e.timeStamp;
+        if (O.soru && O.soru.tip === 'ayir' && b.dataset.is === 'n') { if (!kilit && !O.soru.tamam.includes(+b.dataset.no)) sec(+b.dataset.no); return; }
         eylem(b);
     }
     function eylem(b) {
@@ -437,7 +444,8 @@ const RenkEslestirme = (() => {
         if (!r.turBitti) { karin(s.tonlar[s.tamam.length]); odakKaydir(); } else turBitti([s.hedef]);
     }
 
-    // 3. bölüm: dokun-dokun ya da sürükle
+    // 3. bölüm: dokun-dokun ya da sürükle. Seçim yerine konunca ya da başka nesneye dokununca değişir; aynı nesneye yeniden
+    // dokunmak bozmaz (çift dokunan ve yanlıştan sonra baştan başlayan çocuk ilerler)
     function sec(n) {
         secili = n;
         const s = O.soru, den = n === null ? [] : (s.sepetSonuk[n] || []);
@@ -448,10 +456,9 @@ const RenkEslestirme = (() => {
     function tut(b, e) {
         const n = +b.dataset.no;
         if (kilit || O.soru.tamam.includes(n) || [...suruk.values()].some((x) => x.n === n)) return;
-        const eski = secili === n;
         sec(n); ses('pop');
         const m = merkez(b);
-        suruk.set(e.pointerId, { n, b, x: e.clientX, y: e.clientY, eski, m, kaydi: false });
+        suruk.set(e.pointerId, { n, b, x: e.clientX, y: e.clientY, m, kaydi: false });
     }
     function kay(e) {
         const t = suruk && suruk.get(e.pointerId);
@@ -478,10 +485,9 @@ const RenkEslestirme = (() => {
         if (!t) return;
         suruk.delete(e.pointerId);
         hepsi('.re-sepet').forEach((q) => q.classList.remove('ustunde'));
-        if (!t.kaydi) { if (t.eski && e.type === 'pointerup') sec(null); return; }
-        const y = e.type === 'pointerup' ? yakinSepet(e, t) : -1;
         t.b.classList.remove('surukle');
-        if (y >= 0 && !kilit) sepete(t.n, y); else if (secili === t.n) sec(null);
+        const y = e.type === 'pointerup' && t.kaydi && Math.hypot(e.clientX - t.x, e.clientY - t.y) >= TITREME ? yakinSepet(e, t) : -1;
+        if (y >= 0 && !kilit) sepete(t.n, y);
         t.b.style.transform = '';
     }
     function sepete(n, k) {
@@ -538,8 +544,13 @@ const RenkEslestirme = (() => {
         kare();
     }
     function kovaSec(k) {
-        const s = O.soru, b = dugme('k', k), renk = s.kovalar[k];
-        if (secili === k) { secili = null; b.classList.remove('secili'); kaseRenk(null); ses('pop'); return; }
+        const s = O.soru, b = dugme('k', k), renk = s.kovalar[k], hizli = olayAn - secAn < CIFT;
+        secAn = olayAn;
+        if (secili === k) {
+            if (hizli) return;
+            secili = null; b.classList.remove('secili'); kaseRenk(null); ses('pop');
+            return;
+        }
         b.classList.add('secili');
         akit(b, el.kaseBoya, RENKLER[renk].hex);
         if (secili === null) { secili = k; ses('pop'); later(() => { if (secili === k) kaseRenk(RENKLER[renk].hex); }, 330); return; }
@@ -667,7 +678,11 @@ const RenkEslestirme = (() => {
         // Sonraki turlarda önce yönerge yinelenir, çocuk yine beklerse el gösterir
         if (O.i > 0 && ipucuNo !== O.i) { ipucuNo = O.i; ziplat(el.pamuk, 'gidik'); say(renkOku); bosSay(5000); return; }
         if (s.tip === 'ad' && !damlaAcik) elGoster(el.soz, el.karin);
-        else if (s.tip === 'ayir') { const n = secili !== null ? secili : s.nesneler.findIndex((_, i) => !s.tamam.includes(i)); elGoster(dugme('n', n), dugme('s', O.dogrular(n, true)[0]), true); }
+        else if (s.tip === 'ayir') {
+            const n = secili !== null ? secili : s.nesneler.findIndex((_, i) => !s.tamam.includes(i)), b = dugme('n', n);
+            // Hareket azaltılmışken el durur: önce nesnenin, seçilince sepetin üstünde
+            elGoster(b, AZ() && secili === null ? b : dugme('s', O.dogrular(n, true)[0]), true);
+        }
         else if (s.tip === 'karistir') {
             const [a, b] = O.dogrular(null, true);
             if (secili === null) elGoster(el.karin, dugme('k', a)); else elGoster(dugme('k', secili), dugme('k', secili === a ? b : a));
@@ -678,6 +693,11 @@ const RenkEslestirme = (() => {
     // ------------------------------------------------------------ giriş ve çıkış
     function init(alan, seviye, geri) {
         temizle();
+        // Çıkıp giren çocuk ilk yıldızsız bölümden sürdürür; hepsi yıldızlıysa baştan
+        if (seviye === 1 && !geri.otomatik) {
+            const n = levels.findIndex((_, i) => !Progress.getLevelStars(id, i + 1)) + 1;
+            if (n > 1) { geri.onLevelPick(n); seviye = n; }
+        }
         cb = geri; bolum = seviye; sayfaHata = {}; ipucuNo = -1;
         O = RenkMotor.baslat(seviye);
         GameEngine.setTotal(O.liste.length);

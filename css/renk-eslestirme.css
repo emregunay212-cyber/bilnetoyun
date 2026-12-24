@@ -101,7 +101,7 @@
 .re-nesne.gitti > .re-nes { opacity: 0; transition: none; }
 .re-nesne.gitti > .re-altlik { opacity: .45; }
 .re-nesne.secili > .re-nes { transform: translateY(-7%) scale(1.08); }
-.re-nesne.secili::before, .re-nesne.parla::before, .re-nesne.tamam::before { content: ''; position: absolute; left: 7%; bottom: 5%; width: 86%; height: 38%; border-radius: 50%; border: 5px solid var(--re-halka); box-sizing: border-box; background: rgba(255, 255, 255, .55); z-index: 0; }
+.re-nesne.secili::before, .re-nesne.parla::before, .re-nesne.tamam::before { content: ''; position: absolute; left: 7%; bottom: 5%; width: 86%; height: 38%; border-radius: 50%; border: 5px solid var(--re-halka); box-sizing: border-box; background: rgba(255, 255, 255, .55); z-index: 1; }
 .re-nesne.secili::before { border-style: dashed; }
 .re-nesne > .re-nes { z-index: 1; }
 .re-nesne.parla > .re-nes, .re-kova.parla .re-kovaic { animation: reParla .9s ease-in-out infinite; }
@@ -149,7 +149,8 @@
 .re-kova { position: relative; flex: none; width: var(--n); height: calc(var(--n) * 1.22); animation: reCik .34s calc(var(--i) * 45ms) cubic-bezier(.3, 1.35, .5, 1) backwards; }
 .re-kovaic { position: absolute; inset: 3% 5%; display: block; transition: transform .2s ease-out; }
 .re-kova.secili .re-kovaic { transform: translateY(-8%) rotate(-7deg); }
-.re-kova.secili::before { content: ''; position: absolute; left: 12%; bottom: 0; width: 76%; height: 24%; border-radius: 50%; border: 5px dashed var(--re-halka); box-sizing: border-box; background: rgba(255, 255, 255, .55); }
+.re-kova.secili::before, .re-kova.parla::before { content: ''; position: absolute; left: 12%; bottom: 0; width: 76%; height: 24%; border-radius: 50%; border: 5px solid var(--re-halka); box-sizing: border-box; background: rgba(255, 255, 255, .55); }
+.re-kova.secili::before { border-style: dashed; }
 
 /* ---- uçanlar, gösteren el, bölüm sonu ---- */
 .re-ust { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
