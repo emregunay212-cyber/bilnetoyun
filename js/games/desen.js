@@ -56,6 +56,19 @@ const Desen = (() => {
         }, () => {});
         return c;
     }
+    // Tepsi dokuz parçadan tuvale çizilir: köşeler kendi boyunda, kenarlar ve kadife uzar. border-image kullanılmaz: %125 büyütmede parçaların arasında çizgi kalıyordu
+    const KOSE = 98;
+    function tepsiCiz(w, y, kose) {
+        const c = el.tepsir, k = DPR(), W = Math.round(w * k), H = Math.round(y * k), q = Math.min(Math.round(kose * k), W >> 1, H >> 1), im = [W, H, q].join();
+        if (!G || c.dataset.im === im) return;
+        sayfa('tepsi').then((r) => {
+            c.dataset.im = im; c.width = W; c.height = H;
+            const x = c.getContext('2d'), R = r.width, d = (n, t) => [[0, q], [q, n - 2 * q], [n - q, q]][t], s = [[0, KOSE], [KOSE, R - 2 * KOSE], [R - KOSE, KOSE]];
+            x.imageSmoothingQuality = 'high';
+            for (let i = 0; i < 9; i++) { const a = i % 3, b = (i / 3) | 0, [X, en] = d(W, a), [Y, boy] = d(H, b); if (en > 0 && boy > 0) x.drawImage(r, s[a][0], s[b][0], s[a][1], s[b][1], X, Y, en, boy); }
+            c.parentNode.classList.remove('duz');
+        }, () => {});
+    }
     // Açıklık → renk: gölge koyu tonuna, orta rengin kendisine, parlak yer açık tonuna, en parlağı beyaza gider
     const DURAK = [0, 0.38, 0.70, 0.88, 1];
     function tablo(ton) {
@@ -203,7 +216,7 @@ const Desen = (() => {
         el.yazi = h('span', 'ds-yazi', el.soz); el.yazi.setAttribute('role', 'status');
         if (window.OyunOku) el.soz.appendChild(OyunOku.dugme(() => O.soru && O.soru.oku, 'ds-dinle'));
         el.tepsi = h('div', 'ds-tepsi duz', kap);
-        if (G) sayfa('tepsi').then(() => { el.tepsi.style.borderImageSource = `url("${OyunGorsel.yol(id, 'tepsi')}")`; el.tepsi.classList.remove('duz'); }, () => {});
+        el.tepsir = h('canvas', 'ds-tepsir', el.tepsi); el.tepsir.setAttribute('aria-hidden', 'true');
         el.dizi = h('div', 'ds-dizi', el.tepsi);
         el.alan = h('div', 'ds-alan', kap);
         el.ust = h('div', 'ds-ust', kap);
@@ -305,9 +318,7 @@ const Desen = (() => {
         else { yer(el.masa, 0, masaY, W, H - masaY); el.masa2.hidden = true; }
         // Tepsi: kenarı dokuz parçalı resim; kadifenin içi kenar payı kadar küçük
         const kenar = basik ? 13 : dik ? Math.max(12, Math.min(20, W * 0.036)) : 20 * olc;
-        // Dokuz parçalı tepsi hem CSS pikseline hem ekran noktasına oturtulur (1,5 yoğunlukta 2'nin katları): parçaların arasında ince çizgi kalmasın
-        const nokta = window.devicePixelRatio || 1, kat = [1, 2, 3, 4].find((m) => Math.abs(m * nokta - Math.round(m * nokta)) < 0.01) || 1, tam = (v) => Math.round(v / kat) * kat;
-        kap.style.setProperty('--kose', tam(kenar * 3.05) + 'px');
+        const nokta = window.devicePixelRatio || 1, tam = (v) => Math.round(v * nokta) / nokta;      // ekran noktasına oturur: kenarı net kalır
         if (sarkac) {                                // tepsi en uzun salkım kadar: altında boş kadife kalmaz
             const D = duzen(s, T.w - 2 * kenar - 16, T.h - 2 * kenar - 14), gerek = 2 * kenar + 44 + D.b * (salkim(D.m) + 0.45);
             if (gerek < T.h) {                       // dik ekranda artan yer seçeneklere gider: uzun dizide (dağ, merdiven) boncukları iri dursun
@@ -316,7 +327,7 @@ const Desen = (() => {
             }
         }
         Object.keys(T).forEach((k) => { T[k] = tam(T[k]); });
-        yer(el.tepsi, T.x, T.y, T.w, T.h);
+        yer(el.tepsi, T.x, T.y, T.w, T.h); tepsiCiz(T.w, T.h, kenar * 3.05);
         const ic = { x: kenar + 8, y: kenar + (sarkac ? 6 : 8), w: T.w - 2 * kenar - 16, h: T.h - 2 * kenar - 14 };
         yer(el.dizi, ic.x, ic.y, ic.w, ic.h);
         yer(el.alan, A.x, A.y, A.w, A.h);

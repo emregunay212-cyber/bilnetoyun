@@ -406,12 +406,13 @@ test.describe('davranış', () => {
     for (const [w, h] of [[1366, 768], [844, 390], [568, 320]]) {
         test(`ses listesi sonradan gelince (${w}×${h}) dinle düğmesi sığar, balon Panda'nın yüzüne binmez`, async ({ page }) => {
             await page.addInitScript(() => {
-                const S = window.speechSynthesis;
-                if (!S) return;
+                // Konuşma motoru bütünüyle sahte: Windows'taki WebKit'te hiç yok
+                const S = new EventTarget(), ses = { lang: 'tr-TR', name: 'Deneme', localService: true, default: true, voiceURI: 'x' };
                 let acik = false;
-                const ses = { lang: 'tr-TR', name: 'Deneme', localService: true, default: true, voiceURI: 'x' };
-                Object.defineProperty(S, 'getVoices', { configurable: true, value: () => (acik ? [ses] : []) });
-                S.speak = () => {}; window.__sesAc = () => { acik = true; S.dispatchEvent(new Event('voiceschanged')); };
+                window.__okunan = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+                S.getVoices = () => (acik ? [ses] : []); S.cancel = () => {}; S.speak = (u) => window.__okunan.push(u.text);
+                Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: S });
+                window.__sesAc = () => { acik = true; S.dispatchEvent(new Event('voiceschanged')); };
             });
             await page.setViewportSize({ width: w, height: h });
             await ac(page, 4);
@@ -420,11 +421,14 @@ test.describe('davranış', () => {
             await expect(page.locator('.ds-dinle')).toBeVisible();
             await expect.poll(() => page.evaluate(() => {
                 const r = (s) => document.querySelector(s).getBoundingClientRect(), k = r('.ds-kap'), p = r('.ds-panda'), S = [], d = r('.ds-dinle');
-                const yuz = { left: p.left + p.width * 0.2, right: p.right - p.width * 0.2, top: p.top + p.height * 0.08, bottom: p.bottom - p.height * 0.3 };
+                const yuz = { left: p.left + p.width * 0.2, right: p.right - p.width * 0.2, top: p.top + p.height * 0.09, bottom: p.bottom - p.height * 0.19 };
                 ['.ds-yazi', '.ds-dinle'].forEach((s) => { const a = r(s); if (a.left < k.left || a.right > k.right || a.top < k.top) S.push(s + ' taşıyor'); [yuz, r('.ds-tepsi')].forEach((q, i) => { if (Math.min(a.right, q.right) - Math.max(a.left, q.left) > 1 && Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top) > 1) S.push(s + (i ? ' tepside' : ' yüzde')); }); });
                 if (d.width < 44) S.push('dinle küçük');
                 return S;
             })).toEqual([]);
+            await page.evaluate(() => { window.__okunan.length = 0; });
+            await page.locator('.ds-dinle').click();
+            expect(await page.evaluate(() => window.__okunan.length), 'dinle düğmesi yönergeyi okur').toBe(1);
         });
     }
 
