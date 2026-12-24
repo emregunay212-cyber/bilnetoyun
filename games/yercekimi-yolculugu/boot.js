@@ -1,18 +1,334 @@
-/* Yerçekimi Yolculuğu — Unity WebGL başlatıcı (satır içi script yok: CSP). */
-/* global createUnityInstance */
+/* Yerçekimi Yolculuğu — Unity WebGL başlatıcı + sayfa katmanı (satır içi script yok: CSP).
+   Uçuş Unity'dedir (Build/, elle düzenlenmez). Burada: yön girişi, mola, gezegen kartı, seviye düğmeleri, kayıt ve ses ayarı.
+   Oyunun ne yaptığı konsol satırlarından okunur ("[Yerçekimi] …", kural.js olayCoz); oyuna yalnız ok tuşu, M ve StartLevel gider. */
+/* global createUnityInstance, YYKural */
 "use strict";
 (function () {
-    const canvas = document.getElementById("unity-canvas");
-    const kat = document.getElementById("yy-yukleme");
-    const dolu = document.getElementById("yy-dolu");
-    const mesaj = document.getElementById("yy-mesaj");
-    const build = "Build/yercekimi-yolculugu";
+    const K = YYKural, $ = (id) => document.getElementById(id);
+    const canvas = $("unity-canvas"), mesaj = $("yy-mesaj"), secim = $("yy-secim"), kart = $("yy-kart"), molaPerde = $("yy-mola");
+    const build = "Build/yercekimi-yolculugu", YONETICI = "Oyun Yöneticisi";
+    const KART_BEKLE = 600;        // kart açılırken gelen basışlar kartı kapatmasın
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
+    let oyun = null;               // Unity örneği
+    let yapi = 1;                  // 2: çarpmada roket seker, ekran dönünce yerleri oyun kendisi uyarlar
+    let durum = "yukleniyor";      // hazir · oyun · say · mola · kart · kazandi · bitti
+    let durumT = 0, seviye = 1, carpilan = null, oran = 0, boy = [0, 0], sayac = 0, kartSaat = 0;
+    const gecilen = [];
+
+    // ── Zaman: molada oyunun saati durur (yoksa dönüşte gezegen bir anda aşağı atlar) ──
+    const saat = performance.now.bind(performance);
+    let kayma = 0, donuk = null;
+    try { performance.now = () => (donuk === null ? saat() - kayma : donuk); } catch (e) { /* oyun yine çalışır, dönüşte küçük atlama olur */ }
+    function zamanDur() { if (donuk === null) donuk = saat() - kayma; }
+    function zamanSur() { if (donuk !== null) { kayma = saat() - donuk; donuk = null; } }
+    let donuyor = true;
+    function donguDur() { if (oyun && donuyor) { donuyor = false; oyun.Module.pauseMainLoop(); } }
+    function donguSur() { if (oyun && !donuyor) { donuyor = true; oyun.Module.resumeMainLoop(); } }
+
+    // ── Kayıt ve ses ──
+    const oku = (a) => { try { return localStorage.getItem(a); } catch (e) { return null; } };
+    let kayit = K.kayitOku(oku(K.KAYIT));
+    function yaz() { try { localStorage.setItem(K.KAYIT, JSON.stringify(kayit)); } catch (e) { /* depolama kapalı */ } }
+    function siteSessiz() {
+        try { const p = JSON.parse(oku("oyun_bahcesi_progress") || "null"); return !!p && !!p.settings && p.settings.soundEnabled === false; } catch (e) { return false; }
+    }
+    let sonSite = siteSessiz(), sessiz = sonSite || kayit.sessiz, oyunSessiz = false;
+    const baglamlar = [];
+    let sesBekler = sessiz;        // sessiz açılışta oyun kapanana kadar tek ses çıkmasın
+    const AsilSes = window.AudioContext || window.webkitAudioContext;
+    if (AsilSes) {
+        window.AudioContext = window.webkitAudioContext = class extends AsilSes {
+            constructor(a) { super(a); baglamlar.push(this); if (sesBekler) super.suspend(); }
+            resume() { return sesBekler ? Promise.resolve() : super.resume(); }      // Unity kendi kendine açamasın
+        };
+    }
+    function sesBeklet(b) {
+        sesBekler = b;
+        baglamlar.forEach((x) => { const s = b ? x.suspend() : x.resume(); if (s && s.catch) s.catch(() => {}); });
+    }
+    function sesUygula() {
+        if (oyun && oyunSessiz !== sessiz) { oyunSessiz = sessiz; tus("keydown", "m"); tus("keyup", "m"); }
+        $("yy-ses").setAttribute("aria-label", sessiz ? "Sesi aç" : "Sesi kapat");
+        $("yy-oku").querySelector("img").src = "../../assets/images/oyun/yercekimi-yolculugu/" + (sessiz ? "ses-kapali" : "ses-acik") + ".webp";
+        if (sessiz) sus();
+    }
+    function sesAyarla(kapali) { sessiz = kayit.sessiz = kapali; yaz(); sesUygula(); }
+    window.addEventListener("storage", (e) => {              // sitenin ses düğmesi oyun açıkken değişti
+        if (e.key !== "oyun_bahcesi_progress" || siteSessiz() === sonSite) return;
+        sonSite = !sonSite;
+        sessiz = sonSite || kayit.sessiz;
+        sesUygula();
+    });
+
+    // ── Sesli okuma (tarayıcının Türkçe sesi) ──
+    const ses = window.speechSynthesis;
+    function turkce() { const v = ses ? ses.getVoices() : []; return v.find((x) => /^tr/i.test(x.lang)) || null; }
+    const okunur = () => !!ses && typeof SpeechSynthesisUtterance === "function" && (!!turkce() || !ses.getVoices().length);   // yalnız yabancı ses varsa okumaz
+    function sus() { if (ses) try { ses.cancel(); } catch (e) { /* isteğe bağlı */ } }
+    function soyle(metin) {
+        if (sessiz || !okunur()) return;
+        sus();
+        const s = new SpeechSynthesisUtterance(metin);
+        s.lang = "tr-TR"; s.rate = 0.9; s.pitch = 1.1;
+        if (turkce()) s.voice = turkce();
+        try { ses.speak(s); } catch (e) { /* isteğe bağlı */ }
+    }
+
+    // ── Yön: oyuna yalnız "sol basılı / sağ basılı" gider ──
+    const yon = K.Yon();
+    let giden = 0, gonderiyor = false;
+    const TUS = { "-1": ["ArrowLeft", "ArrowLeft", 37], 1: ["ArrowRight", "ArrowRight", 39], m: ["m", "KeyM", 77] };
+    function tus(tur, t) {
+        const e = new KeyboardEvent(tur, { key: TUS[t][0], code: TUS[t][1], keyCode: TUS[t][2], which: TUS[t][2], bubbles: true, cancelable: true });
+        gonderiyor = true;
+        canvas.dispatchEvent(e);
+        gonderiyor = false;
+    }
+    function yolla() {
+        const y = durum === "hazir" || durum === "oyun" ? yon.simdi(saat()) : 0;
+        if (y === giden) return;
+        if (giden) tus("keyup", giden);
+        giden = y;
+        if (y) tus("keydown", y);
+        if (y && durum === "hazir") durumYap("oyun");
+    }
+
+    // ── Durum ──
+    const gecti = (ms) => saat() - durumT > ms;
+    function durumYap(d) {
+        durum = d;
+        durumT = saat();
+        document.body.dataset.durum = d;
+        document.body.dataset.seviye = seviye;
+        kart.hidden = d !== "kart";
+        molaPerde.hidden = d !== "mola";
+        $("yy-say").hidden = d !== "say";
+        $("yy-duraklat").hidden = d !== "oyun";
+        $("yy-ses").hidden = d === "yukleniyor" || d === "kart" || d === "mola";
+        $("yy-ozet").hidden = d !== "kazandi" || !gecilen.length;
+        (d === "mola" ? $("yy-mola-secim") : $("yy-kap")).appendChild(secim);
+        secim.hidden = !(d === "hazir" || d === "mola" || d === "bitti");
+        if (!secim.hidden) secimYaz();
+        yerlestir();
+        yolla();
+    }
+
+    function olay(o) {
+        if (o.tur === "yapi") yapi = o.no;
+        else if (o.tur === "hazir") hazirla(o.seviye);
+        else if (o.tur === "gecti") { const g = K.gezegen(o.gezegen); if (g && gecilen.indexOf(g) < 0) gecilen.push(g); }
+        else if (o.tur === "geldi") soyle(o.gezegen + "!");
+        else if (o.tur === "carpma") carpti(o.gezegen);
+        else if (o.tur === "kazandi") kazandi(o.seviye);
+    }
+
+    function hazirla(n) {
+        seviye = n;
+        gecilen.length = 0;
+        yon.hazir(saat());
+        clearTimeout(sayac);
+        sayac = setTimeout(yolla, K.TUTMA + 20);       // yön zaten basılıysa
+        boy = [innerWidth, innerHeight];
+        durumYap("hazir");
+        $("yy-duyuru").textContent = "Seviye " + n + ". Uçmak için sağa ya da sola bas.";
+    }
+
+    function seviyeBaslat(n) {
+        if (!oyun) return;
+        clearTimeout(sayac);
+        clearTimeout(kartSaat);
+        sus();
+        zamanSur();
+        sesBeklet(false);
+        kayit.son = Math.min(n, kayit.acik);
+        yaz();
+        oyun.SendMessage(YONETICI, "StartLevel", n - 1);
+        donguSur();
+        canvas.focus({ preventScroll: true });
+    }
+
+    function ucusaBasla() {                            // Enter, boşluk, yukarı ok: roket olduğu yerden kalkar
+        const y = Math.random() < 0.5 ? -1 : 1;
+        tus("keydown", y);
+        tus("keyup", y);
+        durumYap("oyun");
+    }
+
+    function carpti(ad) {
+        carpilan = K.gezegen(ad) || K.GEZEGENLER[2];
+        yon.birakilsin();
+        const ac = () => {
+            donguDur();
+            zamanDur();
+            $("yy-kart-ad").textContent = carpilan.ad;
+            $("yy-kart-resim").src = "../../assets/images/oyun/yercekimi-yolculugu/" + carpilan.resim + ".webp";
+            kart.dataset.gezegen = carpilan.resim;
+            $("yy-kart-bilgi").replaceChildren(...carpilan.bilgi.map((b) => { const l = document.createElement("li"); l.textContent = b; return l; }));
+            $("yy-oku").hidden = !okunur();
+            durumYap("kart");
+            $("yy-tekrar").focus({ preventScroll: true });
+            kartSaat = setTimeout(() => { sesBeklet(true); soyle(K.soz(carpilan)); }, 750);
+        };
+        if (yapi < 2) { ac(); return; }
+        durumYap("carpti");                            // roket önce oyunda seker
+        kartSaat = setTimeout(ac, 900);
+    }
+
+    function kazandi(n) {                              // geçildiği anda yazılır, kutlama beklenmez
+        kayit = K.kazandi(kayit, n);
+        yaz();
+        $("yy-ozet").replaceChildren(...gecilen.map((g) => {
+            const l = document.createElement("li"), r = document.createElement("img"), a = document.createElement("span");
+            r.src = "../../assets/images/oyun/yercekimi-yolculugu/" + g.resim + ".webp"; r.alt = ""; a.textContent = g.ad;
+            l.append(r, a);
+            return l;
+        }));
+        durumYap(n >= K.SEVIYE ? "bitti" : "kazandi");
+        $("yy-duyuru").textContent = n >= K.SEVIYE ? "Süpersin! Bütün seviyeleri geçtin." : "Harika! " + n + ". seviye bitti.";
+    }
+
+    function mola() {
+        if (durum !== "oyun" && durum !== "say") return;
+        clearTimeout(sayac);
+        yon.birakilsin();
+        durumYap("mola");
+        zamanDur();
+        donguDur();
+        sesBeklet(true);
+        sus();
+        $("yy-devam").focus({ preventScroll: true });
+    }
+    function devam() {                                 // 3-2-1: oyun görünür ama saati durur, parmaklar yerini alır
+        if (durum !== "mola") return;
+        boy = [innerWidth, innerHeight];
+        let n = 3;
+        const say = () => {
+            if (n) { $("yy-say").textContent = n--; sayac = setTimeout(say, 600); return; }
+            zamanSur();
+            sesBeklet(false);
+            durumYap("oyun");
+        };
+        durumYap("say");
+        donguSur();
+        canvas.focus({ preventScroll: true });
+        say();
+    }
+
+    function ileri() {
+        if (durum === "hazir") ucusaBasla();
+        else if (durum === "mola") devam();
+        else if (durum === "kart") { if (gecti(KART_BEKLE)) seviyeBaslat(seviye); }
+        else if (durum === "kazandi") { if (gecti(900)) seviyeBaslat(seviye + 1); }
+        else if (durum === "bitti") { if (gecti(900)) seviyeBaslat(1); }
+    }
+
+    // ── Seviye düğmeleri ──
+    for (let i = 1; i <= K.SEVIYE; i++) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = i;
+        b.addEventListener("click", () => seviyeBaslat(i));
+        secim.appendChild(b);
+    }
+    function secimYaz() {
+        Array.from(secim.children).forEach((b, i) => {
+            const kilitli = i + 1 > kayit.acik;
+            b.disabled = kilitli;
+            b.className = i + 1 === seviye && durum !== "bitti" ? "simdi" : i + 1 < kayit.acik || kayit.bitti ? "gecti" : "";
+            b.setAttribute("aria-label", "Seviye " + (i + 1) + (kilitli ? ", kilitli" : ""));
+        });
+    }
+
+    // ── Yerleşim: üstteki düğmeler oyunun göstergesine göre durur; ekran dönerse uçuş kendi oranında sürer ──
+    function yerlestir() {
+        const w = innerWidth, h = innerHeight;
+        if (durum === "hazir" || durum === "yukleniyor" || yapi > 1) {
+            oran = w / h;
+            canvas.style.width = canvas.style.height = "100%";
+        } else {
+            const t = Math.abs(w / h - oran) > 0.015 ? K.sigdir(w, h, oran) : { w, h };
+            canvas.style.width = t.w + "px";
+            canvas.style.height = t.h + "px";
+        }
+        const k = canvas.getBoundingClientRect();
+        if (!k.width) return;
+        const s = K.hoparlor(k.width, k.height, yapi > 1 ? 1 : DPR), koy = (el, x, y) => { el.style.left = Math.min(k.left + x, w - 24) + "px"; el.style.top = Math.max(24, k.top + y) + "px"; };
+        koy($("yy-ses"), s.x, s.y);
+        koy($("yy-duraklat"), s.x, s.alt + 32);
+        secim.style.top = durum === "mola" ? "" : k.top + s.alt + 8 + "px";
+    }
+    window.addEventListener("resize", () => {
+        yerlestir();
+        if (Math.abs(innerWidth - boy[0]) > boy[0] * 0.03 || Math.abs(innerHeight - boy[1]) > boy[1] * 0.25) mola();   // adres çubuğunun açılıp kapanması mola değildir
+    });
+
+    // ── Giriş ──
+    const bizim = (e) => e.target instanceof Element && !!e.target.closest("button, .yy-perde");
+    function dokunusYon(e) { const k = canvas.getBoundingClientRect(); return K.yerYon(e.clientX, e.clientY - k.top, innerWidth, k.height); }
+    window.addEventListener("pointerdown", (e) => {
+        if (bizim(e) || (e.pointerType === "mouse" && e.button !== 0)) return;
+        canvas.focus({ preventScroll: true });
+        if (durum === "kazandi" || durum === "bitti") { ileri(); return; }
+        try { canvas.setPointerCapture(e.pointerId); } catch (h) { /* eski tarayıcı */ }
+        yon.bas("p" + e.pointerId, dokunusYon(e), saat(), e.clientX);
+        yolla();
+    }, true);
+    window.addEventListener("pointermove", (e) => { yon.tasi("p" + e.pointerId, dokunusYon(e), e.clientX); yolla(); }, true);
+    ["pointerup", "pointercancel"].forEach((t) => window.addEventListener(t, (e) => { yon.birak("p" + e.pointerId); yolla(); }, true));
+    // Oyun dokunuşu doğrudan görmez: tek parmak izliyor, kart ve mola düğmelerini de "yön" sayıyordu
+    ["mousedown", "mouseup", "mousemove", "wheel", "touchstart", "touchmove", "touchend", "touchcancel"].forEach((t) => window.addEventListener(t, (e) => {
+        e.stopImmediatePropagation();
+        if (t === "touchstart" && !bizim(e)) e.preventDefault();
+    }, { capture: true, passive: false }));
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    const YON_TUS = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 };
+    const BASLAT = ["Enter", " ", "ArrowUp"];
+    function tuslar(e) {
+        if (gonderiyor || !oyun || e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.key, y = YON_TUS[t], kucuk = String(t).toLowerCase(), basla = BASLAT.indexOf(t) >= 0;
+        if (!y && !basla && !/^[pmr1-6]$/.test(kucuk)) return;
+        e.stopImmediatePropagation();
+        if (basla && t !== "ArrowUp" && e.target instanceof Element && e.target.closest("button")) return;   // düğmenin kendi basışı
+        e.preventDefault();
+        if (e.type === "keyup") { if (y) { yon.birak(e.code); yolla(); } return; }
+        if (e.type !== "keydown" || e.repeat) return;
+        if (y) { yon.bas(e.code, y, saat()); yolla(); }
+        else if (basla) ileri();
+        else if (kucuk === "p") { if (durum === "mola") devam(); else mola(); }
+        else if (kucuk === "m") sesAyarla(!sessiz);
+        else if (kucuk === "r") seviyeBaslat(seviye);
+        else seviyeBaslat(+kucuk);                     // 1-6: öğretmen kısayolu, kilide bakmaz
+    }
+    ["keydown", "keypress", "keyup"].forEach((t) => window.addEventListener(t, tuslar, true));
+
+    $("yy-duraklat").addEventListener("click", mola);
+    $("yy-devam").addEventListener("click", devam);
+    $("yy-bastan").addEventListener("click", () => seviyeBaslat(seviye));
+    $("yy-tekrar").addEventListener("click", ileri);
+    $("yy-ses").addEventListener("click", () => { sesAyarla(!sessiz); canvas.focus({ preventScroll: true }); });
+    $("yy-oku").addEventListener("click", () => { if (sessiz) sesAyarla(false); soyle(K.soz(carpilan)); });
+
+    // Sekme gizlenince ya da odak sayfaya geçince (ev / tam ekran düğmesi) uçuş kendiliğinden durur
+    // (Unity odağın değiştiğini görmez: kart düğmesine geçince de kendini donduruyordu)
+    window.addEventListener("blur", (e) => {
+        e.stopImmediatePropagation();
+        if (e.target !== window) return;
+        yon.bosalt();
+        yolla();
+        mola();
+    }, true);
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) { mola(); sus(); sesBeklet(true); }
+        else if (durum !== "mola" && durum !== "kart" && durum !== "yukleniyor") sesBeklet(false);
+    });
+
+    // ── Başlat ──
     if (typeof createUnityInstance !== "function") {
         mesaj.textContent = "Oyun yüklenemedi. Sayfayı yenileyip tekrar dene.";
         return;
     }
-
     createUnityInstance(canvas, {
         dataUrl: build + ".data.unityweb",
         frameworkUrl: build + ".framework.js.unityweb",
@@ -21,18 +337,21 @@
         companyName: "ChildsPlayLogic",
         productName: "Yerçekimi Yolculuğu",
         productVersion: "1.0",
+        devicePixelRatio: DPR,                          // 3 kat ekranda gösterge küçülüyor, telefon boşuna yoruluyordu
+        print: function (s) { console.log(s); const o = K.olayCoz(s); if (o) olay(o); },
         // Masaüstü tarayıcı uyarı şeridini gösterme; hataları konsola yaz.
         showBanner: function (msg, type) { if (type === "error") console.error(msg); else console.warn(msg); }
-    }, function (oran) {
-        dolu.style.width = Math.round(oran * 100) + "%";
-    }).then(function () {
-        kat.classList.add("gizli");
-        canvas.focus();
+    }, function (o) {
+        $("yy-dolu").style.width = Math.round(o * 100) + "%";
+    }).then(function (u) {
+        oyun = u;
+        $("yy-yukleme").classList.add("gizli");
+        canvas.focus({ preventScroll: true });
+        sesUygula();
+        setTimeout(() => sesBeklet(document.hidden), 300);
+        if (kayit.son > 1) seviyeBaslat(kayit.son);
     }).catch(function (err) {
         console.error(err);
         mesaj.textContent = "Oyun bu tarayıcıda açılamadı (WebGL gerekli).";
     });
-
-    // Tıklayınca klavye odağı oyuna geçsin (iframe içinde ok tuşları için).
-    document.addEventListener("pointerdown", function () { canvas.focus(); });
 })();

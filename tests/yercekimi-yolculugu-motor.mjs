@@ -1,0 +1,132 @@
+/* Yerçekimi Yolculuğu — sayfa katmanının kuralları ve Unity derlemesiyle anlaşması (tarayıcı gerekmez).
+   Çalıştır: node tests/yercekimi-yolculugu-motor.mjs
+   1) Yön hakemi: duran parmak kilitlemez, son basan kazanır, çarpma/mola sonrası basılı kalan parmak sayılmaz.
+   2) Kayıt, konsol satırları, gezegen bilgileri, hoparlör yeri, oran koruma.
+   3) Derlemenin içinde sayfa katmanının dayandığı kancalar gerçekten var mı (Build/ elle düzenlenmez, yeniden derlenince bozulmasın). */
+import { createRequire } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const K = createRequire(import.meta.url)('../games/yercekimi-yolculugu/kural.js');
+const yol = (y) => fileURLToPath(new URL('../' + y, import.meta.url));
+let kotu = 0, sayi = 0;
+function esit(gelen, beklenen, ad) {
+    sayi += 1;
+    const a = JSON.stringify(gelen), b = JSON.stringify(beklenen);
+    if (a !== b) { kotu += 1; console.error(`HATA ${ad}\n   gelen    ${a}\n   beklenen ${b}`); }
+}
+
+// ── 1) Yön ──
+{
+    const y = K.Yon();
+    y.bas('p1', 1, 0, 700);
+    esit(y.simdi(10), 1, 'tek parmak sağ');
+    y.bas('p2', -1, 200, 100);
+    esit(y.simdi(210), -1, 'iki parmak: son basan kazanır');
+    y.birak('p2');
+    esit(y.simdi(300), 1, 'ikinci kalkınca ilk parmak sürer (kısa süredir basılı)');
+    y.birak('p1');
+    esit(y.simdi(310), 0, 'hepsi kalkınca dümdüz');
+}
+{   // tableti tutan başparmak: ekranda durur, öteki parmak oynar
+    const y = K.Yon();
+    y.bas('duran', 1, 0, 700);
+    y.bas('oynayan', -1, 3000, 100);
+    esit(y.simdi(3010), -1, 'duran parmak varken sol çalışır');
+    y.birak('oynayan');
+    esit(y.simdi(3100), 0, 'oynayan kalkınca duran parmak roketi sürüklemez');
+    y.tasi('duran', 1, 715);
+    esit(y.simdi(3200), 0, 'duran parmağın titremesi sayılmaz');
+    y.tasi('duran', 1, 760);
+    esit(y.simdi(3300), 1, 'duran parmak gerçekten kayarsa yeniden oynar');
+}
+{   // üst gösterge şeridindeki parmak başlatmayı engellemez
+    const y = K.Yon();
+    y.bas('ust', K.yerYon(400, 20, 800, 450), 0, 400);
+    esit(y.simdi(1), 0, 'şeritteki parmak yön değildir');
+    y.bas('alt', K.yerYon(700, 400, 800, 450), 5, 700);
+    esit(y.simdi(6), 1, 'şeritte parmak varken aşağıdaki parmak çalışır');
+}
+{   // çarpma anında basılı olan yön, bırakılana kadar yok
+    const y = K.Yon();
+    y.bas('ArrowRight', 1, 0);
+    y.bas('p1', -1, 10, 100);
+    y.birakilsin();
+    esit(y.simdi(20), 0, 'çarpınca basılı olanlar silinir');
+    y.tasi('p1', -1, 400);
+    esit(y.simdi(30), 0, 'kayan eski parmak da sayılmaz');
+    y.bas('ArrowRight', 1, 40);
+    esit(y.simdi(50), 0, 'bırakılmadan yinelenen tuş sayılmaz');
+    y.birak('ArrowRight');
+    y.bas('ArrowRight', 1, 60);
+    esit(y.simdi(61), 1, 'bırakıp yeniden basınca sayılır');
+}
+{   // seviye açılırken basılı olan yön uçuşu hemen başlatmaz
+    const y = K.Yon();
+    y.bas('p1', 1, 0, 700);
+    y.hazir(100);
+    esit(y.simdi(100 + K.TUTMA - 1), 0, 'yeni seviyede basılı duran yön hemen sayılmaz');
+    esit(y.simdi(100 + K.TUTMA), 1, 'ama tutmayı sürdüren çocuk uçar');
+    y.bas('p2', -1, 200, 100);
+    esit(y.simdi(201), -1, 'yeni basış beklemez');
+    y.bosalt();
+    esit([y.simdi(300), y.sayi()], [0, 0], 'odak gidince hiçbir şey basılı kalmaz');
+}
+
+// ── 2) Kayıt, satırlar, bilgiler ──
+esit(K.kayitOku(null), { acik: 1, son: 1, bitti: false, sessiz: false }, 'kayıt yok');
+esit(K.kayitOku('{bozuk'), { acik: 1, son: 1, bitti: false, sessiz: false }, 'bozuk kayıt');
+esit(K.kayitOku('{"acik":99,"son":-3,"sessiz":1}'), { acik: 6, son: 1, bitti: false, sessiz: true }, 'sınır dışı kayıt');
+esit(K.kayitOku('{"acik":2,"son":5}').son, 2, 'kaldığı seviye açılandan ileri olamaz');
+esit(K.kayitOku('{"acik":"üç","son":null}'), { acik: 1, son: 1, bitti: false, sessiz: false }, 'sayı olmayan kayıt');
+{
+    let k = K.kayitOku(null);
+    for (let s = 1; s <= 5; s++) { k = K.kazandi(k, s); esit([k.acik, k.son, k.bitti], [s + 1, s + 1, false], `seviye ${s} kazanılınca`); }
+    esit(K.kazandi(k, 2), { acik: 6, son: 3, bitti: false, sessiz: false }, 'eski seviyeyi oynamak ilerlemeyi geri almaz');
+    k = K.kazandi(k, 6);
+    esit([k.acik, k.son, k.bitti], [6, 1, true], 'son seviye: bitti, sonraki açılış baştan ama hepsi açık');
+    esit(K.kazandi(k, 1).bitti, true, 'bitti işareti silinmez');
+}
+const satirlar = [
+    ['[Yerçekimi] Seviye 3 hazır: 7 gezegen\nUnityEngine.Debug:Log', { tur: 'hazir', seviye: 3 }],
+    ['[Yerçekimi] Seviye 6 kazanıldı', { tur: 'kazandi', seviye: 6 }],
+    ['[Yerçekimi] Çarpma: Jüpiter', { tur: 'carpma', gezegen: 'Jüpiter' }],
+    ['[Yerçekimi] Geçti: Ay', { tur: 'gecti', gezegen: 'Ay' }],
+    ['[Yerçekimi] Geldi: Satürn', { tur: 'geldi', gezegen: 'Satürn' }],
+    ['[Yerçekimi] Yapı 2', { tur: 'yapi', no: 2 }],
+    ['[Yerçekimi] Sesli bilgi: Bu Ay.', null],
+    ['Seviye 3 hazır', null],
+    ['[UnityMemory] Configuration Parameters', null],
+];
+for (const [s, o] of satirlar) esit(K.olayCoz(s), o, 'satır: ' + s.split('\n')[0]);
+
+esit(K.GEZEGENLER.map((g) => g.ad).join(' '), 'Merkür Venüs Dünya Ay Mars Jüpiter Satürn Uranüs Neptün', 'dokuz gök cismi');
+for (const g of K.GEZEGENLER) {
+    esit(existsSync(yol(`assets/images/oyun/yercekimi-yolculugu/${g.resim}.webp`)), true, g.ad + ' resmi var');
+    esit(K.gezegen(g.ad), g, g.ad + ' adıyla bulunur');
+    esit(g.bilgi.length, 2, g.ad + ' iki kısa bilgi');
+    for (const b of g.bilgi) esit(b.length <= 34 && /[.!]$/.test(b), true, 'kısa cümle: ' + b);
+    esit(K.soz(g).startsWith(`Bu ${g.ad}. `), true, g.ad + ' okunacak söz adla başlar');
+}
+esit(K.gezegen('Plüton'), null, 'bilinmeyen gezegen');
+
+for (const [w, h, d] of [[1366, 768, 1], [844, 390, 2], [390, 700, 2], [360, 560, 2], [768, 900, 2]]) {
+    const s = K.hoparlor(w, h, d);
+    esit(s.x > w * 0.5 && s.x < w && s.y > 0 && s.y < s.alt && s.alt < h * 0.25, true, `hoparlör üst şeritte ${w}x${h}@${d}`);
+}
+for (const [w, h, o] of [[390, 844, 2.16], [844, 390, 0.46], [1000, 500, 2]]) {
+    const s = K.sigdir(w, h, o);
+    esit(s.w <= w && s.h <= h && Math.abs(s.w / s.h - o) < 0.02 && (s.w === w || s.h >= h - 1), true, `oran korunur ${w}x${h} (${o}) → ${s.w}x${s.h}`);
+}
+
+// ── 3) Derleme ile anlaşma ──
+const cerceve = gunzipSync(readFileSync(yol('games/yercekimi-yolculugu/Build/yercekimi-yolculugu.framework.js.unityweb'))).toString('utf8');
+for (const parca of ['pauseMainLoop', 'resumeMainLoop', 'performance.now()', 'devicePixelRatio', 'Module["print"]']) esit(cerceve.includes(parca), true, 'framework: ' + parca);
+const boot = readFileSync(yol('games/yercekimi-yolculugu/boot.js'), 'utf8');
+const sayfa = readFileSync(yol('games/yercekimi-yolculugu/index.html'), 'utf8');
+for (const id of new Set([...boot.matchAll(/\$\("([\w-]+)"\)/g)].map((m) => m[1]))) esit(sayfa.includes(`id="${id}"`), true, 'index.html: #' + id);
+esit(/<script(?![^>]*\bsrc=)/.test(sayfa) || / on\w+="/.test(sayfa), false, 'satır içi script yok (CSP)');
+
+if (kotu) { console.error(`\n${kotu} / ${sayi} başarısız`); process.exit(1); }
+console.log(`Yerçekimi Yolculuğu: ${sayi} denetim tamam`);

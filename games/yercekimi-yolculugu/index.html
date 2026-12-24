@@ -5,17 +5,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Yerçekimi Yolculuğu</title>
+<link rel="stylesheet" href="../../css/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="yy-kap">
     <canvas id="unity-canvas" tabindex="-1" aria-label="Yerçekimi Yolculuğu oyun alanı"></canvas>
+    <p id="yy-duyuru" class="yy-gizli-yazi" role="status" aria-live="polite"></p>
+
+    <button type="button" id="yy-ses" class="yy-sag-ust" hidden aria-label="Sesi kapat"></button>
+    <button type="button" id="yy-duraklat" class="yy-sag-ust" hidden aria-label="Duraklat"><i></i><i></i></button>
+
+    <!-- Seviye düğmeleri: "Hadi uçalım!" ve bitiş ekranında üstte, molada panelin içinde durur -->
+    <div id="yy-secim" role="group" aria-label="Seviyeler" hidden></div>
+    <ul id="yy-ozet" aria-label="Geçtiğin gezegenler" hidden></ul>
+
+    <section id="yy-mola" class="yy-perde" role="dialog" aria-modal="true" aria-labelledby="yy-mola-ad" hidden>
+        <div class="yy-panel">
+            <h2 id="yy-mola-ad">Mola</h2>
+            <div class="yy-dugmeler">
+                <button type="button" id="yy-devam" class="yy-buyuk"><img src="../../assets/images/oyun/yercekimi-yolculugu/ileri.webp" alt=""><span>Devam et</span></button>
+                <button type="button" id="yy-bastan" class="yy-orta"><img src="../../assets/images/oyun/ortak/tekrar.webp" alt=""><span>Baştan başla</span></button>
+            </div>
+            <div id="yy-mola-secim"></div>
+            <p class="yy-kaynak">Gezegen resimleri: Solar System Scope (CC BY 4.0)</p>
+        </div>
+    </section>
+    <div id="yy-say" aria-hidden="true" hidden></div>
+
+    <section id="yy-kart" class="yy-perde yy-uzay" role="dialog" aria-modal="true" aria-labelledby="yy-kart-ad" hidden>
+        <div class="yy-panel yy-gezegen">
+            <div class="yy-sahne" aria-hidden="true">
+                <img id="yy-kart-resim" alt="">
+                <span class="yy-toz"></span><span class="yy-toz"></span><span class="yy-toz"></span><span class="yy-toz"></span>
+                <div class="yy-roket">
+                    <img src="../../assets/images/oyun/yercekimi-yolculugu/roket.webp" alt="">
+                    <div class="yy-yildizlar"><img src="../../assets/images/oyun/ortak/yildiz.webp" alt=""><img src="../../assets/images/oyun/ortak/yildiz.webp" alt=""><img src="../../assets/images/oyun/ortak/yildiz.webp" alt=""></div>
+                </div>
+            </div>
+            <div class="yy-yazi">
+                <h2 id="yy-kart-ad"></h2>
+                <ul id="yy-kart-bilgi"></ul>
+            </div>
+            <div class="yy-dugmeler">
+                <button type="button" id="yy-oku" class="yy-orta"><img src="../../assets/images/oyun/yercekimi-yolculugu/ses-acik.webp" alt=""><span>Oku</span></button>
+                <button type="button" id="yy-tekrar" class="yy-buyuk"><img src="../../assets/images/oyun/yercekimi-yolculugu/ileri.webp" alt=""><span>Bir daha dene</span></button>
+            </div>
+        </div>
+    </section>
+
     <div id="yy-yukleme" role="status" aria-live="polite">
         <div class="yy-baslik">Yerçekimi Yolculuğu</div>
         <div class="yy-cubuk"><div id="yy-dolu"></div></div>
         <div id="yy-mesaj">Yükleniyor…</div>
+        <p class="yy-kaynak">Gezegen resimleri: Solar System Scope (CC BY 4.0)</p>
     </div>
 </div>
+<script src="kural.js"></script>
 <script src="Build/yercekimi-yolculugu.loader.js"></script>
 <script src="boot.js"></script>
 </body>
