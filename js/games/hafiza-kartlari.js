@@ -51,15 +51,30 @@ const HafizaKartlari = (() => {
         if (tablo()) i.src = OyunGorsel.yol(id, ad);
         return i;
     }
+    // Tuval ekranda durduğu boyda çizilir: büyük çizip tarayıcıya küçülttürünce kenar çizgisi tırtıklı görünüyordu.
+    // c.tam: çizimin tam boyu [en, boy]; c.cizim(x): o ölçüde çizer
+    function boyala(c) {
+        if (!c.cizim) return;
+        const [en, boy] = c.tam, w = c.offsetWidth * Math.min(2, window.devicePixelRatio || 1), px = w ? Math.min(en, Math.ceil(w)) : en;
+        if (c.cizili === c.cizim && c.width === px) return;
+        c.cizili = c.cizim;
+        c.width = px; c.height = Math.round(boy * px / en);
+        const x = c.getContext('2d');
+        x.imageSmoothingQuality = 'high';
+        x.scale(px / en, px / en);
+        c.cizim(x);
+    }
     // Sayfadaki parça kendi <canvas>'ında, q çerçevesinde
     function resim(ad, q, sinif, ust) {
         const c = h('canvas', 'hk-r ' + sinif, ust), p = G && tablo().kare[ad];
         c.setAttribute('aria-hidden', 'true');
         if (!p) return c;
         const k = p[3] / p[7];
-        c.width = Math.round(q ? q[0] * k : p[3]); c.height = Math.round(q ? q[1] * k : p[4]);
+        c.tam = q ? [Math.round(q[0] * k), Math.round(q[1] * k)] : [p[3], p[4]];
+        [c.width, c.height] = c.tam;
         sayfa(p[0]).then((r) => {
-            c.getContext('2d').drawImage(r, p[1], p[2], p[3], p[4], q ? (q[2] + p[5]) * k : 0, q ? (q[3] + p[6]) * k : 0, p[3], p[4]);
+            c.cizim = (x) => x.drawImage(r, p[1], p[2], p[3], p[4], q ? (q[2] + p[5]) * k : 0, q ? (q[3] + p[6]) * k : 0, p[3], p[4]);
+            boyala(c);
             indi(c);
         }, () => {});
         return c;
@@ -69,27 +84,28 @@ const HafizaKartlari = (() => {
     // Komşu kapı boşluğunda: hayvan kendi yerinde, eşya boşluğa sığdırılıp eşiğe konur; gölge aynı resmin koyu biçimi
     function komsuResmi(kim, golge, mutlu, sinif, ust) {
         const c = h('canvas', 'hk-komsu ' + (sinif || ''), ust), p = G && tablo().kare[parca(kim, mutlu)], esya = !!HafizaMotor.ESYA[kim], K = 4;
-        c.width = KOMSU[0] * K; c.height = KOMSU[1] * K;
+        c.tam = [KOMSU[0] * K, KOMSU[1] * K];
         c.setAttribute('aria-hidden', 'true');
         c.dataset.kim = kim; if (golge) c.dataset.golge = '1';
-        duzKomsu(c, kim, golge);
+        c.cizim = (x) => duzKomsu(x, kim, golge);
+        boyala(c);
         if (!p) return c;
         sayfa(p[0]).then((r) => {
-            const x = c.getContext('2d');
-            x.globalCompositeOperation = 'source-over';
-            x.clearRect(0, 0, c.width, c.height);
-            if (esya) {
-                const k = Math.min(58 / p[7], 60 / p[8]) * K, w = p[7] * k, y = p[8] * k;
-                x.drawImage(r, p[1], p[2], p[3], p[4], (c.width - w) / 2, c.height - 5 * K - y, w, y);
-            } else x.drawImage(r, p[1], p[2], p[3], p[4], (KOMSU[2] + p[5]) * K, (KOMSU[3] + p[6]) * K, p[7] * K, p[8] * K);
-            if (golge) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#3B3470'; x.fillRect(0, 0, c.width, c.height); }
+            c.cizim = (x) => {
+                if (esya) {
+                    const k = Math.min(58 / p[7], 60 / p[8]) * K, w = p[7] * k, y = p[8] * k;
+                    x.drawImage(r, p[1], p[2], p[3], p[4], (c.tam[0] - w) / 2, c.tam[1] - 5 * K - y, w, y);
+                } else x.drawImage(r, p[1], p[2], p[3], p[4], (KOMSU[2] + p[5]) * K, (KOMSU[3] + p[6]) * K, p[7] * K, p[8] * K);
+                if (golge) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#3B3470'; x.fillRect(0, 0, c.tam[0], c.tam[1]); }
+            };
+            boyala(c);
             c.classList.add('indi');
         }, () => {});
         return c;
     }
     // Resim inmediyse: her komşunun kendi rengi, biçimi ve ilk üç harfi (oyun yine oynanır)
-    function duzKomsu(c, kim, golge) {
-        const L = [...Object.keys(HafizaMotor.HAYVAN), ...Object.keys(HafizaMotor.ESYA)], [soy, ek] = kim.split('_'), i = L.indexOf(soy), x = c.getContext('2d');
+    function duzKomsu(x, kim, golge) {
+        const L = [...Object.keys(HafizaMotor.HAYVAN), ...Object.keys(HafizaMotor.ESYA)], [soy, ek] = kim.split('_'), i = L.indexOf(soy);
         x.fillStyle = golge ? '#3B3470' : `hsl(${(i * 137) % 360} 72% ${46 + (i % 3) * 12}%)`;
         x.beginPath();
         if (HafizaMotor.ESYA[kim]) x.rect(46, 90, 180, 180); else x.arc(136, 180, 96, 0, 7);
@@ -205,6 +221,7 @@ const HafizaKartlari = (() => {
         yer(el.tac, { x: W / 2 - 800 * kt, y: alt - 236 * kt, w: 1600 * kt, h: 250 * kt });
         agacCiz();
         sigdir();
+        kap.querySelectorAll('canvas').forEach(boyala);
         elYenile();
     }
     const resimOlcu = (ad) => (G ? G.olcu(ad) : null);
@@ -456,6 +473,7 @@ const HafizaKartlari = (() => {
         elHedef = i;
         const q = merkez(kapi(i)), e = el.el;
         e.hidden = false;
+        boyala(e);
         e.style.left = q.x + q.w * 0.04 + 'px'; e.style.top = q.y + q.h * 0.06 + 'px';
         if (AZ() || !e.animate) return;
         const B = merkez(el.baykus), x = Math.max(-150, Math.min(150, B.x - q.x)), y = Math.max(-90, Math.min(90, B.y - q.y));

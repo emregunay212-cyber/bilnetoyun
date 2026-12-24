@@ -403,6 +403,17 @@ test.describe('resimler', () => {
         L.forEach((k) => { expect(k.n).toBeGreaterThan(200); if (k.golge) expect(k.pay).toBeGreaterThan(0.98); else expect(k.pay).toBeLessThan(0.3); });
     });
 
+    test('komşular ekranda durdukları boyda çizilir (kenarları tırtıklı olmaz); ekran dönünce yeniden', async ({ page }) => {
+        await ac(page, 7);
+        await expect(page.locator('.hk-kapi .hk-komsu.bekle.indi')).toHaveCount(16);
+        const uyar = () => page.evaluate(() => [...document.querySelectorAll('.hk-kapi .hk-komsu, .hk-mini .hk-komsu, .hk-poz')].filter((c) => { const w = Math.ceil(c.offsetWidth * Math.min(2, devicePixelRatio)), x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return c.width !== Math.min(w, c.tam[0]) || !x.some((v, i) => i % 4 === 3 && v > 200); }).length);
+        expect(await uyar()).toBe(0);
+        const once = await page.locator('.hk-kapi .hk-komsu').first().evaluate((c) => c.width);
+        await page.setViewportSize({ width: 390, height: 664 });
+        await expect.poll(() => page.locator('.hk-kapi .hk-komsu').first().evaluate((c) => c.width)).toBeLessThan(once);
+        expect(await uyar()).toBe(0);
+    });
+
     test('resim hiç inmezse düz şekillerle oynanır, istek yağmaz', async ({ page, context }) => {
         test.setTimeout(90000);
         const istek = {};

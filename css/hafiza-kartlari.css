@@ -67,7 +67,7 @@
 @keyframes hkSevin { 0% { transform: translateY(8%) scale(.94); } 34% { transform: translateY(-5%) scale(1.05, .98); } 66% { transform: translateY(1%) scale(.99, 1.02); } }
 @keyframes hkNefes { from { transform: none; } to { transform: scale(1.012, .985); } }
 .hk-cerceve { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hk-kanat { position: absolute; inset: 0; display: block; transform-origin: 11.4% 50%; transform-style: preserve-3d; transition: transform .26s cubic-bezier(.4, 0, .2, 1); }
+.hk-kanat { position: absolute; inset: 0; display: block; transform-origin: 11.4% 50%; transform-style: preserve-3d; transition: transform .3s var(--hk-out); }
 .hk-kapi.acik .hk-kanat { transform: rotateY(-99deg); }
 .hk-on, .hk-arka { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .hk-arka { transform: rotateY(180deg); }
@@ -76,7 +76,7 @@
 .hk-kanat::before { content: ''; position: absolute; left: 11.4%; top: 14%; width: 77.2%; height: 76%; border-radius: calc(var(--b) * .33) calc(var(--b) * .33) 0 0; background: radial-gradient(circle at 84% 58%, #FFD45E 7%, transparent 7.6%), linear-gradient(90deg, transparent 24%, var(--k2) 24% 26%, transparent 26% 49%, var(--k2) 49% 51%, transparent 51% 74%, var(--k2) 74% 76%, transparent 76%), var(--k1); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .hk-kanat.dolu::before, .hk-kapi.dolu::before { display: none; }
 /* kapalı kapı üzerinde fare: kanat aralanır */
-@media (hover: hover) { .hk-kap[data-giris="isaret"] .hk-kapi:not(.acik):hover .hk-kanat { transform: rotateY(-9deg); } }
+@media (hover: hover) and (pointer: fine) { .hk-kap[data-giris="isaret"] .hk-kapi:not(.acik):hover .hk-kanat { transform: rotateY(-9deg); } }
 .hk-kapi.baska .hk-komsu { animation: hkBaska .5s ease-in-out; }
 @keyframes hkBaska { 20% { transform: rotate(-5deg); } 45% { transform: rotate(5deg); } 70% { transform: rotate(-3deg); } }
 .hk-kapi.selam .hk-komsu { animation: hkSelam .5s var(--hk-out); }
