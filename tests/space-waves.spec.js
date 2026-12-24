@@ -360,7 +360,7 @@ test('Sonsuz Uçuş: hep yanlış yanıtlayan çocuğa bir soru en çok bir kez 
         await page.evaluate(() => { SpaceWaves.durum().u.kalkan = 3; });
         await kapiya(page);
         S.push(await page.evaluate(() => SpaceWaves.durum().q.id));
-        await yanitla(page, false);
+        await page.locator('.uw-sik').nth(((await d(page)).dogru + 1) % 4).click();
         await expect(page.locator('.uw-soz')).toHaveText(no === 2 || no === 3 ? 'Doğrusu aklında kalsın!' : 'Birazdan yine soracağız!');
         await page.locator('.uw-devam').click();
     }
