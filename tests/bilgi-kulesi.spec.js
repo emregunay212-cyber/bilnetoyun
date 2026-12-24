@@ -497,3 +497,55 @@ test('küçük yazıların karşıtlığı ≥ 4,5; büyük yazı ve düğmelerd
     });
     for (const [s, o] of Object.entries(K)) expect(o, s + ' karşıtlığı').toBeGreaterThanOrEqual(['#bPlay', '.yardim', '.oy-baslik', '#ad'].includes(s) ? 3 : 4.5);
 });
+
+test('ilk balkona varmadan şemsiyeler bitince kart nedenini söyler: "Şemsiyeler bitti!" ve solmuş beş şemsiye; Enter baştan başlatır', async ({ page }) => {
+    for (const [w, h] of [[378, 596], [558, 258]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const hatalar = await ac(page);
+        await page.locator('#bPlay').click();
+        for (let n = 1; n <= 5; n++) { await hazir(page); await yanlisBil(page); await page.locator('#bDevam').click(); }
+        await expect(page.locator('#ara')).toHaveClass(/show/);
+        await expect(page.locator('#araBas')).toHaveText('Şemsiyeler bitti!');
+        await expect(page.locator('#araYazi')).toHaveText('Haydi yeniden!');
+        await expect(page.locator('#ara .kartResim'), 'sağlam şemsiye resmi yok').toBeHidden();
+        await expect(page.locator('#araSemsiyeler img')).toHaveCount(5);
+        expect(await page.evaluate(() => {
+            const k = document.querySelector('#ara .oy-kart').getBoundingClientRect(), K = [];
+            for (const e of document.querySelectorAll('#ara img, #ara h2, #ara p, #ara button')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < k.left || r.right > k.right || r.top < k.top || r.bottom > k.bottom || r.bottom > innerHeight)) K.push(e.id || e.tagName); }
+            for (const e of document.querySelectorAll('#araSemsiyeler img')) if (!(e.getBoundingClientRect().width > 20) || !/grayscale/.test(getComputedStyle(e).filter)) K.push('şemsiye solmuş görünmüyor');
+            return K;
+        })).toEqual([]);
+        await page.keyboard.press('Enter');
+        await hazir(page);
+        await expect(page.locator('#ara')).not.toHaveClass(/show/);
+        await expect(page.locator('#semsiyeler .semsiye:not(.bitti)')).toHaveCount(5);
+        expect(hatalar).toEqual([]);
+        await page.evaluate(() => localStorage.clear());
+    }
+});
+
+// Linux'un kendi geniş çizimi bu payların üstüne biner: 308x500'deki .07, orada da .03'ün sığdığını bu bilgisayarda gösterir
+for (const [w, h, ...paylar] of [[558, 258, 0.02, 0.03, 0.05], [308, 500, 0.02, 0.03, 0.05, 0.07], [630, 298, 0.03], [308, 412, 0.03], [348, 492, 0.03], [378, 712, 0.03]]) test(`${w}x${h} telefonda 201 sorunun şıkları geniş çizen aygıtta da (Linux, Android; .03em) panoya sığar`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await ac(page, { plays: 9, peaks: 1, can: { 1: 3 } });
+    await page.addStyleTag({ content: '.pay * { letter-spacing: var(--payi) !important; }' });
+    await page.keyboard.press('Enter');
+    await hazir(page);
+    expect(await page.evaluate(async (paylar) => {
+        await document.fonts.ready;
+        const K = [], pano = document.getElementById('pano'), cevap = document.getElementById('cevap'), q = (id) => document.getElementById(id).getBoundingClientRect();
+        document.documentElement.classList.add('pay');
+        for (const pay of paylar) {
+            document.documentElement.style.setProperty('--payi', pay + 'em'); yerlesim();
+            for (const s of BKSorular.SORULAR) {
+                Object.assign(G.soru, { d: s.d, s: s.s, n: s.n, siklar: [s.o[2], s.o[0], s.o[1], s.o[3]], dogru: 1, kapali: [] });
+                soruYaz();
+                const ne = `${pay} ${s.id}`;
+                if (pano.scrollHeight > pano.clientHeight + 1 || cevap.scrollHeight > cevap.clientHeight + 1) K.push(ne + ' pano taşıyor');
+                for (const m of document.querySelectorAll('.metin')) if (m.scrollWidth > m.clientWidth + 1) K.push(`${ne} ${m.textContent}`);
+                if (q('soruYazi').bottom > q('siklar').top + 1 || q('siklar').bottom > q('yardimlar').top + 1 || q('yardimlar').bottom > q('pano').bottom) K.push(ne + ' üst üste');
+            }
+        }
+        return K.slice(0, 10);
+    }, paylar)).toEqual([]);
+});

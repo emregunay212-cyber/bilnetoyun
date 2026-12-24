@@ -3,7 +3,7 @@
 'use strict';
 const { test, expect } = require('@playwright/test');
 
-/* global G, V, DUGME, menuCiz, yaz, STATS, RitimMotor, RitimCizim, basla, soruBas, cozumBas, yurut */
+/* global G, V, DUGME, menuCiz, yaz, STATS, RitimMotor, RitimCizim, basla, bitti, soruBas, cozumBas, yurut */
 // İlk yedisi ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
 const EKRANLAR = [[1366, 768], [1366, 625], [2560, 1300], [1920, 945], [390, 780], [320, 568], [844, 390], [390, 688], [320, 476], [844, 344], [640, 314], [568, 274], [667, 285], [375, 497], [320, 512], [768, 1024]];
 async function ac(page, kayit) {
@@ -493,3 +493,38 @@ for (const [w, h] of EKRANLAR) {
         expect(hatalar).toEqual([]);
     });
 }
+
+// Kart rastgele sorularla kurulur, yazıyı Linux ve Android daha geniş çizer: en uzun eksiklerle, beş yazı eninde. İlk dördü telefonda hub'ın oyuna bıraktığı yer
+test('kaybetme kartı: en uzun örneklerle, geniş yazıyla ve ekran dönünce de Menü kartın içinde, hiçbir örnek kesilmez', async ({ page }) => {
+    const hatalar = await ac(page);
+    await page.addStyleTag({ content: '.pay * { letter-spacing: var(--payi) !important; }' });
+    const eksik = await page.evaluate(() => {
+        const solo = new Set(), oteki = new Set(), uzun = (s) => [...s].sort((a, b) => b.length - a.length);
+        for (let i = 0; i < 60; i++) { basla('4-4'); for (const q of G.O.olculer) (q.tur === 'solo' ? solo : oteki).add(q.cozum); }
+        return [...uzun(solo).slice(0, 2), ...uzun(oteki).slice(0, 5)];
+    });
+    expect(eksik.length).toBeGreaterThan(5);
+    const olc = (enAz) => page.evaluate((n) => {
+        for (const a of document.getAnimations()) a.finish();
+        const K = [], k = document.querySelector('#sonVeil .oy-kart'), q = k.getBoundingClientRect(), L = [...document.querySelectorAll('#sonListe li:not([hidden])')];
+        if (q.top < 0 || q.bottom > innerHeight || k.scrollHeight > k.clientHeight + 1 || k.scrollWidth > k.clientWidth + 1) K.push(`kart taşıyor ${k.scrollHeight} / ${k.clientHeight}`);
+        for (const e of [...L, ...k.querySelectorAll('button')]) { const r = e.getBoundingClientRect(); if (r.left < q.left || r.right > q.right || r.bottom > q.bottom || r.bottom > innerHeight) K.push(`${e.textContent.trim()} kartın dışında`); }
+        if (L.length < n) K.push(`yalnız ${L.length} örnek`);
+        return K;
+    }, enAz);
+    for (const [w, h, enAz] of [[308, 490, 3], [348, 482, 3], [378, 586, 4], [558, 258, 2], [320, 568, 3], [320, 476, 3], [308, 412, 2], [624, 298, 3], [844, 390, 3], [1366, 768, 5]]) {
+        await page.setViewportSize({ width: w, height: h });
+        for (const pay of [0, 0.02, 0.03, 0.05, 0.07]) {      // Linux kendi geniş çizimini bunların üstüne ekler: .07 o payı bu bilgisayarda ölçer
+            await page.evaluate(([p, e]) => { document.documentElement.classList.toggle('pay', p > 0); document.documentElement.style.setProperty('--payi', p + 'em'); basla('4-4'); bitti({ id: G.id, gecti: false, dogru: 3, eksik: e }); }, [pay, eksik]);
+            await expect.poll(() => olc(enAz), `${w}×${h} ${pay}em`).toEqual([]);
+        }
+    }
+    await page.setViewportSize({ width: 378, height: 712 });
+    await page.evaluate((e) => { document.documentElement.style.setProperty('--payi', '.02em'); basla('4-4'); bitti({ id: G.id, gecti: false, dogru: 3, eksik: e }); }, eksik);
+    await expect(page.locator('#sonListe li:not([hidden])')).toHaveCount(5);
+    await page.setViewportSize({ width: 712, height: 330 });
+    await expect.poll(() => olc(2), 'kart açıkken telefon dönünce').toEqual([]);
+    await page.setViewportSize({ width: 378, height: 712 });
+    await expect.poll(() => olc(5), 'geri dönünce örnekler de geri gelir').toEqual([]);
+    expect(hatalar).toEqual([]);
+});
