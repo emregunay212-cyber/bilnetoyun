@@ -123,7 +123,7 @@ window.TuvalKagit = (() => {
         function kutuParca() {                             // çevrilmiş, döndürülmüş, büyütülmüş hâli
             const k = K.kutu;
             if (!k.hazir) {
-                let p = M.buyut(k.parcalar[k.sira].p, k.parcalar[k.sira].k);
+                let p = M.parcaYap(k.parcalar[k.sira]);
                 if (k.yan) p = M.yanCevir(p);
                 if (k.dik) p = M.dikeyCevir(p);
                 for (let i = 0; i < k.don; i++) p = M.dondur(p);
@@ -140,6 +140,20 @@ window.TuvalKagit = (() => {
             if (sabit) { k.x = sabit[2] ? sabit[0] : sabit[0] - p.en; k.y = sabit[3] ? sabit[1] : sabit[1] - p.boy; } else { k.x = Math.round(mx - p.en / 2); k.y = Math.round(my - p.boy / 2); }
             kutuSinir(); kirlet();
             if (is.kutuBoyu) is.kutuBoyu();
+        }
+        /** Uzun kenarı istenen boya en yakın olan boy (kare sayısı, kesirli olabilir) */
+        function boyaGetir(uzun, sabit) {
+            const k = K.kutu;
+            let iyi = 0, fark = 1e9;
+            k.parcalar.forEach((a, i) => { const f = Math.abs(Math.max(...M.parcaBoyu(a)) - uzun); if (f < fark) { fark = f; iyi = i; } });
+            if (iyi !== k.sira) kutuDegisti((q) => { q.sira = iyi; }, sabit);
+        }
+        /** yon: 1 büyüt, -1 küçült */
+        function boyAdimla(yon) {
+            const i = M.boyAdimi(K.kutu.parcalar, K.kutu.sira, yon);
+            if (i === K.kutu.sira) return false;
+            kutuDegisti((q) => { q.sira = i; });
+            return true;
         }
         function kutuSinir() {
             const k = K.kutu, p = kutuParca(), N = n(), px = Math.ceil(p.en / 3), py = Math.ceil(p.boy / 3);   // üçte ikisi kenardan taşabilir (köşede yarım güneş)
@@ -169,14 +183,20 @@ window.TuvalKagit = (() => {
 
         // ---- Dokunma ----
         const parmak = new Map();                          // parmak no → { x, y, ax, ay (en son kıpırdadığı yer), ms, oynadi, avuc: sayılmaz }
-        let is_ = null, cimdik = null, kalemMs = -1e9;     // is_: süren iş; cimdik: iki parmak
+        let is_ = null, cimdik = null, kalemMs = -1e9, tekerPay = 0;     // is_: süren iş; cimdik: iki parmak
         function yer(e) { const r = kap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
         const kareye = (px, py) => [Math.floor(px / hucre() + ox), Math.floor(py / hucre() + oy)];
 
         const sayilan = () => [...parmak.values()].filter((q) => !q.avuc);
         const duruyor = (q) => performance.now() - q.ms >= (q.oynadi ? DUR_MS : TIK_MS);
         function isiBirak() { if (!is_) return; const r = is_; is_ = null; if (yeni_(r)) r.iptal(); else r.bitir(); }
-        function kistir([a, b]) { cimdik = { ara: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; kirlet(); }
+        function kistir([a, b]) {
+            cimdik = { ara: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            if (kutuda(a) || kutuda(b)) { const k = K.kutu, p = kutuParca(); cimdik.kutu = k; cimdik.uzun = Math.max(p.en, p.boy); cimdik.mx = k.x + p.en / 2; cimdik.my = k.y + p.boy / 2; }
+            kirlet();
+        }
+        /** İki parmaktan biri eldeki resmin üstündeyse açıp kapamak kâğıdı değil resmi büyütür küçültür */
+        const kutuda = (q) => { const k = K.kutu, p = k && kutuParca(), h = hucre(); if (!k) return false; const [x, y] = ekrana(k.x, k.y), a = Math.max(6, (48 - p.en * h) / 2), b = Math.max(6, (48 - p.boy * h) / 2); return q.x >= x - a && q.y >= y - b && q.x <= x + p.en * h + a && q.y <= y + p.boy * h + b; };
         const yeni_ = (r) => r.bekler || performance.now() - r.t0 < TIK_MS;   // iz bırakmadan bırakılabilir mi
         function kutuIsi(e, px, py) {
             const k = K.kutu, h = hucre(), p = kutuParca(), t = e.target;
@@ -189,13 +209,11 @@ window.TuvalKagit = (() => {
                 };
             }
             if (t.dataset && t.dataset.k) {
-                const sag = t.dataset.k[1] === 'd', asagi = t.dataset.k[0] === 'g', sabit = [sag ? k.x : k.x + p.en, asagi ? k.y : k.y + p.boy, sag, asagi], yatik = k.don % 2;
+                const sag = t.dataset.k[1] === 'd', asagi = t.dataset.k[0] === 'g', sabit = [sag ? k.x : k.x + p.en, asagi ? k.y : k.y + p.boy, sag, asagi];
                 return {
-                    git(qx, qy) {                           // parmağa en yakın tam kat
-                        const [kx, ky] = [qx / h + ox, qy / h + oy], en = (sag ? kx - sabit[0] : sabit[0] - kx), boy = (asagi ? ky - sabit[1] : sabit[1] - ky);
-                        let iyi = 0, fark = 1e9;
-                        k.parcalar.forEach((a, i) => { const w = (yatik ? a.p.boy : a.p.en) * a.k, b = (yatik ? a.p.en : a.p.boy) * a.k, f = Math.abs(w - en) + Math.abs(b - boy); if (f < fark) { fark = f; iyi = i; } });
-                        if (iyi !== k.sira) kutuDegisti((q) => { q.sira = iyi; }, sabit);
+                    git(qx, qy) {                           // tutulduğu yerden ne kadar çekildiyse o kadar (küçük kutunun tutamacı köşenin dışında durur, dokununca sıçramasın)
+                        const a = 1 + (sag ? 1 : -1) * (qx - px) / h / p.en, b = 1 + (asagi ? 1 : -1) * (qy - py) / h / p.boy;
+                        boyaGetir(Math.max(p.en, p.boy) * (Math.abs(a - 1) > Math.abs(b - 1) ? a : b), sabit);
                     },
                     bitir() {}, iptal() {},
                 };
@@ -222,7 +240,8 @@ window.TuvalKagit = (() => {
                 const durgun = e.pointerType === 'pen' || duruyor(q);
                 if (is_ && !durgun && !yeni_(is_)) { p.avuc = true; return; }
                 isiBirak();
-                if (!durgun || (K.kutu && !kutuIsi(e, px, py))) { kistir([q, p]); return; }   // kutu eldeyken dışına gelen ikinci parmak yapıştırmaz
+                const tutamac = e.target === topuz || (e.target.dataset && e.target.dataset.k);
+                if (!durgun || (K.kutu && (!kutuIsi(e, px, py) || (kutuda(q) && !tutamac && e.pointerType !== 'pen')))) { kistir([q, p]); return; }   // kutu eldeyken dışına gelen ikinci parmak yapıştırmaz
                 q.avuc = true; q.ax = q.x; q.ay = q.y; cimdik = null;
             }
             let r = null;
@@ -251,6 +270,14 @@ window.TuvalKagit = (() => {
                 const [a, b] = sayilan();
                 if (!b) return;
                 const ara_ = Math.hypot(a.x - b.x, a.y - b.y) || 1, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+                if (cimdik.kutu) {
+                    if (cimdik.kutu !== K.kutu) return;
+                    boyaGetir(cimdik.uzun * ara_ / cimdik.ara);
+                    const k = K.kutu, q = kutuParca();
+                    k.x = Math.round(cimdik.mx + (x - cimdik.x) / hucre() - q.en / 2); k.y = Math.round(cimdik.my + (y - cimdik.y) / hucre() - q.boy / 2);
+                    kutuSinir(); kirlet();
+                    return;
+                }
                 ox -= (x - cimdik.x) / hucre(); oy -= (y - cimdik.y) / hucre();
                 yakinlas(ara_ / cimdik.ara, x, y);
                 cimdik = { ara: ara_, x, y };
@@ -268,8 +295,14 @@ window.TuvalKagit = (() => {
         }
         function teker(e) {
             e.preventDefault();
-            const [px, py] = yer(e);
-            yakinlas(Math.pow(1.0018, -Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1)))), px, py);
+            const [px, py] = yer(e), kac = Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1)));
+            if (kutuda({ x: px, y: py })) {                 // tekerlek elde duran resmin üstünde: resim büyür küçülür
+                tekerPay -= kac;
+                while (Math.abs(tekerPay) >= 60) { const y = Math.sign(tekerPay); tekerPay = Math.abs(kac) >= 60 ? 0 : tekerPay - y * 60; if (!boyAdimla(y)) { tekerPay = 0; break; } }
+                return;
+            }
+            tekerPay = 0;
+            yakinlas(Math.pow(1.0018, -kac), px, py);
         }
         const menu = (e) => e.preventDefault();
         kap.addEventListener('pointerdown', bas);
@@ -291,7 +324,7 @@ window.TuvalKagit = (() => {
         }
 
         const K = {
-            kutu: null, kutuKoy, kutuKapat, kutuDegisti, kutuIzleri, kutuParca, kutuSinir,
+            kutu: null, kutuKoy, kutuKapat, kutuDegisti, boyAdimla, kutuIzleri, kutuParca, kutuSinir,
             kirlet, boyutla, yakinlas, sigdir, tusla, ekrana, hucre,
             mesgul: () => !!is_,
             odaklan: () => resim.focus({ preventScroll: true }),

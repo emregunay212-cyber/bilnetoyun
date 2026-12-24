@@ -193,7 +193,7 @@
 .tv-fikir p { font: 600 22px/1.25 var(--font-display); }
 
 /* ═══ Bilgisayar ═══ */
-.tv[data-duzen="pc"] { padding: 12px; gap: 12px; grid-template: "arac ust yan" 56px "arac masa yan" minmax(0, 1fr) / var(--arac) minmax(0, 1fr) var(--yan); }
+.tv[data-duzen="pc"] { padding: var(--p); gap: var(--p); grid-template: "arac ust yan" 56px "arac masa yan" minmax(0, 1fr) / var(--arac) minmax(0, 1fr) var(--yan); }
 .tv[data-duzen="pc"][data-kip="usta"] { grid-template: "arac ust yan" 56px "arac masa yan" minmax(0, 1fr) "arac kareler yan" var(--kare) / var(--arac) minmax(0, 1fr) var(--yan); }
 .tv[data-duzen="pc"] .tv-arac, .tv-yan { background: rgba(255, 250, 242, 0.94); border-radius: 22px; padding: 8px; box-shadow: 0 6px 16px rgba(70, 40, 10, 0.22); }
 .tv[data-duzen="pc"] .tv-arac { flex-direction: column; gap: 10px; justify-content: center; }
@@ -227,6 +227,33 @@
 .tv-sekmeler .tv-ikon { width: 24px; height: 24px; }
 .tv[data-duzen="pc"] .tv-kareler { background: rgba(255, 250, 242, 0.94); border-radius: 18px; padding: 6px 10px; }
 
+/* Site çubuğu yer tutmaz: Ana sayfa sol sütunun, yıldızlar ve Tam ekran sağ sütunun üstünde; kâğıt ekranın tepesinden başlar.
+   :has bilmeyen tarayıcıda çubuk eskisi gibi üstte durur, yerlestir() yeri ölçer. */
+.game-container:has(.tv[data-duzen="pc"]) .game-area { top: 0; }
+.game-container:has(.tv[data-duzen="pc"]) .game-toolbar { background: none; backdrop-filter: none; box-shadow: none; pointer-events: none; }
+.game-container:has(.tv[data-duzen="pc"]) .game-toolbar > * { pointer-events: auto; }
+.game-container:has(.tv[data-duzen="pc"]) .toolbar-btn { background: rgba(255, 250, 242, 0.94); border-radius: 14px; }
+.game-container:has(.tv[data-duzen="pc"]) .toolbar-stars { background: rgba(255, 250, 242, 0.94); border-radius: 14px; padding: 8px 10px; }
+.game-container:has(.tv[data-duzen="pc"]) .toolbar-info { opacity: 0; pointer-events: none; }
+.tv[data-duzen="pc"] > .tv-arac, .tv[data-duzen="pc"] > .tv-yan { margin-top: var(--ustpay); }
+
+/* Üst sıradaki düğmeler kâğıdın iki yanında: solda geri/ileri ve aracın ayarları, sağda ötekiler */
+.tv.yan-ust[data-duzen="pc"][data-kip] { grid-template: "arac masa yan" minmax(0, 1fr) / var(--arac) minmax(0, 1fr) var(--yan); }
+.tv.yan-ust[data-duzen="pc"][data-kip="usta"] { grid-template: "arac masa yan" minmax(0, 1fr) "arac kareler yan" var(--kare) / var(--arac) minmax(0, 1fr) var(--yan); }
+.tv.yan-ust .tv-masa { padding: 0 calc(64px + var(--p)) 0 calc(var(--sol) + var(--p)); }
+.tv.yan-ust .tv-ust { grid-area: masa; align-items: flex-start; z-index: 1; pointer-events: none; }
+.tv.yan-ust .tv-ust .tv-dugme { pointer-events: auto; }
+.tv.yan-ust .tv-ust-sol { width: var(--sol); flex-wrap: wrap; justify-content: center; }
+.tv.yan-ust .tv-ust-sag { width: 64px; flex-direction: column; }
+.tv.yan-ust .tv-ust-sag .tv-dugme, .tv.yan-ust:not(.zipli) .tv-ust-sol .tv-dugme { width: 64px; padding: 0; }
+.tv.yan-ust .tv-usta { flex-direction: column; gap: 0; min-height: 58px !important; font-size: 14px; }
+.tv.yan-ust .tv-secenek { grid-area: masa; align-self: start; margin: calc(2 * 52px + 18px) 0 0; width: var(--sol); flex-flow: row wrap; z-index: 1; }
+.tv.yan-ust.zipli .tv-secenek { margin-top: 66px; padding: 0 calc((var(--sol) - 122px) / 2); box-sizing: border-box; }   /* ikişer ikişer */
+.tv.yan-ust .tv-secenek .tv-dugme { width: 54px; min-height: 48px; }
+.tv.yan-ust .tv-secenek .tv-genis { width: 64px; flex-direction: column; gap: 1px; padding: 3px 0; font-size: 12px; line-height: 1; white-space: normal; text-align: center; }
+.tv.yan-ust .tv-zip { position: absolute; left: 0; bottom: 0; }
+.tv.yan-ust .tv-alet { position: absolute; right: 0; bottom: 0; width: 64px; gap: 6px; }
+
 /* Zıp ve konuşma balonu: kâğıdın solunda */
 .tv-zip { width: var(--zip); align-self: flex-end; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .tv-balon { position: relative; width: 100%; background: #fff; border-radius: 18px; padding: 12px; display: grid; gap: 10px; text-align: center; box-shadow: 0 4px 12px rgba(70, 40, 10, 0.22); }
@@ -240,6 +267,7 @@
 .tv.dar .tv-usta span { display: none; }
 .tv.dar .tv-ust, .tv.dar .tv-ust > div { gap: 5px; }
 .tv[data-duzen="dik"] .tv-secenek { min-height: 0; }
+.tv[data-duzen="dik"] .tv-masa { margin: 0 -5px; }
 .tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-karar .tv-dugme:not(.tv-yesil) { flex-direction: column; gap: 3px; font-size: 15px; }
 .tv[data-duzen="dik"] .tv-renkler { grid-auto-rows: var(--r); }
 .tv[data-duzen="dik"] .tv-arac { gap: 8px; }
@@ -255,6 +283,13 @@
 .tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-alet .tv-ikon { width: 36px; height: 36px; }
 .tv[data-duzen="dik"] .tv-tepsi { left: 0; right: 0; bottom: 0; height: var(--tepsi); border-radius: 22px 22px 0 0; }
 .tv[data-duzen="dik"] .tv-tepsi[data-p="fikir"], .tv[data-duzen="dik"] .tv-tepsi[data-p="kare"] { height: auto; max-height: var(--tepsi); }
+
+/* Geniş telefon yan tutulunca site çubuğu solda ince bir sütun olur, kâğıt bütün yüksekliği alır */
+@media (orientation: landscape) and (max-height: 479px) and (min-aspect-ratio: 2/1) {
+    .game-container:has(.tv) .game-area { top: 0; left: calc(52px + env(safe-area-inset-left, 0px)); }
+    .game-container:has(.tv) .game-toolbar { flex-direction: column; justify-content: space-between; right: auto; bottom: 0; width: calc(52px + env(safe-area-inset-left, 0px)); height: auto; padding: 4px 0 4px env(safe-area-inset-left, 0px); }
+    .game-container:has(.tv) .toolbar-info, .game-container:has(.tv) .toolbar-stars { display: none; }
+}
 
 /* ═══ Telefon, yatay ═══ */
 .tv[data-duzen="yatay"] { padding: 6px 8px; column-gap: 8px; row-gap: 5px; align-content: center; grid-template: "masa ust" var(--d) "masa arac" var(--d) "masa secenek" minmax(44px, var(--d)) "masa renk" auto / var(--kagit) minmax(0, 1fr); }
