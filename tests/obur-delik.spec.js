@@ -159,7 +159,7 @@ test.describe('dokunmatik', () => {
         const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null, basili = new Map();
         const dokun = async (tur, id, x, y) => {
             if (tur === 'touchEnd') basili.delete(id); else basili.set(id, { x, y, id });
-            if (cdp) return cdp.send('Input.dispatchTouchEvent', { type: tur, touchPoints: tur === 'touchEnd' ? [...basili.values()].slice(0, 0) : [...basili.values()] });
+            if (cdp) return cdp.send('Input.dispatchTouchEvent', { type: tur === 'touchEnd' && basili.size ? 'touchMove' : tur, touchPoints: [...basili.values()] });      // listeden çıkan parmak kalkmış sayılır
             return page.evaluate(([t, i, a, b]) => document.getElementById('oyun').dispatchEvent(new PointerEvent({ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[t], { pointerId: i, pointerType: 'touch', clientX: a, clientY: b, bubbles: true })), [tur, id, x, y]);
         };
         const ilerlet = () => page.evaluate(() => { __ob.dongu(30); const d = __ob.durum(); return d.x; });
@@ -169,7 +169,15 @@ test.describe('dokunmatik', () => {
         for (let i = 1; i <= 6; i++) await dokun('touchMove', 2, 220 + i * 9, 260);
         await expect.poll(ilerlet, { message: 'delik sağa gitti' }).toBeGreaterThan(x0 + 60);
         await expect(page.locator('#kol')).toBeVisible();
-        expect(await page.locator('#kol').evaluate((e) => parseFloat(e.style.left)), 'kol kayan parmağın yerinde').toBe(220);
+        const kol = () => page.locator('#kol').evaluate((e) => (e.hidden ? 'yok' : parseFloat(e.style.left)));
+        expect(await kol(), 'kol kayan parmağın yerinde').toBe(220);
+        // duran parmak kalkınca hiçbir şey değişmez; süren parmak kalkınca delik durur
+        await dokun('touchEnd', 1, 40, 300);
+        const x1 = await ilerlet();
+        await expect.poll(ilerlet, { message: 'delik sağa gitmeyi sürdürdü' }).toBeGreaterThan(x1 + 30);
+        expect(await kol()).toBe(220);
+        await dokun('touchEnd', 2, 274, 260);
+        await expect.poll(kol).toBe('yok');
         expect(hatalar).toEqual([]);
     });
 
@@ -217,14 +225,15 @@ for (const [ad, w, h] of [['küçük telefon', 288, 420], ['telefon', 358, 491],
             // "Artık … yutabilirsin!" duyurusu: ekranda, kombo ve ipucu üstüne binmez
             await oyna(page, 1);
             expect(await olc('#sahne')).toEqual([]);
-            await page.evaluate(() => { __ob.oto(true); for (let i = 0; i < 200 && !document.querySelector('#afis.goster'); i++) __ob.hizlandir(0.25); __ob.oto(false); });
-            await expect(page.locator('#afis')).toHaveText('Artık arabaları ve ağaçları yutabilirsin!');
-            const af = await page.evaluate(() => {
+            const af = await page.evaluate(() => {          // yazı 2,4 sn durur: yavaş bilgisayarda kaçmasın diye aynı adımda ölçülür
+                __ob.oto(true); for (let i = 0; i < 400 && !document.querySelector('#afis.goster'); i++) __ob.dongu(7); __ob.oto(false);
+                document.getElementById('kombo').classList.add('goster');
+                document.getElementById('afis').getAnimations().forEach((x) => { x.pause(); x.currentTime = 1200; });
                 const a = document.getElementById('afis'), s = a.getBoundingClientRect(), ust = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.width && r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom; };
-                return { en: a.offsetWidth, tasma: a.scrollWidth - a.clientWidth, binen: ['.hud-ust', '#btn-ses', '#btn-atil', '#btn-biber', '#siralama'].filter(ust), kombo: getComputedStyle(document.getElementById('kombo')).opacity, ipucu: getComputedStyle(document.getElementById('ipucu')).display };
+                return { metin: a.textContent, en: a.offsetWidth, tasma: a.scrollWidth - a.clientWidth, binen: ['.hud-ust', '#btn-ses', '#btn-atil', '#btn-biber', '#siralama'].filter(ust), kombo: getComputedStyle(document.getElementById('kombo')).opacity, ipucu: getComputedStyle(document.getElementById('ipucu')).display };
             });
             expect(af.en).toBeLessThanOrEqual(w * 0.93);
-            expect(af).toMatchObject({ tasma: 0, binen: [], kombo: '0', ipucu: 'none' });
+            expect(af).toMatchObject({ metin: 'Artık arabaları ve ağaçları yutabilirsin!', tasma: 0, binen: [], kombo: '0', ipucu: 'none' });
 
             // sonuç: bütün düğmeler kaydırmadan görünür (4 yarışçılı bölüm)
             await oyna(page, 5);

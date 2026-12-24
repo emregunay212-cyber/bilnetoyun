@@ -84,7 +84,8 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     background: linear-gradient(90deg, #8f7bff, #c59bff); transition: width .2s ease-out; }
 .esik { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #2a2350; border: 2px solid rgba(255,255,255,.75); }
 .esik::before { content: ''; position: absolute; inset: 2px; background: var(--yildiz); filter: grayscale(1) brightness(1.15); opacity: .75; }
-.esik.dolu { background: #6a3f00; border-color: #ffd23f; }
+.esik.dolu { background: #6a3f00; border-color: #ffd23f; animation: esik-yan .5s cubic-bezier(.2,.8,.3,1); }      /* yıldız kazanıldı */
+@keyframes esik-yan { 35% { transform: scale(1.7); } }
 .esik.dolu::before { filter: none; opacity: 1; }
 .esik.bekle { border-color: #ffd23f; animation: esik-bekle 1s ease-in-out infinite; }      /* pay yeter, birinci değil */
 @keyframes esik-bekle { 50% { transform: scale(1.18); } }
@@ -116,7 +117,7 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
 
 /* ── Ekranlar ── */
 .ekran { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
-    background: rgba(12, 20, 30, .55); backdrop-filter: blur(3px); overflow-y: auto; touch-action: pan-y; }
+    background: rgba(12, 20, 30, .55); backdrop-filter: blur(3px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .ekran[hidden] { display: none; }
 .kart { background: rgba(26, 22, 58, .93); border: 2px solid rgba(190, 170, 255, .4); border-radius: 22px; padding: 20px 22px;
     width: min(420px, 100%); text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.5); margin: auto; }
@@ -201,6 +202,8 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     .siralama { left: 8px; min-width: 0; padding: 4px 7px; }
     .siralama li { gap: 5px; }
     .bk-yildiz { order: 1; width: 100%; }
+    .bolum-kart { padding: 8px 7px; }
+    .bk-ad { font-size: 15px; }
 }
 @media (max-height: 420px) {      /* yatay telefon: her şey tek ekranda, düğmeler kesilmesin */
     .ekran { padding: 8px; }
@@ -221,10 +224,20 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     #afis { font-size: 20px; padding: 6px 16px; }
     .geri-sayim { font-size: 84px; }
 }
+@media (max-height: 300px) and (max-width: 600px) {      /* küçük yatay telefon: üst çubuk sıralama ile düğmelerin arasına girer */
+    :root { --serit: 62px; }
+    .siralama { top: 8px; bottom: auto; left: 8px; min-width: 0; line-height: 1.45; }
+    .hud-ust { top: 8px; left: 142px; right: 118px; width: auto; transform: none; }
+    .lokma { position: static; }
+    .yt { width: 62px; height: 62px; }
+    .yt img { width: 36px; height: 36px; }
+    .yetenekler { right: 10px; bottom: 8px; }
+    #afis, #ipucu { max-width: calc(100% - 284px); font-size: 16px; padding: 5px 12px; }
+}
 @media (max-height: 420px) and (min-width: 601px) { #afis, #ipucu { max-width: min(560px, calc(100% - 300px)); } }      /* soldaki sıralamaya binmesin */
 @media (prefers-reduced-motion: reduce) {
     .pop { animation: none; transform: translate(-50%, -80%); }
     #afis.goster { animation: none; opacity: 1; transform: none; }
-    #flas.goster, .yildizlar b, .esik.bekle { animation: none; }
+    #flas.goster, .yildizlar b, .esik.bekle, .esik.dolu { animation: none; }
     .ilerleme-dolu, .toast, .bolum-kart { transition: none; }
 }

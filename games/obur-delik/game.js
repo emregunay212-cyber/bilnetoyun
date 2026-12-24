@@ -1398,6 +1398,7 @@
     function afisKapat() { clearTimeout(afisT); $('afis').classList.remove('goster'); }
     function afis(metin) {      // açıkken kombo ve ipucu gizlenir (style.css)
         const a = $('afis');
+        for (const e of popHavuz) if (e.classList.contains('uzun')) { e.dataset.bos = '1'; e.remove(); }      // "… senden büyük!" altında kalmasın
         a.textContent = metin;
         a.classList.remove('goster'); void a.offsetWidth; a.classList.add('goster');
         clearTimeout(afisT); afisT = setTimeout(afisKapat, AFIS_MS);
