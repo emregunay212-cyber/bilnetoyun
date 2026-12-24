@@ -41,11 +41,13 @@ const HafizaKartlari = (() => {
         if (Date.now() < (sayfaHata[ad] || 0)) return Promise.reject(new Error('bekle'));
         return G.yukle(ad).catch((e) => { sayfaHata[ad] = Date.now() + RESIMSIZ_BEKLE; throw e; });
     }
+    // İnen resim: anasındaki düz renkli yedek (::before) kalkar
+    const indi = (e) => { e.classList.add('indi'); if (e.parentElement) e.parentElement.classList.add('dolu'); };
     // Tek dosyalı resim (kapı takımı, orman): inmezse CSS'teki düz renk kalır
     function tek(ad, sinif, ust) {
         const i = h('img', 'hk-r ' + sinif, ust);
         i.alt = ''; i.draggable = false; i.decoding = 'async';
-        i.onload = () => i.classList.add('indi');
+        i.onload = () => indi(i);
         if (tablo()) i.src = OyunGorsel.yol(id, ad);
         return i;
     }
@@ -58,7 +60,7 @@ const HafizaKartlari = (() => {
         c.width = Math.round(q ? q[0] * k : p[3]); c.height = Math.round(q ? q[1] * k : p[4]);
         sayfa(p[0]).then((r) => {
             c.getContext('2d').drawImage(r, p[1], p[2], p[3], p[4], q ? (q[2] + p[5]) * k : 0, q ? (q[3] + p[6]) * k : 0, p[3], p[4]);
-            c.classList.add('indi');
+            indi(c);
         }, () => {});
         return c;
     }
@@ -134,7 +136,7 @@ const HafizaKartlari = (() => {
         el.yazi.setAttribute('role', 'status');
         if (window.OyunOku) el.soz.appendChild(OyunOku.dugme(() => yonerge, 'hk-dinle'));
         el.ust = h('div', 'hk-ust', kap);
-        for (let i = 0; i < 9; i++) h('i', 'hk-bocek', el.ust).style.setProperty('--i', i);
+        for (let i = 0; i < 9; i++) { const b = h('i', 'hk-bocek', el.ust); b.style.setProperty('--i', i); b.style.top = 74 - (i * 37) % 53 + '%'; }
         el.el = resim('el', null, 'hk-el', el.ust);
         el.el.hidden = true;
         poz('bekle');
@@ -157,6 +159,8 @@ const HafizaKartlari = (() => {
         dinle(kap, 'contextmenu', (e) => e.preventDefault());
         dinle(kap, 'dragstart', (e) => e.preventDefault());
         dinle(window, 'resize', yerlestir);
+        // Türkçe ses listesi geç gelirse dinle düğmesi sonradan görünür: yazı kalan yere yeniden sığar
+        if (window.speechSynthesis && speechSynthesis.addEventListener) dinle(speechSynthesis, 'voiceschanged', () => later(() => { if (kap) sigdir(); }, 60));
         // Açılışta kapılara bakarken sekme gizlendiyse, dönünce kapılar yeniden açılıp gösterilir
         dinle(document, 'visibilitychange', () => { if (!document.hidden && O && !dokundu && !bitti) goster(); });
         if (window.ResizeObserver) { gozcu = new ResizeObserver(yerlestir); gozcu.observe(kap); }
@@ -419,6 +423,8 @@ const HafizaKartlari = (() => {
         poz('sevin');
         const L = [...el.kapilar.children], yildizlar = O.yildiz();
         L.forEach((b, i) => later(() => ziplat(b, 'selam'), 150 + (i % 6) * 120 + Math.floor(i / 6) * 60));
+        // Fenerlerden ışıklar saçılır, ağacın çevresine dağılır
+        if (!AZ()) [...el.fener.children].forEach((f, i) => { for (let j = 0; j < Math.ceil(24 / O.B.cift); j++) later(() => isikSac(f, i + j), 60 * i + 190 * j); });
         later(() => cb.onComplete(yildizlar), GOSTERI);
     }
 
@@ -434,6 +440,14 @@ const HafizaKartlari = (() => {
         const dx = b.x - a.x, dy = b.y - a.y;
         e.animate([{ transform: 'translate(-50%, -50%) scale(.5)', opacity: 0 }, { transform: `translate(-50%, -50%) translate(${dx * 0.12}px, ${dy * 0.05 - 26}px) scale(1.25)`, opacity: 1, offset: 0.3 }, { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(.7)`, opacity: 1 }], { duration: 560, easing: 'cubic-bezier(.77, 0, .175, 1)', fill: 'forwards' });
         later(() => e.remove(), 580);
+    }
+    function isikSac(f, n) {
+        const e = h('i', 'hk-ucan', el.ust), a = merkez(f), yon = ((n * 137) % 360) * Math.PI / 180, u = kap.clientHeight * (0.34 + (n * 53 % 40) / 100);
+        e.style.left = a.x + 'px'; e.style.top = a.y + 'px';
+        if (!e.animate) { e.remove(); return; }
+        const x = Math.cos(yon) * u * 0.8, y = Math.abs(Math.sin(yon)) * u + 30;
+        e.animate([{ transform: 'translate(-50%, -50%) scale(.4)', opacity: 0 }, { transform: `translate(-50%, -50%) translate(${x * 0.6}px, ${y * 0.5}px) scale(1)`, opacity: 1, offset: 0.35 }, { transform: `translate(-50%, -50%) translate(${x}px, ${y}px) scale(.35)`, opacity: 0 }], { duration: 1500, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' });
+        later(() => e.remove(), 1550);
     }
     function elGizle() { elHedef = null; if (elAnim) { elAnim.cancel(); elAnim = null; } if (el.el) el.el.hidden = true; }
     function elYenile() { if (elHedef !== null) { const i = elHedef; elGizle(); elGoster(i); } }

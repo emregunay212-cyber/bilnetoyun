@@ -487,7 +487,7 @@ test.describe('boylar', () => {
             await page.addInitScript(() => {
                 let hazir = false; const D = [];
                 window.__okunan = [];
-                Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => (hazir ? [{ lang: 'tr-TR', localService: true, name: 'T' }] : []), speak: (u) => window.__okunan.push(u.text), cancel() { }, addEventListener: (t, f) => D.push(f) }, configurable: true });
+                Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => (hazir ? [{ lang: 'tr-TR', localService: true, name: 'T' }] : []), speak: (u) => window.__okunan.push(u.text), cancel() { }, addEventListener: (t, f) => D.push(f), removeEventListener() { } }, configurable: true });
                 window.SpeechSynthesisUtterance = function (t) { this.text = t; };
                 window.__sesGeldi = () => { hazir = true; D.forEach((f) => f()); };
             });

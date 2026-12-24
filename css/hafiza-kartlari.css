@@ -74,8 +74,7 @@
 .hk-arka::before { content: ''; position: absolute; left: 11.4%; top: 14%; width: 77.2%; height: 76%; border-radius: calc(var(--b) * .33) calc(var(--b) * .33) 0 0; background: linear-gradient(90deg, rgba(0, 0, 0, .06), rgba(0, 0, 0, .34)), linear-gradient(180deg, transparent 27%, var(--k1) 27% 36%, transparent 36% 74%, var(--k1) 74% 83%, transparent 83%), repeating-linear-gradient(90deg, var(--k2) 0 23.5%, rgba(0, 0, 0, .55) 23.5% 25%), var(--k2); }
 /* resim inmediyse kanat düz renkli */
 .hk-kanat::before { content: ''; position: absolute; left: 11.4%; top: 14%; width: 77.2%; height: 76%; border-radius: calc(var(--b) * .33) calc(var(--b) * .33) 0 0; background: radial-gradient(circle at 84% 58%, #FFD45E 7%, transparent 7.6%), linear-gradient(90deg, transparent 24%, var(--k2) 24% 26%, transparent 26% 49%, var(--k2) 49% 51%, transparent 51% 74%, var(--k2) 74% 76%, transparent 76%), var(--k1); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.hk-kanat:has(.hk-on.indi)::before { display: none; }
-.hk-kapi:has(.hk-cerceve.indi)::before { display: none; }
+.hk-kanat.dolu::before, .hk-kapi.dolu::before { display: none; }
 /* kapalı kapı üzerinde fare: kanat aralanır */
 @media (hover: hover) { .hk-kap[data-giris="isaret"] .hk-kapi:not(.acik):hover .hk-kanat { transform: rotateY(-9deg); } }
 .hk-kapi.baska .hk-komsu { animation: hkBaska .5s ease-in-out; }
@@ -95,7 +94,7 @@
 .hk-poz { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hk-poz.indi { opacity: 0; }
 .hk-baykus[data-poz="bekle"] .p-bekle.indi, .hk-baykus[data-poz="isaret"] .p-isaret.indi, .hk-baykus[data-poz="sevin"] .p-sevin.indi { opacity: 1; }
-.hk-baykus:not(:has(.indi))::before { content: ''; position: absolute; inset: 12% 14% 8%; border-radius: 46% 46% 42% 42%; background: radial-gradient(circle at 32% 34%, #2B2350 7%, #FFF 7.5% 15%, transparent 15.5%), radial-gradient(circle at 68% 34%, #2B2350 7%, #FFF 7.5% 15%, transparent 15.5%), #C98548; }
+.hk-bic:not(.dolu)::before { content: ''; position: absolute; inset: 12% 14% 8%; border-radius: 46% 46% 42% 42%; background: radial-gradient(circle at 32% 34%, #2B2350 7%, #FFF 7.5% 15%, transparent 15.5%), radial-gradient(circle at 68% 34%, #2B2350 7%, #FFF 7.5% 15%, transparent 15.5%), #C98548; }
 .hk-baykus[data-poz="sevin"] .hk-bic { animation: hkHop .62s var(--hk-out); }
 .hk-baykus.gidik .hk-bic { animation: hkGidik .55s ease-out; }
 @keyframes hkHop { 32% { transform: translateY(-7%) scale(.98, 1.03); } 66% { transform: scale(1.03, .97); } }
@@ -124,7 +123,7 @@
 
 /* ---- üst katman: ateş böcekleri, uçan ışık, gösteren el ---- */
 .hk-ust { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-.hk-bocek { position: absolute; left: calc(6% + var(--i) * 11%); top: calc(74% - mod(var(--i) * 37, 53) * 1%); width: 7px; height: 7px; border-radius: 50%; background: #FFF3B0; box-shadow: 0 0 10px 4px rgba(255, 226, 120, .55); opacity: 0; animation: hkBocek 7s ease-in-out calc(var(--i) * -1.7s) infinite; }
+.hk-bocek { position: absolute; left: calc(6% + var(--i) * 11%); width: 7px; height: 7px; border-radius: 50%; background: #FFF3B0; box-shadow: 0 0 10px 4px rgba(255, 226, 120, .55); opacity: 0; animation: hkBocek 7s ease-in-out calc(var(--i) * -1.7s) infinite; }
 @keyframes hkBocek { 0%, 100% { opacity: 0; transform: none; } 25% { opacity: .85; transform: translate(22px, -26px); } 55% { opacity: .25; transform: translate(-12px, -46px); } 80% { opacity: .9; transform: translate(-30px, -14px); } }
 .hk-kap.senlik .hk-bocek { animation-duration: 2.2s; }
 .hk-ucan { position: absolute; width: calc(12px + var(--o) * 10px); height: calc(12px + var(--o) * 10px); border-radius: 50%; background: radial-gradient(circle, #FFFDF0 30%, #FFD45E 62%, rgba(255, 212, 94, 0) 74%); box-shadow: 0 0 20px 8px rgba(255, 206, 90, .6); opacity: 0; }
