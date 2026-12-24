@@ -85,6 +85,7 @@ async function parmaklar(page) {
     }, [tur, id, ...yer.get(id)]);
     return {
         bas: async (id, n) => { yer.set(id, n); if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [...yer.keys()].map(nokta) }); else await olay('pointerdown', id); },
+        kaydir: async (id, n) => { yer.set(id, n); if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [...yer.keys()].map(nokta) }); else await olay('pointermove', id); },
         kaldir: async (id) => { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [nokta(id)] }); else await olay('pointerup', id); yer.delete(id); },      // liste kalkan parmaktır; ötekiler basılı kalır
     };
 }
@@ -405,17 +406,16 @@ test.describe('El', () => {
         }
     });
     test('320 px, 18 kart: her birine parmakla ulaşılır; dışarı kaydırınca vazgeçilir', async ({ browser }) => {
-        test.skip(test.info().project.name !== 'chromium', 'gerçek dokunma sürüklemesi yalnız Chromium CDP ile verilir');
         const c = await browser.newContext({ viewport: { width: 320, height: 512 }, hasTouch: true, baseURL: test.info().project.use.baseURL }), page = await c.newPage();
         await ac(page, { kayit: GECTI(4) });
         await page.locator('.masaD[data-no="5"]').tap();
         await elKur(page, 18);
-        const s = await c.newCDPSession(page), g = (type, p) => s.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
+        const P = await parmaklar(page);
         for (const id of await O(page, '(X) => X.s.hands.p0.map((c) => c.id)')) {
             const n = await kartNoktasi(page, id);
-            await g('touchStart', n);
+            await P.bas(1, n);
             await expect(page.locator('#el .kart.kalkik')).toHaveAttribute('data-id', String(id));
-            await g('touchMove', [n[0], 150]); await g('touchMove', [n[0], 60]); await g('touchEnd');
+            await P.kaydir(1, [n[0], 150]); await P.kaydir(1, [n[0], 60]); await P.kaldir(1);
         }
         expect(await O(page, '(X) => [X.s.hands.p0.length, X.s.turn]'), 'vazgeçilen kart elde kalır').toEqual([18, 'p0']);
         await c.close();

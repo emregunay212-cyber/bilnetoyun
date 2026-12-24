@@ -78,7 +78,7 @@ img { -webkit-user-drag: none; }
 .resimsiz .kart.arka::after { content: ''; position: absolute; inset: 24% 24% 22%; background: var(--krem); border-radius: 50% 50% 0 0 / 38% 38% 0 0; }
 /* İşareti görünmeyen kartın adı köşesine yazılır: üst üste duran elde de orası açıktır (kural sayfasında yanında açıklaması vardır) */
 :is(.resimsiz .kart, .kart.adli) > .kose[data-ad] { z-index: 1; width: auto; min-width: 26%; max-width: 46px; height: auto; min-height: 31.5%; padding: 2px 3px; gap: 1px; align-items: flex-start; background: var(--krem); border-radius: 5px; text-align: left; }
-:is(.resimsiz .kart, .kart.adli) > .kose[data-ad]::before { content: attr(data-ad); max-width: 100%; font-size: 14px; letter-spacing: -.02em; }
+:is(.resimsiz .kart, .kart.adli) > .kose[data-ad]::before { content: attr(data-ad); max-width: 100%; font: 700 14px/1 var(--bas); letter-spacing: -.02em; }
 :is(.resimsiz .kart, .kart.adli) > .kose[data-ad] .isk { display: none; } :is(.resimsiz .kart, .kart.adli) > .kose[data-ad] .amb { width: calc(var(--w) * .21); }
 .basik :is(.resimsiz .kart, .kart.adli).v-wd4 > .pen b { visibility: hidden; }
 .amb.inmedi::after { content: attr(data-harf); position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px/1 var(--bas); color: var(--mu); }
