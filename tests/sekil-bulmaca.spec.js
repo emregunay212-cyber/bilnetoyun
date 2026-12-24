@@ -76,7 +76,7 @@ async function sec3(page, uyar, deger) {
 }
 
 test('altı bölüm baştan sona sürüklenerek biter: pencere yalnız sonda, her bölüm 3 yıldız', async ({ page }) => {
-    test.setTimeout(180000);
+    test.setTimeout(360000);                                   // yüklü makinede ekran kartsız WebKit üç dakikayı aşar
     await ac(page);
     for (let s = 1; s <= 6; s++) {
         expect((await motor(page)).seviye, 'bölüm kendiliğinden açıldı').toBe(s);
@@ -183,6 +183,7 @@ test('hareketi azalt: şeklin adı kendiliğinden kapanır, sıradaki tahtaya ge
 });
 
 test('karalayan çocuk takılmaz ama 1 yıldız alır; yıldız gösteriden önce yazılır, erken çıkışta yitmez', async ({ page }) => {
+    test.setTimeout(90000);
     await ac(page);
     for (let t = 0; t < 3; t++) {
         await sonrakiTahta(page, t);
@@ -288,13 +289,18 @@ test('resimler inmezse düz şekille oynanır, aynı resim durmadan istenmez', a
     expect(renk, 'parça düz renkle çizildi').toBe(255);
 });
 
+/** Cihazın Türkçe sesi yerine geçer; okunanlar window.__s'de. gec: ses listesi boş başlar, window.__sesGel() ile gelir (gerçek tarayıcı da listeyi geç verir). */
+const sahteSes = (page, gec_ = false) => page.addInitScript((gecSe) => {
+    window.__s = []; window.__sesYok = gecSe;
+    const dinleyen = [];
+    const sahte = { getVoices: () => (window.__sesYok ? [] : [{ lang: 'tr-TR', localService: true, name: 'deneme' }]), speak: (u) => window.__s.push(u.text), cancel() {}, addEventListener: (ad, f) => dinleyen.push(f) };
+    window.__sesGel = () => { window.__sesYok = false; dinleyen.forEach((f) => f()); };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => sahte });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+}, gec_);
+
 test('sesli yönerge: her tahtada bir kez okunur, düğme yeniden okur; ses yoksa düğme gizlidir', async ({ page }) => {
-    await page.addInitScript(() => {
-        window.__s = [];
-        const sahte = { getVoices: () => (window.__sesYok ? [] : [{ lang: 'tr-TR', localService: true, name: 'deneme' }]), speak: (u) => window.__s.push(u.text), cancel() {}, addEventListener() {} };
-        Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => sahte });
-        window.SpeechSynthesisUtterance = function (t) { this.text = t; };
-    });
+    await sahteSes(page);
     await ac(page);
     expect(await page.evaluate(() => window.__s)).toEqual(['Şekilleri yerine koy.']);
     await page.locator('.sb-oku').click();
@@ -304,6 +310,36 @@ test('sesli yönerge: her tahtada bir kez okunur, düğme yeniden okur; ses yoks
     await page.evaluate(() => { window.__sesYok = true; GameEngine.startGame(GameEngine.getCurrentGame(), 1); }); await gec(page, 900);
     await expect(page.locator('.sb-oku')).toBeHidden();
     await expect(page.locator('.sb-yazi')).toBeVisible();
+});
+
+for (const [en, boy] of [[1366, 768], [1366, 625], [844, 390], [568, 320], [390, 664]]) {
+    test(`ses listesi geç gelince ${en}x${boy}: düğme belirir, Top'un altında kalmaz, yönerge o zaman bir kez okunur`, async ({ page }) => {
+        await page.setViewportSize({ width: en, height: boy });
+        await sahteSes(page, true);
+        await ac(page);
+        await expect(page.locator('.sb-oku')).toBeHidden();
+        expect(await page.evaluate(() => window.__s)).toEqual([]);
+        await page.evaluate(() => window.__sesGel());
+        await expect(page.locator('.sb-oku')).toBeVisible();
+        const olc = () => page.evaluate(() => {
+            const q = (s) => document.querySelector(s).getBoundingClientRect(), bin = (a, b) => Math.min(a.right, b.right) - Math.max(a.x, b.x) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y) > 0.5, K = q('.sb-kap'), T = q('.sb-top'), B = q('.sb-balon'), D = q('.sb-oku');
+            return { dugmeTop: bin(D, T), balonTop: bin(B, T), dugmeBalonda: D.y >= B.y && D.bottom <= B.bottom, ekranda: B.y >= K.y - 0.5 && T.bottom <= K.bottom + 0.5, iriTop: T.width >= 64 };
+        });
+        await expect.poll(olc).toEqual({ dugmeTop: false, balonTop: false, dugmeBalonda: true, ekranda: true, iriTop: true });
+        await expect.poll(() => page.evaluate(() => window.__s), 'yönerge okundu').toEqual(['Şekilleri yerine koy.']);
+        await gec(page, 1200);
+        expect(await page.evaluate(() => window.__s.length), 'bir kez okunur').toBe(1);
+    });
+}
+
+test('ses, çocuk oyuna başladıktan sonra gelirse yönerge araya girmez; düğme yine okur', async ({ page }) => {
+    await sahteSes(page, true);
+    await ac(page);
+    await surukle(page, await hamle(page));
+    await page.evaluate(() => window.__sesGel());
+    await expect(page.locator('.sb-oku')).toBeVisible();
+    await page.locator('.sb-oku').click();
+    expect(await page.evaluate(() => window.__s)).toEqual(['Şekilleri yerine koy.']);          // yalnız düğmenin okuduğu
 });
 
 test('gösteren el ilk tahtada kendiliğinden, sonra boşta kalınca çıkar; dokununca kaybolur', async ({ page }) => {
