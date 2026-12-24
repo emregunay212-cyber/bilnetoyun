@@ -31,6 +31,7 @@ const CDN_HOSTS = /cdnjs\.cloudflare\.com|unpkg\.com/;
 
 async function newPage(browser, { unlockAll = true } = {}) {
     const context = await browser.newContext({ locale: 'tr-TR', reducedMotion: 'reduce' });
+    await require('../helpers/canli-kapali').kapat(context);      // canlı veritabanı kapalı: ölçüm de yazamaz
     await context.addInitScript(({ guestKey, progressKey, resetKey, unlockAll: ua }) => {
         const keys = ['tetris', 'zipla-topla', 'space-waves', 'egim', 'buz-kulesi', 'penalti', 'zindan-okcusu',
             'mp:zipla-topla-coop', 'mp:kelime-tahmin', 'mp:harf-tahmin', 'mp:kod-macerasi', 'mp:satranc', 'mp:penalti-mp', 'mp:ates-buz', 'mp:altin-avi', 'mp:hava-hokeyi'];

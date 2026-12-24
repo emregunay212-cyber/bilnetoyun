@@ -51,15 +51,13 @@ function yolBul(z) {
     }
     return [];
 }
+/** Blokları dizip Başlat'a basar (kuyruklu sürüm); her oka basınca robotu yürüten eski sürümde Enter boşa gider. Kazanan yazılana dek bekler */
 async function turKazan(s, oda, kim) {
     const r = await veri(s, `lobbies/${oda}/currentRound`), z = await veri(s, `lobbies/${oda}/rounds/${r}/${kim}Puzzle`);
     await s.p.bringToFront();
-    let [x, y] = [z.start.x, z.start.y];
-    for (const t of yolBul(z)) {
-        await s.p.keyboard.press(t);
-        x += t === 'ArrowRight' ? 1 : t === 'ArrowLeft' ? -1 : 0; y += t === 'ArrowDown' ? 1 : t === 'ArrowUp' ? -1 : 0;
-        await expect.poll(() => veri(s, `lobbies/${oda}/rounds/${r}/${kim}RobotPos`)).toEqual({ x, y });
-    }
+    for (const t of yolBul(z)) await s.p.keyboard.press(t);
+    await s.p.keyboard.press('Enter');
+    await expect.poll(() => veri(s, `lobbies/${oda}/rounds/${r}/winner`), { timeout: 30000 }).toBe(kim);
 }
 
 /* ---- Penaltı: iki çocuk da köşesini seçer ---- */

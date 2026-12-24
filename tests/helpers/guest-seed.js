@@ -6,7 +6,7 @@
      adminConfig'e ("auto"/"unlock") bağımlı değildir (js/progress.js)
    - localStorage oyun_bahcesi_lastResetToken → canlı resetToken tohumu silmesin (js/app.js applyAdminConfig)
    - localStorage bo_janitor_last=şimdi → js/janitor.js "bu cihaz az önce koştu" sayar ve
-     CANLI RTDB'de silme yapmaz (cihaz başına 6 saat eşiği). Temizlikçinin kendisi
+     temizliğe girişmez (cihaz başına 6 saat eşiği; veritabanı zaten sahtedir, bkz. canli-kapali.js). Temizlikçinin kendisi
      tests/janitor.spec.js'te sahte db ile ayrıca test edilir.
    ============================================ */
 'use strict';

@@ -62,6 +62,9 @@ const activeInfo = (page) => page.evaluate(() => {
     const a = document.activeElement;
     return a ? { tag: a.tagName, id: a.id, cls: a.className && String(a.className), text: (a.textContent || '').trim().slice(0, 40) } : null;
 });
+// Safari'de Tab düğmeleri atlar (Option+Tab ya da ayar ister; Playwright WebKit'i bunu Windows'ta öykünemiyor):
+// orada odak hedefe elle taşınır, menünün odağa verdiği yanıt yine ölçülür
+const odagiTasi = (page, browserName, hedef) => (browserName === 'webkit' ? hedef.focus() : page.keyboard.press('Tab'));
 const activeInside = (page, selector) => page.evaluate((sel) => {
     const root = document.querySelector(sel);
     return !!(root && document.activeElement && root.contains(document.activeElement));
@@ -259,7 +262,7 @@ test.describe('3) Seviye tamamlama (js/engine.js → Dialog, dismissible:false)'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 test.describe('4) Hesap menüsü (js/auth.js → Dialog modal:false)', () => {
-    test('aç → perde/inert yok, odak düğmede kalır; Tab → Çıkış yap; Escape → kapanır, odak düğmede', async ({ page, errors }) => {
+    test('aç → perde/inert yok, odak düğmede kalır; Tab → Çıkış yap; Escape → kapanır, odak düğmede', async ({ page, errors, browserName }) => {
         await openHub(page);
         const tog = page.locator('#user-chip .user-toggle');
         const menu = page.locator('#user-chip .user-menu');
@@ -271,7 +274,7 @@ test.describe('4) Hesap menüsü (js/auth.js → Dialog modal:false)', () => {
         await expect(page.locator('#top-bar')).not.toHaveAttribute('inert', '');
         expect(await activeInfo(page)).toMatchObject({ cls: 'user-toggle' });
 
-        await page.keyboard.press('Tab');
+        await odagiTasi(page, browserName, menu.getByRole('button'));
         expect(await activeInfo(page)).toMatchObject({ cls: 'user-menu-signout' });
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
@@ -280,7 +283,7 @@ test.describe('4) Hesap menüsü (js/auth.js → Dialog modal:false)', () => {
         errors.assertClean();
     });
 
-    test('dışarı tık kapatır; odak menüden ayrılınca kapanır (WCAG 1.4.13); düğme ikinci tıkta kapatır', async ({ page, errors }) => {
+    test('dışarı tık kapatır; odak menüden ayrılınca kapanır (WCAG 1.4.13); düğme ikinci tıkta kapatır', async ({ page, errors, browserName }) => {
         await openHub(page);
         const tog = page.locator('#user-chip .user-toggle');
         const menu = page.locator('#user-chip .user-menu');
@@ -291,8 +294,8 @@ test.describe('4) Hesap menüsü (js/auth.js → Dialog modal:false)', () => {
 
         await tog.click();
         await expect(menu).toBeVisible();
-        await page.keyboard.press('Tab');                    // Çıkış yap
-        await page.keyboard.press('Tab');                    // menüden çıkar
+        await odagiTasi(page, browserName, menu.getByRole('button'));       // Çıkış yap
+        await odagiTasi(page, browserName, page.locator('#btn-teacher'));   // menüden çıkar
         await expect(menu).toBeHidden();
 
         await tog.click();
