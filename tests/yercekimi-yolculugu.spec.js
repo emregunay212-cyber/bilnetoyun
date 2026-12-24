@@ -517,6 +517,7 @@ test.describe('gerçek derleme', () => {
             await d(40000).toBe('kart 1');
             await expect(p.locator('#yy-kart')).toContainText(AD);
             await p.keyboard.up(tus);
+            await p.waitForTimeout(700);                                            // kart ilk anda basışı saymaz
             await p.locator('#yy-tekrar').click();
             await d(10000).toBe('hazir 1');
         } finally {
