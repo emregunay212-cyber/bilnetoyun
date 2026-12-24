@@ -123,7 +123,7 @@
 
     function olay(o) {
         if (o.tur === "yapi") yapi = o.no;
-        else if (o.tur === "hazir") hazirla(o.seviye, o.sayi);
+        else if (o.tur === "hazir") { hazirla(o.seviye, o.sayi); if (!sahne) { sahne = true; acilis(); } }
         else if (o.tur === "gecti") { const g = K.gezegen(o.gezegen); if (g && gecilen.indexOf(g) < 0) gecilen.push(g); }
         else if (o.tur === "geldi") { soyle(o.gezegen + "!"); if (o.yan) gelenYaz(K.gezegen(o.gezegen), o.yan); }
         else if (o.tur === "carpma") carpti(o.gezegen);
@@ -151,6 +151,18 @@
         kopru.okGoster(!g || kopru.okDogru(g));
     }
 
+    // Unity sahnesi açılış logosundan SONRA başlar ve her zaman 1. seviyeyi kurar: kaldığı seviye ondan önce istenirse ezilir
+    let sahne = false;
+    function acilis() {
+        if (!sahne || !oyun) return;
+        if (yapi < 2) try { kopru = YYKopru.kur(oyun.Module); } catch (e) { /* köprüsüz de oynanır */ }
+        if (kopru) izle();
+        if (kayit.son > 1) seviyeBaslat(kayit.son);
+        sesUygula();
+        if (sessiz) sesBeklet(true);
+        setTimeout(() => sesBeklet(document.hidden || durum === "mola"), 300);     // sessiz açılışta oyun önce susturulur, sonra ses bağlamı açılır
+    }
+
     function hazirla(n, sayi) {
         seviye = n;
         gezegenSayi = sayi;
@@ -167,7 +179,7 @@
     }
 
     function seviyeBaslat(n) {
-        if (!oyun) return;
+        if (!oyun || !sahne) return;
         clearTimeout(sayac);
         clearTimeout(kartSaat);
         sus();
@@ -394,13 +406,9 @@
         $("yy-dolu").style.width = Math.round(o * 100) + "%";
     }).then(function (u) {
         oyun = u;
-        if (yapi < 2) try { kopru = YYKopru.kur(u.Module); } catch (e) { /* köprüsüz de oynanır */ }
-        if (kopru) izle();
         $("yy-yukleme").classList.add("gizli");
         canvas.focus({ preventScroll: true });
-        sesUygula();
-        setTimeout(() => sesBeklet(document.hidden), 300);
-        if (kayit.son > 1) seviyeBaslat(kayit.son);
+        acilis();
     }).catch(function (err) {
         console.error(err);
         mesaj.textContent = "Oyun bu tarayıcıda açılamadı (WebGL gerekli).";
