@@ -1,5 +1,5 @@
-/* OYUN: Bilgi Kulesi — 12 katlı soru merdiveni (Faz 5 / 4.18)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/bilgi-kulesi/index.html),
+/* OYUN: Bilgi Kulesi — "Uyuyan Saat Kulesi": 12 kat = 12 saat, 7 çan, 201 soru (Faz 5 / 4.18)
+   Eğitsel seri — bağımsız HTML oyunu (games/bilgi-kulesi/index.html),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const BilgiKulesi = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/bilgi-kulesi/index.html?v=1';
+        iframe.src = 'games/bilgi-kulesi/index.html?v=2';
         iframe.className = 'bk2-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');

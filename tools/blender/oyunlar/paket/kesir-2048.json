@@ -1,0 +1,16 @@
+{
+  "_aciklama": "bkz. ../paket.json. Müşteriler kelime-kurtarma'dan, el balon-labirenti'nden hazır alındı (kitaplik.py al … --hedef <hazir>); o klasör de paketle.py'ye verilir",
+  "sayfa": {
+    "sahne": ["firin", "banko", "alev_*", "kutu_1", "un_*", "feslegen"],
+    "zip": ["zip_*"],
+    "pizza": ["pizza_*", "tabak"],
+    "musteri": ["civciv_*", "kuzu_*", "fil_*", "kopek_*", "koala_*", "tavsan_*", "el"]
+  },
+  "kontur": {
+    "zip_*": [1.0, "#4a2413"],
+    "civciv_*": [1.0, "#6b4a10"], "kuzu_*": [1.0, "#5a4238"], "fil_*": [1.0, "#2b466e"], "kopek_*": [1.0, "#4f2d16"], "koala_*": [1.0, "#38405e"], "tavsan_*": [1.0, "#5a3216"],
+    "el": [1.2, "#3e2417"], "kutu_1": [0.8, "#7d5530"], "feslegen": [0.7, "#2f5a22"]
+  },
+  "tek": { "dukkan": [80, 1920], "mermer": [84, 960] },
+  "html": { "zeytin": 64, "zip_sevinc_1": 320 }
+}

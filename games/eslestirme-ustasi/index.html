@@ -5,111 +5,92 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://bilnetoyun.com/oyunlar/eslestirme-ustasi/">
-<title>Eşleştirme Ustası — İlişkili Çiftleri Bul!</title>
-<!-- Portal standardı: tek dosya, harici bağımlılık YOK. Eğitsel seri Faz 4 / 4.11
-     (Memory/Pexeso — çiftler ÖZDEŞ DEĞİL, İLİŞKİLİ). Tasarım: EGITSEL-OYUN-PLANI §4.11 -->
+<title>Eşleştirme Ustası — İlgili Mektupları Bul!</title>
+<!-- Postacı Zıp ve Karışan Mektuplar (EGITSEL-OYUN-PLANI §4.11: çiftler özdeş değil, ilişkili). Kurallar: js/motor.js,
+     desteler: js/desteler.js, akış ve ekran: game.js. Her zarf gerçek bir düğmedir: klavye ve ekran okuyucu da oynatır. -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
-<style>
-:root{
-  --bg1:#3a2a63; --bg2:#241a44; --panel:#4d3a80; --ink:#fdf6ff; --ink-dim:#c9b8e8;
-  --gold:#ffd23f; --hot:#ff5e9a; --ok:#6ee7a0;
-  --c1:#37c8ab; --c2:#4aa8ff;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:manipulation}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
-.screen.show{display:flex}
-#screen-menu h1{font-size:clamp(27px,7.2vw,46px);text-shadow:0 3px 0 rgba(0,0,0,.4)}
-#screen-menu .sub{opacity:.92;margin:6px 0 14px;font-size:clamp(13px,3.5vw,16px);max-width:470px;color:var(--ink-dim)}
-.tierGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(440px,94vw);margin-bottom:10px}
-.tierBtn{background:var(--panel);color:var(--ink);padding:12px 8px;font-size:15px;font-weight:700;
-  border:3px solid transparent;display:flex;flex-direction:column;gap:3px}
-.tierBtn small{font-weight:400;font-size:11.5px;color:var(--ink-dim)}
-.tierBtn.on{border-color:var(--hot);transform:scale(1.03)}
-.dersRow{display:flex;gap:8px;margin-bottom:12px}
-.dersBtn{background:var(--panel);color:var(--ink);padding:9px 14px;font-weight:800;font-size:14px;border:3px solid transparent}
-.dersBtn.on{border-color:var(--gold)}
-.bigBtn{background:var(--hot);color:#fff;font-size:18px;font-weight:800;padding:14px 32px;box-shadow:0 4px 0 #b23064}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b23064}
-.ghost{background:transparent;color:var(--ink-dim);font-size:13px;padding:8px;text-decoration:underline}
-#ustaRow{font-size:13.5px;font-weight:700;margin-bottom:10px;color:var(--ink-dim)}
-#ustaRow input{transform:scale(1.3);margin-right:6px}
-#bestLine{font-size:13px;color:var(--ink-dim);margin-top:8px;min-height:17px}
-
-#screen-game{padding:0;justify-content:flex-start}
-#topBar{width:100%;background:var(--panel);padding:8px 10px;display:flex;justify-content:space-between;gap:8px;
-  font-size:13px;font-weight:800;z-index:5}
-.chip{background:var(--bg1);border-radius:9px;padding:4px 10px;white-space:nowrap}
-#boardWrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:8px}
-#board{display:grid;gap:8px}
-.cardC{perspective:600px;cursor:pointer}
-.cardI{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .4s}
-.cardC.open .cardI{transform:rotateY(180deg)}
-.cardC.matched .cardI{transform:rotateY(180deg)}
-.cardC.matched{animation:matchPulse .5s}
-@keyframes matchPulse{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
-.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;display:flex;align-items:center;
-  justify-content:center;font-weight:900;padding:4px;text-align:center;line-height:1.15}
-.back{background:linear-gradient(135deg,var(--panel),#5d4a96);border:3px solid #6b58a8;font-size:26px}
-.front{background:#fff;color:#2a1f4a;transform:rotateY(180deg);border:3px solid var(--c2)}
-.cardC.matched .front{border-color:var(--ok);background:#e9fbef}
-.cardC.t2 .front{border-color:var(--c1)}
-
-#screen-result{background:linear-gradient(180deg,var(--bg1),var(--bg2))}
-#resStars{font-size:46px;letter-spacing:6px}
-#resScore{font-size:clamp(32px,9vw,48px);font-weight:900;color:var(--gold)}
-#resStats{background:var(--panel);border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:420px}
-#eduLine{font-weight:800}
-</style>
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
+<link rel="stylesheet" href="stil.css">
 </head>
-<body>
+<body class="oy-govde">
 
-<div class="screen show" id="screen-menu">
-  <h1>🃏 EŞLEŞTİRME USTASI 🧠</h1>
-  <p class="sub">Kartlar özdeş değil, İLİŞKİLİ: "7×8" kartının eşi "56", "cat" kartının eşi 🐱! Az hamlede bitir, 3 yıldızı kap.</p>
-  <div class="dersRow">
-    <button class="dersBtn on" data-d="en">🇬🇧 İngilizce</button>
-    <button class="dersBtn" data-d="mat">🧮 Matematik</button>
-    <button class="dersBtn" data-d="fen">🔬 Fen</button>
+<main class="ekran show" id="ekran-menu">
+  <header id="mUst">
+    <h1>Eşleştirme Ustası</h1>
+    <p id="mSoz">Mektuplar karışmış! Zarfları aç, birbiriyle ilgili iki mektubu bul.</p>
+  </header>
+  <div id="yollar" role="group" aria-label="Posta yolu seç">
+    <button class="yol" data-yol="en" aria-pressed="true">İngilizce <small></small></button>
+    <button class="yol" data-yol="mat" aria-pressed="false">Matematik <small></small></button>
+    <button class="yol" data-yol="fen" aria-pressed="false">Fen <small></small></button>
   </div>
-  <div class="tierGrid">
-    <button class="tierBtn on" data-t="1">🏕️ Etek<small>4×3 · 6 çift</small></button>
-    <button class="tierBtn" data-t="2">⛰️ Yamaç<small>4×4 · 8 çift</small></button>
-    <button class="tierBtn" data-t="3">🧗 Tırmanış<small>5×4 · 10 çift + hamle sınırı</small></button>
-    <button class="tierBtn" data-t="4">🏔️ Zirve<small>6×5 · 15 çift + 120 sn</small></button>
+  <div id="harita" role="group" aria-label="Duraklar">
+    <svg id="yolCizgi" aria-hidden="true"></svg>
+    <canvas id="mZip" aria-hidden="true"></canvas>
   </div>
-  <div id="ustaRow"><label><input type="checkbox" id="ustaChk">🧠 Usta Modu: kartlar 3 sn açık gösterilir, sonra ezbere!</label></div>
-  <button class="bigBtn" id="bPlay">🃏 BAŞLA</button>
-  <div id="bestLine"></div>
+  <div id="mAlt">
+    <button class="oy-dugme" id="bBasla"><img class="oy-ikon" data-ikon="oynat" alt=""><span><b id="baslaAd">Yola çık</b><small id="baslaAlt"></small></span></button>
+  </div>
+</main>
+
+<main class="ekran" id="ekran-oyun">
+  <div id="duvar" aria-hidden="true"></div>
+  <div id="tezgah" aria-hidden="true"></div>
+  <div id="ustSerit">
+    <button class="oy-yuvarlak" id="bMola" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
+    <span class="cip" id="durakCip"><b id="durakNo"></b><span id="durakAd"></span></span>
+    <span class="cip" id="pulCip" role="img"><i class="pulResim"></i><b id="pulSay"></b></span>
+  </div>
+  <section id="postaci">
+    <div id="balon"><div id="balonIc" aria-live="polite"></div></div>
+    <button class="oy-dugme yesil" id="bHazir"><img class="oy-ikon" data-ikon="tik" alt=""> Hazırım</button>
+    <canvas id="zip" aria-hidden="true"></canvas>
+  </section>
+  <section id="pano">
+    <div id="bakisCubuk" aria-hidden="true"><i></i></div>
+    <div id="masa" role="group" aria-label="Mektup masası"></div>
+    <div id="kutla" role="status"></div>
+  </section>
+  <section id="yan">
+    <div id="pullar" role="img"></div>
+    <div id="cuval"><div id="cuvalResim" aria-hidden="true"></div><b id="ciftSay"></b></div>
+  </section>
+  <div id="ucus" aria-hidden="true"></div>
+</main>
+
+<div class="oy-perde" id="mola" role="dialog" aria-modal="true" aria-labelledby="molaAd">
+  <div class="oy-kart">
+    <h2 class="oy-baslik" id="molaAd">Mola</h2>
+    <p class="oy-metin" id="molaSoz"></p>
+    <div class="dugmeler">
+      <button class="oy-dugme" id="mDevam"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button>
+      <button class="oy-sessiz" id="mBastan"><img class="oy-ikon" data-ikon="tekrar" alt=""> Baştan başla</button>
+      <button class="oy-sessiz" id="mMenu"><img class="oy-ikon" data-ikon="ev" alt=""> Menü</button>
+    </div>
+  </div>
 </div>
 
-<div class="screen" id="screen-game">
-  <div id="topBar">
-    <span class="chip" id="moveChip">👆 0</span>
-    <span class="chip" id="pairChip">✅ 0/6</span>
-    <span class="chip" id="limitChip" style="display:none">⏱️</span>
-    <button class="chip" id="bQuitTop">🏠</button>
+<div class="oy-perde" id="son" role="dialog" aria-modal="true" aria-labelledby="sonAd">
+  <div class="oy-kart">
+    <h2 class="oy-baslik" id="sonAd"></h2>
+    <p class="oy-metin" id="sonSoz"></p>
+    <ul id="sonListe"></ul>
+    <div class="dugmeler">
+      <button class="oy-dugme" id="sTekrar"></button>
+      <button class="oy-sessiz" id="sMenu"><img class="oy-ikon" data-ikon="ev" alt=""> Menü</button>
+    </div>
   </div>
-  <div id="boardWrap"><div id="board"></div></div>
 </div>
 
-<div class="screen" id="screen-result">
-  <div style="font-size:48px" id="resEmoji">🏆</div>
-  <h1 style="font-size:25px" id="resTitle">Tamamlandı!</h1>
-  <div id="resStars">⭐⭐⭐</div>
-  <div id="resScore">0</div>
-  <div id="resStats"></div>
-  <div id="eduLine"></div>
-  <button class="bigBtn" id="bAgain" style="margin-top:12px">🔄 Tekrar Oyna</button>
-  <button class="ghost" id="bMenu">🏠 Menü</button>
-</div>
-
-<!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;
-     Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
-     Satır içi script yok (CSP). Oyun kodu: game.js -->
+<!-- Eğitsel kit (B5): tek AudioContext, window.storage köprüsü (Google girişli kullanıcıda hub users/{uid}/gameSaves ile
+     senkronlar), gizlenince duraklatma. Satır içi script yok (CSP). -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/eslestirme-ustasi.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
+<script src="js/desteler.js"></script>
+<script src="js/motor.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

@@ -1,5 +1,11 @@
-/* kesir-2048 - bağımsız HTML oyununun iframe ile gömülmesi */
-.k2-iframe { width: 100%; max-width: 100%; height: min(88vh, 880px); min-height: 520px;
-    border: none; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.35); background: #26253a; display: block; }
-.is-fullscreen .k2-iframe { height: 100%; min-height: 0; max-width: none; border-radius: 0; }
-@media (max-width: 768px) { .k2-iframe { height: 80vh; min-height: 0; border-radius: 8px; } }
+/* Kesir 2048 (iframe sarmalayıcı) — bkz. js/games/kesir-2048.js */
+/* .game-area dolgusu 16px ve üst çubuk 56px; yatık telefonda 8px ve 46px: telefonda oyun kenarlara kadar uzanır. */
+.k2-iframe { flex: none; width: 100%; max-width: 100%; height: calc(100vh - 92px); height: calc(100dvh - 92px);
+    border: none; border-radius: 16px; box-shadow: 0 4px 24px rgba(90,40,16,.24); background: #eccdb4; display: block; }
+@media (max-width: 768px) {
+    .k2-iframe { width: calc(100% + 32px); max-width: none; height: calc(100vh - 56px); height: calc(100dvh - 56px); margin: -16px; border-radius: 0; box-shadow: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .k2-iframe { width: calc(100% + 16px); max-width: none; height: calc(100vh - 46px); height: calc(100dvh - 46px); margin: -8px; border-radius: 0; box-shadow: none; }
+}
+.is-fullscreen .k2-iframe { width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 0; box-shadow: none; }

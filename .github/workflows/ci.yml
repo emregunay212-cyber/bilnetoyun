@@ -168,7 +168,7 @@ jobs:
 
       # Tarayıcısız: haritalar çözücüyle (çıkış, üç yıldız, kilitlenme yok, bayrak bitiştir), tempo, model kaydı sha256 + CC0 lisansı +
       # kullanılmayan dosya yok, ikonlar, three.js kaydı. Tarayıcıda: açılış, klavye, 10 labirent baştan sona (buz, ışınlanma, anahtar-kapı,
-      # meyve), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol, 320 px, çıkış temizliği.
+      # meyve), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol, 320 px, çıkış temizliği, kendiliğinden gelen labirentin yönergesi.
       - name: Labirent Dünyası testi — hash'li çıktı üzerinde
         run: npm run test:labirent-dunyasi -- --shard=${{ matrix.parca }}/3
         env:

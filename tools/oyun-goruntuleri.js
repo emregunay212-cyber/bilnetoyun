@@ -197,7 +197,47 @@ const ADIMLAR = {
     'tuval': { bekle: '.tv-kagit', tikla: ['.tv [aria-label="Resimlerim"]', '.tv-pencere [aria-label="Boş kâğıt"]', '.tv-boy >> nth=2'],   // balık kâğıtta
     kur: `(() => { const { T, K } = Tuval.durum(), k = TuvalMotor.duzOku({ v: 1, en: 32, boy: 32, hiz: 1, p: '6cc9f5,ffffff,1f1f2b,2b7de0,ffd21f,ff7ab8,2fae4b', k: '2r.1,2.2,t.1,1.2,2.1,1.2,s.1,1.2,2.1,1.2,1.1,1.2,5.1,1.3,l.1,2.2,7.1,1.3,1.4,1.3,t.1,1.3,2.4,2.3,q.1,1.3,5.4,1.3,h.1,1.2,6.1,7.3,1.1,1.3,9.1,1.3,b.1,3.3,6.5,3.3,7.1,2.3,a.1,1.3,c.5,1.3,5.1,2.3,a.1,1.3,1.5,3.2,a.5,1.3,2.1,2.3,1.4,1.3,a.1,1.3,1.5,2.3,1.2,4.5,1.4,5.5,1.3,1.1,1.3,3.4,1.3,9.1,1.3,2.5,2.3,1.2,b.5,1.3,3.4,1.3,a.1,1.3,6.5,1.4,5.5,1.4,3.5,1.3,3.4,1.3,a.1,1.3,4.5,2.6,a.5,1.3,3.4,1.3,a.1,2.3,2.5,1.3,5.5,1.4,6.5,1.3,3.4,1.3,b.1,4.3,b.5,1.3,1.1,1.3,3.4,1.3,6.1,1.7,3.1,1.3,5.5,1.4,5.5,1.4,2.5,1.3,2.1,2.3,1.4,1.3,6.1,1.7,4.1,1.3,c.5,1.3,5.1,2.3,6.1,1.7,5.1,3.3,6.5,3.3,7.1,2.3,5.1,1.7,8.1,7.3,a.1,1.3,4.1,1.7,b.1,1.3,2.4,1.3,g.1,1.7,3.1,1.7,7.1,1.3,1.4,1.3,i.1,1.7,2.1,1.7,8.1,1.3,j.1,1.7,2.1,1.7,k.1,1.7,2.1,1.7,4.1,1.7,1.1,1.7,l.1,1.7,2.1,1.7,2.1,2.5,1.7,1.5,1.7,l.5,1.7,2.5,1.7,2q.5' }).kareler[0], p = TuvalMotor.parca(32, 32); k.forEach((r, i) => { if (r) p.px[i] = TuvalMotor.renk(r); }); T.yapistir([{ p, x: 0, y: 0 }]); document.querySelector('.tv-ipucu-el')?.remove(); K.kirlet(); })()` },
     'balon-labirenti': { bekle: '.bl-wrap[data-durum="nisan"]', kur: "GameEngine.startGame(GameEngine.getCurrentGame(), 5)", sonra: 1600 },
-    'satranc': { tikla: ['.chess-diff-card >> nth=1'] },
+    'ritim-sorulari': { tam: true, sonra: 700, kur: `(async () => { for (let k = 0; k < 60 && !['zip', 'top', 'calgi', 'seyirci', 'loca', 'perde_yan', 'dekor_2'].every((x) => RitimCizim.inen[x]); k++) { if (!k) { C.dekor(2); C.oyunYukle(); } await new Promise((r) => setTimeout(r, 100)); } STATS = M.kayitOku(JSON.stringify({ plays: 9, bolum: { '1-1': 3, '1-2': 3, '1-3': 3, '1-4': 2, '2-1': 3 } })); basla('2-2'); const O = G.O = new M.Oyun('2-2', { tohum: 7 }); C.perde(false, true); for (let k = 0; k < 900 && !(O.i === 5 && O.hal === 'soru' && O.t > O.acik + 0.1); k++) { O.ilerle(0.05); islet(); if (O.i < 5 && O.hal === 'soru' && O.t >= O.acik) { O.vur(O.hedefDavul()); islet(); } } C.olay.temizle(); simdi(); })()` },
+    'eslestirme-ustasi': { tam: true,                           // Zıp seviniyor, "fish = balık" zarfları açık; masa her çekimde aynı
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms));
+              durakAc('en', 0); await Promise.all([...ZARF_RESIM, 'duvar', 'pano', 'pul', 'cuval_1'].map(resimAl)); while (!zipHazir) await B(40);
+              const r = Math.random; let t = 31; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              G.d = M.masaKur('en', 0, Math.random); M.masayaGec(G.d, 1); Math.random = r; isler = []; masaAc();
+              const k = G.d.kartlar, cift = [...new Set(k.map((x) => x.cift))].map((c) => k.map((x, i) => i).filter((i) => k[i].cift === c));
+              for (const i of cift[2]) { G.d.eslesen[i] = true; masa.children[i].classList.add('bos'); }
+              for (const i of cift[0]) { acGoster(i); masa.children[i].classList.add('dogru'); }
+              sayilar(); balon(null, G.d.ciftler[k[cift[0][0]].cift].soz, 'iyi'); iptal(zipSira); zipPoz = 'zip_sevinc_2'; zipCiz();
+              await B(700); window.requestAnimationFrame = () => 0; await B(60); document.getAnimations().forEach((a) => a.finish());
+            })()`,
+    },
+    'matematik-patlatma': { tam: true, tikla: ['#bOyna'], ara: 300, sonra: 1500,      // zincir kurulu, kova yarı dolu; Top tavanın yanında seviniyor (kart kırpmasında taneler ve Top birlikte görünsün)
+    kur: `let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; basla('2-3'); G.O.kova = G.kovada = 17; G.O.puan = 236; $('puan').textContent = 236;
+          const L = PatlatmaMotor.cozumler(G.O, 400); G.O.zincir = (L.find((y) => y.length > 2 && y.every((i) => i % 6 > 3 && i > 11)) || L[0]).slice(0, 2); islemYaz(); $('balon').classList.remove('show');
+          Object.assign(V.top, { x: V.pano.x + V.pano.w + 50, k: 3.4 }); V.kova.x = V.pano.x + V.pano.w + 160; C.topHis('zafer'); Object.defineProperty(C.TOP, 't', { get: () => 0.12, set() {} });` },
+    'bilgi-kulesi': { tam: true,                               // Zıp 8. katta, Top balkonda bekliyor, gün ağarmış
+        kur: `(async () => {
+              await Sahne.GORSEL.hazir; S.plays = 5; S.can = { 1: 3 };
+              tirman(2, { c: 2, b: 6, y: 0, s: 5, d: 0, k: [1, 1, 1] }); T.kat = 8; Sahne.basla(8);
+              T.soru = Object.assign({}, T.soru, { d: 'fen', s: 'Güneş sistemindeki en büyük gezegen hangisidir?', siklar: ['Mars', 'Jüpiter', 'Dünya', 'Venüs'], dogru: 1 });
+              soruYaz(); yerlesim(); await document.fonts.ready;
+              for (let i = 0; i < 40; i++) zaman(1 / 30);
+              window.requestAnimationFrame = () => 0;
+            })()` },
+    'kesir-2048': { tam: true,                                // dolu tezgâh: müşteri yarım istiyor, işlem yeni yazılmış
+        kur: `basla('2-2', 7); G.S.sip = [{ no: 0, v: 12, payda: 2 }, { no: 1, v: 24, payda: 1 }]; KesirCizim.V.vitrin = 3;
+              const P = { 3: 8, 6: 4, 12: 2, 18: 4 }; G.S.hucre = [3, 0, 6, 12, 0, 6, 0, 3, 3, 0, 12, 18, 0, 6, 0, 3].map((v, i) => v ? { id: 900 + i, v, payda: P[v], tur: 'domates' } : null);
+              siparis(); gosterge(); serit('{1/4} + {1/4} = {1/2}');`,
+    },
+    'satranc': { bekle: '.st-basla',
+        kur: `(async () => {
+              localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));
+              const alan = document.querySelector('.st-kap').parentElement, bos = () => {};
+              Satranc.destroy(); Satranc.init(alan, 1, { onLevelPick: bos, onLevelRepeat: bos, onComplete: bos });
+              document.querySelector('.st-basla').click();
+              await new Promise((r) => setTimeout(r, 600));
+              document.querySelector('.chess-cell[data-kare="c3"]').click();
+            })()` },
     'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
     'on-parmak': { tikla: ['.op-picker__bolum'] },
     'ritim-kosusu': { tikla: ['.bolum-kart'], sonra: 700 },     // koşu kendiliğinden başlar; ilk engelden önce

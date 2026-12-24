@@ -336,6 +336,51 @@ const ModulAdi = (() => {
 - Üç düzen var (`data-duzen`): `yan` (geniş), `ust` (tablet), `dik` (telefon: nişan yastığı). Hub'ın dik telefonda döndürme kuralı bu oyunda geçerli değildir.
 - Çizimler inmezse düz çizimle oynanır; `.bl-wrap` içinde TEK kanvas kalmalı (testler ona bakar).
 
+### Ritim Soruları (`games/ritim-sorulari/`, 23 Ara 2026 baştan yazıldı: 4 basamak × 4 şarkı)
+- **Saf motor** `js/motor.js` (DOM yok): `new RitimMotor.Oyun('2-2', { tohum, dinle })`; `ilerle(dt)`, `vur(0-3)`, `olaylar()`. Müziğin saati motordadır, `game.js` notaları en çok 0,2 sn önceden Web Audio'ya yazar. Ezgiler `js/ezgiler.js`, sahne ve yerleşim `js/cizim.js`, akış ve ses `game.js`.
+- **Tabela ile davullar yalnız `soruBas()`'ta, tek soru nesnesinden basılır**; ikisini ayrı ayrı güncelleme (eski oyunun ağır hatası buydu). Yeni sorunun ilk 350 ms'inde (`KILIT`) vuruş yargılanmaz; müziğe davulla eşlik eden çocukta kilit sıradaki vuruşu da kapsar (`ESLIK`, en çok 1,2 sn). Bunu kısaltma: ritmi tutturan çocuk haksız yanlış alır.
+- **Şarkı, soru türü, süre ya da sınır değişince:** `node tests/ritim-sorulari-motor.mjs` (yaklaşık 20 sn; konu = soru, ekler, robot dengesi). `GECER` 7, `TAM` 0,12 robotlarla denendi.
+- Kayıt 12. ölçüde bir kez (`ritim_stats`: eski alanlar + `bolum`, `son`, `tam`). Yazılar DOM'da, resimler tuvalde: resim inmezse düz şekille oynanır.
+
+### Satranç (`js/games/satranc*.js`, 23 Ara 2026: altı huyda rakip, Taş Okulu)
+- **Satranç** (`js/games/satranc*.js`): `satranc-kural.js` DOM'suz (rakip huyları, 30 ders, yıldız, kayıt; testi `tests/satranc-motor.mjs`), `satranc-tahta.js` tahta ve girdi, `satranc-engine.js` Stockfish kuyruğu ve taş resmi, `satranc.js` ekranlar.
+- `satranc-engine.js` ve `css/satranc.css` çevrim içi sürümle (`satranc-mp.js`) ORTAK: dışa açılan adlar ve `.chess-cell` sırası değişmez.
+- Stockfish (1,58 MB) yalnız Penguen, Baykuş ve ipucunda iner; gelmezse yedek motor oynar, sıra takılmaz.
+- Geri al, oyunu FEN'den değil hamle listesinden kurar (üç tekrar sayacı bozulmasın). Taş derslerinde şah yok: `chess.js` değil `dersHamleler` kullanılır.
+- Kayıt `satranc_ilerleme` (`yarim`: rakip başına hamle listesi, `son`: en son oynanan; eski `mac` alanı okunur); hub seviyesi 1-6 rakipler, 7 Taş Okulu; `onComplete` çağrılmaz.
+
+### Eşleştirme Ustası (`games/eslestirme-ustasi/`, 23 Ara 2026 baştan yazıldı: 3 yol × 8 durak)
+- `js/desteler.js` çiftler ve cümleler · `js/motor.js` kural, masa kurucu, kayıt (ikisi de DOM'suz) · `game.js` akış ve yerleşim · `stil.css`. Tuval yok: her zarf gerçek bir `<button>`.
+- Eşleşme `deger` ile denetlenir, sıra numarasıyla değil. Deste değişince `node tests/eslestirme-ustasi-motor.mjs`; bir masada iki anlama gelebilecek iki çift `CAKISMA`'ya yazılır. Uzun sözcüğe hece yeri `\u00AD` konur, sonra spec'in ekran testleri koşulur.
+- Pul kuralı: keşif bedava, görülmüş eşi unutmak ya da eski zarfı boşuna açmak bir pul (`ac()` → `neden`, sözü `PUL_SOZ`). Kısa bakış "görülmüş" saydırmaz.
+- Ekran testleri hub'daki çerçeve boyunda koşar (`EKRANLAR`); hub çubuğu değişirse o tablo da değişir. Balona ya da desteye yazı ekleyince testi koş.
+- Sütun, zarf ve yazı boyu `yerlesim()`'den gelir; CSS'e elle ölçü yazılmaz. Zaman `bekle()` ile akar (molada durur), `setTimeout` kullanma.
+- Kayıt anahtarı `eslestirme_stats`: `plays/pairs/best` eskiden kalma, silinmez; duraklar `yol` altında. **Test:** `npm run test:eslestirme`.
+
+### Matematik Patlatma (`games/matematik-patlatma/`, 23 Ara 2026 baştan yazıldı: 4 bölge × 6 = 24 bölüm + 60 sn yarışı)
+- `js/motor.js` saf kural (ekransız, tohumlu), `js/bolumler.js` tablo, `js/cizim.js` tek tuval sahne, `game.js` akış ve giriş. Tablo ya da kural değişirse `node tests/matematik-patlatma-motor.mjs 300`.
+- Hedef yalnız patlama anında değişir; her patlamadan sonra en az 2 çözüm kalır. Toplam ve çarpımda hedef en büyük taneden büyüktür, bu korunmalı.
+- Kayıt `matpatlatma_stats`: eski alanlar + `bolum` (yıldızlar), `yaris` (60 sn rekorları), `son`. Bölge no = eski `tier`. Skor bölüm başına bir kez (zincir n²×4 + yıldız başına 30), yarışta en çok 300.
+- Tabela yazısı `islemYaz()` ile yazılır: motor aynı bilginin uzundan kısaya biçimlerini verir (`islemler`, `nedenler`), ilk sığan seçilir.
+- Küçük resimler `bas()` ile önceden boyanır; kaldırılırsa WebKit yavaşlar.
+
+### Bilgi Kulesi (`games/bilgi-kulesi/`, 23 Ara 2026 baştan yazıldı: 12 kat, 7 çan + karışık Büyük çan, 201 soru)
+- `js/sorular.js` banka · `js/motor.js` kural ve kayıt (DOM'suz) · `js/cizim.js` sahne · `game.js` akış ve yerleşim.
+- Soru eklerken: basamak 1-4, İLK şık doğru, neden zorunlu; soru ≤62, şık ≤24, neden ≤62 karakter → `node tests/bilgi-kulesi-motor.mjs`; sonra spec (her soru on boyda taşma için ölçülür).
+- Yerleşim `yerlesim()` ile hesaplanır (dik / yatay / geniş; `--o` ölçek, `--u` üst çubuk), yazı `sigdir()` ile sığar; CSS'e elle boy yazma.
+- Kayıt: `plays/best/peaks/triesToday/day` eskiden kalma, silinmez; `can, gor, yan, acik, yerler, sonCan` yanına eklendi (yer çan başına: başka çana geçmek silmez). Puan 12. katta ANINDA, bir kez yazılır.
+- Çizim: `tools/blender/oyunlar/bilgi-kulesi.py` → `paketle.py`. **Test:** `npm run test:bilgi-kulesi`.
+
+### Kesir 2048 (`games/kesir-2048/`, 23 Ara 2026 baştan yazıldı: Pizzacı Zıp, 4 dükkân × 6 bölüm)
+- **Saf motor** `js/motor.js` (DOM yok). Değerler 1/24 birimidir (1/8 = 3, 1/3 = 8, tam = 24), `payda` yalnız yazıdır: 2/4 ile 1/2 aynı değerdir, serviste değer karşılaştırılır. Bölümler `js/bolumler.js`, çizim ve yerleşim `js/cizim.js` (`yerlesim()`), akış `game.js`.
+- **Kural, bölüm ya da hak değişince:** `node tests/kesir-2048-motor.mjs` (bağımsız kesir hesabı, 300 tohumda bitirilebilirlik, çocuk ve karalama robotları). Çocuk robotu en düşük bölümde %81, sınır %80: 4-6'yı zorlaştırma.
+- Dilim resmi tek pizzadan kesilir; açı = değer × 15°. Alan testi ±%1,5. Pizza resmi değişirse merkezde ve yuvarlak kalmalı.
+- Şeritte 4/4 kesir olarak yazılır, yalnız paydası 1 olan "1" görünür (`game.js` `kesir()`). Dik ekranda banko masanın arkasında kırpılır (`bankoCiz`).
+- Kayıp penceresi (`pencere()`) dilimleri kart sığana kadar küçültür, boy sınırı yazılmaz; `.sik` = kesir dilimin yanında. Karta yeni öge eklersen ölçüm kendiliğinden uyar, son çare `#ciftler` kayar.
+- Yatık telefonda dar düzen (`V.ince`) tezgâhın yanında kalan yere bakar, 262 px'ten alçakta `V.alcak`. Pencere değişirse testteki `karttaMi()` her şeyi kartla karşılaştırır.
+- Kesir metinleri `{1/4}` diye yazılır, ekranda alt alta çizilir; kesre ek yazma, cümleyi eksiz kur.
+- Kayıt anahtarı `kesir2048_stats` değişmez. İçerik: bilinen 2048'in kare taşlı görünüşüne dönme.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

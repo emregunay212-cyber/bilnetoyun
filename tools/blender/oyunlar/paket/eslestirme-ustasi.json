@@ -1,0 +1,11 @@
+{
+  "_aciklama": "bkz. ../paket.json. Oyun DOM + CSS'tir: zarf, mektup, eşya ve mekân tek dosyadır (CSS arka planı); yalnız Zıp sayfadan tuvale çizilir.",
+  "sayfa": { "zip": ["zip_dur_*", "zip_bak_*", "zip_dusun_*", "zip_damga_*", "zip_sevinc_*", "zip_yuru_*"] },
+  "kontur": { "zip_dur_*": [0.8, "#4a2413"], "zip_bak_*": [0.8, "#4a2413"], "zip_dusun_*": [0.8, "#4a2413"], "zip_damga_*": [0.8, "#4a2413"], "zip_sevinc_*": [0.8, "#4a2413"], "zip_yuru_*": [0.8, "#4a2413"] },
+  "tek": {
+    "zarf_*": [86, 400], "mektup": [84, 400], "damga": [86, 220], "damga_izi": [84, 200], "pul": [86, 120],
+    "cuval_*": [86, 400], "pano": [84, 750],
+    "duvar": [78, 1920], "tezgah": [80, 1200], "kasaba": [76, 1760], "kasaba_dik": [76, 900]
+  },
+  "html": { "zip_kapak": 420, "kutu_*": 230 }
+}

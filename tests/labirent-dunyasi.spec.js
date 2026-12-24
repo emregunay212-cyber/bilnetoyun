@@ -17,7 +17,8 @@
    - meyveler eksikken bayrak açılmaz (uyarı);
    - çip ile labirent seçme (araç çubuğu da geçer), karakter seçme (kayıt, yeni açılışta hatırlanır);
    - dokunmatik telefon: parmakla sürükleyince yürür (sanal kol görünür); 320 px'te pano ve düğmeler sığar;
-   - oyundan çıkınca dinleyici, döngü ve WebGL bağlamı kalmaz; yeniden başlatınca tek sahne olur.
+   - oyundan çıkınca dinleyici, döngü ve WebGL bağlamı kalmaz; yeniden başlatınca tek sahne olur;
+   - bölüm bitince kendiliğinden gelen labirentte yönerge okunur, "Başla"ya basılmadan başlar.
    Çalıştırma: npm run test:labirent-dunyasi (PORT=8777 ile başka port).
    ============================================ */
 'use strict';
@@ -530,6 +531,23 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
         await page.keyboard.press('ArrowLeft');
         await page.waitForTimeout(400);
         expect(await page.evaluate(() => LabirentDunyasi.__durum().durum)).toBe('yukleniyor');
+    });
+
+    // 24 Ara 2026: tests/otomatik-gecis.spec.js'ten taşındı. Orada dört işçiyle, obur-delik ve penaltı testlerinin yanında koşuyordu;
+    // yazılım WebGL işlemciyi paylaşınca sahne 60 sn'de açılmıyordu (dört çekirdekte ölçüm: tek başına 38 sn, onların yanında 144 sn).
+    test('Labirent Dünyası: kendiliğinden gelen labirentte yönerge okunur, "Başla" beklenmez', async ({ page, hatalar }) => {
+        test.setTimeout(180000);
+        await page.setViewportSize({ width: 640, height: 400 });     // yazılımla çizimde süre piksel sayısıyla büyür
+        await page.goto(`/?oyun=${SLUG}`);
+        await expect(ld(page)).toHaveAttribute('data-durum', 'tanitim', { timeout: 60000 });
+        await page.waitForTimeout(7000);
+        await expect(ld(page), 'çocuğun kendi açtığı ilk labirent "Başla"yı bekler').toHaveAttribute('data-durum', 'tanitim');
+        await page.evaluate(() => GameEngine.onComplete(3));
+        await expect(ld(page)).toHaveAttribute('data-seviye', '2', { timeout: 20000 });
+        await expect(ld(page)).toHaveAttribute('data-durum', /^(tanitim|oyun)$/, { timeout: 60000 });
+        await expect(ld(page), '"Başla"ya basılmadan başlar').toHaveAttribute('data-durum', 'oyun', { timeout: 30000 });
+        await expect(page.locator('.ld-kart')).toHaveCount(0);
+        expect(hatalar).toEqual([]);
     });
 });
 

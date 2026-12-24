@@ -2,165 +2,214 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://bilnetoyun.com/oyunlar/matematik-patlatma/">
-<title>Matematik Patlatma — Zinciri Kur, Hedefi Patlat!</title>
-<!-- Portal standardı: tek dosya, harici bağımlılık YOK, sistem fontları.
-     Eğitsel seri Faz 1 / Oyun 4.2 — tasarım: EGITSEL-OYUN-PLANI.md §4.2 + §5 -->
+<title>Matematik Patlatma: Taneleri Zincirle, Hedefi Tuttur!</title>
+<!-- Mısırcı Top'un arabası: komşu mısır tanelerini bağla, sonuç hedefe tam varınca patlar, kovaya uçar.
+     Kurallar: js/motor.js, bölümler: js/bolumler.js, çizim: js/cizim.js, akış: game.js -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
 <style>
-:root{
-  --bg1:#2b1b4d; --bg2:#1a1033; --panel:#3a2a63; --panel2:#4d3a80;
-  --ink:#fdf6ff; --ink-dim:#c9b8e8; --hot:#ff5e9a; --gold:#ffd23f; --ok:#6ee7a0;
-  --v1:#ef5777; --v2:#f3a04d; --v3:#ffd23f; --v4:#7bd960; --v5:#37c8ab;
-  --v6:#4aa8ff; --v7:#8a7bff; --v8:#d36bff; --v9:#ff6bc4;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--bg2);color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:manipulation}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#cdebfa}
+body{-webkit-touch-callout:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;display:block;touch-action:none;cursor:pointer}
+.screen{display:none}
 .screen.show{display:flex}
+.oy-govde .oy-baslik,#tabela,.bolumD .no,#balon,.bolgeAd{font-family:Fredoka,Nunito,system-ui,sans-serif}
+.oy-govde .oy-baslik{color:#c8321f}
+.oy-govde .oy-dugme{background:linear-gradient(180deg,#ffd65c,#ffb81f);color:#3f1f08;text-shadow:none;box-shadow:0 6px 0 #c47a08,0 12px 20px rgba(150,90,10,.28),inset 0 3px 0 rgba(255,255,255,.55)}
+.oy-govde .oy-dugme:active{box-shadow:0 1px 0 #c47a08,inset 0 3px 0 rgba(255,255,255,.4)}
+.oy-govde :focus-visible{outline:4px solid #1e4e79;outline-offset:3px}
 
-/* ===== MENÜ ===== */
-#screen-menu{background:radial-gradient(circle at 50% 18%, var(--bg1), var(--bg2) 70%)}
-#screen-menu h1{font-size:clamp(28px,7.6vw,50px);text-shadow:0 3px 0 rgba(0,0,0,.4)}
-#screen-menu .sub{opacity:.92;margin:6px 0 16px;font-size:clamp(14px,3.6vw,17px);max-width:480px}
-.tierGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(440px,94vw);margin-bottom:14px}
-.tierBtn{background:var(--panel);color:var(--ink);padding:13px 8px;font-size:16px;font-weight:700;
-  border:3px solid transparent;display:flex;flex-direction:column;gap:3px;transition:transform .1s}
-.tierBtn small{font-weight:400;font-size:12px;color:var(--ink-dim)}
-.tierBtn.on{border-color:var(--hot);background:var(--panel2);transform:scale(1.03)}
-.bigBtn{background:var(--hot);color:#fff;font-size:19px;font-weight:800;padding:14px 34px;
-  box-shadow:0 4px 0 #b23064;margin-top:4px}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b23064}
-.ghost{background:transparent;color:var(--ink-dim);font-size:14px;padding:10px;margin-top:8px;text-decoration:underline}
-#bestLine{font-size:13px;color:var(--ink-dim);margin-top:10px;min-height:18px}
-#helpBox{display:none;background:var(--panel);border-radius:14px;padding:16px;max-width:460px;
-  font-size:14px;line-height:1.55;text-align:left;margin-top:12px;max-height:42vh;overflow:auto}
-#helpBox.show{display:block}
-#helpBox b{color:var(--gold)}
+/* menü: araba solda (telefonda üstte), bölgeler panoda */
+#screen-menu{justify-content:flex-start;padding:0;pointer-events:none}
+#menuPano{pointer-events:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:hidden auto;padding:12px 8px 16px;-webkit-overflow-scrolling:touch}
+#menuBas{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 20px 14px;border-radius:26px;background:rgba(255,253,246,.94);box-shadow:0 6px 18px rgba(31,58,77,.18);width:100%;max-width:470px}
+#menuBas .oy-baslik{font-size:clamp(27px,7.6vw,38px)}
+#menuBas p{font-size:16px;font-weight:700;color:var(--murekkep-orta);line-height:1.3;text-wrap:balance}
+#bOyna{margin-top:8px;min-height:54px;white-space:nowrap}
+#bolgeler{display:grid;grid-template-columns:1fr;gap:10px;width:100%;max-width:470px}
+.bolge{padding:8px 10px 9px;border-radius:22px;background:rgba(255,253,246,.94);box-shadow:0 4px 12px rgba(31,58,77,.16)}
+.bolge{position:relative}
+.yarisD{position:absolute;right:-3px;top:-6px;display:grid;place-items:center;min-width:52px;height:44px;padding:0;background:none}
+.yarisD span{display:flex;align-items:center;gap:3px;padding:2px 7px 2px 3px;border-radius:99px;background:#1e4e79;color:#fff;font:600 15px/1.5 Fredoka,Nunito,system-ui,sans-serif;white-space:nowrap}
+.yarisD img{width:21px;height:21px}
+.yarisD:active span{transform:translateY(2px)}
+.yatay .yarisD{top:-11px}
+.bolgeUst{display:flex;align-items:baseline;gap:6px;padding:0 0 5px 2px;white-space:nowrap}
+.bolgeAd{font-size:18px;font-weight:600;color:#1e4e79}
+.bolgeKonu{font-size:15px;font-weight:800;color:#8a4a10}
+.bolumler{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;justify-items:center}
+.bolumD{position:relative;display:grid;justify-items:center;align-content:start;width:100%;min-width:44px;min-height:62px;background:none}
+.bolumD .no{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#fffaf0,#f3e3c2);box-shadow:inset 0 0 0 3px #dcb878,0 3px 0 rgba(120,80,20,.25);font-size:21px;font-weight:700;color:#3f1f08}
+.bolumD.gecti .no{background:linear-gradient(180deg,#ffe27a,#ffc42e);box-shadow:inset 0 0 0 3px #e09a14,0 3px 0 rgba(120,80,20,.3)}
+.bolumD.sira .no{box-shadow:inset 0 0 0 3px #fff,0 0 0 4px #1e78b4}
+.bolumD.kilitli .no{background:#e6edf1;box-shadow:inset 0 0 0 3px #c9d6de}
+.bolumD .no img{width:22px;height:22px;opacity:.75}
+.bolumD .y{display:flex;height:15px;margin-top:3px}
+.bolumD .y img{width:14px;height:14px}
+.bos{filter:grayscale(1) brightness(.85);opacity:.38}
+.bolumD:not(:disabled):active .no{transform:translateY(2px)}
+.genis #menuPano,.basik #menuPano{position:absolute;right:16px;top:0;bottom:0;width:640px;justify-content:safe center;padding:14px 4px}
+.genis #menuBas,.basik #menuBas,.genis #bolgeler,.basik #bolgeler{max-width:none}
+.genis #bolgeler,.basik #bolgeler,.yatay #bolgeler{grid-template-columns:1fr 1fr}
+.basik #menuBas{display:grid;grid-template-columns:1fr auto;justify-items:start;align-items:center;column-gap:14px;padding:12px 18px;text-align:left}
+.basik #menuBas #bOyna{grid-row:1/3;grid-column:2;margin:0}
+.basik #menuBas .oy-baslik{font-size:31px}
+.yatay #menuPano{padding:8px;gap:8px;justify-content:safe center;height:100%}
+.yatay #menuBas,.yatay #bolgeler{max-width:780px}
+.yatay #menuBas{display:grid;grid-template-columns:1fr auto;align-items:center;justify-items:start;text-align:left;padding:7px 16px 9px}
+.yatay #menuBas p{display:none}
+.yatay #menuBas .oy-baslik{font-size:26px}
+.yatay #bOyna{margin:0;min-height:46px;padding:8px 24px}
+.yatay #bolgeler{gap:8px}
+.yatay .bolge{padding:5px 8px 6px;border-radius:18px}
+.yatay .bolgeUst{padding-bottom:2px}
+@media (max-width:350px){#menuPano{padding-left:4px;padding-right:4px}.bolge{padding:8px 6px 9px}.bolumler{gap:2px}#bOyna,.oy-perde .oy-dugme{padding:12px 20px}}
+@media (max-width:640px){.yatay .bolumler{gap:0}.yatay .bolge{padding:5px 3px 6px}.yatay #bolgeler{gap:5px}.yatay .bolgeAd{font-size:16px}.yatay .bolgeKonu{font-size:14px}.yatay .bolgeUst{gap:4px}.yatay .yarisD{right:-2px;justify-items:end}.yatay .yarisD span{gap:2px;padding:2px 6px 2px 3px}.yatay .yarisD img{width:19px;height:19px}.yatay #menuPano{padding:4px;gap:5px}.yatay #menuBas{padding:3px 14px 7px}.yatay .bolumD{min-height:59px}.yatay .bolumD .y{margin-top:1px;height:14px}}
+/* büyük ekran ve tablet: pano ve göstergeler oyunla birlikte büyür */
+.genis #menuPano,.basik #menuPano,.dik #menuPano,.genis .oy-sira{zoom:var(--z,1)}
 
-/* ===== OYUN ===== */
-#screen-game{padding:0;justify-content:flex-start;background:radial-gradient(circle at 50% 0%, var(--bg1), var(--bg2) 75%)}
-#topBar{width:100%;background:var(--panel);padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;
-  box-shadow:0 3px 14px rgba(0,0,0,.45);z-index:5}
-#hudRow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700}
-#hudRow .chip{background:var(--panel2);border-radius:9px;padding:3px 10px;white-space:nowrap}
-#timeChip.low{color:#ffb3a0;animation:pulse .6s infinite alternate}
-@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
-#targetRow{display:flex;align-items:center;justify-content:center;gap:10px}
-#targetLabel{font-size:clamp(13px,3.6vw,16px);color:var(--ink-dim);font-weight:600}
-#targetNum{font-size:clamp(26px,7.5vw,36px);font-weight:900;color:var(--gold);min-width:54px;
-  background:var(--panel2);border-radius:12px;padding:0 12px;line-height:1.45}
-#targetNum.boom{animation:targetPop .45s}
-@keyframes targetPop{0%{transform:scale(1)}45%{transform:scale(1.3);color:#fff}100%{transform:scale(1)}}
-#accLine{font-size:15px;font-weight:800;min-height:21px;color:var(--ok)}
-#accLine.over{color:#ff8585}
-#boardWrap{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:8px}
-#board{position:relative;background:rgba(0,0,0,.28);border-radius:16px;touch-action:none}
-#fxCanvas{position:absolute;inset:0;pointer-events:none;z-index:4}
-.tile{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:22%;
-  font-weight:900;color:#fff;text-shadow:0 2px 2px rgba(0,0,0,.35);
-  box-shadow:inset 0 -4px 0 rgba(0,0,0,.22), 0 2px 5px rgba(0,0,0,.3);
-  transition:transform .18s cubic-bezier(.34,1.4,.64,1);will-change:transform;z-index:2}
-.tile.sel{filter:brightness(1.25) saturate(1.2);box-shadow:inset 0 -4px 0 rgba(0,0,0,.22),0 0 0 3px #fff,0 0 16px rgba(255,255,255,.55);z-index:3}
-.tile.pop{transition:transform .16s ease-in, opacity .16s;transform:scale(.1)!important;opacity:0}
-#shuffleToast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);
-  padding:12px 22px;border-radius:14px;font-weight:800;font-size:17px;display:none;z-index:8;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#menuTop{display:none}
+.dik #menuPano{padding-top:52px}
+.dik #menuBas{display:grid;grid-template-columns:1fr auto;justify-items:center;align-items:center;column-gap:6px;padding:8px 12px 12px}
+.dik #menuBas .oy-baslik{grid-column:1/3}
+.dik #menuBas #menuTop{display:block;grid-column:2;grid-row:2/4;height:122px;width:auto;margin-right:4px}
 
-/* ===== DURAKLATMA ===== */
-#pauseVeil{position:fixed;inset:0;background:rgba(15,8,30,.85);display:none;align-items:center;justify-content:center;
-  flex-direction:column;gap:14px;z-index:20;text-align:center;padding:20px}
-#pauseVeil.show{display:flex}
-#pauseVeil h2{font-size:26px}
-
-/* ===== SONUÇ ===== */
-#screen-result{background:radial-gradient(circle at 50% 25%, var(--bg1), var(--bg2) 75%)}
-#resEmoji{font-size:56px}
-#resScore{font-size:clamp(34px,10vw,52px);font-weight:900;color:var(--gold);margin:4px 0}
-#resStats{background:var(--panel);border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:420px}
-#resStats b{color:var(--gold)}
-#eduLine{font-size:16px;font-weight:700;margin-top:4px}
-
-@media (max-width:380px){ #hudRow{font-size:12px} }
+/* oyun göstergeleri */
+#screen-game{pointer-events:none}
+#screen-game .oy-ust{padding:max(4px,env(safe-area-inset-top)) 6px 0}
+#screen-game .oy-sira{gap:6px;flex-wrap:nowrap}
+#screen-game .oy-yuvarlak{width:44px;height:44px;flex:none}
+#screen-game .oy-cip{min-height:38px;padding-left:12px}
+#puanCip{padding-left:6px!important}
+#puanCip .oy-ikon{width:28px;height:28px}
+#yildizlar{display:flex;margin-left:2px}
+#yildizlar img{width:19px;height:19px;transition:filter 200ms,opacity 200ms}
+@media (max-width:640px){.yatay #yildizlar{display:none}}
+#saatIkon{display:none;width:26px;height:26px;margin-left:-4px}
+.yaris #saatIkon{display:block}
+.yaris #yildizlar{display:none}
+.yaris #bolumNo{min-width:1.4em;font-size:22px;text-align:center}
+.yaris.az #bolumNo{color:#a32414}
+@media (max-width:335px){#screen-game .oy-cip{padding-left:9px;padding-right:9px;font-size:16px}}
+#tabela{position:fixed;display:grid;grid-template-columns:100%;align-content:center;justify-items:center;color:#1e4e79;text-align:center;pointer-events:none;overflow:hidden}
+#hedef{width:max-content;display:flex;align-items:center;justify-content:center;gap:.28em;font-size:calc(var(--b) * .56);font-weight:600;line-height:1;white-space:nowrap}
+#tabela.iki #hedef{display:grid;grid-template-columns:auto auto;font-size:calc(var(--b) * .47);gap:2px 5px}
+#tabela.iki #hIsaret{width:calc(var(--b) * .62);height:calc(var(--b) * .62);font-size:calc(var(--b) * .54)}
+#hedef b{font-size:var(--b);font-weight:700;line-height:1}
+#hIsaret{display:grid;place-items:center;width:calc(var(--b) * .78);height:calc(var(--b) * .78);border-radius:50%;background:#1e4e79;color:#fff;font-size:calc(var(--b) * .66);line-height:1}
+#tabela[data-mod=f]{color:#8f2f12}#tabela[data-mod=f] #hIsaret{background:#b3431e}
+#tabela[data-mod=c]{color:#4b2f8a}#tabela[data-mod=c] #hIsaret{background:#5b3a9e}
+#alt{display:grid;grid-template-rows:auto 1fr;grid-template-columns:100%;justify-items:center;align-items:center;width:100%}
+#alt.uzun #enAz,#enAz:empty{display:none}
+#enAz{grid-row:1;margin-top:3px;padding:2px 10px;border-radius:99px;background:#1e4e79;color:#fff;font-size:15px;font-weight:600;line-height:1.2}
+#tabela.iki #enAz{margin-top:2px;padding:1px 7px;font-size:14px}
+#islem{grid-row:2;width:max-content;font-weight:600;line-height:1.15;color:#3f1f08;white-space:pre}
+#islem.neden{color:#a32414}
+#islem.iyi{color:#1c6b33}
+#hedef.yeni{animation:hedefGel 520ms var(--egri-out)}
+@keyframes hedefGel{0%{transform:scale(.6);opacity:.2}55%{transform:scale(1.14)}100%{transform:scale(1)}}
+#balon{position:fixed;z-index:4;display:grid;place-items:center;padding:7px 14px;border-radius:20px;background:#fffdf6;box-shadow:0 0 0 3px #1e4e79,0 6px 14px rgba(20,40,60,.22);color:#1e4e79;font-size:17px;font-weight:600;line-height:1.22;text-align:center;text-wrap:balance;opacity:0;transform:scale(.85);transition:opacity 160ms,transform 220ms var(--egri-out);pointer-events:none}
+#balon.show{opacity:1;transform:none}
+#balon::after{content:"";position:absolute;width:16px;height:16px;background:#fffdf6;border-right:3px solid #1e4e79;border-bottom:3px solid #1e4e79}
+#balon.alt::after{bottom:-10px;left:calc(50% + 20px);transform:rotate(45deg)}
+#balon.sag::after{right:-10px;top:calc(50% - 8px);transform:rotate(-45deg)}
+.dik #balon{padding:4px 10px}
+.dar #balon{padding:2px 8px;line-height:1.13}
+#kutla{position:fixed;left:0;right:0;top:26%;z-index:5;display:none;justify-items:center;gap:10px;pointer-events:none}
+#kutla.show{display:grid}
+#kutlaYildiz{display:flex;justify-content:center;gap:6px}
+#kutlaYazi{padding:12px 24px;border-radius:26px;background:#fffdf6;box-shadow:0 0 0 4px #1e4e79,0 8px 18px rgba(20,40,60,.3);color:#1e4e79;font:600 clamp(19px,2.6vmin,34px)/1.25 Fredoka,Nunito,system-ui,sans-serif;text-align:center;animation:yildizGel 420ms 200ms var(--egri-out) backwards}
+.yatay #kutla{top:14%;gap:4px}
+.yatay #kutla img{width:clamp(56px,10vw,90px)}
+.yatay #kutlaYazi{padding:8px 20px}
+#kutlaYazi span{display:block;color:#7a4300}
+#kutlaYazi b{display:block;font-size:1.35em;font-weight:700;color:#c8321f}
+#kutla img{width:clamp(56px,15vw,110px);height:auto;animation:yildizGel 420ms var(--egri-out) backwards;filter:drop-shadow(0 5px 0 rgba(90,50,0,.35))}
+#kutla img.bos{filter:grayscale(1) brightness(1.1);opacity:.75}
+#kutlaYildiz img:nth-child(1),#kutla img:nth-child(3){margin-top:18px}
+#kutla img:nth-child(2){animation-delay:140ms}#kutla img:nth-child(3){animation-delay:280ms}
+@keyframes yildizGel{from{opacity:0;transform:scale(.4) translateY(30px)}}
+#durVeil .oy-kart,#sonVeil .oy-kart{display:grid;justify-items:center;gap:10px}
+.oy-perde .oy-dugme{white-space:nowrap}
+#durVeil .oy-sessiz,#sonVeil .oy-sessiz{margin-top:0;color:#1e4e79}
+#sonVeil img.top{display:none;height:150px}
+#sonVeil.gecti img.top{display:block}
+#durMetin,#sonMetin{font-size:17px;font-weight:700;line-height:1.4;color:var(--murekkep-orta);text-wrap:balance}
+.yatay #sonVeil img.top{display:none}
+.yatay #durVeil .oy-kart,.yatay #sonVeil .oy-kart{gap:6px;padding:12px 22px}
+@media (prefers-reduced-motion:reduce){#hedef.yeni,#kutla img,#kutlaYazi{animation:none}#balon{transition:none}}
 </style>
 </head>
-<body>
+<body class="oy-govde">
 
-<!-- ===== MENÜ ===== -->
-<div class="screen show" id="screen-menu">
-  <h1>🧨 MATEMATİK PATLATMA 🔢</h1>
-  <p class="sub">Hedef sayıyı tuttur! Komşu taşları sürükleyerek zincir kur — toplam hedefi bulunca taşlar PATLAR. Uzun zincir = dev puan!</p>
-  <div class="tierGrid" id="tierGrid">
-    <button class="tierBtn on" data-t="1">🏕️ Etek<small>Toplam 5-10 · kolay</small></button>
-    <button class="tierBtn" data-t="2">⛰️ Yamaç<small>Toplam 10-20</small></button>
-    <button class="tierBtn" data-t="3">🧗 Tırmanış<small>Toplam + FARK soruları</small></button>
-    <button class="tierBtn" data-t="4">🏔️ Zirve<small>ÇARPIM hedefleri</small></button>
+<canvas id="cv" role="img" aria-label="Mısır arabasının tavası. Ok tuşlarıyla gez, boşlukla zinciri başlat, oklarla uzat."></canvas>
+
+<div class="screen oy-ekran show" id="screen-menu">
+  <div id="menuPano">
+    <div id="menuBas">
+      <h1 class="oy-baslik">Matematik Patlatma</h1>
+      <p>Komşu taneleri bağla, hedefi tuttur, mısırları patlat!</p>
+      <img id="menuTop" data-gorsel="matematik-patlatma/top_sevinc_1" alt="">
+      <button class="oy-dugme" id="bOyna" type="button"><img class="oy-ikon" data-ikon="oynat" alt=""><span id="oynaYazi">Oyna</span></button>
+    </div>
+    <div id="bolgeler"></div>
   </div>
-  <button class="bigBtn" id="bPlay">🧨 PATLATMAYA BAŞLA</button>
-  <button class="ghost" id="bHelp">📜 Nasıl oynanır?</button>
-  <div id="helpBox">
-    <b>Amaç:</b> 60 saniyede en çok puanı topla!<br><br>
-    <b>Zincir:</b> Bir taşa bas, parmağını (veya fareyi basılı tutup) <b>komşu</b> taşlara sürükle.
-    Zincirin toplamı hedefe TAM ulaşınca taşlar kendiliğinden patlar, üstten yenileri düşer.<br><br>
-    <b>Puan:</b> taş sayısı × taş sayısı × 10 — yani 3 taş 90, ama 6 taşlık zincir tam <b>360</b> puan! Uzun zincir kurmak her zaman kazandırır.<br><br>
-    <b>Geri alma:</b> Parmağını zincirdeki bir önceki taşa geri sürükle → son taş zincirden çıkar. Hedefi aşarsan sayı kırmızı olur; bırak ve yeniden dene (ceza yok!).<br><br>
-    <b>Hedef:</b> Her 3 patlatmada bir yenilenir.<br>
-    🧗 <b>Tırmanış'ta</b> bazen "farkı N olan İKİ taş" istenir.<br>
-    🏔️ <b>Zirve'de</b> hedefler çarpımdır ("çarpımı 24").
-  </div>
-  <div id="bestLine"></div>
 </div>
 
-<!-- ===== OYUN ===== -->
 <div class="screen" id="screen-game">
-  <div id="topBar">
-    <div id="hudRow">
-      <span class="chip" id="scoreChip">⭐ 0</span>
-      <span class="chip" id="timeChip">⏱️ 60</span>
-      <span class="chip" id="chainChip">🔗 0</span>
-      <button class="chip" id="bPause" style="background:var(--panel2);color:var(--ink)">⏸️</button>
-    </div>
-    <div id="targetRow">
-      <span id="targetLabel">Toplamı</span>
-      <span id="targetNum">12</span>
-      <span id="targetLabel2" style="font-size:clamp(13px,3.6vw,16px);color:var(--ink-dim);font-weight:600">yap</span>
-    </div>
-    <div id="accLine">&nbsp;</div>
-  </div>
-  <div id="boardWrap">
-    <div id="board">
-      <canvas id="fxCanvas"></canvas>
-      <div id="shuffleToast">🔀 Taşlar karıştı!</div>
+  <div class="oy-ust">
+    <div class="oy-sira">
+      <button class="oy-yuvarlak" id="bEv" type="button" aria-label="Menü"><img class="oy-ikon" data-ikon="ev" alt=""></button>
+      <span class="oy-cip" id="bolumCip"><img class="oy-ikon" id="saatIkon" data-ikon="saat" alt="Kalan saniye"><span id="bolumNo">1-1</span><span id="yildizlar" role="img" aria-label="3 yıldız"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></span></span>
+      <span class="bosluk"></span>
+      <span class="oy-cip" id="puanCip"><img class="oy-ikon" data-ikon="kupa" alt="Puan"><span id="puan">0</span></span>
+      <button class="oy-yuvarlak" id="bDur" type="button" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
     </div>
   </div>
+  <div id="tabela" data-mod="t">
+    <div id="hedef" aria-live="polite"><span id="hIsaret" aria-hidden="true">+</span><span id="hOn">Toplamı</span><b id="hSayi">6</b><span id="hArka">yap</span></div>
+    <div id="alt">
+      <div id="enAz"></div>
+      <div id="islem" aria-live="polite"></div>
+    </div>
+  </div>
+  <div id="balon" role="status"></div>
+  <div id="kutla"><div id="kutlaYildiz"><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""><img data-ikon="yildiz" alt=""></div><div id="kutlaYazi" role="status"></div></div>
 </div>
 
-<!-- ===== DURAKLATMA ===== -->
-<div id="pauseVeil">
-  <h2>⏸️ Mola!</h2>
-  <p style="color:var(--ink-dim)">Süre durdu — hazır olunca devam et.</p>
-  <button class="bigBtn" id="bResume">▶️ Devam Et</button>
-  <button class="ghost" id="bQuit">🏠 Menüye Dön</button>
+<div class="oy-perde" id="durVeil" role="dialog" aria-modal="true" aria-labelledby="durBas">
+  <div class="oy-kart">
+    <h2 class="oy-baslik" id="durBas">Mola</h2>
+    <p id="durMetin"></p>
+    <button class="oy-dugme" id="bDevam" type="button"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button>
+    <button class="oy-sessiz" id="bBastan" type="button">Baştan başla</button>
+    <button class="oy-sessiz" id="bCik" type="button">Menü</button>
+  </div>
 </div>
 
-<!-- ===== SONUÇ ===== -->
-<div class="screen" id="screen-result">
-  <div id="resEmoji">🏆</div>
-  <h1 style="font-size:26px">Süre Doldu!</h1>
-  <div id="resScore">0</div>
-  <div id="resStats"></div>
-  <div id="eduLine"></div>
-  <button class="bigBtn" id="bAgain" style="margin-top:14px">🔄 Tekrar Oyna</button>
-  <button class="ghost" id="bMenu">🏠 Menü</button>
+<div class="oy-perde" id="sonVeil" role="dialog" aria-modal="true" aria-labelledby="sonBas">
+  <div class="oy-kart">
+    <img class="top" data-gorsel="matematik-patlatma/top_sevinc_1" alt="Sevinen mısırcı sincap Top">
+    <h2 class="oy-baslik" id="sonBas"></h2>
+    <p id="sonMetin"></p>
+    <button class="oy-dugme" id="bTekrar" type="button"><img class="oy-ikon" data-ikon="tekrar" alt=""><span id="bTekrarYazi">Bir daha dene</span></button>
+    <button class="oy-sessiz" id="bSonEv" type="button">Menü</button>
+  </div>
 </div>
 
-<!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;
-     Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
-     Satır içi script yok (CSP). Oyun kodu: game.js -->
+<!-- Satır içi script yok (CSP). Ses, kayıt köprüsü ve gizlenince duraklatma: EduKit -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/ortak.js"></script>
+<script src="../../js/gorsel/matematik-patlatma.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/bolumler.js"></script>
+<script src="js/cizim.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

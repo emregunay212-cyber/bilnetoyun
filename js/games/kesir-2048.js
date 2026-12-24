@@ -1,5 +1,5 @@
-/* OYUN: Kesir 2048 — pasta modelli kesir birleştirme (Faz 4 / 4.10)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/kesir-2048/index.html),
+/* OYUN: Kesir 2048 — Pizzacı Zıp: dilimleri kaydırıp birleştir, müşterinin istediği kesri ver (Faz 4 / 4.10)
+   Eğitsel seri — bağımsız HTML oyunu (games/kesir-2048/),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const Kesir2048 = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/kesir-2048/index.html?v=1';
+        iframe.src = 'games/kesir-2048/index.html?v=2';
         iframe.className = 'k2-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');

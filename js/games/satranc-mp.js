@@ -1,11 +1,16 @@
 /* ============================================
    OYUN: Satranç MP - Online 2 Kişilik
    chess.js entegrasyonu
+   Görünüş tek kişilik sürümle ortak (css/satranc.css .st-mp, ChessEngine.tasOgesi). Ağ biçimi (CHESS_MOVE,
+   CHESS_UPDATE, GAME_OVER) ve .chess-cell sırası DEĞİŞMEZ: karşıda eski sürüm açık olabilir.
    ============================================ */
+
+/* global OyunGorsel */
 
 const SatrancMP = (() => {
     const id = 'satranc';
     const isMultiplayer = true;
+    const SON_BEKLE_MS = 1800;      // sonuç kartından önce tahta bu kadar durur: bitiren hamle görülsün
 
     let container = null;
     let gameData = null;
@@ -17,13 +22,9 @@ const SatrancMP = (() => {
     let capturedByMe = [];
     let capturedByOp = [];
     let gameOver = false;
+    let tahtaYolu = '';   // tahta resmi inince dolar; inmezse CSS'teki düz renkli kareler kalır
 
-    // Güvenlik (XSS): rakip adı ve rakip hamlesi Firebase'den gelir; innerHTML'e basmadan önce kaçışla
-    function escapeHTML(s){
-        return String(s == null ? '' : s)
-            .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-            .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-    }
+    // Güvenlik (XSS): rakip adı ve hamlesi Firebase'den gelir; hepsi textContent / createTextNode ile yazılır, innerHTML'e girmez
 
     function init(gameArea, data) {
         container = gameArea;
@@ -39,7 +40,17 @@ const SatrancMP = (() => {
 
         setupListeners();
         render();
+        resimleriAl();
     }
+
+    /** Yeni takım tek kişilikle aynı dosyalardan gelir. */
+    function resimleriAl() {
+        if (tahtaYolu || !window.OyunGorsel) return;
+        const r = new Image();
+        r.onload = () => { tahtaYolu = r.src; const b = container && container.querySelector('.chess-board'); if (b) b.style.backgroundImage = `url("${tahtaYolu}")`; };
+        r.src = OyunGorsel.yol('satranc', 'tahta');
+    }
+    const ikon = (ad, sinif) => (window.OyunGorsel ? `<img src="${OyunGorsel.yol('ortak', ad)}" alt="" class="${sinif || ''}" draggable="false">` : '');
 
     function setupListeners() {
         Multiplayer.on('CHESS_UPDATE', (data) => {
@@ -59,58 +70,81 @@ const SatrancMP = (() => {
         });
 
         Multiplayer.on('OPPONENT_LEFT', () => {
+            if (gameOver) return;      // maç bitti: kazanan hemen çıksa da yenilen kendi sonucunu görür
             gameOver = true;
-            container.innerHTML = `
-                <div class="kod-gameover">
-                    <div class="kod-gameover-card" style="background: linear-gradient(135deg, #dfe6e9, #b2bec3);">
-                        <div class="kod-gameover-icon">🚪</div>
-                        <h2 class="kod-gameover-title" style="color:#2d3436;">Rakip Ayrıldı</h2>
-                        <p class="kod-gameover-sub">Sen kazandın!</p>
-                        <button class="kod-gameover-btn">${TR.mp.backToHub}</button>
-                    </div>
-                </div>`;
-            container.querySelector('.kod-gameover-btn').onclick = () => {
-                Multiplayer.send('LEAVE_LOBBY');
-                Multiplayer.offAll();
-                App.showHub();
-            };
+            sonKarti('ev', 'Rakip ayrıldı', 'Sen kazandın!', 'linear-gradient(135deg, #dfe6e9, #b2bec3)');
         });
     }
 
-    function renderCapturedMP(pieces) {
-        return pieces.filter(p => p).map(p => {
-            const url = ChessEngine.getPieceSVG(p);
-            if (url) return `<img src="${url}" class="chess-captured-piece" alt="${escapeHTML(p)}" draggable="false">`;
-            return ChessEngine.getSymbol(p);
-        }).join('');
+    /** Oyun sonu ve "rakip ayrıldı" kartı aynı kalıp; metinler bizim, rakip adı buraya girmez. */
+    function sonKarti(resim, baslik, alt, zemin) {
+        container.innerHTML = `
+            <div class="st-mp-bitis">
+                <div class="st-mp-kart" role="status" style="background:${zemin};">
+                    ${ikon(resim, 'st-mp-simge')}
+                    <h2 class="st-mp-baslik">${baslik}</h2>
+                    <p class="st-mp-neden">${alt}</p>
+                    <button type="button" class="st-mp-dugme">${TR.mp.backToHub}</button>
+                </div>
+            </div>`;
+        container.querySelector('.st-mp-dugme').onclick = () => {
+            Multiplayer.send('LEAVE_LOBBY');
+            Multiplayer.offAll();
+            App.showHub();
+        };
+    }
+
+    /** Alınan taşlar ağdan yalnız tür olarak gelir ('p'); rengi alınan tarafınkidir. */
+    function renderCapturedMP(kutu, pieces, renk) {
+        pieces.filter(p => /^[pnbrqk]$/i.test(p)).forEach(p => {
+            kutu.appendChild(ChessEngine.tasOgesi(renk === 'w' ? p.toUpperCase() : p.toLowerCase(), 'chess-captured-piece'));
+        });
+    }
+
+    function oyuncuSatiri(sinif, ad, renk, alinan) {
+        const satir = document.createElement('div');
+        satir.className = 'chess-player-info ' + sinif;
+        const isim = document.createElement('span');
+        isim.className = 'st-mp-ad';
+        isim.appendChild(ChessEngine.tasOgesi(renk === 'w' ? 'P' : 'p', 'chess-piece-text'));
+        isim.appendChild(document.createTextNode(String(ad == null ? '' : ad)));
+        const kutu = document.createElement('span');
+        kutu.className = 'chess-captured';
+        renderCapturedMP(kutu, alinan, renk === 'w' ? 'b' : 'w');
+        satir.append(isim, kutu);
+        return satir;
+    }
+
+    /** Maç bittiyse nedeni, sürüyorsa ''. Bitiren hamle iki tarafın tahtasında da var: ağdan ayrıca sorulmaz. */
+    function bitisNedeni() {
+        if (game.in_checkmate()) return 'Şah mat!';
+        if (game.in_stalemate()) return 'Pat: oynanacak hamle kalmadı.';
+        if (game.insufficient_material()) return 'Mat edecek taş kalmadı.';
+        if (game.in_draw()) return '50 hamledir taş alınmadı.';
+        return '';
     }
 
     function render() {
         container.innerHTML = '';
-
+        const kap = document.createElement('div');
+        kap.className = 'st-mp';
+        const karsiRenk = myColor === 'w' ? 'b' : 'w';
         const isMyTurn = game.turn() === myColor;
+        const mat = game.in_checkmate(), bitti = !!bitisNedeni();
 
         const turnDiv = document.createElement('div');
-        turnDiv.className = `chess-mp-turn ${isMyTurn ? 'my-turn' : 'op-turn'}`;
-        turnDiv.textContent = isMyTurn
-            ? (game.in_check() ? '⚠️ ŞAH! Kralını kurtar!' : '♟️ Senin sıran!')
-            : `⏳ ${gameData.opponentName} düşünüyor...`;
-        container.appendChild(turnDiv);
-
-        const topInfo = document.createElement('div');
-        topInfo.className = 'chess-player-info opponent';
-        topInfo.innerHTML = `<span>🔵 ${escapeHTML(gameData.opponentName)}</span><span class="chess-captured">${renderCapturedMP(capturedByOp)}</span>`;
-        container.appendChild(topInfo);
+        turnDiv.className = `chess-mp-turn ${(bitti ? mat && !isMyTurn : isMyTurn) ? 'my-turn' : 'op-turn'}`;
+        turnDiv.textContent = bitti ? (mat ? 'Şah mat!' : 'Berabere!')
+            : isMyTurn ? (game.in_check() ? 'Şah! Şahını koru.' : 'Senin sıran')
+            : `${gameData.opponentName} düşünüyor...`;
 
         const boardEl = document.createElement('div');
         boardEl.className = 'chess-board';
+        if (tahtaYolu) boardEl.style.backgroundImage = `url("${tahtaYolu}")`;
         renderBoard(boardEl);
-        container.appendChild(boardEl);
 
-        const botInfo = document.createElement('div');
-        botInfo.className = 'chess-player-info player';
-        botInfo.innerHTML = `<span>🟠 Sen</span><span class="chess-captured">${renderCapturedMP(capturedByMe)}</span>`;
-        container.appendChild(botInfo);
+        kap.append(turnDiv, oyuncuSatiri('opponent', gameData.opponentName, karsiRenk, capturedByOp), boardEl, oyuncuSatiri('player', 'Sen', myColor, capturedByMe));
+        container.appendChild(kap);
     }
 
     function renderBoard(boardEl) {
@@ -148,17 +182,7 @@ const SatrancMP = (() => {
                 }
 
                 const piece = board[br][bc];
-                if (piece) {
-                    const svgUrl = ChessEngine.getPieceSVG(piece);
-                    if (svgUrl) {
-                        const img = document.createElement('img');
-                        img.className = 'chess-piece';
-                        img.src = svgUrl;
-                        img.alt = piece;
-                        img.draggable = false;
-                        cell.appendChild(img);
-                    }
-                }
+                if (piece) cell.appendChild(ChessEngine.tasOgesi(piece, 'chess-piece'));
 
                 if (c === 0) { const s = document.createElement('span'); s.className = 'chess-coord rank'; s.textContent = 8-br; cell.appendChild(s); }
                 if (r === 7) { const s = document.createElement('span'); s.className = 'chess-coord file'; s.textContent = String.fromCharCode(97+bc); cell.appendChild(s); }
@@ -224,31 +248,17 @@ const SatrancMP = (() => {
     function showGameOver(data) {
         const isWinner = data.winner === gameData.yourRole;
         const isDraw = data.winner === 'draw';
-        const bgGrad = isWinner ? 'linear-gradient(135deg, #43e97b, #38f9d7)'
-            : isDraw ? 'linear-gradient(135deg, #a18cd1, #fbc2eb)'
-            : 'linear-gradient(135deg, #f093fb, #f5576c)';
-        const icon = isWinner ? '🏆' : isDraw ? '🤝' : '💪';
-        const title = isWinner ? 'Tebrikler!' : isDraw ? 'Berabere!' : 'İyi Oyundu!';
-        const reason = data.winReason === 'checkmate' ? 'Şah Mat!' : data.winReason === 'stalemate' ? 'Pat' : '';
+        const zemin = isWinner ? 'linear-gradient(135deg, #bdf3d0, #8fe3c4)'
+            : isDraw ? 'linear-gradient(135deg, #e3dcf6, #f6dcec)'
+            : 'linear-gradient(135deg, #ffe6c9, #ffd2b8)';
+        const title = isWinner ? 'Tebrikler!' : isDraw ? 'Berabere!' : 'İyi oyundu!';
+        const reason = bitisNedeni() || (data.winReason === 'checkmate' ? 'Şah mat!' : '');
 
-        if (isWinner) { AudioManager.play('levelComplete'); Particles.celebrate(); }
+        if (isWinner) { AudioManager.play('complete'); Particles.celebrate(); }
 
         setTimeout(() => {
-            container.innerHTML = `
-                <div class="kod-gameover">
-                    <div class="kod-gameover-card" style="background:${bgGrad};">
-                        <div class="kod-gameover-icon">${icon}</div>
-                        <h2 class="kod-gameover-title">${title}</h2>
-                        <p class="kod-gameover-sub">${reason}</p>
-                        <button class="kod-gameover-btn">${TR.mp.backToHub}</button>
-                    </div>
-                </div>`;
-            container.querySelector('.kod-gameover-btn').onclick = () => {
-                Multiplayer.send('LEAVE_LOBBY');
-                Multiplayer.offAll();
-                App.showHub();
-            };
-        }, 1000);
+            if (container && gameOver) sonKarti(isWinner ? 'kupa' : 'yildiz', title, reason, zemin);
+        }, SON_BEKLE_MS);
     }
 
     function destroy() {
