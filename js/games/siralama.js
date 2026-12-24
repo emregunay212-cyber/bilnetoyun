@@ -103,7 +103,7 @@ const Siralama = (() => {
             if (ad !== 'aycicegi') try { boyaVur(x, W, H, BOYA[i % 4]); } catch (e) { /* boyanamadı: beyaz kalır */ }
             return w * 0.8;
         }
-        const k = T_.tur === 'olay' ? W / 100 * (ad === 'civciv' ? 0.76 : 1) : Math.min(W / p.w, H / p.h);      // olay resimleri aynı ölçekte: büyüyen büyür (civciv tavuktan küçük)
+        const k = T_.tur === 'olay' ? W / 100 * ({ civciv: 0.76, dondurma_2: 0.72 }[ad] || 1) : Math.min(W / p.w, H / p.h);      // olay resimleri aynı ölçekte: büyüyen büyür (civciv tavuktan küçük), yenen küçülür
         G.ciz(x, ad, W / 2 - (p.x + p.w / 2) * k, H - (p.y + p.h) * k, k);
         return p.w * k / o;
     }

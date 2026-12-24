@@ -48,7 +48,11 @@ async function ac(page, { seviye = 1, saat = true, kayit = 0 } = {}) {
     }, kayit);
     await page.goto('/?oyun=siralama');
     await page.waitForSelector('.si-oge');
-    if (saat) await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1500)));
+    if (saat) {
+        for (const pay of [1500, 4000, 12000]) {                      // yüklü makinede okuma ile durdurma arasında saat 1,5 sn'yi geçebilir
+            try { await page.clock.pauseAt(new Date(await page.evaluate((k) => Date.now() + k, pay))); break; } catch (e) { if (pay === 12000 || !/past/.test(e.message)) throw e; }
+        }
+    }
     if (seviye > 1) await page.evaluate((s) => GameEngine.startGame(GameEngine.getCurrentGame(), s), seviye);
     if (saat) await gec(page, 1100); else await expect.poll(async () => !!(await bak(page))).toBe(true);
 }
@@ -67,7 +71,7 @@ async function turuBitir(page, koy = (o) => surukle(page, o, o.sira)) { for (let
 async function sonrakiTur(page, no) { for (let i = 0; i < 40; i++) { const d = await bak(page); if (d.no === no && !d.gecis) { await gec(page, 1100); return; } await gec(page, 250); } throw new Error(no + '. tur gelmedi'); }
 
 test('altı bölüm baştan sona sürüklenerek biter: pencere yalnız sonda, her bölüm 3 yıldız', async ({ page }) => {
-    test.setTimeout(180000);
+    test.setTimeout(420000);                                    // ekran kartsız WebKit, yüklü makinede yavaş
     await ac(page);
     const turler = [];
     for (let s = 1; s <= 6; s++) {

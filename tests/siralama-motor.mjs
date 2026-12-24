@@ -41,6 +41,8 @@ for (let b = 1; b <= 6; b++) {
             bak(!T.ogeler.every((o, i) => o.sira === i), ad + ': tepside sıralı durmasın');
             bak(T.soz.split(' ').length <= 6 && !/undefined|NaN/.test(T.soz + T.oku + T.ogeler.map((o) => o.ad)), ad + ': yönerge ' + T.soz);
             bak(new Set(T.ogeler.map((o) => o.ad)).size === T.n, ad + ': adlar farklı');
+            const artan = /küçükten büyüğe|en küçük|kısadan uzuna/iu, azalan = /büyükten küçüğe|en büyük|uzundan kısaya|geriye/iu, dogru = D[1] > D[0] ? artan : azalan, ters = D[1] > D[0] ? azalan : artan;
+            if (T.tur !== 'olay') for (const x of [T.soz, T.oku]) bak(dogru.test(x) && !ters.test(x), ad + ': yazılan ve okunan yön sorulanla aynı: ' + x);
             const U = [...D].sort((x, y) => x - y), oran = Math.min(...U.slice(1).map((x, i) => x / U[i]));
             if (T.tur === 'boy') bak(oran >= 1.3, ad + ': boy farkı en az %30, ' + oran);
             if (T.tur === 'uzun') bak(oran >= 1.2, ad + ': uzunluk farkı, ' + oran);
