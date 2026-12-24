@@ -331,20 +331,20 @@
       "subject": "matematik",
       "age": [4, 7],
       "minutes": 3,
-      "levels": 3,
+      "levels": 6,
       "anlat": ["sayi", "matematik"],
       "gorunus": ["kac tane", "tane", "nesne", "1 2 3", "bir iki uc", "elmalar", "elmayi", "say"],
-      "teaches": "Sayma ve sayı tanıma",
-      "short": "Nesneleri say, sayıları eğlenerek öğren.",
-      "about": "Sayı Sayma, çocukların ekrandaki nesneleri sayarak sayı kavramını öğrendiği okul öncesi bir oyundur. Sayı tanıma ve birebir eşleme becerisini geliştirir. Anaokulu için ücretsiz.",
+      "teaches": "Sayma, sayı tanıma, ilk toplama ve çıkarma",
+      "short": "Trendeki yolcuları say, doğru bileti seç, treni yola çıkar!",
+      "about": "Sayı Sayma'da Zıp'ın treni istasyonda duruyor. Çocuk vagondaki hayvanlara dokunup onları tek tek sayar, doğru sayının biletini seçer ve vagon trene takılır. Altı bölümde birebir eşleme, 10'a kadar sayı tanıma, istenen kadar nesne verme, ilk toplama ve çıkarma çalışılır. Okuma bilmeden oynanır, süre ve can yoktur. Anaokulu ve 1. sınıf için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/sayi-sayma.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/sayi-sayma.js", "js/games/sayi-sayma-motor.js", "js/games/sayi-sayma.js"],
+        "css": ["css/sayi-sayma.css"]
       }
     },
     {

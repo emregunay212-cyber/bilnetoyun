@@ -9,6 +9,7 @@
      cikar  inenlerden sonra vagonda kaç yolcu kaldı
    Yanlış sayılan her şey BİR kez sayılır: denenen bilet söner, aynı sayıda yükle zile yeniden basmak yeni yanlış değildir.
    ============================================ */
+/* global module */
 (function (kok, kur) {
     if (typeof module === 'object' && module.exports) module.exports = kur();
     else kok.SayiSaymaMotor = kur();
@@ -117,14 +118,14 @@
     function metin(S) {
         if (S.tur === 'say') return 'Kaç yolcu var?';
         if (S.tur === 'ver') return S.yanit + ' ' + S.yuk.soz + ' yükle!';
-        if (S.tur === 'topla') return 'Hepsi kaç yolcu?';
+        if (S.tur === 'topla') return 'Toplam kaç yolcu?';
         return 'Kaç yolcu kaldı?';
     }
     /** Okunan yönerge: sayıları sözle söyler. */
     function okunus(S) {
         if (S.tur === 'say') return 'Kaç yolcu var? Dokunarak say.';
         if (S.tur === 'ver') return 'Vagona ' + sayiSoz(S.yanit) + ' ' + S.yuk.soz + ' yükle. Sonra zili çal.';
-        if (S.tur === 'topla') return sayiSoz(S.a) + ' yolcu, ' + sayiSoz(S.b) + ' yolcu daha. Hepsi kaç yolcu?';
+        if (S.tur === 'topla') return sayiSoz(S.a) + ' yolcu, ' + sayiSoz(S.b) + ' yolcu daha. Toplam kaç yolcu?';
         return sayiSoz(S.a) + ' yolcu vardı, ' + sayiSoz(S.b) + ' yolcu indi. Kaç yolcu kaldı?';
     }
 
