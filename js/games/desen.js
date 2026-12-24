@@ -144,7 +144,7 @@ const Desen = (() => {
     }
     const SIRA = 0.86;                               // sarkaçta alt alta boncukların aralığı (boncuk boyu cinsinden)
     const salkim = (n) => 1 + (n - 1) * SIRA;
-    function duzen(s, w, y, ust = 999, derin = 1) {
+    function duzen(s, w, y, ust = 999, derin = 1, uzun = 1.5) {
         const n = s.tip === 'kur' ? M.KUR_BOY : s.dizi.length, orta = w / 2;
         if (s.tip === 'sarkac') {
             const m = Math.max(...s.dizi.concat(s.secenek).map((x) => x.n)), d = Math.min(12, y * 0.05), b = Math.min(ust, w / n * 0.92, (y - d - 4) / (salkim(m) + 0.17));
@@ -152,22 +152,26 @@ const Desen = (() => {
             return { b, m, E, orta, ustY: 2, nok: s.dizi.map((_, i) => { const x = (i - (n - 1) / 2) * adim; return { x: orta + x, y: 2 + d * (1 - (x / (orta - 2)) ** 2) }; }) };
         }
         let a = 4, c = Math.min(ust, y * 0.62, w / 3);
-        const kur = (b) => { const A = orta - b * 0.45, d = Math.max(2, Math.min((y - b) * derin, A * 1.5)); return { E: egri(A, d), A, d }; };
+        const kur = (b) => { const A = orta - b * 0.45, d = Math.max(2, Math.min((y - b) * derin, A * uzun)); return { E: egri(A, d), A, d }; };
         for (let i = 0; i < 16; i++) { const b = (a + c) / 2, k = kur(b); if ((n + 0.45) * b <= k.E[k.E.length - 1].u) a = b; else c = b; }
         const b = a, k = kur(b), top = k.E[k.E.length - 1].u, ustY = (y - k.d - b) / 2 + b / 2;
         return { b, E: k.E, orta, ustY, nok: Array.from({ length: n }, (_, i) => { const p = noktaU(k.E, top / 2 + (i - (n - 1) / 2) * b); return { x: orta + p.x, y: ustY + p.y }; }) };
     }
     const ipYolu = (D) => 'M' + D.E.filter((_, i) => i % 4 === 0).map((p) => (D.orta + p.x).toFixed(1) + ' ' + (D.ustY + p.y).toFixed(1)).join('L');
-    // Küçük kolye tek tuvale çizilir (askı ve Panda'nın boynu)
-    function kucukKolye(c, s, w, y, olcek = 1, derin = 1) {
-        const k = DPR() * olcek, D = duzen(s, w, y, 999, derin), n = c.sira = (c.sira || 0) + 1;
+    // Küçük kolye tek tuvale çizilir: askıda iki ucu yukarıda kancada birleşir, Panda'da ("boyunda") uçlar kafanın arkasına girer
+    function kucukKolye(c, s, w, y, boyunda, olcek = 1) {
+        const ilmek = boyunda ? 0 : y * 0.22, k = DPR() * olcek, D = duzen(s, w, y - ilmek, 999, 1, boyunda ? 1.5 : 2.4), n = c.sira = (c.sira || 0) + 1;
+        const kay = boyunda || s.tip === 'sarkac' ? ilmek : ilmek + D.b / 2 - D.ustY;
         c.width = Math.round(w * k); c.height = Math.round(y * k);
         const x = c.getContext('2d');
         x.scale(k, k); x.imageSmoothingQuality = 'high';
         x.strokeStyle = '#C98A2B'; x.lineWidth = Math.max(1, D.b * 0.10); x.lineJoin = 'round';
+        x.save(); x.translate(0, kay);
         x.stroke(new Path2D(ipYolu(D)));
+        x.restore();
+        [D.E[0], D.E[D.E.length - 1]].forEach((p, i) => { x.beginPath(); x.moveTo(D.orta + p.x, D.ustY + p.y + kay); x.lineTo(boyunda ? D.orta + p.x + (i ? -1 : 1) * w * 0.02 : w / 2, 0); x.stroke(); });
         s.dizi.forEach((o, i) => {
-            const p = D.nok[i];
+            const p = D.nok[i] && { x: D.nok[i].x, y: D.nok[i].y + kay };
             if (!p) return;
             const b = s.tip === 'boy' ? D.b * BOYLAR[o.b] : D.b;
             for (let j = 0; j < (s.tip === 'sarkac' ? o.n : 1); j++) {
@@ -301,11 +305,14 @@ const Desen = (() => {
         else { yer(el.masa, 0, masaY, W, H - masaY); el.masa2.hidden = true; }
         // Tepsi: kenarı dokuz parçalı resim; kadifenin içi kenar payı kadar küçük
         const kenar = basik ? 13 : dik ? Math.max(12, Math.min(20, W * 0.036)) : 20 * olc;
-        kap.style.setProperty('--kose', (kenar * 3.05).toFixed(1) + 'px');
+        // Dokuz parçalı tepsi ekran noktasına oturtulur: %125-150 büyütmede parçaların arasında ince çizgi kalıyordu
+        const nokta = window.devicePixelRatio || 1, tam = (v) => Math.round(v * nokta) / nokta;
+        kap.style.setProperty('--kose', tam(kenar * 3.05) + 'px');
         if (sarkac) {                                // tepsi en uzun salkım kadar: altında boş kadife kalmaz
             const D = duzen(s, T.w - 2 * kenar - 16, T.h - 2 * kenar - 14), gerek = 2 * kenar + 44 + D.b * (salkim(D.m) + 0.45);
             if (gerek < T.h) { T.y += (T.h - gerek) / 2; T.h = gerek; }
         }
+        Object.keys(T).forEach((k) => { T[k] = tam(T[k]); });
         yer(el.tepsi, T.x, T.y, T.w, T.h);
         const ic = { x: kenar + 8, y: kenar + (sarkac ? 6 : 8), w: T.w - 2 * kenar - 16, h: T.h - 2 * kenar - 14 };
         yer(el.dizi, ic.x, ic.y, ic.w, ic.h);
@@ -600,8 +607,8 @@ const Desen = (() => {
     }
     // Biten kolye askıdaki sırasına, bölümün sonuncusu Panda'nın boynuna uçar
     function kolyeGit(s, son) {
+        if (son) boyunCiz(s, 1); else biten[O.i] = s;                // boynun yeri uçuştan ÖNCE belli olsun
         const hedef = son ? el.boyun : el.kolye[O.i], a = merkez(el.dizi), hedefGizli = !son && el.aski.hidden, b = hedefGizli ? merkez(el.panda) : merkez(hedef), k = Math.max(0.08, b.w / a.w);
-        if (son) boyunCiz(s, 1); else biten[O.i] = s;
         if (el.dizi.animate && !AZ()) el.dizi.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(b.x - a.x) * 0.3}px, ${(b.y - a.y) * 0.3 - 20}px) scale(${1 - (1 - k) * 0.3})`, opacity: 1, offset: 0.35 }, { transform: `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${k})`, opacity: 0.6 }], { duration: 460, easing: 'cubic-bezier(.45, .05, .4, 1)', fill: 'forwards' });
         else el.dizi.textContent = '';
         later(() => {
@@ -616,7 +623,7 @@ const Desen = (() => {
         const w = el.panda.offsetWidth, k = w / PANDA[0];
         yer(el.boyun, 25 * k, 48.5 * k, 42 * k, 21 * k);
         el.boyun.classList.add('dolu');
-        kucukKolye(el.boyun, s, 42 * k, 21 * k, olcek, 1);
+        kucukKolye(el.boyun, s, 42 * k, 21 * k, true, olcek);
     }
 
     // Gösterinin yeri; ekran gösteri sürerken dönerse yeniden (ilk değilse masa doğrudan yeni yerine konur)

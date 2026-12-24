@@ -362,8 +362,20 @@ test.describe('davranış', () => {
         await page.waitForTimeout(1500);
         expect(await puan(page)).toMatchObject({ correct: 0, wrong: 0 });
         await expect(page.locator('.ds-kap')).toHaveCount(1);
+        // Biten kolye gerçekten boyna uçar: hareketin son karesi boynun yerine ve boyuna denk gelir
+        await page.evaluate(() => {
+            const f = Element.prototype.animate, orta = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+            Element.prototype.animate = function (k, ayar) {
+                if (this.classList.contains('ds-dizi')) { const a = this.getBoundingClientRect(), b = document.querySelector('.ds-boyun').getBoundingClientRect(), m = /translate\((\S+)px, (\S+)px\) scale\((\S+)\)/.exec(k[k.length - 1].transform).slice(1).map(Number); window.__ucus = { x: orta(a)[0] + m[0] - orta(b)[0], y: orta(a)[1] + m[1] - orta(b)[1], boy: a.width * m[2] / b.width }; }
+                return f.call(this, k, ayar);
+            };
+        });
         await oyna(page, 1, bas);
         await expect(page.locator('.ds-kap.senlik')).toBeVisible();
+        const u = await page.evaluate(() => window.__ucus);
+        expect(Math.hypot(u.x, u.y), 'uçuş boyunda biter').toBeLessThan(12);
+        expect(Math.abs(u.boy - 1), 'boynun eninde biter').toBeLessThan(0.15);
+        expect(await page.evaluate(() => { const c = document.querySelector('.ds-kolye'), d = c.getContext('2d').getImageData(Math.floor(c.width / 2) - 3, 0, 6, 3).data; return d.some((v, i) => i % 4 === 3 && v > 40); }), 'askıdaki kolye kancaya bağlı').toBe(true);
         await page.setViewportSize({ width: 844, height: 390 });
         await expect.poll(() => page.evaluate(() => { const k = document.querySelector('.ds-kap').getBoundingClientRect(), p = document.querySelector('.ds-panda').getBoundingClientRect(); return p.top >= k.top - 8 && p.bottom <= k.bottom + 60 && Math.abs(p.left + p.width / 2 - k.left - k.width / 2) < 30; }), { message: 'gösteri dönen ekrana yeniden oturur', intervals: [60] }).toBe(true);
         await expect.poll(async () => (await puan(page)).seviye, { timeout: 10000 }).toBe(2);
