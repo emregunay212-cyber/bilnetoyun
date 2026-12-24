@@ -371,6 +371,12 @@ const ModulAdi = (() => {
 - Kayıt: `plays/best/peaks/triesToday/day` eskiden kalma, silinmez; `can, gor, yan, acik, yerler, sonCan` yanına eklendi (yer çan başına: başka çana geçmek silmez). Puan 12. katta ANINDA, bir kez yazılır.
 - Çizim: `tools/blender/oyunlar/bilgi-kulesi.py` → `paketle.py`. **Test:** `npm run test:bilgi-kulesi`.
 
+### Tetris (`js/games/tetris*.js`, 24 Ara 2026: Dokuma Atölyesi, 20 sipariş)
+- `tetris-motor.js` DOM'suz (kural, 20 sipariş, dört soru türü, yıldız, kayıt; testi `tests/tetris-motor.mjs`, sıkı ölçü `OYUN=300`), `tetris-cizim.js` tezgâh ve kilim tuvali, `tetris.js` ekranlar ve girdi.
+- Kayıt `tetris_ilerleme` + eski `tetris-best`. Hub seviyesi 1 Serbest Dokuma, 2-6 raflar; `onComplete` çağrılmaz, yıldız son sıra dolduğu anda yazılır.
+- Taşma oyunu bitirmez: düğüm çözülür (bir yıldız), üçüncüde "Bir daha dene". Siparişleri değiştirince `OYUN=300` koş: 5-4 çocuk robotunda %65 sınırına yakın (%68).
+- Simge resmi inene dek düğmede `.tt-soz` yazar; yeni simgeli düğmeye söz ver. `anahtar`'a "yama" ekleme: "yan yana" aramasını bozar.
+
 ### Kesir 2048 (`games/kesir-2048/`, 23 Ara 2026 baştan yazıldı: Pizzacı Zıp, 4 dükkân × 6 bölüm)
 - **Saf motor** `js/motor.js` (DOM yok). Değerler 1/24 birimidir (1/8 = 3, 1/3 = 8, tam = 24), `payda` yalnız yazıdır: 2/4 ile 1/2 aynı değerdir, serviste değer karşılaştırılır. Bölümler `js/bolumler.js`, çizim ve yerleşim `js/cizim.js` (`yerlesim()`), akış `game.js`.
 - **Kural, bölüm ya da hak değişince:** `node tests/kesir-2048-motor.mjs` (bağımsız kesir hesabı, 300 tohumda bitirilebilirlik, çocuk ve karalama robotları). Çocuk robotu en düşük bölümde %81, sınır %80: 4-6'yı zorlaştırma.

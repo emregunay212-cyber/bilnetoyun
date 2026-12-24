@@ -286,7 +286,18 @@ const ADIMLAR = {
     'kardan-adam-bahcesi': { once: 16000 },
     'yercekimi-yolculugu': { once: 16000 },
     // geri sayım bitsin
-    'tetris': { once: 5500 },
+    'tetris': { once: 1500,                                   // tezgâh yarı dolu, duvardaki kilim büyüyor
+        kur: `(async () => {
+              const s = {}; for (let r = 1; r <= 3; r++) for (let k = 1; k <= 4; k++) if (r < 3 || k < 3) s[r + '-' + k] = 3;
+              localStorage.setItem('tetris_ilerleme', JSON.stringify({ v: 1, s, p: {}, d: {}, ogr: { kaydir: 1, cevir: 1, sepet: 1 }, son: '3-3' }));
+              const alan = document.getElementById('game-area'), bas = (k) => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { key: k, code: k === ' ' ? 'Space' : k, bubbles: true })); };
+              let t = 5; Math.random = () => (t = (t * 16807) % 2147483647) / 2147483647;
+              Tetris.destroy(); Tetris.init(alan, 1, { onCorrect() {}, onWrong() {}, onComplete() {}, onLevelPick() {}, onLevelRepeat() {} });
+              await new Promise((f) => setTimeout(f, 900));
+              alan.querySelector('.tt-kilim[data-no="3-3"]').click(); await new Promise((f) => setTimeout(f, 1200));
+              for (const kay of [-4, 4, 0, -2, 3, -4, 1, 4, -1]) { for (let i = 0; i < Math.abs(kay); i++) bas(kay < 0 ? 'ArrowLeft' : 'ArrowRight'); bas(' '); await new Promise((f) => setTimeout(f, 700)); }
+            })()`,
+    },
 };
 
 const args = process.argv.slice(2);

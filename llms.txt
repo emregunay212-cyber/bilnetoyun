@@ -33,7 +33,7 @@
 - [Sıralama](https://bilnetoyun.com/oyunlar/siralama/): Nesneleri doğru sıraya diz, mantığını geliştir.
 - [Yapboz](https://bilnetoyun.com/oyunlar/yapboz/): 70'ten fazla gerçek fotoğraf ve ünlü tabloyu yapboz parçalarından birleştir: yaşına göre 4 parçadan 30 parçaya.
 - [Jigsaw Bulmaca](https://bilnetoyun.com/oyunlar/jigsaw/): Parçaları birleştirip resmi tamamla.
-- [Tetris](https://bilnetoyun.com/oyunlar/tetris/): Blokları döndür, satırları doldur ve temizle.
+- [Tetris](https://bilnetoyun.com/oyunlar/tetris/): Yamaları döndür, sıraları doldur, kilimini doku!
 - [Bilim Dedektifi](https://bilnetoyun.com/oyunlar/bilim-dedektifi/): Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!
 - [Eşleştirme Ustası](https://bilnetoyun.com/oyunlar/eslestirme-ustasi/): Postacı Zıp ile zarfları aç, birbiriyle ilgili iki mektubu bul: "7 × 8" ile "56", "cat" ile kedi!
 - [Labirent Avcısı](https://bilnetoyun.com/oyunlar/labirent-avcisi/): Resme bak, kelimenin harflerini labirentte sırayla topla. Unutkanlık Bulutu değerse son harfin uçar!
