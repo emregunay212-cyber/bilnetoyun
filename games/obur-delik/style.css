@@ -43,8 +43,8 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
 #ipucu { padding: 8px 16px; font-size: clamp(16px, 2.4vw, 20px); background: rgba(26, 22, 58, .9); border: 2px solid #c59bff; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
 #ipucu[hidden], #afis.goster ~ #ipucu { display: none; }
 #kombo { position: absolute; left: 50%; top: var(--serit); transform: translateX(-50%); pointer-events: none; opacity: 0;
-    font-weight: 900; font-size: 22px; color: #ffd23f; letter-spacing: .5px; white-space: nowrap;
-    text-shadow: 0 2px 0 #7a4a00, 0 0 12px rgba(0, 0, 0, .35); transition: opacity .25s; }
+    font-weight: 900; font-size: 20px; color: #ffd23f; white-space: nowrap; padding: 2px 14px; border-radius: 99px;
+    background: rgba(26, 22, 58, .78); transition: opacity .25s; }
 #kombo.goster { opacity: 1; }
 #afis.goster ~ #kombo, #ipucu:not([hidden]) ~ #kombo { opacity: 0; transition: none; }      /* yazının üstüne binmesin */
 .yetenekler { position: absolute; right: 16px; bottom: 18px; display: flex; gap: 14px; pointer-events: auto; }
@@ -56,7 +56,7 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
 .yt-biber { background: conic-gradient(rgba(232,35,31,.92) calc(var(--dolu) * 360deg), rgba(0,0,0,.5) 0); }
 .yt.hazir { opacity: 1; animation: yt-hazir .35s ease-out; }
 .yt.kilit { opacity: .85; background: rgba(46, 40, 72, .85); border-color: rgba(255,255,255,.45); }      /* önünde rakip yok: sönük */
-.yt.kilit img { opacity: .5; filter: grayscale(.45); }
+.yt.kilit img { opacity: .7; filter: grayscale(.35) brightness(1.15); }
 .yt:active { transform: scale(.92); }
 .yt img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
 .yt small { font-size: 14px; font-weight: 800; margin-top: 1px; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
@@ -185,7 +185,7 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     :root { --serit: 108px; }
     .hud-ust { top: 62px; width: calc(100% - 20px); gap: 8px; }
     .lokma { position: absolute; left: 0; top: -54px; }
-    #kombo { font-size: 19px; }
+    #kombo { font-size: 18px; }
     .yetenekler { right: 12px; bottom: 14px; gap: 10px; }
     .siralama { min-width: 116px; padding: 4px 8px; top: auto; bottom: 16px; left: 10px; }   /* üstte süre çubuğuyla çakışıyordu */
     .ekran { padding: 10px; }

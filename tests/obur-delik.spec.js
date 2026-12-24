@@ -2,6 +2,7 @@
 // Kurallar ve zorluk (tarayıcısız): obur-delik-motor.mjs, obur-delik-bot.mjs
 'use strict';
 const { test, expect } = require('@playwright/test');
+const { seedGuest } = require('./helpers/guest-seed');
 
 /* global __ob, ObCore */
 // 3B, CI'da yazılımla çizilir: küçük pencere, geniş süre, sırayla
@@ -75,7 +76,7 @@ test('acı biber: önünde rakip yoksa atılmaz ve düğme sönük; atılınca p
     await expect(page.locator('#btn-biber')).toHaveClass(/kilit/);
     await expect(page.locator('#btn-biber')).toHaveAttribute('aria-label', 'Acı biber: önünde rakip yok');
     await page.keyboard.press('e');
-    await page.evaluate(() => __ob.dongu(2));
+    expect(await page.evaluate(() => { __ob.dongu(2); return [...document.querySelectorAll('.pop.uzun')].map((e) => e.textContent); }), 'nedeni yazıyla söylenir').toContain('Önünde rakip yok');
     expect(await biber(), 'boşa atılmadı').toEqual([0, true]);
     await yerlestir(-220);
     await expect(page.locator('#btn-biber')).toHaveClass(/hazir/);
@@ -126,6 +127,18 @@ test('Enter sıradaki bölümü başlatır, sağ tık menüsü açılmaz, kapat�
     await page.keyboard.press('Enter');
     expect(await durum(page)).toMatchObject({ durum: 'geri', bolum: 2 });
     expect(hatalar).toEqual([]);
+});
+
+test('siteden açılınca odak oyundadır: Enter başlatır, geri sayımda P molaya geçirir', async ({ page, context }) => {
+    await seedGuest(context, ['obur-delik']);
+    await page.goto('/?oyun=obur-delik');
+    const oyun = page.frameLocator('iframe.ob-iframe'), d = () => oyun.locator('body').evaluate(() => __ob.durum().durum);
+    await expect(oyun.locator('.bolum-kart.sira')).toBeFocused({ timeout: 60000 });
+    await expect.poll(() => page.evaluate(() => document.activeElement.className)).toBe('ob-iframe');
+    await page.keyboard.press('Enter');
+    await expect.poll(d).toBe('geri');
+    await page.keyboard.press('p');
+    await expect.poll(d).toBe('mola');
 });
 
 test('delik binanın arkasında kalınca yeri binanın üstünden görünür', async ({ page }) => {
