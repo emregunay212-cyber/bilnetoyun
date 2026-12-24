@@ -926,8 +926,8 @@
         e.textContent = metin;
         e.classList.toggle('buyuk', !!buyuk); e.classList.toggle('uzun', !!uzun);
         $('efektler').appendChild(e);
-        const yari = Math.min(W / 2, e.offsetWidth * 0.6);      // yazı ekranın yanından taşmasın
-        e.style.left = Math.max(yari, Math.min(W - yari, p.x)) + 'px'; e.style.top = p.y + 'px';
+        const yari = Math.min(W / 2, e.offsetWidth * 0.6);      // yazı ekranın kenarından taşmasın
+        e.style.left = Math.max(yari, Math.min(W - yari, p.x)) + 'px'; e.style.top = Math.max(30, Math.min(H - 30, p.y)) + 'px';
         clearTimeout(e._t);
         e._t = setTimeout(() => { e.dataset.bos = '1'; e.remove(); }, uzun ? 1500 : 900);
     }
