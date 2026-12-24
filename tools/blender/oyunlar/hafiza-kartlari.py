@@ -78,6 +78,8 @@ def yavru(tur):
         q.location.z = (1.80 - o) * 2.9
         getattr(KU, tur)(YAVRU[tur], d == 'mutlu', q)
         for k in q.children:
+            if tur == 'kopek' and k.name.startswith('leke'):                    # beyaz leke gözün ardında kalsın: göz yarım görünmesin
+                k.location.y, k.scale.x = k.location.y + 0.13, k.scale.x * 1.06
             if tur == 'kopek' and d == 'mutlu' and k.name.startswith('kulak'):
                 k.rotation_euler = (0, math.radians(-math.copysign(34, k.location.x)), 0)
             if tur == 'koala' and k.name.startswith(('kulak', 'kulakic')):      # kulaklar kapı boşluğuna sığsın
@@ -175,11 +177,11 @@ def bere(g, tur):
 def atki(g, tur):
     """Yeşil-beyaz çizgili kalın atkı, bir ucu önde sallanır."""
     A1, A2 = malzeme('atkiy1', '#1f9a62', 0.85), malzeme('atkiy2', '#fff8e8', 0.85)
-    a, b, z, yy = {'kopek': (2.12, 2.20, 3.42, -0.45), 'ayi': (1.82, 1.78, 3.42, -0.10), 'penguen': (1.72, 1.66, 3.55, 0.0)}[tur]
+    a, b, z, yy = {'kopek': (2.18, 2.44, 3.40, -0.45), 'ayi': (1.82, 1.78, 3.42, -0.10), 'penguen': (1.72, 1.66, 3.55, 0.0)}[tur]
     n = 14
     for i in range(n):
         a0, a1 = PI2 * i / n, PI2 * (i + 1) / n
-        boru('atki', [(a * COS(a0 + (a1 - a0) * t), yy + b * S(a0 + (a1 - a0) * t), z - 0.14 * S(a0 + (a1 - a0) * t) * -1) for t in (0, 0.5, 1)], (0.76 if tur == 'kopek' else 0.66,) * 3, A2 if i % 2 else A1, g, n=8, seg=20)
+        boru('atki', [(a * COS(a0 + (a1 - a0) * t), yy + b * S(a0 + (a1 - a0) * t), z - 0.14 * S(a0 + (a1 - a0) * t) * -1) for t in (0, 0.5, 1)], (0.80 if tur == 'kopek' else 0.72,) * 3, A2 if i % 2 else A1, g, n=8, seg=20)
     for j in range(3):
         kutu('atkiuc', (0.95 + 0.05 * j, yy - b - 0.52 + 0.02 * j, z - 0.62 - 0.52 * j), (1.02, 0.42, 0.54), A1 if j % 2 else A2, eb=g, pah=0.13, rot=(6, 5, 0))
 
