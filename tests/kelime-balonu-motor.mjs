@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 
 const gerek = createRequire(import.meta.url), M = gerek('../games/kelime-balonu/js/motor.js'), B = gerek('../games/kelime-balonu/js/kelimeler.js');
 const TOHUM = +process.env.TOHUM || 6, OYUN = +process.env.OYUN || 60;
-const ALAN = [[7, 5.9], [7, 8.3], [11, 4.2], [11, 5.4], [7, 9]];
+const ALAN = [[7, 5.2], [7, 5.9], [7, 8.3], [11, 4.2], [11, 5.4], [7, 9]];      // [sütun, tavandan halkaya köpük boyu]: en basığı adres çubuğu açık küçük telefon
 let gecen = 0, kalan = 0;
 function dene(ad, is) { const t = Date.now(); try { const not = is(); gecen++; console.log(`  tamam  ${ad}${not ? '  (' + not + ')' : ''}  ${Date.now() - t} ms`); } catch (e) { kalan++; console.log(`  DÜŞTÜ  ${ad}\n         ${e.message.split('\n').slice(0, 6).join('\n         ')}`); } }
 const yuva = (en) => [...en].map((h, i) => ({ i, h }));
@@ -98,7 +98,7 @@ function oyna(no, alan, tohum, p) {
 }
 dene('Karalayan hiçbir bölümü geçemez; %75 bilen geçer; hep doğru bilen 3 yıldız alır; puan 2-4 jetonluk', () => {
   const T = [];
-  for (const b of B.BOLUMLER) for (const [w, boy] of [[7, 5.9], [11, 4.2]]) {
+  for (const b of B.BOLUMLER) for (const [w, boy] of [[7, 5.2], [11, 4.2]]) {
     let kar = 0, orta = 0, puan = 0;
     for (let s = 1; s <= OYUN; s++) {
       if (oyna(b.no, { sutun: w, boy }, s, null).durum === 'gecti') kar++;

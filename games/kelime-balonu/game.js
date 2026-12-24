@@ -11,7 +11,8 @@ const M = KBMotor, B = KBKelimeler, C = KBCizim, V = C.V;
 const $ = (id) => document.getElementById(id), cv = $('cv'), c2 = cv.getContext('2d');
 const RESIM = '../../assets/images/oyun/kelime-balonu/kelime/';
 const PASTEL = ['#ffc9dd', '#ffe39a', '#c3eabf', '#bfe0fb', '#dccbf8', '#ffd2ab', '#b9ece2', '#f9c6ee'];
-const GECIS = 2.3, ARA = 1.7, GORUN = 2.5;            // bölüm sonu → sıradaki bölüm · kelime arası · tanıtılan kelimenin açık kaldığı süre (2-4. ip), saniye
+const GECIS = 2.3, ARA = 1.7, SERIT = 3.2;            // bölüm sonu → sıradaki bölüm · kelime arası · bölüm başındaki yazı, saniye
+const gorun = (en) => 2.5 + 0.4 * Math.max(0, en.length - 4);   // yeni kelime EN AZ bu kadar saniye açık kalır (2-4. ip): 4 harf 2,5 · 8 harf 4,1
 
 /* ── Ses ── */
 const Ses = {
@@ -56,12 +57,16 @@ async function yukle() { try { const r = await window.storage.get(STATS_KEY); S 
 function yaz() { try { window.storage.set(STATS_KEY, JSON.stringify(S)); } catch (e) { /* depolama kapalı */ } }
 
 /* ── Durum ve oyun saati ── */
-const G = { durum: 'menu', durdu: false, no: '1-1', ip: 1, oyunda: false, O: null, hedef: null, yol: null, ipucu: null, el: null, elT: 0, gecis: null, dizi: 0, sakli: { bubbles: 0 } };
+const G = { durum: 'menu', durdu: false, no: '1-1', ip: 1, oyunda: false, O: null, ort: null, hedef: null, yol: null, ipucu: null, el: null, elT: 0, gecis: null, dizi: 0, sakli: { bubbles: 0 } };
 let IS = [], nesil = 0, sonTs = 0, imlec = null;      // imlec: klavyeyle seçilen köpük
 const sonra = (sn, fn) => { IS.push({ kalan: sn, fn }); };
 function saatAdim(dt) { const L = IS, n = nesil; IS = []; for (const i of L) { i.kalan -= dt; if (i.kalan > 0) IS.push(i); else i.fn(); if (nesil !== n) return; } }   // yeni bölüm açıldıysa eskinin işleri düşer
 const oge = (ad, sinif, yazi) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (yazi !== undefined) e.textContent = yazi; return e; };
-const ikon = (ad, sinif) => { const r = oge('img', sinif || 'oy-ikon'); r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
+const ikon = (ad, sinif) => { const r = oge('img', sinif || 'oy-ikon'); r.dataset.ikon = ad; r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
+/** İnmeyen resim: ikonun yerine düz biçim gelir (oyun.css .duz-*), kelime resmi gizlenir; kırık resim simgesi hiç görünmez */
+function inmedi(r) { const ad = r.dataset.ikon || r.dataset.duz; if (ad) r.replaceWith(oge('i', `duz-ikon duz-${ad}${r.classList.contains('bos') ? ' bos' : ''}`)); else r.classList.add('inmedi'); }
+addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement) inmedi(e.target); }, true);
+document.querySelectorAll('img[data-ikon], img[data-duz]').forEach((r) => { if (r.complete && !r.naturalWidth) inmedi(r); });   // bu dosyadan önce düşenler
 
 /* ── Çamaşır ve mandal resimleri ── */
 function giydir(e, bez, renk) { const u = C.parcaUrl(bez, renk); e.classList.toggle('duz', !u); e.style.backgroundImage = u; e.style.backgroundColor = u ? '' : renk || ''; }
@@ -104,7 +109,7 @@ function dolapAc() {
     d.append(...B.OBEK[p.no].flat().map((en, i) => {
       const var_ = S.ogrenilen.includes(en), e = oge(var_ ? 'button' : 'span', 'kelime' + (var_ ? '' : ' yok'));
       if (!var_) { e.append(oge('b', '', '?')); return e; }
-      const r = oge('img'), b = oge('b', '', en); e.type = 'button'; e.style.backgroundColor = PASTEL[i % 8]; r.src = RESIM + en + '.svg'; r.alt = ''; r.draggable = false; r.onerror = () => r.remove(); b.lang = 'en'; e.append(r, b, oge('span', '', B.TR[en]));
+      const r = oge('img'), b = oge('b', '', en); e.type = 'button'; e.style.backgroundColor = PASTEL[i % 8]; r.src = RESIM + en + '.svg'; r.alt = ''; r.draggable = false; b.lang = 'en'; e.append(r, b, oge('span', '', B.TR[en]));
       e.addEventListener('click', () => { e.classList.remove('salla'); void e.offsetWidth; e.classList.add('salla'); Ses.pit(i % 6); oku(en); });
       return e;
     }));
@@ -120,7 +125,7 @@ function menuye() {
   $('ipler').hidden = $('ust').hidden = true; $('menu').hidden = false; menuCiz(); boyut();
 }
 const bildirimKapa = () => { const e = document.querySelector('.edu-toast'); if (e) e.classList.remove('show'); };
-function sifirla() { Object.assign(G, { hedef: null, yol: null, ipucu: null, el: null, gecis: null }); imlec = null; nisan = null; PR.clear(); }
+function sifirla() { Object.assign(G, { ort: null, hedef: null, yol: null, ipucu: null, el: null, gecis: null }); imlec = null; nisan = null; PR.clear(); }
 
 /* ── Bölüm ── */
 function basla(no) {
@@ -134,20 +139,30 @@ function basla(no) {
   for (const x of G.O.L) new Image().src = RESIM + x.en + '.svg';                                // bölümün resimleri önden iner
   $('bolumCip').textContent = no; $('puan').textContent = '0'; damlaCiz(true); dinleTazele();
   kelimeAc();
-  if (b.serit) serit(b.serit, 3.2);
+  if (b.serit) serit(b.serit, SERIT);
 }
 function serit(s, sn) { const e = $('serit'); e.textContent = s; e.classList.add('show'); const im = {}; e._im = im; sonra(sn, () => { if (e._im === im) e.classList.remove('show'); }); }
 function kelimeAc() {
-  const O = G.O, k = O.kel, tanis = k.bicim === 'tanis', E = $('enKutu'), r = $('resim');
+  const O = G.O, k = O.kel, tanis = k.bicim === 'tanis', r = $('resim');
   sifirla(); G.dizi = 0;
   $('carsaf').classList.remove('bitti', 'ruzgar');
   $('tr').textContent = k.tr;
-  r.classList.remove('inmedi'); r.onerror = () => r.classList.add('inmedi'); r.src = RESIM + k.en + '.svg'; r.hidden = O.b.resimsiz; r.alt = O.b.resimsiz ? '' : k.tr;
-  E.classList.toggle('ortulu', !tanis); $('en').textContent = tanis ? k.en : '';
+  r.classList.remove('inmedi'); r.src = RESIM + k.en + '.svg'; r.hidden = O.b.resimsiz; r.alt = O.b.resimsiz ? '' : k.tr;
+  ortu(!tanis);
   boyut(); yuvaCiz(); C.kur(O.T.b);
-  if (tanis) { oku(k.en); if (O.b.ip > 1) sonra(GORUN, () => { if (O === G.O && O.kel === k && O.durum === 'oyun') { E.classList.add('ortulu'); $('en').textContent = ''; } }); }
+  if (tanis) { oku(k.en); if (O.b.ip > 1) ortSay(gorun(k.en) + (O.b.serit && !O.k ? SERIT : 0), O.b.sira === 1 && !O.k); }   // alttaki yazıyı okuyan çocuk kelimeyi kaçırmasın
   if (O.b.no === '1-1' && O.k === 0 && !S.bolum['1-1']) { G.el = M.dogruKopuk(O); G.elT = C.saat + 0.5; soluk(O.kalan[0].i, O.kalan[0].h); }
 }
+/* Yeni kelime (2-4. ip): çocuk okuyup ilk harfi vurana kadar açık durur, sonra köpük örter. Göze dokununca yeniden görünür; ceza yok.
+   Göz yalnız yeni kelimededir: "hatırla", "eksik harf" ve "kendin kur"da kelime sorulur, gösterilmez */
+function ortu(var_) { const k = G.O.kel; $('enKutu').classList.toggle('ortulu', var_); $('en').textContent = var_ ? '' : k.en; $('bBak').hidden = !var_ || k.bicim !== 'tanis'; }
+function ortSay(sn, ilk) { const im = G.ort = { doldu: false, ilk }; sonra(sn, () => { im.doldu = true; if (G.ort === im) ortDene(); }); }
+function ortDene() {
+  const O = G.O, q = G.ort;
+  if (!q || !q.doldu || O.durum !== 'oyun' || O.kalan.length === O.yuva.length) return;                     // süre dolmadı, kelime bitti ya da daha başlamadı
+  G.ort = null; ortu(true); if (q.ilk) serit('Unutursan göze dokun', SERIT);
+}
+function bak() { if (!oynanir()) return; const en = G.O.kel.en; $('serit').classList.remove('show'); ortu(false); sigdir(); oku(en); ortSay(gorun(en)); G.O.bekleme = 0; }
 /** Mendiller: dolu harf, hazır verilen harf, sıradaki boş */
 function yuvaCiz() {
   const O = G.O, D = $('yuvalar'), bez = B.IPLER[O.b.ip - 1].bez, si = O.kalan.length ? O.kalan[0].i : -1;
@@ -205,7 +220,7 @@ function oynat(L) {
   for (const o of L) {
     if (o.tip === 'patladi' || o.tip === 'ikiz') {
       Ses.pit(G.dizi++); if (o.tip === 'ikiz') { Ses.pit(G.dizi++); const [x, y] = C.konum(o.kopukler[0]); C.etiket(`İkiz ${o.harf}!`, x, y - V.D * 0.7, 1.1, '#b52e72'); }
-      o.kopukler.forEach((b, i) => { const p = C.patlat(b, i * 0.06), e = $('yuvalar').children[o.yuvalar[i]]; if (!p || !e) return; const k = e.getBoundingClientRect(); C.harfUcur(b.h, p[0], p[1], k.left + k.width / 2, k.top + k.height * 0.52, () => kondu(o.yuvalar[i], b.h, O.k), i * 0.06); });
+      o.kopukler.forEach((b, i) => { const p = C.patlat(b, i * 0.06), e = $('yuvalar').children[o.yuvalar[i]]; if (!p || !e) return; const k = e.getBoundingClientRect(); C.harfUcur(b.h, p[0], p[1], k.left + k.width / 2, k.top + k.height * 0.52, () => kondu(o.yuvalar[i], b.h, O.k), i * 0.06); }); ortDene();
     } else if (o.tip === 'uctu') { o.kopukler.forEach(C.ucur); const [x, y] = C.konum(o.kopukler[0]); if (o.kopukler.length > 1) C.etiket(`${o.kopukler.length} köpük uçtu`, x, y, 1.0, '#2f6f9a'); } else if (o.tip === 'yanlis') {
       C.sars(o.b); Ses.yanlis(); C.zipHis('zip_sasir', 0.9); damlaCiz(); soluk(o.yuva, o.dogru);
       const [x, y] = C.yeri(o.b); C.etiket(`${o.vurulan} değil, ${o.dogru}`, x, y + (y - V.D < V.by ? V.D * 0.8 : -V.D * 0.75), 1.5, '#8a3412');
@@ -224,7 +239,7 @@ function kelimeSonu(o, bolum) {
   const O = G.O, k = o.kelime;
   o.kopukler.forEach((b, i) => { C.patlat(b, 0.05 + i * 0.03); if (i % 3 === 0) EduKit.tone(620 + 40 * i, 0.06, 'triangle', 0.035, 0.05 + i * 0.03); });
   $('serit').classList.remove('show'); Ses.kelime(); C.zipHis('sevinc', 1.5); damlaCiz(); $('puan').textContent = O.puan;
-  $('enKutu').classList.remove('ortulu'); $('en').textContent = k.en; $('resim').hidden = false; $('resim').alt = k.tr; sigdir();
+  ortu(false); $('resim').hidden = false; $('resim').alt = k.tr; sigdir();
   const cr = $('carsaf'); cr.classList.add('bitti', 'ruzgar'); [...$('yuvalar').children].forEach((e) => { e.classList.remove('kondu'); e.classList.add('ruzgar'); });
   sonra(0.45, () => oku(k.en));
   const y = $('yuvalar').getBoundingClientRect(); C.serp('konfeti', 12, y.left + y.width / 2, y.top + y.height / 2, V.D * 4.5);
@@ -246,7 +261,7 @@ function bolumSonu(yildiz) {
 function kart(bas, metin, tekrar) { $('sonBas').textContent = bas; $('sonMetin').textContent = metin; $('tekrarYazi').textContent = tekrar; $('kutla').classList.remove('show'); $('sonPerde').classList.add('show'); $('bTekrar').focus({ preventScroll: true }); }
 function kaldi() {
   const k = G.O.kel; sus();
-  $('sonKelime').hidden = false; $('sonResim').src = RESIM + k.en + '.svg'; $('sonEn').textContent = k.en; $('sonTr').textContent = k.tr;
+  $('sonKelime').hidden = false; $('sonResim').classList.remove('inmedi'); $('sonResim').src = RESIM + k.en + '.svg'; $('sonEn').textContent = k.en; $('sonTr').textContent = k.tr;
   kart('Köpük bitti, yeniden çırpalım!', 'Doğru yazılışına bak, sonra bir daha kur.', 'Bir daha dene'); G.durum = 'son';
 }
 function sonKart() {
@@ -344,7 +359,7 @@ const kutula = (e, r) => { if (!r) { e.hidden = true; return; } e.hidden = false
 function boyut() {
   const w = innerWidth, h = innerHeight, O = G.O, K = C.yerlesim(cv, w, h, O && O.kel ? O.kel.en.length : 3, G.durum === 'menu'), kok = document.documentElement.style, sin = document.body.classList;
   for (const m of ['dik', 'genis', 'yatik']) sin.toggle(m, V.mod === m);
-  sin.toggle('dar', w < 360); sin.toggle('yanda', V.yanda); sin.toggle('kisa', V.kisa); sin.toggle('darsol', !!K.sol && K.sol < 190); sin.toggle('buyuk', Math.min(w / 1.2, h) > 880);
+  sin.toggle('dar', w < 360); sin.toggle('yanda', V.yanda); sin.toggle('kisa', V.kisa); sin.toggle('kisacik', V.mod === 'dik' && h < 470); sin.toggle('darsol', !!K.sol && K.sol < 190); sin.toggle('buyuk', Math.min(w / 1.2, h) > 880);
   for (const [a, v] of [['--mn', K.mn], ['--yw', K.yuva.yw], ['--yh', K.yuva.yh], ['--yb', K.yuva.yb], ['--yf', K.yf]]) kok.setProperty(a, v + 'px');
   kok.setProperty('--ck', K.ck.toFixed(3)); if (K.sol) kok.setProperty('--sol', K.sol + 'px');
   const c = $('carsaf'); kutula(c, K.carsaf); c.classList.toggle('dikey', !!K.carsaf.dikey);
@@ -358,12 +373,13 @@ function boyut() {
 }
 /** Menü: dört ip dikte alt alta, genişte ikişer. Çamaşır boyu kalan yere göre (en az 44 px) */
 function menuBoyut(w, h, kok) {
-  const sut = V.mod === 'dik' ? 1 : 2, sat = 4 / sut, u = Math.max(1, Math.min(2, Math.min(w / (sut === 1 ? 390 : 1100), h / 700))), bas = V.mod === 'yatik' ? (h < 300 ? 26 : 32) : Math.round(Math.min((h < 600 ? 32 : 40) * u, sut === 1 ? w * 0.083 : 99));
-  const if_ = V.mod === 'yatik' ? 15 : Math.round((h < 600 ? 15 : 17) * u), oyna = (V.mod === 'yatik' ? 50 : 66 * u) + 12, alt = V.mod === 'yatik' ? 4 : V.yanda ? 14 : Math.max(24, Math.min(h * 0.24, V.kz * 58));
-  const bg = Math.round(V.mod === 'yatik' && w < 640 ? 1 : 4 * u), mg = V.mod === 'yatik' ? 4 : h < 600 ? 5 : Math.round(10 * u), satir = if_ * 1.15 + 3 + 4 + 9 + mg;
-  const bz = Math.floor(Math.max(44, Math.min((h - bas - 26 - oyna - alt) / sat - satir, (w - 24 - (sut - 1) * 24) / sut / 6.3 - bg, Math.max(112, h * 0.135))));
-  const kalan = h - bas - 26 - oyna - alt - sat * (bz + satir), aral = V.mod === 'yatik' ? 0 : Math.max(0, Math.min(kalan / (sat + 1), 26 * u)); kok.setProperty('--ma', (w < 600 && sut === 2 ? 12 : Math.round(bz * 0.55)) + 'px');
-  for (const [a, v] of [['--bz', bz], ['--bg', bg], ['--mg', Math.round(mg + aral)], ['--hf', bas], ['--if', if_], ['--mu', V.mod === 'yatik' ? 2 : Math.round(8 + aral * 0.4)], ['--ou', V.mod === 'yatik' ? 8 : Math.round(14 + aral * 0.6)]]) kok.setProperty(a, v + 'px');
+  const cik = V.mod === 'dik' && h < 470;                                    // telefonda adres çubuğu açıkken kalan yer: başlık ve aralıklar daralır
+  const sut = V.mod === 'dik' ? 1 : 2, sat = 4 / sut, u = Math.max(1, Math.min(2, Math.min(w / (sut === 1 ? 390 : 1100), h / 700))), bas = V.mod === 'yatik' ? (h < 300 ? 26 : 32) : cik ? 23 : Math.round(Math.min((h < 600 ? 32 : 40) * u, sut === 1 ? w * 0.083 : 99));
+  const if_ = V.mod === 'yatik' ? 15 : cik ? 14 : Math.round((h < 600 ? 15 : 17) * u), oyna = cik ? 53 : (V.mod === 'yatik' ? 50 : 66 * u) + 12, alt = V.mod === 'yatik' || cik ? 4 : V.yanda ? 14 : Math.max(24, Math.min(h * 0.24, V.kz * 58));
+  const bg = Math.round(V.mod === 'yatik' && w < 640 ? 1 : 4 * u), mg = V.mod === 'yatik' ? 4 : cik ? 2 : h < 600 ? 5 : Math.round(10 * u), satir = if_ * 1.15 + 3 + (cik ? 1 : 4) + 9 + mg, ust = cik ? 14 : 26;
+  const bz = Math.floor(Math.max(44, Math.min((h - bas - ust - oyna - alt) / sat - satir, (w - 24 - (sut - 1) * 24) / sut / 6.3 - bg, Math.max(112, h * 0.135))));
+  const kalan = h - bas - ust - oyna - alt - sat * (bz + satir), aral = V.mod === 'yatik' ? 0 : Math.max(0, Math.min(kalan / (sat + 1), 26 * u)); kok.setProperty('--ma', (w < 600 && sut === 2 ? 12 : Math.round(bz * 0.55)) + 'px');
+  for (const [a, v] of [['--bz', bz], ['--bg', bg], ['--mg', Math.round(mg + aral)], ['--hf', bas], ['--if', if_], ['--mu', V.mod === 'yatik' || cik ? 2 : Math.round(8 + aral * 0.4)], ['--ou', V.mod === 'yatik' ? 8 : cik ? 4 : Math.round(14 + aral * 0.6)]]) kok.setProperty(a, v + 'px');
   kok.setProperty('--sut', sut);
 }
 addEventListener('resize', boyut);
@@ -385,6 +401,7 @@ $('bBastan').addEventListener('click', () => basla(G.no));
 $('bTekrar').addEventListener('click', () => { Ses.init(); basla(G.no); });
 for (const i of ['bMenu', 'bSonMenu']) $(i).addEventListener('click', menuye);
 $('bDinle').addEventListener('click', () => { $('bDinle').blur(); if (G.O) { if (sesKapali()) EduKit.toast('Sitenin sesi kapalı', 1500); else oku(G.O.kel.en); } });
+$('bBak').addEventListener('click', () => { $('bBak').blur(); bak(); });
 EduKit.onHidden(durdur);
 G.no = M.siradakiBolum(S); boyut(); menuCiz(); yukle();
 requestAnimationFrame((ts) => { sonTs = ts; dongu(ts); });

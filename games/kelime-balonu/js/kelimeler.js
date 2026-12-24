@@ -16,7 +16,7 @@
   const TR = {}, OBEK = {};                                          // en → tr · OBEK[ip][öbek no] = [en, …]
   for (const p of IPLER) OBEK[p.no] = p.obek.map((s) => s.split(' ').map((x) => { const [en, tr] = x.split(':'); TR[en] = tr; return en; }));
 
-  /* biçim: tanis = kelime görünür (1. ipte hep, sonrakilerde kısa süre) · hatirla = resim + Türkçesi · eksik = harflerin yarısı hazır
+  /* biçim: tanis = kelime görünür (1. ipte hep, sonrakilerde ilk harf vurulana kadar; sonra göze dokununca yeniden) · hatirla = resim + Türkçesi · eksik = harflerin yarısı hazır
      · kendin = resim + Türkçesi, ilk harf hazır (4. ipte resim de saklı)
      yeni: baştan sona gelen öbek · eski: [öbekler, kaç kelime] · serit: bölüm başında bir kez yazan öğretici cümle */
   const KALIP = [
@@ -33,6 +33,8 @@
     '1-3': 'Eksik harfleri tamamla',
     '1-6': 'İlk harf hazır, gerisi sende',
     '2-1': 'Kelimeyi aklında tut, köpük örtecek',
+    '3-1': 'Kelimeyi aklında tut, köpük örtecek',
+    '4-1': 'Kelimeyi aklında tut, köpük örtecek',
     '2-2': 'Yan yana iki aynı harf birlikte patlar',
     '2-3': 'Köpük direkten seker: önü kapalıysa yandan vur',
     '4-6': 'Resim saklı: Türkçesinden bul',

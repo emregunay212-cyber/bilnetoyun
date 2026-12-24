@@ -23,14 +23,15 @@ window.KBCizim = (function () {
     V.sutun = V.mod === 'dik' ? 7 : 11;
     V.kisa = V.mod === 'dik' && h < 620;                                    // kısa telefon: çarşaf üst çubuğun içinde, damla ve kupa leğenin yanında
     V.yer = h - (V.mod === 'yatik' ? (h < 300 ? 3 : 5) : kis(h * 0.018, 8, 26));
-    V.yanda = false; const K = {}; let x0 = 0, x1 = w, ust, kenar = 6;
+    V.yanda = false; const K = {}; let x0 = 0, x1 = w, ust, kenar = 6, satir = 5.9;                             // satir: dik ekranda tavandan halkaya en az kaç köpük boyu
     if (V.mod === 'dik') {
+      const cik = kis((500 - h) / 100, 0, 1);                                // adres çubuğu açık küçük telefon (0…1): çamaşır ve Zıp küçülür, köpüğe yer kalır
       const u = kis(Math.min(w / 390, h / 724), 0.8, 2.1), kucuk = V.kisa, us = Math.round(kucuk ? 0 : 54 * Math.max(1, u * 0.94)), mn = Math.round(kucuk ? 9 : 11 * u);
-      const ch = Math.round((kucuk ? 68 : 82) * (kucuk ? 1 : u)), yh = Math.round((kucuk ? 45 : 60) * (kucuk ? 1 : u)), yb = kucuk ? 2 : Math.round(5 * u), yw = Math.floor(Math.min(yh, (w - 14 - yb * (n - 1)) / n));
+      const ch = Math.round((kucuk ? 68 : 82) * (kucuk ? 1 : u)), yh = Math.round(kucuk ? 45 - 7 * cik : 60 * u), yb = kucuk ? 2 : Math.round(5 * u), yw = Math.floor(Math.min(yh, (w - 14 - yb * (n - 1)) / n));
       K.ck = ch / 90; K.carsaf = { x: 0, y: us + mn, w: 0, h: ch, orta: w / 2 }; K.halat1 = { x: -4, y: us + mn - 3, w: w + 8 };
       const y2 = us + mn + ch + mn + (kucuk ? 5 : 9); K.yuva = { x: 0, y: y2, w, yw, yh, yb }; K.halat2 = { x: -4, y: y2 - 3, w: w + 8 }; K.mn = mn;
-      ust = y2 + yh + (kucuk ? 6 : 12); V.kz = kis(Math.min(w / 172, h / 310), 1.5, 4); V.kt = V.kz * 0.38; kenar = 4; if (kucuk) { V.kz = kis(h / 370, 1.3, 1.6); V.kt = V.kz * 0.36; }
-      V.yanda = menu && h < 640; if (V.yanda) { x0 = w * (w < 345 ? 0.7 : 0.62); V.kz = w < 345 ? 1.05 : 1.25; V.kt = V.kz * 0.36; }                      // kısa telefon menüsü: Zıp düğmenin sağında
+      ust = y2 + yh + (kucuk ? 6 : 12); V.kz = kis(Math.min(w / 172, h / 310), 1.5, 4); V.kt = V.kz * 0.38; kenar = 4; if (kucuk) { V.kz = kis(h / 370, 1.3, 1.6) * (1 - 0.22 * cik); V.kt = V.kz * 0.36; satir -= 0.7 * cik; }
+      V.yanda = menu && h < 640; if (V.yanda) { x0 = w * (w < 345 ? 0.7 : 0.62); V.kz = h < 470 ? 0.7 : w < 345 ? 1.05 : 1.25; V.kt = V.kz * 0.36; }                      // kısa telefon menüsü: Zıp düğmenin sağında
     } else if (V.mod === 'yatik') {
       const sol = Math.round(kis(w * 0.235, 146, 210)), kucuk = h < 300, yh = kucuk ? 36 : 45, yb = kucuk ? 3 : 5, yw = Math.floor(Math.min(yh, (w - sol - 16 - yb * (n - 1)) / n)), mn = kucuk ? 8 : 9;
       const cy = 48 + mn, ch = h - cy - 40;
@@ -47,7 +48,7 @@ window.KBCizim = (function () {
       ust = y + ch + 10; V.kz = kis(h / 285, 1.7, 4.2); V.kt = V.kz * 0.42; kenar = 40; if (menu && h < 640) x1 = w * 0.5;                // basık pencere menüsü: Zıp solda, düğme ortada
     }
     // Zıp leğenin arkasında: halka, köpüğün tepesinden 30 birim yukarıda (yüzü ve atkısı görünür). Kirişin payı köpük boyuna bağlı olduğundan iki kez hesaplanır
-    const rx = (x0 + x1) / 2, ry = Math.round(V.yer - 70 * V.kt - 30 * V.kz), enAz = V.mod === 'dik' ? 5.9 : V.mod === 'yatik' ? 4.2 : 4.35, enCok = V.mod === 'yatik' ? 60 : 146;
+    const rx = (x0 + x1) / 2, ry = Math.round(V.yer - 70 * V.kt - 30 * V.kz), enAz = V.mod === 'dik' ? satir : V.mod === 'yatik' ? 4.2 : 4.35, enCok = V.mod === 'yatik' ? 60 : 146;
     let D = 50;
     for (let i = 0; i < 3; i++) { V.kb = D * (V.mod === 'genis' ? 0.0125 : V.mod === 'dik' ? 0.0100 : 0.0085); V.by = ust + 34 * V.kb; D = Math.min((x1 - x0 - kenar * 2) / V.sutun, (ry - V.by) / enAz, enCok); }
     V.D = D; V.ring = { x: rx, y: ry }; V.bx = rx - V.sutun * D / 2; V.boy = (ry - V.by) / D; V.x0 = x0; V.ust = ust;
