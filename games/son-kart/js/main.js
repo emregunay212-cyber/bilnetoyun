@@ -213,10 +213,11 @@
     m.rakip.forEach((h, i) => { kisi['b' + (i + 1)] = { ad: M.HAYVAN[h], huy: h }; });
     UI.hayvanYukle(m.rakip); UI.ekran('masa');
     goster();
-    if (yarim) UI.haber('Kaldığın yerden sürüyor', false); else if (m.no && !m.ogretici) UI.haber('3. yıldız: ' + (m.rakip.length > 1 ? 'rakiplerde ' : 'rakipte ') + m.hedef + ' kart kalsın', false); else duyur();
+    const hedef = () => UI.haber(M.hedefSozu(m), false, true), hedefli = !yarim && m.no && !m.ogretici;
+    if (yarim) UI.haber('Kaldığın yerden sürüyor', false); else if (hedefli) hedef(); else duyur();
     if (m.yeni && !S.gordu.includes(m.yeni)) {
       const bek = bekle(2.5, () => UI.tanitBitir());
-      UI.tanit(m.yeni, () => { bek.sn = Infinity; S.gordu.push(m.yeni); kaydet(); siraBana(); });
+      UI.tanit(m.yeni, () => { bek.sn = Infinity; S.gordu.push(m.yeni); kaydet(); if (hedefli) hedef(); siraBana(); });
     } else if (benimSira()) siraBana(); else botSirasi();
   }
   const baslaNo = (no) => { if (M.acik(S, no)) basla(M.MASALAR[no - 1]); };

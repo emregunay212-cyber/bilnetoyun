@@ -70,6 +70,20 @@ async function siradaki(page, { sonDe = true } = {}) {
     }, sonDe);
     return n === null ? null : typeof n === 'number' ? kartNoktasi(page, n) : orta(page, n);
 }
+/** Birden çok parmak: Chromium'da gerçek dokunma (CDP), WebKit'te aynı sırayla parmak olayları */
+async function parmaklar(page) {
+    const yer = new Map(), cdp = test.info().project.name === 'chromium' ? await page.context().newCDPSession(page) : null;
+    const nokta = (id) => ({ x: yer.get(id)[0], y: yer.get(id)[1], id });
+    const olay = (tur, id) => page.evaluate(([t, i, x, y]) => {
+        const H = window.__hedef = window.__hedef || {};
+        if (t === 'pointerdown') H[i] = document.elementFromPoint(x, y);
+        (H[i].isConnected ? H[i] : document.body).dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 10 + i, pointerType: 'touch', isPrimary: i === 1, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+    }, [tur, id, ...yer.get(id)]);
+    return {
+        bas: async (id, n) => { yer.set(id, n); if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [...yer.keys()].map(nokta) }); else await olay('pointerdown', id); },
+        kaldir: async (id) => { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [nokta(id)] }); else await olay('pointerup', id); yer.delete(id); },      // liste kalkan parmaktır; ötekiler basılı kalır
+    };
+}
 async function bitir(page, bas, kosul, { saat = true, secenek } = {}) {
     for (let i = 0; i < 1500; i++) {
         if (await page.evaluate(kosul)) return;
@@ -90,13 +104,10 @@ test.describe('İlk üç saniye', () => {
         expect(await O(page, '(X) => X.uyanlar().length'), 'öğreticide tek kart uyar').toBe(1);
         await expect(page.locator('#isaret')).toBeVisible();
         const id = await O(page, '(X) => X.uyanlar()[0]'), [x, y] = await kartNoktasi(page, id);
-        if (test.info().project.name === 'chromium') {
-            const s = await c.newCDPSession(page), g = (type, touchPoints) => s.send('Input.dispatchTouchEvent', { type, touchPoints });
-            await g('touchStart', [{ x: 200, y: 300, id: 1 }]);
-            await g('touchStart', [{ x: 200, y: 300, id: 1 }, { x, y, id: 2 }]);
-            await expect(page.locator('#el .kart.kalkik')).toHaveCount(1);
-            await g('touchEnd', [{ x, y, id: 2 }]);                               // liste kalkan parmaktır; öteki basılı kalır
-        } else await page.touchscreen.tap(x, y);
+        const P = await parmaklar(page);
+        await P.bas(1, [200, 300]); await P.bas(2, [x, y]);
+        await expect(page.locator('#el .kart.kalkik')).toHaveCount(1);
+        await P.kaldir(2);
         await expect.poll(() => O(page, '(X) => [X.s.hands.p0.length, SK_Masalar.kisa(SK_Engine.top(X.s))]')).toEqual([3, 'b3']);
         expect(hatalar).toEqual([]);
         await c.close();
@@ -232,9 +243,92 @@ test.describe('Haksız kayıp yok', () => {
         await elKur(page, 0, ['wwild', 'r7', 'g2']);
         await page.mouse.click(...await kartNoktasi(page, await O(page, '(X) => X.uyanlar()[0]')));
         await expect(page.locator('#mevsim')).toBeVisible();
+        await page.waitForTimeout(600);                                       // açılır açılmaz gelen dokunuş vazgeçme sayılmaz (Çift dokunuş)
         await page.mouse.click(6, 6);
         await expect(page.locator('#mevsim')).toBeHidden();
         expect(await O(page, '(X) => [X.s.hands.p0.length, X.s.turn]')).toEqual([3, 'p0']);
+    });
+});
+
+/* Küçük çocuk çoğu şeye iki kez dokunur, tableti tutan başparmağı da elin üstünde durur. */
+test.describe('Çift dokunuş ve duran parmak', () => {
+    const OYUN_BOY = [[390, 608], [320, 512], [768, 968], [844, 344], [1334, 533], [1334, 676]], KART = (k) => `(X) => X.s.hands.p0.find((c) => c.c + c.v === "${k}").id`;
+    const durum = (page) => O(page, '(X) => [X.s.hands.p0.map((c) => c.c + c.v).join(" "), X.s.turn, SK_Masalar.kisa(SK_Engine.top(X.s))]');
+    async function ikiKez(page, n, ara) { await page.mouse.click(...n); await page.clock.runFor(ara); await page.mouse.click(...n); await page.clock.runFor(60); }
+    test('Rüzgâr\'a iki kez dokunan çocukta mevsim penceresi açık kalır; sonra boş yere dokununca kapanır', async ({ page }) => {
+        await ac(page, { saat: true, kayit: GECTI(6) });
+        await tikla(page, '.masaD[data-no="7"]');
+        for (const [w, h] of OYUN_BOY) {
+            await page.setViewportSize({ width: w, height: h });
+            for (const ara of [90, 120, 300, 400]) {
+                await elKur(page, 0, ['b2', 'g3', 'wwild', 'y7', 'r1']); await page.clock.runFor(1500);
+                await ikiKez(page, await kartNoktasi(page, await O(page, KART('wwild'))), ara);
+                expect(await page.evaluate(() => SonKartUI.acikPerde()), `${w}x${h}, ${ara} ms`).toBe('mevsim');
+                expect(await durum(page)).toEqual(['b2 g3 wwild y7 r1', 'p0', 'b5']);
+                await page.clock.runFor(600); await page.mouse.click(4, h - 4); await page.clock.runFor(60);
+                expect(await page.evaluate(() => SonKartUI.acikPerde()), 'vazgeçilir').toBeFalsy();
+            }
+        }
+        await elKur(page, 0, ['b2', 'g3', 'wwild', 'y7', 'r1']); await page.clock.runFor(1500);
+        await page.keyboard.press('ArrowUp'); await page.evaluate((id) => document.querySelector(`#el .kart[data-id="${id}"]`).focus(), await O(page, KART('wwild')));
+        await page.keyboard.press('Enter'); await page.clock.runFor(150); await page.keyboard.press('Enter'); await page.clock.runFor(60);
+        expect(await page.evaluate(() => SonKartUI.acikPerde()), 'Enter\'a iki kez basınca mevsim seçilmiş olmaz').toBe('mevsim');
+        await page.clock.runFor(600); await page.keyboard.press('Enter'); await page.clock.runFor(60);
+        expect((await durum(page))[2]).toBe('wwild');
+    });
+    test('Atla\'ya iki kez dokununca yerine kayan kart gitmez; masa düğmesine iki kez dokununca yeni kartın tanıtımı kapanmaz', async ({ page }) => {
+        await ac(page, { saat: true, kayit: { ...GECTI(6), gordu: [] } });
+        for (const [w, h] of OYUN_BOY) {
+            await page.setViewportSize({ width: w, height: h }); await page.clock.runFor(60);
+            for (const ara of [90, 200, 400]) {
+                await ikiKez(page, await orta(page, '.masaD[data-no="4"]'), ara);
+                expect(await O(page, '(X) => [SonKartUI.acikPerde(), X.S.gordu.length, X.s.hands.p0.length]'), `${w}x${h}, ${ara} ms`).toEqual(['tanit', 0, 5]);
+                await page.evaluate(() => SonKartUI.kapat()); await page.clock.runFor(600);
+                await tikla(page, '#bMola'); await page.clock.runFor(600); await tikla(page, '#molaMenu'); await page.clock.runFor(600);
+                await page.evaluate(() => { SonKartOyun.S.gordu.length = 0; delete SonKartOyun.S.yarim; });
+            }
+            await ikiKez(page, await orta(page, '.masaD[data-no="7"]'), 120);
+            expect(await O(page, '(X) => [X.masa.no, X.s.hands.p0.length, X.s.last.action]'), 'ikinci dokunuş altına gelen eli oynatmaz').toEqual([7, 6, 'start']);
+            for (const ara of [90, 200, 400]) {
+                await elKur(page, 0, ['b1', 'bskip', 'b3', 'b7', 'b9', 'r1']); await page.clock.runFor(1500);
+                await ikiKez(page, await kartNoktasi(page, await O(page, KART('bskip'))), ara);
+                expect(await durum(page), `${w}x${h}, ${ara} ms`).toEqual(['b1 b3 b7 b9 r1', 'p0', 'bskip']);      // iki kişi: Atla'dan sonra sıra yine çocukta
+            }
+            await page.clock.runFor(600); await tikla(page, '#bMola'); await page.clock.runFor(600); await tikla(page, '#molaMenu'); await page.clock.runFor(600);
+            await page.evaluate(() => { SonKartOyun.S.gordu.length = 0; delete SonKartOyun.S.yarim; });
+        }
+    });
+    test('başparmak uyan kartın üstünde dururken öteki parmak kartını atar; başparmak kalkınca hiçbir şey olmaz', async ({ browser }) => {
+        const c = await browser.newContext({ viewport: { width: 390, height: 608 }, hasTouch: true, baseURL: test.info().project.use.baseURL }), page = await c.newPage();
+        const hatalar = await ac(page, { saat: true, kayit: GECTI(6) });
+        await tikla(page, '.masaD[data-no="7"]');
+        const el = ['b2', 'b3', 'g3', 'y7', 'r1'], n = async (k) => kartNoktasi(page, await O(page, KART(k))), kur = async () => { await elKur(page, 0, el); await page.clock.runFor(1500); }, P = await parmaklar(page), git = (ms) => page.clock.runFor(ms);
+        for (const duran of ['b2', 'g3']) {                                                           // uyan kart, uymayan kart
+            await kur();
+            const a = await n(duran), b_ = await n('b3');
+            await P.bas(1, a); await git(900); await P.bas(2, b_);
+            await expect(page.locator('#el .kart.kalkik')).toHaveAttribute('data-id', String(await O(page, KART('b3'))));
+            await git(80); await P.kaldir(2);
+            expect(await durum(page), duran + ' üstünde duran parmak').toEqual(['b2 g3 y7 r1', 'b1', 'b3']);
+            await git(200); await P.kaldir(1);
+            expect((await durum(page))[0], 'kalkan başparmak kart atmaz').toBe('b2 g3 y7 r1');
+        }
+        await kur();                                                                                  // öteki parmak desteye basar
+        await P.bas(1, await n('b2')); await git(900); await P.bas(2, await orta(page, '#deste')); await git(80); await P.kaldir(2);
+        await expect(page.locator('#haber')).toHaveText('Atabileceğin kart var');
+        await git(200); await P.kaldir(1);
+        expect(await durum(page)).toEqual([el.join(' '), 'p0', 'b5']);
+        await kur(); await git(600);                                                                  // rakibin sırasında konup kalan parmak, sıra gelince kalkar
+        const a = await n('b3'), b2 = await n('b2');
+        await page.touchscreen.tap(...a); await P.bas(1, [b2[0], b2[1] + 30]);
+        for (let i = 0; i < 60 && (await durum(page))[1] !== 'p0'; i++) await git(200);
+        await git(700);
+        const once = await durum(page);
+        expect(once[1]).toBe('p0');
+        await P.kaldir(1);
+        expect(await durum(page)).toEqual(once);
+        expect(hatalar).toEqual([]);
+        await c.close();
     });
 });
 
@@ -263,6 +357,29 @@ test.describe('El', () => {
                     if (document.querySelectorAll('#el .kart').length !== N) L.push('kart sayısı');
                     return L;
                 }, [w, h, n]));
+            }
+        }
+        expect(kotu).toEqual([]);
+    });
+    test('dar yerde "Kaplumbağa" hecesinden bölünür: masada ve bekleme odasında, geniş yazıyla da; kısalmaz', async ({ page }) => {
+        await ac(page, { kayit: GECTI(10) });
+        /** Ekrandaki adların satırları; sığmayan ad "…" sayılır */
+        const satirlar = (sec) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => /Kap/.test(e.textContent)).map((e) => {
+            const t = e.firstChild, L = []; let ust = null;
+            for (let i = 0; i < t.length; i++) { if (t.data[i] === '\u00AD') continue; const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); const K = r.getClientRects(), k = K[K.length - 1]; if (!k) continue; if (ust === null || k.top > ust + 4) { L.push(''); ust = k.top; } L[L.length - 1] += t.data[i]; }
+            return L.join('-') + (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2 ? '…' : '');
+        }), sec);
+        const HECE = /^Kap-?lum-?ba-?ğa$/, kotu = [];
+        for (const a of ['0', '.02em', '.05em']) {
+            await page.addStyleTag({ content: `.koltuk span, .rakip .isim { letter-spacing: ${a} }` });
+            for (const [w, h] of [[320, 408], [320, 512], [360, 584], [390, 608], [568, 228], [568, 274], [640, 314], [844, 344], [1334, 533]]) {
+                await page.setViewportSize({ width: w, height: h });
+                await page.evaluate(() => SonKartUI.lobi({ kod: 'WK7M', kurucu: true, baslar: true, koltuklar: ['rakun', 'tavsan', 'baykus', 'kaplumbaga'].map((huy) => ({ ad: SK_Masalar.HAYVAN[huy], huy })), ileti: '' }));
+                const oda = await satirlar('.koltuk span');
+                await page.evaluate(() => document.getElementById('bAyril').click()); await page.evaluate(() => { document.querySelector('.masaD[data-no="8"]').click(); });
+                const masa = await satirlar('.rakip .isim');
+                for (const [yer, L] of [['oda', oda], ['masa', masa]]) if (L.length !== 1 || !HECE.test(L[0])) kotu.push(`${yer} ${w}x${h} ${a}: ${L}`);
+                await page.evaluate(() => { document.getElementById('bMola').click(); document.getElementById('molaMenu').click(); });
             }
         }
         expect(kotu).toEqual([]);
@@ -302,6 +419,17 @@ test.describe('El', () => {
         await page.mouse.click(...await siradaki(page));
         expect(await page.evaluate(() => window.__d.filter((d) => d.isConnected).length)).toBe(3);
     });
+});
+
+test('Yan telefonda üçüncü yıldızın hedefi masa açılırken bantta iki saniye durur; tanıtım varsa ondan sonra', async ({ page }) => {
+    await ac(page, { boy: [844, 344], kayit: { ...GECTI(6), gordu: [] } });
+    await page.locator('.masaD[data-no="7"]').click();
+    await expect(page.locator('#bant')).toHaveText('3. yıldız: rakipte 4 kart kalsın');
+    await expect(page.locator('#bant')).toHaveText(/^(Sıra sende|Desteden çek)!$/, { timeout: 4000 });
+    await page.locator('#bMola').click(); await page.locator('#molaMenu').click();
+    await page.locator('.masaD[data-no="4"]').click();
+    await expect(page.locator('#tanit')).toBeVisible(); await expect(page.locator('#tanit')).toBeHidden({ timeout: 5000 });
+    await expect(page.locator('#bant')).toHaveText('3. yıldız: rakiplerde 8 kart kalsın');
 });
 
 test('Mola, açık kural sayfası ve gizli sekme rakibi ve halkayı durdurur', async ({ page }) => {
@@ -404,6 +532,20 @@ test('Resimler inmezken kartlar çizilir ve oynanır; aynı adres saniyede birde
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('#iskarta .kart:last-child')).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     expect(Object.entries(say).filter(([, n]) => n > 5)).toEqual([]);
     expect(hatalar).toEqual([]);
+});
+
+test('Resim inmezse Atla, Yön ve Rüzgâr kartının adı köşesinde okunur; üst üste duran elde de örtülmez', async ({ page }) => {
+    await ac(page, { kayit: GECTI(6), once: () => page.route(/images\/oyun\/son-kart\//, (r) => r.abort()) });
+    await page.locator('.masaD[data-no="7"]').click();
+    for (const [w, h] of [[320, 512], [390, 608], [568, 274]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await elKur(page, 0, ['g4', 'y8', 'yskip', 'r6', 'bskip', 'brev', 'bd2', 'wwild', 'wwd4']);
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => { try { a.finish(); } catch { /* sonsuz */ } return 0; })));
+        expect(await page.evaluate(() => [...document.querySelectorAll('#el .kart.uyan:not([class*="v-d2"])')].filter((k) => !/v-\d/.test(k.className)).map((k) => {
+            const s = k.querySelector('.kose'), r = s.getBoundingClientRect(), st = getComputedStyle(s, '::before'), e = document.elementFromPoint(r.left + 32, r.top + 9);
+            return st.content.replace(/["\u00AD]/g, '') + (e && e.closest('.kart') === k ? '' : ' örtülü') + (parseFloat(st.fontSize) >= 14 ? '' : ' küçük');
+        })), `${w}x${h}`).toEqual(['ATLA', 'YÖN', 'RÜZGÂR', 'RÜZGÂR']);
+    }
 });
 
 test('Yavaş ağda "Oyna"ya hemen basan çocuk boş ekran görmez: resimler gelmeden kartlar çizilidir ve ilk hamle yapılır', async ({ page }) => {
