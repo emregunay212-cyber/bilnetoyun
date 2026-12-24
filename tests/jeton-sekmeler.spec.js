@@ -172,7 +172,7 @@ test('öteki sekmede online oyun açıkken ya da oyun inerken çıkış: giriş 
     await kur(page, {});
     const bir = await sekme(context, 300), iki = await sekme(context, 300), uc = await sekme(context, 300);
     await misafir(bir); await misafir(iki); await misafir(uc);
-    await iki.bringToFront(); await iki.locator('.game-card[data-game="son-kart"]').first().click();
+    await iki.bringToFront(); await iki.locator('.game-card[data-online][data-game="son-kart"]').first().click();
     await expect(iki.locator('#game-area iframe')).toBeVisible();
     let birak = () => {}, istendi = false; const kapi = new Promise((r) => { birak = () => r(null); });
     await uc.route(/\/js\/games\/.*\.js/, async (r) => { istendi = true; await kapi; await r.continue(); });

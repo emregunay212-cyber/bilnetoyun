@@ -123,6 +123,30 @@ test('çevrim içi oyunlara yazılan ad: sayfa yenilenince durur, çıkışta si
     await misafir(page); expect(await ad()).toBe(null);
 });
 
+test('Tetris, Hava Hokeyi ve Son Kart ilerlemesi: çıkışta cihazdan silinir, hesapta kalır, sahibi dönünce geri gelir', async ({ page }) => {
+    const ANAHTAR = ['tetris_ilerleme', 'havahokeyi_ilerleme', 'sonkart_stats'];
+    const yerel = () => page.evaluate((A) => A.map((k) => localStorage.getItem(k)), ANAHTAR);
+    await ac(page, { ayse: AYSE, can: CAN });
+    await gir(page, 'ayse'); await jetonOlur(page, 215);
+    await page.evaluate((A) => A.forEach((k) => localStorage.setItem(k, '{"kimin":"ayse"}')), ANAHTAR);
+    await cik(page);
+    expect(await yerel(), 'çıkışta').toEqual([null, null, null]);
+    await gir(page, 'can'); await jetonOlur(page, 45);
+    expect(await yerel(), 'sonraki çocuk').toEqual([null, null, null]);
+    await cik(page); await gir(page, 'ayse');
+    await expect.poll(yerel, 'sahibi döndü').toEqual(ANAHTAR.map(() => '{"kimin":"ayse"}'));
+});
+
+test("Altın Avı'nda yenilenen sekmenin yarış kaydı çıkışta silinir: sonraki çocuk öncekinin sandalına geçmez", async ({ page }) => {
+    await ac(page, { ayse: AYSE });
+    await gir(page, 'ayse'); await jetonOlur(page, 215);
+    await page.evaluate(() => sessionStorage.setItem('aa_yaris', '{"kod":"ABCDE"}'));
+    const kayit = () => page.evaluate(() => sessionStorage.getItem('aa_yaris'));
+    await page.reload(); await expect(page.locator('#hub')).toBeVisible(); await jetonOlur(page, 215);
+    expect(await kayit(), 'yenilemede durur').not.toBe(null);
+    await cik(page); expect(await kayit()).toBe(null);
+});
+
 test('misafir sekmeyi kapatıp gitti: bekleyen puanı ve bölümü sonraki çocuğun hesabına yazılmaz', async ({ page, context }) => {
     await ac(page, { ayse: AYSE });
     await misafir(page); await bolumBitti(page, 5000); await jetonOlur(page, 55);

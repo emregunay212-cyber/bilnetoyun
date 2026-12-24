@@ -121,7 +121,8 @@ test.describe('Online sürümü yalnız hub kartından açılan oyunlar', () => 
             // scrollIntoViewIfNeeded tek atımlıktır, kopan düğümde patlar
             await card.click();
             await expectGameViewOpen(page, slug, 'online');
-            await expect(page.locator('#game-area .lobby-main'), 'Lobby ana menüsü çizilmeli').toBeVisible();
+            // Son Kart odasını kendi çerçevesinde yönetir (js/app.js SELF_LOBBY_GAMES): ortak lobi yoktur
+            await expect(page.locator(slug === 'son-kart' ? '#game-area iframe' : '#game-area .lobby-main'), 'Lobby ana menüsü çizilmeli').toBeVisible();
             await page.waitForTimeout(SOAK_MS);
             errors.assertClean();
         });

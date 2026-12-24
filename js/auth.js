@@ -33,7 +33,7 @@ const Auth = (() => {
     // Zindan Okçusu bölüm/altın/ekipman + yüksek skorlar + seviye editörü kayıtları.
     // Bil ve Fethet sefer kaydı + Kelime Madeni 3D dünya kaydı (eğitsel seri Faz 0).
     // Google kullanıcısında users/{uid}/gameSaves altında senkronlanır.
-    const GAME_SAVE_KEYS = ['spacewaves_ilerleme', 'zindan_okcusu_save_v1', 'tetris-best', 'tetris_ilerleme', 'havahokeyi_ilerleme', 'egim-best', 'bk-highscore', 'menuLevels', 'menuLevelsPath', 'atesbuz_ilerleme', 'bilfethet_save', 'bilfethet_stats', 'kelimemadeni_save', 'kelimemadeni_stats', 'bilgimadenci_stats', 'matpatlatma_stats', 'kelimebalonu_stats', 'bilgitakimi_save', 'bilgitakimi_stats', 'matkafe_stats', 'bilimdedektifi_stats', 'bilgiciftligi_save', 'bilgiciftligi_stats', 'kelimecanavar_save', 'eslestirme_stats', 'kelimekurtarma_stats', 'bilgiyilani_stats', 'ritim_stats', 'kesir2048_stats', 'gunlukkelime_save', 'gunlukkelime_stats', 'sayininja_stats', 'bilgikulesi_stats', 'labirent_stats', 'cevapkosusu_stats', 'bilgisavunmasi_stats', 'fizikfirlatma_stats', 'emojiyapici_save', 'lingo_used', 'lingo_stats', 'bilnet_score_queue', 'bilnet_meta', 'rk_ilerleme', 'obur_ilerleme', 'balonlabirenti_ilerleme', 'legomacerasi_ilerleme', 'kodmacerasi_ilerleme', 'satranc_ilerleme'];
+    const GAME_SAVE_KEYS = ['spacewaves_ilerleme', 'zindan_okcusu_save_v1', 'tetris-best', 'tetris_ilerleme', 'havahokeyi_ilerleme', 'sonkart_stats', 'egim-best', 'bk-highscore', 'menuLevels', 'menuLevelsPath', 'atesbuz_ilerleme', 'bilfethet_save', 'bilfethet_stats', 'kelimemadeni_save', 'kelimemadeni_stats', 'bilgimadenci_stats', 'matpatlatma_stats', 'kelimebalonu_stats', 'bilgitakimi_save', 'bilgitakimi_stats', 'matkafe_stats', 'bilimdedektifi_stats', 'bilgiciftligi_save', 'bilgiciftligi_stats', 'kelimecanavar_save', 'eslestirme_stats', 'kelimekurtarma_stats', 'bilgiyilani_stats', 'ritim_stats', 'kesir2048_stats', 'gunlukkelime_save', 'gunlukkelime_stats', 'sayininja_stats', 'bilgikulesi_stats', 'labirent_stats', 'cevapkosusu_stats', 'bilgisavunmasi_stats', 'fizikfirlatma_stats', 'emojiyapici_save', 'lingo_used', 'lingo_stats', 'bilnet_score_queue', 'bilnet_meta', 'rk_ilerleme', 'obur_ilerleme', 'balonlabirenti_ilerleme', 'legomacerasi_ilerleme', 'kodmacerasi_ilerleme', 'satranc_ilerleme'];
     const META = 'bilnet_meta', KUYRUK = 'bilnet_score_queue';   // jeton kaydı kuyruktan ÖNCE yazılır (yukarıdaki sıra)
     const lastGameSave = {};   // key -> son buluta yazılan değer (gereksiz yazımı önler)
     let gsTimer = null;
@@ -179,6 +179,8 @@ const Auth = (() => {
         }
         // Çevrim içi oyunlara yazılan ad sonraki çocuğa kalmasın. GAME_SAVE_KEYS'e eklenmez: o liste buluta gider, ad gitmez.
         try { localStorage.removeItem('mp_name'); } catch (e) {}
+        // Altın Avı'nda yenilenen sekmenin yarış kaydı (js/games/altin-avi.js): sonraki çocuk öncekinin yerine geçmesin
+        try { sessionStorage.removeItem('aa_yaris'); } catch (e) {}
     }
 
     // Jeton / seri / rozet bellekte de durur (js/bilnet-meta.js): çocuk içeri girince yerelden yeniden okunur
@@ -475,7 +477,10 @@ const Auth = (() => {
         const tog = document.querySelector('#user-chip .user-toggle');
         if (!menu) return;
         if (Dialog.isOpen(menu)) { Dialog.close(menu); return; }
-        if (tog) tog.setAttribute('aria-expanded', 'true');
+        if (tog) {
+            tog.setAttribute('aria-expanded', 'true');
+            tog.focus({ preventScroll: true });      // Safari basılan düğmeye odak vermez: odak menüye, "Çıkış yap"a geçerdi
+        }
         Dialog.open(menu, {
             modal: false,
             initialFocus: null,
