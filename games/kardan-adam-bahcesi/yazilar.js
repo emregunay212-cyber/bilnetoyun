@@ -2,6 +2,7 @@
    Derlemenin Unity kaynağı bizde yok ve Build/ değişmez: metin tablosu (global-metadata.dat), oyun açılırken bellekte düzeltilir.
    Eski metin birebir bulunmazsa (yeni derleme gelmişse) o yazıya dokunulmaz, oyun kendi yazısıyla açılır.
    tests/kardan-adam-bahcesi-motor.mjs bütün eski metinlerin derlemede olduğunu ve boyun yettiğini denetler. */
+/* global module */
 "use strict";
 (function (kok, kur) {
     if (typeof module === "object" && module.exports) module.exports = kur();
@@ -25,8 +26,9 @@
         ["WASD", "Oklar"],
         ["Yürü", "Yürü (ya da WASD)"],
         ["Topu al / koy", "Al / koy (ya da tıkla)"],
-        ["Kamera: TPS (V)", "Kamera: Uzak (V)"],
-        ["Kamera: FPS (V)", "Kamera: Yakın (V)"],
+        ["Kamera: TPS (V)", "Bakış: Uzak (V)"],
+        ["Kamera: FPS (V)", "Bakış: Yakın (V)"],
+        ["Kamera değiştir", "Uzak / yakın bak"],
         ["Basılı tut: Kar topu yap!", sag(42, renk(LACI, "Basılı tut: Kar topu yap!"))],
         ["Yürü ki top büyüsün!", sag(36, renk(LACI, "Bırakınca top hazır!"))],
         ["E / Tık: Topu al", sag(26, renk(YESIL, "Tıkla: Topu al"))],
@@ -47,10 +49,10 @@
         ["KAR TOPU düğmesine basılı tut ve yürü. Kar topun büyüsün!", ""],
         ["Harika! Bir topa yaklaşıp AL / KOY'a bas, sonra büyük topun yanına götür!", ""],
         ["Vay! Kocaman oldu! Bırakmak için tıkı bırak.", ""],
-        ["KAMERA", boy(33, "KAMERA")],
+        ["KAMERA", boy(38, "BAKIŞ")],
         ["ZIPLA", boy(38, "ZIPLA")],
-        ["Kamera: TPS (V)", boy(38, "Kamera: Uzak")],
-        ["Kamera: FPS (V)", boy(38, "Kamera: Yakın")],
+        ["Kamera: TPS (V)", boy(40, "Bakış: Uzak")],
+        ["Kamera: FPS (V)", boy(40, "Bakış: Yakın")],
         ["Ses: Açık", boy(40, "Ses: Açık")],
         ["Ses: Kapalı", boy(40, "Ses: Kapalı")],
         ["Geri Al (Z)", boy(40, "Geri Al")],
@@ -59,15 +61,15 @@
         ["Etrafa bak", boy(38, "Etrafa bak")],
         ["Basılı tut: Kar topu", boy(38, "Basılı tut, yürü")],
         ["Topu al / koy", boy(38, "Topu al / koy")],
-        ["Kamera değiştir", boy(38, "Kamera değiştir")],
+        ["Kamera değiştir", boy(38, "Uzak / yakın bak")],
         ["Zıpla", boy(38, "Zıpla")],
-        ["Yürü ki top büyüsün!", sag(26, renk(LACI, boy(38, "Bırakınca top hazır!")))],
-        ["AL / KOY: Topu al", sag(24, renk(YESIL, boy(38, "AL / KOY: Topu al")))],
-        ["AL / KOY: Yere bırak", sag(24, renk(LACI, boy(38, "AL / KOY: Yere bırak")))],
-        ["AL / KOY: Üstüne koy!", sag(24, renk(YESIL, boy(38, "AL / KOY: Üstüne koy!")))],
-        ["AL / KOY: Sihirle küçült ve koy!", sag(20, renk(TURUNCU, boy(38, "AL / KOY: Küçült, koy!")))],
-        ["Büyük topa yaklaş", sag(24, renk(LACI, boy(38, "Büyük topa yaklaş")))],
-        ["Bir topun üstüne bak", sag(24, renk(LACI, boy(38, "Bir topa yaklaş")))],
+        ["Yürü ki top büyüsün!", sag(38, renk(LACI, boy(38, "Bırakınca top hazır!")))],
+        ["AL / KOY: Topu al", sag(37, renk(YESIL, boy(38, "AL / KOY: Topu al")))],
+        ["AL / KOY: Yere bırak", sag(40, renk(LACI, boy(38, "AL / KOY: Yere bırak")))],
+        ["AL / KOY: Üstüne koy!", sag(40, renk(YESIL, boy(38, "AL / KOY: Üstüne koy!")))],
+        ["AL / KOY: Sihirle küçült ve koy!", sag(38, renk(TURUNCU, boy(38, "AL / KOY: Küçült, koy!")))],
+        ["Büyük topa yaklaş", sag(38, renk(LACI, boy(38, "Büyük topa yaklaş")))],
+        ["Bir topun üstüne bak", sag(34, renk(LACI, boy(38, "Bir topa yaklaş")))],
         ["Parlayan yere bak: kardan adama tıklayınca parça oraya yerleşir!", "Parlayan yere bak: kardan adama dokununca parça oraya yerleşir!"],
         ["Bir parça seç, sonra kardan adama tıklayarak yapıştır!", "Bir parça seç, sonra kardan adama dokunarak yapıştır!"],
         ["Gözler", boy(36, "Gözler")], ["Burun", boy(36, "Burun")], ["Ağız", boy(36, "Ağız")], ["Düğmeler", boy(36, "Düğmeler")],
@@ -90,7 +92,7 @@
         const b = new DataView(bayt.buffer, bayt.byteOffset, bayt.byteLength);
         if (bayt.byteLength < 28 || b.getUint32(0, true) !== SIHIR || b.getUint32(4, true) !== SURUM) return sonuc;
         const dizin = b.getUint32(8, true), adet = b.getUint32(16, true) - 1;
-        const havuz = b.getUint32(20, true), boy = b.getUint32(24, true);
+        const havuz = b.getUint32(20, true), sigar = b.getUint32(24, true);
         const kodla = new TextEncoder(), coz = new TextDecoder();
         const yeni = new Map(liste(dokunmatik).map(function (d) { return [d[0], kodla.encode(d[1])]; }));
         const parca = [];
@@ -105,8 +107,8 @@
             toplam += p.length;
         }
         sonuc.eksik = Array.from(yeni.keys());
-        sonuc.bosluk = boy - toplam;
-        if (toplam > boy) return sonuc;
+        sonuc.bosluk = sigar - toplam;
+        if (toplam > sigar) return sonuc;
         let o = 0;
         parca.forEach(function (p, i) {
             b.setUint32(dizin + i * 4, o, true);
