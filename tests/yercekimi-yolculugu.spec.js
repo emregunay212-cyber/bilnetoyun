@@ -288,8 +288,6 @@ test.describe('gezegen kartı', () => {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
             await durum(page).toBe('hazir 1');
-            await page.keyboard.press('Enter');
-            await durum(page).toBe('oyun 1');
             // Aynı yazıyı Linux ve Android biraz geniş çizer: ikinci ölçüm .02em aralıkla
             const olc = (kok) => page.evaluate((kok) => {
               const r = [];
@@ -307,6 +305,9 @@ test.describe('gezegen kartı', () => {
               }
               return r;
             }, kok);
+            expect(await olc('#yy-kap'), `açılış ${w}x${h}`).toEqual([]);
+            await page.keyboard.press('Enter');
+            await durum(page).toBe('oyun 1');
             expect(await olc('#yy-kap'), `uçuş ${w}x${h}`).toEqual([]);
             await page.keyboard.press('p');
             await durum(page).toBe('mola 1');
@@ -334,6 +335,7 @@ test.describe('mola', () => {
         const t2 = await oyun(page, () => window.__oyun.saat());
         expect(t2, 'molada saat ilerlemez').toBe(t1);
         expect(await oyun(page, () => window.__oyun.gun()), 'molada gün saati de ilerlemez').toBe(g1);
+        await oyun(page, () => new MutationObserver(() => { if (document.body.dataset.durum === 'oyun') window.__donus = window.__oyun.saat(); }).observe(document.body, { attributes: true, attributeFilter: ['data-durum'] }));
         await page.locator('#yy-devam').click();
         await durum(page).toBe('say 1');
         await expect(page.locator('#yy-say')).toHaveText('3');
@@ -342,8 +344,7 @@ test.describe('mola', () => {
         await durum(page).toBe('oyun 1');
         await yon(page, 'sayarken basılan yön uçuş başlayınca geçerli').toBe(-1);
         expect(await oyun(page, () => window.__oyun.dongu)).toBe(true);
-        const t3 = await oyun(page, () => window.__oyun.saat());
-        expect(t3 - t1, 'dönüşte saat atlamaz').toBeLessThan(500);
+        expect(await oyun(page, () => window.__donus) - t1, 'dönüşte saat atlamaz').toBeLessThan(100);
         expect(await oyun(page, () => window.__oyun.baslat.length), 'seviye baştan başlamadı').toBe(0);
         await page.keyboard.up('ArrowLeft');
         await page.locator('#yy-duraklat').click();
