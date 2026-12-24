@@ -330,7 +330,7 @@ const ModulAdi = (() => {
 - Gönderme kimliksiz REST POST'tur, SDK değildir: giriş yapmış çocuğun hesabı isteğe karışmasın. Kayda ad, uid, cihaz bilgisi EKLENMEZ; kural `$other: false` ile reddeder.
 - Kayıtlar yabancı veridir: panelde `innerHTML` yok, her kayıt `TuvalMotor.duzOku` ile çözülür.
 - Kural değişirse `node tests/tuval-kutu-motor.mjs` (kural metnini dosyadan okuyup çalıştırır). Sayı sınırı yalnız cihazdadır.
-- Kutudaki resim (damga, yazı, parça) her boya gelir: `serbestBoylar` 6 kareden kâğıdın enine bütün boyları verir, elle çizilmiş boylar (`asil`) olduğu gibi kalır ve Büyüt/Küçült onlarda durur. Köşe, iki parmak ve tekerlek `boyaGetir` / `boyAdimla` ile.
+- Kutudaki resim (damga, yazı, parça) her boya gelir: `butunBoylar` tek kareden kâğıdın iki katına birer kare arayla bütün boyları verir (sahibi "istediğim ölçüde" istedi: ara adım ya da alt sınır koyma); elle çizilmiş boylar (`asil`) olduğu gibi kalır. Sürgü, Büyüt/Küçült (basılı tutunca akar), köşe, iki parmak ve tekerlek aynı listeyi kullanır (`boyaGetir` / `boyAdimla`).
 - Kâğıt ekranı doldurur: bilgisayarda site çubuğu yer tutmaz (`.game-container:has(.tv)`), `yan-ust` düzeni üst düğmeleri kâğıdın iki yanına indirir; hangisi büyük kâğıt veriyorsa `yerlestir()` onu seçer.
 
 ### Balon Labirenti (23 Ara 2026 yeniden çizildi)
