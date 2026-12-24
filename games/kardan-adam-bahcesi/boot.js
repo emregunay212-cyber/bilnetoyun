@@ -87,6 +87,10 @@
 
     window.addEventListener("mousemove", function (e) {
         if (sanal) return;
+        if (basiliyor) {
+            e.stopImmediatePropagation();
+            return;
+        }
         const k = canvas.getBoundingClientRect();
         if (!k.width || !k.height) return;
         const yeni = { x: (e.clientX - k.left) / k.width, y: Math.min(1, Math.max(0, (e.clientY - k.top) / k.height)) };
@@ -171,7 +175,8 @@
 
     // Oyunun düğmesine bizim yerimize basan parmak ya da fare. Bakarken fareyi oyun "kar topu" sayar, dokunuşu yalnız
     // "düğme"; süslerken bilgisayarda dokunuş işlemez, fare işler (ikisi de gerçek oyunda denendi).
-    let sanal = false;
+    let sanal = false;             // şu an gönderilen olay bizim
+    let basiliyor = false;         // bizim tıkımız sürüyor: gerçek fare araya girip onu bozmasın
     function fareOlay(tip, x, y) {
         sanal = true;
         canvas.dispatchEvent(new MouseEvent(tip, { bubbles: true, cancelable: true, view: window, button: 0, buttons: tip === "mousedown" ? 1 : 0, clientX: x, clientY: y }));
@@ -190,9 +195,13 @@
     function dugmeyeBas(d) {
         const r = yer(d), x = r.x + r.en / 2, y = r.y + r.boy / 2;
         if (!dokunmatik && !bakis) {
+            basiliyor = true;
             fareOlay("mousemove", x, y);
             kareSonra(3, function () { fareOlay("mousedown", x, y); });
-            kareSonra(6, function () { fareOlay("mouseup", x, y); });
+            kareSonra(6, function () {
+                fareOlay("mouseup", x, y);
+                kareSonra(2, function () { basiliyor = false; });
+            });
             return;
         }
         const p = { identifier: 9001, target: canvas, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y };
@@ -391,6 +400,10 @@
         if (sanal) return;
         const basma = e.type === "mousedown";
         if (basma && e.target !== canvas) return;
+        if (basiliyor) {
+            e.stopImmediatePropagation();
+            return;
+        }
         if (basma) ortali = oynuyor();
         if (nisan && !basma) {                            // arama sürerken bıraktı
             nisan.basili = false;
