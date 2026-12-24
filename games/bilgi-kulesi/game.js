@@ -312,7 +312,9 @@ function devam() {
 function araAc() {
   G.state = 'ara';
   const k = T.balkon;
-  $('araBas').textContent = k ? `Saat ${M.saateKadar(k)} çıktın!` : 'Güzel bir başlangıç!';
+  $('ara').classList.toggle('hepsiBitti', !k);                    // balkon yoksa oyunun neden durduğunu söyler, solmuş beş şemsiyeyi gösterir
+  if (!k) $('araSemsiyeler').replaceChildren(...Array.from({ length: M.SEMSIYE }, () => resim('semsiye')));
+  $('araBas').textContent = k ? `Saat ${M.saateKadar(k)} çıktın!` : 'Şemsiyeler bitti!';
   $('araYazi').textContent = k ? 'Şemsiyeler kurusun, buradan sürdürelim!' : 'Haydi yeniden!';
   $('araDevamYazi').textContent = k ? 'Devam et' : 'Bir daha dene';
   $('araBastan').hidden = !k;

@@ -155,6 +155,8 @@ button:disabled { cursor: default; }
 .yatay #kart { flex-direction: row; gap: 14px; padding: 8px 14px; }
 .yatay #kartYazi { flex: 1; }
 .yatay #kart .oy-dugme { padding: 6px 24px; }
+/* Telefonda şıkkın yan payı daralır: geniş çizen aygıtta da (Linux, Android) uzun şık sığar, yazı küçülmez */
+@media (max-width: 400px), (max-height: 300px) { .dik .sik, .yatay .sik, .dik .kisa .sik { padding-left: 6px; padding-right: 5px; gap: 5px; } }
 
 /* ── Menü ── */
 #menuKutu { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: auto; right: max(16px, calc(50% - 95vh + 20px)); top: 50%; transform: translateY(-50%); width: min(50%, calc(600px * var(--o))); padding: calc(24px * var(--o)) calc(24px * var(--o)) calc(28px * var(--o)); border-radius: calc(32px * var(--o)); }
@@ -229,6 +231,9 @@ body.kararti::after { opacity: 1; }
 .dugmeler .oy-dugme { min-width: min(100%, 250px); }
 .oy-sessiz[hidden] { display: none; }
 .kartResim { width: 72px; height: 84px; object-fit: contain; }
+#araSemsiyeler { display: none; justify-content: center; gap: 4px; margin-bottom: 8px; }      /* şemsiyeler bitti: üstteki göstergenin solmuş hâli */
+#araSemsiyeler img { width: 40px; height: 48px; object-fit: contain; filter: grayscale(1); opacity: .42; }
+.hepsiBitti #araSemsiyeler { display: flex; } .hepsiBitti .kartResim { display: none; }
 #sonCanlar { display: flex; justify-content: center; gap: 4px; margin-bottom: 10px; }
 #sonCanlar img { width: 12%; height: auto; }
 @media (max-height: 480px) {
@@ -238,5 +243,6 @@ body.kararti::after { opacity: 1; }
     .dugmeler .oy-dugme { min-width: 180px; }
     .oy-sessiz { margin-top: 0; }
     #sonCanlar img { width: 34px; }
+    #araSemsiyeler { margin-bottom: 2px; } #araSemsiyeler img { width: 28px; height: 32px; }
 }
 .oy-perde .oy-dugme { min-height: 50px; padding: 8px 22px; }
