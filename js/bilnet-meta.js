@@ -20,6 +20,7 @@
      ya da başka çocuğun sekmesi puan kuyruğunu görse de saymaz.
    - Her yazımdan önce yereldeki kayıt okunur (tazele); aynı çocuğun iki kaydı birlestir ile tek kayda iner.
      Jeton, seri ve rozet hiçbir birleşmede azalmaz.
+   - Cihazların takvimi birkaç gün farklı olabilir (TAKVIM_FARKI): ileri tarihli giriş seriyi kırmaz, yeni giriş de sayılmaz.
    ============================================ */
 
 const BilnetMeta = (() => {
@@ -31,6 +32,7 @@ const BilnetMeta = (() => {
     const DAILY_CAP = 50;
     const LOGIN_BONUS = 5;
     const STREAK_BONUS = { 3: 10, 5: 15, 7: 25 };
+    const TAKVIM_FARKI = 7;               // başka cihazın takvimi bu kadar gün ileride olabilir (saat dilimi, gece yarısı, yanlış ayar)
 
     // Eğitsel oyunların kalıcı istatistik anahtarları (profil panelinde gösterilir)
     // Kayıt alanları sayı olmalı; bozuk/metin değer 0 sayılır (kayıt kullanıcı denetiminde)
@@ -122,10 +124,12 @@ const BilnetMeta = (() => {
         const y = { ...t, badges: [...new Set([...t.badges, ...o.badges])], seenGames: [...new Set([...t.seenGames, ...o.seenGames])],
             matPoints: Math.max(t.matPoints, o.matPoints), bestStreak: Math.max(t.bestStreak, o.bestStreak) };
         const T = gunNo(t.lastDay), O = gunNo(o.lastDay), bugun = gunNo(todayKey());
-        if (!(O <= bugun)) return y;                         // giriş günü yok ya da saati ileri bir cihazdan: öbürünün günü geçerli
-        if (!(T <= bugun)) { y.lastDay = o.lastDay; y.streak = o.streak; return y; }
+        const obur = () => { y.lastDay = o.lastDay; y.streak = o.streak; return y; };
+        if (!(O <= bugun + TAKVIM_FARKI)) return y;          // giriş günü yok ya da takvimi çok ileri bir cihazdan: öbürünün günü geçerli
+        if (!(T <= bugun + TAKVIM_FARKI)) return obur();
         const ilkT = T - t.streak + 1, ilkO = O - o.streak + 1;
         if (ilkT <= O + 1 && ilkO <= T + 1) y.streak = Math.max(T, O) - Math.min(ilkT, ilkO) + 1;
+        else if (Math.max(T, O) > bugun) return O < T ? obur() : y;   // takvimi ileri cihaz seriyi kırılmış sanıp baştan başlatmış
         else if (O > T) y.streak = o.streak;
         if (O > T) { y.lastDay = o.lastDay; y.coins += girisJetonu(y.streak); }   // o günün giriş jetonu temelde yoktu
         y.bestStreak = Math.max(y.bestStreak, y.streak);
@@ -136,10 +140,12 @@ const BilnetMeta = (() => {
         if (a == null || b == null) return a ?? b ?? null;
         return JSON.stringify(birlesim(coz(a), coz(b)));
     }
-    /** `eski` kayıtta, `yeni` kayıttaki bir şey eksik mi (biçim ya da sıra farkı eksik sayılmaz) */
-    function eksik(eski, yeni) {
-        const e = coz(eski);
-        return JSON.stringify(birlesim(e, coz(yeni))) !== JSON.stringify(e);
+    /** `eski` kayıtta, `yeni` kayıttaki bir şey eksik mi (biçim ya da sıra farkı eksik sayılmaz).
+        gunler false: yalnız kazanılanlara bakılır (jeton, rozet, rekor), cihazın takvimine bağlı alanlara bakılmaz */
+    function eksik(eski, yeni, gunler = true) {
+        const e = coz(eski), b = birlesim(e, coz(yeni));
+        if (!gunler) for (const a of ['dayKey', 'coinsToday', 'streak', 'lastDay', 'lastTs']) b[a] = e[a];
+        return JSON.stringify(b) !== JSON.stringify(e);
     }
     function kuyrukBirlestir(a, b) {
         if (a == null || b == null) return a ?? b ?? null;
@@ -168,16 +174,18 @@ const BilnetMeta = (() => {
     // ── Günlük giriş + seri (§3.2) ──
     function girisJetonu(seri) { return LOGIN_BONUS + (STREAK_BONUS[seri] || 0); }
     function dailyLogin() {
-        const t = todayKey();
-        if (M.lastDay === t) return;
+        const t = todayKey(), ileride = gunNo(M.lastDay) - gunNo(t);
+        if (ileride >= 0 && ileride <= TAKVIM_FARKI) return;   // bugün girilmiş ya da takvimi ileri bir cihazda o gün sayılmış
+        const cokIleri = ileride > TAKVIM_FARKI;               // o günün ne zaman olduğu bilinmez: seri uzamaz ama kırılmaz da
         const wasYesterday = M.lastDay === yesterdayKey();
         const broke = M.lastDay && !wasYesterday && M.streak > 0;
-        M.streak = wasYesterday ? M.streak + 1 : 1;
+        M.streak = wasYesterday ? M.streak + 1 : cokIleri ? Math.max(M.streak, 1) : 1;
         if (M.streak > M.bestStreak) M.bestStreak = M.streak;
         M.lastDay = t;
-        const jeton = girisJetonu(M.streak);
+        const jeton = cokIleri ? LOGIN_BONUS : girisJetonu(M.streak);
         let msg = `Günaydın! Günlük giriş +${jeton} jeton`;
-        if (STREAK_BONUS[M.streak]) msg = `${M.streak} günlük seri! +${jeton} jeton`;
+        if (cokIleri) { /* seri sözü yok */ }
+        else if (STREAK_BONUS[M.streak]) msg = `${M.streak} günlük seri! +${jeton} jeton`;
         else if (M.streak > 1) msg = `Seri ${M.streak}. gün! +${jeton} jeton`;
         else if (broke) msg = `Yeni seri başlat! +${jeton} jeton`;   // suçlayıcı dil yok
         M.coins += jeton;         // giriş bonusu tavandan bağımsız (sınırlı zaten)

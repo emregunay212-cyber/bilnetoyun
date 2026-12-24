@@ -141,12 +141,19 @@ const Auth = (() => {
         if (!kayit || !kayitHazir || baskasinin(currentUser.uid)) return;
         lastGameSave[META] = kayit;
         BilnetMeta.kayitDegisti(kayit);
-        if (BilnetMeta.eksik(kayit, yerelOku(META))) scheduleGameSavePush();
+        // Yalnız kazanılan eksikse cevap yazılır. Gün ve seri için yazılmaz: takvimi farklı iki cihaz açık kaldıkça birbirinin
+        // yazdığını düzeltip dururdu. O fark bu cihazın kendi sonraki yazımıyla (puan, çıkış) gider.
+        if (BilnetMeta.eksik(kayit, yerelOku(META), false)) scheduleGameSavePush();
     }
     let jetonDali = null;      // başka cihazda kazanılanı canlı dinler
     function jetonuDinle(uid) {
         const no = oturumNo, dal = db.ref('users/' + uid + '/gameSaves/' + META);
-        const cb = (snap) => { if (no === oturumNo) buluttanGeldi(snap.val()); };
+        const cb = (snap) => {
+            const kayit = snap.val();
+            if (no !== oturumNo || !kayit) return;
+            bulutOnayladi(uid, kayit);      // dinleyici yalnız sunucudakini bildirir (jetonYaz yerelde önden uygulamaz)
+            buluttanGeldi(kayit);
+        };
         dal.on('value', cb, (e) => console.warn('Jeton kaydı buluttan dinlenemiyor:', e));
         jetonDali = () => dal.off('value', cb);
     }
@@ -264,11 +271,22 @@ const Auth = (() => {
         try { BilnetMeta.oturumKapat(); } catch (e) { console.error('Jeton oturumu kapatılamadı:', e); }
     }
 
-    // Çocuk dışarıda: açık oyun kapanır (arkada süren oyun sonraki çocuğun kaydına puan yazmasın), giriş ekranı gelir
+    // Çocuğun açık bıraktığı her şey kapanır. Oyun hub'a dönüşün kendi yolundan (online ya da hâlâ inen oyun, tam ekran, kaydırma
+    // kilidi de): arkada süren oyun sonraki çocuğun kaydına puan yazmasın. Açık <dialog> görünmese de bütün sayfayı kilitler:
+    // giriş ekranının düğmeleri basılmazdı.
+    function acikKalaniKapat() {
+        const oyun = $('game-container');
+        try {
+            if (oyun && !oyun.classList.contains('hidden')) App.navigateToHub(); else GameEngine.destroy();
+        } catch (e) { console.error('Açık oyun kapatılamadı:', e); }
+        delete document.body.dataset.activeGame;
+        document.querySelectorAll('dialog[open]').forEach((p) => Dialog.close(p));
+    }
+
+    // Çocuk dışarıda: açık oyun ve pencereler kapanır, giriş ekranı gelir
     function disari() {
         oturumuBirak();
-        try { GameEngine.destroy(); } catch (e) { console.error('Açık oyun kapatılamadı:', e); }
-        delete document.body.dataset.activeGame;
+        acikKalaniKapat();
         renderAdminLink(null);
         showLoginScreen();
     }
@@ -286,7 +304,9 @@ const Auth = (() => {
     }
 
     function applyGoogle(user) {
+        const oncekiVardi = mode !== null;  // Firebase öteki sekmedeki girişi, sahip değişikliğinden önce bildirebilir
         oturumuBirak();
+        if (oncekiVardi) acikKalaniKapat();
         mode = 'google';
         currentUser = user;
         try { sessionStorage.removeItem(GUEST_KEY); } catch (e) {}

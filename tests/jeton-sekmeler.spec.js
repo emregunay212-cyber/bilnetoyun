@@ -142,6 +142,108 @@ test('birinde çıkış: öteki sekme beklemeden bırakır; açık oyunu, yıld�
     expect(await bir.evaluate(() => localStorage.getItem('bo_jeton_kasasi')), 'buluttaki tamken cihazda kopya kalmaz').toBeNull();
 });
 
+/* Öteki sekmede bir şey açık kalmışken çocuk dışarı alınır. Görünmeyen açık pencere (<dialog>) giriş ekranını kilitliyordu:
+   ekran sağlam görünür, hiçbir düğme basılmazdı. Tık gerçek: üstünü kapatan ya da kilitleyen varsa düşer. */
+const pencereler = {
+    'bölüm sonu penceresi': async (p) => {
+        await p.locator('.game-card[data-game="sayi-sayma"]').first().click();
+        await expect.poll(() => p.evaluate(() => GameEngine.getState())).toBe('PLAYING');
+        await p.evaluate(() => { const o = GameEngine.getCurrentGame(); GameEngine.startGame(o, o.levels.length); GameEngine.onComplete(3); });
+        await expect(p.locator('#level-complete')).toBeVisible();
+    },
+    'ilerleme paneli': async (p) => { await p.locator('#coin-counter').click(); await expect(p.locator('#meta-panel')).toBeVisible(); },
+};
+for (const kim of ['misafir', 'ayse']) for (const [ad, ac] of Object.entries(pencereler)) {
+    test(`öteki sekmede ${ad} açıkken çıkış (${kim}): giriş ekranı donmaz, düğmesi basılır`, async ({ page, context }) => {
+        await kur(page, { ayse: ayse() });
+        const bir = await sekme(context, 300), iki = await sekme(context, 300);
+        if (kim === 'misafir') { await misafir(bir); await misafir(iki); } else { await gir(bir, 'ayse'); await expect.poll(() => ekranda(iki)).toBe('640 6 3'); await iki.bringToFront(); }
+        await ac(iki);
+        await cik(bir);
+        await expect(iki.locator('#login-screen')).toBeVisible();
+        await expect(iki.locator('dialog[open]'), 'açık pencere kalmaz').toHaveCount(0);
+        await misafir(iki);
+        await iki.locator('.game-card[data-game="sayi-sayma"]').first().click();
+        await expect.poll(() => iki.evaluate(() => GameEngine.getState()), 'yeni çocuk oynar').toBe('PLAYING');
+    });
+}
+
+test('öteki sekmede online oyun açıkken ya da oyun inerken çıkış: giriş ekranının arkasında oyun kalmaz, sonradan da başlamaz', async ({ page, context }) => {
+    await kur(page, {});
+    const bir = await sekme(context, 300), iki = await sekme(context, 300), uc = await sekme(context, 300);
+    await misafir(bir); await misafir(iki); await misafir(uc);
+    await iki.bringToFront(); await iki.locator('.game-card[data-game="son-kart"]').first().click();
+    await expect(iki.locator('#game-area iframe')).toBeVisible();
+    let birak = () => {}, istendi = false; const kapi = new Promise((r) => { birak = () => r(null); });
+    await uc.route(/\/js\/games\/.*\.js/, async (r) => { istendi = true; await kapi; await r.continue(); });
+    await uc.bringToFront(); await uc.locator('.game-card[data-game="sayi-sayma"]').first().click();
+    await expect.poll(() => istendi).toBe(true);
+    await cik(bir);
+    for (const s of [iki, uc]) await expect(s.locator('#login-screen')).toBeVisible();
+    const indi = uc.waitForResponse(/\/js\/games\/.*\.js/); birak(); await indi;
+    await uc.waitForTimeout(600);
+    await expect(iki.locator('#game-area iframe'), 'online oyun kapandı').toHaveCount(0);
+    expect(await uc.evaluate(() => GameEngine.getState()), 'geç inen oyun başlamadı').toBe('IDLE');
+});
+
+test('Firebase öteki girişi depo haberinden önce bildirirse: açık oyun yeni çocuğun hesabında sürmez', async ({ page, context }) => {
+    await kur(page, { ayse: ayse(), can: can() });
+    const iki = await sekme(context, null);
+    await gir(iki, 'ayse'); await hepsi(iki, 'ayse', '640 6 3');
+    await iki.locator('.game-card[data-game="sayi-sayma"]').first().click();
+    await expect.poll(() => iki.evaluate(() => GameEngine.getState())).toBe('PLAYING');
+    await iki.evaluate(() => { localStorage.setItem('test_uid', 'can'); /** @type {any} */ (window).__haber(); });
+    await hepsi(iki, 'can', '40 2 1');
+    expect(await iki.evaluate(() => [GameEngine.getState(), document.body.dataset.activeGame ?? null])).toEqual(['IDLE', null]);
+    await expect(iki.locator('#hub')).toBeVisible();
+    expect(await bulutta(iki, 'ayse')).toBe('640 6 3');
+});
+
+test('ağ açıkken: jetonu öteki cihazda ya da öteki sekmede kazanılan çocuk çıkınca cihazda kopya kalmaz', async ({ page, context }) => {
+    const kasa = () => page.evaluate(() => localStorage.getItem('bo_jeton_kasasi'));
+    await kur(page, { ayse: ayse(), can: can() });
+    const bir = await sekme(context, 300), iki = await sekme(context, 300);
+    await gir(bir, 'ayse'); await hepsi(bir, 'ayse', '640 6 3');
+    const otekiCihaz = (k) => bir.evaluate((m) => /** @type {any} */ (window).__bulutaYaz(['ayse', 'gameSaves', 'bilnet_meta'], m), k);
+    await otekiCihaz(kayit(660, 6, ROZET)); await hepsi(bir, 'ayse', '660 6 3');
+    await cik(bir);
+    expect(await kasa(), 'bulut tam: çıkışta kopya silinir').toBeNull();
+    await gir(bir, 'ayse'); await hepsi(bir, 'ayse', '660 6 3'); await expect.poll(() => ekranda(iki)).toBe('660 6 3');
+    await otekiCihaz(kayit(670, 6, ROZET)); await hepsi(bir, 'ayse', '670 6 3'); await hepsi(iki, 'ayse', '670 6 3');
+    await cik(iki); await gir(iki, 'can'); await hepsi(iki, 'can', '40 2 1');
+    await expect.poll(kasa, { message: 'öteki sekmeden başka çocuk girince de kalmaz' }).toBeNull();
+    expect(await bulutta(page, 'ayse')).toBe('670 6 3');
+});
+
+for (const kayma of [-3, -1, 1]) {
+    test(`takvimi ${Math.abs(kayma)} gün ${kayma < 0 ? 'geri' : 'ileri'} ikinci cihaz: durmadan yazışmazlar; o en son kapansa da jeton, seri, rozet durur`, async ({ page, context, browser }) => {
+        const D = await browser.newContext();
+        await D.route((u) => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), (r) => r.abort());
+        await D.addInitScript((k) => { const F = k * 864e5, G = Date; /** @type {any} */ (window).Date = class extends G { constructor(...a) { if (a.length) super(.../** @type {[any]} */ (a)); else super(G.now() + F); } static now() { return G.now() + F; } }; }, kayma);
+        await D.addInitScript(sahteFirebase);
+        const oteki = await D.newPage(), d = ayse();
+        await kur(page, { ayse: d }); await kur(oteki, { ayse: d });
+        let yazim = 0;                                     // iki tarayıcının sahte bulutu birbirine bağlanır
+        for (const [bu, o] of [[page, oteki], [oteki, page]]) {
+            await bu.exposeFunction('__kopru', async (v) => { yazim++; await o.evaluate((x) => { if (localStorage.getItem('test_bulut') !== x) localStorage.setItem('test_bulut', x); }, v); });
+            await bu.evaluate(() => { window.addEventListener('storage', (e) => { if (e.key === 'test_bulut') /** @type {any} */ (window).__kopru(e.newValue); }); });
+        }
+        const a = await sekme(context, 0), b = await sekme(D, 0);
+        await gir(a, 'ayse'); await hepsi(a, 'ayse', '640 6 3');
+        await gir(b, 'ayse');
+        const [j, seri] = kayma === 1 ? [670, 7] : [640, 6];   // bir gün ileride yeni gündür: serinin 7. günü, 5 + 25 jeton
+        const ikisi = (jeton, seri) => expect.poll(async () => [await ekranda(a), await ekranda(b), await bulutta(a, 'ayse')].map((x) => x.split(' ').slice(0, 2).join(' ')).join(' | ')).toBe(Array(3).fill(jeton + ' ' + seri).join(' | '));
+        await ikisi(j, seri);
+        await a.waitForTimeout(1500);
+        const once = yazim; await a.waitForTimeout(4500);
+        expect(yazim - once, 'açık dururken bulut yazımı yok').toBe(0);
+        await bolumBitti(a, 300); await ikisi(j + 3, seri);
+        await cik(a); await cik(b);
+        await expect.poll(() => bulutta(oteki, 'ayse')).toMatch(new RegExp(`^${j + 3} ${seri} [34]$`));
+        await D.close();
+    });
+}
+
 test('birinde başka çocuk girer: öteki sekme eski çocuğun adına yazmaz, yeni hesapla açılır; dönen çocuk kaydını bulur', async ({ page, context }) => {
     await kur(page, { ayse: ayse(), can: can() });
     const bir = await sekme(context), iki = await sekme(context, 2500);
@@ -228,6 +330,7 @@ test('eski sürümü açık kalmış sekme kaydı bozarsa açık sekme onu geri 
 });
 
 test('bildirimin simgesi hazır resim, yazısında emoji yok; on bir ekranda geniş yazıyla da ekranın içinde, oyunda düğmeleri örtmez', async ({ page, context }) => {
+    test.setTimeout(90000);       // 198 ölçüm: GitHub'daki gibi dört işçiyle 19 sn sürdü, varsayılan sınır 30 sn
     const EMOJI = /\p{Extended_Pictographic}/u;
     await kur(page, { ayse: { gameSaves: { bilnet_meta: kayit(30, 2, [], { lastDay: gun(1), dayKey: gun(1), seenGames: ['a', 'b', 'c', 'd'] }) } } });
     const bir = await sekme(context), t = bir.locator('#meta-toast');

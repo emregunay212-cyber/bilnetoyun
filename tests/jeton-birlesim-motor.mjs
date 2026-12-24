@@ -2,7 +2,7 @@
    Jeton kaydı birleştirme kuralı (js/bilnet-meta.js → birlestir, kuyrukBirlestir), tarayıcısız.
    Aynı çocuğun iki kaydı (iki sekme, iki cihaz, bağlantısız oynanan) tek kayda inerken jeton, seri, rozet AZALMAZ; aynı şey
    iki kez sayılmaz; sıra ve tekrar sonucu değiştirmez. Örnekler elle, sonra 4000 rastgele geçmiş: iki cihaz gün gün oynar,
-   bazen bağlantısız kalır, sonra birleşir. Çalıştırma: node tests/jeton-birlesim-motor.mjs
+   bazen bağlantısız kalır, sonra birleşir. Son bölüm: takvimi farklı iki cihaz aynı anda açık. Çalıştırma: node tests/jeton-birlesim-motor.mjs
    ============================================ */
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 
 const kaynak = fs.readFileSync(new URL('../js/bilnet-meta.js', import.meta.url), 'utf8');
 let bugun = '2026-12-24';
-/** Bir sekme: kendi belleği, verilen depo. Saat dışarıdan. */
-function sekme(depo) {
-    const T = class extends Date { constructor(...a) { if (a.length) super(...a); else super(bugun + 'T12:00:00'); } };
+/** Bir sekme: kendi belleği, verilen depo. Saat dışarıdan; saat.kayma: cihazın takvimi kaç gün ileride (eksi: geride). */
+function sekme(depo, saat = { kayma: 0 }) {
+    const T = class extends Date { constructor(...a) { if (a.length) super(...a); else { super(bugun + 'T12:00:00'); this.setDate(this.getDate() + saat.kayma); } } };
     const kap = {
         localStorage: { getItem: (k) => depo[k] ?? null, setItem: (k, v) => { depo[k] = String(v); }, removeItem: (k) => { delete depo[k]; } },
         document: { readyState: 'loading', addEventListener() {}, getElementById: () => null }, window: { addEventListener() {} }, setInterval() {}, setTimeout() {}, clearTimeout() {}, Date: T,
@@ -37,6 +37,10 @@ r = bir(k({ coins: 300, streak: 5, bestStreak: 5, lastDay: '2026-12-10' }), k({ 
 assert.deepEqual([r.streak, r.bestStreak], [1, 5], 'arada gün varsa seri gerçekten kırılmıştır, rekor durur');
 r = bir(k({ coins: 100, streak: 4, lastDay: '2026-12-24' }), k({ coins: 90, streak: 1, lastDay: '2027-06-01' }));
 assert.deepEqual([r.streak, r.lastDay], [4, '2026-12-24'], 'saati ileri cihazın günü seriyi bozmaz');
+r = bir(k({ coins: 640, streak: 6, lastDay: '2026-12-24' }), k({ coins: 640, streak: 7, lastDay: '2026-12-25' }));
+assert.deepEqual([r.coins, r.streak, r.lastDay], [640, 7, '2026-12-25'], 'takvimi bir gün ileri cihazda uzayan seri durur');
+r = bir(k({ coins: 640, streak: 6, lastDay: '2026-12-24' }), k({ coins: 645, streak: 1, lastDay: '2026-12-28' }));
+assert.deepEqual([r.coins, r.streak, r.lastDay], [645, 6, '2026-12-24'], 'takvimi ileri cihazın baştan başlattığı seri sağlamı ezmez');
 for (const bos of [null, undefined]) { assert.equal(B.birlestir(bos, iyi), iyi); assert.equal(B.birlestir(iyi, bos), iyi); assert.equal(B.birlestir(bos, null), null); }
 for (const bozuk of ['', '{', 'null', '[]', '"x"', '{"coins":"9","badges":{}}']) assert.deepEqual(bir(bozuk, iyi), JSON.parse(iyi), 'bozuk kayıt: ' + bozuk);
 assert.equal(B.eksik(iyi, k({ coins: 640, streak: 6, lastDay: '2026-12-24', badges: ['b', 'a'] })), false, 'sıra farkı eksik sayılmaz (iki sekme birbirine durmadan yazmaz)');
@@ -51,7 +55,7 @@ let tohum = 20261224;
 const z = (n) => { tohum = (tohum * 1103515245 + 12345) & 0x7fffffff; return Math.floor((tohum / 0x80000000) * n); };
 const gun = (g) => new Date(Date.UTC(2026, 10, 1 + g)).toISOString().slice(0, 10);
 let birlesme = 0;
-const depo = [{}, {}], S = depo.map(sekme);
+const depo = [{}, {}], S = depo.map((d) => sekme(d));
 for (let deneme = 0; deneme < 4000; deneme++) {
     for (const d of [0, 1]) { for (const a of Object.keys(depo[d])) delete depo[d][a]; S[d].oturumKapat(); }
     let ts = 1, toplam = 0;                                 // toplam: gerçekte kazanılan (hiç ortak sayılmadan)
@@ -92,4 +96,40 @@ for (let deneme = 0; deneme < 4000; deneme++) {
         }
     }
 }
-console.log(`Jeton birleştirme: ${birlesme} rastgele birleşme ve elle seçilen durumlar geçti`);
+
+/* ── Takvimi farklı iki cihaz, ikisi de açık (js/auth.js gibi: buluttan gelen birleşir, yalnız kazanılan eksikse cevap yazılır) ── */
+let cevap = 0;
+const saat = [{ kayma: 0 }, { kayma: 0 }], D = [{}, {}], C = D.map((d, i) => sekme(d, saat[i]));
+for (let deneme = 0; deneme < 3000; deneme++) {
+    for (const d of [0, 1]) { for (const a of Object.keys(D[d])) delete D[d][a]; C[d].oturumKapat(); D[d].bo_kayit_sahip = 'ayse'; }
+    bugun = '2026-12-24'; saat[1].kayma = z(9) - 7;                         // -7 … +1
+    const seri = 1 + z(9), dun = z(2);
+    let bulut = k({ coins: 100 + z(600), streak: seri, bestStreak: seri + z(3), lastDay: dun ? '2026-12-23' : '2026-12-24', badges: ['a'] }), ts = 1;
+    const oku = (d) => JSON.parse(D[d].bilnet_meta);
+    const ne = () => `kayma ${saat[1].kayma}, deneme ${deneme}: bulut ${bulut} | ${D[0].bilnet_meta} | ${D[1].bilnet_meta}`;
+    const enAz = { coins: 0, streak: 0, bestStreak: 0 };
+    const bak = (m) => { for (const a in enAz) { assert.ok(m[a] >= enAz[a], a + ' azalmaz ' + ne()); enAz[a] = m[a]; } assert.ok(m.badges.includes('a')); };
+    const yaz = (d) => { bulut = C[d].birlestir(bulut, D[d].bilnet_meta); bak(JSON.parse(bulut)); };
+    bak(JSON.parse(bulut));
+    const yatis = () => {                                                   // haberleşme: cevaplar kendiliğinden biter
+        for (let tur = 0; ; tur++) {
+            assert.ok(tur < 4, 'iki cihaz durmadan birbirine yazıyor ' + ne());
+            let yazan = 0;
+            for (const d of [0, 1]) if (D[d].bilnet_meta) { C[d].kayitDegisti(bulut); if (C[d].eksik(bulut, D[d].bilnet_meta, false)) { yaz(d); yazan++; cevap++; } }
+            if (!yazan) return;
+        }
+    };
+    const gir = (d) => { D[d].bilnet_meta = bulut; C[d].oturumAc('ayse'); bak(oku(d)); if (C[d].eksik(bulut, D[d].bilnet_meta)) yaz(d); yatis(); };
+    // Takvimi ileri cihaz, dünden sonra ilk giren olursa kendi takvimine göre bir gün atlanmıştır: seri gerçekten kırılır, denenmez
+    const ilk = dun && saat[1].kayma > 0 ? 0 : z(2); gir(ilk); gir(1 - ilk);
+    for (let i = 0; i < 5; i++) {
+        const d = z(2), once = oku(d).coins, l = JSON.parse(D[d].bilnet_score_queue || '[]');
+        l.push({ gameId: 'oyun' + z(7), score: 200, ts: ts++ }); D[d].bilnet_score_queue = JSON.stringify(l);
+        C[d].processQueue(); assert.equal(oku(d).coins, once + 2, 'puan bir kez sayılır ' + ne());
+        yaz(d); yatis();
+        for (const x of [0, 1]) assert.equal(oku(x).coins, once + 2, 'iki cihaz aynı jetonu gösterir ' + ne());
+    }
+    yaz(1); yaz(0); yaz(1);                                                 // takvimi farklı olan en son kapanır
+    assert.ok(JSON.parse(bulut).streak >= seri, 'seri azalmaz ' + ne());
+}
+console.log(`Jeton birleştirme: ${birlesme} rastgele birleşme, takvimi farklı cihazlarla 3000 oturum (${cevap} cevap yazımı) ve elle seçilen durumlar geçti`);
