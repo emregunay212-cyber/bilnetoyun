@@ -7,7 +7,7 @@
    ============================================ */
 'use strict';
 
-/* global KodMacerasiMP, KodMacerasiCore, KmMotor, KmYaris, Multiplayer, AudioManager */
+/* global KodMacerasiMP, KodMacerasiCore, KmMotor, KmYaris, Multiplayer, AudioManager, db */
 const { test, expect } = require('@playwright/test');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -247,17 +247,47 @@ test('önce varanın sekmesi gizliyken de sandık açılır; sandığın önünd
 });
 
 test('ikisi aynı anda varırsa tek "önce varan" olur, iki ekran aynı çocuğu söyler', async ({ context }) => {
-    const { S, A, B, oda } = await mac(context), p = await oklar(A);
+    const { S, A, B, oda } = await mac(context), p = await oklar(A), ilk = {};
+    /* Sahte veritabanında her sayfanın ağacı ayrı: transaction ikisinde birden "ilk benim" diyebiliyor. Gerçek sunucu tek kazanan seçer;
+       burada sunucunun yerini Playwright tutar: bir yola ilk yazan kazanır, ikincinin transaction'ı düşer. */
+    await context.exposeFunction('__ilkYazan', (yol, kim) => { if (ilk[yol]) return false; ilk[yol] = kim; return true; });
+    for (const s of S) await s.p.evaluate(() => {
+        const sar = (r, yol) => {
+            const { transaction, child } = r;
+            r.child = (k) => sar(child(k), yol + '/' + k);
+            r.transaction = async (fn, ...a) => { const v = fn(window.__rtdb.get(yol)); return v !== undefined && await window.__ilkYazan(yol, v) ? transaction(() => v, ...a) : { committed: false }; };
+            return r;
+        }, ref = db.ref.bind(db);
+        db.ref = (yol) => sar(ref(yol), yol);
+    });
     await tusla(A, p, false);
     await tusla(B, p, false);
     await Promise.all(S.map((s) => s.p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))));
     for (const s of S) await expect(s.p.locator('.kod-round-card')).toBeVisible();
-    const kim = await veri(A, `lobbies/${oda}/rounds/1/winner`);
+    const kim = ilk[`lobbies/${oda}/rounds/1/winner`];
     expect(['host', 'guest']).toContain(kim);
+    for (const s of S) await expect.poll(() => veri(s, `lobbies/${oda}/rounds/1/winner`)).toBe(kim);
     await expect(A.p.locator('.kod-round-card')).toContainText(kim === 'host' ? 'Önce varan: Sen' : 'Önce varan: Bora');
     await expect(B.p.locator('.kod-round-card')).toContainText(kim === 'host' ? 'Önce varan: Ada' : 'Önce varan: Sen');
     await A.p.waitForTimeout(300);
     expect((await veri(A, `lobbies/${oda}/hostScore`) || 0) + (await veri(A, `lobbies/${oda}/guestScore`) || 0)).toBe(1);
+    hatasiz(S);
+});
+
+test('tableti tutan başparmak dururken öteki parmak blok dizer, başparmak kalkınca blok eklenmez', async ({ context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'çok parmak yalnız CDP ile gönderilir');
+    const { S, A } = await mac(context, { boy: { width: 390, height: 780 } }), cdp = await context.newCDPSession(A.p);
+    await A.p.bringToFront();
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    const T = (type, ...n) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: n }), dizi = () => A.p.evaluate(() => KodMacerasiMP.bak().program);
+    const yer = async (q, id) => { const r = await A.p.locator(q).first().boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, id }; };
+    const bas = await yer('.kms-tuval[role=img]', 1), L = await yer('.kms-palet .kms-L', 2), U = await yer('.kms-palet .kms-U', 3), R = await yer('.kms-palet .kms-R', 4);
+    await T('touchStart', bas);
+    for (const o of [L, U, L]) { await T('touchStart', bas, o); await T('touchEnd', o); }
+    await expect.poll(dizi).toBe('LUL');
+    await T('touchStart', bas, R); await T('touchEnd', bas); await T('touchEnd');       // iki parmak birden: önce duran kalkar
+    await A.p.waitForTimeout(400);                                                      // geç gelen bir tıklama blok eklemesin
+    expect(await dizi()).toBe('LULR');
     hatasiz(S);
 });
 
@@ -542,4 +572,6 @@ test('kaynak: tezgâh tek yerde, ağdan gelen metin innerHTML ile basılmaz, emo
     expect(mp.match(/Multiplayer\.send\('(\w+)'/g).filter((x) => !/SUBMIT_MOVE|LEAVE_LOBBY/.test(x))).toEqual([]);
     const kb = ['kopuk.webp', 'kopuk_portre.webp'].reduce((a, f) => a + fs.statSync(path.join(KOK, 'assets/images/oyun/kod-macerasi-mp', f)).size, 0) / 1024;
     expect(kb).toBeLessThanOrEqual(240);
+    const sesler = oku('js/audio.js');                       // AudioManager bilmediği adda uyarmaz, sessiz kalır
+    for (const [, ad] of (mp + tezgah + solo).matchAll(/\bses\('(\w+)'\)/g)) expect(sesler, `"${ad}" sesi var`).toMatch(new RegExp(`^\\s*${ad}: \\{ freq`, 'm'));
 });

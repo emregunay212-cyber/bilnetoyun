@@ -314,7 +314,7 @@ const KodMacerasiMP = (() => {
         R.hal = 'sevinc'; R.t = 0; R.yon = 'D';
         sahne.dost.t = 0; sahne.dost.yon = 'D';
         sahne.sandikAc(q.ad);
-        ses('correct');
+        ses('success');
         T.soyle('');
         q.bulundu = true;
         rafCiz(tur - 1);
@@ -388,7 +388,7 @@ const KodMacerasiMP = (() => {
             k.kok.style.setProperty('--u', u);
             k.sayi.textContent = puan[r];
             k.hal.textContent = hal;
-            k.kok.setAttribute('aria-label', `${adi(r)}: ${hal ? hal + ', ' : ''}yolun yüzde ${Math.round(u * 100)}'i. Önce vardığı sandık: ${puan[r]}`);
+            k.kok.setAttribute('aria-label', `${adi(r)}: ${hal ? hal + ', ' : ''}yol yüzde ${Math.round(u * 100)}. Önce vardığı sandık: ${puan[r]}`);
         }
     }
 
@@ -423,7 +423,7 @@ const KodMacerasiMP = (() => {
         const baslik = d.winner === ben ? 'Tebrikler!' : d.winner === oteki(ben) ? 'İyi Oyundu!' : 'Berabere!';
         kulvarCiz();
         sonKart = () => kartKoy(baslik,
-            h('p', { class: 'kmy-skor' }, 'Önce varan: ', h('b', { text: `Sen ${puan[ben]}` }), ' · ', h('b', { class: 'kmy-kisalt', text: arkadas }), h('b', { text: ` ${puan[oteki(ben)]}` })),
+            h('p', { class: 'kmy-skor' }, h('span', { text: 'Önce varan: ' }), h('span', {}, h('b', { text: `Sen ${puan[ben]}` }), ' · ', h('b', { class: 'kmy-kisalt', text: arkadas }), h('b', { text: ` ${puan[oteki(ben)]}` }))),
             hazineSatiri(), yildizSatiri());
         sonKart();
         ses('complete');
@@ -463,7 +463,7 @@ const KodMacerasiMP = (() => {
         R.hal = 'sevinc'; R.t = 0; R.yon = 'D';
         q.bulundu = true;
         sahne.sandikAc(q.ad);
-        ses('correct');
+        ses('success');
         T.soyle('Sandığı açtın!', 'iyi');
         rafCiz(tur - 1);
         T.sonra(() => { const k = kalanlar(); if (k.length) telafiKur(k[0]); else sonKart(); }, 2.2);

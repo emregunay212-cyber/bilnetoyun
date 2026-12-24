@@ -14,7 +14,7 @@
 (function (kok) {
     'use strict';
 
-    const dugum = typeof module !== 'undefined' && module.exports ? require('./kod-macerasi-motor.js') : null;
+    const dugum = typeof module !== 'undefined' && module.exports ? require('./kod-macerasi-motor') : null;
     const motor = () => dugum || kok.KmMotor;
     const AD = { U: 'UP', R: 'RIGHT', D: 'DOWN', L: 'LEFT' }, YON = { UP: 'U', RIGHT: 'R', DOWN: 'D', LEFT: 'L' };
     const V = [[0, -1], [1, 0], [0, 1], [-1, 0]];
