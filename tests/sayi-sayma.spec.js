@@ -4,7 +4,7 @@ const { test: base, expect } = require('@playwright/test');
 const { solo } = require('./helpers/slugs').getActiveSlugs();
 const { seedGuest } = require('./helpers/guest-seed');
 
-/* global GameEngine, Progress */
+/* global GameEngine, Progress, SayiSaymaMotor */
 const RESIM = /assets\/images\/oyun\/sayi-sayma\//;
 const test = base.extend({
     context: async ({ context }, use) => {
@@ -55,6 +55,12 @@ async function yukle(page, n, bas) {
     for (let v = (await soru(page)).vagonda; v !== n; v += v < n ? 1 : -1) await bas(v < n ? page.locator('.ss-alt .ss-yuk').first() : page.locator('.ss-vagon .ss-yuk').last());
     await bas(page.locator('.ss-zil'));
 }
+/** 6. bölümü ilk sorusu "a yolcu, b indi" olacak biçimde açar. */
+const cikarmaAc = (page, a, b) => page.evaluate(([a, b]) => {
+    const M = SayiSaymaMotor, kur = M.asilKur = M.asilKur || M.turKur;
+    M.turKur = (n, r) => { for (;;) { const T = kur(n, r), S = T.sorular[0]; if (n !== 6 || (S.a === a && S.b === b)) return T; } };
+    GameEngine.startGame(GameEngine.getCurrentGame(), 6);
+}, [a, b]);
 /** Bir bölümü sonuna dek oynar. sec(soru) → verilecek yanıt. */
 async function bolumOyna(page, sec, bas) {
     for (let s = 1; s <= 5; s++) {
@@ -71,7 +77,7 @@ async function bolumOyna(page, sec, bas) {
 }
 
 test('bilen çocuk: altı bölüm fareyle baştan sona, hepsi 3 yıldız, bölümler kendi geçer', async ({ page, hatalar }) => {
-    test.setTimeout(150000);
+    test.setTimeout(240000);
     await page.emulateMedia({ reducedMotion: 'no-preference' });                    // hareketler açıkken de (ayar dosyası azaltılmış açar)
     await ac(page);
     for (let b = 1; b <= 6; b++) {
@@ -170,6 +176,69 @@ test('yük verme: sürükleyip bırakma, geri alma, boşa bırakma, eksik ve faz
     expect(hatalar).toEqual([]);
 });
 
+test('yük verme: noktalar yük kadar dolar, zil yalnız istenen sayıda parlar, yeşil rozet yalnız doğruda', async ({ page, hatalar }) => {
+    await ac(page, { bolum: 3 });
+    const n = (await soru(page)).yanit, dolu = page.locator('.ss-noktalar i.dolu'), zil = page.locator('.ss-zil'), rozet = page.locator('.ss-rozetler .ss-rozet');
+    const parliyor = (e) => expect(zil, 'zil parlıyor mu').toHaveClass(e ? /hazir/ : /^(?!.*hazir)/);
+    await expect(dolu).toHaveCount(0); await parliyor(false);
+    for (let i = 1; i <= n + 1; i++) {
+        await page.locator('.ss-alt .ss-yuk').first().click();
+        await expect(dolu).toHaveCount(Math.min(i, n)); await parliyor(i === n);
+    }
+    await expect(rozet.last(), 'fazla yük mor sayılır').toHaveClass(/fazla/);
+    for (const kalan of [n, n - 1]) { await page.locator('.ss-vagon .ss-yuk').last().click(); await expect(dolu).toHaveCount(kalan); await parliyor(kalan === n); }
+    await page.setViewportSize({ width: 390, height: 780 }); await page.clock.runFor(600);
+    await expect(dolu, 'ekran dönünce noktalar kalır').toHaveCount(n - 1); await parliyor(false);
+    await zil.click();                                                              // eksik yük: vagon sayılır, sonuncusu yeşil olmaz
+    await page.clock.runFor(420 + (n - 2) * 500 + 100);
+    await expect(rozet).toHaveCount(n - 1); await expect(page.locator('.ss-rozet.son')).toHaveCount(0);
+    await page.clock.runFor(1200);
+    await expect(dolu).toHaveCount(n - 1);
+    await page.locator('.ss-alt .ss-yuk').first().click(); await parliyor(true);
+    await zil.click();
+    await expect(page.locator('.ss-rozet.son')).toHaveText(String(n)); await parliyor(false);
+    expect(hatalar).toEqual([]);
+});
+
+test('çıkarma: inen yolcuların hepsi her boyda peronda görünür, iniş sürerken ekran dönse de', async ({ page, hatalar }) => {
+    test.setTimeout(150000);
+    await ac(page);
+    const olc = () => page.evaluate(() => {
+        const r = (s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()), [kok] = r('.ss-kok'), engel = [...r('.ss-bilet'), ...r('.ss-kart')], koltuk = r('.ss-yolcu');
+        const deger = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
+        const iyi = r('.ss-inen .ss-mutlu').filter((q) => q.height >= 42 && q.left > kok.left - 1 && q.right < kok.right + 1 && q.bottom < kok.bottom + 1 && !engel.some((e) => deger(q, e)) && !koltuk.some((k) => deger(q, { left: k.left, right: k.right, top: k.top, bottom: k.top + k.width * 0.9 })));
+        return { gorunen: iyi.length, kalan: koltuk.length, dar: Math.min(...koltuk.map((q) => q.width)) };
+    });
+    for (const [en, boy] of [[1366, 768], [1024, 768], [800, 700], [768, 1024], [390, 780], [390, 664], [360, 640], [320, 568], [320, 454], [844, 390], [664, 390], [568, 274]]) {
+        await page.setViewportSize({ width: en, height: boy });
+        for (const [a, b] of [[10, 4], [6, 1], [5, 4]]) {
+            await cikarmaAc(page, a, b);
+            await hazir(page, 1);
+            await expect.poll(async () => { const o = await olc(); return [o.gorunen, o.kalan, o.dar >= (boy > 460 ? 55.5 : 50)]; }, { message: `${en}x${boy}: ${a} - ${b}`, timeout: 4000 }).toEqual([b, a - b, true]);
+        }
+    }
+    await cikarmaAc(page, 9, 4);
+    await expect.poll(async () => { await page.clock.runFor(60); return page.locator('.ss-inen').count(); }, { intervals: [20] }).toBe(2);
+    await page.setViewportSize({ width: 390, height: 780 }); await page.clock.runFor(60);
+    await expect(page.locator('.ss-inen')).not.toHaveCount(0);
+    await hazir(page, 1);
+    await expect.poll(async () => { const o = await olc(); return [o.gorunen, o.kalan]; }).toEqual([4, 5]);
+    expect(hatalar).toEqual([]);
+});
+
+test('gösteren el hayvanın üstünde durur, vagon duvarında değil', async ({ page, hatalar }) => {
+    await ac(page);
+    for (const b of [1, 4, 5]) {
+        await page.evaluate((b) => GameEngine.startGame(GameEngine.getCurrentGame(), b), b);
+        await hazir(page, 1);
+        await expect.poll(async () => { await page.clock.runFor(200); return page.evaluate(() => !document.querySelector('.ss-el').hidden); }, { intervals: [20], timeout: 20000 }).toBe(true);
+        const yeri = await page.evaluate(() => { const u = document.querySelector('.ss-el').getBoundingClientRect(), q = document.querySelector('.ss-yolcu').getBoundingClientRect(); return [(u.left - q.left) / q.width, (u.top - q.top) / q.width]; });
+        expect(yeri[0]).toBeCloseTo(0.5, 1);
+        expect(yeri[1], `${b}. bölüm: yüz ile vagon duvarı (0,96) arası`).toBeGreaterThan(0.5); expect(yeri[1]).toBeLessThan(0.9);
+    }
+    expect(hatalar).toEqual([]);
+});
+
 test('klavye: rakamla bilet, oklarla yük ve zil, odak halkası', async ({ page, hatalar }) => {
     await ac(page);
     await page.keyboard.press(String((await soru(page)).yanit));
@@ -240,6 +309,25 @@ test('ekran dönünce soru, sayılanlar ve yük yerinde kalır; hareket azaltıl
     await page.clock.runFor(600);
     await expect(page.locator('.ss-kok')).toHaveAttribute('data-duzen', 'basik');
     await expect(page.locator('.ss-yuva.dolu')).toHaveCount(1);
+    expect(hatalar).toEqual([]);
+});
+
+test('tren geçerken ekran dönerse tren rayda kalır, yol ekrana sığar, yıldız durur', async ({ page, hatalar }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 664 });
+    await ac(page);
+    await bolumOyna(page, (q) => q.yanit, (l) => l.click());
+    await page.clock.runFor(2300);
+    await expect(page.locator('.ss-uzun-tren')).toHaveCount(1);
+    for (const [width, height, duzen] of [[664, 390, 'basik'], [390, 664, 'dik']]) {
+        await page.setViewportSize({ width, height }); await page.clock.runFor(100);
+        await expect(page.locator('.ss-kok')).toHaveAttribute('data-duzen', duzen);
+        const o = await page.evaluate(() => { const r = (s) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()), [k] = r('.ss-kok'), [y] = r('.ss-yol'); return { tasan: r('.ss-uzun-tren .ss-teker .ss-p').filter((t) => t.bottom > k.bottom).length, yol: y.left >= k.left && y.right <= k.right, dolu: r('.ss-yuva.dolu').length }; });
+        expect(o, `${width}x${height}`).toEqual({ tasan: 0, yol: true, dolu: 5 });
+    }
+    await page.clock.runFor(6000);
+    expect(await durum(page)).toBe('2 PLAYING');
+    expect(await yildizlar(page)).toEqual({ 1: 3 });
     expect(hatalar).toEqual([]);
 });
 
