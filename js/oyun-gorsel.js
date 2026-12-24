@@ -21,18 +21,6 @@ window.OyunGorsel = (function () {
         return KOK + oyun + '/' + ad + '.webp' + (t ? '?s=' + t.surum : '');
     }
 
-    // Resimler ilk kareden sonra istenir. Safari, sayfa yüklenirken istenen resimler inene dek hiçbir şey çizmez:
-    // yavaş ağda çocuk saniyelerce boş ekran görür, düğmeye basamaz. Gizli sekmede kare gelmez, orada beklenmez.
-    // `load` ilk kareden önce gelebilir, bu yüzden ona bakılmaz; kare hiç gelmezse 1,5 saniye sonra yine istenir.
-    var cizildi = document.hidden || document.readyState === 'complete', sira = [];
-    function iste(r, adres) { if (cizildi) r.src = adres; else sira.push([r, adres]); }
-    function sirayiAc() { cizildi = true; sira.splice(0).forEach(function (s) { s[0].src = s[1]; }); }
-    if (!cizildi) {
-        requestAnimationFrame(function () { requestAnimationFrame(sirayiAc); });
-        document.addEventListener('visibilitychange', sirayiAc, { once: true });
-        setTimeout(sirayiAc, 1500);
-    }
-
     function ac(oyun, ayar) {
         var T = window.OYUN_GORSEL[oyun];
         var resimler = {}, sozler = {}, bekle = {};
@@ -47,7 +35,7 @@ window.OyunGorsel = (function () {
                         if (r.decode) r.decode().then(bitti, bitti); else bitti();
                     };
                     r.onerror = function () { delete sozler[ad]; hata(new Error('Resim yüklenemedi: ' + oyun + '/' + ad)); };
-                    iste(r, yol(oyun, ad));
+                    r.src = yol(oyun, ad);
                 });
             }
             return sozler[ad];
@@ -104,7 +92,7 @@ window.OyunGorsel = (function () {
         (kok || document).querySelectorAll('img[data-ikon], img[data-gorsel]').forEach(function (r) {
             var p = r.dataset.ikon ? ['ortak', r.dataset.ikon] : r.dataset.gorsel.split('/');
             r.draggable = false;
-            iste(r, yol(p[0], p[1]));
+            r.src = yol(p[0], p[1]);
         });
     }
     doldur();
