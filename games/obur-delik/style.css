@@ -203,8 +203,8 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     .siralama li { gap: 5px; }
     .bk-yildiz { order: 1; width: 100%; }
     .kart { padding: 14px 8px; }
-    .bolum-kart { padding: 8px 7px; }
-    .bk-ad { font-size: 15px; }
+    .bolum-kart { padding: 8px 6px; }
+    .bk-ad { font-size: 14.5px; }
 }
 @media (max-height: 420px) {      /* yatay telefon: her şey tek ekranda, düğmeler kesilmesin */
     .ekran { padding: 8px; }
@@ -233,9 +233,14 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     .yt { width: 62px; height: 62px; }
     .yt img { width: 36px; height: 36px; }
     .yetenekler { right: 10px; bottom: 8px; }
-    #afis, #ipucu { max-width: calc(100% - 284px); font-size: 16px; padding: 5px 12px; }
+    #afis { max-width: calc(100% - 284px); font-size: 16px; padding: 5px 12px; }
 }
 @media (max-height: 420px) and (min-width: 601px) { #afis, #ipucu { max-width: min(560px, calc(100% - 300px)); } }      /* soldaki sıralamaya binmesin */
+@media (max-height: 300px) {      /* çok basık: ipucu altta, düğmelerin solunda; geri sayım ve delik ortada görünür kalır */
+    #ipucu { top: auto; bottom: 8px; left: 10px; right: 190px; max-width: none; padding: 5px 12px; font-size: 16px; }
+    .geri-sayim { font-size: 56px; line-height: 1; }
+}
+@media (max-height: 300px) and (max-width: 600px) { #ipucu { right: 152px; } }
 @media (prefers-reduced-motion: reduce) {
     .pop { animation: none; transform: translate(-50%, -80%); }
     #afis.goster { animation: none; opacity: 1; transform: none; }
