@@ -1237,7 +1237,7 @@ test.describe('11) Jeton bildirimi (#meta-toast): hub\'da altta, oyun açıkken 
 // davranışı denenir. Gerçek pencere tuşlarıyla (tek Esc: hub, oyun, çerçeve, yüklenirken, sayfa donmuşken; F11, F5,
 // Ctrl+R/W/T/N, Alt+Sol, Alt+F4, kilitli tuşlar) 22 Ara 2026'da Chrome 159 ve Edge 159'da ayrı masaüstünde denendi.
 /** Oyunun çerçevesi, adresi yüklenince: çerçeve önce boş sayfayla açılır, onun da body'si vardır */
-async function cerceve(page, desen) {
+async function oyunCercevesi(page, desen) {
     const bul = () => page.frames().find((f) => desen.test(f.url()));
     await expect.poll(() => !!bul(), { message: 'çerçeve oyunun adresini açar: ' + desen, timeout: 15000 }).toBe(true);
     return bul();
@@ -1347,7 +1347,7 @@ test.describe('12) Yaş sayfası tam ekranı (çıkış yalnız Esc)', () => {
         await backToHub(page);
         await page.locator('#hub-grid .game-card[data-game="ritim-kosusu"]').click();
         await page.frameLocator('#game-area iframe').locator('body').waitFor();
-        const fr = await cerceve(page, /ritim-kosusu/);
+        const fr = await oyunCercevesi(page, /ritim-kosusu/);
         await fr.waitForFunction(() => window.__bilnetTamEkran);
         await fr.evaluate(() => { const b = document.createElement('div'); b.tabIndex = -1; document.body.append(b); window.focus(); b.focus(); });
         for (const k of ['Tab', 'F5', 'F11', 'Delete', 'Control+KeyR', 'Alt+ArrowLeft', 'Meta']) expect(await tusDene(page, fr, k), 'çerçeve ' + k).toMatchObject({ engellendi: true, oyuna: false });
@@ -1374,7 +1374,7 @@ test.describe('12) Yaş sayfası tam ekranı (çıkış yalnız Esc)', () => {
         await backToHub(page);
 
         await page.locator('#hub-grid .game-card[data-game="zindan-okcusu"]').first().click();
-        const fr = await cerceve(page, /zindan-okcusu/);
+        const fr = await oyunCercevesi(page, /zindan-okcusu/);
         await fr.waitForFunction(() => window.__bilnetTamEkran);
         await fr.evaluate(() => window.focus());
         await page.locator('#game-area iframe').click({ position: { x: 5, y: 5 } });
@@ -1398,7 +1398,7 @@ test.describe('12) Yaş sayfası tam ekranı (çıkış yalnız Esc)', () => {
         expect(await sagTik(page, { x: 5, y: 400 }), 'yaş sayfası').toBe(true);
         await page.locator('#hub-grid .game-card[data-game="ritim-kosusu"]').click();
         await page.frameLocator('#game-area iframe').locator('body').waitFor();
-        const fr = await cerceve(page, /ritim-kosusu/);
+        const fr = await oyunCercevesi(page, /ritim-kosusu/);
         await fr.waitForFunction(() => window.__bilnetTamEkran);
         const k = await page.locator('#game-area iframe').boundingBox();
         const orta = { x: k.x + 8, y: k.y + k.height / 2 };
@@ -1432,7 +1432,7 @@ test.describe('12) Yaş sayfası tam ekranı (çıkış yalnız Esc)', () => {
         await page.locator('#hub-grid .game-card[data-game="ritim-kosusu"]').click();
         const cerceve = page.frameLocator('#game-area iframe');
         await cerceve.locator('body').waitFor();
-        const fr = await cerceve(page, /ritim-kosusu/);
+        const fr = await oyunCercevesi(page, /ritim-kosusu/);
         await fr.evaluate(() => {
             const b = document.createElement('button');
             b.id = 'tam-dene';

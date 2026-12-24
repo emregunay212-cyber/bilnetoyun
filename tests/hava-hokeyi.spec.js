@@ -341,7 +341,8 @@ test('çevrim içi açılıştan tek başına geçilince kazanılan yıldız hub
     await expect(f.locator('#arkadas'), 'odadayken ikinci oda açılmaz').toBeHidden();
     await f.locator('#basla').click();
     const p = { evaluate: (...a) => f.evaluate(...a), waitForTimeout: (n) => page.waitForTimeout(n), mouse: page.mouse };
-    for (let i = 0; i < 4; i++) { const s = await oyna(p, (d) => ['kutla', 'son'].includes(d.evre)); if (s.skor[0] > s.skor[1]) break; await f.evaluate(() => window.__sar(5, () => HokeyDurum().evre === 'son')); await f.locator('#yeniden').click(); }
+    for (let i = 0; i < 4; i++) { const s = await oyna(p, (d) => ['kutla', 'son'].includes(d.evre), browserName === 'webkit' ? 240000 : 80000);     // Windows'taki WebKit ağır çizer
+        if (s.skor[0] > s.skor[1]) break; await f.evaluate(() => window.__sar(5, () => HokeyDurum().evre === 'son')); await f.locator('#yeniden').click(); }
     const y = await f.evaluate((a) => JSON.parse(localStorage.getItem(a)).mac[1], ANAHTAR);
     expect(y).toBeGreaterThanOrEqual(1);
     expect(await page.evaluate(() => [Progress.getLevelStars('hava-hokeyi', 1), document.getElementById('total-stars').textContent])).toEqual([y, String(y)]);
