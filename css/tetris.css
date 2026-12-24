@@ -1,7 +1,7 @@
 /* ============================================
    TETRİS — Dokuma Atölyesi (js/games/tetris.js, tetris-cizim.js)
    Tezgâhın bütün yerleri JS'ten gelir (TetrisCizim.yerlesim): burada yalnız renk, yazı ve kutu biçimi durur.
-   .dik / .yan: ekran biçimi · .basik: yatık telefon · .genis: masaüstü ve tablet · .dar: çok küçük ekran
+   .dik / .yan: ekran biçimi · .basik: yatık telefon · .genis: masaüstü ve tablet · .dar: çok küçük ekran · .alcak / .kisa: kısa dik telefon
    ============================================ */
 .tt-kap {
     --tt-kirmizi: #A8322A; --tt-kirmizi-koyu: #74201A; --tt-mavi: #2C4A7C; --tt-mavi-koyu: #1B2F52;
@@ -68,7 +68,7 @@ body[data-active-game="tetris"] #toolbar-stars { display: none; }      /* kiliml
 .tt-kilim-yer { position: relative; flex: 1; align-self: stretch; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .tt-kilim-yer canvas { display: block; flex: none; transition: transform .18s cubic-bezier(.2, .8, .3, 1); }
 .tt-kilim .kilit { position: absolute; left: 50%; top: 50%; width: 26px; height: 32px; margin: -16px 0 0 -13px; }
-.tt-kilim-ad { font-size: .93rem; line-height: 1.1; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tt-kilim-ad { font-size: .93rem; line-height: 1.4; margin: -.15em 0; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .tt-kilim.kilitli .tt-kilim-ad { color: #6B5235; }
 .tt-yildizlar.bosluk { height: 4px; }
 .tt-kap .tt-kilim.siradaki { background: var(--tt-safran); box-shadow: 0 0 0 3px var(--tt-kirmizi); }
@@ -231,6 +231,13 @@ body[data-active-game="tetris"] #toolbar-stars { display: none; }      /* kiliml
 .dik.kisa .tt-pencere { gap: 9px; padding: 12px 12px 16px; }
 .dik.kisa .tt-soru .tt-yildizlar.kutla { display: none; }
 .dik.kisa .tt-sik { height: 76px; }
+/* küçük telefonda soru: üç satırlık başlık, üç sıralı kilim, şıklar ve "Sırada" düğmesi kaydırmadan görünür */
+.dik:not(.buyuk) .tt-soru-yanit { min-height: 112px; }
+.dik.alcak .tt-soru { gap: 9px; padding: 12px 12px 16px; }
+.dik.alcak .tt-soru h2 { font-size: 1.3rem; }
+.dik.alcak .tt-soru .tt-yildizlar.kutla, .dik.alcak .tt-soru .tt-yildizlar.kutla .tt-ikon { height: 26px; }
+.dik.alcak .tt-soru .tt-yildizlar.kutla .tt-ikon { width: 26px; }
+.dik.alcak .tt-sik { height: 76px; }
 .basik .tt-son { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 8px 22px; }
 .basik .tt-benim { grid-area: 2 / 2 / span 2; }
 .basik .tt-son > .tt-yildizlar, .basik .tt-son > .tt-sonuc { grid-column: 1; }

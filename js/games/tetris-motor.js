@@ -6,7 +6,7 @@
              bas/birak('sol'|'sag'|'asagi')  basılı tutulan tuşlar (DAS/ARR ve yumuşak düşüş burada işler)
              yap('cevir'|'ters'|'birak'|'sepet'|'sola'|'saga'|'indir')  tek seferlik eylemler
              adim(dt)  zamanı ilerletir; olup biten D.olaylar'a yazılır, sahne okuyup boşaltır
-   soru(no)  siparişten sonraki kilim sorusu (örüntü · ayna · boşluk), tek doğru yanıtlı
+   soru(no)  siparişten sonraki kilim sorusu (örüntü · ayna · yarım · boşluk), tek doğru yanıtlı
    kayit*    ilerleme kaydının biçimi: tetris_ilerleme = { v:1, s:{yıldız}, p:{altın püskül}, d:{üst üste düşme}, ogr:{ipucu}, son }
    Tahta: G[satır][sütun] = null | { h: harf ('#' eski sıra), m: bağ maskesi }. Bağ: aynı parçanın komşusu (1 üst, 2 sağ, 4 alt, 8 sol);
    dikiş yalnız bağsız kenara çizilir. En üstte GIZLI satır görünmez.
@@ -309,6 +309,8 @@
     const BOSLUK = ['1-4', '2-2', '3-2', '4-2', '5-2'], AYNA = ['1-3'], YARIM = ['4-3', '4-4', '5-3'];
     const soruTuru = (no) => (BOSLUK.includes(no) ? 'bosluk' : YARIM.includes(no) ? 'yarim' : AYNA.includes(no) || [2, 4].includes(rafi(no)) ? 'ayna' : 'oruntu');
     const buyuk = (s) => s[0].toLocaleUpperCase('tr') + s.slice(1);
+    /** Motifi sağ-sol eş yamalar: ayna ve yarım soruları yalnız bunlardan kurulur (morun basamağı aynada ters döner, resim söze uymazdı). */
+    const ESMOTIF = HARF.filter((h) => h !== 'Z');
 
     /** { tur, metin, sik: [3 harf], dogru: harf, neden } + türe göre çizilecek şey */
     function soru(no, R) {
@@ -317,34 +319,38 @@
     }
     function soruOruntu(raf, R) {
         const L = KALIP[raf] || KALIP[1], k = L[Math.floor(R() * L.length)], [a, b, c, d] = kar(HARF, R), H = { A: a, B: b, C: c };
-        const n = Math.max(7, 2 * k.length + 1), dizi = Array.from({ length: n }, (_, i) => H[k[i % k.length]]), dogru = dizi[n - 1];
-        const ic = [...new Set(dizi)].filter((x) => x !== dogru), dis = [c, d].filter((x) => !dizi.includes(x));
+        // Boş yer yeni tekrarın hep başına denk gelmesin, yoksa yanıt her zaman şeridin ilk yaması olur. Önce yanıtın harfi seçilir (eşit olasılıkla), sonra yeri:
+        // 2'li ve 3'lü kalıpta iki tam tekrardan sonra şeridin sonu ("sırada"), 4'lüde ikinci tekrarın içi ("boş yere", ardı da görünür).
+        const p = k.length, orta = p > 3, bas = orta ? p : Math.max(5, 2 * p), harf = [...new Set(k)][Math.floor(R() * new Set(k).size)];
+        const yerler = Array.from({ length: p }, (_, i) => bas + i).filter((i) => k[i % p] === harf), bos = yerler[Math.floor(R() * yerler.length)];
+        const tam = Array.from({ length: orta ? 2 * p + 1 : bos + 1 }, (_, i) => H[k[i % p]]), dogru = H[harf];
+        const ic = [...new Set(tam)].filter((x) => x !== dogru), dis = [c, d].filter((x) => !tam.includes(x));
         const sik = kar([dogru, ...kar(ic, R), ...dis].slice(0, 3), R), tek = [...k].map((x) => RENK_AD[H[x]]);
-        return { tur: 'oruntu', metin: 'Sırada hangi yama var?', kalip: k, dizi: dizi.slice(0, -1), sik, dogru, neden: buyuk(tek.join(', ')) + '… Hep böyle sürüyor. Sırada ' + RENK_AD[dogru] + ' var.' };
+        return { tur: 'oruntu', metin: orta ? 'Boş yere hangi yama gelir?' : 'Sırada hangi yama var?', kalip: k, dizi: tam.map((x, i) => (i === bos ? null : x)), bos, sik, dogru, neden: buyuk(tek.join(', ')) + '… Hep böyle sürüyor. ' + (orta ? 'Boş yere ' + RENK_AD[dogru] + ' gelir.' : 'Sırada ' + RENK_AD[dogru] + ' var.') };
     }
     function soruAyna(raf, R) {
-        const en = raf >= 4 ? 4 : 3, boy = 3, renk = kar(HARF, R).slice(0, raf >= 4 ? 4 : 3);
+        const en = raf >= 4 ? 4 : 3, boy = 3, renk = kar(ESMOTIF, R).slice(0, raf >= 4 ? 4 : 3);
         const sol = Array.from({ length: boy }, (_, y) => Array.from({ length: en }, (_, x) => renk[(x + y * (R() < 0.5 ? 1 : 2) + Math.floor(R() * 2)) % renk.length]));
         renk.slice(0, 3).forEach((h, i) => { if (!sol.some((r) => r.includes(h))) sol[i][i % en] = h; });
         const kilim = sol.map((r) => [...r, ...r.slice().reverse()]);
         const y = Math.floor(R() * boy), x = en + Math.floor(R() * en), dogru = kilim[y][x];
         const oteki = kar(renk.filter((h) => h !== dogru), R).slice(0, 2);
-        return { tur: 'ayna', metin: 'Kilimin iki yanı aynadaki gibi eş. Boş yere hangisi gelir?', kilim, bos: { x, y }, es: { x: 2 * en - 1 - x, y }, sik: kar([dogru, ...oteki], R), dogru, neden: 'Karşısındaki eşi ' + RENK_AD[dogru] + '. Buraya da ' + RENK_AD[dogru] + ' gelir.' };
+        return { tur: 'ayna', metin: 'Kilimin iki yanı aynadaki gibi eş. Boş yere ne gelir?', kilim, bos: { x, y }, es: { x: 2 * en - 1 - x, y }, sik: kar([dogru, ...oteki], R), dogru, neden: 'Karşısındaki eşi ' + RENK_AD[dogru] + '. Buraya da ' + RENK_AD[dogru] + ' gelir.' };
     }
     /** Yarım kilim: şıklar 'A' 'B' 'C', yarilar[şık] = öteki yarı. Biri ayna eşi, biri aynı yöne bakan, biri bir yaması farklı. */
     function soruYarim(raf, R) {
-        const en = 3, boy = 3, renk = kar(HARF, R).slice(0, 3), cevir = (g) => g.map((r) => r.slice().reverse()), ayni = (a, b) => String(a) === String(b);
+        const en = 3, boy = 3, renk = kar(ESMOTIF, R).slice(0, 3), cevir = (g) => g.map((r) => r.slice().reverse()), ayni = (a, b) => String(a) === String(b);
         let sol;
         do sol = Array.from({ length: boy }, () => Array.from({ length: en }, () => renk[Math.floor(R() * 3)])); while (sol.filter((r, y) => !ayni(r, cevir(sol)[y])).length < 2 || new Set(sol.flat()).size < 3);
         const dogruYari = cevir(sol), y = Math.floor(R() * boy), x = Math.floor(R() * en), h = renk.filter((q) => q !== dogruYari[y][x])[Math.floor(R() * 2)];
         const farkli = dogruYari.map((r, j) => r.map((q, i) => (i === x && j === y ? h : q))), yarilar = {}, ad = kar(['A', 'B', 'C'], R);
         [dogruYari, sol, farkli].forEach((g, i) => { yarilar[ad[i]] = g; });
-        return { tur: 'yarim', metin: 'Kilimin iki yanı aynadaki gibi eş. Öteki yarısı hangisi?', sol, yarilar, sik: ['A', 'B', 'C'], dogru: ad[0], neden: 'Kilimi ortadan katlasak iki yarı üst üste tam gelir.' };
+        return { tur: 'yarim', metin: 'Kilimin iki yanı aynadaki gibi eş. Öteki yarı hangisi?', sol, yarilar, sik: ['A', 'B', 'C'], dogru: ad[0], neden: 'Kilimi ortadan katlasak iki yarı üst üste tam gelir.' };
     }
     const KARISAN = { S: ['Z', 'T'], Z: ['S', 'T'], J: ['L', 'T'], L: ['J', 'T'], T: ['S', 'Z', 'J', 'L'], I: ['L', 'J'], O: ['S', 'Z'] };
-    /** no '1-4' ilk boşluk sorusudur: boşluk, şıktaki yamanın durduğu yönde; sonra döndürülmüş gelir. */
+    /** no '1-4' ilk boşluk sorusudur: boşluk, şıktaki yamanın durduğu yönde; sonra döndürülmüş gelir. S ve Z yarım dönünce yine aynı durur: o yön sorulmaz. */
     function soruBosluk(raf, R, no) {
-        const dogru = HARF[Math.floor(R() * 7)], yonler = no === '1-4' || dogru === 'O' ? [0] : dogru === 'I' ? [0] : raf < 4 ? [0, 1, 2] : [1, 2, 3];
+        const dogru = HARF[Math.floor(R() * 7)], yonler = (no === '1-4' || 'OI'.includes(dogru) ? [0] : raf < 4 ? [0, 1, 2] : [1, 2, 3]).filter((y) => y !== 2 || !'SZ'.includes(dogru));
         const yon = yonler[Math.floor(R() * yonler.length)], C = HUCRE[dogru][yon], x0 = Math.min(...C.map((c) => c.x)), y0 = Math.min(...C.map((c) => c.y));
         const en = Math.max(...C.map((c) => c.x)) - x0 + 1, boy = Math.max(...C.map((c) => c.y)) - y0 + 1, W = 7, H = Math.max(3, boy);
         const kx = 1 + Math.floor(R() * (W - en - 1)), ky = boy >= H ? 0 : Math.floor(R() * (H - boy + 1));
@@ -377,7 +383,7 @@
 
     return {
         ADIM, GIZLI, DAS, ARR, YUMUSAK, KILIT, YENILE, SIL, SIL_SERBEST, COZME, BEKLE, YUK, HARF, SEKIL, BICIM, HUCRE, ORTAK, UZUN, RENK_AD,
-        SIPARIS, RAF, SERBEST, siparis, sirasi, rafi, serbestMs, yeni, rastgele, kar, soru, soruTuru, KALIP,
+        SIPARIS, RAF, SERBEST, siparis, sirasi, rafi, serbestMs, yeni, rastgele, kar, soru, soruTuru, KALIP, ESMOTIF,
         yildiz, serbestYildiz, kayitOku, siradakiNo, acik, yardimli, rafYildizi,
     };
 });
