@@ -594,7 +594,7 @@ const Tetris = (() => {
             parmaklar.delete(o.pointerId);
             if (o.type !== 'pointerup' || !calisir()) return;
             const dx = o.clientX - q.x0, dy = o.clientY - q.y0, k = yer.k;
-            if (!q.kaydi && !q.indi && Math.max(Math.abs(dx), Math.abs(dy)) < KAYAN) { if (o.timeStamp - q.t < 250) eylem('cevir'); return; }      // parmak biraz kaysa da kısa dokunuş çevirir
+            if (!q.kaydi && !q.indi && Math.max(Math.abs(dx), Math.abs(dy)) < KAYAN) { if (o.timeStamp - q.t < 400) eylem('cevir'); return; }      // parmak biraz kaysa da, dokunuş yavaş olsa da çevirir; duran başparmak çevirmez
             if (q.yatay || q.tur !== 'dikey' || q.parca !== D.parcaSayisi) return;                   // yana sürükleme başladıysa fiske sayılmaz
             const son_ = q.iz[0], ey = o.clientY - son_[2], ht = Math.max(1, o.timeStamp - son_[0]), v = ey / ht;
             if (Math.abs(dy) < 2.5 * Math.min(k, 26) || Math.abs(dy) < 2 * Math.abs(dx) || Math.abs(v) < 1) return;

@@ -388,10 +388,10 @@ const SonKartUI = (() => {
     });
     addEventListener('pointerup', (e) => {
       if (!tut || e.pointerId !== tut.id) return;
-      const { d, surukle } = tut, duran = !tut.sira && performance.now() - tut.t > 600, r = kutu.getBoundingClientRect(), o = $('orta').getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      const { d, surukle } = tut, duran = !tut.sira && !tut.kaydi && performance.now() - tut.t > 600, r = kutu.getBoundingClientRect(), o = $('orta').getBoundingClientRect(), x = e.clientX, y = e.clientY;
       const elde = y >= r.top - 40 && y <= r.bottom + 40 && x >= r.left - 40 && x <= r.right + 40, ortada = surukle && y > o.top - 20 && y < o.bottom + 20 && x > o.left && x < o.right;
       birak();
-      if (!ortada && (!elde || duran)) { is_.birakti(); return; }        // duran: rakibin sırasında konup kalmış parmak
+      if (!ortada && (!elde || duran)) { is_.birakti(); return; }        // duran: rakibin sırasında konup kalmış parmak (elde gezinen parmak kart seçiyordur)
       is_.at(d._c.id);
       if (!d.isConnected || acikPerde()) izle(e, d);                     // kart gitti ya da pencere açıldı: ikinci dokunuş altına gelene sayılmaz
     });

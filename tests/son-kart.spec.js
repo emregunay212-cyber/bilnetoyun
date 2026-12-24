@@ -337,6 +337,14 @@ test.describe('Çift dokunuş ve duran parmak', () => {
         expect(once[1]).toBe('p0');
         await P.kaldir(1);
         expect(await durum(page)).toEqual(once);
+        await kur(); await git(600);                                                                  // rakip düşünürken elde GEZİNEN parmak kart seçiyordur: sıra gelince bıraktığı kart gider
+        const [ilk, sonra] = [await n('r1'), await n('y7')];
+        await page.touchscreen.tap(...(await n('b3'))); await git(600); await P.bas(1, ilk); await git(250); await P.kaydir(1, sonra);
+        for (let i = 0; i < 60 && (await durum(page))[1] !== 'p0'; i++) await git(200);
+        await git(700);
+        const [id, adet] = await O(page, '(X) => [X.uyanlar()[0], X.s.hands.p0.length]'), hedef = await kartNoktasi(page, id);
+        await P.kaydir(1, [hedef[0] + 2, hedef[1]]); await git(60); await P.kaldir(1); await git(60);
+        expect(await O(page, '(X, k) => [X.s.hands.p0.length, X.s.hands.p0.some((c) => c.id === k)]', id), 'gezinen parmağın bıraktığı kart').toEqual([adet - 1, false]);
         expect(hatalar).toEqual([]);
         await c.close();
     });

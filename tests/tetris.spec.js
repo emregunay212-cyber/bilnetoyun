@@ -211,6 +211,12 @@ test.describe('dokunmatik', () => {
             await F.bas(1, X, Y); await F.git(1, X + 3, Y + 7); await F.git(1, X + 5, Y + 12); await F.kalk(1);
             D = (await bak(page)).D;
             expect([D.sayi, D.parca.yon, D.parca.x], 'biraz kayan dokunuş da çevirir').toEqual([sayi, (once + 2) % 4, xd]);
+            // küçük çocuğun yavaş dokunuşu da çevirir, uzun duran parmak çevirmez
+            for (const [sure, n] of [[300, 3], [650, 3]]) {
+                await F.bas(1, X, Y); await page.waitForTimeout(sure); await F.kalk(1);
+                D = (await bak(page)).D;
+                expect([D.sayi, D.parca.yon], sure + ' ms dokunuş').toEqual([sayi, (once + n) % 4]);
+            }
             // yavaş aşağı sürükleme indirir ama bırakmaz
             const y0 = D.parca.y;
             await kaydir(X, Y - 60, 0, yer.k * 3.4, 12, 45);
