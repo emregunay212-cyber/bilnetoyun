@@ -66,8 +66,9 @@ test('üç sandık: biri klavye, biri dokunma; önce varan bekler, sandık birli
     expect((await bak(A)).hazine).toEqual((await bak(B)).hazine);
     await expect(A.p.locator('.kms-T'), '1. sandıkta Tekrarla yok').toBeHidden();
 
-    // 1. sandık: Ada varır ve bekler; Bora altı saniye sonra varır
+    // 1. sandık: Ada varır ve bekler; Bora altı saniye sonra varır. Bora bloklarını önceden dizer: yavaş makinede dokunuşlar 15 sn'lik beklemeyi doldurmasın
     const p1 = await oklar(A);
+    await dokun(B, p1, false);
     await tusla(A, p1);
     await olsun(A, () => KodMacerasiMP.bak().tutan === 'arkadas');
     await expect(A.p.locator('.kms-soz')).toHaveText('Sandığa ilk sen vardın! Arkadaşını bekle, birlikte açın.');
@@ -75,7 +76,7 @@ test('üç sandık: biri klavye, biri dokunma; önce varan bekler, sandık birli
     expect(await bak(B).then((b) => b.dost.durum)).toBe('vardi');
     await A.p.waitForTimeout(3500);
     expect(await veri(A, `lobbies/${oda}/rounds/1/winner`) || null, 'son hamle elde: tur bitmedi').toBe(null);
-    await dokun(B, p1);
+    await dokun(B, []);                                            // yalnız Başlat
     for (const s of S) await expect(s.p.locator('.kod-round-card')).toContainText('Sandık açıldı!');
     await expect(A.p.locator('.kod-round-card')).toContainText('Önce varan: Sen');
     await expect(B.p.locator('.kod-round-card')).toContainText('Önce varan: Ada');
@@ -506,11 +507,13 @@ for (const eskiKurucu of [true, false]) {
             if (t === 1) { await tusla(Y, await oklar(Y)); await olsun(Y, () => KodMacerasiMP.bak().tutan === 'arkadas'); }        // yeni önce varır ve bekler
             await E.p.bringToFront();
             let [x, y] = [z.start.x, z.start.y];
-            for (const k of yol) {
+            for (const [i, k] of yol.entries()) {
                 await E.p.keyboard.press(k);
                 x += D[k][0]; y += D[k][1];
                 if (await veri(E, `lobbies/${oda}/rounds/${t}/winner`)) break;
                 await expect.poll(() => veri(E, `lobbies/${oda}/rounds/${t}/${er}RobotPos`)).toEqual({ x, y });
+                // Bekleyen yeni sürüm, eski arkadaşı sandığa bir adım kala son hamlesini yollar (test son adımı insandan hızlı basmasın)
+                if (t === 1 && i === yol.length - 2) await expect.poll(() => veri(E, `lobbies/${oda}/rounds/1/winner`), 'arkadaş bir adım kala önce varan yazılır').toBe(yr);
             }
             await expect.poll(() => veri(Y, `lobbies/${oda}/rounds/${t}/winner`)).toBe(t === 1 ? yr : er);
             await expect(Y.p.locator('.kod-round-card')).toContainText('Sandık açıldı!');
