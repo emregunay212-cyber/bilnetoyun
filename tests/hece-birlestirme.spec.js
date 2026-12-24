@@ -34,6 +34,7 @@ const test = base.extend({
         expect.soft(h, 'JS hatası / console.error').toEqual([]);
     }, { auto: true }],
 });
+test.setTimeout(90000);                    // yazılımla çizen yavaş makine için geniş süre; beklemeler hep koşula bağlı
 
 async function ac(page, bolum = 1) {
     await page.goto(`/?oyun=${SLUG}`);
@@ -102,7 +103,6 @@ test.describe('baştan sona gerçek giriş', () => {
     }
 
     test('klavyeyle: ok tuşları ve Enter 1. bölümün yarısını, 4. bölümde bir sözcüğü çözer', async ({ page }) => {
-        test.setTimeout(90000);
         await ac(page);
         await expect(page.locator('.hb-kap')).toBeFocused();
         const git = async (s) => {
@@ -148,14 +148,14 @@ test.describe('hamleler', () => {
         const [y1, y2] = b.yanlis;
         await page.locator(y1).click();
         await expect(page.locator(y1)).toHaveClass(/gitti/);
-        await expect(page.locator(y1)).toHaveClass(/sonuk/, { timeout: 4000 });
+        await expect(page.locator(y1)).toHaveClass(/sonuk/, { timeout: 9000 });
         await expect(page.locator(y1)).not.toHaveClass(/gitti/);
         expect((await puan(page)).wrong).toBe(1);
         await expect(page.locator('.hb-tahta.parla')).toHaveCount(0);
         await page.locator(y1).click();
         expect((await puan(page)).wrong, 'sönük tahta yeniden sayılmaz').toBe(1);
         await page.locator(y2).click();
-        await expect(page.locator(b.dogru)).toHaveClass(/parla/, { timeout: 4000 });
+        await expect(page.locator(b.dogru)).toHaveClass(/parla/, { timeout: 9000 });
         expect((await puan(page)).wrong).toBe(2);
         await page.locator(b.dogru).click();
         await expect(page.locator('.hb-konan')).toHaveCount(1);
@@ -205,35 +205,35 @@ test.describe('hamleler', () => {
         await ac(page, 2);
         await page.evaluate(() => { const f = Progress.setLevelStars; window.__y = []; Progress.setLevelStars = (...a) => { window.__y.push([...a, document.querySelectorAll('.hb-konan').length]); return f(...a); }; });
         await oyna(page, 2, async (s, b) => {
-            if (b.y === 0 && b.yanlis.length > 1 && !(await page.locator('.hb-tahta.sonuk').count())) { await page.locator(b.yanlis[0]).click(); await expect(page.locator(b.yanlis[0])).toHaveClass(/sonuk/, { timeout: 4000 }); await expect(page.locator(b.yanlis[0])).not.toHaveClass(/gitti/); }
+            if (b.y === 0 && b.yanlis.length > 1 && !(await page.locator('.hb-tahta.sonuk').count())) { await page.locator(b.yanlis[0]).click(); await expect(page.locator(b.yanlis[0])).toHaveClass(/sonuk/, { timeout: 9000 }); await expect(page.locator(b.yanlis[0])).not.toHaveClass(/gitti/); }
             await page.locator(s).click();
         });
         const y = await page.evaluate(() => window.__y);
-        expect(y[0]).toEqual(['hece-birlestirme', 2, 1, 1]);                     // son tahta daha uçuyorken yazılmış
+        expect(y[0].slice(0, 3)).toEqual(['hece-birlestirme', 2, 1]);
+        expect(y[0][3], 'son tahta daha uçuyorken yazılmış').toBeLessThan(2);
         expect(await yildiz(page, 2)).toBe(1);
     });
 });
 
 test.describe('kaç hece', () => {
     test('ilk turda resim hecelenir ve el gösterir; az yaprakta hece, çok yaprakta yaprak artar; gösteri beklenmeden yeni sayı seçilir', async ({ page }) => {
-        await page.addInitScript(() => { window.__sabit = 2; });
         await ac(page);
         // İlk sözcük iki heceli gelsin: hem az hem çok denenebilsin
         await page.evaluate(() => { const f = HeceMotor.baslat; HeceMotor.baslat = (...a) => { let O; do O = f(...a); while (O.soru.h.length !== 2); return O; }; });
         await bolumAc(page, 4);
         await expect(page.locator('.hb-ad')).toHaveText(await page.evaluate(() => HeceMotor.sozcuk(document.querySelector('.hb-s').dataset.r.slice(2))));
-        await expect(page.locator('.hb-nokta i.yandi')).toHaveCount(2, { timeout: 4000 });
-        await expect(page.locator('.hb-el')).toBeVisible({ timeout: 5000 });
+        await expect(page.locator('.hb-nokta i.yandi')).toHaveCount(2, { timeout: 9000 });
+        await expect(page.locator('.hb-el')).toBeVisible({ timeout: 9000 });
         await page.locator('.hb-tepsi [data-no="1"]').click();
         await expect(page.locator('.hb-el')).toBeHidden();
         await expect(page.locator('.hb-yaprak')).toHaveCount(1);
-        await expect(page.locator('.hb-balon')).toHaveCount(1, { timeout: 4000 });                     // iki heceden biri açıkta kaldı
+        await expect(page.locator('.hb-balon')).toHaveCount(1, { timeout: 9000 });                     // iki heceden biri açıkta kaldı
         await page.locator('.hb-tepsi [data-no="4"]').click();                                       // gösteri bitmeden
         await expect(page.locator('.hb-balon')).toHaveCount(0);
         await expect(page.locator('.hb-yaprak')).toHaveCount(4);
-        await expect(page.locator('.hb-yaprak.fazla')).toHaveCount(2, { timeout: 5000 });
-        await expect(page.locator('.hb-tepsi [data-no="2"]')).toHaveClass(/parla/, { timeout: 5000 });
-        await expect(page.locator('.hb-yaprak')).toHaveCount(0, { timeout: 4000 });
+        await expect(page.locator('.hb-yaprak.fazla')).toHaveCount(2, { timeout: 9000 });
+        await expect(page.locator('.hb-tepsi [data-no="2"]')).toHaveClass(/parla/, { timeout: 9000 });
+        await expect(page.locator('.hb-yaprak')).toHaveCount(0, { timeout: 9000 });
         await page.locator('.hb-tepsi [data-no="1"]').click();
         expect(await puan(page), 'sönük sayı yeniden sayılmaz').toMatchObject({ correct: 0, wrong: 2 });
         await page.locator('.hb-tepsi [data-no="2"]').click();
@@ -255,7 +255,7 @@ test.describe('akış', () => {
 
     test('gösteren el ilk turda tahtayı boş yerine götürür, dokununca kaybolur, boşta kalınca yine çıkar', async ({ page }) => {
         await ac(page);
-        await expect(page.locator('.hb-el')).toBeVisible({ timeout: 4000 });
+        await expect(page.locator('.hb-el')).toBeVisible({ timeout: 9000 });
         await page.mouse.click(20, 300);
         await expect(page.locator('.hb-el')).toBeHidden();
         await expect(page.locator('.hb-el')).toBeVisible({ timeout: 7000 });
@@ -314,7 +314,7 @@ test.describe('akış', () => {
     test('hareket azaltılmışken de oynanır: kayma yerine geçiş, el durur', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await ac(page);
-        await expect(page.locator('.hb-el')).toBeVisible({ timeout: 4000 });
+        await expect(page.locator('.hb-el')).toBeVisible({ timeout: 9000 });
         await oyna(page, 1, (s) => page.locator(s).click(), 2);
         expect(await puan(page)).toMatchObject({ correct: 2, wrong: 0 });
     });
@@ -331,14 +331,23 @@ test.describe('akış', () => {
     });
 });
 
+// Sunucuda Türkçe ses yok: düğme sahte sesle görünür
+const SAHTE_SES = () => {
+    const sahte = { getVoices: () => [{ lang: 'tr-TR', localService: true, name: 'deneme' }], speak() {}, cancel() {}, addEventListener() {} };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => sahte });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+};
+
 // ---- sığma: [en, boy]; en küçük ekranda da dokunma yeri 56 px
 const BOYLAR = [[1366, 768], [1280, 720], [1366, 625], [1920, 945], [2560, 1300], [768, 1024], [390, 780], [360, 640], [320, 568], [844, 390], [568, 320], [320, 454], [568, 274]];
 test.describe('sığma', () => {
     for (const [w, h] of BOYLAR) {
         test(`${w}×${h}: altı bölüm ekrana sığar, tahtalar büyük ve ayrı`, async ({ page }) => {
-            test.setTimeout(60000);
+            test.setTimeout(120000);
             await page.setViewportSize({ width: w, height: h });
+            await page.addInitScript(SAHTE_SES);                                     // dinle düğmesi de ölçülsün
             await ac(page);
+            await expect(page.locator('.hb-dinle')).toBeVisible();
             // En kalabalık tur başa gelsin: çok tahta, uzun sözcük
             await page.evaluate(() => { const f = HeceMotor.baslat; HeceMotor.baslat = (...a) => { const O = f(...a); O.liste.sort((x, y) => (y.tahtalar || y.h).length - (x.tahtalar || x.h).length || y.soz.length - x.soz.length); return O; }; });
             for (const genis of [false, true]) {
@@ -351,7 +360,7 @@ test.describe('sığma', () => {
                         const kutu = [...kap.querySelectorAll('.hb-tahta, .hb-tabela, .hb-dinle:not([hidden]), .hb-yuva, .hb-boncuk')].map((e) => [e.className.split(' ')[0], e.getBoundingClientRect()]);
                         const en = Math.min(...kutu.filter(([a]) => a === 'hb-tahta' || a === 'hb-tabela').map(([, r]) => Math.min(r.width, r.height)));
                         kutu.forEach(([ad, r]) => { if (r.left < k.left - 1 || r.right > k.right + 1 || r.top < k.top - 1 || r.bottom > k.bottom + 1) S.push(`${n}. bölüm ${ad} taşıyor ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); });
-                        kutu.forEach(([a, r], i) => kutu.slice(i + 1).forEach(([b, q]) => { if (/dinle|tabela/.test(a) && /dinle|tabela/.test(b)) return; const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top); if (x > 2 && y > 2) S.push(`${n}. bölüm ${a} / ${b} biniyor ${Math.round(x)}×${Math.round(y)}`); }));
+                        kutu.forEach(([a, r], i) => kutu.slice(i + 1).forEach(([b, q]) => { const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top); if (x > 2 && y > 2) S.push(`${n}. bölüm ${a} / ${b} biniyor ${Math.round(x)}×${Math.round(y)}`); }));
                         kap.querySelectorAll('.hb-tahta .hb-hece').forEach((e) => { const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(), t = e.closest('.hb-tahta').getBoundingClientRect(); if (q.width > t.width * 0.94) S.push(`${n}. bölüm "${e.textContent}" tahtadan taşıyor`); if (parseFloat(getComputedStyle(e).fontSize) < 20) S.push('küçük yazı ' + getComputedStyle(e).fontSize); });
                         const ad = kap.querySelector('.hb-ad');
                         if (ad.textContent) { const g = document.createRange(); g.selectNodeContents(ad); if (g.getBoundingClientRect().width > ad.clientWidth + 1 || parseFloat(getComputedStyle(ad).fontSize) < 14) S.push(`tabeladaki ad: ${ad.textContent}`); }

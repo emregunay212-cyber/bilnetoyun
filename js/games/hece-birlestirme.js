@@ -112,7 +112,7 @@ const HeceBirlestirme = (() => {
         el.ust = h('div', 'hb-ust', kap);
         el.el = resim('el', 'hb-el', el.ust);
         el.el.hidden = true;
-        el.durum = h('div', 'hb-gizli', kap);
+        el.durum = h('div', '', h('div', 'hb-gizli', kap));
         el.durum.setAttribute('role', 'status');
         poz('bekle');
 
@@ -154,6 +154,7 @@ const HeceBirlestirme = (() => {
         const N = sayma ? 4 : hepsinden('min', (s) => s.h.length), m = sayma ? 4 : hepsinden('max', (s) => s.tahtalar.length), n = sayma ? 4 : O.soru.h.length;
         const kenar = Math.max(6, sol, sag);
         let T, tx, ty, kh, sw, shE, yol, cx, tepsi, ilX, ilY, ilW, satir;
+        const dn = basik ? 46 : Math.max(48, Math.min(112, H * 0.085));                  // dinle düğmesi: tabelanın yanında, üstüne binmez
         const ilB = basik ? 26 : Math.min(dik ? 40 : 66, H * 0.056);
         if (basik) {
             T = Math.min(H * 0.55, W * 0.27, 230);
@@ -166,7 +167,7 @@ const HeceBirlestirme = (() => {
             shE = sw * TAHTA;
             yol = tepsi.y - 8 - shE;
             tx = kenar + 4; ty = 2;
-            ilX = tx + T + 10; ilY = 5; ilW = W - ilX - kenar - 4;
+            ilX = tx + T + 62; ilY = 5; ilW = W - ilX - kenar - 4;
         } else {
             satir = dik ? (m <= 2 ? 1 : Math.ceil(m / 3)) : 1;
             const ust = ilB + 10, alt = dik ? 14 : 16;
@@ -178,7 +179,7 @@ const HeceBirlestirme = (() => {
             // Tepsi: satır başına en az 62 px; kalan boy tabela ile tepsi arasında paylaşılır
             const enaz = satir * 64 + (satir - 1) * 10;
             let th = Math.max(enaz, H * (dik ? 0.13 * satir + 0.02 : 0.175));
-            T = Math.min(H - ust - kh - shE - ara - th - alt, W * (dik ? 0.70 : 0.4), H * (dik ? 0.36 : 0.36));
+            T = Math.min(H - ust - kh - shE - ara - th - alt, dik ? W - 2 * (kenar + dn + 2) : W * 0.4, H * 0.36);
             const bos = H - ust - T - kh - shE - ara - th - alt;
             if (bos > 0) th = Math.min(th + bos * 0.55, dik ? satir * W * 0.42 * TAHTA + (satir - 1) * 14 : H * 0.23);
             const kalan = Math.max(0, H - ust - T - kh - shE - ara - th - alt);
@@ -203,8 +204,8 @@ const HeceBirlestirme = (() => {
         el.tabela.style.setProperty('--t', T.toFixed(1) + 'px');
         el.ipler.forEach((i) => { i.style.height = Math.max(0, ty + T * 0.05) + 'px'; });
         if (el.dinle) {
-            const d = basik ? 46 : Math.max(48, Math.min(112, H * 0.085)), dx = basik ? tx + T - d * 0.55 : Math.min(tx + T + 12, W - kenar - d);
-            yer(el.dinle, dx, basik ? ty + T - d * 0.9 : ty + T - d - T * 0.05, d, d);
+            const d = dn, dx = Math.min(tx + T + (basik ? 8 : 12), W - kenar - d);
+            yer(el.dinle, dx, basik ? ty + 3 : ty + T - d - T * 0.05, d, d);
         }
         // İlerleme ipi
         const bn = O.liste.length, bb = Math.min(ilB, (ilW - 8) / bn - 6), ipW = basik ? bn * (bb + 6) + 6 : Math.min(ilW, bn * (bb + (dik ? 8 : 16)) + 20);
@@ -324,8 +325,12 @@ const HeceBirlestirme = (() => {
         const c = resim('s_' + s.ad, 'hb-s', el.resim), p = G && window.OYUN_GORSEL[id].kare['s_' + s.ad];
         ziplat(c, 'gel');
         el.ad.textContent = s.tip === 'say' ? s.soz : '';
-        // Resim inmezse sözcük yazıyla görünür (inince silinir)
-        if (s.tip !== 'say') { const yaz = () => { if (O && O.soru === s && c.classList.contains('duz')) el.ad.textContent = s.soz; }; if (p) sayfa(p[0]).catch(yaz); else yaz(); }
+        // Resim gecikirse ya da hiç inmezse sözcük yazıyla görünür, resim gelince silinir
+        if (s.tip !== 'say') {
+            const yaz = (metin) => { if (O && O.soru === s && el.ad) el.ad.textContent = metin; };
+            later(() => { if (c.classList.contains('duz')) yaz(s.soz); }, 700);
+            if (p) sayfa(p[0]).then(() => yaz(''), () => yaz(s.soz));
+        }
         el.tabela.setAttribute('aria-label', 'Resim: ' + s.soz);
         const eski = ada;
         kirpiYer = 'sol';

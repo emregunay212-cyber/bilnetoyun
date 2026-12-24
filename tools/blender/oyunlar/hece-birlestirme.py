@@ -1,8 +1,8 @@
 """Hece Birleştirme: Hece Köprüsü. Kirpi (sarı çizmeli, mercan atkılı), hece tahtası, köprü direği, iki dere kıyısı, uzak tepeler,
-söğüt, saz, nilüfer, asılı tabela ve kitaplıkta olmayan altı sözcük resmi (bkz. arac.py).
+söğüt, saz, nilüfer, asılı tabela ve kitaplıkta olmayan sözcük resimleri (bkz. arac.py).
 
 Dünya: x karşıya geçiş yönü, y derinlik. Sıfır noktası kıyının ucu: köprünün başladığı, Kirpi'nin yürüdüğü çizgi.
-Öteki sözcük resimleri sitenin eski çizimleridir; hangisinin nereden geldiği paket/hece-birlestirme.json "alinan" bölümünde yazar.
+Öteki sözcük resimleri sitenin eski çizimleridir; kitaplik.py ara <sözcük> ile bulunur.
 """
 import os
 import sys
@@ -571,8 +571,176 @@ def kapi():
     D.nesne_cek('s_kapi', 104, egim=10, donuk=-18, kat=2.3)
 
 
+# ---------------------------------------------------------------- taşıtlar ve eşyalar (yandan, burnu sağa)
+def cember(ad, x, z, R, r, mal, eb=None, y=0.0, yassi=1.0, bas_=0.0, son=360.0, n=72, seg=18):
+    """XZ düzleminde halka; bas_-son derece arası yay da çizer (çamurluk). yassi: y yönündeki kalınlık katı."""
+    tam = son - bas_ >= 360
+    v, f = [], []
+    for i in range(n if tam else n + 1):
+        a = math.radians(bas_ + (son - bas_) * i / n)
+        k = 1.0 if tam else min(1.0, 0.25 + 3.0 * math.sqrt(min(i, n - i) / n))       # yayın uçları yuvarlanır
+        for j in range(seg):
+            b = PI2 * j / seg
+            q = R + r * k * COS(b)
+            v.append((x + q * COS(a), y + r * k * yassi * S(b), z + q * S(a)))
+    m = len(v) // seg
+    for i in range(m if tam else m - 1):
+        for j in range(seg):
+            f.append((i * seg + j, i * seg + (j + 1) % seg, ((i + 1) % m) * seg + (j + 1) % seg, ((i + 1) % m) * seg + j))
+    if not tam:
+        f += [tuple(range(seg)), tuple(range((m - 1) * seg, m * seg))[::-1]]
+    return nesne(ad, v, f, mal, eb or C.KOK)
+
+
+def teker(x, R, lastik, jant, gobek, r=0.42, tel=12, kalin=1.0):
+    cember('las', x, R, R - r, r, lastik, yassi=kalin)
+    cember('jant', x, R, R - r * 2 - 0.02, r * 0.42, jant, yassi=kalin * 1.4)
+    for i in range(tel):
+        a = PI2 * i / tel + 0.13
+        y = 0.16 * (-1) ** i
+        boru('tel', [(x, y, R), (x + (R - r * 1.9) * COS(a), 0, R + (R - r * 1.9) * S(a))], (0.055, 0.055), jant, C.KOK, n=3, seg=8)
+    boru('gob', [(x, -0.45 * kalin, R), (x, 0.45 * kalin, R)], (0.36, 0.36), gobek, C.KOK, n=5, seg=20)
+
+
+def bisiklet():
+    LS, JN, GB = malzeme('bsl', '#3b3f52', 0.6), malzeme('bsj', '#e9eef5', 0.35, metal=0.3), malzeme('bsg', '#ffc22e', 0.35, kaplama=0.4)
+    KD, SL, KR = malzeme('bsk', '#ef4f48', 0.35, kaplama=0.6, r2='#ff7a66', aralik=(2, 7)), malzeme('bss', '#7a4a2b', 0.55), malzeme('bsr', '#cfd6e0', 0.3, metal=0.5)
+    b, R = C.KOK, 2.75
+    for x in (-4.0, 4.0):
+        teker(x, R, LS, JN, GB, r=0.36)
+    t = lambda ad, p, q, r, m=KD: boru(ad, [p, q], (r, r), m, b, n=6, seg=20)
+    arka_, orta, sele, bas_, on = (-4.0, 0, R), (-0.95, 0, 2.35), (-2.05, 0, 6.35), (2.75, 0, 6.3), (4.0, 0, R)
+    for y in (-0.42, 0.42):
+        t('az', (arka_[0], y, R), (orta[0], y * 0.6, orta[2]), 0.17)
+        t('as', (arka_[0], y, R), (-1.85, y * 0.5, 5.6), 0.16)
+        boru('cat', [(on[0], y, R), (3.55, y, 4.1), (3.0, y * 0.75, 5.5)], (0.17, 0.2, 0.22), KD, b, n=12, seg=18)
+    t('sb', orta, sele, 0.27); t('ub', (-1.85, 0, 5.55), (2.85, 0, 5.95), 0.27); t('alt', orta, (2.95, 0, 5.55), 0.31)
+    t('kb', (3.08, 0, 5.2), (2.62, 0, 6.75), 0.36)
+    t('sd', sele, (-2.2, 0, 6.95), 0.16, KR); t('gd', (2.62, 0, 6.7), (2.42, 0, 7.45), 0.17, KR)
+    kure('sele', (-2.3, 0, 7.15), (1.35, 0.72, 0.36), SL, b, rot=(0, -4, 0), sekil=lambda x, y, z: (x, y * (1 - 0.42 * max(0, x)), z + 0.12 * x * x))
+    boru('gid', [(1.75, -2.0, 7.9), (2.35, -1.5, 8.05), (2.62, -0.7, 7.65), (2.42, 0, 7.45), (2.62, 0.7, 7.65), (2.35, 1.5, 8.05), (1.75, 2.0, 7.9)], (0.17,) * 7, KR, b, n=44, seg=16)
+    for y in (-1, 1):
+        boru('elc', [(1.5, y * 2.15, 7.82), (2.2, y * 1.65, 8.05)], (0.28, 0.27), LS, b, n=8, seg=18)
+    cember('dis', orta[0], orta[2], 0.78, 0.15, GB, y=-0.45)
+    for a, y in ((-52, -0.75), (128, 0.75)):
+        u = (orta[0] + 1.35 * COS(math.radians(a)), y, orta[2] + 1.35 * S(math.radians(a)))
+        t('kol', (orta[0], y * 0.8, orta[2]), u, 0.15, KR)
+        kutu('ped', (u[0], y * 1.75, u[2]), (0.95, 0.75, 0.28), LS, pah=0.10)
+    cember('cam', -4.0, R, R + 0.30, 0.17, GB, yassi=2.3, bas_=38, son=172, n=44)
+    cember('cam', 4.0, R, R + 0.30, 0.17, GB, yassi=2.3, bas_=66, son=166, n=40)
+    kure('far', (3.35, 0, 6.6), (0.42, 0.40, 0.40), malzeme('bsf', '#fff3b8', 0.2, isima=0.5), b, seg=24, hal=16)
+    D.nesne_cek('s_bisiklet', 104, egim=9, donuk=-20, kat=2.4)
+
+
+def motosiklet():
+    LS, JN, GB = malzeme('msl', '#353846', 0.65), malzeme('msj', '#dfe5ee', 0.3, metal=0.5), malzeme('msg', '#ffc22e', 0.3, metal=0.3)
+    GV, KR, MT = malzeme('msk', '#2f86e0', 0.25, kaplama=0.8, r2='#5fb4ff', aralik=(3.4, 6.2)), malzeme('msr', '#d5dce6', 0.22, metal=0.7), malzeme('msm', '#8f98a8', 0.4, metal=0.4)
+    SL, SR = malzeme('mss', '#4a3140', 0.6), malzeme('msy', '#ffc634', 0.3, kaplama=0.5)
+    b, R = C.KOK, 2.25
+    for x in (-4.2, 4.3):
+        teker(x, R, LS, JN, GB, r=0.68, tel=10, kalin=1.05)
+    for y in (-0.95, 0.95):
+        boru('cat', [(4.3, y, R), (3.55, y, 4.2), (2.75, y * 0.8, 6.5)], (0.24, 0.27, 0.27), KR, b, n=14, seg=18)
+        boru('kol', [(-4.2, y, R), (-1.2, y * 0.8, 2.6)], (0.24, 0.32), MT, b, n=8, seg=18)
+        boru('yay', [(-3.3, y, 2.6), (-2.6, y * 0.9, 4.9)], (0.26, 0.26), SR, b, n=60, seg=16, kabart=None)
+    kaynastir('mot', [(-0.1, 0, 2.5, 1.55, 0.95, 1.35), (0.9, 0, 3.0, 1.15, 0.9, 1.2), (-0.9, 0, 3.2, 1.1, 0.9, 1.1)], MT, b, aralik=0.12)
+    for i in range(4):
+        kutu('kan', (0.75, 0, 2.55 + i * 0.42), (2.1, 2.15, 0.17), KR, pah=0.07, rot=(0, 14, 0))
+    boru('yan', [(-0.1, -1.0, 2.4), (-0.1, -1.18, 2.4)], (0.85, 0.72), KR, b, n=6, seg=32)
+    kaynastir('dep', [(1.1, 0, 5.15, 1.95, 1.12, 1.05), (2.0, 0, 5.25, 1.15, 0.95, 0.95), (-0.2, 0, 4.85, 1.2, 0.95, 0.75)], GV, b, aralik=0.12, yumusat=8)
+    boru('ser', [(2.5, -1.02, 5.2), (1.2, -1.20, 5.15), (-0.3, -0.98, 4.8)], (0.10, 0.22, 0.08), SR, b, n=24, seg=16, yassi=0.6)
+    boru('sel', [(-0.5, 0, 5.15), (-2.0, 0, 5.05), (-3.6, 0, 5.45), (-4.5, 0, 5.75)], (0.55, 0.66, 0.60, 0.34), SL, b, n=36, seg=28, yassi=1.5)
+    boru('kyr', [(-1.2, 0, 4.45), (-3.2, 0, 4.7), (-5.0, 0, 5.5)], (0.62, 0.55, 0.22), GV, b, n=30, seg=28, yassi=1.35)
+    kure('stop', (-5.05, 0, 5.45), (0.28, 0.42, 0.26), malzeme('msp', '#ff5046', 0.25, isima=0.35), b, seg=22, hal=14)
+    boru('egz', [(1.4, -1.0, 2.9), (1.5, -1.25, 1.7), (-0.5, -1.35, 1.35), (-2.6, -1.4, 1.6)], (0.25, 0.27, 0.28, 0.30), KR, b, n=36, seg=20)
+    boru('sus', [(-2.4, -1.4, 1.58), (-5.7, -1.45, 2.25)], (0.44, 0.52), KR, b, n=12, seg=26)
+    cember('cam', 4.3, R, R + 0.42, 0.22, GV, yassi=3.4, bas_=40, son=150, n=40)
+    boru('gid', [(1.7, -2.3, 7.0), (2.5, -1.4, 7.1), (2.75, 0, 6.75), (2.5, 1.4, 7.1), (1.7, 2.3, 7.0)], (0.17,) * 5, KR, b, n=36, seg=16)
+    for y in (-1, 1):
+        boru('elc', [(1.4, y * 2.55, 6.95), (2.1, y * 1.85, 7.08)], (0.30, 0.28), LS, b, n=8, seg=18)
+    kure('far', (3.55, 0, 6.0), (0.72, 0.82, 0.82), GV, b, seg=30, hal=20)
+    kure('farc', (3.95, 0, 6.02), (0.48, 0.68, 0.68), malzeme('msf', '#fff6c4', 0.15, isima=0.55), b, seg=28, hal=18)
+    levha('sip', [(2.9, 6.6), (3.7, 6.75), (3.05, 8.0), (2.75, 7.9)], 1.5, malzeme('msc', '#bfe9ff', 0.1, kaplama=0.8), b, pah=0.12)
+    D.nesne_cek('s_motosiklet', 104, egim=9, donuk=-18, kat=2.4)
+
+
+def helikopter():
+    GV, CM, KR = malzeme('hlk', '#f2564b', 0.3, kaplama=0.7, r2='#ff8468', aralik=(2.4, 6.4)), malzeme('hlc', '#8fdcff', 0.08, kaplama=1.0, r2='#d9f5ff', aralik=(3.6, 6.4)), malzeme('hlr', '#cdd5e0', 0.3, metal=0.5)
+    PL, SR, KY = malzeme('hlp', '#5b6377', 0.45), malzeme('hls', '#ffc634', 0.35, kaplama=0.4), malzeme('hlb', '#fff4e2', 0.45)
+    b = C.KOK
+    kaynastir('gov', [(0.4, 0, 4.3, 3.3, 2.15, 2.35), (-1.7, 0, 4.9, 2.0, 1.5, 1.55), (0.6, 0, 5.9, 1.7, 1.1, 1.0)], GV, b, aralik=0.12, yumusat=10, seg=30, hal=18)
+    kure('cam', (1.75, 0, 4.55), (2.42, 1.98, 1.92), CM, b, seg=48, hal=30)
+    boru('cit', [(1.75 + 2.45 * COS(math.radians(a)), 0, 4.55 + 1.96 * S(math.radians(a))) for a in range(-62, 92, 14)], (0.13,) * 11, GV, b, n=40, seg=14)
+    boru('kar', [(3.6, -1.35, 3.0), (1.4, -2.02, 2.75), (-1.2, -1.95, 3.05), (-3.2, -1.05, 4.2)], (0.08, 0.26, 0.24, 0.06), KY, b, n=36, seg=14, yassi=0.55)
+    boru('kuy', [(-2.2, 0, 5.05), (-5.2, 0, 5.55), (-8.4, 0, 6.15)], (1.15, 0.62, 0.36), GV, b, n=36, seg=30)
+    levha('yel', [(-7.7, 6.0), (-8.9, 6.1), (-9.7, 8.3), (-8.7, 8.4)], 0.34, SR, b, pah=0.16)
+    levha('yel2', [(-7.9, 6.1), (-8.7, 6.2), (-8.9, 4.9), (-8.3, 4.9)], 0.30, SR, b, pah=0.14)
+    for i in range(3):
+        a = PI2 * i / 3 + 0.4
+        kutu('pk', (-8.55 + 0.75 * COS(a), -0.55, 6.25 + 0.75 * S(a)), (1.5, 0.12, 0.36), PL, pah=0.05, rot=(0, -math.degrees(a), 0))
+    kure('pg', (-8.55, -0.62, 6.25), 0.26, SR, b, seg=18, hal=12)
+    boru('mil', [(0.5, 0, 6.6), (0.5, 0, 7.75)], (0.42, 0.26), KR, b, n=6, seg=20)
+    for a in (12, 102):
+        kutu('per', (0.5, 0, 7.85), (15.5, 1.05, 0.20), PL, pah=0.09, rot=(0, 0, a))
+        for s_ in (-1, 1):
+            q = math.radians(a)
+            kutu('uc', (0.5 + s_ * 7.2 * COS(q), s_ * 7.2 * S(q), 7.85), (1.15, 1.09, 0.24), SR, pah=0.09, rot=(0, 0, a))
+    kure('kub', (0.5, 0, 7.95), (0.72, 0.72, 0.42), KR, b, seg=26, hal=16)
+    for y in (-1.75, 1.75):
+        boru('kiz', [(-2.9, y, 0.75), (-2.4, y, 0.62), (2.9, y, 0.62), (3.9, y, 0.85), (4.4, y, 1.45)], (0.24,) * 5, KR, b, n=40, seg=18)
+        for x in (-1.3, 1.9):
+            boru('ay', [(x, y, 0.62), (x * 0.9, y * 0.72, 2.5)], (0.17, 0.2), KR, b, n=6, seg=14)
+    D.nesne_cek('s_helikopter', 104, egim=12, donuk=-20, kat=2.4)
+
+
+def sandalye():
+    AH, AH2, MN = malzeme('snd', '#c98247', 0.5, kaplama=0.25, r2='#e8a868', aralik=(0, 11)), malzeme('snd2', '#b06f38', 0.55), malzeme('sndm', '#ff7a66', 0.7, sss=0.1, r2='#ff9a84', aralik=(-0.4, 0.5))
+    b = C.KOK
+    kutu('otur', (0, 0, 5.0), (5.6, 5.2, 0.75), AH, pah=0.30)
+    kure('min', (0, -0.1, 5.55), (2.45, 2.25, 0.55), MN, b, sekil=lambda x, y, z: (math.copysign(abs(x) ** 0.62, x), math.copysign(abs(y) ** 0.62, y), z), seg=48, hal=24)
+    for x in (-2.2, 2.2):
+        boru('on', [(x, -2.0, 4.8), (x * 1.08, -2.2, 0.1)], (0.42, 0.30), AH, b, n=10, seg=22)
+        boru('ark', [(x * 1.08, 2.5, 0.1), (x, 2.1, 4.8), (x, 2.25, 8.0), (x * 0.98, 2.85, 11.0)], (0.32, 0.44, 0.40, 0.36), AH, b, n=36, seg=22)
+        boru('yan', [(x * 1.04, -2.1, 2.2), (x * 1.04, 2.3, 2.2)], (0.22, 0.22), AH2, b, n=6, seg=16)
+    boru('onb', [(-2.3, -2.1, 2.9), (2.3, -2.1, 2.9)], (0.22, 0.22), AH2, b, n=6, seg=16)
+    for z, y, h_ in ((10.2, 2.68, 1.55), (7.9, 2.28, 1.1)):
+        kutu('sirt', (0, y, z), (4.9, 0.55, h_), AH, pah=0.24, rot=(-9, 0, 0))
+    D.nesne_cek('s_sandalye', 104, egim=16, donuk=-28, kat=2.4)
+
+
+def ayakkabi():
+    from mathutils import Vector as Vek
+    GV, TB, TB2 = malzeme('ayk', '#1fa7a0', 0.55, r2='#4fd0c4', aralik=(0.8, 4.6)), malzeme('ayt', '#ffffff', 0.45, isima=0.12), malzeme('ayt2', '#ff7a5c', 0.5)
+    IC, BG, SR = malzeme('ayi', '#195f66', 0.8), malzeme('ayb', '#fffaf0', 0.5, isima=0.15), malzeme('ays', '#ffc634', 0.4, kaplama=0.3)
+    b = C.KOK
+    yan = [(-4.45, 0), (-4.05, 1.25), (-2.4, 1.55), (-0.4, 1.45), (1.6, 1.85), (3.5, 1.85), (4.75, 1.15), (5.15, 0)]
+    cev = [tuple(p) for p in egri([(x, y, 0) for x, y in yan], 26)]
+    cev = [(p[0], p[1]) for p in cev] + [(p[0], -p[1]) for p in cev[-2:0:-1]]
+    for ad, z0, k, m in (('taban', 0.62, 0.95, TB), ('alt', 0.10, 0.34, TB2)):
+        levha(ad, cev, k, m, bos(ad, b, (0, 0, z0), (90, 0, 0)), pah=0.14)
+    ust = kaynastir('ust', [(-2.7, 0, 2.2, 1.60, 1.38, 1.85), (-2.6, 0, 3.7, 1.55, 1.22, 1.35), (-1.0, 0, 2.6, 1.7, 1.36, 1.6), (0.7, 0, 2.0, 1.8, 1.5, 1.3), (2.4, 0, 1.6, 1.9, 1.62, 1.1), (3.4, 0, 1.45, 1.45, 1.5, 0.95)], GV, b, aralik=0.11, yumusat=10, seg=28, hal=18)
+    kure('ic', (-2.75, 0, 4.72), (1.22, 0.92, 0.30), IC, b, rot=(0, -10, 0), seg=34, hal=18)
+    boru('yaka', [(-2.75 + 1.32 * COS(a), 1.02 * S(a), 4.70 + 0.23 * COS(a)) for a in [PI2 * i / 20 for i in range(21)]], (0.27,) * 21, TB2, b, n=80, seg=16)
+    kure('dil', (-1.15, 0, 4.72), (0.36, 0.86, 1.05), GV, b, rot=(0, 24, 0), seg=30, hal=18)
+    bpy.context.view_layer.update()
+    e = ust.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    def yuzey(x, y, yon=(0, 0, -1), z=9.0):
+        ok, p, n, _ = e.ray_cast(Vek((x, y, z)), Vek(yon))
+        return (p + n * 0.07) if ok else Vek((x, y, 2.0))
+    for i, x in enumerate((-0.55, 0.25, 1.05, 1.8)):
+        g = 0.98 - i * 0.06
+        boru('bag', [tuple(yuzey(x + 0.14 * abs(t), t * g)) for t in (-1, -0.55, 0, 0.55, 1)], (0.17,) * 5, BG, b, n=26, seg=14)
+    for s_ in (-1, 1):
+        boru('fiy', [(-0.75, 0.05 * s_, 4.05), (-0.55, 0.75 * s_, 4.55), (-0.15, 1.15 * s_, 4.15), (-0.55, 0.45 * s_, 3.95)], (0.13,) * 4, BG, b, n=28, seg=12)
+    ok, p, n, _ = e.ray_cast(Vek((-1.35, -6, 2.75)), Vek((0, 1, 0)))                  # yanındaki yuvarlak yama
+    kure('yama', (-1.35, (p.y if ok else -1.4) - 0.02, 2.75), (0.72, 0.17, 0.72), SR, b, seg=36, hal=20)
+    kure('bur', (4.05, 0, 1.52), (1.05, 1.42, 0.72), TB, b, seg=36, hal=22)
+    D.nesne_cek('s_ayakkabi', 104, egim=16, donuk=-20, kat=2.4)
+
+
 calistir([(f'kirpi_{a}', kirpi_cek(a)) for a in POZLAR] + [
     ('tahta', tahta), ('direk', direk), ('tabela', tabela), ('kiyi_sol', kiyi(-1)), ('kiyi_sag', kiyi(1)), ('arka', arka), ('sogut', sogut), ('dal', dal),
     ('saz', saz), ('nilufer', nilufer), ('nilufer_c', nilufer_c),
     ('s_denizanasi', deniz_anasi), ('s_denizyildizi', deniz_yildizi), ('s_tahterevalli', tahterevalli), ('s_salatalik', salatalik), ('s_aycicegi', aycicegi), ('s_tornavida', tornavida),
-    ('s_karpuz', odunc_meyve('karpuz')), ('s_seftali', odunc_meyve('seftali')), ('s_armut', odunc_meyve('armut')), ('s_balik', balik), ('s_caydanlik', caydanlik), ('s_yildiz', yildiz), ('s_kapi', kapi)])
+    ('s_karpuz', odunc_meyve('karpuz')), ('s_seftali', odunc_meyve('seftali')), ('s_armut', odunc_meyve('armut')), ('s_balik', balik), ('s_caydanlik', caydanlik), ('s_yildiz', yildiz), ('s_kapi', kapi),
+    ('s_bisiklet', bisiklet), ('s_motosiklet', motosiklet), ('s_helikopter', helikopter), ('s_sandalye', sandalye), ('s_ayakkabi', ayakkabi)])
