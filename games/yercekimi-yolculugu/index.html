@@ -16,6 +16,9 @@
     <button type="button" id="yy-ses" class="yy-sag-ust" hidden aria-label="Sesi kapat"></button>
     <button type="button" id="yy-duraklat" class="yy-sag-ust" hidden aria-label="Duraklat"><i></i><i></i></button>
 
+    <!-- Gelen gezegenin adı ve geldiği yan (yalnız eski derlemede; yenisi bunu oyunun içinde gösterir) -->
+    <div id="yy-gelen" aria-hidden="true" hidden><img id="yy-gelen-ok" src="../../assets/images/oyun/yercekimi-yolculugu/ok.webp" alt=""><img id="yy-gelen-resim" alt=""><span id="yy-gelen-ad"></span></div>
+
     <!-- Seviye düğmeleri: "Hadi uçalım!" ve bitiş ekranında üstte, molada panelin içinde durur -->
     <div id="yy-secim" role="group" aria-label="Seviyeler" hidden></div>
     <ul id="yy-ozet" aria-label="Geçtiğin gezegenler" hidden></ul>
@@ -62,6 +65,7 @@
     </div>
 </div>
 <script src="kural.js"></script>
+<script src="kopru.js"></script>
 <script src="Build/yercekimi-yolculugu.loader.js"></script>
 <script src="boot.js"></script>
 </body>

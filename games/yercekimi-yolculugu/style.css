@@ -29,6 +29,16 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .yy-dugmeler .yy-orta img { width: 46px; height: 46px; margin: 7px; }
 .yy-dugmeler button:active img { transform: scale(.92); }
 
+/* Gelen gezegen: ok hep gezegenin geldiği yanı gösterir */
+#yy-gelen { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; border-radius: 23px; pointer-events: none;
+    background: var(--cam); box-shadow: inset 0 0 0 2px var(--cizgi); font-size: 19px; font-weight: 800; white-space: nowrap; color: #fff; }
+#yy-gelen img { display: block; height: 34px; width: 34px; object-fit: contain; }
+#yy-gelen #yy-gelen-ok { width: 52px; height: 22px; animation: yy-goster .7s ease-in-out infinite alternate; }
+#yy-gelen.sol { flex-direction: row; }
+#yy-gelen.sol #yy-gelen-ok { --yon: -1; }
+#yy-gelen.sag { flex-direction: row-reverse; }
+@keyframes yy-goster { from { transform: scaleX(var(--yon, 1)); } to { transform: translateX(calc(var(--yon, 1) * 5px)) scaleX(var(--yon, 1)); } }
+
 /* Seviye düğmeleri */
 #yy-secim { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
 #yy-secim button { width: 44px; height: 44px; border-radius: 12px; font: 800 20px Nunito, sans-serif; background: var(--cam); box-shadow: inset 0 0 0 2px var(--cizgi); color: #fff; }
@@ -87,7 +97,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
     .yy-gezegen ul { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .yy-roket, #yy-kart-resim, .yy-yildizlar img, .yy-toz { animation: none; }
+    .yy-roket, #yy-kart-resim, .yy-yildizlar img, .yy-toz, #yy-gelen #yy-gelen-ok { animation: none; }
+    #yy-gelen #yy-gelen-ok { transform: scaleX(var(--yon, 1)); }
     .yy-yildizlar img { transform: translateX(-34px) scaleY(2.38); }
     .yy-yildizlar img:nth-child(2) { transform: translate(0, -30px) scaleY(2.38); }
     .yy-yildizlar img:nth-child(3) { transform: translateX(34px) scaleY(2.38); }

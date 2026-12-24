@@ -23,7 +23,12 @@ function createUnityInstance(canvas, ayar, ilerle) {
     ['mousedown', 'touchstart', 'touchmove', 'touchend'].forEach((t) => canvas.addEventListener(t, () => { o.dokunus += 1; }));
     o.ses = new AudioContext();
     if (ilerle) ilerle(1);
-    const u = { Module: { pauseMainLoop() { o.dongu = false; }, resumeMainLoop() { o.dongu = true; } },
+    // Bellek taklidi: köprü (kopru.js) gelen gezegeni buradan okur; gelen(no, yan, çekim), no < 0 → gezegen yok
+    const B = new Uint32Array(8192), F = new Float32Array(B.buffer);
+    F.set([3.4, 1, 0.6, 1, 5, 0.4], 600); B.set([8000, 8040, 0, 0, 0, 0, 0], 606); B[616] = 4000; F.set([1.6, 7.5, 3.6], 640); B[1002] = 4400; B[1104] = 4800; B[1202] = 5200;
+    o.gelen = (no, yan, cekim, gecen) => { B[1003] = no < 0 ? 0 : 1; F[1203] = F[1305] = 0.9; B[1204] = no; F[1306] = yan; F[611] = cekim; B[610] = gecen; };
+    o.okUzak = () => F[641];
+    const u = { Module: { HEAPU32: B, pauseMainLoop() { o.dongu = false; }, resumeMainLoop() { o.dongu = true; } },
         SendMessage(ad, is, n) { o.baslat.push([ad, is, n]); o.seviye = n + 1; o.yaz('Seviye ' + (n + 1) + ' hazır: ' + (3 + 2 * n) + ' gezegen'); } };
     return new Promise((r) => setTimeout(() => { o.seviye = 1; o.yaz('Seviye 1 hazır: 3 gezegen'); r(u); }, 50));
 }`;
@@ -131,6 +136,55 @@ test.describe('uçuş', () => {
         await yon(page, 'kayan parmak yönü değiştirir').toBe(-1);
         await page.mouse.up();
         await yon(page).toBe(0);
+    });
+});
+
+test.describe('gelen gezegen (eski derleme)', () => {
+    test('adı ve geldiği yan görünür, okunur; oyunun ters dönen oku gizlenir; geçince adı listeye girer', async ({ page }) => {
+        await ac(page);
+        const gelen = page.locator('#yy-gelen');
+        await expect(gelen).toBeHidden();
+        await oyun(page, () => window.__oyun.gelen(4, 1, 6, 0));
+        await page.keyboard.press('Enter');
+        await expect(gelen).toBeVisible();
+        await expect(gelen).toHaveText('Mars');
+        await expect(gelen).toHaveClass('sag');
+        await expect.poll(() => oyun(page, () => window.__soz)).toEqual(['Mars!']);
+        const yer = () => page.evaluate(() => ['yy-gelen-ok', 'yy-gelen-resim'].map((i) => document.getElementById(i).getBoundingClientRect().x));
+        let [ok, resim] = await yer();
+        expect(ok, 'ok sağdan gelen gezegende sağda durur').toBeGreaterThan(resim);
+        expect(await oyun(page, () => window.__oyun.okUzak())).toBe(7.5);
+        await oyun(page, () => window.__oyun.gelen(4, 1, -6, 0));           // roket duvarla gezegenin arasında: oyunun oku solu gösterir
+        await expect.poll(() => oyun(page, () => window.__oyun.okUzak()), { message: 'ters ok gizlenir' }).toBe(0);
+        await expect(gelen, 'sayfanın oku hâlâ sağı gösterir').toHaveClass('sag');
+        await oyun(page, () => window.__oyun.gelen(6, -1, -6, 1));
+        await expect(gelen).toHaveText('Satürn');
+        await expect(gelen).toHaveClass('sol');
+        [ok, resim] = await yer();
+        expect(ok).toBeLessThan(resim);
+        await expect.poll(() => oyun(page, () => window.__oyun.okUzak()), { message: 'doğru ok geri gelir' }).toBe(7.5);
+        await oyun(page, () => window.__oyun.gelen(-1, 0, 0, 2));
+        await expect(gelen).toBeHidden();
+        await oyun(page, () => window.__oyun.kazan());
+        await expect(page.locator('#yy-ozet li')).toHaveText(['Mars', 'Satürn']);
+    });
+
+    test('yön yazısı üst göstergeye, düğmelere ve ekrana sığar', async ({ page }) => {
+        await ac(page);
+        await oyun(page, () => window.__oyun.gelen(5, -1, -6, 0));
+        for (const [w, h] of [[1366, 768], [844, 390], [568, 274], [390, 660], [320, 480], [320, 454]]) {
+            await page.setViewportSize({ width: w, height: h });
+            await page.keyboard.press('1');
+            await page.keyboard.press('Enter');
+            await expect(page.locator('#yy-gelen')).toHaveText('Jüpiter');
+            const k = await page.evaluate(() => {
+                const r = (i) => document.getElementById(i).getBoundingClientRect(), g = r('yy-gelen'), dik = innerWidth < innerHeight * 1.1, ui = Math.min(1.6, dik ? innerWidth / 560 : innerHeight / 720);
+                const biner = (a) => g.left < a.right && g.right > a.left && g.top < a.bottom && g.bottom > a.top;
+                return { ekranda: g.left >= 0 && g.right <= innerWidth && g.top >= 0, dugme: biner(r('yy-duraklat')) || biner(r('yy-ses')),
+                    gosterge: dik ? g.top < 110 * ui : g.left < 346 * ui || g.right > innerWidth - 330 * ui };
+            });
+            expect(k, `${w}x${h}`).toEqual({ ekranda: true, dugme: false, gosterge: false });
+        }
     });
 });
 

@@ -2,13 +2,15 @@
    Çalıştır: node tests/yercekimi-yolculugu-motor.mjs
    1) Yön hakemi: duran parmak kilitlemez, son basan kazanır, çarpma/mola sonrası basılı kalan parmak sayılmaz.
    2) Kayıt, konsol satırları, gezegen bilgileri, hoparlör yeri, oran koruma.
-   3) Derlemenin içinde sayfa katmanının dayandığı kancalar gerçekten var mı (Build/ elle düzenlenmez, yeniden derlenince bozulmasın). */
+   3) Eski derlemenin köprüsü (kopru.js): doğru nesneyi bulur, ters oku yakalar, şüphede kurulmaz.
+   4) Derlemenin içinde sayfa katmanının dayandığı kancalar gerçekten var mı (Build/ elle düzenlenmez, yeniden derlenince bozulmasın). */
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
-const K = createRequire(import.meta.url)('../games/yercekimi-yolculugu/kural.js');
+const iste = createRequire(import.meta.url);
+const K = iste('../games/yercekimi-yolculugu/kural.js'), Kopru = iste('../games/yercekimi-yolculugu/kopru.js');
 const yol = (y) => fileURLToPath(new URL('../' + y, import.meta.url));
 let kotu = 0, sayi = 0;
 function esit(gelen, beklenen, ad) {
@@ -123,9 +125,54 @@ for (const [w, h, o] of [[390, 844, 2.16], [844, 390, 0.46], [1000, 500, 2]]) {
     esit(s.w <= w && s.h <= h && Math.abs(s.w / s.h - o) < 0.02 && (s.w === w || s.h >= h - 1), true, `oran korunur ${w}x${h} (${o}) → ${s.w}x${s.h}`);
 }
 
-// ── 3) Derleme ile anlaşma ──
+// ── 3) Köprü: Unity belleğinin küçük bir taklidi ──
+function bellek() {
+    const u = new Uint32Array(8192), f = new Float32Array(u.buffer), i = new Int32Array(u.buffer), GM = 600;
+    f.set([3.4, 1, 0.6, 1, 5, 0.4], 300);                       // sahne dosyasının kopyası: arkasında 6 seviye, 3 gezegen, 5.2 sn…
+    u[306] = 6; u[307] = 3; f[308] = 5.2; f[309] = 43.8;
+    f.set([3.4, 1, 0.6, 1, 5, 0.4], GM);
+    u.set([8000, 8040, 0, 0, 0], GM + 6);
+    i.set([-1, -1], GM + 12);
+    u[GM + 16] = 1000 * 4;
+    f.set([1.6, 7.5, 3.6], GM + 40);
+    u[1002] = 1100 * 4;
+    const m = { HEAPU32: u };
+    return { m, u, f, i, GM, ek: (no, yan, cekim, gecen) => { u[1003] = 1; u[1104] = 1200 * 4; u[1202] = 1300 * 4; f[1203] = 0.9; i[1204] = no; f[1305] = 0.9; f[1306] = yan; f[GM + 11] = cekim; u[GM + 10] = gecen; u[GM + 8] = 1; } };
+}
+{
+    const b = bellek(), k = Kopru.kur(b.m);
+    esit(Kopru.kokBul({ f: b.f, u: b.u, i: b.i }), b.GM, 'canlı nesne bulunur, dosya kopyası elenir');
+    esit(k.gezegen(), null, 'gezegen yokken');
+    b.ek(4, 1, 12, 2);
+    const g = k.gezegen();
+    esit([K.GEZEGENLER[g.no].ad, g.yan, k.gecen()], ['Mars', 1, 2], 'gelen gezegen ve yanı');
+    esit(k.okDogru(g), true, 'roket gezegenin içeri yanında: ok doğru');
+    b.f[b.GM + 11] = -9;
+    esit(k.okDogru(g), false, 'roket duvarla gezegenin arasında: ok ters döner');
+    k.okGoster(false);
+    esit([b.f[b.GM + 41], b.f[b.GM + 42]], [0, 1e6], 'ters ok gizlenir');
+    k.okGoster(true);
+    esit([...b.f.subarray(b.GM + 40, b.GM + 43)], Kopru.OK, 'doğru ok geri gelir, ayarlar eskisi gibi');
+    b.m.HEAPU32 = new Uint32Array(b.u.buffer.slice(0));         // bellek büyüdü: yeni tampon
+    b.u.fill(0);
+    esit(k.gezegen() && k.gezegen().yan, 1, 'bellek büyüyünce yeni görünümden okur');
+    new Uint32Array(b.m.HEAPU32.buffer)[1104] = 0xfffffff0;
+    esit(k.gezegen(), null, 'bozuk adres okunmaz');
+}
+{
+    const b = bellek();
+    b.f.set([3.4, 1, 0.6, 1, 5, 0.4], 2000);
+    b.u.set([8000, 8040, 0, 0, 0, 0, 0], 2006); b.u[2016] = 4000;
+    esit(Kopru.kur(b.m), null, 'iki aday varsa köprü kurulmaz');
+    const c = bellek();
+    c.f[c.GM + 41] = 7;
+    esit(Kopru.kur(c.m), null, 'ok ayarı tanınmazsa köprü kurulmaz');
+    esit(Kopru.kur({ HEAPU32: new Uint32Array(4096) }), null, 'nesne yoksa köprü kurulmaz');
+}
+
+// ── 4) Derleme ile anlaşma ──
 const cerceve = gunzipSync(readFileSync(yol('games/yercekimi-yolculugu/Build/yercekimi-yolculugu.framework.js.unityweb'))).toString('utf8');
-for (const parca of ['pauseMainLoop', 'resumeMainLoop', 'performance.now()', 'devicePixelRatio', 'Module["print"]']) esit(cerceve.includes(parca), true, 'framework: ' + parca);
+for (const parca of ['pauseMainLoop', 'resumeMainLoop', 'performance.now()', 'devicePixelRatio', 'Module["print"]', 'Module["HEAPU32"]=HEAPU32']) esit(cerceve.includes(parca), true, 'framework: ' + parca);
 const boot = readFileSync(yol('games/yercekimi-yolculugu/boot.js'), 'utf8');
 const sayfa = readFileSync(yol('games/yercekimi-yolculugu/index.html'), 'utf8');
 for (const id of new Set([...boot.matchAll(/\$\("([\w-]+)"\)/g)].map((m) => m[1]))) esit(sayfa.includes(`id="${id}"`), true, 'index.html: #' + id);

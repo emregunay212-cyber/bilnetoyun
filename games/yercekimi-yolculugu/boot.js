@@ -1,7 +1,7 @@
 /* Yerçekimi Yolculuğu — Unity WebGL başlatıcı + sayfa katmanı (satır içi script yok: CSP).
    Uçuş Unity'dedir (Build/, elle düzenlenmez). Burada: yön girişi, mola, gezegen kartı, seviye düğmeleri, kayıt ve ses ayarı.
    Oyunun ne yaptığı konsol satırlarından okunur ("[Yerçekimi] …", kural.js olayCoz); oyuna yalnız ok tuşu, M ve StartLevel gider. */
-/* global createUnityInstance, YYKural */
+/* global createUnityInstance, YYKural, YYKopru */
 "use strict";
 (function () {
     const K = YYKural, $ = (id) => document.getElementById(id);
@@ -11,6 +11,7 @@
     const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
     let oyun = null;               // Unity örneği
+    let kopru = null;              // eski derlemede gelen gezegeni okuyan köprü (kopru.js)
     let yapi = 1;                  // 2: çarpmada roket seker, ekran dönünce yerleri oyun kendisi uyarlar
     let durum = "yukleniyor";      // hazir · oyun · say · mola · kart · kazandi · bitti
     let durumT = 0, seviye = 1, gezegenSayi = 0, carpilan = null, oran = 0, boy = [0, 0], sayac = 0, kartSaat = 0;
@@ -107,6 +108,7 @@
         $("yy-duraklat").hidden = d !== "oyun";
         $("yy-ses").hidden = d === "yukleniyor" || d === "kart" || d === "mola";
         $("yy-ozet").hidden = d !== "kazandi";
+        $("yy-gelen").hidden = d !== "oyun" || !gelenVar;
         (d === "mola" ? $("yy-mola-secim") : $("yy-kap")).appendChild(secim);
         secim.hidden = !(d === "hazir" || d === "mola" || d === "bitti");
         if (!secim.hidden) secimYaz();
@@ -118,15 +120,39 @@
         if (o.tur === "yapi") yapi = o.no;
         else if (o.tur === "hazir") hazirla(o.seviye, o.sayi);
         else if (o.tur === "gecti") { const g = K.gezegen(o.gezegen); if (g && gecilen.indexOf(g) < 0) gecilen.push(g); }
-        else if (o.tur === "geldi") soyle(o.gezegen + "!");
+        else if (o.tur === "geldi") { soyle(o.gezegen + "!"); if (o.yan) gelenYaz(K.gezegen(o.gezegen), o.yan); }
         else if (o.tur === "carpma") carpti(o.gezegen);
         else if (o.tur === "kazandi") kazandi(o.seviye);
+    }
+
+    // ── Eski derleme: gelen gezegenin adı ve yanı; oyunun ters dönen oku o an gizlenir ──
+    let gorulen = -1;              // en son bildirilen gezegenin sırası (0, 1, 2…)
+    function gelenYaz(g, yan) {
+        $("yy-gelen").className = yan < 0 ? "sol" : "sag";
+        $("yy-gelen-resim").src = "../../assets/images/oyun/yercekimi-yolculugu/" + g.resim + ".webp";
+        $("yy-gelen-ad").textContent = g.ad;
+        gelenVar = true;
+        $("yy-gelen").hidden = durum !== "oyun";
+        yerlestir();
+    }
+    let gelenVar = false, sonGelen = "";
+    function izle() {
+        requestAnimationFrame(izle);
+        if (durum !== "oyun") return;
+        const gecen = kopru.gecen(), g = kopru.gezegen();
+        if (gorulen >= 0 && gecen > gorulen && sonGelen) { olay({ tur: "gecti", gezegen: sonGelen }); sonGelen = ""; }
+        if (g && gecen !== gorulen) { gorulen = gecen; sonGelen = K.GEZEGENLER[g.no].ad; olay({ tur: "geldi", gezegen: sonGelen, yan: g.yan }); }
+        if (!g && gelenVar) { gelenVar = false; $("yy-gelen").hidden = true; }
+        kopru.okGoster(!g || kopru.okDogru(g));
     }
 
     function hazirla(n, sayi) {
         seviye = n;
         gezegenSayi = sayi;
         gecilen.length = 0;
+        gorulen = -1;
+        sonGelen = "";
+        gelenVar = false;
         yon.hazir(saat());
         clearTimeout(sayac);
         sayac = setTimeout(yolla, K.TUTMA + 20);       // yön zaten basılıysa
@@ -260,6 +286,7 @@
         const s = K.hoparlor(k.width, k.height, yapi > 1 ? 1 : DPR), koy = (el, x, y) => { el.style.left = Math.min(k.left + x, w - 24) + "px"; el.style.top = Math.max(24, k.top + y) + "px"; };
         koy($("yy-ses"), s.x, s.y);
         koy($("yy-duraklat"), s.x, s.alt + 32);
+        $("yy-gelen").style.top = k.top + (k.width < k.height * 1.1 ? s.alt + 8 : Math.max(6, s.y - 23)) + "px";
         secim.style.top = durum === "mola" ? "" : k.top + s.alt + 8 + "px";
     }
     window.addEventListener("resize", () => {
@@ -352,6 +379,8 @@
         $("yy-yukleme").classList.add("gizli");
         canvas.focus({ preventScroll: true });
         sesUygula();
+        if (yapi < 2) try { kopru = YYKopru.kur(u.Module); } catch (e) { /* köprüsüz de oynanır */ }
+        if (kopru) izle();
         setTimeout(() => sesBeklet(document.hidden), 300);
         if (kayit.son > 1) seviyeBaslat(kayit.son);
     }).catch(function (err) {
