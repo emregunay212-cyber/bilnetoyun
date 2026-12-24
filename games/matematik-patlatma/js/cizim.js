@@ -33,6 +33,8 @@
     const OYUNCAK = { cark: ['cark', 'cark_ayak'], atlikarinca: ['atlikarinca'], salincak: ['salincak'], cadir: ['cadir'] };
     const bolgeYukle = (b) => Promise.all(BOLGE[b - 1].oyuncak.flatMap((o) => OYUNCAK[o]).map(iste));
     const hazir = Promise.all(TEMEL.map(iste)).then(() => Promise.all(MEYDAN.map(iste)));
+    const ORTAK = OyunGorsel.ac('ortak', { once: [] });          // altın tanenin yıldızı hazır ikondur
+    ORTAK.yukle('yildiz').then(() => { surum++; }, () => {});
     const var_ = (ad) => DURUM[TABLO.tek[ad] ? ad : (TABLO.kare[ad] || [])[0]] === 'var';
     /** Parçayı dayanak noktasından çizer; resmi yoksa false döner (çağıran düz şekil çizer) */
     function ciz(c, ad, x, y, k, a) {
@@ -99,7 +101,7 @@
             V.oyuncak = null;
         } else if (duzen === 'yatay') {
             const tente = h < 300 ? 0 : 13, bos = h < 300 ? 2 : 8;
-            hu = Math.min(EN, Math.floor((h - bos - tente - 2 * pay) / N));
+            hu = Math.min(EN, Math.floor((h - bos - tente - 2 * pay) / N), Math.max(44, Math.floor((w - 282 - 2 * pay) / N)));      // yanda en az 141 px: tabela "tam bölünmez" yazısını 14 pikselle alır
             const T = N * hu + 2 * pay, yan = (w - T) / 2, x = Math.round(cx - T / 2);
             V.pano = { x, y: Math.round(bos / 2 + tente + (h - bos - tente - T) / 2), w: T, h: T };
             V.tente = { x: cx, y: -6, w: T + 26, h: tente + 16, var: tente > 0 };
@@ -205,7 +207,7 @@ if (var_('zemin')) zeminCiz(c, y);
         const T = V.tabela;
         if (V.duzen === 'basik' && !V.menu) for (const s of [0.2, 0.8]) { c.fillStyle = '#3f8fc4'; c.fillRect(T.x + T.w * s - 4, 0, 8, T.y + 10); }
         if (var_('tabela')) dokuz(c, 'tabela', T.x, T.y, T.w, T.h, 24, V.kT); else { kutu(c, T.x, T.y, T.w, T.h, 18, '#6dbbe6'); kutu(c, T.x + 11, T.y + 11, T.w - 22, T.h - 22, 10, '#fff7e3'); }
-        if (V.menu) { c.fillStyle = '#1e4e79'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${T.h * 0.42}px ${YAZI}`; c.fillText('Mısırcı Top', T.x + T.w / 2, T.y + T.h * 0.52); }
+        if (V.menu) { c.fillStyle = '#1e4e79'; c.textAlign = 'center'; c.textBaseline = 'middle'; const p = T.h * 0.42; c.font = `700 ${p}px ${YAZI}`; c.font = `700 ${p * Math.min(1, V.yuz.ic * 0.92 / c.measureText('Mısırcı Top').width)}px ${YAZI}`; c.fillText('Mısırcı Top', T.x + T.w / 2, T.y + T.h * 0.52); }
         if (V.tente.var) tenteCiz(c);
     }
     function tenteCiz(c) {
@@ -281,11 +283,26 @@ if (var_('zemin')) zeminCiz(c, y);
     const DUZ = { tane_acik: '#ffe68a', tane_orta: '#ffc93a', tane_koyu: '#f39a2e', tane_altin: '#ffd23a' };
     /** yazi: rakam da basılır (seçili tanede ayrı çizilir: ışık çizgisi rakamın altından geçer) */
     function tane(c, t, x, y, h, k = 1, don = 0, yazi = false) {
-        const ad = taneAdi(t);
-        bas(c, ad + (yazi ? t.v : ''), x, y, h * 1.12, h * 1.12, (q) => {
+        const ad = taneAdi(t), g = t.altin ? 1.3 : 1.12;
+        bas(c, ad + (yazi ? t.v : ''), x, y, h * g, h * g, (q) => {
+            if (t.altin) hale(q, V.hucre);
             if (!ciz(q, ad, 0, 0, V.hucre * 0.0133)) kutu(q, -V.hucre * 0.44, -V.hucre * 0.44, V.hucre * 0.88, V.hucre * 0.88, V.hucre * 0.26, DUZ[ad]);
             if (yazi) rakam(q, t.v, 0, 0, V.hucre);
         }, k, don);
+    }
+    /** Altın tane 4-6 tanesiyle aynı sarıdadır: onu ışıklı çerçevesi ve köşesindeki yıldız ayırır */
+    function hale(c, h) {
+        c.save(); c.shadowColor = '#ffc21a'; c.shadowBlur = h * 0.13 * V.o; c.fillStyle = '#ffdc55';
+        c.beginPath(); c.roundRect(-h * 0.485, -h * 0.485, h * 0.97, h * 0.97, h * 0.33); c.fill(); c.fill(); c.restore();
+    }
+    function yildizCiz(c, x, y, h) {
+        const r = ORTAK.resim('yildiz'), b = h * 0.42;
+        if (r) bas(c, 'yildiz', x + h * 0.33, y - h * 0.34, b * 1.3, b * 1.3, (q) => {
+            const f = Math.max(1.2, h * 0.032);                    // koyu kenar: sarı yıldız sarı tanede seçilsin
+            for (let i = 0; i < 12; i++) q.drawImage(r, Math.cos(i * PI2 / 12) * f - b / 2, Math.sin(i * PI2 / 12) * f - b / 2, b, b);
+            q.globalCompositeOperation = 'source-in'; q.fillStyle = '#8a4a08'; q.fillRect(-b, -b, 2 * b, 2 * b); q.globalCompositeOperation = 'source-over';
+            q.drawImage(r, -b / 2, -b / 2, b, b);
+        });
     }
     function rakam(c, v, x, y, h, k = 1) {
         const p = h * 0.52 * k;
@@ -293,9 +310,12 @@ if (var_('zemin')) zeminCiz(c, y);
         c.fillText(v, x, y + p * 0.04);
         if (v === 6 || v === 9) { const w = p * 0.40; c.beginPath(); c.roundRect(x - w / 2, y + p * 0.45, w, Math.max(2, p * 0.08), p * 0.04); c.fill(); }
     }
+    /** Tanıtım: iki zıplama, kısa ara, iki zıplama daha (0-1) */
+    const zipla = (t) => { const u = t % 1.7; return u < 0.2 || u > 1.1 ? 0 : Math.abs(Math.sin((u - 0.2) / 0.45 * Math.PI)); };
     function taneler(c, O, d) {
         const h = V.hucre, P = V.pano, secili = new Map(O.zincir.map((i, s) => [i, s])), t = d.t;
-        c.save(); c.beginPath(); c.roundRect(P.x + 3, P.y + 3, P.w - 6, P.h - 6, V.pay * 1.7 + 6); c.clip();
+        const tanit = d.tanit > 0.1, z = tanit && !DURGUN.matches ? zipla(d.tanit) : 0;
+        c.save(); if (!tanit) { c.beginPath(); c.roundRect(P.x + 3, P.y + 3, P.w - 6, P.h - 6, V.pay * 1.7 + 6); c.clip(); }      // tanıtımda taneler yerindedir: üst sıradaki altın tane tavadan taşarak zıplar
         const yer = O.tahta.map((n, i) => {
             const q = TANE.get(n.id), s = secili.has(i);
             let x = V.tx + ((q ? q.x : i % O.N) + 0.5) * h, y = V.ty + ((q ? q.y : Math.floor(i / O.N)) + 0.5) * h, k = s ? 1.08 : 1, don = 0;
@@ -303,12 +323,15 @@ if (var_('zemin')) zeminCiz(c, y);
             if (E && E.kim.has(n.id)) x += Math.sin(E.t * 42) * h * 0.09 * (1 - E.t / 0.42);
             if (d.ipucu && d.ipucu.yol.includes(i)) { const u = d.ipucu.hepsi ? 1 : d.ipucu.yol[0] === i ? 1 : 0; if (u) { k *= 1 + 0.07 * Math.abs(Math.sin(t * 6)); don = 0.09 * Math.sin(t * 11); } }
             if (d.basili === i && !s) k *= 0.95;
+            if (n.altin && !s) { y -= z * h * 0.26; k *= 1 + 0.12 * z; }
             return { n, i, x, y, k, don, s };
         });
-        for (const q of yer) if (!q.s) tane(c, q.n, q.x, q.y, h, q.k, q.don, true);
+        for (const q of yer) if (!q.s && !q.n.altin) tane(c, q.n, q.x, q.y, h, q.k, q.don, true);
+        for (const q of yer) if (!q.s && q.n.altin) tane(c, q.n, q.x, q.y, h, q.k, q.don, true);
         for (const q of yer) if (q.s) {
+            if (q.n.altin) tane(c, q.n, q.x, q.y, h, q.k * 0.94);       // çerçevesi geniştir: beyaz seçim halkası üstte kalır
             c.save(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(3, h * 0.07); c.shadowColor = '#fff2a8'; c.shadowBlur = 10 * V.o; c.beginPath(); c.roundRect(q.x - h * 0.475, q.y - h * 0.475, h * 0.95, h * 0.95, h * 0.30); c.stroke(); c.restore();
-            tane(c, q.n, q.x, q.y, h, q.k * 0.94);
+            if (!q.n.altin) tane(c, q.n, q.x, q.y, h, q.k * 0.94);
         }
         if (d.ipucu) isikYolu(c, d.ipucu.hepsi ? d.ipucu.yol : [], 0.55 + 0.35 * Math.sin(t * 6), true);
         isikYolu(c, O.zincir, 0.95);
@@ -317,7 +340,7 @@ if (var_('zemin')) zeminCiz(c, y);
         for (const q of yer) {
             if (q.s) rakam(c, q.n.v, q.x, q.y, h, 1.08);
             else if (cizgili.has(q.i)) rakam(c, q.n.v, q.x, q.y, h);          // ışık çizgisi rakamı örtmesin
-            if (q.n.altin) { const a = DURGUN.matches ? 0.8 : 0.5 + 0.5 * Math.sin(t * 4 + q.i); ciz(c, 'parilti_0', q.x + h * 0.30, q.y - h * 0.30, h / 34 * 0.42 * (0.7 + 0.4 * a), { alfa: 0.5 + 0.5 * a }); }
+            if (q.n.altin) { const a = DURGUN.matches ? 0.8 : 0.5 + 0.5 * Math.sin(t * 4 + q.i); yildizCiz(c, q.x, q.y, h); ciz(c, 'parilti_0', q.x - h * 0.36, q.y + h * 0.30, h / 34 * 0.42 * (0.7 + 0.4 * a), { alfa: 0.5 + 0.5 * a }); }
             if (d.ipucu && d.ipucu.yol.includes(q.i) && (d.ipucu.hepsi || d.ipucu.yol[0] === q.i)) { c.strokeStyle = `rgba(255,255,255,${0.55 + 0.4 * Math.sin(t * 6)})`; c.lineWidth = 4; c.beginPath(); c.roundRect(q.x - h * 0.46, q.y - h * 0.46, h * 0.92, h * 0.92, h * 0.28); c.stroke(); }
         }
         c.restore();
@@ -510,6 +533,7 @@ if (var_('zemin')) zeminCiz(c, y);
     kok.PatlatmaCizim = {
         V, TOP, EFEKT, DURUM, DURGUN, GORSEL, hazir, yerlesim, bolgeYukle, orta, hucre, sahne, tahtaKur, dusur, tanelerEsitle, taneAdim, patlat, yazi, kivilcim, konfeti, efektAdim, alevAyar, topHis, topCiz, kovaYerleri, ALEVLER: ALEV,
         silkele: (O, yol) => { EFEKT.silkele = { t: 0, kim: new Set(yol.map((i) => O.tahta[i].id)) }; },
+        oturdu: () => [...TANE.values()].every((q) => !q.v && q.gec <= 0 && q.y % 1 === 0),
         durgun: () => [...TANE.values()].every((q) => !q.v && q.gec <= 0) && !EFEKT.ucan.length,
         taneYeri: (id) => TANE.get(id),
     };
