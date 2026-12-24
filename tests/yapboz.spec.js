@@ -50,6 +50,8 @@ function uretilenListe() {
 }
 
 const test = base.extend({
+    // Ekran kartsız WebKit galeriyi (72 fotoğraf, jöle gölgeler) iki kat yoğunlukta saniyede 1-2 kare çizer: orada tek kat yeter
+    deviceScaleFactor: async ({ deviceScaleFactor, browserName }, use) => { await use(browserName === 'webkit' ? 1 : deviceScaleFactor); },
     context: async ({ context }, use) => {
         await seedGuest(context, ['yapboz']);
         await use(context);
@@ -63,8 +65,7 @@ const test = base.extend({
     },
 });
 
-// Ekran kartsız WebKit galeriyi yazılımla çizer: tek test 15-50 saniye sürebilir
-test.beforeEach(({ browserName }) => { test.slow(browserName === 'webkit'); });
+test.beforeEach(({ browserName }) => { if (browserName === 'webkit') test.setTimeout(240000); });
 
 const durum = (page) => page.evaluate(() => Yapboz.__durum());
 
@@ -886,8 +887,12 @@ test.describe('klavye, sağ tık, ağ', () => {
         expect((await dugme.boundingBox()).height).toBeGreaterThanOrEqual(44);
         expect(istek, 'küçük + büyük: iki istek').toBeLessThanOrEqual(4);
         await expect(page.locator('.yb-ornek img').first(), 'kırık resim simgesi görünmez').toHaveCSS('visibility', 'hidden');
+        const once2 = istek;
+        await dugme.click();                                  // ağ hâlâ yok: yeniden istenir, düğme yine gelir
+        await expect.poll(() => istek).toBeGreaterThan(once2);
+        await expect(dugme).toBeVisible();
         kapali.delete('yildizli-gece.jpg');
-        await dugme.click();
+        await page.evaluate(() => document.querySelector('.yb-tekrar')?.click());   // yavaş makinede resim bu arada kendiliğinden gelmiş olabilir
         await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
         await expect(page.locator('.yb-ornek img').first(), 'örnek resim de gelir').toHaveCSS('visibility', 'visible');
 
@@ -896,8 +901,8 @@ test.describe('klavye, sağ tık, ağ', () => {
         await page.locator('.yb-kart[data-id="fil"]').click();
         await expect(dugme).toBeVisible();
         kapali.clear();
-        await page.evaluate(() => window.dispatchEvent(new Event('online')));
-        await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible({ timeout: 2500 });
+        expect(await page.evaluate(() => { window.dispatchEvent(new Event('online')); return document.querySelector('.yb-sahne:not(.yb-hazir) .yb-yukleniyor')?.textContent; }), 'hemen yeniden ister').toBe('Resim geliyor…');
+        await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
         expect((await durum(page)).resim).toBe('fil');
     });
 });
