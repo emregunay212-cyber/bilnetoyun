@@ -66,7 +66,7 @@ const Yapboz = (() => {
     let seciliGrup = 'hepsi';   // resim seçme ekranındaki grup çipi (yapbozdan dönünce aynı grup açık kalır)
     let gozcu = null;           // ResizeObserver
     let yenidenTimer = null;
-    let klavyede = false;       // son girdi klavyeden mi: imleç yalnız klavyeyle oynayana görünür (Safari `:focus-visible`i dokunuştan sonra da doğru sayabiliyor)
+    let klavyede = false;       // son girdi klavyeden mi: imleç yalnız klavyeyle oynayana görünür (sahneye odak betikle verilince `:focus-visible` klavyesiz de doğru çıkabiliyor)
 
     function later(fn, ms) {
         const t = setTimeout(() => { timers = timers.filter((x) => x !== t); fn(); }, ms);
