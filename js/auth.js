@@ -177,6 +177,8 @@ const Auth = (() => {
             try { localStorage.removeItem(k); } catch (e) {}
             lastGameSave[k] = null;
         }
+        // Çevrim içi oyunlara yazılan ad sonraki çocuğa kalmasın. GAME_SAVE_KEYS'e eklenmez: o liste buluta gider, ad gitmez.
+        try { localStorage.removeItem('mp_name'); } catch (e) {}
     }
 
     // Jeton / seri / rozet bellekte de durur (js/bilnet-meta.js): çocuk içeri girince yerelden yeniden okunur

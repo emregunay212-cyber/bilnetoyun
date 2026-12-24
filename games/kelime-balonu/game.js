@@ -223,7 +223,7 @@ function oynat(L) {
       o.kopukler.forEach((b, i) => { const p = C.patlat(b, i * 0.06), e = $('yuvalar').children[o.yuvalar[i]]; if (!p || !e) return; const k = e.getBoundingClientRect(); C.harfUcur(b.h, p[0], p[1], k.left + k.width / 2, k.top + k.height * 0.52, () => kondu(o.yuvalar[i], b.h, O.k), i * 0.06); }); ortDene();
     } else if (o.tip === 'uctu') { o.kopukler.forEach(C.ucur); const [x, y] = C.konum(o.kopukler[0]); if (o.kopukler.length > 1) C.etiket(`${o.kopukler.length} köpük uçtu`, x, y, 1.0, '#2f6f9a'); } else if (o.tip === 'yanlis') {
       C.sars(o.b); Ses.yanlis(); C.zipHis('zip_sasir', 0.9); damlaCiz(); soluk(o.yuva, o.dogru);
-      const [x, y] = C.yeri(o.b); C.etiket(`${o.vurulan} değil, ${o.dogru}`, x, y + (y - V.D < V.by ? V.D * 0.8 : -V.D * 0.75), 1.5, '#8a3412');
+      const [x, y] = C.yeri(o.b), dk = M.dogruKopuk(O); C.etiket(`${o.vurulan} değil, ${o.dogru}`, x, y + (y - V.D < V.by ? V.D * 0.8 : -V.D * 0.75), 1.5, '#8a3412', dk && C.yeri(dk));
       if (O.ipucu) G.ipucu = M.dogruKopuk(O);
     } else if (o.tip === 'bitti') sonra(1.3, kaldi); else if (o.tip === 'kelimeBitti') bosalincaya(() => kelimeSonu(o, L.find((q) => q.tip === 'bolumBitti')));
   }
@@ -253,7 +253,7 @@ function bolumSonu(yildiz) {
   Ses.bolum(); C.zipHis('sevinc', 4); C.yaprakYagdir(26);
   $('kutla').replaceChildren(...[0, 1, 2].map((q) => ikon('yildiz', q < yildiz ? '' : 'bos'))); $('kutla').classList.add('show');
   if (!s) return sonra(GECIS, sonKart);
-  EduKit.toast(`Bölüm tamam! Sıradaki: ${s.no} ${s.ad}`, GECIS * 1000);
+  EduKit.toast(`Bölüm tamam! Sıradaki: ${s.no.replace('-', '-\u2060')} ${s.ad}`, GECIS * 1000);
   sonra(GECIS, () => basla(s.no));
 }
 

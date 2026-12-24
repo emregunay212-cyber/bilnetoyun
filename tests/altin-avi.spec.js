@@ -646,6 +646,39 @@ test.describe('sunucu onayı gecikince', () => {
 });
 
 // ── Elle oynama ──
+test.describe('yarıştan çıkış', () => {
+    const hubda = async (page) => { await expect(page.locator('#hub')).toBeVisible(); await expect(page.locator('#game-container')).toBeHidden(); };
+    test('üst çubuktaki ev düğmesi yarışın ortasında önce sorar', async ({ page }) => {
+        await openLobby(page);
+        await startPlaying(page);
+        await page.locator('#game-home').click();
+        await expect(page.locator('.aa-onay-soz')).toHaveText('Yarıştan ayrılıyor musun? Bu yarışa geri dönemezsin.');
+        await page.locator('.aa-onay-kal').click();
+        await expect(page.locator('.aa-onay')).toHaveCount(0);
+        await expect(page.locator('.aa-question-card')).toBeVisible();
+        await page.locator('#game-home').click();
+        await page.locator('.aa-onay-evet').click();
+        await hubda(page);
+    });
+    test('bekleme odasında ev düğmesi sormadan ana sayfaya döner; sonraki oyunda da sormaz', async ({ page }) => {
+        await openLobby(page);
+        await page.locator('#game-home').click();
+        await hubda(page);
+    });
+    test.describe('dokunmatik', () => {
+        test.use({ hasTouch: true, viewport: { width: 768, height: 1024 } });
+        test('dokunarak çıkan çocuk ana sayfada kalır, parmağın altındaki kart açılmaz', async ({ page }) => {
+            await openLobby(page);
+            await page.locator('.aa-ayril').tap();
+            await page.waitForTimeout(700);                       // sayfanın saati durdurulmuş; tarayıcının tıkı gerçek zamanda gelir
+            await hubda(page);
+            await tick(page, 500);
+            await page.locator('.game-card[data-game="sayi-sayma"]').first().tap();      // sonra kartlar yine çalışır
+            await expect(page.locator('#game-container')).toBeVisible();
+        });
+    });
+});
+
 test.describe('dokunma ve klavye', () => {
     test('tahtada bir parmak dururken öteki parmak cevap verir', async ({ page, browserName }) => {
         const code = await openLobby(page);
@@ -946,6 +979,32 @@ test.describe('ekran boyları', () => {
     // Sorudaki yazıları en uzunlarıyla değiştir (banka: soru 64, şık 34 karakter) ve harf aralığını aç
     const EN_UZUN = { q: 'Tanımadığın birinden gelen e-postadaki bağlantıyı ne yapmalısın?', o: 'Güçlü parola koyup kimseyle paylaşma' };
 
+    for (const [w, h] of [[640, 304], [740, 312], [667, 331], [568, 320]]) {
+        test(`${w}x${h} yatık telefon: bütün sorularda şıklar birbirine binmez, hepsi ekranda`, async ({ page }) => {
+            await page.setViewportSize({ width: w, height: h });
+            await openLobby(page);
+            await startPlaying(page);
+            await tick(page, READ_MS);
+            const kotu = await page.evaluate(() => {
+                const kart = document.querySelector('.aa-question-card'), sik = [...document.querySelectorAll('.aa-option-btn')], D = [];
+                const yaz = (el, s) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let en = null; for (let n = w.nextNode(); n; n = w.nextNode()) if (!en || n.data.length > en.data.length) en = n; en.data = s; };
+                const soru = kart.querySelector('.aa-question-text') || kart.querySelector('h2, h3, p'), st = document.createElement('style');
+                document.head.append(st);
+                for (const ls of ['0', '.02em']) {
+                    st.textContent = '.aa-sahne * { letter-spacing: ' + ls + ' !important; }';
+                    for (const q of window.ALTIN_AVI_QUESTIONS) {
+                        yaz(soru, q.q); sik.forEach((b, i) => yaz(b, q.options[i]));
+                        const R = sik.map((b) => b.getBoundingClientRect()), n = ls + ' ' + q.q;
+                        for (const [a, b] of [[0, 2], [1, 3]]) if (R[b].top < R[a].bottom + 2) D.push(n + ' binen ' + (R[a].bottom - R[b].top).toFixed(1));
+                        if (Math.max(R[2].bottom, R[3].bottom) > innerHeight + 0.5) D.push(n + ' ekran dışı');
+                        if (R[0].height < 47.5) D.push(n + ' kısa düğme');
+                    }
+                }
+                return D;
+            });
+            expect(kotu).toEqual([]);
+        });
+    }
     for (const [w, h, sandik] of BOYLAR) {
         test(`${w}x${h}: soru, dört şık, süre ve kese aynı anda görünür; sandık en az ${sandik} px`, async ({ page }) => {
             test.setTimeout(90000);         // on dört ekranı tek tek gezer; yavaş bilgisayarda WebKit 30 sn'yi aşıyordu

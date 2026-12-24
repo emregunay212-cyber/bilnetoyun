@@ -91,7 +91,7 @@ test('fareyle 1-1 baştan sona: bir harf nişan alınarak; bölüm sonunda pence
         expect((await sayac(page))[0], 'ikiz harfse ikisi birden').toBeGreaterThan(once[0]);
         expect(await page.evaluate(() => G.el), 'el ilk doğrudan sonra gider').toBe(null);
     });
-    await expect(page.locator('.edu-toast.show')).toContainText('Bölüm tamam! Sıradaki: 1-2', { timeout: 6000 });
+    await expect(page.locator('.edu-toast.show')).toContainText('Bölüm tamam! Sıradaki: 1-\u20602', { timeout: 6000 });
     await expect(page.locator('#sonPerde')).not.toHaveClass(/show/);
     await expect(page.locator('#kutla img:not(.bos)')).toHaveCount(3);
     await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 25000 }).toBe('1-2 oyun');
@@ -610,6 +610,7 @@ for (const [w, h, enAz] of EKRANLAR) {
             await expect(page.locator('#bBak')).toBeVisible({ timeout: 30000 });
             await bos(denetle, 'göz' + aralik); await bos(binen, 'göz' + aralik);
             await page.evaluate(() => { S.ogrenilen = Object.keys(KBKelimeler.TR); menuye(); document.getElementById('bDolap').click(); });
+            await page.evaluate((a) => document.querySelectorAll('button').forEach((b) => { b.style.letterSpacing = a; }), aralik);      // düğme aralığı miras almaz, dolap yeni açıldı
             await bos(dolapta, 'dolap' + aralik);
             await page.evaluate(() => document.getElementById('bDolapKapa').click());
             await bos(denetle, 'dolap düğmeli menü' + aralik);

@@ -285,6 +285,7 @@ const AltinAvi = (() => {
   let gozlemci = null;
   function init(gameArea) {
     kokuKur(gameArea);
+    document.addEventListener('click', evSor, true);
     myId = generatePlayerId();
     myName = (localStorage.getItem('mp_name') || '').trim();
     myRoomCode = null;
@@ -389,6 +390,7 @@ const AltinAvi = (() => {
     roomData = null;
     roomRef = null;
     roomListener = null;
+    document.removeEventListener('click', evSor, true);
     onayKapat();
     resetMyGameState();
   }
@@ -485,7 +487,16 @@ const AltinAvi = (() => {
       try { AudioManager.play(name); } catch (e) {}
     }
   }
+  // Üst çubuktaki ev düğmesi de yarışın ortasında sormadan atmasın: oyundan çıkan geri giremez
+  function evSor(e) {
+    if (!e.target.closest || !e.target.closest('#game-home') || !roomData || roomData.state !== 'PLAYING' || !ust || !ust.isConnected) return;
+    e.stopImmediatePropagation();
+    onay('Yarıştan ayrılıyor musun? Bu yarışa geri dönemezsin.', 'Ayrıl', leaveAndExit);
+  }
   function leaveAndExit() {
+    // Düğme parmak kalkarken çalışır; tarayıcının ardından yolladığı tık ana sayfada parmağın altındaki kartı açmasın
+    const yut = (e) => { if (e.isTrusted && e.detail > 0) { e.stopPropagation(); e.preventDefault(); } };
+    if (performance.now() - sonBasma < 700) { window.addEventListener('click', yut, true); setTimeout(() => window.removeEventListener('click', yut, true), 400); }
     cleanup();
     if (typeof App !== 'undefined' && App.showHub) App.showHub();
   }

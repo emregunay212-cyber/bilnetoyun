@@ -126,7 +126,7 @@ button.kelime { cursor: pointer; } button.kelime:active { transform: scale(.96);
 .kelime img { width: 46px; height: 46px; pointer-events: none; } .kelime b { font: 600 18px/1.1 Fredoka, Nunito, sans-serif; }
 .kelime.yok { background: #efebe4; } .kelime.yok b { font-size: 26px; color: #665d73; }
 .kelime.salla { animation: ruzgar 600ms ease-in-out; }
-.dar #dolapUst h2 { font-size: 22px; } .dar #dolapSayi { font-size: 18px; } .dar .raf { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.dar #dolapUst h2 { font-size: 22px; } .dar #dolapSayi { font-size: 18px; } .dar .raf { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } .dar #dolapUst { gap: 6px; } .dar#dolap .oy-kart, .dar #dolap .oy-kart { padding: 12px 6px; } .dar #dolapListe { padding: 0 0 6px; } .dar .kelime { padding: 4px 0; } .dar .kelime b { font-size: 17px; }
 
 /* ── kutlama ve kartlar ── */
 #kutla { position: fixed; transform: translateX(-50%); z-index: 7; display: none; justify-content: center; gap: 6px; pointer-events: none; }

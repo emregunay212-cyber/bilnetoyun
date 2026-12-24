@@ -165,7 +165,8 @@ window.KBCizim = (function () {
   function serp(ad, n, x, y, yay) { if (AZ.matches) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = yay * (0.35 + Math.random() * 0.65); TANE.push({ ad: ad + '_' + Math.floor(Math.random() * (ad === 'konfeti' ? 6 : ad === 'kiraz' ? 2 : 3)), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - yay * 0.5, g: ad === 'parilti' ? 0 : V.h * 0.55, don: a, vd: (Math.random() - 0.5) * 8, t: 0, son: ad === 'parilti' ? 0.6 : 1.9, k: ad === 'parilti' ? 0.7 * V.kz / 1.7 : ad === 'kiraz' ? 0.65 : 1.1 }); } }
   /** Yukarıdan süzülen begonvil yaprakları */
   function yaprakYagdir(n) { if (AZ.matches) return; for (let i = 0; i < n; i++) TANE.push({ ad: 'kiraz_' + (i % 2), x: Math.random() * V.w, y: -20 - Math.random() * V.h * 0.5, vx: (Math.random() - 0.3) * 40, vy: V.h * (0.22 + Math.random() * 0.2), g: 0, don: Math.random() * 6, vd: (Math.random() - 0.5) * 4, t: 0, son: 4, k: 0.55 + Math.random() * 0.4 }); }
-  function etiket(s, x, y, sure, renk) { for (let i = ETIKET.length - 1; i >= 0; i--) if (Math.abs(ETIKET[i].y - y) < 40) ETIKET.splice(i, 1); ETIKET.push({ s, x, y, t: 0, son: sure || 1.4, renk: renk || '#2b2350' }); }
+  /** kac: örtülmeyecek köpüğün yeri [x, y]; yazı ona değecekse yana kayar */
+  function etiket(s, x, y, sure, renk, kac) { for (let i = ETIKET.length - 1; i >= 0; i--) if (Math.abs(ETIKET[i].y - y) < 40) ETIKET.splice(i, 1); ETIKET.push({ s, x, y, t: 0, son: sure || 1.4, renk: renk || '#2b2350', kac }); }
 
   /* ── Zıp ── GOV: gövdenin halkaya göre yeri (çizim pikseli); poz değişince gövde sıçramaz, yana kayar */
   const GOV = { zip_dur_0: [16.5, 38], zip_dur_1: [16.5, 38], zip_ufle_orta: [-17, 40], zip_ufle_yan: [-25, 33], zip_sevinc_0: [22, 42], zip_sevinc_1: [19, 44], zip_sasir: [18, 35] };
@@ -240,11 +241,12 @@ window.KBCizim = (function () {
       h.e.style.visibility = ''; h.e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${b.toFixed(3)})`;
       if (u >= 1) { h.bitti = true; h.e.remove(); h.kondu(); }
     }
-    if (G.el) { const k = KP.get(G.el.id); if (k && k.t > 0.7) { const [x, y] = konum(k, t), u = (t - G.elT) % 3, bas = AZ.matches ? 0 : u < 0.5 ? 1 - u / 0.5 : u < 0.62 ? 0 : u < 0.8 ? 0 : Math.min(1, (u - 0.8) / 0.5), kk = V.D / 62; if (u > 0.5 && u < 1.0) halka(c, x, y, V.D * (0.36 + (u - 0.5) * 0.5), `rgba(181,46,114,${1 - (u - 0.5) * 2})`, 3); GORSEL.ciz(c, 'el', x + V.D * (0.10 + bas * 0.45), y + V.D * (0.16 + bas * 0.55), kk * 1.15); } }
+    if (G.el) { const k = KP.get(G.el.id); if (k && k.t > 0.7) { const [x, y] = konum(k, t), u = (t - G.elT) % 3, bas = AZ.matches ? 0 : u < 0.5 ? 1 - u / 0.5 : u < 0.62 ? 0 : u < 0.8 ? 0 : Math.min(1, (u - 0.8) / 0.5), kk = V.D / 62; if (u > 0.5 && u < 1.0) halka(c, x, y, V.D * (0.36 + (u - 0.5) * 0.5), `rgba(181,46,114,${1 - (u - 0.5) * 2})`, 3); GORSEL.ciz(c, 'el', x + V.D * 0.10, y + V.D * (0.16 + bas * 0.55), kk * 1.15); } }
     for (const p of TANE) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.don += p.vd * dt; GORSEL.ciz(c, p.ad, p.x, p.y, p.k, { don: p.don, alfa: kis((p.son - p.t) / 0.5, 0, 1) }); }
     for (const e of ETIKET) {
       e.t += dt; const a = Math.min(1, e.t / 0.1, (e.son - e.t) / 0.25), b = kis(V.D * 0.40, 18, 34); if (a <= 0) continue;
-      c.save(); c.globalAlpha = a; c.font = `600 ${b}px Fredoka, Nunito, sans-serif`; const g = c.measureText(e.s).width + b * 1.2, x = kis(e.x, V.x0 + g / 2 + 4, V.w - g / 2 - 4), yk = b * 1.62;
+      c.save(); c.globalAlpha = a; c.font = `600 ${b}px Fredoka, Nunito, sans-serif`; const g = c.measureText(e.s).width + b * 1.2, sig = (q) => kis(q, V.x0 + g / 2 + 4, V.w - g / 2 - 4), yk = b * 1.62; let x = sig(e.x);
+      if (e.kac && Math.abs(e.y - e.kac[1]) < yk / 2 + V.D * 0.52) { const u = g / 2 + V.D * 0.52, yon = x < e.kac[0] ? -1 : 1, deger = (q) => Math.abs(q - e.kac[0]) < u - 1; if (deger(x)) { x = sig(e.kac[0] + yon * u); if (deger(x)) x = sig(e.kac[0] - yon * u); } }
       c.fillStyle = e.renk; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.roundRect(x - g / 2, e.y - yk / 2, g, yk, yk / 2); c.fill(); c.stroke();
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(e.s, x, e.y + b * 0.05); c.restore();
     }

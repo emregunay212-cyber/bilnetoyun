@@ -270,6 +270,8 @@
 .alcak.dikey .uw-konu { display: none; }                      /* konu adı uçuş başlarken yazıldı */
 .alcak .uw-sik { min-height: 44px; }
 .alcak.dikey .uw-neden { padding: 7px 10px 8px; gap: 5px; }
+.alcak.basik .uw-kbas { flex-wrap: nowrap; gap: 8px; }
+.alcak.basik .uw-konu { flex: 1; min-width: 0; line-height: 1.1; }
 .alcak.basik .uw-soru { max-height: calc(100% - 10px); padding: 8px 12px 9px; gap: 6px; }
 .alcak.dikey .uw-siklar { gap: 7px; }
 

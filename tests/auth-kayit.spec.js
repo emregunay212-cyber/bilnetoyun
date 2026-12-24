@@ -110,6 +110,19 @@ test('ortak bilgisayar: çıkan çocuğun jetonu ne sonraki hesaba ne misafire g
     expect(await buluttaki(page, 'can')).toMatchObject({ jeton: 48, seri: 2, rozet: 1 });
 });
 
+test('çevrim içi oyunlara yazılan ad: sayfa yenilenince durur, çıkışta silinir, buluta hiç gitmez', async ({ page }) => {
+    await ac(page, { ayse: AYSE });
+    await gir(page, 'ayse'); await jetonOlur(page, 215);
+    await page.evaluate(() => localStorage.setItem('mp_name', 'Deneme Ad'));
+    const ad = () => page.evaluate(() => localStorage.getItem('mp_name'));
+    await page.reload(); await expect(page.locator('#hub')).toBeVisible(); await jetonOlur(page, 215);
+    expect(await ad()).toBe('Deneme Ad');
+    await cik(page); expect(await ad()).toBe(null);
+    expect(await page.evaluate(() => localStorage.getItem('test_bulut'))).not.toContain('Deneme Ad');
+    await page.evaluate(() => localStorage.setItem('mp_name', 'Deneme Ad'));
+    await misafir(page); expect(await ad()).toBe(null);
+});
+
 test('misafir sekmeyi kapatıp gitti: bekleyen puanı ve bölümü sonraki çocuğun hesabına yazılmaz', async ({ page, context }) => {
     await ac(page, { ayse: AYSE });
     await misafir(page); await bolumBitti(page, 5000); await jetonOlur(page, 55);

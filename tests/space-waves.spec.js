@@ -87,17 +87,19 @@ const sigma = (page) => page.evaluate(() => {
 const banka = (page, yanlis) => page.evaluate((yanlis) => {
     const kok = document.querySelector('.uw-kok'), kart = document.querySelector('.uw-soru'), s = kart.querySelector('.uw-s'), sik = [...kart.querySelectorAll('.uw-sik span')], n = kart.querySelector('.uw-neden'), D = [];
     const eski = [s.textContent, ...sik.map((e) => e.textContent)];
-    for (const ls of ['', '.02em']) {
-        kok.style.letterSpacing = ls;
+    const konu = kart.querySelector('.uw-konu'), eskiKonu = konu.textContent;
+    for (const [ls, baslik] of [['', eskiKonu], ['.02em', eskiKonu], ['', 'Bunu az önce öğrendik!']]) {      // geri gelen sorunun başlığı daha uzun
+        kok.style.letterSpacing = ls; konu.textContent = baslik;
+        const pay = baslik === eskiKonu ? 1 : 2.5;
         for (const q of SwSorular.SORULAR) {
             s.textContent = q.s; sik.forEach((e, i) => { e.textContent = q.o[i]; });
             if (yanlis) { n.querySelector('b').textContent = 'Doğrusu: ' + q.o[0]; n.querySelector('p span').textContent = q.n; }
             const K = kok.getBoundingClientRect(), r = kart.getBoundingClientRect();
-            if (kart.scrollHeight > kart.clientHeight + 1 || r.top < K.top - 1 || r.bottom > K.bottom + 1) D.push(ls + ' ' + q.s);
+            if (kart.scrollHeight > kart.clientHeight + pay || r.top < K.top - 1 || r.bottom > K.bottom + 1) D.push(ls + ' ' + baslik + ' ' + q.s);
             sik.forEach((e, i) => { const b = e.closest('button'); if (b.offsetParent && (e.scrollWidth > e.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)) D.push(ls + ' şık: ' + q.o[i]); });
         }
     }
-    kok.style.letterSpacing = '';
+    kok.style.letterSpacing = ''; konu.textContent = eskiKonu;
     s.textContent = eski[0]; sik.forEach((e, i) => { e.textContent = eski[i + 1]; });
     return D;
 }, yanlis);
@@ -484,6 +486,29 @@ for (const e of [[1366, 768], [320, 454], [568, 320]]) {
         await expect(page.locator('.uw-gosterge .uw-k:not(.bos):not(.yarim)')).toHaveCount(3);
     });
 }
+
+test('dokunmatik: Skoru Kaydet\'e basınca ad kutusu odakta kalır', async ({ browser, baseURL }) => {
+    const c = await browser.newContext({ baseURL, viewport: { width: 390, height: 664 }, hasTouch: true });
+    await seedGuest(c, ['space-waves']);
+    await c.route(/firebasejs|firebasedatabase\.app|firebaseio\.com/, (r) => r.abort());
+    await c.routeWebSocket(CANLI, () => {});
+    const page = await c.newPage();
+    await ac(page, [390, 664], kayit(2, { eniyi: 1 }));
+    await sahteDb(page, false);
+    await page.locator('.uw-menu .uw-iki').tap();
+    await page.keyboard.press('Space');
+    await kapiya(page);
+    await yanitla(page, true);
+    await expect.poll(async () => (await d(page)).k, { timeout: 15000 }).toBe(1);
+    await expect.poll(async () => (await d(page)).durum, { timeout: 8000 }).toBe('uc');
+    await page.evaluate(() => { const u = SpaceWaves.durum().u; u.kalkan = 1; u.koru = 0; const o = u.aralar[u.k].engel[0]; o.x = u.x + 30; o.a = 0; o.b = 420; o.tur = 'sutun'; o.w = 44; delete o.c; delete o.sal; o.ust = true; });
+    await ekran(page, 'sonuc');
+    await page.locator('.uw-kaydet').tap();
+    await expect(page.locator('.uw-adsor input')).toBeVisible();
+    await page.waitForTimeout(500);                              // dokunuşun ardından gelen fare olayları
+    await expect(page.locator('.uw-adsor input')).toBeFocused();
+    await c.close();
+});
 
 test('Sonsuz Uçuş: kalkanlar bitince skor kartı; isim listesi sahte veritabanıyla kaydeder ve sayfalar', async ({ page }) => {
     await ac(page, [390, 780], kayit(2, { eniyi: 1 }));

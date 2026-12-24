@@ -180,7 +180,7 @@ const SpaceWaves = (() => {
         E.menu = h('div', { class: 'uw-menu', hidden: true });
         E.perde = h('div', { class: 'uw-perde', hidden: true });
         E.sayi = h('div', { class: 'uw-sayi', hidden: true, 'aria-live': 'assertive' });
-        kok = h('div', { class: 'uw-kok', tabindex: '-1', role: 'application', 'aria-label': 'Işık Rotası' }, E.sahne, E.panel, E.dokun, E.soz, E.kutla, E.kart, E.dur, E.menu, E.sayi, E.perde);
+        kok = h('div', { class: 'uw-kok', tabindex: '-1', role: 'application', 'aria-label': 'SpaceWaves' }, E.sahne, E.panel, E.dokun, E.soz, E.kutla, E.kart, E.dur, E.menu, E.sayi, E.perde);
         alan.append(kok);
 
         // Uçuş dokunuşu: düğme dışında her yer, basınca anında. Her parmak ayrı bir dokunuştur; parmağın kalkması bir şey yapmaz.
@@ -191,6 +191,8 @@ const SpaceWaves = (() => {
             if (document.activeElement && document.activeElement !== kok && document.activeElement.blur && kok.contains(document.activeElement)) document.activeElement.blur();
             dokunus();
         });
+        // Uçuş sonu kartı: dokunuşun ardından gelen mousedown odağı ad kutusundan almasın (Enter yeni uçuş başlatıyordu)
+        dinleyici(E.kart, 'mousedown', (e) => { if (E.kart.classList.contains('uw-sonuc') && !e.target.closest('input')) e.preventDefault(); });
         dinleyici(kok, 'contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
         dinleyici(document, 'keydown', tus);
         dinleyici(document, 'visibilitychange', () => { if (document.hidden) kendiMola(); });
@@ -250,7 +252,7 @@ const SpaceWaves = (() => {
         E.harita = h('div', { class: 'uw-harita' });
         if (gozcu) gozcu.observe(E.harita);                     // yazı tipi geç inip başlık uzarsa yol yeniden dizilir
         koy(E.menu,
-            h('div', { class: 'uw-bas' }, h('h2', { text: 'Işık Rotası' }), h('p', { text: 'Dokun, dalga çiz. Soruları bil, Ay’dan Plüton’a uç!' })),
+            h('div', { class: 'uw-bas' }, h('h2', { text: 'SpaceWaves' }), h('p', { text: 'Dokun, dalga çiz. Soruları bil, Ay’dan Plüton’a uç!' })),
             E.harita,
             h('div', { class: 'uw-alt' }, parca('zip_el', 116, 'uw-zip'), ana, sonsuz));
         yerles();
@@ -475,10 +477,10 @@ const SpaceWaves = (() => {
         const s = r < 10 ? M.ROTA[r].ad : '';
         koy(E.kutla, h('h2', { text: INDI[R.g] + ' indin!' }),
             h('span', { class: 'uw-buyukyil', role: 'img', 'aria-label': y + ' yıldız' }, [1, 2, 3].map((n) => { const i = resim('ortak', 'yildiz', n <= y ? 'dolu' : 'bos'); i.style.setProperty('--n', n); return i; })),
-            h('p', { text: BILGI[R.g] }), h('p', { class: 'uw-isikson' }, h('i', { class: 'uw-isiktop' }, parca('isik', 32)), h('span', { text: u.isik + ' ışık topladın' })), s ? h('small', { text: 'Sıradaki: ' + s }) : null);
+            h('p', { text: BILGI[R.g] }), h('p', { class: 'uw-isikson' }, h('i', { class: 'uw-isiktop' }, parca('isik', 32)), h('span', { text: u.isik + ' ışık topladın' })), h('small', { text: s ? 'Sıradaki: ' + s : 'Ay’dan Plüton’a uçtun, bütün duraklar tamam!' }));
         ses(r < 10 ? 'complete' : 'star');
         sahne.sifirla(R.g);
-        sonra(KUTLA + (r < 10 ? 0 : 0.6), kutlaBitir);
+        sonra(KUTLA + (r < 10 ? 0 : 1.6), kutlaBitir);
     }
     let kutlaYildiz = 1;
     function kutlaBitir() {
