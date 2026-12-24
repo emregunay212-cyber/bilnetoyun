@@ -17,6 +17,7 @@
     <div id="efektler" aria-hidden="true"></div>
     <div id="flas" aria-hidden="true"></div>
     <div id="afis" role="status" aria-live="polite"></div>
+    <div id="ipucu" role="status" aria-live="polite" hidden></div>
     <div id="kombo" aria-hidden="true"></div>
 
     <div id="hud" hidden>
@@ -26,28 +27,25 @@
                 <div class="ilerleme-dolu" id="ilerleme"></div>
                 <span class="esik" id="esik1"></span><span class="esik" id="esik2"></span><span class="esik" id="esik3"></span>
             </div>
-            <span class="yuzde" id="yuzde">0%</span>
+            <span class="hap yuzde" id="yuzde">%0</span>
+            <span class="lokma" id="lokma" role="img" hidden><img id="lokma-resim" alt=""></span>
         </div>
         <ol class="siralama" id="siralama" aria-label="Sıralama"></ol>
         <div class="hud-sag">
-            <button type="button" class="ikon-dugme" id="btn-ses" aria-label="Sesi kapat" aria-pressed="false">♪</button>
-            <button type="button" class="ikon-dugme" id="btn-duraklat" aria-label="Duraklat">❚❚</button>
+            <button type="button" class="ikon-dugme" id="btn-ses" aria-label="Sesi kapat" aria-pressed="false"><img class="acik" src="../../assets/images/ui/ses-acik.svg" alt=""><img class="kapali" src="../../assets/images/ui/ses-kapali.svg" alt=""></button>
+            <button type="button" class="ikon-dugme" id="btn-duraklat" aria-label="Duraklat"><img src="../../assets/images/oyun/ortak/duraklat.webp" alt=""></button>
         </div>
         <div class="yetenekler">
-            <button type="button" class="yt" id="btn-atil" aria-label="Hızlı atıl (Boşluk tuşu)"><span aria-hidden="true">⚡</span><small aria-hidden="true">Boşluk</small></button>
-            <button type="button" class="yt yt-biber" id="btn-biber" aria-label="Acı biber fırlat (E tuşu)"><span aria-hidden="true">🌶️</span><small aria-hidden="true">E</small></button>
+            <button type="button" class="yt" id="btn-atil" aria-label="Hızlı atıl (Boşluk tuşu)"><img src="../../assets/images/oyun/ortak/simsek.webp" alt=""><small aria-hidden="true">Boşluk</small></button>
+            <button type="button" class="yt yt-biber" id="btn-biber" aria-label="Acı biber fırlat (E tuşu)"><img id="biber-resim" alt=""><small aria-hidden="true">E</small></button>
         </div>
     </div>
 
     <section id="menu" class="ekran" aria-labelledby="menu-baslik">
         <div class="kart kart-genis">
             <h1 id="menu-baslik" class="logo">Obur <span>Delik</span></h1>
-            <p class="alt">Şehirde gezen aç bir deliksin! Kendinden <b>küçük</b> her şeyi yut, yuttukça büyü.
-                Çiçeklerle başla, arabalara, evlere, sonunda gökdelenlere ulaş. Süre bitmeden şehrin ne kadarını yutabilirsin?</p>
-            <p class="ipucu"><b>Fare:</b> deliği imleç yönüne sürer · <b>Dokunmatik:</b> parmağını kaydır · <b>Klavye:</b> ok tuşları / WASD</p>
-            <p class="ipucu"><b>⚡ Atıl</b> (Boşluk): kısa süre hızlanırsın · <b>🌶️ Acı biber</b> (E): biraz küçülürsün ama biberi fırlatırsın; değen rakip hapşırır, yuttuklarının bir kısmını geri püskürtür!</p>
+            <p class="alt">Aç bir deliksin: kendinden <b>küçük</b> her şeyi yut, yuttukça büyü!</p>
             <div id="bolumler" class="izgara" role="list"></div>
-            <p class="kaynak">Tüm görseller, bölümler ve sesler bu oyun için özgün olarak hazırlanmıştır.</p>
         </div>
     </section>
 
@@ -55,8 +53,8 @@
         <div class="kart">
             <h2 id="duraklat-baslik">Mola</h2>
             <div class="dugmeler">
-                <button type="button" class="dugme dugme-ana" id="btn-devam">Devam</button>
-                <button type="button" class="dugme" id="btn-yeniden">Baştan</button>
+                <button type="button" class="dugme dugme-ana" id="btn-devam">Devam et</button>
+                <button type="button" class="dugme" id="btn-yeniden">Baştan başla</button>
                 <button type="button" class="dugme" id="btn-menu1">Bölümler</button>
             </div>
         </div>
@@ -64,12 +62,15 @@
 
     <section id="sonuc" class="ekran" hidden aria-labelledby="sonuc-baslik">
         <div class="kart">
-            <h2 id="sonuc-baslik">Süre doldu!</h2>
-            <div class="yildizlar" id="sonuc-yildiz" aria-label="Yıldız"></div>
+            <div class="sonuc-bas">
+                <h2 id="sonuc-baslik">Süre doldu!</h2>
+                <div class="yildizlar" id="sonuc-yildiz" role="img" aria-label="Yıldız"></div>
+            </div>
             <p class="sonuc-satir" id="sonuc-metin"></p>
             <ol class="sonuc-liste" id="sonuc-liste"></ol>
             <div class="dugmeler">
-                <button type="button" class="dugme dugme-ana" id="btn-tekrar">Tekrar</button>
+                <button type="button" class="dugme dugme-ana" id="btn-tekrar">Bir daha dene</button>
+                <button type="button" class="dugme" id="btn-sonraki">Sıradaki bölüm</button>
                 <button type="button" class="dugme" id="btn-menu2">Bölümler</button>
             </div>
         </div>

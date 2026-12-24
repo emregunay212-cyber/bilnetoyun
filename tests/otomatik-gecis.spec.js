@@ -201,7 +201,7 @@ test.describe('2) Kendi bölüm akışı olan iframe oyunları', () => {
 
         await surdur(0, false);                                            // delik hiç kıpırdamaz: yıldız yok
         await expect(page.locator('#sonuc')).toBeVisible();
-        await expect(page.locator('#sonuc button')).toHaveText(['Tekrar', 'Bölümler']);
+        await expect(page.locator('#sonuc button')).toHaveText(['Bir daha dene', 'Sıradaki bölüm', 'Bölümler']);
         expect(hatalar).toEqual([]);
     });
 

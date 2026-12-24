@@ -3,8 +3,10 @@
    Aynı kod tarayıcıda (game.js) ve Node testinde (tests/obur-delik-bot.mjs) çalışır.
    Dünya birimi ≈ piksel (yakınlaştırma 1'de). Delik yalnız kendinden küçük nesneleri yutar, yuttukça büyür.
    Rakip delikler aynı kurallarla yer; delikler birbirini YUTMAZ (çocuk sitesi: kimse kimseye zarar vermez).
-   Yetenekler: ATIL = kısa hızlanma (yalnız oyuncu); ACI BİBER = puanının bir kısmını verip ileri fırlatır (rakipler de seyrek atar),
-   değen rakip "hapşırır": bir an durur, puanının bir kısmını eşya olarak etrafa püskürtür (eşyalar yeniden yutulabilir). */
+   Yetenekler: ATIL = kısa hızlanma (yalnız oyuncu); ACI BİBER = önündeki rakibe fırlatılır, bedeli yok, yalnız bekleme süresi var
+   (rakipler de seyrek atar); değen rakip "hapşırır": bir an durur, puanının bir kısmını eşya olarak etrafa püskürtür
+   (eşyalar yeniden yutulabilir).
+   Yıldız: ulaşılan EN YÜKSEK orana göre kazanıldığı anda verilir (`yildiz` olayı) ve o turda geri alınmaz. */
 (function (root) {
     'use strict';
 
@@ -53,9 +55,9 @@
 
     // Yetenek ayarları
     const ATIL = { sure: 1.2, bekle: 5, carpan: 1.6 };
-    const BIBER = { r: 14, omur: 14, inis: 0.35, bekle: 6, enAzPuan: 30, maliyet: 0.10, enFazla: 2,
+    const BIBER = { r: 14, omur: 14, inis: 0.35, bekle: 8,
         hapsuOran: 0.25, hapsuOranOyuncu: 0.18, hapsuSure: 0.9, sacilanEnFazla: 14, farkEtme: 0.5,
-        nisanAci: 0.6, nisanMenzil: 650, nisanYardim: 0.5, botIlk: 12, botAra: 14, botAraRast: 10, botAtma: 0.75, botMenzil: 480 };
+        nisanAci: 0.6, nisanMenzil: 650, menzilTaban: 200, menzilKat: 4.5, nisanYardim: 0.5, botIlk: 12, botAra: 14, botAraRast: 10, botAtma: 0.75, botMenzil: 480 };
     // Hapşırınca püsküren eşya türleri (game.js bunlar için yedek örnek ayırır)
     const SACILAN = ['top', 'kutu', 'varil', 'araba', 'konteyner', 'otobus'];
     const DUSME_SN = 0.45;            // düşme animasyonu (puan hemen verilir)
@@ -77,6 +79,11 @@
         { tip: 'gokdelen', ad: 'gökdelenleri' }
     ];
 
+    // Sığmayan nesnenin adı ("Ağaç senden büyük!")
+    const ADLAR = { cali: 'Çalı', bank: 'Bank', agac: 'Ağaç', araba: 'Araba', durak: 'Durak', bufe: 'Büfe', konteyner: 'Konteyner',
+        fiskiye: 'Fıskiye', kamyon: 'Kamyon', otobus: 'Otobüs', ev: 'Ev', dukkan: 'Dükkân', vinc: 'Vinç', apartman: 'Apartman',
+        kule: 'Kule', gokdelen: 'Gökdelen' };
+
     // ── Bölge (blok) dolgu tarifleri: [tip, adet] — büyükten küçüğe yerleşir ──
     const BOLGELER = {
         park:   [['fiskiye', 1], ['agac', 7], ['bank', 4], ['cali', 8], ['cop', 3], ['top', 4], ['cicek', 18]],
@@ -89,21 +96,22 @@
     };
 
     // ── Bölümler (sıra = oyun içi bölüm no). bolgeler: blok başına ağırlıklı seçim.
-    //    hedef: yıldız eşikleri = haritadaki toplam puanın yüzdesi (botla ayarlandı, tests/obur-delik-bot.mjs).
+    //    hedef: yıldız eşikleri = haritadaki toplam puanın yüzdesi (2. ve 3. yıldız: tests/obur-delik-bot.mjs;
+    //    1. yıldız dalgın küçük çocuk robotuna göre, karalayan robot geçemez: tests/obur-delik-motor.mjs).
     //    Rakip varsa 3. yıldız ayrıca BİRİNCİLİK ister. ──
     const BOLUMLER = [
         { ad: 'Çiçekli Park', izgara: 4, sure: 90, rakip: 0, rakipHiz: 0,
           bolgeler: { park: 3, ev: 1 }, hedef: [0.30, 0.50, 0.75], renk: 'park' },
         { ad: 'Sakin Mahalle', izgara: 5, sure: 100, rakip: 1, rakipHiz: 0.48,
-          bolgeler: { ev: 3, park: 1, carsi: 1 }, hedef: [0.25, 0.42, 0.62], renk: 'mahalle' },
+          bolgeler: { ev: 3, park: 1, carsi: 1 }, hedef: [0.18, 0.42, 0.62], renk: 'mahalle' },
         { ad: 'Kalabalık Çarşı', izgara: 6, sure: 110, rakip: 2, rakipHiz: 0.47,
-          bolgeler: { carsi: 3, ev: 2, park: 1 }, hedef: [0.15, 0.34, 0.50], renk: 'carsi' },
+          bolgeler: { carsi: 3, ev: 2, park: 1 }, hedef: [0.11, 0.34, 0.50], renk: 'carsi' },
         { ad: 'Rüzgârlı Liman', izgara: 7, sure: 120, rakip: 2, rakipHiz: 0.50,
-          bolgeler: { liman: 3, carsi: 1, ev: 1, park: 1 }, hedef: [0.18, 0.32, 0.46], renk: 'liman' },
+          bolgeler: { liman: 3, carsi: 1, ev: 1, park: 1 }, hedef: [0.11, 0.32, 0.46], renk: 'liman' },
         { ad: 'Şehir Merkezi', izgara: 8, sure: 120, rakip: 3, rakipHiz: 0.44,
-          bolgeler: { merkez: 3, carsi: 2, park: 1, kule: 1 }, hedef: [0.08, 0.24, 0.40], renk: 'merkez' },
+          bolgeler: { merkez: 3, carsi: 2, park: 1, kule: 1 }, hedef: [0.05, 0.24, 0.40], renk: 'merkez' },
         { ad: 'Gökdelenler', izgara: 9, sure: 150, rakip: 3, rakipHiz: 0.42,
-          bolgeler: { merkez: 2, kule: 2, dev: 1, carsi: 1, park: 1 }, hedef: [0.07, 0.24, 0.38], renk: 'gokdelen' }
+          bolgeler: { merkez: 2, kule: 2, dev: 1, carsi: 1, park: 1 }, hedef: [0.05, 0.24, 0.38], renk: 'gokdelen' }
     ];
 
     const RAKIPLER = [
@@ -217,7 +225,7 @@
         const h = haritaKur(bolumNo);
         const s = { bolumNo, bolum: b, W: h.W, H: h.H, n: h.n, nesneler: h.nesneler, bloklar: h.bloklar,
             toplam: h.toplam, t: 0, kalan: b.sure, bitti: false, olaylar: [], rng: rng(77 + bolumNo), delikler: [],
-            biberler: [], sonId: h.nesneler.length };
+            biberler: [], sonId: h.nesneler.length, enOran: 0, yildiz: 0 };
         // Oyuncu ortadaki kavşakta; rakipler köşelere yakın kavşaklarda
         const orta = Math.floor(h.n / 2) * BLOK;
         s.delikler.push(delikYap('Sen', '#6c5cff', orta, orta, false));
@@ -283,7 +291,7 @@
             d.biberDusun -= dt;
             if (d.biberDusun > 0) continue;
             d.biberDusun = BIBER.botAra + s.rng() * BIBER.botAraRast;
-            if (biberHedef(s, d, BIBER.botMenzil) && s.rng() < BIBER.botAtma) biberAt(s, d);
+            if (biberHedef(s, d, BIBER.botMenzil) && s.rng() < BIBER.botAtma) biberAt(s, d, BIBER.botMenzil);
         }
         if (giris && giris.atil) atil(s, s.delikler[0]);
         if (giris && giris.biber) {
@@ -392,6 +400,7 @@
             s.nesneler[yaz++] = o;
         }
         s.nesneler.length = yaz;
+        yildizGuncelle(s);
 
         if (s.kalan <= 0) { s.kalan = 0; s.bitti = true; s.olaylar.push({ tur: 'bitti' }); }
         // Şehrin tamamı yutulduysa tur erken biter (kutlama game.js'te)
@@ -405,39 +414,36 @@
         s.olaylar.push({ tur: 'atil', delik: d });
         return true;
     }
-    function biberHazir(s, d) {
-        let benim = 0;
-        for (const b of s.biberler) if (b.sahip === d) benim++;
-        return d.biberBekle <= 0 && d.hapsuT <= 0 && d.puan >= BIBER.enAzPuan && benim < BIBER.enFazla && s.delikler.length > 1;
+    // Oyuncunun biber menzili ekranda gördüğü kadardır: delik (ve kamera) büyüdükçe uzar
+    function biberMenzil(d) { return Math.min(BIBER.nisanMenzil, BIBER.menzilTaban + d.r * BIBER.menzilKat); }
+    // 'hazir' | 'bekle' (süre dolmadı ya da hapşırıyor) | 'hedefsiz' (önünde rakip yok: atılmaz) | 'yok' (rakipsiz bölüm)
+    function biberDurum(s, d, menzil) {
+        if (s.delikler.length < 2) return 'yok';
+        if (d.biberBekle > 0 || d.hapsuT > 0) return 'bekle';
+        return biberHedef(s, d, menzil || biberMenzil(d)) ? 'hazir' : 'hedefsiz';
     }
-    function biberAt(s, d) {
-        if (!biberHazir(s, d)) return false;
-        const maliyet = Math.max(6, Math.round(d.puan * BIBER.maliyet));
-        d.puan -= maliyet; d.r = delikR(d.puan);
+    function biberAt(s, d, menzil) {
+        if (biberDurum(s, d, menzil) !== 'hazir') return false;
         d.biberBekle = BIBER.bekle;
         const ux = Math.cos(d.yon), uy = Math.sin(d.yon);
-        const ileri = d.r * 1.5 + 110;
-        let hx = d.x + ux * ileri, hy = d.y + uy * ileri;
         // Nişan: biber nişan çizgisine, hedefin uzaklığına düşer. Yardım sapmanın yalnız yarısını düzeltir:
         // tam ortadan nişan alan kesin vurur (fark edip kaçmaya çalışsa da yetişemez), kenardan vurulan kaçabilir.
-        const enIyi = biberHedef(s, d, BIBER.nisanMenzil);
+        const enIyi = biberHedef(s, d, menzil || biberMenzil(d));
         // her rakip biberi yarı yarıya fark eder (dalgın): fark ederse kaçmaya çalışır
         const fark = s.delikler.map((o) => o !== d && s.rng() < BIBER.farkEtme);
-        if (enIyi) {
-            const px = enIyi.x + enIyi.vx * BIBER.inis, py = enIyi.y + enIyi.vy * BIBER.inis;
-            const izd = (px - d.x) * ux + (py - d.y) * uy;            // nişan çizgisi boyunca uzaklık
-            const cx = d.x + ux * izd, cy = d.y + uy * izd;
-            hx = cx + (px - cx) * BIBER.nisanYardim; hy = cy + (py - cy) * BIBER.nisanYardim;
-            if (d.bot) {      // botun eli titrer: yana rastgele sapma
-                const e = (s.rng() - 0.5) * 2 * (enIyi.r * 0.9 + 25);
-                hx += -uy * e; hy += ux * e;
-            }
+        const px = enIyi.x + enIyi.vx * BIBER.inis, py = enIyi.y + enIyi.vy * BIBER.inis;
+        const izd = (px - d.x) * ux + (py - d.y) * uy;            // nişan çizgisi boyunca uzaklık
+        const cx = d.x + ux * izd, cy = d.y + uy * izd;
+        let hx = cx + (px - cx) * BIBER.nisanYardim, hy = cy + (py - cy) * BIBER.nisanYardim;
+        if (d.bot) {      // botun eli titrer: yana rastgele sapma
+            const e = (s.rng() - 0.5) * 2 * (enIyi.r * 0.9 + 25);
+            hx += -uy * e; hy += ux * e;
         }
         const x = Math.max(BIBER.r, Math.min(s.W - BIBER.r, hx));
         const y = Math.max(BIBER.r, Math.min(s.H - BIBER.r, hy));
         const b = { id: s.sonId++, x, y, x0: d.x, y0: d.y, sahip: d, kalan: BIBER.omur, inis: BIBER.inis, fark };
         s.biberler.push(b);
-        s.olaylar.push({ tur: 'biber', delik: d, biber: b, maliyet });
+        s.olaylar.push({ tur: 'biber', delik: d, biber: b, hedef: enIyi });
         return true;
     }
     // Gidiş yönünün ±~35° içinde, menzildeki en yakın delik
@@ -476,22 +482,50 @@
         s.olaylar.push({ tur: 'hapsu', delik: d, biber: b, kayip, nesneler: yeni });
     }
 
-    // ── Sonuç: yüzde, sıra, yıldız ──
+    // ── Yıldız ve sonuç ──
+    // Yıldız ulaşılan en yüksek orana bakar: sonradan hapşırıp küçülmek kazanılanı geri almaz.
+    // Rakipli bölümde 3. yıldız ayrıca (o an) birinci olmayı ister.
+    function yildizGuncelle(s) {
+        const ben = s.delikler[0], h = s.bolum.hedef;
+        s.enOran = Math.max(s.enOran, ben.puan / s.toplam);
+        const y = s.enOran < h[0] ? 0 : s.enOran < h[1] ? 1 : s.enOran < h[2] || !birinciMi(s) ? 2 : 3;
+        if (y > s.yildiz) { s.yildiz = y; s.olaylar.push({ tur: 'yildiz', yildiz: y }); }
+    }
+    function birinciMi(s) { return s.delikler.every((d) => d.puan <= s.delikler[0].puan); }
     function sonuc(s) {
         const ben = s.delikler[0];
-        const oran = ben.puan / s.toplam;
         const sirali = s.delikler.slice().sort((a, b) => b.puan - a.puan);
-        const sira = sirali.indexOf(ben) + 1;
-        const h = s.bolum.hedef;
-        let yildiz = 0;
-        if (oran >= h[0]) yildiz = 1;
-        if (oran >= h[1]) yildiz = 2;
-        if (oran >= h[2] && sira === 1) yildiz = 3;
-        return { oran, sira, yildiz, puan: ben.puan, sirali };
+        return { oran: s.enOran, sira: sirali.indexOf(ben) + 1, yildiz: s.yildiz, puan: ben.puan, sirali };
+    }
+
+    // ── Kayıt (saf): { yildiz[], enIyi[], acik, ses } ──
+    // acik: yıldız alamasa da oynayıp bitirdiği için açılan en ileri bölüm. Eski kayıtta yoktur → yalnız yıldızlar açar.
+    const NB = BOLUMLER.length, LOKMA = 10;      // bir turda en az bu kadar lokma yiyen çocuk "oynadı" sayılır
+    function kayitCoz(v) {
+        v = v || {};
+        const sayi = (d, i, ust) => Math.max(0, Math.min(ust, +(d && d[i]) || 0));
+        return { yildiz: BOLUMLER.map((b, i) => Math.floor(sayi(v.yildiz, i, 3))), enIyi: BOLUMLER.map((b, i) => sayi(v.enIyi, i, 1)),
+            acik: Math.floor(Math.max(0, Math.min(NB - 1, +v.acik || 0))), ses: v.ses !== false };
+    }
+    function acikMi(k, i) { return i <= k.acik || k.yildiz[i - 1] > 0; }
+    // Turun o anki kazancını kayda işler; değişen bir şey varsa true (yıldız olayı, çıkış ve bitiş aynı yolu kullanır)
+    function kayitIsle(k, s) {
+        const i = s.bolumNo, once = JSON.stringify(k);
+        k.yildiz[i] = Math.max(k.yildiz[i], s.yildiz);
+        k.enIyi[i] = Math.max(k.enIyi[i], s.enOran);
+        if (s.bitti && s.delikler[0].yutulan >= LOKMA) k.acik = Math.max(k.acik, Math.min(NB - 1, i + 1));
+        return JSON.stringify(k) !== once;
+    }
+    // Menüde Enter'ın başlatacağı bölüm: yıldızsız ilk açık bölüm; hepsi yıldızlıysa üç yıldızı eksik ilk bölüm
+    function siradaki(k) {
+        const bul = (f) => BOLUMLER.findIndex((b, i) => acikMi(k, i) && f(k.yildiz[i]));
+        const y = bul((n) => n === 0);
+        return y >= 0 ? y : Math.max(0, bul((n) => n < 3));
     }
 
     const api = { rng, TIPLER, BOLUMLER, RAKIPLER, KADEMELER, BLOK, YOL, DUSME_SN, YUTMA_ORAN, ATIL, BIBER, SACILAN,
-        delikR, yutabilir, hiz, haritaKur, oyunKur, adim, botYon, sonuc, atil, biberAt, biberHazir, biberHedef };
+        delikR, yutabilir, hiz, haritaKur, oyunKur, adim, botYon, sonuc, birinciMi, atil, biberAt, biberDurum, biberMenzil, biberHedef,
+        ADLAR, LOKMA, kayitCoz, acikMi, kayitIsle, siradaki };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.ObCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
