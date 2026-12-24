@@ -426,9 +426,14 @@ test.describe('davranış', () => {
                 if (d.width < 44) S.push('dinle küçük');
                 return S;
             })).toEqual([]);
-            await page.evaluate(() => { window.__okunan.length = 0; });
+            // Oyun yönergeyi kendiliğinden de okur (açılış, bekleyen çocuğa ipucu): yalnız tıkın içindeki okuma sayılır
+            await page.evaluate(() => {
+                const e = document.querySelector('.ds-dinle'); let n = 0;
+                e.addEventListener('click', () => { n = window.__okunan.length; }, true);
+                document.addEventListener('click', () => { window.__tikta = window.__okunan.slice(n); });
+            });
             await page.locator('.ds-dinle').click();
-            expect(await page.evaluate(() => window.__okunan.length), 'dinle düğmesi yönergeyi okur').toBe(1);
+            expect(await page.evaluate(() => window.__tikta), 'dinle düğmesi yönergeyi bir kez okur').toHaveLength(1);
         });
     }
 
