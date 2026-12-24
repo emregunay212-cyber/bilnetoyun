@@ -1,9 +1,9 @@
 /* ============================================
    Yerçekimi Yolculuğu — sayfa katmanı (games/yercekimi-yolculugu/boot.js): yön girişi, mola, gezegen kartı, seviye, kayıt, ses.
    Unity derlemesi (15 MB + WebGL) CI'da açılmaz: loader yerine oyunun taklidi konur. Taklit, gerçeği gibi window'da ok tuşlarını dinler,
-   "[Yerçekimi] …" satırlarını yazar, StartLevel'ı bilir. Taklidin gerçeğe uyduğunu en alttaki "gerçek derleme" testi (yalnız yerelde) ve
+   "[Yerçekimi] …" satırlarını yazar, StartLevel'ı bilir. Taklidin gerçeğe uyduğunu en alttaki "gerçek derleme" testi (yalnız yerelde, GERCEK=1) ve
    tests/yercekimi-yolculugu-motor.mjs denetler.
-   Çalıştırma: npx playwright test tests/yercekimi-yolculugu.spec.js
+   Çalıştırma: npx playwright test tests/yercekimi-yolculugu.spec.js · yeni Build/ gelince: GERCEK=1 npx playwright test tests/yercekimi-yolculugu.spec.js -g "gerçek derleme"
    ============================================ */
 'use strict';
 
@@ -452,4 +452,35 @@ test('hub içinde: tuş basmadan odak oyunda, ev düğmesine gidince uçuş duru
     await durum(f).toBe('oyun 1');
     await page.locator('#game-home').focus();
     await durum(f).toBe('mola 1');
+});
+
+test.describe('gerçek derleme', () => {
+    test.skip(!process.env.GERCEK, 'yalnız yerelde: GERCEK=1 (yazılım WebGL ile yaklaşık bir dakika)');
+    test('gelen gezegen okunur, çarpınca kart açılır, Bir daha dene bölümü başlatır', async ({ playwright, baseURL }) => {
+        test.setTimeout(240000);
+        const AD = /Merkür|Venüs|Dünya|Ay|Mars|Jüpiter|Satürn|Uranüs|Neptün/;
+        const b = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+        try {
+            const c = await b.newContext({ baseURL, viewport: { width: 1000, height: 560 } });
+            await c.route(/^https?:\/\/(?!(127\.0\.0\.1|localhost)[:/])/, (r) => r.abort());
+            await c.routeWebSocket(/.*/, (w) => w.close());
+            const p = await c.newPage();
+            await p.goto(`/games/${SLUG}/index.html`);
+            const d = (t) => expect.poll(() => p.evaluate(() => document.body.dataset.durum + ' ' + document.body.dataset.seviye), { timeout: t });
+            await d(120000).toBe('hazir 1');
+            await p.keyboard.press('Enter');
+            await d(10000).toBe('oyun 1');
+            await expect(p.locator('#yy-gelen')).toBeVisible({ timeout: 10000 });
+            await expect(p.locator('#yy-gelen-ad')).toHaveText(AD);
+            const tus = await p.locator('#yy-gelen').getAttribute('class') === 'sol' ? 'ArrowLeft' : 'ArrowRight';
+            await p.keyboard.down(tus);                                             // gezegene doğru
+            await d(40000).toBe('kart 1');
+            await expect(p.locator('#yy-kart')).toContainText(AD);
+            await p.keyboard.up(tus);
+            await p.locator('#yy-tekrar').click();
+            await d(10000).toBe('hazir 1');
+        } finally {
+            await b.close();
+        }
+    });
 });
