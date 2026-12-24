@@ -86,12 +86,12 @@ def halka(ad, yer, R, r, mal, eb=None, eksen='y', n=80):
 
 
 # ---------------------------------------------------------------- kule katları
-def duvar(z0, z1, tohum, bosluk):
-    """Gövde + köşe taşları + serpilmiş taşlar. bosluk(x, z): pencerenin yerine taş konmaz."""
+def duvar(z0, z1, tohum, bosluk, yerde=False):
+    """Gövde + köşe taşları + serpilmiş taşlar. bosluk(x, z): pencerenin yerine taş konmaz. yerde: altında kat yok, duvar z0'da biter."""
     rnd = random.Random(tohum)
-    govde(-30, 60)
+    govde(z0 if yerde else -30, 60)
     adim = H / 6
-    for i in range(-2, round((z1 - z0) / adim) + 2):
+    for i in range(0 if yerde else -2, round((z1 - z0) / adim) + 2):
         z = z0 + (i + 0.5) * adim
         g = 2.5 if i % 2 else 1.6
         for s in (-1, 1):
@@ -196,7 +196,7 @@ def fener(x, z):
 
 
 def kat_kapi():
-    duvar(0, HK, 31, lambda x, z: x < 5.6 or z < 3)
+    duvar(0, HK, 31, lambda x, z: x < 5.6 or z < 3, yerde=True)     # yoksa kaidenin altından sarkar
     prizma('taban', sekizgen(1.3), -0.2, 1.9, TABAN(), 0.3)
     prizma('taban2', sekizgen(0.8), 1.8, 2.5, BAKIR(), 0.18)
     g, z1 = 3.7, 11.6

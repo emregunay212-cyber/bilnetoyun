@@ -2,7 +2,7 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['bilgi-kulesi'] = {
-    surum: '97f7251494',
+    surum: '493a6103dd',
     sayfalar: ["dost", "gok", "kule", "zip"],
     tek: {"kasaba_gece": [1536, 260, 1536, 260, 768, 226], "kasaba_gunduz": [1536, 260, 1536, 260, 768, 226], "meydan": [960, 192, 480, 96, 240, 12]},
     kare: {
@@ -24,7 +24,7 @@
         "kat_0_isik": ["kule", 776, 1031, 774, 359, -148.92, -122.0, 297.84, 138.15],
         "kat_1": ["kule", 0, 1392, 774, 359, -148.92, -122.0, 297.84, 138.15],
         "kat_1_isik": ["kule", 776, 1392, 774, 359, -148.92, -122.0, 297.84, 138.15],
-        "kat_kapi": ["kule", 594, 621, 798, 395, -153.39, -144.0, 306.78, 151.85],
+        "kat_kapi": ["kule", 594, 621, 798, 393, -153.39, -144.0, 306.78, 151.08],
         "kubbe": ["kule", 718, 0, 622, 528, -155.5, -257.0, 311.0, 264.0],
         "pervaz": ["kule", 0, 1906, 310, 80, -55.29, -1.22, 110.58, 28.54],
         "saat_kat": ["kule", 0, 0, 716, 619, -149.08, -242.0, 298.17, 257.78],

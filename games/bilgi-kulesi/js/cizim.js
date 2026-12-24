@@ -305,23 +305,25 @@ const Sahne = (() => {
   function ciz() {
     if (!V.w) return;
     c.setTransform(V.o, 0, 0, V.o, 0, 0);
-    if (S.mod === 'menu' || S.kam.final > 0 || S.tam > 0 || !V.gor) return sahneCiz();
+    if (S.mod === 'menu' || S.kam.final > 0 || S.tam > 0 || !V.gor) return sahneCiz(V.h);
     c.save(); c.beginPath(); c.rect(0, 0, V.gor[0], V.gor[1]); c.clip();          // panonun altında kalan boyanmaz
-    sahneCiz();
+    sahneCiz(V.gor[1]);
     c.restore();
   }
-  function sahneCiz() {
+  /** alt: görünen yerin alt kenarı (ekran pikseli) */
+  function sahneCiz(alt) {
     if (S.mod === 'menu') return menuCiz();
     const f = yumus(clamp(S.kam.final, 0, 1)), k = V.k + (TAM.k - V.k) * f, ex = V.ex + (TAM.ex - V.ex) * f, taban = V.taban + (TAM.taban - V.taban) * f;
     const kam = S.kam.y + (tabanY(12) - 26 - S.kam.y) * f, sx = (x) => ex + x * k, sy = (y) => taban - (y - kam) * k, t = S.gok, gece = geceMi(t), kay = kam * k;
+    const dip = kam - (alt - taban) / k;                                        // görünen en alçak yer: kule buraya dek çizilir, yoksa havada durur
     gokCiz(t, k, ex, kay);
     const yer = sy(0), yuks = clamp(kam / 1500, 0, 1);
     // Kasaba kuleden yavaş alçalır ve küçülür: yükseklik duygusu
     kasabaCiz(Math.min(yer + 6 * k, taban - Math.max(0, 26 - yuks * 60) * k + kay * 0.05), k, 1 - 0.34 * yuks, ex, gece);
     if (yer < V.h + 20 * k) meydanCiz(yer, k, ex, gece);
     else { c.fillStyle = gece > 0.5 ? '#2c3f66' : '#86b973'; }
-    if (yer < V.h + 40 * k) { if (!R('kat_kapi', ex, yer, k)) { duzKat(ex, yer, 280, KAPI, k); c.fillStyle = '#8a5230'; c.fillRect(ex - 34 * k, yer - 110 * k, 68 * k, 110 * k); } else if (gece > 0.05) for (const s of [-70, 70]) isikHalesi(sx(s), yer - 72 * k, 46 * k, 0.6 * gece); }
-    const ilk = Math.max(1, Math.floor((kam - KAPI) / KAT)), son = Math.min(11, Math.ceil((kam + (taban + 20) / k - KAPI) / KAT) + 1);
+    if (dip < KAPI + 10) { if (!R('kat_kapi', ex, yer, k)) { duzKat(ex, yer, 280, KAPI, k); c.fillStyle = '#8a5230'; c.fillRect(ex - 34 * k, yer - 110 * k, 68 * k, 110 * k); } else if (gece > 0.05) for (const s of [-70, 70]) isikHalesi(sx(s), yer - 72 * k, 46 * k, 0.6 * gece); }
+    const ilk = Math.max(1, Math.floor((dip - KAPI) / KAT)), son = Math.min(11, Math.ceil((kam + (taban + 20) / k - KAPI) / KAT) + 1);
     for (let n = ilk; n <= son; n++) katCiz(n, ex, sy(tabanY(n)), k, S.isik[n], gece);
     if (son >= 11) { saatCiz(ex, sy(tabanY(12)), k); canOdasi(ex, sy(tabanY(12) + SAAT), k); }
     // konulan yerler
