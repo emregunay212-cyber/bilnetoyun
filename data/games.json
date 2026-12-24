@@ -380,21 +380,21 @@
       "cat": "Mantık",
       "subject": "matematik",
       "age": [5, 9],
-      "minutes": 3,
-      "levels": 3,
+      "minutes": 6,
+      "levels": 6,
       "anlat": ["sekil", "bulmaca", "matematik", "renk"],
       "gorunus": ["eksik", "sirada", "sirayl", "tamamla", "devami", "tekrar", "sonra ne", "soru isareti", "ne gel"],
       "teaches": "Örüntü ve mantıksal akıl yürütme",
-      "short": "Eksik deseni bul, örüntüyü tamamla.",
-      "about": "Desen Tamamlama, bir örüntünün eksik parçasını bulduğun mantık oyunudur. Örüntü algısı ve mantıksal akıl yürütmeyi geliştirir; matematiksel düşünmenin temelidir. Ücretsiz.",
+      "short": "Kuralı bul, eksik boncuğu tak, kolyeyi tamamla!",
+      "about": "Desen Tamamlama bir boncuk atölyesinde geçiyor: Panda'nın yarım kolyesindeki kuralı bulur, eksik boncuğu takarsın; biten kolye askıya, sonuncusu Panda'nın boynuna gider. Altı bölümde ikili ve üçlü kurallar, ortadaki eksik, renk ile biçimin ayrı kuralı, büyüyen desenler ve kendi kuralını kurma var. 5-9 yaş için örüntü oyunu: süresiz, kaybetmesiz ve ücretsiz; okuma bilmek gerekmez.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-04-01",
       "files": {
-        "js": ["js/games/desen.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/desen.js", "js/games/desen-motor.js", "js/games/desen.js"],
+        "css": ["css/desen.css"]
       }
     },
     {

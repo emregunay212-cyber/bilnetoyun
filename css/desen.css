@@ -1,0 +1,161 @@
+/* ============================================
+   DESEN TAMAMLAMA — Boncuk Atölyesi (js/games/desen.js)
+   Yerler ve boylar JS'ten gelir (yerlestir): burada renk, kutu biçimi ve hareket durur.
+   --b: tepsideki boncuk boyu · --d: seçenek gözünün eni · --kose: tepsi köşesi · [data-bicim] yan | dik | basik (yatık telefon) · .dar: 380 px altı
+   ============================================ */
+.ds-kap {
+    --ds-yazi: #2B2550; --ds-krem: #FFFBF2; --ds-kadife: #2C356E; --ds-isik: #FFE08A;
+    --ds-cik: cubic-bezier(.23, 1, .32, 1); --ds-yay: cubic-bezier(.3, 1.5, .5, 1);
+    --sol: env(safe-area-inset-left, 0px); --sag: env(safe-area-inset-right, 0px);
+    position: absolute; inset: 0; overflow: hidden; outline: none; isolation: isolate;
+    font-family: 'Fredoka', sans-serif; color: var(--ds-yazi);
+    background: repeating-linear-gradient(90deg, #F8DDD6 0 46px, #F6D5CD 46px 92px);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
+}
+.ds-kap [hidden] { display: none !important; }
+.ds-kap button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; outline: none; }
+.ds-kap[data-giris="tus"] button:focus { outline: 5px solid #1D5FE0; outline-offset: 2px; border-radius: 30px; box-shadow: 0 0 0 3px #FFF; }
+.ds-r, .ds-b { display: block; pointer-events: none; }
+
+/* ---- atölye: duvar, raf, askı, masa ---- */
+.ds-raf, .ds-sus, .ds-aski, .ds-kolye { position: absolute; pointer-events: none; }
+.ds-raf.duz, .ds-sus.duz { opacity: 0; }
+.ds-raf { filter: drop-shadow(0 6px 5px rgba(120, 66, 52, .22)); }
+.ds-sus { z-index: 3; filter: drop-shadow(0 5px 4px rgba(120, 84, 40, .28)); }
+.ds-cubuk { position: absolute; left: 0; top: 0; width: 100%; height: auto; filter: drop-shadow(0 4px 3px rgba(120, 66, 52, .25)); }
+.ds-cubuk.duz { height: 14%; top: 38%; border-radius: 99px; background: #B4703A; }
+.ds-kolye { filter: drop-shadow(0 3px 2px rgba(120, 66, 52, .30)); transform-origin: 50% 0; }
+.ds-masa { position: absolute; z-index: 2; background: linear-gradient(180deg, #FFF3DB 0, #FBE8C8 26%, #F3D8AE 100%); box-shadow: inset 0 5px 0 #FFFAF0, 0 -3px 0 #E2BE8B, 0 -9px 16px rgba(120, 66, 52, .16); }
+.ds-kap[data-bicim="basik"] .ds-masa:not(.ds-masa2) { border-radius: 26px 0 0 0; box-shadow: inset 5px 5px 0 #FFFAF0, -3px -3px 0 #E2BE8B; }
+
+/* ---- Takıcı Panda ---- */
+.ds-panda { position: absolute; z-index: 1; transform-origin: 50% 86%; }
+.ds-pic { position: absolute; inset: 0; display: block; transform-origin: 50% 86%; animation: dsNefes 3.4s ease-in-out infinite; }
+@keyframes dsNefes { 50% { transform: scale(1.012, .988); } }
+.ds-poz { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.ds-panda[data-poz="bekle"] .p-bekle, .ds-panda[data-poz="dusun"] .p-dusun, .ds-panda[data-poz="mutlu"] .p-mutlu { opacity: 1; }
+.ds-poz.duz { border-radius: 46% 46% 40% 40%; background: radial-gradient(circle at 34% 34%, #3D3A4A 9%, transparent 9.6%), radial-gradient(circle at 66% 34%, #3D3A4A 9%, transparent 9.6%), linear-gradient(#FFFAF2 58%, #2F9D92 58%); }
+.ds-boyun { position: absolute; opacity: 0; }
+.ds-boyun.dolu { opacity: 1; transition: opacity .2s .28s; }
+.ds-panda.hop .ds-pic { animation: dsHop .7s var(--ds-yay); }
+.ds-pic.hop2 { animation: dsHop .8s ease-in-out 2; }
+.ds-panda.gidik .ds-pic { animation: dsGidik .6s ease-out; }
+@keyframes dsHop { 30% { transform: translateY(-7%) scale(1.04, .98); } 62% { transform: scale(1.03, .96); } }
+@keyframes dsGidik { 20% { transform: rotate(-4deg); } 45% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); } }
+
+/* ---- yönerge balonu ---- */
+.ds-soz { position: absolute; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.ds-yazi { position: relative; background: var(--ds-krem); border-radius: 22px; padding: 9px 20px 10px; font-weight: 600; font-size: calc(clamp(20px, 2.4vmin + 9px, 28px) * var(--o, 1)); line-height: 1.12; text-wrap: balance; text-align: center; box-shadow: 0 3px 0 #E5C8B4, 0 6px 14px rgba(120, 66, 52, .18); }
+.ds-yazi::before { content: ''; position: absolute; left: -9px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--ds-krem); transform: rotate(45deg); border-radius: 0 0 0 6px; }
+.ds-kap[data-bicim="yan"] .ds-yazi { max-width: 11em; }
+.ds-kap[data-bicim="dik"] .ds-yazi { font-size: clamp(19px, 5.3vw, 32px); padding: 8px 14px 9px; }
+.ds-kap[data-bicim="basik"] .ds-yazi { font-size: clamp(16px, 2.3vw, 21px); padding: 6px 12px 7px; }
+.ds-kap[data-bicim="basik"] .ds-soz { justify-content: center; }
+.ds-kap[data-bicim="basik"] .ds-yazi::before { left: 50%; top: auto; bottom: -8px; margin: 0 0 0 -8px; width: 16px; height: 16px; }
+.ds-kap.dar .ds-yazi { font-size: 18px; padding: 7px 11px 8px; }
+.ds-kap.dar .ds-soz { gap: 5px; }
+.ds-soz.oldu .ds-yazi { animation: dsHop .5s ease-out; }
+.ds-dinle { pointer-events: auto; width: calc(56px * var(--o, 1)); height: calc(56px * var(--o, 1)); flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50% !important; background: var(--ds-krem) !important; box-shadow: 0 3px 0 #E5C8B4, 0 6px 14px rgba(120, 66, 52, .18); }
+.ds-kap.dar .ds-dinle, .ds-kap[data-bicim="basik"] .ds-dinle { width: 46px; height: 46px; }
+.ds-dinle svg { width: 46%; height: 46%; }
+
+/* ---- kadife tepsi (dokuz parçalı resim) ---- */
+.ds-tepsi { position: absolute; z-index: 3; box-sizing: border-box; border: 1px solid transparent; border-image-slice: 98 fill; border-image-width: var(--kose); border-image-repeat: stretch; filter: drop-shadow(0 7px 7px rgba(120, 84, 40, .32)); }
+.ds-tepsi.duz { border: 14px solid #B4703A; border-radius: 34px; background: var(--ds-kadife); }
+.ds-tepsi.duz .ds-dizi { margin: -13px 0 0 -13px; }
+.ds-dizi { position: absolute; transform-origin: 50% 50%; }
+.ds-ip { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; overflow: visible; }
+.ds-ip path { stroke-linecap: round; stroke-linejoin: round; }
+.ds-ip1 { stroke: rgba(9, 12, 40, .5); }
+.ds-ip2 { stroke: #F0C878; }
+.ds-kume { opacity: 0; animation: dsKume .5s .1s var(--ds-cik) forwards; }
+.ds-kume.k0 { stroke: #FFE7A8; }
+.ds-kume.k1 { stroke: #8FD0FF; }
+@keyframes dsKume { to { opacity: .34; } }
+.ds-toka { position: absolute; }
+.ds-toka.sag { transform: scaleX(-1); }
+.ds-toka.duz { border-radius: 50%; border: 4px solid #F2B437; box-sizing: border-box; }
+.ds-slot { position: absolute; width: 0; height: 0; }
+.ds-parca { position: absolute; transform: translate(-50%, -50%); display: block; }
+.ds-slot > .ds-parca, .ds-ucan { filter: drop-shadow(0 .05em .05em rgba(6, 8, 32, .55)); font-size: var(--b, 50px); }
+.ds-slot.sark > .ds-parca { transform: translate(-50%, 0); padding-top: calc(var(--b) * .12); }
+.ds-ipc { position: absolute; left: 50%; top: 0; width: 3px; height: 92%; margin-left: -1.5px; border-radius: 3px; background: #F0C878; display: none; }
+.sark .ds-ipc, .ds-ucan .ds-ipc { display: block; }
+.ds-parca .ds-b { position: relative; }
+.ds-ipc ~ .ds-b ~ .ds-b { margin-top: calc(var(--sb) * -.14); }
+.ds-slot.nokta::before { content: ''; position: absolute; width: calc(var(--b) * .16); height: calc(var(--b) * .16); margin: calc(var(--b) * -.08); border-radius: 50%; background: #F0C878; }
+.ds-say { position: absolute; left: 0; top: calc(var(--b) * -.04); transform: translate(-50%, -52%); min-width: 26px; height: 26px; padding: 0 4px; box-sizing: border-box; border-radius: 13px; background: var(--ds-krem); font-size: 18px; line-height: 26px; font-weight: 700; text-align: center; animation: dsGel .3s calc(var(--i) * 90ms) var(--ds-yay) backwards; }
+.giris .ds-slot > * { animation: dsDiz .36s calc(var(--i) * 45ms) var(--ds-cik) backwards; }
+@keyframes dsDiz { from { opacity: 0; scale: .7; translate: 0 -24px; } }
+
+/* ---- boş yuva: yanıp sönen halka ---- */
+.ds-yuva { position: absolute; left: calc(var(--b) * -.5); top: calc(var(--b) * -.5); width: var(--b); height: var(--b); min-width: 44px; min-height: 44px; border-radius: 50% !important; }
+.ds-soru { position: absolute; inset: 3%; border-radius: 50%; border: max(3px, calc(var(--b) * .055)) dashed #B9C2F2; background: #1A2150; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: calc(var(--b) * .52); line-height: 1; color: #C9D0F6; }
+.ds-slot.sark .ds-yuva { left: calc(var(--b) * -.58); top: calc(var(--b) * .06); width: calc(var(--b) * 1.16); height: calc(var(--b) * 2.6); border-radius: 26px !important; }
+.ds-slot.sark .ds-soru { border-radius: calc(var(--b) * .5); }
+.ds-yuva.aktif .ds-soru { border-color: var(--ds-isik); color: var(--ds-isik); box-shadow: 0 0 0 0 rgba(255, 224, 138, .55); animation: dsNabiz 1.5s ease-in-out infinite; }
+@keyframes dsNabiz { 50% { box-shadow: 0 0 0 max(5px, calc(var(--b) * .12)) rgba(255, 224, 138, .22); scale: 1.05; } }
+.ds-yuva.ustunde .ds-soru { background: #46539E; scale: 1.14; animation: none; border-style: solid; }
+.ds-yuva.vur { animation: dsHopla .42s var(--ds-cik); }
+
+/* ---- seçenekler: porselen gözler ---- */
+.ds-alan { position: absolute; z-index: 3; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: var(--ara); margin: 0 auto; }
+.ds-goz { position: relative; flex: none; width: var(--d); height: var(--yuk); border-radius: 50%; animation: dsCik .34s calc(var(--i) * 50ms + 160ms) var(--ds-cik) backwards; transition: transform .16s var(--ds-cik); }
+@keyframes dsCik { from { opacity: 0; transform: scale(.8); } }
+.ds-gozr { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 5px rgba(120, 84, 40, .30)); }
+.ds-gozr.duz { border-radius: 50%; border: calc(var(--d) * .10) solid #FFF8EE; background: var(--ds-kadife); box-sizing: border-box; }
+.ds-kap[data-tip="sarkac"] .ds-goz { border-radius: 24px; background: var(--ds-kadife); box-shadow: inset 0 0 0 7px #FFF8EE, inset 0 0 0 9px #F2B437, 0 5px 8px rgba(120, 84, 40, .32); }
+.ds-yer { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.ds-yer > .ds-parca { transition: transform .2s var(--ds-cik), opacity .2s, filter .2s; filter: drop-shadow(0 4px 3px rgba(6, 8, 32, .5)); }
+.ds-goz.tutuldu .ds-yer > .ds-parca { transform: translate(-50%, -56%) scale(1.10); }
+.ds-goz.surukle { z-index: 9; animation: none; }
+.ds-goz.surukle .ds-yer > .ds-parca { transition: none; }
+.ds-goz.surukle .ds-yer { translate: 0 0; }
+@media (hover: hover) and (pointer: fine) { .ds-goz:not(.sonuk):not(.tutuldu):hover { transform: translateY(-3px); } }
+.ds-goz.sonuk { cursor: default; }
+.ds-goz.sonuk .ds-yer > .ds-parca { opacity: .26; filter: grayscale(.5); }
+.ds-goz.parla::after { content: ''; position: absolute; inset: -5px; border-radius: inherit; border: 6px solid #FFB800; box-shadow: 0 0 0 4px #FFF6D6, 0 0 24px 6px rgba(255, 184, 0, .55); pointer-events: none; }
+.ds-goz.parla { animation: dsParla .9s ease-in-out infinite; }
+@keyframes dsParla { 50% { transform: scale(1.07); } }
+.ds-goz.salla { animation: dsSalla .45s ease-in-out; }
+@keyframes dsSalla { 20%, 60% { transform: translateX(-6%) rotate(-3deg); } 40%, 80% { transform: translateX(6%) rotate(3deg); } }
+.ds-goz.cagir { animation: dsParla .5s ease-in-out 2; }
+
+/* ---- hareket parçaları ---- */
+.gel { animation: dsGel .32s var(--ds-yay) both; }
+@keyframes dsGel { from { scale: .72; opacity: .2; } }
+.hopla { animation: dsHopla .42s var(--ds-cik); }
+@keyframes dsHopla { 38% { translate: 0 -20%; scale: 1.13; } }
+.ds-slot.sark > .hopla { animation-name: dsSark; }
+@keyframes dsSark { 38% { translate: 0 6px; scale: 1.10; } }
+
+/* ---- düz biçimler: resim inmezse oyun bunlarla oynanır ---- */
+.ds-b.duz { box-sizing: border-box; background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .75) 0 9%, transparent 22%), var(--r); border-radius: 50%; animation: dsBelir .2s .4s both; }
+.ds-b.duz[data-s="kup"] { border-radius: 16%; }
+.ds-b.duz[data-s="silindir"] { border-radius: 30% / 46%; clip-path: inset(18% 0); }
+.ds-b.duz[data-s="yildiz"] { border-radius: 0; clip-path: polygon(50% 2%, 63% 36%, 98% 38%, 71% 60%, 80% 95%, 50% 75%, 20% 95%, 29% 60%, 2% 38%, 37% 36%); }
+.ds-b.duz[data-s="kalp"] { border-radius: 0; clip-path: polygon(50% 94%, 8% 52%, 2% 34%, 8% 17%, 22% 9%, 38% 11%, 50% 25%, 62% 11%, 78% 9%, 92% 17%, 98% 34%, 92% 52%); }
+.ds-b.duz[data-s="elmas"] { border-radius: 0; clip-path: polygon(26% 12%, 74% 12%, 98% 38%, 50% 96%, 2% 38%); }
+@keyframes dsBelir { from { opacity: 0; } }
+
+/* ---- uçanlar, gösteren el, bölüm sonu ---- */
+.ds-ust { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+.ds-ucan { position: absolute; }
+.ds-el { position: absolute; width: clamp(64px, 12vmin, 104px); margin: -2px 0 0 -8px; filter: drop-shadow(0 4px 4px rgba(43, 37, 80, .4)); transform-origin: 14% 8%; }
+.ds-el.duz { height: 64px; border-radius: 50% 50% 40% 40%; background: #FFF; border: 4px solid var(--ds-yazi); box-sizing: border-box; }
+.senlik .ds-tepsi, .senlik .ds-alan, .senlik .ds-sus, .senlik .ds-raf, .senlik .ds-aski { opacity: 0; transition: opacity .22s ease-out; }
+.senlik .ds-panda { transition: transform .62s cubic-bezier(.3, 1.15, .4, 1); }
+.senlik .ds-masa { transition: transform .62s cubic-bezier(.3, 1.15, .4, 1); }
+.senlik[data-bicim="yan"] .ds-raf, .senlik[data-bicim="yan"] .ds-aski { opacity: 1; }
+.senlik .ds-soz { left: 0 !important; right: 0; width: auto !important; top: 12px !important; justify-content: center; }
+.senlik .ds-soz .ds-yazi { max-width: none; }
+.senlik .ds-yazi::before, .senlik .ds-dinle { display: none; }
+.ds-yagan { position: absolute; top: 0; transform: translateX(-50%); animation: dsYag 2.3s calc(var(--i) * 85ms) cubic-bezier(.35, .1, .7, 1) both; }
+@keyframes dsYag { from { transform: translate(-50%, -20vh) rotate(0); } to { transform: translate(-50%, 112vh) rotate(calc(var(--d) * 5)); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .ds-kap *, .ds-kap *::before, .ds-kap *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+    /* Süre .01ms bile olsa geçiş, boyu yazdıktan hemen sonra ölçülen eski değeri verir: ekran dönünce ip ve el yanlış yere çizilirdi */
+    .ds-kap, .ds-kap *, .ds-kap *::before, .ds-kap *::after { transition: none !important; }
+    .ds-yagan { display: none; }
+}
