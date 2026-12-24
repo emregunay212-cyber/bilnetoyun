@@ -286,7 +286,7 @@ const Tuval = (() => {
                 ses('pop');
                 const enb = Math.max(r.parca.en, r.parca.boy), L = [];
                 for (let k = 1; k === 1 || (k <= 8 && enb * k <= n); k++) L.push({ p: r.parca, k });
-                const B = M.serbestBoylar(L, 2, n);
+                const B = butunBoylar(L);
                 kutuAc({ tur: 'secim', parcalar: B, sira: B.findIndex((q) => q.asil), x: r.x, y: r.y, aynasiz: true });
             },
         };
@@ -299,10 +299,15 @@ const Tuval = (() => {
         K.kutuKoy(k);
         kok.dataset.kutu = k.tur;
         const secim = k.tur === 'secim', cevir = (f) => () => { ses('flip'); K.kutuDegisti(f); }, boy = (y) => () => { if (K.boyAdimla(y)) ses('tap'); };
-        const kucuk = dugme('kucult', 'Küçült', boy(-1)), buyuk = dugme('buyut', 'Büyüt', boy(1));
-        const boyDurum = el.boyDurum = () => { kucuk.disabled = !K.kutu.parcalar[K.kutu.sira - 1]; buyuk.disabled = !K.kutu.parcalar[K.kutu.sira + 1]; };
+        // Her basış bir kare; basılı tutunca akar (parmak kalkınca, düğmeden çıkınca ya da uca gelince durur)
+        const basili_ = (b, y) => { const dur = () => { clearTimeout(zamanlar.boy); }, ak = () => { if (!K || !K.kutu || !b.isConnected || !K.boyAdimla(y)) return; zamanlar.boy = setTimeout(ak, 55); }; b.addEventListener('pointerdown', () => { dur(); zamanlar.boy = setTimeout(ak, 380); }); for (const o of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(o, dur); return b; };
+        const kucuk = basili_(dugme('kucult', 'Küçült', boy(-1)), -1), buyuk = basili_(dugme('buyut', 'Büyüt', boy(1)), 1);
+        const surgu = h('input', { type: 'range', min: 1, max: k.parcalar.length, 'aria-label': 'Boy', class: 'tv-surgu tv-surgu-boy' }), say = h('b', { class: 'tv-boy-say', 'aria-hidden': 'true' });
+        surgu.addEventListener('input', () => K.kutuDegisti((p) => { p.sira = surgu.value - 1; }));
+        const boyDurum = el.boyDurum = () => { kucuk.disabled = !K.kutu.parcalar[K.kutu.sira - 1]; buyuk.disabled = !K.kutu.parcalar[K.kutu.sira + 1]; surgu.value = K.kutu.sira + 1; say.textContent = Math.max(...M.parcaBoyu(K.kutu.parcalar[K.kutu.sira])); };
         el.kutuPanel.replaceChildren(
-            h('div', { class: 'tv-kutu-alet' }, kucuk, buyuk, dugme('ayna', 'Yana çevir', cevir((p) => { if (p.don % 2) p.dik = !p.dik; else p.yan = !p.yan; })),
+            h('div', { class: 'tv-kutu-boy' }, kucuk, surgu, say, buyuk),
+            h('div', { class: 'tv-kutu-alet' }, dugme('ayna', 'Yana çevir', cevir((p) => { if (p.don % 2) p.dik = !p.dik; else p.yan = !p.yan; })),
                 dugme('ayna', 'Baş aşağı çevir', cevir((p) => { if (p.don % 2) p.yan = !p.yan; else p.dik = !p.dik; }), { sinif: 'tv-dik' }), dugme('dondur', 'Döndür', cevir((p) => { p.don = (p.don + 1) % 4; })),
                 secim && dugme('sil', 'Bu parçayı sil', () => { ses('whoosh'); if (K.kutu.tur === 'secim') T.birak(null); kutuKapat(); degisti(); })),
             h('div', { class: 'tv-kutu-karar' }, dugme('kapat', 'Vazgeç', () => { ses('tap'); kutuVazgec(); }, { yazi: 'Vazgeç' }), dugme('damga', secim ? 'Çoğalt' : 'Bir daha', kutuBirDaha, { yazi: secim ? 'Çoğalt' : 'Bir daha' }),
@@ -411,7 +416,9 @@ const Tuval = (() => {
             kucuk && dugme('kucult', 'Küçüğünü koy', () => { pencereKapat(); damgaSec(d, true); }, { yazi: 'Küçüğünü koy' }))), { sinif: 'tv-kart-dar' });
     }
     /** Aynı boya iki yoldan varılıyorsa ayrıntılı olan (32 × 1, 16 × 2 değil) */
-    const enb = (q) => Math.max(...M.parcaBoyu(q)), EN_KUCUK = 6;   // EN_KUCUK: bir resim en çok 6 kareye kadar küçülür
+    const enb = (q) => Math.max(...M.parcaBoyu(q));
+    /** Kutudaki resmin bütün boyları: tek kareden kâğıdın iki katına, birer kare arayla */
+    const butunBoylar = (L) => M.serbestBoylar(L, 1, T.b.n * 2);
     function elleKucuk(id) {
         const q = TuvalVeri.KUCUK[id];
         return q ? M.parca(q.satir[0].length, q.satir.length, Uint32Array.from(q.satir.join(''), (c) => q.renk[c] || 0)) : null;
@@ -422,7 +429,7 @@ const Tuval = (() => {
         // Küçüğü çizilmemiş damganın yarı boyu da olur: Küçült ve "Küçüğünü koy" (bayrak: 48 × 32 → en az 24 × 16)
         const ilk = boylar(d)[0], p = L[ilk].p;
         if (ilk >= 32 && Math.max(p.en, p.boy) > 16) L[ilk / 2] = { p: elleKucuk(d.id) || M.yarila(p), k: 1, b: ilk / 2, boy: ilk / 2, yarim: true };
-        return M.serbestBoylar(Object.values(L).sort((a, b) => a.boy - b.boy).filter((q, i) => !i || enb(q) <= T.b.n), EN_KUCUK, T.b.n);
+        return butunBoylar(Object.values(L).sort((a, b) => a.boy - b.boy).filter((q, i) => !i || enb(q) <= T.b.n));
     }
     function damgaSec(d, kucuk) {
         if (K.kutu) { if (K.kutu.tur === 'damga' && !K.kutu.oynadi && K.kutu.x === K.kutu.x0 && K.kutu.y === K.kutu.y0) kutuVazgec(); else kutuYapistir(); }
@@ -546,7 +553,8 @@ const Tuval = (() => {
             pencereKapat();
             const L = [];
             for (let k = 1; k === 1 || (k <= 6 && Math.max(p.en, p.boy) * k <= T.b.n); k++) L.push({ p, k });
-            ses('pop'); kutuAc({ tur: 'yazi', parcalar: L, yazi: true });
+            const B = butunBoylar(L);
+            ses('pop'); kutuAc({ tur: 'yazi', parcalar: B, sira: B.findIndex((q) => q.asil), yazi: true });
         };
         g.addEventListener('input', ciz);
         g.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bitir(); } });
@@ -846,6 +854,8 @@ const Tuval = (() => {
         const yut = () => { e.preventDefault(); e.stopPropagation(); }, ustunde = e.target && e.target.closest ? e.target.closest('button, input, a') : null;
         if (e.ctrlKey || e.metaKey) { if (t === 'z') { yut(); if (e.shiftKey) ileri(); else geri(); } else if (t === 'y') { yut(); ileri(); } return; }
         if (k) {
+            if (e.target.type === 'range' && /^(Arrow|Home|End|Page)/.test(t)) return;       // boy sürgüsü kendi tuşlarını kullanır
+            if (t === '+' || t === '-') { yut(); K.boyAdimla(t === '+' ? 1 : -1); return; }
             const Y = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[t];
             if (Y) { yut(); k.x += Y[0]; k.y += Y[1]; K.kutuSinir(); K.kirlet(); return; }
             if (t === 'Enter' && !el.kutuPanel.contains(e.target) && (!ustunde || kok.contains(ustunde))) { yut(); kutuYapistir(); return; }   // üst çubuktaki düğmede Enter o düğmenindir
@@ -859,7 +869,6 @@ const Tuval = (() => {
         }
         if (e.repeat) return;
         if (t === 'z') geri(); else if (t === 'x') ileri();
-        else if (K.kutu && (t === '+' || t === '-')) K.boyAdimla(t === '+' ? 1 : -1);
         else if (t === '+') K.yakinlas(1.4); else if (t === '-') K.yakinlas(1 / 1.4); else if (t === '0') K.sigdir();
         else if (/^[1-4]$/.test(t)) { D.boy = +t; secenekCiz(); } else {
             const a = ARACLAR.find((q) => q.tus === t);

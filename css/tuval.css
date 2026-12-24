@@ -93,6 +93,8 @@
 .tv-surgu::-moz-range-track { height: 20px; border-radius: 10px; background: var(--yol); box-shadow: inset 0 0 0 1px rgba(31, 58, 77, 0.25); }
 .tv-surgu::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -7px; border-radius: 50%; background: #fff; border: 4px solid var(--murekkep); box-shadow: 0 2px 5px rgba(31, 58, 77, 0.4); }
 .tv-surgu::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 4px solid var(--murekkep); }
+.tv-surgu-boy { --yol: linear-gradient(90deg, #ffe3bf, var(--turuncu)); flex: 1; min-width: 0; touch-action: none; }
+.tv-boy-say { flex: none; min-width: 30px; font: 700 18px/1 var(--font-display); text-align: center; }
 .tv-surgu-ton { --yol: linear-gradient(90deg, #f00, #ff0 16.6%, #0f0 33.3%, #0ff 50%, #00f 66.6%, #f0f 83.3%, #f00); }
 .tv-surgu-acik { --yol: linear-gradient(90deg, #000, var(--ton), #fff); }
 
@@ -111,7 +113,9 @@
 .tv-kutupanel { grid-area: renk; display: none; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
 .tv[data-kutu] .tv-kutupanel { display: flex; }
 .tv[data-kutu] .tv-renk, .tv[data-kutu] .tv-secenek { display: none; }
-.tv-kutu-alet, .tv-kutu-karar { display: flex; gap: 6px; }
+.tv-kutu-alet, .tv-kutu-karar, .tv-kutu-boy { display: flex; gap: 6px; }
+.tv-kutu-boy { align-items: center; gap: 10px; }
+.tv-kutu-boy .tv-dugme { flex: 0 0 56px; padding: 0; }
 .tv-kutu-alet .tv-dugme { flex: 1; min-width: 44px; padding: 0; }
 .tv-kutu-karar .tv-dugme { flex: 1; min-height: 52px; padding: 0 6px; min-width: 0; }
 .tv-kutu-karar .tv-yesil { flex: 1.35; font-size: 18px; }
@@ -278,9 +282,17 @@
 .tv[data-duzen="dik"][data-kutu] .tv-kutupanel { grid-row: 3 / 6; grid-column: 1; }
 .tv[data-duzen="dik"][data-kutu] .tv-arac { display: none; }
 .tv[data-duzen="dik"] .tv-kutupanel { background: rgba(255, 250, 242, 0.94); border-radius: 18px; padding: 8px; }
-.tv:not([data-duzen="pc"]) .tv-kutu-alet, .tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-karar { flex: 1; max-height: 84px; }
-.tv:not([data-duzen="pc"]) .tv-kutupanel .tv-dugme { height: 100%; }
+.tv:not([data-duzen="pc"]) .tv-kutu-boy { flex: 1; min-height: 44px; max-height: 64px; }
+.tv:not([data-duzen="pc"]) .tv-kutu-alet, .tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-karar { flex: 1; min-height: 44px; max-height: 84px; }
+.tv:not([data-duzen="pc"]) .tv-kutupanel .tv-dugme { height: 100%; min-height: 44px; }
 .tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-alet .tv-ikon { width: 36px; height: 36px; }
+/* En küçük telefon: üç sıra panelin içinde kalsın */
+@media (max-height: 700px) and (orientation: portrait), (max-height: 330px) {
+    .tv:not([data-duzen="pc"]) .tv-kutupanel { gap: 5px; padding: 6px 8px; }
+    .tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-karar .tv-dugme:not(.tv-yesil) { gap: 1px; font-size: 14px; line-height: 1.1; }
+    .tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-karar .tv-ikon { width: 22px; height: 22px; }
+    .tv:not([data-duzen="pc"]) .tv-kutupanel .tv-kutu-alet .tv-ikon { width: 30px; height: 30px; }
+}
 .tv[data-duzen="dik"] .tv-tepsi { left: 0; right: 0; bottom: 0; height: var(--tepsi); border-radius: 22px 22px 0 0; }
 .tv[data-duzen="dik"] .tv-tepsi[data-p="fikir"], .tv[data-duzen="dik"] .tv-tepsi[data-p="kare"] { height: auto; max-height: var(--tepsi); }
 
