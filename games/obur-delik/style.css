@@ -53,7 +53,7 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     background: conic-gradient(rgba(108,92,255,.92) calc(var(--dolu) * 360deg), rgba(0,0,0,.5) 0);
     box-shadow: 0 4px 12px rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; justify-content: center;
     opacity: .7; transition: opacity .15s, transform .15s; }
-.yt-biber { background: conic-gradient(rgba(232,35,31,.92) calc(var(--dolu) * 360deg), rgba(0,0,0,.5) 0); }
+.yt-biber { background: conic-gradient(rgba(212,30,28,.95) calc(var(--dolu) * 360deg), rgba(0,0,0,.5) 0); }
 .yt.hazir { opacity: 1; animation: yt-hazir .35s ease-out; }
 .yt.kilit { opacity: .85; background: rgba(46, 40, 72, .85); border-color: rgba(255,255,255,.45); }      /* önünde rakip yok: sönük */
 .yt.kilit img { opacity: .7; filter: grayscale(.35) brightness(1.15); }

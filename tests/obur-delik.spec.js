@@ -110,6 +110,11 @@ test('yıldız alamayan çocuk da sıradaki bölüme geçer; hiç oynamayana aç
 test('Enter sıradaki bölümü başlatır, sağ tık menüsü açılmaz, kapatılan ses kapalı kalır', async ({ page }) => {
     const hatalar = await ac(page, { yildiz: [3, 2, 0, 0, 0, 0], enIyi: [0.8, 0.5, 0, 0, 0, 0] });
     await expect(page.locator('.bolum-kart.sira .bk-no')).toHaveText('Bölüm 3');
+    const karsitlik = await page.locator('.bolum-kart').evaluateAll((L) => L.map((e) => {      // beyaz yazı kartın en açık renginde okunur
+        const h = e.style.getPropertyValue('--k1'), v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+        return 1.05 / (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] + 0.05);
+    }));
+    expect(Math.min(...karsitlik)).toBeGreaterThanOrEqual(4.5);
     await page.keyboard.press('Enter');
     expect(await durum(page)).toMatchObject({ durum: 'geri', bolum: 2 });
     await page.evaluate(() => { window.__sag = []; window.addEventListener('contextmenu', (e) => window.__sag.push(e.defaultPrevented)); });

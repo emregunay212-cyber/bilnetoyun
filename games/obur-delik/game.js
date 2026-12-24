@@ -1064,8 +1064,9 @@
     let menuS = null;       // menünün arkasında kendi kendine oynayan tur (kaydedilmez)
     let kombo = 0, komboT = 0, hudT = 0, sonBuyuk = -9, ipucuT = 0, atilAnlatildi = false, birinciSoylendi = false, otoPilot = false, biriken = 0, sonPop = -1, sonTonk = -1, finalT = 0, atilIz = 0;
     let istekAtil = false, istekBiber = false;
-    const KART = [['#5fbf5a', '#21603a'], ['#7bb4e8', '#2b4d8c'], ['#f0a24b', '#8a4316'], ['#3fa9c9', '#164e66'],
-        ['#9a8cff', '#3a2b8c'], ['#ff6f91', '#6b1f48']];
+    // beyaz yazı kartın en açık yerinde de okunur (karşıtlık en az 4,5)
+    const KART = [['#2f8238', '#21603a'], ['#2f70b8', '#2b4d8c'], ['#ab5c10', '#8a4316'], ['#1b7694', '#164e66'],
+        ['#6c58dc', '#3a2b8c'], ['#c63c66', '#6b1f48']];
 
     function hedefD() {
         const r = s ? s.delikler[0].r : 16;
