@@ -6,7 +6,8 @@ const { seedGuest } = require('./helpers/guest-seed');
 /* global G, M, V, cv, STATS, PatlatmaCizim, PatlatmaBolumler, basla, tabelaYaz, tane, kutla, balon, el, $ */
 // İlk altısı ekranın kendisi, sonrakiler telefonda iframe'e kalan yer (hub çubuğu düşülmüş)
 const EKRANLAR = [[1366, 768], [1280, 720], [390, 780], [360, 640], [320, 568], [844, 390], [390, 724], [360, 584], [320, 512], [844, 344], [568, 274], [1334, 533], [768, 968], [1024, 708], [2528, 1208],
-    [992, 680], [1024, 768], [768, 1024], [667, 375], [640, 360], [568, 320], [390, 664], [360, 560]];          // 992x680: 1024x768 tablette hub çerçevesi
+    [992, 680], [1024, 768], [768, 1024], [667, 375], [640, 360], [568, 320], [390, 664], [360, 560],          // 992x680: 1024x768 tablette hub çerçevesi
+    [683, 569], [768, 674], [640, 534], [780, 546], [880, 600], [700, 440], [950, 534]];          // yarım ekran pencereler (ilk üçü hub çerçevesi) ve yerleşim sınırları
 const DAR = [[667, 329], [667, 285], [640, 264], [740, 314]];          // küçük yatay telefonlar (ikisi tarayıcı çubuğu düşülmüş): tabela en dar burada
 /** Yazı payı: Linux ve Android aynı yazıyı %2-3 geniş çizer. 'tam piksel': orada her harfin eni tam piksele yuvarlanır, yazı küçülünce satır aynı
     oranda daralmaz (letter-spacing bunu göstermez). Tabela yazıları, eni CSS round() ile harf harf yuvarlanan kutuya konur */
@@ -425,6 +426,48 @@ test('yazılar: en az 14 px, zıtlık en az 4,5, emoji yok', async ({ page }) =>
     for (const no of ['2-4', '3-1', '4-1']) { await ac_(page, no); await page.waitForTimeout(60); expect(await olc(), no).toEqual([]); }
     await page.locator('#bDur').click();
     expect(await olc(), 'mola').toEqual([]);
+});
+
+// Yarım ekran pencere: menüde arabaya yer kalmayınca tane boyu eksiye düşüyor, çizim hata verip döngüyü durduruyordu (tahta hiç çizilmiyor, büyütmek de düzeltmiyordu)
+for (const [w, h] of [[683, 569], [768, 674], [640, 534], [780, 546], [700, 440]]) test(`yarım ekran pencere ${w}x${h}: menü, oyun, menüye dönüş ve büyütme çalışır`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    const hatalar = await ac(page);
+    const canli = async (ad) => { const t = await page.evaluate(() => G.t); await expect.poll(() => page.evaluate(() => G.t), { message: `${ad}: döngü yürür`, timeout: 4000 }).toBeGreaterThan(t); };
+    const cizildi = () => page.evaluate(() => { const [x, y] = PatlatmaCizim.orta(0), p = cv.getContext('2d').getImageData(Math.round(x * V.o), Math.round((y - V.hucre * 0.3) * V.o), 1, 1).data; return p[3] === 255 && p[0] > 200 && p[1] > 150 && p[2] < 190; });          // ilk tanenin mısır sarısı
+    await canli('menü');
+    await page.locator('#bOyna').click();
+    await canli('oyun');
+    await expect.poll(cizildi, { message: 'taneler tahtada' }).toBe(true);
+    await surukle(page, await cozum(page));
+    await expect.poll(async () => (await durum(page)).kova, { message: 'zincir patlar' }).toBeGreaterThan(0);
+    await page.locator('#bEv').click();
+    await canli('menüye dönüş');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect.poll(() => page.evaluate(() => [G.w, V.duzen])).toEqual([1366, 'genis']);
+    await canli('büyütünce');
+    await page.locator('#bOyna').click();
+    await page.setViewportSize({ width: w, height: h });
+    await expect.poll(() => page.evaluate(() => G.w)).toBe(w);
+    await page.locator('#bEv').click();
+    await canli('oynarken yarıma alıp menüye dönünce');
+    expect(hatalar).toEqual([]);
+});
+
+test('hiçbir pencere boyunda tane boyu eksiye düşmez, çizim hata vermez', async ({ page }) => {
+    const hatalar = await ac(page);
+    const kotu = await page.evaluate(() => {
+        const K = [], c = cv.getContext('2d');
+        for (const [w, h] of [[0, 0], [1, 700], [700, 1]]) for (const m of [true, false]) { PatlatmaCizim.yerlesim(cv, w, h, 6, m); if (!(V.hucre > 0)) K.push([w, h, m, V.hucre].join()); }
+        for (let w = 280; w <= 1400; w += 40) for (let h = 240; h <= 1000; h += 38) for (const m of [true, false]) {
+            PatlatmaCizim.yerlesim(cv, w, h, 6, m);
+            const genis = !m && w >= 560;          // daha darı telefon boyları: onları "her ekranda" testi ölçer
+            if (!(V.hucre >= (genis ? 38 : 1)) || V.pano.x < -0.5 || V.pano.x + V.pano.w > w + 0.5 || (genis && !(V.tabela.w >= 120))) K.push([w, h, m ? 'menü' : 'oyun', V.duzen, V.hucre, Math.round(V.pano.x), Math.round(V.tabela.w)].join());
+        }
+        try { for (const [w, h] of [[0, 0], [280, 240], [660, 640], [760, 700], [900, 440]]) for (const m of [true, false]) { PatlatmaCizim.yerlesim(cv, w, h, 5, m); PatlatmaCizim.sahne(c, G.O, { t: 1, dt: 0, bolge: 1, kovada: 0, ipucu: null, el: null, imlec: -1, tanit: -1, basili: -1 }); } } catch (e) { K.push(e.message); }
+        return K;
+    });
+    expect(kotu).toEqual([]);
+    expect(hatalar).toEqual([]);
 });
 
 test('hub: oyun çerçevede açılır, klavye tıklamadan çalışır', async ({ page, context }) => {

@@ -347,11 +347,11 @@ function el() {
 let pitSay = 0;
 const inen = (tip) => { if (tip === 'patla') Ses.pit(pitSay++); else { G.kovada++; Ses.indi(); } };
 function dongu(ts) {
+  requestAnimationFrame(dongu);                                  // önce sıradaki kare: çizimde bir hata çıkarsa oyun durup kalmasın
   const dt = EduKit.clamp((ts - G.sonTs) / 1000, 0, 0.05);
   G.sonTs = ts;
   if (!G.durakli) adim(dt);
   C.sahne(c2, G.O, { t: G.t, dt: G.durakli ? 0 : dt, bolge: bolge(), kovada: G.kovada, ipucu: G.ipucu, el: G.durum === 'oyun' ? el() : null, imlec: G.klavye && G.durum === 'oyun' ? G.imlec : -1, tanit: G.tanit, basili: G.parmak && G.parmak.is ? G.parmak.bas : -1 });
-  requestAnimationFrame(dongu);
 }
 function adim(dt) {
   G.t += dt;

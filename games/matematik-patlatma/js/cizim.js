@@ -66,10 +66,12 @@
     /* ── Yerleşim (css pikseli). Tahta boyu bölüme bağlıdır: ekran dönünce yalnız ölçek değişir ── */
     const V = { w: 0, h: 0, o: 1, N: 6, duzen: '', hucre: 60, tx: 0, ty: 0 };
     function yerlesim(cv, w, h, N, menu) {
+        w = Math.max(w, 240); h = Math.max(h, 200);           // gizli çerçeve 0x0 bildirir: tane boyu eksiye düşmesin
         const o = Math.min(2, window.devicePixelRatio || 1);
         if (cv.width !== Math.round(w * o) || cv.height !== Math.round(h * o)) { cv.width = Math.round(w * o); cv.height = Math.round(h * o); }
         cv.style.width = w + 'px'; cv.style.height = h + 'px';
-        const duzen = h > w * 0.95 ? 'dik' : h <= 430 ? 'yatay' : h < 560 ? 'basik' : 'genis';
+        // Yarım ekran pencere: menüde pano (640 px) arabaya yer bırakmıyorsa telefondaki gibi dizilir; oyunda yandaki tabelaya yer yoksa tabela tahtanın üstüne çıkar
+        const duzen = h > w * 0.95 ? 'dik' : h <= 430 ? 'yatay' : menu && w < 820 + h * 0.133 ? 'dik' : h < 560 && (menu || w >= h * 0.87 + 480) ? 'basik' : 'genis';
         Object.assign(V, { w, h, o, N, duzen, menu: !!menu, dar: false });
         const S = V.S = duzen === 'dik' ? clamp(Math.min(w / 390, h / 724), 0.82, 1.9) : clamp(h / 676, 0.55, 2.1);
         const pay = V.pay = Math.round(duzen === 'yatay' ? (h < 300 ? 3 : 5) : clamp(8 * S, 6, 14)), EN = 132;
@@ -114,7 +116,7 @@
             V.balon = { x: x + T + 8, y: 56, w: yan - 16, h: Math.max(56, V.yer - 100 * k - 64), yon: 'alt' };
             V.ufukY = h * 0.72; V.oyuncak = null;
         } else {
-            const basik = duzen === 'basik' && !menu, tente = (basik ? 26 : 35) * S, tabH = basik ? 0 : 103 * S, taban = 58 * S, ust = basik ? 2 : 6 * S;
+            const basik = duzen === 'basik' && !menu, tente = (basik ? 26 : 35) * S, tabH = basik ? 0 : menu ? 103 * S : Math.max(88, 103 * S), taban = 58 * S, ust = basik ? 2 : 6 * S;
             hu = Math.min(EN, Math.floor((h - ust - tente - tabH - taban - 8 * S - 2 * pay) / N));
             const bos = menu ? Math.min(w * 0.44, w - 660) : w;           // menüde pano sağda: arabaya kalan yer
             if (menu) hu = Math.floor(Math.min(hu * 0.82, (bos - 90 * S - 2 * pay) / N));
@@ -130,7 +132,8 @@
             const k = Math.min(S * (basik ? 1.15 : 1), yan / 390), sag = cx + T / 2;
             V.kova = { x: sag + 108 * k, y: V.yer - 2 * S, k: 1.42 * k }; V.top = { x: sag + 276 * k, y: V.yer, k: 3.5 * k, ayna: true };
             if (menu) { const q = Math.min(S, bos / 560); V.top = { x: cx + T / 2 + 48 * q, y: V.yer + 4, k: 2.9 * q, ayna: true }; V.kova = { x: cx - T / 2 - 22 * q, y: V.yer + 2, k: 1.12 * q }; }
-            V.balon = { x: sag + 64 * k, y: V.yer - 232 * k - 92, w: Math.min(330 * k, yan - 80), h: 78, yon: 'alt' };
+            const bw = Math.max(Math.min(330 * k, yan - 80), Math.min(yan - 12, 180));           // dar pencerede söz balonu yanın tamamını kullanır
+            V.balon = { x: Math.min(sag + 64 * k, w - bw - 6), y: V.yer - 232 * k - 92, w: bw, h: 78, yon: 'alt' };
             V.ufukY = h - 116 * S;
             V.oyuncak = menu ? null : { x: yan / 2 - 8 * S, y: V.ufukY + 26 * S, k: Math.min(yan / 350, (h - 150 * S) / 380, (basik ? (V.ufukY - 236) / 300 : 9)) };
         }
