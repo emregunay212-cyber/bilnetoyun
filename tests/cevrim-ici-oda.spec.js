@@ -9,10 +9,13 @@
    ============================================ */
 'use strict';
 
+/* global Multiplayer */
 const { test, expect } = require('@playwright/test');
-const { ikiSayfa, oyunuAc, odaKur, say } = require('./helpers/iki-sayfa');
+const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
+const { seedGuest } = require('./helpers/guest-seed');
+const { disariKapali, ikiSayfa, oyunuAc, odaKur, say } = require('./helpers/iki-sayfa');
 
-test.describe.configure({ timeout: 60000 });
+test.describe.configure({ timeout: 120000 });      // iki sayfa, WebKit yoğun makinede bir dakikayı buluyor
 
 const veri = (s, yol) => s.p.evaluate((y) => window.__rtdb.get(y), yol);
 const yaz = (s, yol, v) => s.p.evaluate(([y, d]) => window.__rtdb.set(y, d), [yol, v]);
@@ -248,4 +251,25 @@ test('listeden katılırken çift dokunmak ya da dolu odadan sonra başka oda se
     await hamleler(A, B, 'e2e4 d7d5 e4d5');
     await expect(B.p.locator('.chess-player-info.opponent .chess-captured > *')).toHaveCount(1);
     hatasiz(S);
+});
+
+test('rakip kopunca "ayrıldı" bir kez söylenir: 20 saniyelik kurucu denetimi ikinci kez söylemez', async ({ page, context }) => {
+    await disariKapali(context);
+    await seedGuest(context, []);
+    await context.addInitScript(fakeFirebaseScript());
+    await page.clock.install();
+    await page.goto('/');
+    await page.evaluate(async () => {
+        window.__ayrildi = [];
+        window.__rtdb.set('lobbies/ABCDE', { id: 'ABCDE', gameType: 'penalti-mp', state: 'WAITING', hostName: 'Ada', hostId: 'P1', currentShooter: 'host', presence: { host: true } });
+        await Multiplayer.connect();
+        Multiplayer.on('OPPONENT_LEFT', (d) => window.__ayrildi.push(d.reason));
+        await Multiplayer.send('JOIN_LOBBY', { lobbyId: 'ABCDE' });
+    });
+    await expect.poll(() => page.evaluate(() => window.__rtdb.get('lobbies/ABCDE/presence/guest'))).toBe(true);
+    await page.evaluate(() => window.__rtdb.set('lobbies/ABCDE/presence/host', null));
+    await page.clock.fastForward(11000);
+    await expect.poll(() => page.evaluate(() => window.__ayrildi)).toEqual(['presence_lost']);
+    await page.clock.fastForward(15000);
+    expect(await page.evaluate(() => window.__ayrildi)).toEqual(['presence_lost']);
 });

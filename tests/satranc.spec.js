@@ -580,7 +580,8 @@ test.describe('çevrim içi görünüş (sahte veritabanı)', () => {
                 expect(o.icinde, ne + ' kart ekranda').toBe(true);
                 expect(o.tasma, ne + ' kaydırma yok').toBeLessThanOrEqual(0);
                 expect(Math.max(...o.orta), ne + ' ortada').toBeLessThanOrEqual(9);
-                expect(o.satirlar, ne + ' yazılar tek satır, kartın içinde').toEqual(Array(3).fill({ ic: true, boy: 1 }));
+                expect(o.satirlar.map((x) => x.ic), ne + ' yazılar kartın içinde').toEqual([true, true, true]);
+                expect(o.satirlar.map((x) => x.boy), ne + ' tek satır (en dar telefonda uzun neden iki satır)').toEqual([1, w === 320 && neden.length > 20 ? 2 : 1, 1]);
             }
             await kart.locator('.st-mp-dugme').click();
             await expect(page.locator('#hub')).toBeVisible();
