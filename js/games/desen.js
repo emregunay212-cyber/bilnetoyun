@@ -305,8 +305,8 @@ const Desen = (() => {
         else { yer(el.masa, 0, masaY, W, H - masaY); el.masa2.hidden = true; }
         // Tepsi: kenarı dokuz parçalı resim; kadifenin içi kenar payı kadar küçük
         const kenar = basik ? 13 : dik ? Math.max(12, Math.min(20, W * 0.036)) : 20 * olc;
-        // Dokuz parçalı tepsi ekran noktasına oturtulur: %125-150 büyütmede parçaların arasında ince çizgi kalıyordu
-        const nokta = window.devicePixelRatio || 1, tam = (v) => Math.round(v * nokta) / nokta;
+        // Dokuz parçalı tepsi hem CSS pikseline hem ekran noktasına oturtulur (1,5 yoğunlukta 2'nin katları): parçaların arasında ince çizgi kalmasın
+        const nokta = window.devicePixelRatio || 1, kat = [1, 2, 3, 4].find((m) => Math.abs(m * nokta - Math.round(m * nokta)) < 0.01) || 1, tam = (v) => Math.round(v / kat) * kat;
         kap.style.setProperty('--kose', tam(kenar * 3.05) + 'px');
         if (sarkac) {                                // tepsi en uzun salkım kadar: altında boş kadife kalmaz
             const D = duzen(s, T.w - 2 * kenar - 16, T.h - 2 * kenar - 14), gerek = 2 * kenar + 44 + D.b * (salkim(D.m) + 0.45);
