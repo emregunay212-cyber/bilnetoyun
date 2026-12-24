@@ -47,6 +47,8 @@ const test = base.extend({
             window.__sesler = (v) => { ses.length = 0; ses.push(...v); };
             Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => ses.slice(), speak: (s) => window.__soz.push(s.text), cancel() {} } });
             window.SpeechSynthesisUtterance = function (m) { this.text = m; };
+            // Windows'taki Playwright WebKit'inde Web Audio yok (gerçek Safari'de var): durumunu taşıyan bir taklit
+            if (!window.AudioContext) window.AudioContext = class { constructor() { this.state = 'running'; } async suspend() { this.state = 'suspended'; } async resume() { this.state = 'running'; } };
         });
         await use(context);
     },
