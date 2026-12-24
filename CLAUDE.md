@@ -388,6 +388,14 @@ const ModulAdi = (() => {
 - Kayıt `bilgitakimi_save`: `energy/daily/season*` eskiden kalma, silinmez; yenisi `kamp` içinde (`kamp.secti`: çocuk arkadaş seçmeyi öğrendi, söz bir daha çıkmaz). `bilgitakimi_stats.seasonsCompleted` rozeti besler. Puan yapı bittiği ANDA bir kez yazılır.
 - Çizim: `tools/blender/oyunlar/bilgi-takimi.py` → `paketle.py`. **Test:** `npm run test:bilgi-takimi`.
 
+### Space Waves / Işık Rotası (`js/games/space-waves*.js`, 24 Ara 2026 baştan yazıldı: 10 rota + Sonsuz Uçuş)
+- **Saf motor** `space-waves-motor.js` (DOM yok, dünya yüksekliği 420, sabit adım): uçuş, engel, kapı, yakıt, kalkan, puan. Sonsuz Uçuş'ta iki doğru bir kalkan doldurur, kalkanlar tamsa doğru +5 ışıktır; kaçırılan soru iki kapı sonra yine gelir. Sorular `space-waves-questions.js` (10 konu × 11; doğru şık bankada hep ilk, oyunda karıştırılır). Sahne `space-waves-cizim.js` (`SwSahne`), akış `space-waves.js`.
+- Duraklara topluca "gezegen" denmez (Ay uydu, Ceres ve Plüton cüce gezegen): "durak" ya da "rota".
+- **Kural, soru ya da hız değişince:** `node tests/space-waves-motor.mjs` (`DENEME=1000` plan ölçüsü): rastgele basan inemez, %75 bilen çocuk iner, Sonsuz Uçuş'ta bilen bilmeyenin en az 1,4 katı skor yapar.
+- Kayıt `spacewaves_ilerleme` iniş anında bir kez yazılır; eski yıldızı olan çocukta ilk üç rota açık gelir.
+- **İsim listesi** `leaderboards/space-waves`: `firebase.database()` yalnız "Kaydet"te çağrılır. Test, sayfa açılmadan Firebase adreslerini kapatır ve sahte veritabanı kullanır; canlıya yazma.
+- Ekran sınıfları: `.dikey`, `.basik` (yan telefon), `.dar`, `.alcak` (tarayıcı çubukları açık küçük pencere).
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

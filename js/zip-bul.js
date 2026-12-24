@@ -83,7 +83,7 @@ const ZipBul = (() => {
 
     // Sitede olmayan türler: Zıp açıkça söyler, en yakınını gösterir (oyun = önce bunlar; yakin = yetmezse bu kavramlar)
     const YOK = [
-        { ad: 'Arabalı', kok: ['araba', 'otomobil', 'motor', 'kamyon', 'formula', 'drift', 'taksi', 'otobus', 'minibus', 'metro'], oyun: ['cevap-kosusu', 'egim', 'space-waves', 'obur-delik'], yakin: ['kos', 'hizli'] },
+        { ad: 'Arabalı', kok: ['araba', 'otomobil', 'motor', 'kamyon', 'formula', 'drift', 'taksi', 'otobus', 'minibus', 'metro'], oyun: ['cevap-kosusu', 'egim', 'obur-delik'], yakin: ['kos', 'hizli'] },
         { ad: 'Prensesli', kok: ['prenses', 'barbi', 'elsa', 'makyaj', 'giydir', 'elbise', 'moda', 'kuafor'], oyun: ['boyama', 'emoji-yapici', 'kardan-adam-bahcesi', 'tuval'], yakin: ['tasarla', 'boya'] },
         { ad: 'Dinozorlu', kok: ['dinozor', 'dino', 'trex'], oyun: ['kelime-canavarlari', 'zipla-topla', 'bilgi-yilani'], yakin: ['canavar', 'hayvan'] },
         { ad: 'Korkulu', kok: ['korku', 'zombi', 'hayalet', 'vampir'], oyun: ['labirent-dunyasi', 'bilgi-savunmasi', 'kelime-canavarlari'], yakin: ['macera', 'canavar'] },

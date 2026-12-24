@@ -238,6 +238,14 @@ const ADIMLAR = {
                 yanit(1); for (let i = 0; i < 14; i++) zaman(1 / 30);
                 window.requestAnimationFrame = () => 0;
               })()` },
+    'space-waves': { once: 1800, tikla: ['.uw-menu .uw-ana'], ara: 300, sonra: 1,          // ilk rota, roket ortada ve önünde kaya varken durur
+        kur: `new Promise((bitti) => { let son = -1; setTimeout(bitti, 15000); const tik = () => {
+                const { u } = SpaceWaves.durum(); if (u.durum === 'uc' && !u.k) { u.k = 1; u.x = 60; }          // ilk aralık boş, ikincide kaya var
+                const T = Math.floor(u.t / 0.1), L = u.aralar[u.k].engel;
+                const bas = () => document.querySelector('.uw-tuval').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, clientX: 200, clientY: 200 }));
+                if (u.durum === 'uc' && Math.abs(u.y - 215) < 25 && L.some((e) => e.x > u.x + 150 && e.x < u.x + 330)) { window.requestAnimationFrame = () => 0; document.querySelector('.uw-soz').hidden = true; bitti(); return; }
+                if (u.durum === 'bekle') bas(); else if (u.durum === 'uc' && T !== son) { son = T; if (SwMotor.pilotKarar(L, u.hizSimdi || SwMotor.hizi(u), u).cevir) bas(); }
+                requestAnimationFrame(tik); }; tik(); })` },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));
@@ -271,8 +279,7 @@ const ADIMLAR = {
     // Unity derlemeleri: açılış logosu geçsin
     'kardan-adam-bahcesi': { once: 16000 },
     'yercekimi-yolculugu': { once: 16000 },
-    // geri sayım bitsin (space-waves: ilk çarpışmadan önce)
-    'space-waves': { once: 3700 },
+    // geri sayım bitsin
     'tetris': { once: 5500 },
 };
 

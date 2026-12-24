@@ -33,7 +33,7 @@ const KALITE = 0.8;
 // Kırpma penceresi (varsayılan { x: 0.5, y: 0.5, olcek: 1 }). Oyun alanı ortada değilse ya da küçük kalıyorsa.
 const ODAK = {
     'ates-buz': { x: 0.094, y: 1, olcek: 0.3 },               // Ateş ve Buz yan yana
-    'space-waves': { x: 0 },                                   // gemi solda
+    'space-waves': { x: 0.1, y: 0.45, olcek: 0.42 },   // roket ve ışık izi
     'ritim-kosusu': { x: 0.3 },                                // küp + engel
     'sayi-ninja': { x: 0.38, y: 0.02, olcek: 0.6 },   // fenere konmuş Zıp + yanan 15 ve 40
     'zipla-topla': { x: 0.34, y: 0.51, olcek: 0.5 },          // sincap Zıp + palamutlar

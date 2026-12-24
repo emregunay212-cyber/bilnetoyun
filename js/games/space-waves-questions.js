@@ -1,126 +1,136 @@
 /* ============================================
-   SpaceWaves — Bilişim Soruları (4. sınıf seviyesi)
-   100 adet soru, zorluk 1-5
+   SPACE WAVES — soru bankası: 10 konu × 11 soru (rota numarası = konu)
+   o dizisinin İLKİ doğru yanıttır, oyunda karıştırılır (space-waves-motor.js sikla). n: yanlıştan sonra gösterilen tek satır neden.
+   Sınırlar (testte): soru ≤ 62, şık ≤ 26, neden ≤ 62 harf; marka adı ve emoji yok.
    ============================================ */
-
-const SPACE_WAVES_QUESTIONS = [
-  // ---- Kolay (1) — Bilgisayar parçaları ----
-  { q: 'Bilgisayarda yazı yazmak için hangi parça kullanılır?', options: ['Fare', 'Klavye', 'Hoparlör', 'Ekran'], correctIdx: 1, difficulty: 1 },
-  { q: 'Bilgisayarın görüntüyü gösterdiği parça hangisidir?', options: ['Klavye', 'Ekran', 'Fare', 'Kasa'], correctIdx: 1, difficulty: 1 },
-  { q: 'Farenin görevi nedir?', options: ['Ses çıkarır', 'İmleci hareket ettirir', 'Görüntü verir', 'Yazı yazar'], correctIdx: 1, difficulty: 1 },
-  { q: 'Bilgisayardan ses duymak için hangisi gerekir?', options: ['Hoparlör', 'Klavye', 'Fare', 'Yazıcı'], correctIdx: 0, difficulty: 1 },
-  { q: 'Kağıda yazı veya resim basan aygıt hangisidir?', options: ['Tarayıcı', 'Yazıcı', 'Kamera', 'Mikrofon'], correctIdx: 1, difficulty: 1 },
-  { q: 'Ses kaydı yapmak için ne kullanılır?', options: ['Hoparlör', 'Mikrofon', 'Kamera', 'Ekran'], correctIdx: 1, difficulty: 1 },
-  { q: 'Bilgisayarın beyni olarak adlandırılan parça hangisidir?', options: ['Ekran', 'Klavye', 'İşlemci (CPU)', 'Fare'], correctIdx: 2, difficulty: 2 },
-  { q: 'Hafızayı geçici olarak tutan parça hangisidir?', options: ['RAM', 'Ekran', 'Klavye', 'Hoparlör'], correctIdx: 0, difficulty: 2 },
-  { q: 'Bilgileri kalıcı olarak saklayan parça hangisidir?', options: ['RAM', 'Sabit Disk (HDD/SSD)', 'Fare', 'Klavye'], correctIdx: 1, difficulty: 2 },
-  { q: 'Dizüstü bilgisayarın diğer adı nedir?', options: ['Laptop', 'Tablet', 'Akıllı saat', 'Oyun konsolu'], correctIdx: 0, difficulty: 1 },
-
-  // ---- Kolay-Orta (2) — Yazılım/Donanım ----
-  { q: 'Dokunabildiğimiz bilgisayar parçalarına ne denir?', options: ['Yazılım', 'Donanım', 'İnternet', 'Sanal'], correctIdx: 1, difficulty: 2 },
-  { q: 'Programlara ve uygulamalara ne denir?', options: ['Donanım', 'Yazılım', 'Kablo', 'Fiş'], correctIdx: 1, difficulty: 2 },
-  { q: 'Aşağıdakilerden hangisi yazılımdır?', options: ['Klavye', 'Fare', 'Web tarayıcısı', 'Ekran'], correctIdx: 2, difficulty: 2 },
-  { q: 'Aşağıdakilerden hangisi donanımdır?', options: ['Oyun', 'Klavye', 'Web sitesi', 'Uygulama'], correctIdx: 1, difficulty: 2 },
-  { q: 'İşletim sistemi ne tür bir şeydir?', options: ['Donanım', 'Yazılım', 'Kablo', 'Ekran'], correctIdx: 1, difficulty: 3 },
-  { q: 'Aşağıdakilerden hangisi bir işletim sistemidir?', options: ['Windows', 'Word', 'Chrome', 'YouTube'], correctIdx: 0, difficulty: 2 },
-  { q: 'Telefonlarda kullanılan işletim sistemi aşağıdakilerden hangisidir?', options: ['Android', 'Word', 'Paint', 'Excel'], correctIdx: 0, difficulty: 2 },
-  { q: 'Fotoğraf düzenlemek için kullanılan program türü?', options: ['Metin editörü', 'Fotoğraf/resim editörü', 'Web tarayıcı', 'Hesap makinesi'], correctIdx: 1, difficulty: 2 },
-  { q: 'Yazı yazmak için hangi program kullanılır?', options: ['Word', 'Paint', 'Chrome', 'VLC'], correctIdx: 0, difficulty: 2 },
-  { q: 'Video izlemek için hangisi kullanılır?', options: ['Hesap makinesi', 'VLC / Video oynatıcı', 'Paint', 'Notepad'], correctIdx: 1, difficulty: 2 },
-
-  // ---- Orta (3) — İnternet ----
-  { q: 'Web sitelerini görüntülemek için ne kullanılır?', options: ['Web tarayıcı', 'Yazıcı', 'Kamera', 'Hoparlör'], correctIdx: 0, difficulty: 2 },
-  { q: 'Aşağıdakilerden hangisi bir web tarayıcısıdır?', options: ['Chrome', 'Word', 'Excel', 'Paint'], correctIdx: 0, difficulty: 2 },
-  { q: 'Web sayfalarının adresine ne denir?', options: ['URL', 'CPU', 'RAM', 'GPU'], correctIdx: 0, difficulty: 3 },
-  { q: '"www" ne anlama gelir?', options: ['World Wide Web', 'Windows Web Wireless', 'Web World Works', 'Wonderful Web World'], correctIdx: 0, difficulty: 3 },
-  { q: 'E-posta göndermek için aşağıdakilerden hangisi gerekir?', options: ['İnternet bağlantısı', 'Yazıcı', 'Tarayıcı (belge)', 'Hoparlör'], correctIdx: 0, difficulty: 2 },
-  { q: 'Aşağıdaki sembolün adı nedir: @', options: ['Et işareti', 'Diyez', 'Dolar', 'Virgül'], correctIdx: 0, difficulty: 3 },
-  { q: 'İnternet üzerinden arama yapmak için hangisi kullanılabilir?', options: ['Google', 'Word', 'Paint', 'Excel'], correctIdx: 0, difficulty: 1 },
-  { q: 'Wi-Fi nedir?', options: ['Kablosuz internet', 'Bir tür klavye', 'Bir oyun', 'Bir işletim sistemi'], correctIdx: 0, difficulty: 2 },
-  { q: 'İnternete bağlanmayı sağlayan kutuya ne denir?', options: ['Modem/Router', 'Yazıcı', 'Ekran', 'Fare'], correctIdx: 0, difficulty: 3 },
-  { q: 'Web sitelerini indiren küçük programlara ne denir?', options: ['Tarayıcı', 'Virüs', 'Oyun', 'Klasör'], correctIdx: 0, difficulty: 3 },
-
-  // ---- Orta (3) — Güvenlik ----
-  { q: 'İnternette tanımadığın kişilere kişisel bilgilerini vermeli misin?', options: ['Evet', 'Hayır', 'Bazen', 'Her zaman'], correctIdx: 1, difficulty: 2 },
-  { q: 'Şifre nasıl olmalı?', options: ['Kolay tahmin edilebilen', 'Herkesin bildiği', 'Güçlü ve gizli', 'Sadece 1 harf'], correctIdx: 2, difficulty: 2 },
-  { q: 'Bilgisayara zarar veren programa ne denir?', options: ['Oyun', 'Virüs', 'Tarayıcı', 'Yazıcı'], correctIdx: 1, difficulty: 2 },
-  { q: 'Virüslerden korunmak için kullanılan program?', options: ['Antivirüs', 'Oyun', 'Paint', 'Word'], correctIdx: 0, difficulty: 3 },
-  { q: 'Sosyal medyada paylaşımlar yapılırken nelere dikkat etmeliyiz?', options: ['Kişisel bilgi paylaşmamaya', 'Herkese herşeyi söylemeye', 'Adres vermeye', 'Telefon paylaşmaya'], correctIdx: 0, difficulty: 3 },
-  { q: 'Bilinmeyen linklere tıklamak güvenli midir?', options: ['Evet', 'Hayır', 'Her zaman', 'Bazen'], correctIdx: 1, difficulty: 2 },
-  { q: 'Şifrenizi kiminle paylaşmalısınız?', options: ['Sadece aileniz bilebilir', 'Hiç kimseyle / gerektiğinde aileyle', 'Arkadaşlarla', 'Herkesle'], correctIdx: 1, difficulty: 3 },
-  { q: 'Bilgisayarda kötü bir şey yazıyorsa ne yapmalısın?', options: ['Kapatıp büyüğüne söylemelisin', 'Tıklamalısın', 'Yanıt vermelisin', 'Paylaşmalısın'], correctIdx: 0, difficulty: 2 },
-  { q: 'İnternette görülen her bilgi doğru mudur?', options: ['Evet, hepsi doğru', 'Hayır, doğruluğu araştırılmalı', 'Sadece resimler doğru', 'Sadece videolar doğru'], correctIdx: 1, difficulty: 3 },
-  { q: 'Güvenli şifrede ne olmalı?', options: ['Harf, rakam ve sembol', 'Sadece 1', 'Sadece "1234"', 'Sadece "abc"'], correctIdx: 0, difficulty: 3 },
-
-  // ---- Orta-Zor (4) — Dosya/Klasör ----
-  { q: 'Dosyaları saklamak için kullandığımız yapıya ne denir?', options: ['Klasör', 'Ekran', 'Kablo', 'Fare'], correctIdx: 0, difficulty: 2 },
-  { q: '".txt" uzantısı hangi tür dosyaya aittir?', options: ['Metin', 'Resim', 'Video', 'Ses'], correctIdx: 0, difficulty: 3 },
-  { q: '".jpg" uzantısı hangi tür dosyaya aittir?', options: ['Metin', 'Resim', 'Video', 'Ses'], correctIdx: 1, difficulty: 3 },
-  { q: '".mp3" uzantısı hangi tür dosyaya aittir?', options: ['Resim', 'Ses', 'Metin', 'Video'], correctIdx: 1, difficulty: 3 },
-  { q: '".mp4" uzantısı hangi tür dosyaya aittir?', options: ['Video', 'Resim', 'Ses', 'Metin'], correctIdx: 0, difficulty: 3 },
-  { q: '".pdf" uzantısı hangi tür dosyaya aittir?', options: ['Belge', 'Oyun', 'Video', 'Ses'], correctIdx: 0, difficulty: 4 },
-  { q: 'Bir dosya silindiğinde nereye gider?', options: ['Çöp Kutusu / Geri Dönüşüm Kutusu', 'Masaüstü', 'Belgeler', 'İnternet'], correctIdx: 0, difficulty: 3 },
-  { q: 'Dosya kopyalamak için hangi klavye kısayolu kullanılır?', options: ['Ctrl + C', 'Ctrl + V', 'Ctrl + X', 'Ctrl + Z'], correctIdx: 0, difficulty: 4 },
-  { q: 'Yapıştırmak için hangi kısayol kullanılır?', options: ['Ctrl + V', 'Ctrl + C', 'Ctrl + Z', 'Ctrl + S'], correctIdx: 0, difficulty: 4 },
-  { q: 'Dosyayı kaydetmek için hangi kısayol kullanılır?', options: ['Ctrl + S', 'Ctrl + C', 'Ctrl + V', 'Ctrl + Z'], correctIdx: 0, difficulty: 4 },
-
-  // ---- Orta-Zor (4) — Klavye/Kısayollar ----
-  { q: 'Geri almak için hangi kısayol kullanılır?', options: ['Ctrl + Z', 'Ctrl + Y', 'Ctrl + S', 'Ctrl + V'], correctIdx: 0, difficulty: 4 },
-  { q: 'Büyük harf yazmak için hangi tuş basılı tutulur?', options: ['Shift', 'Tab', 'Alt', 'Ctrl'], correctIdx: 0, difficulty: 3 },
-  { q: 'Harfleri sürekli büyük yazmak için hangi tuş?', options: ['Caps Lock', 'Shift', 'Alt', 'Ctrl'], correctIdx: 0, difficulty: 3 },
-  { q: 'İki kelime arasında boşluk için hangi tuşa basılır?', options: ['Space (boşluk)', 'Enter', 'Tab', 'Shift'], correctIdx: 0, difficulty: 2 },
-  { q: 'Yeni satıra geçmek için hangi tuş?', options: ['Enter', 'Shift', 'Alt', 'Space'], correctIdx: 0, difficulty: 2 },
-  { q: 'Bir harfi silmek için hangi tuş?', options: ['Backspace', 'Enter', 'Shift', 'Tab'], correctIdx: 0, difficulty: 2 },
-  { q: 'Kesmek (Kes) için hangi kısayol?', options: ['Ctrl + X', 'Ctrl + C', 'Ctrl + V', 'Ctrl + A'], correctIdx: 0, difficulty: 4 },
-  { q: 'Tümünü seçmek için hangi kısayol?', options: ['Ctrl + A', 'Ctrl + S', 'Ctrl + C', 'Ctrl + V'], correctIdx: 0, difficulty: 4 },
-  { q: 'Yazdırmak için hangi kısayol?', options: ['Ctrl + P', 'Ctrl + C', 'Ctrl + S', 'Ctrl + F'], correctIdx: 0, difficulty: 4 },
-  { q: 'Bulmak (arama) için hangi kısayol?', options: ['Ctrl + F', 'Ctrl + S', 'Ctrl + A', 'Ctrl + Z'], correctIdx: 0, difficulty: 4 },
-
-  // ---- Orta (3) — Sayılar/Birimler ----
-  { q: 'Bilgisayarda en küçük bilgi birimine ne denir?', options: ['Bit', 'Byte', 'MB', 'GB'], correctIdx: 0, difficulty: 4 },
-  { q: '1 Byte kaç bit eder?', options: ['8', '4', '10', '16'], correctIdx: 0, difficulty: 5 },
-  { q: 'Hangisi en büyüktür?', options: ['KB', 'MB', 'GB', 'Byte'], correctIdx: 2, difficulty: 4 },
-  { q: 'Hangisi en küçüktür?', options: ['GB', 'MB', 'KB', 'Byte'], correctIdx: 3, difficulty: 4 },
-  { q: '1 KB yaklaşık kaç byte eder?', options: ['1000', '100', '10', '1'], correctIdx: 0, difficulty: 5 },
-  { q: 'Bilgisayarlar sadece hangi iki sayıyı anlar?', options: ['0 ve 1', '1 ve 2', '5 ve 10', '8 ve 9'], correctIdx: 0, difficulty: 4 },
-  { q: 'Bu "0 ve 1" sayı sistemine ne denir?', options: ['İkili (binary)', 'Onluk', 'Ondalık', 'Romen'], correctIdx: 0, difficulty: 5 },
-  { q: 'Ekranda görüntüyü oluşturan en küçük noktaya ne denir?', options: ['Piksel', 'Bit', 'Byte', 'Çerçeve'], correctIdx: 0, difficulty: 4 },
-
-  // ---- Orta-Zor (4) — Programlama temelleri ----
-  { q: 'Bilgisayara bir iş yaptırmak için yazılan komut dizisine ne denir?', options: ['Program / Kod', 'Oyun', 'Resim', 'Video'], correctIdx: 0, difficulty: 3 },
-  { q: 'Bir işin tekrar tekrar yapılmasını sağlayan yapıya ne denir?', options: ['Döngü', 'Karar', 'Değişken', 'Resim'], correctIdx: 0, difficulty: 4 },
-  { q: '"Eğer ... ise" yapısına programlamada ne denir?', options: ['Karar / Koşul', 'Döngü', 'Değişken', 'Fonksiyon'], correctIdx: 0, difficulty: 4 },
-  { q: 'Scratch ne için kullanılır?', options: ['Kodlama öğrenmek', 'Film izlemek', 'Fotoğraf çekmek', 'Müzik dinlemek'], correctIdx: 0, difficulty: 3 },
-  { q: 'Bir bilgiyi saklamak için kullanılan kutulara ne denir?', options: ['Değişken', 'Döngü', 'Koşul', 'Dosya'], correctIdx: 0, difficulty: 4 },
-  { q: 'Algoritma nedir?', options: ['Bir işin adım adım çözümü', 'Bir oyun', 'Bir donanım', 'Bir dosya'], correctIdx: 0, difficulty: 4 },
-  { q: 'Python nedir?', options: ['Bir programlama dili', 'Bir oyun', 'Bir film', 'Bir süper kahraman'], correctIdx: 0, difficulty: 4 },
-  { q: 'HTML ne için kullanılır?', options: ['Web sayfası yapmak', 'Film izlemek', 'Ses kaydı', 'Oyun oynamak'], correctIdx: 0, difficulty: 5 },
-
-  // ---- Kolay-Orta — Genel ----
-  { q: 'Bilgisayarı açmak için hangi düğmeye basılır?', options: ['Power (güç)', 'Enter', 'Shift', 'Alt'], correctIdx: 0, difficulty: 1 },
-  { q: 'USB ne işe yarar?', options: ['Veri ve güç aktarımı', 'Ses çıkarmak', 'Isı vermek', 'Görüntü çizmek'], correctIdx: 0, difficulty: 3 },
-  { q: 'Flash bellek ne için kullanılır?', options: ['Dosya taşımak/saklamak', 'Yemek pişirmek', 'Ses çalmak', 'Ekran açmak'], correctIdx: 0, difficulty: 3 },
-  { q: 'CD veya DVD ne için kullanılır?', options: ['Veri/film/müzik kaydetmek', 'Çay içmek', 'Kapı açmak', 'Yol bulmak'], correctIdx: 0, difficulty: 3 },
-  { q: 'Dokunmatik ekran nedir?', options: ['Parmakla kontrol edilebilen ekran', 'Sadece klavyeli ekran', 'Kırık ekran', 'Siyah ekran'], correctIdx: 0, difficulty: 2 },
-  { q: 'Akıllı telefonlarda klavye genellikle nerededir?', options: ['Ekranda (dokunmatik)', 'Arkada', 'Yan tarafta', 'Yok'], correctIdx: 0, difficulty: 2 },
-  { q: 'QR kod neye yarar?', options: ['Hızlıca bilgi/site açmak', 'Yemek pişirmek', 'Ev süslemek', 'Yağ ölçmek'], correctIdx: 0, difficulty: 3 },
-  { q: 'Emoji nedir?', options: ['Küçük resim/simge', 'Virüs', 'Klasör', 'Yazıcı'], correctIdx: 0, difficulty: 2 },
-  { q: 'E-posta adresinde mutlaka bulunması gereken işaret?', options: ['@', '#', '$', '&'], correctIdx: 0, difficulty: 3 },
-  { q: 'Web sitesi linki hangi harflerle başlar?', options: ['http / https', 'abc', 'zzz', 'xyz'], correctIdx: 0, difficulty: 3 },
-
-  // ---- Zor (5) — İleri ----
-  { q: 'HTTPS\'deki "S" harfi neyi ifade eder?', options: ['Secure (güvenli)', 'Simple', 'Small', 'Super'], correctIdx: 0, difficulty: 5 },
-  { q: 'Bulut (cloud) depolama nedir?', options: ['İnternet üzerinden dosya saklamak', 'Gökyüzü', 'Yağmur', 'Buhar'], correctIdx: 0, difficulty: 4 },
-  { q: 'Google Drive hangi hizmeti verir?', options: ['Bulut depolama', 'Yemek siparişi', 'Taksi çağırma', 'Oyun oynatma'], correctIdx: 0, difficulty: 4 },
-  { q: 'Zoom / Meet ne için kullanılır?', options: ['Görüntülü toplantı', 'Fotoğraf düzenleme', 'Müzik dinleme', 'Oyun oynama'], correctIdx: 0, difficulty: 3 },
-  { q: 'Yapay zekâ (AI) nedir?', options: ['Bilgisayarın öğrenmesi ve düşünebilmesi', 'Bir oyun', 'Bir film', 'Yalnızca robot'], correctIdx: 0, difficulty: 5 },
-  { q: 'Bir robot nedir?', options: ['Programlanabilen makine', 'Canlı hayvan', 'Bitki', 'Yemek'], correctIdx: 0, difficulty: 3 },
-  { q: 'Sosyal medya ne demektir?', options: ['İnsanların paylaşım yaptığı internet siteleri', 'Sadece haber siteleri', 'Sadece oyunlar', 'Sadece alışveriş'], correctIdx: 0, difficulty: 3 },
-  { q: 'Spam nedir?', options: ['İstenmeyen e-posta', 'Bir yemek', 'Oyun türü', 'Klasör türü'], correctIdx: 0, difficulty: 5 },
-  { q: 'Çerez (cookie) nedir?', options: ['Web sitesinin tarayıcıya kaydettiği küçük bilgi', 'Bisküvi türü', 'Oyun türü', 'Dosya türü'], correctIdx: 0, difficulty: 5 },
-  { q: 'İnternette başkasının yazdığını kopyalayıp kendinmiş gibi sunmak ne demek?', options: ['İntihal (kopyalama)', 'Paylaşım', 'Araştırma', 'Oyun'], correctIdx: 0, difficulty: 5 },
-];
-
-if (typeof window !== 'undefined') {
-  window.SPACE_WAVES_QUESTIONS = SPACE_WAVES_QUESTIONS;
-}
+/* global module */
+(function (kok, kur) {
+    if (typeof module === 'object' && module.exports) module.exports = kur();
+    else kok.SwSorular = kur();
+}(typeof self !== 'undefined' ? self : this, function () {
+    'use strict';
+    const KONULAR = ['Bilgisayarın parçaları', 'Klavye ve fare', 'Donanım ve yazılım', 'Şifre ve güvenlik', 'İnternet', 'Dosya ve klasör', 'Kısayol tuşları', 'Bit, bayt, piksel', 'Kodlama', 'Dijital dünya'];
+    const SORULAR = [
+        // 1. Bilgisayarın parçaları
+        { id: '1-1', k: 1, s: 'Görüntüyü hangi parça gösterir?', o: ['Ekran', 'Klavye', 'Fare', 'Hoparlör'], n: 'Yazılar ve resimler ekranda görünür.' },
+        { id: '1-2', k: 1, s: 'Sesi hangi parçadan duyarız?', o: ['Hoparlör', 'Mikrofon', 'Fare', 'Yazıcı'], n: 'Hoparlör ses verir, mikrofon ses alır.' },
+        { id: '1-3', k: 1, s: 'Sesimizi bilgisayara hangi parça kaydeder?', o: ['Mikrofon', 'Hoparlör', 'Ekran', 'Klavye'], n: 'Mikrofon sesi alıp bilgisayara iletir.' },
+        { id: '1-4', k: 1, s: 'Yazıyı kâğıda hangi aygıt basar?', o: ['Yazıcı', 'Kamera', 'Hoparlör', 'Fare'], n: 'Yazıcı, ekrandakini kâğıda aktarır.' },
+        { id: '1-5', k: 1, s: 'Görüntülü konuşurken bizi hangi parça çeker?', o: ['Kamera', 'Hoparlör', 'Yazıcı', 'Klavye'], n: 'Kamera görüntümüzü alıp karşıya gönderir.' },
+        { id: '1-6', k: 1, s: 'Bilgisayarın beyni denen parça hangisidir?', o: ['İşlemci', 'Ekran', 'Kasa', 'Fare'], n: 'İşlemler işlemcide yapılır.' },
+        { id: '1-7', k: 1, s: 'Bilgisayar kapanınca hangisi içindekileri unutur?', o: ['RAM bellek', 'Sabit disk', 'USB bellek', 'DVD'], n: 'RAM geçici bellektir, elektrik kesilince boşalır.' },
+        { id: '1-8', k: 1, s: 'Dosyalar bilgisayarda kalıcı olarak nerede durur?', o: ['Diskte', 'Ekranda', 'Farede', 'Hoparlörde'], n: 'Disk, bilgisayar kapansa da dosyaları saklar.' },
+        { id: '1-9', k: 1, s: 'Kapağı açılıp taşınabilen bilgisayar hangisidir?', o: ['Dizüstü', 'Masaüstü', 'Yazıcı', 'Projeksiyon'], n: 'Dizüstünün ekranı ve klavyesi bir aradadır.' },
+        { id: '1-10', k: 1, s: 'Parmakla dokunarak kullanılan ekrana ne denir?', o: ['Dokunmatik ekran', 'Beyaz perde', 'Ekran kartı', 'Klavye'], n: 'Dokunmatik ekran parmağının yerini algılar.' },
+        { id: '1-11', k: 1, s: 'Kâğıttaki resmi bilgisayara hangi aygıt aktarır?', o: ['Tarayıcı', 'Hoparlör', 'Klavye', 'Mikrofon'], n: 'Tarayıcı aygıtı kâğıdın görüntüsünü alır.' },
+        // 2. Klavye ve fare
+        { id: '2-1', k: 2, s: 'Yazı yazmak için hangisini kullanırız?', o: ['Klavye', 'Hoparlör', 'Ekran', 'Kamera'], n: 'Harfler ve sayılar klavyededir.' },
+        { id: '2-2', k: 2, s: 'Fareyi oynatınca ekranda ne hareket eder?', o: ['İmleç', 'Klavye', 'Masaüstü resmi', 'Saat'], n: 'İmleç, farenin gittiği yöne gider.' },
+        { id: '2-3', k: 2, s: 'Sözcükler arasına boşluk koyan tuş hangisidir?', o: ['Boşluk tuşu', 'Enter', 'Esc', 'Delete'], n: 'En uzun tuş boşluk tuşudur.' },
+        { id: '2-4', k: 2, s: 'Yazarken alt satıra hangi tuşla geçeriz?', o: ['Enter', 'Shift', 'Esc', 'Ctrl'], n: 'Enter imleci yeni satıra indirir.' },
+        { id: '2-5', k: 2, s: 'İmlecin solundaki harfi hangi tuş siler?', o: ['Backspace', 'Enter', 'Shift', 'Tab'], n: 'Backspace geriye doğru siler.' },
+        { id: '2-6', k: 2, s: 'Tek bir büyük harf için hangi tuşu basılı tutarız?', o: ['Shift', 'Esc', 'Enter', 'Boşluk'], n: 'Shift basılıyken harf büyük çıkar.' },
+        { id: '2-7', k: 2, s: 'Hep büyük harf yazmak için hangi tuşa bir kez basarız?', o: ['Caps Lock', 'Enter', 'Esc', 'Delete'], n: 'Caps Lock ikinci basışa kadar açık kalır.' },
+        { id: '2-8', k: 2, s: 'Dosya fareyle genellikle nasıl açılır?', o: ['Çift tıklayarak', 'Fareyi sallayarak', 'Bir kez kaydırarak', 'Fareyi kaldırarak'], n: 'Sol tuşla art arda iki tık dosyayı açar.' },
+        { id: '2-9', k: 2, s: 'Fareyle uzun bir sayfada nasıl aşağı ineriz?', o: ['Tekerleği çevirerek', 'Sağ tıklayarak', 'Fareyi kapatarak', 'Çift tıklayarak'], n: 'Tekerlek sayfayı yukarı aşağı kaydırır.' },
+        { id: '2-10', k: 2, s: 'Sağ tık genellikle neyi açar?', o: ['Seçenek menüsünü', 'Kamerayı', 'Yazıcıyı', 'Hesap makinesini'], n: 'Sağ tık, yapabileceklerini listeler.' },
+        { id: '2-11', k: 2, s: 'Bir simgeyi başka yere nasıl taşırız?', o: ['Sürükle bırak ile', 'Yalnız bakarak', 'Enter tuşuyla', 'Sesle çağırarak'], n: 'Tuşu basılı tutup sürükler, sonra bırakırız.' },
+        // 3. Donanım ve yazılım
+        { id: '3-1', k: 3, s: 'Bilgisayarın dokunabildiğimiz parçalarına ne denir?', o: ['Donanım', 'Yazılım', 'İnternet', 'Dosya'], n: 'Klavye, fare ve ekran donanımdır.' },
+        { id: '3-2', k: 3, s: 'Programlara ve uygulamalara ne denir?', o: ['Yazılım', 'Donanım', 'Kablo', 'Kasa'], n: 'Yazılıma elle dokunamayız, onu çalıştırırız.' },
+        { id: '3-3', k: 3, s: 'Hangisi donanımdır?', o: ['Fare', 'Oyun', 'Web sitesi', 'Çizim programı'], n: 'Fareyi elimizle tutabiliriz.' },
+        { id: '3-4', k: 3, s: 'Hangisi yazılımdır?', o: ['Çizim programı', 'Klavye', 'Ekran', 'Yazıcı'], n: 'Çizim programı bir uygulamadır.' },
+        { id: '3-5', k: 3, s: 'İşletim sistemi nedir?', o: ['Yazılım', 'Donanım', 'Kablo', 'Yazıcı'], n: 'İşletim sistemi öbür programları çalıştırır.' },
+        { id: '3-6', k: 3, s: 'Resim yapmak için hangisini açarız?', o: ['Çizim programı', 'Hesap makinesi', 'Takvim', 'Müzik çalar'], n: 'Fırça ve boyalar çizim programındadır.' },
+        { id: '3-7', k: 3, s: 'Toplama işlemi için hangi uygulama uygundur?', o: ['Hesap makinesi', 'Müzik çalar', 'Kamera', 'Takvim'], n: 'Hesap makinesi işlemleri yapar.' },
+        { id: '3-8', k: 3, s: 'Bir programı ilk kez kullanmadan önce ne yaparız?', o: ['Kurarız', 'Yazdırırız', 'Sileriz', 'Boyarız'], n: 'Kurulum, programı bilgisayara yerleştirir.' },
+        { id: '3-9', k: 3, s: 'Yazılımı yenileyip hataları gideren işleme ne denir?', o: ['Güncelleme', 'Yazdırma', 'Kapatma', 'Kopyalama'], n: 'Güncelleme hataları düzeltir, yenilik getirir.' },
+        { id: '3-10', k: 3, s: 'Program bilgisayardan nasıl kaldırılır?', o: ['Ayarlardan silerek', 'Ekranı kapatarak', 'Fareyi çıkararak', 'Sesi kısarak'], n: 'Kullanmadığın programı silmek diskte yer açar.' },
+        { id: '3-11', k: 3, s: 'Telefonu açınca ilk hangi yazılım çalışır?', o: ['İşletim sistemi', 'Oyun', 'Hesap makinesi', 'Müzik çalar'], n: 'Bütün uygulamalar onun üstünde çalışır.' },
+        // 4. Şifre ve güvenlik
+        { id: '4-1', k: 4, s: 'Hangisi daha güçlü bir şifredir?', o: ['m4vi-Kedi_82', '123456', 'şifre', 'aaaaaa'], n: 'Harf, rakam ve işaret karışınca şifre güçlenir.' },
+        { id: '4-2', k: 4, s: 'Şifreni arkadaşın sorarsa ne yaparsın?', o: ['Söylemem', 'Hemen söylerim', 'Tahtaya yazarım', 'Mesaj atarım'], n: 'Şifre özeldir; gerekirse yalnız ailen bilir.' },
+        { id: '4-3', k: 4, s: 'İnternette tanımadığın biri adresini sorarsa?', o: ['Söylemem', 'Yazarım', 'Haritada gösteririm', 'Resmini atarım'], n: 'Adres kişisel bilgidir, büyüğüne haber ver.' },
+        { id: '4-4', k: 4, s: 'Hangisi kişisel bilgidir?', o: ['Telefon numaram', 'En sevdiğim renk', 'Bugünün tarihi', 'Gezegen adları'], n: 'Telefon numarası sana ulaşmayı sağlar.' },
+        { id: '4-5', k: 4, s: 'Tanımadığın birinden bağlantı geldi. Ne yaparsın?', o: ['Büyüğüme sorarım', 'Hemen açarım', 'Herkese yollarım', 'Şifremi yazarım'], n: 'Bilinmeyen bağlantı zararlı olabilir.' },
+        { id: '4-6', k: 4, s: 'Bilgisayara zarar veren yazılıma ne denir?', o: ['Virüs', 'Klasör', 'Piksel', 'Belge'], n: 'Virüs dosyaları bozabilir.' },
+        { id: '4-7', k: 4, s: 'Virüsleri bulup temizleyen program hangisidir?', o: ['Antivirüs', 'Çizim programı', 'Müzik çalar', 'Takvim'], n: 'Antivirüs dosyaları tarar.' },
+        { id: '4-8', k: 4, s: 'Ekranda seni üzen bir şey görürsen ne yaparsın?', o: ['Büyüğüme söylerim', 'Herkese yollarım', 'Saklarım', 'Yanıt yazarım'], n: 'Güvendiğin bir büyük sana yardım eder.' },
+        { id: '4-9', k: 4, s: 'Ortak bilgisayarda işin bitince ne yaparsın?', o: ['Hesabımdan çıkarım', 'Şifremi bırakırım', 'Hesabı açık bırakırım', 'Fareyi saklarım'], n: 'Çıkış yapmazsan başkası hesabını kullanabilir.' },
+        { id: '4-10', k: 4, s: 'Arkadaşının fotoğrafını paylaşmadan önce ne yaparsın?', o: ['İzin isterim', 'Hemen paylaşırım', 'Adını yazarım', 'Kimseye sormam'], n: 'Fotoğraf ona aittir, karar da onundur.' },
+        { id: '4-11', k: 4, s: 'Bir oyun senden kimlik bilgini isterse?', o: ['Yazmam, büyüğüme sorarım', 'Hemen yazarım', 'Yanlış yazarım', 'Arkadaşıma sorarım'], n: 'Kişisel bilgiler ailenle konuşmadan verilmez.' },
+        // 5. İnternet
+        { id: '5-1', k: 5, s: 'Web sayfalarını hangi programla açarız?', o: ['Web tarayıcısı', 'Hesap makinesi', 'Çizim programı', 'Müzik çalar'], n: 'Tarayıcı, sitenin sayfasını ekrana getirir.' },
+        { id: '5-2', k: 5, s: 'İnternette bilgi aramak için ne kullanırız?', o: ['Arama motoru', 'Yazıcı', 'Hesap makinesi', 'Mikrofon'], n: 'Arama motoru uygun sayfaları listeler.' },
+        { id: '5-3', k: 5, s: 'Kablosuz internet bağlantısına ne denir?', o: ['Wi-Fi', 'USB', 'PDF', 'RAM'], n: 'Wi-Fi radyo dalgalarıyla çalışır.' },
+        { id: '5-4', k: 5, s: 'Evde interneti dağıtan kutuya ne denir?', o: ['Modem', 'Yazıcı', 'Kasa', 'Hoparlör'], n: 'Aygıtlar internete modem üzerinden bağlanır.' },
+        { id: '5-5', k: 5, s: 'E-posta adresinde hangi işaret mutlaka bulunur?', o: ['@', '#', '%', '+'], n: '@ işareti ad ile siteyi ayırır.' },
+        { id: '5-6', k: 5, s: '@ işaretinin adı nedir?', o: ['Et işareti', 'Diyez', 'Yüzde', 'Yıldız'], n: 'E-posta adreslerinde kullanılır.' },
+        { id: '5-7', k: 5, s: 'Bir web sayfasının adresine ne denir?', o: ['URL', 'RAM', 'USB', 'CPU'], n: 'URL, tarayıcının üstündeki satırda yazar.' },
+        { id: '5-8', k: 5, s: 'Tıklayınca başka sayfaya götüren yazıya ne denir?', o: ['Bağlantı', 'Klasör', 'Piksel', 'Başlık'], n: 'Bağlantının öbür adı linktir.' },
+        { id: '5-9', k: 5, s: 'Adresteki kilit ve https neyi gösterir?', o: ['Bağlantı şifreli', 'Sayfa kilitli', 'İnternet yok', 'Ses kapalı'], n: 'Yazdıkların yolda şifrelenir.' },
+        { id: '5-10', k: 5, s: 'E-postayla fotoğraf nasıl gönderilir?', o: ['Dosya ekleyerek', 'Ekranı çevirerek', 'Sesi açarak', 'Fareyi bağlayarak'], n: 'Eklenen dosya mesajla birlikte gider.' },
+        { id: '5-11', k: 5, s: 'İnternette gördüğün bilgi doğru mu, nasıl anlarsın?', o: ['Başka kaynağa bakarım', 'Resme bakarım', 'Yazının rengine bakarım', 'Hemen inanırım'], n: 'Birkaç güvenilir kaynak aynı şeyi söylemeli.' },
+        // 6. Dosya ve klasör
+        { id: '6-1', k: 6, s: 'Dosyaları düzenli tutmak için nereye koyarız?', o: ['Klasöre', 'Fareye', 'Ekrana', 'Hoparlöre'], n: 'Klasörün içine başka klasör de konur.' },
+        { id: '6-2', k: 6, s: 'Silinen dosya önce genellikle nereye gider?', o: ['Çöp kutusuna', 'Yazıcıya', 'Klavyeye', 'İnternete'], n: 'Çöp kutusundan geri alınabilir.' },
+        { id: '6-3', k: 6, s: '".jpg" uzantılı dosya nedir?', o: ['Resim', 'Ses', 'Metin', 'Video'], n: 'Fotoğrafların çoğu jpg olarak saklanır.' },
+        { id: '6-4', k: 6, s: '".mp3" uzantılı dosya nedir?', o: ['Ses', 'Resim', 'Metin', 'Video'], n: 'Şarkılar çoğu zaman mp3 dosyasıdır.' },
+        { id: '6-5', k: 6, s: '".mp4" uzantılı dosya nedir?', o: ['Video', 'Resim', 'Metin', 'Ses'], n: 'mp4 dosyasında görüntü ve ses birliktedir.' },
+        { id: '6-6', k: 6, s: '".txt" uzantılı dosya nedir?', o: ['Metin', 'Resim', 'Video', 'Ses'], n: 'txt dosyasında yalnız yazı vardır.' },
+        { id: '6-7', k: 6, s: '".pdf" uzantılı dosya nedir?', o: ['Belge', 'Oyun', 'Ses', 'Video'], n: 'PDF her aygıtta aynı görünen belgedir.' },
+        { id: '6-8', k: 6, s: 'Dosyaya hangi ad daha kullanışlıdır?', o: ['gezegen-odevi', 'asdfgh', 'yeni yeni', '1'], n: 'Açık bir ad, dosyayı sonra bulmanı sağlar.' },
+        { id: '6-9', k: 6, s: 'Dosyayı başka bilgisayara taşımak için ne uygundur?', o: ['USB bellek', 'Hoparlör', 'Mikrofon', 'Ekran'], n: 'USB bellek dosyaları cebinde taşır.' },
+        { id: '6-10', k: 6, s: 'Önemli dosyanın ikinci kopyasına ne denir?', o: ['Yedek', 'Virüs', 'Kısayol', 'Piksel'], n: 'Asıl dosya bozulursa yedek kurtarır.' },
+        { id: '6-11', k: 6, s: 'Çalışman kaybolmasın diye ne yaparsın?', o: ['Sık sık kaydederim', 'Ekranı kapatırım', 'Fareyi çıkarırım', 'Sesi açarım'], n: 'Kaydedilen iş, elektrik kesilse de durur.' },
+        // 7. Kısayol tuşları
+        { id: '7-1', k: 7, s: 'Ctrl + C ne yapar?', o: ['Kopyalar', 'Yapıştırır', 'Kaydeder', 'Yazdırır'], n: 'C, kopyala sözcüğünün İngilizcesinden gelir.' },
+        { id: '7-2', k: 7, s: 'Ctrl + V ne yapar?', o: ['Yapıştırır', 'Kopyalar', 'Siler', 'Kaydeder'], n: 'Kopyaladığın şeyi imlecin yerine koyar.' },
+        { id: '7-3', k: 7, s: 'Ctrl + X ne yapar?', o: ['Keser', 'Kaydeder', 'Arar', 'Yazdırır'], n: 'X, açık bir makasa benzer.' },
+        { id: '7-4', k: 7, s: 'Ctrl + Z ne yapar?', o: ['Son işlemi geri alır', 'Sayfayı yazdırır', 'Dosyayı kaydeder', 'Yazıyı büyütür'], n: 'Yanlışlıkla sildiğin yazı geri gelir.' },
+        { id: '7-5', k: 7, s: 'Ctrl + S ne yapar?', o: ['Kaydeder', 'Kapatır', 'Siler', 'Yapıştırır'], n: 'S, İngilizce kaydet sözcüğünün ilk harfidir.' },
+        { id: '7-6', k: 7, s: 'Ctrl + A ne yapar?', o: ['Tümünü seçer', 'Tümünü siler', 'Yazdırır', 'Geri alır'], n: 'Seçtikten sonra hepsine birden işlem yaparsın.' },
+        { id: '7-7', k: 7, s: 'Ctrl + P ne yapar?', o: ['Yazdırır', 'Yapıştırır', 'Kopyalar', 'Arar'], n: 'P, İngilizce yazdır sözcüğünün ilk harfidir.' },
+        { id: '7-8', k: 7, s: 'Ctrl + F ne yapar?', o: ['Sayfada arar', 'Kaydeder', 'Keser', 'Yazdırır'], n: 'Uzun sayfada bir sözcüğü hemen bulur.' },
+        { id: '7-9', k: 7, s: 'Yazıyı taşımak için önce ne yaparız?', o: ['Keseriz', 'Kaydederiz', 'Yazdırırız', 'Büyütürüz'], n: 'Önce Ctrl + X, sonra Ctrl + V.' },
+        { id: '7-10', k: 7, s: 'Yanlışlıkla sildin. Hangi kısayol kurtarır?', o: ['Ctrl + Z', 'Ctrl + P', 'Ctrl + F', 'Ctrl + A'], n: 'Ctrl + Z son yaptığını geri alır.' },
+        { id: '7-11', k: 7, s: 'Aynı yazıdan bir tane daha istiyorsun. Sıra hangisi?', o: ['Kopyala, yapıştır', 'Kes, kaydet', 'Yapıştır, sil', 'Yazdır, kes'], n: 'Önce Ctrl + C, sonra Ctrl + V.' },
+        // 8. Bit, bayt, piksel
+        { id: '8-1', k: 8, s: 'Bilgisayardaki en küçük bilgi birimi hangisidir?', o: ['Bit', 'Bayt', 'Kilobayt', 'Megabayt'], n: 'Bir bit yalnız 0 ya da 1 olabilir.' },
+        { id: '8-2', k: 8, s: '1 bayt kaç bittir?', o: ['8', '2', '4', '10'], n: 'Sekiz bit yan yana gelince bir bayt olur.' },
+        { id: '8-3', k: 8, s: 'Bilgisayar bilgiyi hangi iki rakamla tutar?', o: ['0 ve 1', '1 ve 2', '5 ve 6', '8 ve 9'], n: '0 kapalı, 1 açık demektir.' },
+        { id: '8-4', k: 8, s: 'Yalnız 0 ve 1 kullanan sayı sistemine ne denir?', o: ['İkilik', 'Onluk', 'Beşlik', 'Altılık'], n: 'İkilik sistemde iki rakam vardır.' },
+        { id: '8-5', k: 8, s: 'Ekrandaki en küçük noktaya ne denir?', o: ['Piksel', 'Bit', 'Klasör', 'Satır'], n: 'Resimler binlerce pikselden oluşur.' },
+        { id: '8-6', k: 8, s: 'Hangisi en büyüktür?', o: ['Gigabayt', 'Megabayt', 'Kilobayt', 'Bayt'], n: 'Sıra: bayt, kilobayt, megabayt, gigabayt.' },
+        { id: '8-7', k: 8, s: 'Hangisi en küçüktür?', o: ['Bayt', 'Kilobayt', 'Megabayt', 'Gigabayt'], n: 'Bir harf yaklaşık bir bayt yer tutar.' },
+        { id: '8-8', k: 8, s: '1 kilobayt yaklaşık kaç bayttır?', o: ['1000', '10', '100', '1'], n: 'Kilo, bin demektir: kilogram gibi.' },
+        { id: '8-9', k: 8, s: 'Hangisi genellikle en çok yer kaplar?', o: ['Uzun bir video', 'Kısa bir yazı', 'Tek bir harf', 'Küçük bir simge'], n: 'Video saniyede çok sayıda resim içerir.' },
+        { id: '8-10', k: 8, s: 'Resimde daha çok piksel varsa resim nasıl olur?', o: ['Daha net', 'Daha sesli', 'Daha hızlı', 'Daha soğuk'], n: 'Çok nokta, çok ayrıntı demektir.' },
+        { id: '8-11', k: 8, s: 'İkilik sistemde 10 hangi sayıdır?', o: ['İki', 'On', 'Bir', 'Üç'], n: '1 ikilik ve 0 birlik: 2 eder.' },
+        // 9. Kodlama
+        { id: '9-1', k: 9, s: 'Bilgisayara iş yaptıran komutlara ne denir?', o: ['Kod', 'Piksel', 'Klasör', 'Kablo'], n: 'Kod yazana programcı denir.' },
+        { id: '9-2', k: 9, s: 'Bir işin adım adım çözümüne ne denir?', o: ['Algoritma', 'Klasör', 'Piksel', 'Bağlantı'], n: 'Yemek tarifi de bir algoritmadır.' },
+        { id: '9-3', k: 9, s: 'Bir işi tekrar tekrar yaptıran yapı hangisidir?', o: ['Döngü', 'Koşul', 'Değişken', 'Hata'], n: '"5 kez zıpla" bir döngüdür.' },
+        { id: '9-4', k: 9, s: '"Yağmur yağarsa şemsiye al" hangi yapıdır?', o: ['Koşul', 'Döngü', 'Değişken', 'Hata'], n: 'Eğer ile başlayan komut koşuldur.' },
+        { id: '9-5', k: 9, s: 'Oyundaki puanı aklında tutan kutu hangisidir?', o: ['Değişken', 'Döngü', 'Koşul', 'Klavye'], n: 'Değişkenin değeri oyun sürerken değişir.' },
+        { id: '9-6', k: 9, s: 'Koddaki yanlışa ne denir?', o: ['Hata', 'Döngü', 'Piksel', 'Bağlantı'], n: 'Hatayı bulup düzeltmeye hata ayıklama denir.' },
+        { id: '9-7', k: 9, s: '"3 kez: ileri 2 adım" kaç adım eder?', o: ['6', '5', '3', '2'], n: 'Üç kez ikişer adım: 3 × 2 = 6.' },
+        { id: '9-8', k: 9, s: 'Robot sağa, sonra sola döndü. Şimdi nereye bakar?', o: ['Baştaki yöne', 'Sağa', 'Sola', 'Arkaya'], n: 'İki dönüş birbirini götürür.' },
+        { id: '9-9', k: 9, s: 'Hangisi doğru sıradır?', o: ['Çorap, sonra ayakkabı', 'Ayakkabı, sonra çorap', 'Önce bağcık, sonra çorap', 'Sıra fark etmez'], n: 'Algoritmada adımların sırası önemlidir.' },
+        { id: '9-10', k: 9, s: 'Hazır komutları birleştirerek kodlamaya ne denir?', o: ['Blok kodlama', 'Yazdırma', 'Tarama', 'Yedekleme'], n: 'Bloklar yapboz gibi birbirine takılır.' },
+        { id: '9-11', k: 9, s: 'Uzun komutu döngüyle yazmanın yararı nedir?', o: ['Kod kısalır', 'Ses açılır', 'Ekran büyür', 'Klavye değişir'], n: 'Aynı satırı defalarca yazmazsın.' },
+        // 10. Dijital dünya
+        { id: '10-1', k: 10, s: 'Dosyaları internetteki depoda saklamaya ne denir?', o: ['Bulut depolama', 'Yazdırma', 'Tarama', 'Kesme'], n: 'Buluttaki dosyaya her aygıttan ulaşırsın.' },
+        { id: '10-2', k: 10, s: 'Örneklerden öğrenen bilgisayar programlarına ne denir?', o: ['Yapay zekâ', 'Klasör', 'Yazıcı', 'Kısayol'], n: 'Yapay zekâ çok sayıda örnekle eğitilir.' },
+        { id: '10-3', k: 10, s: 'Yapay zekânın verdiği yanıt için hangisi doğrudur?', o: ['Yanılabilir', 'Hep doğrudur', 'Hep yanlıştır', 'Hiç değişmez'], n: 'Yanıtı başka kaynaktan denetlemek gerekir.' },
+        { id: '10-4', k: 10, s: 'Programlanıp iş yapan makineye ne denir?', o: ['Robot', 'Kitap', 'Pil', 'Kablo'], n: 'Robot, kodundaki adımları uygular.' },
+        { id: '10-5', k: 10, s: 'Kameraya okutulan kare desenli koda ne denir?', o: ['QR kod', 'Barkot', 'Virüs', 'Piksel'], n: 'QR kod çoğu zaman bir adres saklar.' },
+        { id: '10-6', k: 10, s: 'İstenmeyen toplu e-postaya ne denir?', o: ['Spam', 'Yedek', 'Klasör', 'Bağlantı'], n: 'Spam mesajını açmadan silmek en iyisidir.' },
+        { id: '10-7', k: 10, s: 'Sitenin tarayıcıya bıraktığı küçük kayda ne denir?', o: ['Çerez', 'Virüs', 'Piksel', 'Yedek'], n: 'Site, seçimlerini çerezle hatırlar.' },
+        { id: '10-8', k: 10, s: 'Robot önündeki duvarı ne ile fark eder?', o: ['Algılayıcı', 'Hoparlör', 'Klavye', 'Yazıcı'], n: 'Algılayıcı robotun gözü ve kulağı gibidir.' },
+        { id: '10-9', k: 10, s: 'Cisimleri katman katman basan aygıt hangisidir?', o: ['3B yazıcı', 'Tarayıcı', 'Hoparlör', 'Projeksiyon'], n: '3B yazıcı eriyen malzemeyi üst üste dizer.' },
+        { id: '10-10', k: 10, s: 'Başkasının yazısını kendi yazın gibi göstermek nedir?', o: ['İntihal', 'Yedekleme', 'Araştırma', 'Güncelleme'], n: 'Yararlandığın kaynağın adını yazmalısın.' },
+        { id: '10-11', k: 10, s: 'Haritada yerimizi uydularla bulan sistem hangisidir?', o: ['GPS', 'USB', 'PDF', 'RAM'], n: 'Telefon, uydulardan gelen sinyali kullanır.' },
+    ];
+    return { KONULAR, SORULAR };
+}));

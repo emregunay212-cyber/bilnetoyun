@@ -1,0 +1,10 @@
+{
+  "sayfa": {
+    "menu": ["roket_*", "alev_*", "m_*", "zip_el"],
+    "ucus": ["kaya_*", "sutun_*", "kapi_*", "halka_*", "isik", "bulutsu_*"],
+    "sevinc": ["zip_sevinc_*"],
+    "g_ay": ["g_ay"], "g_venus": ["g_venus"], "g_merkur": ["g_merkur"], "g_mars": ["g_mars"], "g_ceres": ["g_ceres"],
+    "g_jupiter": ["g_jupiter"], "g_saturn": ["g_saturn"], "g_uranus": ["g_uranus"], "g_neptun": ["g_neptun"], "g_pluton": ["g_pluton"]
+  },
+  "html": { "yakit_*": 72, "i_kalkan*": 72, "i_el": 132 }
+}

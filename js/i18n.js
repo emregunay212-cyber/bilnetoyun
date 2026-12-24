@@ -106,6 +106,7 @@ const TR = {
         'emoji-yapici': 'Parçaları seç, kendi emoji yüzünü yarat!',
         'altin-avi': 'Soruyu bil, sandığı aç, en çok altını topla!',
         'tetris': 'Blokları döndür, satırları doldur ve temizle!',
+        'space-waves': 'Roketinle dalga çiz, soruları bil, Ay’dan Plüton’a uç!',
         'kelimelik': 'Arkadaşınla 1v1: harfleri diz, kelime kur, en çok puanı topla!',
         'son-kart': 'Renk ve sayıları eşleştir, elini ilk bitiren kazanır! Bota karşı ya da 2-4 kişi online.',
         'zindan-okcusu': 'Zıp ile zindanda oda oda ilerle: ok at, beceri seç, ekipman topla!',
