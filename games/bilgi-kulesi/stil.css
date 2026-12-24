@@ -156,7 +156,7 @@ button:disabled { cursor: default; }
 .yatay #kartYazi { flex: 1; }
 .yatay #kart .oy-dugme { padding: 6px 24px; }
 /* Telefonda şıkkın yan payı daralır: geniş çizen aygıtta da (Linux, Android) uzun şık sığar, yazı küçülmez */
-@media (max-width: 400px), (max-height: 300px) { .dik .sik, .yatay .sik, .dik .kisa .sik { padding-left: 6px; padding-right: 5px; gap: 5px; } }
+@media (max-width: 400px), (max-height: 300px) { .dik .sik, .yatay .sik, .dik .kisa .sik { padding-left: 6px; padding-right: 5px; gap: 5px; } .dik .kisa .sik { font-size: max(14px, calc(var(--sik) * 1.2)); } }
 
 /* ── Menü ── */
 #menuKutu { position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: auto; right: max(16px, calc(50% - 95vh + 20px)); top: 50%; transform: translateY(-50%); width: min(50%, calc(600px * var(--o))); padding: calc(24px * var(--o)) calc(24px * var(--o)) calc(28px * var(--o)); border-radius: calc(32px * var(--o)); }

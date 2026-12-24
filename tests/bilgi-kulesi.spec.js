@@ -453,7 +453,8 @@ test('ilk balkona varmadan şemsiyeler bitince kart nedenini söyler: "Şemsiyel
     }
 });
 
-for (const [w, h, ...paylar] of [[558, 258, 0.02, 0.03, 0.05], [308, 500, 0.02, 0.03, 0.05], [630, 298, 0.03], [308, 412, 0.03], [348, 492, 0.03], [378, 712, 0.03]]) test(`${w}x${h} telefonda 201 sorunun şıkları geniş çizen aygıtta da (Linux, Android; .03em) panoya sığar`, async ({ page }) => {
+// Linux'un kendi geniş çizimi bu payların üstüne biner: 308x500'deki .07, orada da .03'ün sığdığını bu bilgisayarda gösterir
+for (const [w, h, ...paylar] of [[558, 258, 0.02, 0.03, 0.05], [308, 500, 0.02, 0.03, 0.05, 0.07], [630, 298, 0.03], [308, 412, 0.03], [348, 492, 0.03], [378, 712, 0.03]]) test(`${w}x${h} telefonda 201 sorunun şıkları geniş çizen aygıtta da (Linux, Android; .03em) panoya sığar`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await ac(page, { plays: 9, peaks: 1, can: { 1: 3 } });
     await page.addStyleTag({ content: '.pay * { letter-spacing: var(--payi) !important; }' });

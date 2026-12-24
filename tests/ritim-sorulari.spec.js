@@ -494,7 +494,7 @@ for (const [w, h] of EKRANLAR) {
     });
 }
 
-// Kart rastgele sorularla kurulur, yazıyı Linux ve Android daha geniş çizer: en uzun eksiklerle, dört yazı eninde. İlk dördü telefonda hub'ın oyuna bıraktığı yer
+// Kart rastgele sorularla kurulur, yazıyı Linux ve Android daha geniş çizer: en uzun eksiklerle, beş yazı eninde. İlk dördü telefonda hub'ın oyuna bıraktığı yer
 test('kaybetme kartı: en uzun örneklerle, geniş yazıyla ve ekran dönünce de Menü kartın içinde, hiçbir örnek kesilmez', async ({ page }) => {
     const hatalar = await ac(page);
     await page.addStyleTag({ content: '.pay * { letter-spacing: var(--payi) !important; }' });
@@ -514,7 +514,7 @@ test('kaybetme kartı: en uzun örneklerle, geniş yazıyla ve ekran dönünce d
     }, enAz);
     for (const [w, h, enAz] of [[308, 490, 3], [348, 482, 3], [378, 586, 4], [558, 258, 2], [320, 568, 3], [320, 476, 3], [308, 412, 2], [624, 298, 3], [844, 390, 3], [1366, 768, 5]]) {
         await page.setViewportSize({ width: w, height: h });
-        for (const pay of [0, 0.02, 0.03, 0.05]) {
+        for (const pay of [0, 0.02, 0.03, 0.05, 0.07]) {      // Linux kendi geniş çizimini bunların üstüne ekler: .07 o payı bu bilgisayarda ölçer
             await page.evaluate(([p, e]) => { document.documentElement.classList.toggle('pay', p > 0); document.documentElement.style.setProperty('--payi', p + 'em'); basla('4-4'); bitti({ id: G.id, gecti: false, dogru: 3, eksik: e }); }, [pay, eksik]);
             await expect.poll(() => olc(enAz), `${w}×${h} ${pay}em`).toEqual([]);
         }

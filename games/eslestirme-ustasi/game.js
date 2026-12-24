@@ -550,7 +550,7 @@ function duraklariKur() {
     const kutu = el('span', 'kutu'), yazi = el('span', 'dYazi'), y = el('span', 'dYildiz');
     kutu.append(el('b', '', i + 1));
     if (kilitli) y.append(ikon('kilit')); else for (let k = 0; k < 3; k++) { const r = ikon('yildiz'); if (k >= n) r.classList.add('yok'); y.append(r); }
-    yazi.append(el('span', 'dAd', ad), y); b.append(kutu, yazi);
+    yazi.append(el('span', 'dAd', ad.replace('Hayvanların', 'Hayvan\u00ADların')), y); b.append(kutu, yazi);
     b.setAttribute('aria-label', `${i + 1}. durak: ${ad}${kilitli ? ', kapalı' : n ? `, ${n} yıldız` : ', açık'}`);
     bas(b, () => { if (!b.disabled) durakAc(G.yol, i); });
     h.append(b);
