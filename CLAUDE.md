@@ -315,8 +315,11 @@ const ModulAdi = (() => {
 
 ### Kod Macerası (tek kişilik, 23 Ara 2026 baştan yazıldı: 6 dünya, 30 bölüm)
 
-- Kod Macerası tek kişilik (hub modülü) dört dosyadır: `-motor.js` (`KmMotor`, saf kural ve çözücü) → `-bolumler.js` (`KmBolumler`, 6×5 bölüm) → `-cizim.js` (`KmCizim.kur(tuval)`; üç tuval: zemin, ışık, nesne) → `kod-macerasi.js`. CSS `css/kod-macerasi-solo.css` (`kms-`). `css/kod-macerasi.css`, `-shared.js` ve `-mp.js` YALNIZ online sürümündür.
-- Bölüm değişirse `node tests/kod-macerasi-motor.mjs` (çözülebilirlik, en kısa çözüm, yuva sayısı). Kayıt `kodmacerasi_ilerleme` = `{v:1, bolum:{'1-1':3,…}}`.
+- Kod Macerası tek kişilik (hub modülü) beş dosyadır: `-motor.js` (`KmMotor`, saf kural ve çözücü) → `-bolumler.js` (`KmBolumler`, 6×5 bölüm) → `-cizim.js` (`KmCizim.kur(tuval, secenek)`; `secenek.dost` ikinci robotu açar) → `-tezgah.js` (`KmTezgah.kur(kap, ayar, kanca)`: blok dizme, çalıştırma, sözler, klavye) → `kod-macerasi.js`. CSS `css/kod-macerasi-solo.css` (`kms-`).
+- Çevrim içi sürüm motoru, çizimi ve TEZGÂHI tek kişilikle paylaşır: tezgâha dokunan iki spec'i de koşar. Kendine ait olanlar: `-yaris.js` (`KmYaris`: harita üreteci, birlikte açma kuralı; saf), `-shared.js` (yalnız `KodMacerasiCore`), `-mp.js`, `css/kod-macerasi.css` (`kmy-`).
+- Ağda yalnız UP/DOWN/LEFT/RIGHT/RESET gider. Sandığa giden SON hamle elde tutulur (`KmYaris.varis`): arkadaş sandığın önüne gelince ya da 15 sn dolunca gönderilir, turu o hamle bitirir.
+- `kod-gameover-*`, `kod-round-card`, `kod-mp-row`, `kod-mp-round` sınıfları ve "Tur 2/3", "Rakip Ayrıldı", "Tebrikler!", "İyi Oyundu!" sözleri `tests/cevrim-ici-oda.spec.js`'te aranıyor.
+- Harita üreteci ya da kural değişirse `node tests/kod-macerasi-mp-motor.mjs`; bölüm değişirse `node tests/kod-macerasi-motor.mjs`. Kayıt `kodmacerasi_ilerleme` = `{v:1, bolum:{'1-1':3,…}}`; çevrim içi sürüm buna yazmaz.
 
 ### Tuval (çizim aracı, 23 Ara 2026) ve Çizim Kutusu
 

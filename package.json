@@ -52,7 +52,7 @@
     "test:bilim-dedektifi": "node tests/bilim-dedektifi-motor.mjs && playwright test tests/bilim-dedektifi.spec.js",
     "test:kafe": "node tests/matematik-kafe-motor.mjs && playwright test tests/matematik-kafe.spec.js",
     "test:canavar": "node tests/kelime-canavarlari-motor.mjs && playwright test tests/kelime-canavarlari.spec.js",
-    "test:kod-macerasi": "node tests/kod-macerasi-motor.mjs && playwright test tests/kod-macerasi.spec.js",
+    "test:kod-macerasi": "node tests/kod-macerasi-motor.mjs && node tests/kod-macerasi-mp-motor.mjs && playwright test tests/kod-macerasi.spec.js tests/kod-macerasi-mp.spec.js",
     "test:tuval": "node tests/tuval-motor.mjs && node tests/tuval-damga-motor.mjs && playwright test tests/tuval.spec.js tests/tuval-saglam.spec.js",
     "test:tuval-kutu": "node tests/tuval-kutu-motor.mjs && playwright test tests/tuval-kutu.spec.js",
     "test:ritim-sorulari": "node tests/ritim-sorulari-motor.mjs && playwright test tests/ritim-sorulari.spec.js",
