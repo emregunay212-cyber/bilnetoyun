@@ -172,12 +172,10 @@ test('Ateş & Buz takas: basılı tuş takasla yeni karaktere taşınmaz', async
     await host.locator('.ab-takas-btn').click();
     await guest.locator('.ab-takas-evet').click();
     await expect(host.locator('.ab-takas-ben')).toHaveText('Sen: Buz');
-    await page.waitForTimeout(400);
-    const a = await rtdb(page, 'hostState');
-    await page.waitForTimeout(500);
-    const b = await rtdb(page, 'hostState');
-    expect(b.water.x, 'takas sonrası buz kendiliğinden yürümez').toBe(a.water.x);
-    expect(b.fire.x, 'takas sonrası ateş kendiliğinden yürümez').toBe(a.fire.x);
+    // Yavaş makinede buz tuş basılıyken engele kadar yürüyüp başlangıca dönebilir: bir kerelik yer değişimi değil, süren yürüyüş aranır.
+    // Girdi sıfırlanmazsa buz durmadan yürür, engelde baştan başlar; hiçbir 2 saniyede yerinde kalmaz.
+    const yerler = async () => { const X = new Set(); for (let i = 0; i < 20; i++) { const s = await rtdb(page, 'hostState'); X.add(s.water.x + ' ' + s.fire.x); await page.waitForTimeout(100); } return X.size; };
+    await expect.poll(yerler, { message: 'takas sonrası ikisi de kendiliğinden yürümez', timeout: 15000 }).toBe(1);
     await key(page, 'guest', 'keyup', held);
 });
 

@@ -155,8 +155,8 @@
 /* "sen" sandalın solunda, kurucu bayrağının karşısında durur: adın yerini daraltmaz */
 .aa-yuzen .aa-chip-alt { position: absolute; right: calc(50% + 58 * var(--s)); top: calc(50% - 70 * var(--s)); padding: 1px .55em 2px; border-radius: 99px; background: #FFE9B3; box-shadow: inset 0 0 0 2px var(--altin); font-weight: 800; }
 .aa-dik .aa-yuzen .aa-chip-alt { right: calc(50% + 32 * var(--s)); top: 0; }
-.aa-yatik .aa-yuzen .aa-chip-alt { right: calc(50% + 28 * var(--s)); top: 0; }
-.aa-genis .aa-yuzen .aa-players-grid, .aa-yatik .aa-yuzen .aa-players-grid { padding-left: calc(8 * var(--s)); }      /* en soldaki "sen" etiketi kesilmesin */
+.aa-yatik .aa-yuzen .aa-chip-alt { right: calc(50% + 18 * var(--s)); top: 0; }
+.aa-genis .aa-yuzen .aa-players-grid { padding-left: calc(8 * var(--s)); } .aa-yatik .aa-yuzen .aa-players-grid { padding-left: calc(8 * var(--s)); }      /* en soldaki "sen" etiketi kesilmesin */
 .aa-yuzen .aa-player-chip > .aa-ikon { left: calc(50% + 56 * var(--s)); top: calc(50% - 74 * var(--s)); width: calc(38 * var(--s)); height: calc(38 * var(--s)); }
 .aa-dik .aa-yuzen.aa-pano, .aa-yatik .aa-yuzen.aa-pano { --kenar: calc(4 * var(--s)); }
 .aa-dik .aa-yuzen .aa-players-header { padding: calc(4 * var(--s)) calc(16 * var(--s)); }
