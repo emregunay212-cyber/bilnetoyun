@@ -15,7 +15,7 @@ const SLUG = 'yercekimi-yolculugu', KAYIT = 'yercekimi_ilerleme';
 const TAKLIT = `
 function createUnityInstance(canvas, ayar, ilerle) {
     const o = window.__oyun = { seviye: 0, yon: 0, dokunus: 0, dongu: true, sessiz: false, baslat: [], tuslar: [],
-        yaz(s) { ayar.print('[Yerçekimi] ' + s + '\\nUnityEngine.Debug:Log(Object)'); },
+        yaz(s) { console.log('[Yerçekimi] ' + s + '\\nUnityEngine.Debug:Log(Object)'); },     // gerçeği gibi: ayar.print'ten geçmez
         carp(ad) { o.yaz('Çarpma: ' + ad); }, kazan() { o.yaz('Seviye ' + o.seviye + ' kazanıldı'); }, saat: () => performance.now() };
     const Y = { ArrowLeft: -1, ArrowRight: 1 };
     window.addEventListener('keydown', (e) => { o.tuslar.push(e.key); if (e.key === 'm') o.sessiz = !o.sessiz; if (Y[e.key]) o.yon = Y[e.key]; });
@@ -176,14 +176,16 @@ test.describe('gelen gezegen (eski derleme)', () => {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
             await page.keyboard.press('Enter');
+            await durum(page).toBe('oyun 1');
+            await expect(page.locator('#yy-gelen')).toBeVisible();
             await expect(page.locator('#yy-gelen')).toHaveText('Jüpiter');
-            const k = await page.evaluate(() => {
+            const olc = () => page.evaluate(() => {
                 const r = (i) => document.getElementById(i).getBoundingClientRect(), g = r('yy-gelen'), dik = innerWidth < innerHeight * 1.1, ui = Math.min(1.6, dik ? innerWidth / 560 : innerHeight / 720);
                 const biner = (a) => g.left < a.right && g.right > a.left && g.top < a.bottom && g.bottom > a.top;
                 return { ekranda: g.left >= 0 && g.right <= innerWidth && g.top >= 0, dugme: biner(r('yy-duraklat')) || biner(r('yy-ses')),
                     gosterge: dik ? g.top < 110 * ui : g.left < 346 * ui || g.right > innerWidth - 330 * ui };
             });
-            expect(k, `${w}x${h}`).toEqual({ ekranda: true, dugme: false, gosterge: false });
+            await expect.poll(olc, { message: `${w}x${h}` }).toEqual({ ekranda: true, dugme: false, gosterge: false });
         }
     });
 });
@@ -256,7 +258,7 @@ test.describe('gezegen kartı', () => {
                 const r = [], W = innerWidth, H = innerHeight;
                 document.querySelectorAll(kok + ' button, ' + kok + ' h2, ' + kok + ' li, ' + kok + ' p, ' + kok + ' button span').forEach((e) => {
                     const k = e.getBoundingClientRect();
-                    if (!k.width) return;
+                    if (!k.width || e.id === 'yy-duyuru') return;            // duyuru yalnız ekran okuyucuya
                     if (k.left < -0.5 || k.top < -0.5 || k.right > W + 0.5 || k.bottom > H + 0.5) r.push('taştı ' + (e.id || e.textContent));
                     if (e.tagName === 'BUTTON' && (k.width < 44 || k.height < 44)) r.push('küçük düğme ' + (e.id || e.textContent));
                     if (parseFloat(getComputedStyle(e).fontSize) < 14) r.push('küçük yazı ' + e.textContent);

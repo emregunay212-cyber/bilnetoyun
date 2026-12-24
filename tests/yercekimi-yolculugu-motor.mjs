@@ -172,7 +172,7 @@ function bellek() {
 
 // ── 4) Derleme ile anlaşma ──
 const cerceve = gunzipSync(readFileSync(yol('games/yercekimi-yolculugu/Build/yercekimi-yolculugu.framework.js.unityweb'))).toString('utf8');
-for (const parca of ['pauseMainLoop', 'resumeMainLoop', 'performance.now()', 'devicePixelRatio', 'Module["print"]', 'Module["HEAPU32"]=HEAPU32']) esit(cerceve.includes(parca), true, 'framework: ' + parca);
+for (const parca of ['pauseMainLoop', 'resumeMainLoop', 'performance.now()', 'devicePixelRatio', 'case 5:console.log(str)', 'Module["HEAPU32"]=HEAPU32']) esit(cerceve.includes(parca), true, 'framework: ' + parca);
 const boot = readFileSync(yol('games/yercekimi-yolculugu/boot.js'), 'utf8');
 const sayfa = readFileSync(yol('games/yercekimi-yolculugu/index.html'), 'utf8');
 for (const id of new Set([...boot.matchAll(/\$\("([\w-]+)"\)/g)].map((m) => m[1]))) esit(sayfa.includes(`id="${id}"`), true, 'index.html: #' + id);

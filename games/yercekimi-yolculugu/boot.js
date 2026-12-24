@@ -355,6 +355,14 @@
         else if (durum !== "mola" && durum !== "kart" && durum !== "yukleniyor") sesBeklet(false);
     });
 
+    // ── Oyunun satırları: Unity'nin Debug.Log'u createUnityInstance'a verilen print'ten geçmez, doğrudan console.log'a yazar ──
+    const asilLog = console.log.bind(console);
+    console.log = function (...a) {
+        asilLog(...a);
+        const o = K.olayCoz(a[0]);
+        if (o) queueMicrotask(() => olay(o));          // Unity karesini bitirsin; resim ekrana çizilmeden önce çalışır
+    };
+
     // ── Başlat ──
     if (typeof createUnityInstance !== "function") {
         mesaj.textContent = "Oyun yüklenemedi. Sayfayı yenileyip tekrar dene.";
@@ -369,7 +377,6 @@
         productName: "Yerçekimi Yolculuğu",
         productVersion: "1.0",
         devicePixelRatio: DPR,                          // 3 kat ekranda gösterge küçülüyor, telefon boşuna yoruluyordu
-        print: function (s) { console.log(s); const o = K.olayCoz(s); if (o) olay(o); },
         // Masaüstü tarayıcı uyarı şeridini gösterme; hataları konsola yaz.
         showBanner: function (msg, type) { if (type === "error") console.error(msg); else console.warn(msg); }
     }, function (o) {
