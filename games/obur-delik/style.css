@@ -202,7 +202,8 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     .siralama { left: 8px; min-width: 0; padding: 4px 7px; }
     .siralama li { gap: 5px; }
     .bk-yildiz { order: 1; width: 100%; }
-    .kart { padding: 14px 8px; }
+    .ekran { padding: 6px; }
+    .kart { padding: 14px 6px; }
     .bolum-kart { padding: 8px 6px; }
     .bk-ad { font-size: 14.5px; }
 }
