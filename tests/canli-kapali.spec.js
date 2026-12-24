@@ -9,7 +9,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
-const { VERITABANI, SahteSunucu } = require('./helpers/sahte-sunucu');
+const { VERITABANI, SahteSunucu, yalnizWebSocket } = require('./helpers/sahte-sunucu');
 const { seedGuest } = require('./helpers/guest-seed');
 
 const KOK = path.resolve(__dirname, '..');
@@ -34,6 +34,13 @@ test('canlı adrese giden HTTP ve WebSocket sahte sunucuya düşer: context, new
     await c.close(); await q.close();
 });
 
+test('Google girişi kapalı; telefonda önden yüklenen yardımcı sayfanın sorusu yerel yanıt alır (konsola hata düşmez)', async ({ page }) => {
+    await page.goto('/robots.txt');
+    const git = (yol) => page.evaluate((u) => fetch(u).then((r) => r.json(), () => 'kapalı'), 'https://www.googleapis.com/identitytoolkit/v3/relyingparty/' + yol);
+    expect(await git('getProjectConfig?key=x')).toEqual({ projectId: 'sahte', authorizedDomains: ['localhost', '127.0.0.1'] });
+    expect(await git('verifyPassword?key=x')).toBe('kapalı');
+});
+
 test('koddaki bütün veritabanı adresleri kilidin kapsamında', () => {
     const adresler = new Set(), gez = (d) => {
         for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -49,6 +56,7 @@ test('koddaki bütün veritabanı adresleri kilidin kapsamında', () => {
 
 test('gerçek SDK sahte sunucuyla çalışır: bağlanır, yazar, sorgular, transaction, kural reddi, kopunca onDisconnect', async ({ page, context }) => {
     const sunucu = new SahteSunucu(), hat = await sunucu.kur(page);
+    await yalnizWebSocket(page);
     await seedGuest(context, []);
     sunucu.koy('lobbies/AAAAA', { id: 'AAAAA', state: 'WAITING', gameType: 'satranc' });
     sunucu.koy('lobbies/BBBBB', { id: 'BBBBB', state: 'PLAYING', gameType: 'satranc' });

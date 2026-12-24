@@ -4,7 +4,7 @@
    Eskiden 28 test dosyası sayfayı canlı veritabanına bağlı açıyordu (yalnız okuyor sanılıyordu; presence, skor, oda yazabilirdi).
    - Realtime Database (HTTP + WebSocket): her bağlam kendi BOŞ sahte sunucusuna bağlanır (sahte-sunucu.js). SDK gerçektir ve
      "bağlı" olur; yazıları database.rules.json'a göre kabul görür. Ölçüm zayıflamaz: SDK çağrıları ve kurallar da sınanır.
-   - Google girişi ve öteki googleapis adresleri kapalıdır. fonts.googleapis.com boş stil döner (test dış ağın hızına bağlı olmasın).
+   - Google girişi ve öteki googleapis adresleri kapalıdır; girişin telefondaki ön yüklemesi (getProjectConfig) yerel yanıt alır. fonts.googleapis.com boş stil döner (test dış ağın hızına bağlı olmasın).
    - Kendi sahte `firebase`ini kuran ya da kendi yolunu (route) yazan test değişmeden çalışır: sonradan yazılan yol önce bakılır.
    Nasıl yüklenir: tests/global-setup.js, işçi süreçleri başlamadan NODE_OPTIONS'a ekler; test dosyasının bir şey çağırması gerekmez.
    Bekçisi: tests/canli-kapali.spec.js (kilit yüklenmezse düşer).
@@ -15,9 +15,15 @@ const { SahteSunucu } = require('./sahte-sunucu');
 
 const GOOGLE = /^https?:\/\/([^/:]+\.)?googleapis\.com(:\d+)?\//;
 
+const ACIK = { 'access-control-allow-origin': '*' };
 async function kapat(baglam) {
-    await baglam.route((u) => GOOGLE.test(u.href), (r) => (/^https?:\/\/fonts\./.test(r.request().url())
-        ? r.fulfill({ status: 200, contentType: 'text/css', headers: { 'access-control-allow-origin': '*' }, body: '' }) : r.abort()));
+    await baglam.route((u) => GOOGLE.test(u.href), (r) => {
+        const u = r.request().url();
+        if (/^https?:\/\/fonts\./.test(u)) return r.fulfill({ status: 200, contentType: 'text/css', headers: ACIK, body: '' });
+        // Dokunmatik ekranda giriş SDK'sı yardımcı sayfasını önden yükler, o da izinli alan adlarını okur: yanıt buradan verilir
+        if (/\/relyingparty\/getProjectConfig\b/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', headers: ACIK, body: JSON.stringify({ projectId: 'sahte', authorizedDomains: ['localhost', '127.0.0.1'] }) });
+        return r.abort();
+    });
     await new SahteSunucu().kur(baglam);
     return baglam;
 }

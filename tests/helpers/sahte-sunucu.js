@@ -145,4 +145,13 @@ class SahteSunucu {
     }
 }
 
-module.exports = { SahteSunucu, VERITABANI, ozet };
+/**
+ * Ağı kesip açan testler için: SDK ağ kopunca "WebSocket çalışmıyor" diye not alıp uzun yoklamaya (/.lp) geçer. Gerçek sunucu onu da
+ * yanıtlar, sahtesi yalnız WebSocket konuşur: not tutulmaz, SDK ağ gelince yine WebSocket dener. Bekleme süreleri SDK'nın kendisinindir.
+ */
+const yalnizWebSocket = (hedef) => hedef.addInitScript(() => {
+    const yaz = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) { if (k !== 'firebase:previous_websocket_failure') yaz.call(this, k, v); };
+});
+
+module.exports = { SahteSunucu, VERITABANI, ozet, yalnizWebSocket };
