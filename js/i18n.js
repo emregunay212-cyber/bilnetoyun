@@ -116,7 +116,7 @@ const TR = {
         'bilgi-madencisi': 'Soruyu çöz, kancayı doğru taşa bırak, altını topla!',
         'matematik-patlatma': 'Komşu mısır tanelerini bağla, hedefi tuttur, patlat!',
         'kelime-balonu': 'İngilizce kelimenin harflerini balonlardan vur, kelimeyi tamamla!',
-        'bilgi-takimi': 'Görevleri bitir, XP topla, takımına yeni karakterler kat!',
+        'bilgi-takimi': 'Soruları bil, takımınla tahtaları taşı, izci kampını kur!',
         'matematik-kafe': 'Zıp\'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver!',
         'bilim-dedektifi': 'Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!',
         'bilgi-ciftligi': 'Soru çöz, tohum kazan, ek — bitkiler gerçek zamanda büyür!',

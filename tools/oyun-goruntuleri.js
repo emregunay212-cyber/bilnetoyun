@@ -228,6 +228,16 @@ const ADIMLAR = {
               const P = { 3: 8, 6: 4, 12: 2, 18: 4 }; G.S.hucre = [3, 0, 6, 12, 0, 6, 0, 3, 3, 0, 12, 18, 0, 6, 0, 3].map((v, i) => v ? { id: 900 + i, v, payda: P[v], tur: 'domates' } : null);
               siparis(); gosterge(); serit('{1/4} + {1/4} = {1/2}');`,
     },
+    'bilgi-takimi': { tam: true,                               // Burak tahtayı taşıyor, çadırların yarısı kurulu
+        kur: `(async () => {
+                while (!['hayvan', 'zip', 'fon_gol', 'kamp1', 'kamp2'].every((a) => Sahne.hazir[a])) await new Promise((f) => setTimeout(f, 50));
+                S.chars = ['asli', 'defne', 'burak']; S.questsDone = 2; S.kamp = { yildiz: { 1: 3, 2: 3 }, takim: ['asli', 'defne', 'burak'], gorulen: [], senlik: false };
+                basla(3); T.ok = Sahne.S.kurulu = 5; T.soru = Object.assign({}, T.soru, { d: 'fen', s: 'Tırtıl büyüyünce ne olur?', siklar: ['kuş', 'kelebek', 'örümcek', 'kurbağa'], dogru: 1 }); T.onde = 'burak';
+                soruYaz(); ustYaz(); takimYaz(); balon(''); Sahne.zipGit(5, true); yerlesim(); await document.fonts.ready;
+                for (let i = 0; i < 40; i++) zaman(1 / 30);
+                yanit(1); for (let i = 0; i < 14; i++) zaman(1 / 30);
+                window.requestAnimationFrame = () => 0;
+              })()` },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));

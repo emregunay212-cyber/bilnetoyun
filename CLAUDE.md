@@ -381,6 +381,13 @@ const ModulAdi = (() => {
 - Kesir metinleri `{1/4}` diye yazılır, ekranda alt alta çizilir; kesre ek yazma, cümleyi eksiz kur.
 - Kayıt anahtarı `kesir2048_stats` değişmez. İçerik: bilinen 2048'in kare taşlı görünüşüne dönme.
 
+### Bilgi Takımı (`games/bilgi-takimi/`, 24 Ara 2026 baştan yazıldı: İzci Kampı, 10 yapı, 10 arkadaş, 113 soru + 74 sözcük + üretilen işlemler)
+- `js/sorular.js` banka ve sözlük · `js/bolumler.js` yapılar ve arkadaşlar · `js/motor.js` kural ve kayıt (DOM'suz) · `js/cizim.js` sahne · `game.js` akış ve yerleşim.
+- Yapının `parca` sayısı `cizim.js` YAPI'daki parça listesiyle AYNI olmalı (spec denetler). Parça ya da ip değişince motor testindeki geçme oranları yeniden ölçülür.
+- Soru eklerken İLK şık doğru, neden zorunlu → `node tests/bilgi-takimi-motor.mjs`; sonra spec (her soru on boyda, üst sıra ve takım on üç boyda taşma için ölçülür).
+- Kayıt `bilgitakimi_save`: `energy/daily/season*` eskiden kalma, silinmez; yenisi `kamp` içinde (`kamp.secti`: çocuk arkadaş seçmeyi öğrendi, söz bir daha çıkmaz). `bilgitakimi_stats.seasonsCompleted` rozeti besler. Puan yapı bittiği ANDA bir kez yazılır.
+- Çizim: `tools/blender/oyunlar/bilgi-takimi.py` → `paketle.py`. **Test:** `npm run test:bilgi-takimi`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

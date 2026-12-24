@@ -63,7 +63,7 @@ const BilnetMeta = (() => {
           test: null /* kuyruk kaydından işaretlenir */ },
         { id: 'koleksiyoncu', e: '🌟', ad: 'Koleksiyoncu',      k: '5 farklı oyunda skor kaydet',
           test: () => M.seenGames.length >= 5 },
-        { id: 'sezon-kahramani', e: '🏅', ad: 'Sezon Kahramanı', k: 'Bilgi Takımı sezon kitabını bitir',
+        { id: 'sezon-kahramani', e: '🏅', ad: 'Sezon Kahramanı', k: "Bilgi Takımı'nda kampın tamamını kur",
           test: () => { try { return (JSON.parse(localStorage.getItem('bilgitakimi_stats') || '{}').seasonsCompleted || 0) >= 1; } catch (e) { return false; } } },
     ];
     function awardBadge(id){

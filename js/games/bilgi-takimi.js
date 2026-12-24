@@ -1,9 +1,7 @@
 /* ============================================
-   OYUN: Bilgi Takımı — görev döngüsü + karakter koleksiyonu (Faz 2 / 4.6, sosyalsiz Mafia Wars)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu, siteye iframe ile gömülür
-   (bkz. games/bilgi-takimi/index.html). Kayıt/istatistik window.storage
-   köprüsüyle localStorage'a; Google girişte gameSaves bulut senkronu.
-   Yıldız vermez (eğitsel seri kilitsiz).
+   OYUN: Bilgi Takımı — İzci Kampı: soruyu bil, takımın tahtayı taşısın, kamp kurulsun
+   Bağımsız HTML oyunu, siteye iframe ile gömülür (bkz. games/bilgi-takimi/index.html).
+   Kayıt/istatistik window.storage köprüsüyle localStorage'a; Google girişte gameSaves bulut senkronu.
    ============================================ */
 
 const BilgiTakimi = (() => {
@@ -23,7 +21,7 @@ const BilgiTakimi = (() => {
         clear(gameArea);
 
         iframe = document.createElement('iframe');
-        iframe.src = 'games/bilgi-takimi/index.html?v=1';
+        iframe.src = 'games/bilgi-takimi/index.html?v=2';
         iframe.className = 'bt-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');

@@ -61,6 +61,7 @@
     "test:matpat": "node tests/matematik-patlatma-motor.mjs && playwright test tests/matematik-patlatma.spec.js",
     "test:bilgi-kulesi": "node tests/bilgi-kulesi-motor.mjs && playwright test tests/bilgi-kulesi.spec.js",
     "test:kesir-2048": "node tests/kesir-2048-motor.mjs && playwright test tests/kesir-2048.spec.js",
+    "test:bilgi-takimi": "node tests/bilgi-takimi-motor.mjs && playwright test tests/bilgi-takimi.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"
