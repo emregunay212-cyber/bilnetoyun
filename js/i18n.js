@@ -104,7 +104,7 @@ const TR = {
         'tuval': 'Çiz, boya, damga bas, canlandır!',
         'sayilarla-boyama': 'Numarayı seç, aynı numaralı kutuları boya!',
         'emoji-yapici': 'Parçaları seç, kendi emoji yüzünü yarat!',
-        'altin-avi': 'Soruyu cevapla, akıllı seç, en çok altın topla!',
+        'altin-avi': 'Soruyu bil, sandığı aç, en çok altını topla!',
         'tetris': 'Blokları döndür, satırları doldur ve temizle!',
         'kelimelik': 'Arkadaşınla 1v1: harfleri diz, kelime kur, en çok puanı topla!',
         'son-kart': 'Renk ve sayıları eşleştir, elini ilk bitiren kazanır! Bota karşı ya da 2-4 kişi online.',

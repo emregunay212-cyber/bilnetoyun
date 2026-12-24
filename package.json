@@ -32,7 +32,7 @@
     "test:edu-kit": "playwright test tests/edu-kit.spec.js",
     "test:balon": "node tests/balon-labirenti-motor.mjs && playwright test tests/balon-labirenti.spec.js",
     "test:ates-buz": "node tests/ates-buz-motor.mjs && playwright test tests/ates-buz-iki.spec.js tests/ates-buz-takas.spec.js",
-    "test:altin-avi": "playwright test tests/altin-avi.spec.js",
+    "test:altin-avi": "node tests/altin-avi-motor.mjs && playwright test tests/altin-avi.spec.js",
     "test:klavye": "playwright test tests/klavye-kasifi.spec.js",
     "test:on-parmak": "playwright test tests/on-parmak.spec.js",
     "test:lingo": "playwright test tests/lingo.spec.js",
