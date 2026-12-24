@@ -1,55 +1,57 @@
 /* ============================================
-   OYUN: Hava Hokeyi - Online 2 Kişilik
-   iframe wrapper: games/hava-hokeyi/index.html
-   Host = kırmızı tokmak, Guest = mavi tokmak
-   Mouse/dokunma ile oynanır (klavye yok).
+   OYUN: Hava Hokeyi — tek kişilik (Sektirme Okulu + üç kupa, bilgisayara karşı) ve çevrim içi 2 kişilik
+   --------------------------------------------
+   İki kip de aynı sayfayı açar: games/hava-hokeyi/index.html (iframe.hh-iframe).
+     init(alan, seviye, callbacks)  tek kişilik; yıldızlar window.HavaHokeyiKopru ile buraya gelir (9 maç = 9 bölüm)
+     init(alan, { lobbyId, yourRole, opponentName })  çevrim içi (js/multiplayer.js çağırır); ağ işi oyunun sayfasındadır
    ============================================ */
 const HavaHokeyi = (() => {
-  const id = 'hava-hokeyi';
-  const isMultiplayer = true;
+    const id = 'hava-hokeyi', SAYFA = 'games/hava-hokeyi/index.html';
+    const levels = Array.from({ length: 9 }, () => ({}));
+    let iframe = null, container = null, lobbyRef = null;
 
-  let iframe = null;
-  let container = null;
-  let lobbyRef = null;
+    const bosalt = (el) => { while (el && el.firstChild) el.removeChild(el.firstChild); };
 
-  function init(gameArea, data) {
-    container = gameArea;
-
-    while (gameArea.firstChild) gameArea.removeChild(gameArea.firstChild);
-
-    const role = (data && data.yourRole) || 'host';
-    const lobbyId = data && data.lobbyId;
-    const opName = encodeURIComponent((data && data.opponentName) || 'Rakip');
-
-    iframe = document.createElement('iframe');
-    iframe.src = `games/hava-hokeyi/index.html?role=${role}&lobbyId=${lobbyId}&name=${opName}`;
-    iframe.className = 'hh-iframe';
-    iframe.setAttribute('allow', 'fullscreen');
-    iframe.setAttribute('tabindex', '0');
-    gameArea.appendChild(iframe);
-
-    // Otomatik focus (dokunma/fare olayları iframe'e gitsin)
-    iframe.addEventListener('load', () => { try { iframe.contentWindow.focus(); } catch (e) {} });
-    iframe.addEventListener('click', () => { try { iframe.contentWindow.focus(); } catch (e) {} });
-
-    // Oyundan çıkışta hh/ dalını temizlemek için lobi referansını sakla
-    if (typeof db !== 'undefined' && db && lobbyId) {
-      lobbyRef = db.ref('lobbies/' + lobbyId);
+    function init(gameArea, ikinci, callbacks) {
+        const mac = ikinci && typeof ikinci === 'object' && ikinci.lobbyId ? ikinci : null;
+        container = gameArea;
+        bosalt(gameArea);
+        delete window.HavaHokeyiKopru;
+        iframe = document.createElement('iframe');
+        if (mac) {
+            iframe.src = SAYFA + '?role=' + (mac.yourRole === 'guest' ? 'guest' : 'host') + '&lobbyId=' + encodeURIComponent(mac.lobbyId) + '&name=' + encodeURIComponent(mac.opponentName || 'Rakip');
+            // Çıkışta hh/ dalını temizlemek için
+            if (typeof db !== 'undefined' && db) lobbyRef = db.ref('lobbies/' + mac.lobbyId);
+        } else {
+            iframe.src = SAYFA;
+            const cb = callbacks || {}, lobi = typeof App !== 'undefined' && typeof App.cevrimIciAc === 'function';
+            window.HavaHokeyiKopru = {
+                /** Kazanılan maçın yıldızı, kazanıldığı anda (no 1-9). */
+                yildiz(no, yildiz) { if (cb.onLevelPick) cb.onLevelPick(no); if (cb.onLevelRepeat) cb.onLevelRepeat(yildiz); },
+                cevrimIci: lobi ? () => App.cevrimIciAc(id) : null,
+            };
+        }
+        iframe.className = 'hh-iframe';
+        iframe.title = 'Hava Hokeyi';
+        iframe.setAttribute('allow', 'fullscreen; autoplay');
+        iframe.setAttribute('tabindex', '0');
+        const odak = () => { try { iframe.contentWindow.focus(); } catch (e) { /* çerçeve kapandı */ } };
+        iframe.addEventListener('load', odak);
+        iframe.addEventListener('click', odak);
+        gameArea.appendChild(iframe);
     }
-  }
 
-  function destroy() {
-    if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
-    iframe = null;
-    if (lobbyRef) {
-      try { lobbyRef.child('hh').remove(); } catch (e) {}
-      lobbyRef = null;
+    function destroy() {
+        if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        iframe = null;
+        delete window.HavaHokeyiKopru;
+        if (lobbyRef) {
+            try { lobbyRef.child('hh').remove(); } catch (e) { /* bağlantı yok */ }
+            lobbyRef = null;
+        }
+        bosalt(container);
+        container = null;
     }
-    if (container) {
-      while (container.firstChild) container.removeChild(container.firstChild);
-    }
-    container = null;
-  }
 
-  return { id, isMultiplayer, init, destroy };
+    return { id, levels, init, destroy };
 })();
