@@ -136,6 +136,7 @@ const Matematik = (() => {
         if (G) G.hazir.catch(() => {});
         dinleyici(el.kok, 'contextmenu', (o) => o.preventDefault());
         dinleyici(el.kok, 'pointerdown', () => klavyeMi(false), true);
+        dinleyici(el.kok, 'scroll', (o) => { o.target.scrollTop = 0; o.target.scrollLeft = 0; }, true);      // overflow: clip bilmeyen eski tarayıcıda sahne kaymış kalmasın
         dinleyici(document, 'keydown', tus);
         dinleyici(window, 'resize', yenidenYerles);
         if (window.ResizeObserver) { gozcu = new ResizeObserver(yenidenYerles); gozcu.observe(el.kok); }
@@ -408,7 +409,7 @@ const Matematik = (() => {
     function vizUc(N, ms, bekle) {
         if (sakin || !N.length) return;
         const q = L.viz, dn = (x, y, r) => 'translate(' + (x - q.x) + 'px,' + (y - q.y) + 'px) rotate(' + (r || 0) + 'deg)', uz = 34 * L.k + 40 * q.k;
-        const P = [dn(q.x, q.y), ...N.map((n) => dn(n.x, n.y - uz, n.x > q.x ? 8 : -8)), dn(q.x, q.y)];
+        const P = [dn(q.x, q.y), ...N.map((n) => dn(n.x, Math.max(n.y - uz, 102 * q.k), n.x > q.x ? 8 : -8)), dn(q.x, q.y)];
         oynat(el.vizic, P.map((t) => ({ transform: t })), ms, { delay: bekle || 0, easing: 'ease-in-out' });
     }
 

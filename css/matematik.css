@@ -5,7 +5,7 @@
    ============================================ */
 .mt-kok {
     --mt-mor: #6A47B8; --mt-koyu: #3B2107; --mt-bal: #FFB21A; --mt-turuncu: #F0641E; --mt-krem: #FFF8E8; --mt-yesil: #1D7A3F;
-    position: absolute; inset: 0; overflow: hidden; outline: none;
+    position: absolute; inset: 0; overflow: hidden; overflow: clip; outline: none;      /* clip: odak ya da ekran okuyucu sahneyi kaydıramasın (çimen ve saplar dışarı taşar) */
     padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
     font-family: 'Fredoka', sans-serif; font-weight: 700; color: var(--mt-koyu);
     background: linear-gradient(180deg, var(--mt-g1, #A9DCF7) 0%, var(--mt-gm, #C6E8FA) 18%, var(--mt-g2, #DDF2FD) 36%, #EEF7E2 52%, #CFE6A8 60%);
@@ -92,7 +92,7 @@
 .mt-goz.yanit .mt-rakam { font-size: 1.1em; }
 .mt-goz.yanit::after { content: ''; position: absolute; inset: 20%; border-radius: 50%; box-shadow: 0 0 0 5px #FFF, 0 0 14px 8px rgba(255, 255, 255, .75); animation: mtNabiz .8s ease-in-out 3; }
 @keyframes mtNabiz { 50% { transform: scale(1.12); } }
-.mt-petek { position: absolute; overflow: hidden; border-radius: 4px; pointer-events: none; }
+.mt-petek { position: absolute; overflow: hidden; overflow: clip; border-radius: 4px; pointer-events: none; }
 .mt-kok .mt-panjur, .mt-kok .mt-anlat { position: absolute; pointer-events: auto; }
 .mt-panjur.kayar { transition: transform .42s cubic-bezier(.5, 0, .7, .4); }
 .mt-panjur.acik { transform: translateY(-104%); pointer-events: none; }

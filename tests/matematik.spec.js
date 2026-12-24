@@ -389,6 +389,8 @@ test('her ekranda sığar: göz ve çiçek yeterince büyük, hiçbir şey taşm
                 [...G, ...C, K, ...O].forEach((q) => { if (q.left < k.left - 1 || q.right > k.right + 1 || q.top < k.top - 1 || q.bottom > k.bottom + 1) L.push('taştı'); });
                 C.forEach((c, i) => { if (G.some((g) => biner(c, g, 6))) L.push('çiçek göze bindi'); if (biner(c, K, 4)) L.push('çiçek karta bindi'); if (C.some((x, j) => j > i && daire(c, x))) L.push('çiçekler üst üste'); });
                 if (G.some((g) => biner(g, K, 2))) L.push('kart göze bindi');
+                // odak, ekran okuyucu ya da aracın kendisi sahneyi kaydıramaz
+                document.querySelectorAll('.mt-cicek, .mt-goz').forEach((e) => { for (const y of ['start', 'end']) { e.scrollIntoView({ block: y, inline: y }); const s = document.querySelector('.mt-kart').getBoundingClientRect(); if (Math.abs(s.top - K.top) + Math.abs(s.left - K.left) > 1) L.push('sahne kaydı'); } });
                 return { kusur: [...new Set(L)], goz: Math.min(...G.map((q) => q.width)), cicek: Math.min(...C.map((q) => q.width)), islem: parseFloat(getComputedStyle(document.querySelector('.mt-islem')).fontSize) };
             });
             const dokunulur = b < 7;
