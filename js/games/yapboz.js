@@ -66,6 +66,7 @@ const Yapboz = (() => {
     let seciliGrup = 'hepsi';   // resim seçme ekranındaki grup çipi (yapbozdan dönünce aynı grup açık kalır)
     let gozcu = null;           // ResizeObserver
     let yenidenTimer = null;
+    let klavyede = false;       // son girdi klavyeden mi: imleç yalnız klavyeyle oynayana görünür (Safari `:focus-visible`i dokunuştan sonra da doğru sayabiliyor)
 
     function later(fn, ms) {
         const t = setTimeout(() => { timers = timers.filter((x) => x !== t); fn(); }, ms);
@@ -215,6 +216,9 @@ const Yapboz = (() => {
         if (seviyeNo !== level) callbacks.onLevelPick(seviyeNo);   // araç çubuğu ve yıldız kaydı seçili yaşı izlesin
         seviyeAyarla();                                            // motor seviye değişince puanı sıfırlar: toplam ondan SONRA yazılır
         container.classList.add('yb-acik');        // renkli zemin (css); destroy'da kalkar
+        klavyede = false;
+        document.addEventListener('keydown', girdiTuru, true);
+        document.addEventListener('pointerdown', girdiTuru, true);
         document.addEventListener('keydown', galeriTus);
         galeriCiz();
     }
@@ -378,6 +382,8 @@ const Yapboz = (() => {
 
     /* Sağ tık ve uzun basma tarayıcının menüsünü açmasın (resmi kaydet, yeni sekme…). */
     function menuyuEngelle(e) { e.preventDefault(); }
+
+    function girdiTuru(e) { klavyede = e.type === 'keydown'; }
 
     /* Galeride klavye: oyun açılınca odak sayfadadır → Enter sıradaki resmi açar (önce yarım kalan, sonra yapılmamış ilk resim),
        ok tuşu o karta iner; kartlar arasında oklarla gezilir. Tab ile çiplere ve kartlara ulaşmak da sürer. */
@@ -588,7 +594,7 @@ const Yapboz = (() => {
         sahne.addEventListener('pointercancel', vazgec);
         sahne.addEventListener('lostpointercapture', vazgec);    // parmağın kalktığı haber gelmediyse parça havada asılı kalmasın
         kok.addEventListener('keydown', tus);
-        sahne.addEventListener('focus', () => { if (sahne.matches(':focus-visible')) imlecAyarla(d, true); });
+        sahne.addEventListener('focus', () => { if (klavyede) imlecAyarla(d, true); });
         sahne.addEventListener('blur', () => imlecAyarla(d, false));
         if (odakBizde) sahne.focus({ preventScroll: true });
 
@@ -1255,6 +1261,8 @@ const Yapboz = (() => {
 
     function destroy() {
         temizle();
+        document.removeEventListener('keydown', girdiTuru, true);
+        document.removeEventListener('pointerdown', girdiTuru, true);
         document.removeEventListener('keydown', galeriTus);
         if (container) { container.textContent = ''; container.classList.remove('yb-kilitli', 'yb-acik'); }
     }

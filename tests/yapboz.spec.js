@@ -1054,6 +1054,7 @@ test.describe('telefon (dokunmatik)', () => {
         await page.evaluate(() => Yapboz.__bekle(60000));
         let d = await resimSec(page, 'zebra');
         expect(d).toMatchObject({ sut: 3, sat: 2, n: 6, yan: false });
+        await expect(page.locator('.yb-imlec'), 'klavye imleci parmakla oynayana görünmez').toBeHidden();
         expect(d.tepsi.y, 'dik ekranda tepsi tahtanın altında').toBeGreaterThanOrEqual(d.tahta.y + d.tahta.h);
         const g = page.viewportSize();
         expect(d.tahta.x >= 0 && d.tahta.x + d.tahta.w <= g.width, 'tahta ekrana sığar').toBe(true);
