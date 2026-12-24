@@ -57,6 +57,9 @@ const test = base.extend({
     }, { auto: true }],
 });
 
+// Ekran kartsız WebKit'te uzun testler 20-27 sn sürüyor, yük binince 30 sn'yi aşıyordu. Oyunun süreleri sahte saatle ölçülür, bu sınıra bağlı değildir
+test.describe.configure({ timeout: 90000 });
+
 // ── Yardımcılar ──
 // fastForward: zamanı ATLATIR, vadesi gelen zamanlayıcıları en çok bir kez tetikler. runFor her rAF karesini
 // gerçek zamanda tek tek koşturur (3 sn ≈ 1 sn gerçek) → yavaş. Oyun süre sınırlarını Date.now() ile
