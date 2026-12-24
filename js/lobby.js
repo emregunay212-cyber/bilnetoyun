@@ -89,7 +89,7 @@ const Lobby = (() => {
         <div class="lobby-header">
           <span class="lobby-icon" style="display:flex;justify-content:center">${oyunSimgesi(currentGameType)}</span>
           <h2>${gameName}</h2>
-          <span class="lobby-badge">2 Oyuncu</span>
+          <span class="lobby-badge" style="font-size:14px">2 Oyuncu</span>
         </div>
         <div class="lobby-name-row">
           <label for="lobby-ad">${TR.mp.yourName}</label>
@@ -224,7 +224,7 @@ const Lobby = (() => {
       <div class="lobby-waiting">
         <h2>${TR.mp.waitingRoom}</h2>
         <div class="lobby-code-box">
-          <span class="lobby-code-label">${TR.mp.roomCode}</span>
+          <span class="lobby-code-label" style="font-size:14px">${TR.mp.roomCode}</span>
           <span class="lobby-code">${escapeHTML(lobbyId)}</span>
         </div>
         <div class="lobby-waiting-anim">
@@ -304,16 +304,17 @@ const Lobby = (() => {
         const wordLength = Number(l.wordLength) || 5;
         const maxTurns = Number(l.maxTurns) || 10;
         const ozet = OZET[l.gameType] || (l.gameType === 'kod-macerasi' ? ZORLUK[Number(l.gridSize)] || ZORLUK[6] : wordLength + ' harf · ' + (maxTurns >= 999 ? '∞' : maxTurns) + ' tur');
+        // transform:none → üstüne gelince sağa kayan kart, listeyi yana kaydırıyordu; uzun ad da taşmasın
         return `
-        <div class="lobby-list-card" style="gap:12px">
-          <div class="lobby-list-info">
-            <span class="lobby-list-icon">${oyunSimgesi(l.gameType)}</span>
-            <div>
+        <div class="lobby-list-card" style="gap:12px;transform:none">
+          <div class="lobby-list-info" style="min-width:0">
+            <span class="lobby-list-icon" style="flex:none">${oyunSimgesi(l.gameType)}</span>
+            <div style="min-width:0;overflow-wrap:anywhere">
               <strong>${escapeHTML(l.hostName)}</strong>
-              <span class="lobby-list-detail">${ozet} · ${escapeHTML(l.id)}</span>
+              <span class="lobby-list-detail" style="font-size:14px">${ozet} · ${escapeHTML(l.id)}</span>
             </div>
           </div>
-          <button class="lobby-join-btn" data-id="${escapeHTML(l.id)}">${TR.mp.join}</button>
+          <button class="lobby-join-btn" style="flex:none" data-id="${escapeHTML(l.id)}">${TR.mp.join}</button>
         </div>`;
       }).join('');
 

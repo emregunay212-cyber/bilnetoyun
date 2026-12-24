@@ -263,6 +263,37 @@ test('alçak ekranda her lobi ekranı başından açılır; uzun ad "Katıl" dü
     await kapatHepsi([A]);
 });
 
+test('320 px telefonda lobi yazıları en az 14 px, hiçbir ekran yana kaymaz (uzun adlı oda ve üstüne gelinen kart dahil)', async ({ browser, baseURL }) => {
+    const sunucu = new SahteSunucu(), A = await cihaz(browser, sunucu, 'hava-hokeyi', 'Ada', { baseURL, baglam: { viewport: { width: 320, height: 568 } } });
+    sunucu.koy('lobbies/ABCDE', { id: 'ABCDE', gameType: 'hava-hokeyi', state: 'WAITING', hostName: 'Abdurrahmanoğullarıı', hostId: 'P1', createdAt: Date.now(), presence: { host: true } });
+    const olc = () => A.p.evaluate(() => {
+        const alan = document.getElementById('game-area'), D = [];
+        for (const e of [alan, ...alan.querySelectorAll('*')]) {
+            const g = getComputedStyle(e), yazi = !e.children.length && e.textContent.trim(), r = e.getBoundingClientRect();
+            if (!r.width || g.visibility === 'hidden') continue;
+            if (yazi && parseFloat(g.fontSize) < 14) D.push(`küçük yazı ${g.fontSize}: ${yazi}`);
+            if (/auto|scroll/.test(g.overflowX) && e.scrollWidth > e.clientWidth) D.push(`yana kayıyor: ${e.id || e.className} ${e.scrollWidth} > ${e.clientWidth}`);
+            if (r.right > innerWidth + 0.5) D.push(`ekran dışı: ${e.className} ${yazi || ''}`);
+        }
+        return D;
+    });
+    await expect(A.p.locator('.lobby-badge')).toBeVisible();
+    await expect.poll(olc, 'menü').toEqual([]);
+    await bas(A, '.lobby-btn-join');
+    const kart = A.p.locator('.lobby-list-card');
+    await expect(kart).toBeVisible();
+    await expect.poll(olc, 'oda listesi').toEqual([]);
+    await kart.hover();
+    await expect.poll(olc, 'karta gelince').toEqual([]);
+    await A.p.locator('.lobby-back-btn').click();
+    await bas(A, '.lobby-btn-create');
+    await expect.poll(olc, 'oda aç').toEqual([]);
+    await bas(A, '.lobby-submit-btn');
+    await expect(A.p.locator('.lobby-code')).toBeVisible();
+    await expect.poll(olc, 'bekleme').toEqual([]);
+    await kapatHepsi([A]);
+});
+
 test('kod-macerasi: zorluk sözcükle seçilir, odaya yine kenar uzunluğu yazılır, listede aynı sözcük görünür', async ({ browser, baseURL }) => {
     const { sunucu, A, B } = await ikiCihaz(browser, 'kod-macerasi', { baseURL });
     await bas(A, '.lobby-btn-create');
