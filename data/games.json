@@ -714,20 +714,20 @@
       "subject": "strateji",
       "age": [6, 10],
       "minutes": 5,
-      "levels": 1,
+      "levels": 6,
       "anlat": ["bulmaca", "insa", "sekil", "hizli"],
-      "anahtar": ["dusen"],
+      "anahtar": ["dusen", "kilim", "dokuma", "yamalar"],
       "gorunus": ["dizm", "dizi", "diz", "kutu", "yukaridan", "dondur", "satir", "sira", "dusen", "sekil", "kayan", "doldur"],
-      "teaches": "Mekânsal düşünme ve hızlı planlama",
-      "short": "Blokları döndür, satırları doldur ve temizle.",
-      "about": "Tetris, düşen blokları döndürüp yerleştirerek satırları tamamladığın klasik bir bulmaca-arcade oyunudur. Hız arttıkça mekânsal düşünme, planlama ve refleks gelişir. Tarayıcıda ücretsiz, üyeliksiz oynanır.",
+      "teaches": "Mekânsal düşünme, örüntü ve planlama",
+      "short": "Yamaları döndür, sıraları doldur, kilimini doku!",
+      "about": "Tetris bir dokuma atölyesinde geçiyor: düşen kumaş yamalarını döndürüp yerleştirir, sıraları doldurur, duvardaki kilimi bitirirsin. 20 kilim siparişi, kilim soruları ve bitmeyen Serbest Dokuma ile mekânsal düşünme, örüntü kurma ve planlama gelişir. Tarayıcıda ücretsiz, üyeliksiz oynanır.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 10,
       "added": "2026-05-22",
       "files": {
-        "js": ["js/games/tetris.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/tetris.js", "js/games/tetris-motor.js", "js/games/tetris-cizim.js", "js/games/tetris.js"],
         "css": ["css/tetris.css"]
       }
     },
@@ -985,12 +985,12 @@
         "order": 3,
         "stars": 50,
         "files": {
-          "js": ["js/games/kod-macerasi-shared.js", "js/games/kod-macerasi-mp.js"],
-          "css": ["css/kod-macerasi.css"]
+          "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/kod-macerasi.js", "js/gorsel/kod-macerasi-mp.js", "js/games/kod-macerasi-motor.js", "js/games/kod-macerasi-cizim.js", "js/games/kod-macerasi-tezgah.js", "js/games/kod-macerasi-yaris.js", "js/games/kod-macerasi-shared.js", "js/games/kod-macerasi-mp.js"],
+          "css": ["css/kod-macerasi-solo.css", "css/kod-macerasi.css"]
         }
       },
       "files": {
-        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/kod-macerasi.js", "js/games/kod-macerasi-motor.js", "js/games/kod-macerasi-bolumler.js", "js/games/kod-macerasi-cizim.js", "js/games/kod-macerasi.js"],
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/kod-macerasi.js", "js/games/kod-macerasi-motor.js", "js/games/kod-macerasi-bolumler.js", "js/games/kod-macerasi-cizim.js", "js/games/kod-macerasi-tezgah.js", "js/games/kod-macerasi.js"],
         "css": ["css/kod-macerasi-solo.css"]
       }
     },
@@ -1697,8 +1697,8 @@
     {
       "slug": "hava-hokeyi",
       "name": "Hava Hokeyi",
-      "module": null,
-      "section": "online",
+      "module": "HavaHokeyi",
+      "section": "strateji",
       "cat": "Spor",
       "subject": "spor",
       "age": [6, 12],
@@ -1706,11 +1706,12 @@
       "anlat": ["spor", "yaris", "hizli", "top"],
       "anahtar": ["disk", "hokey", "masa"],
       "gorunus": ["yuvarlak", "kirmizi", "mavi", "itm", "gol", "vur", "tokmak", "kaydir", "kale", "masada", "itip", "itiy"],
-      "teaches": "Refleks, el-göz koordinasyonu ve açı sezgisi",
-      "short": "Arkadaşınla online hava hokeyi: tokmağı kaydır, diski rakibin kalesine sok — ilk 7 golü atan kazanır!",
-      "about": "Hava Hokeyi, bir arkadaşınla aynı anda oynadığın online 2 kişilik bir masa oyunudur. Biri kırmızı, diğeri mavi tokmağı alır; parmağın ya da farenle tokmağı kaydırıp diski rakibin kalesine sokmaya, kendi kaleni de korumaya çalışırsın. Disk bantlardan seker ve hız kazanır, her golden sonra geri sayımla yeniden başlarsınız; ilk 7 golü atan maçı kazanır. Lobide oda kurup kodu paylaşman yeterli, klavye gerekmez. Refleks, el-göz koordinasyonu ve açı sezgisi geliştiren ücretsiz, üyeliksiz bir online oyun.",
-      "players": "Online 2 kişilik",
-      "players_range": [2, 2],
+      "teaches": "Açı ve sektirme sezgisi, el-göz uyumu, refleks",
+      "short": "Tokmağı kaydır, diski duvardan sektir, gol at! Bilgisayara karşı üç kupa, istersen arkadaşınla online maç.",
+      "about": "Hava Hokeyi, disk duvardan sekip kaleye giderken açıları keşfettiren bir masa oyunudur. Tek başına oynayan çocuk Sektirme Okulu'nda altı kısa nişan görevi çözer, sonra Teneffüs, Sınıf ve Okul Kupalarında Panda'dan Baykuş'a dokuz maça çıkar; rakipler maçtan maça ustalaşır. Maçlar ilk 3 gole kadar ya da iki dakika sürer. Kupa maçlarının arasında kısa bir açı ya da gol sorusu gelir; doğru bilen kalesine bir kalkan alır. Arkadaşınla oynamak istersen online oda aç: ilk 7 golü atan kazanır. Tokmağı farenle, parmağınla ya da klavyenin ok tuşlarıyla kaydırırsın. Ücretsiz, üyeliksiz, tarayıcıda çalışır.",
+      "levels": 9,
+      "players": "Tek kişilik (bilgisayara karşı) ya da online 2 kişi",
+      "players_range": [1, 2],
       "active": true,
       "stars": 0,
       "added": "2026-06-10",
@@ -1788,19 +1789,20 @@
     {
       "slug": "son-kart",
       "name": "Son Kart",
-      "module": null,
-      "section": "online",
+      "module": "SonKart",
+      "section": "strateji",
       "cat": "Kart",
       "subject": "strateji",
       "age": [6, 12],
       "minutes": 10,
+      "levels": 1,
       "anlat": ["kart", "renk", "sayi", "yaris", "strateji"],
       "anahtar": ["uno", "joker"],
-      "gorunus": ["kirmizi", "mavi", "sari", "yesil", "tek kart", "kart at", "desteden", "ceza", "ayni renk", "arti dort", "arti iki", "elinde", "elimde", "bitir"],
-      "teaches": "Renk-sayı eşleştirme, sıra takibi ve strateji",
-      "short": "UNO tarzı kart oyunu: rengi ya da sayıyı eşleştir, elini ilk bitiren kazanır. Bota karşı ya da 2-4 kişi online.",
-      "about": "Son Kart, UNO tarzında oynanan bir renk ve sayı eşleştirme kart oyunudur. Sıran gelince ortadaki kartla aynı renkte ya da aynı sayıda bir kart atarsın; uyan kartın yoksa desteden çekersin. Atla, Yön Değiştir, +2 ve Joker +4 gibi özel kartlar her eli yeniden karıştırır; tek kartın kalmadan önce “Son Kart!” demeyi unutursan 2 kart ceza çekersin. Tek başına 1-3 bota karşı oynayabilir, “Hızlı Eşleş” ile online rakip bulabilir ya da oda kodu kurup 2-4 arkadaşınla aynı masaya oturabilirsin. Sıra takibi, dikkat ve küçük stratejik kararlar eğlenerek gelişir. Ücretsiz, üyeliksiz, tarayıcıda oynanır.",
-      "players": "Tek kişilik (bota karşı) ya da online 2-4 kişi",
+      "gorunus": ["mevsim", "kirmizi", "mavi", "sari", "yesil", "tek kart", "kart at", "desteden", "ceza", "ayni renk", "arti dort", "arti iki", "elinde", "elimde", "bitir"],
+      "teaches": "Mevsim ve sayı eşleştirme, sıra takibi, strateji",
+      "short": "UNO tarzı kart oyunu: aynı mevsimi ya da sayıyı at, elini ilk bitiren kazanır. Tek başına 10 masa ya da 2-4 kişi online.",
+      "about": "Son Kart, ağaç evde oynanan UNO tarzı bir kart oyunudur. Her renk bir mevsimdir: ilkbahar, yaz, sonbahar ve kış. Sıran gelince ortadaki kartla aynı mevsimden ya da aynı sayıdan bir kart atarsın; uyan kartın yoksa desteden çekersin. Ortadaki mevsim değiştikçe pencerenin dışı da değişir. Atla, Yön, +2, Rüzgâr ve Rüzgâr +4 kartları on masada birer birer tanıtılır; karşında Kaplumbağa, Panda, Tavşan, Rakun ve Baykuş oturur, her masada üç yıldız toplanır. Tek kartın kalınca “Son Kart!” demeyi unutursan iki kart alırsın. Serbest masada 1-3 rakiple bütün kartlarla oynayabilir, “Arkadaşınla” bölümünden hızlı eşleşebilir ya da oda kurup 2-4 kişi aynı masaya oturabilirsin. Dikkat, sıra takibi ve küçük plan kurma çalışılır. Ücretsiz, üyeliksiz, tarayıcıda oynanır.",
+      "players": "Tek kişilik (bilgisayara karşı) ya da online 2-4 kişi",
       "players_range": [1, 4],
       "active": true,
       "stars": 0,
@@ -1813,7 +1815,7 @@
       },
       "files": {
         "js": ["js/games/son-kart.js"],
-        "css": ["css/zindan-okcusu.css"]
+        "css": ["css/son-kart.css"]
       }
     }
   ]

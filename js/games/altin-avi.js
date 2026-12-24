@@ -297,9 +297,12 @@ const AltinAvi = (() => {
     lastRenderedPhase = null;
     lastKnownMe = null;
     healInFlight = false;
+    odayiKurdum = false;
+    donus = null;
     resetMyGameState();
     watchServerOffset();
-    renderEntryMenu();
+    const kayit = donusOku();
+    if (kayit) renderDonus(kayit); else renderEntryMenu();
   }
 
   function kokuKur(gameArea) {
@@ -352,6 +355,8 @@ const AltinAvi = (() => {
     kok.classList.toggle('aa-basik', bic === 'genis' && b / k < 620);
     kok.classList.toggle('aa-kisa', bic === 'dik' && b / k < 690);
     kok.classList.toggle('aa-ince', w < 350);
+    // Küçük telefonda tarayıcı çubukları açıkken (320x398, 568x210): dört şık birden sığsın diye üst çubuk sıkışır
+    kok.classList.toggle('aa-alcak', bic === 'dik' ? b < (w < 350 ? 500 : 450) : bic === 'yatik' && b < 270);
     // Bekleme listesinde ada en az 82 px kalmıyorsa bir sütun eksilir ("Muhammed" 14 px'te 78 px)
     kok.classList.toggle('aa-dar', bic === 'genis' ? (Math.min(w - 24 * k, 1500 * k) - 538 * k) / 5 - 76 * k < 82 : bic === 'yatik' && w < 640);
     fonKur(bic === 'dik' ? 'koy_dik' : 'koy_yatay');
@@ -496,6 +501,7 @@ const AltinAvi = (() => {
     onay('Yarıştan ayrılıyor musun? Bu yarışa geri dönemezsin.', 'Ayrıl', leaveAndExit);
   }
   function leaveAndExit() {
+    donusUnut();
     // Düğme parmak kalkarken çalışır; tarayıcının ardından yolladığı tık ana sayfada parmağın altındaki kartı açmasın
     const yut = (e) => { if (e.isTrusted && e.detail > 0) { e.stopPropagation(); e.preventDefault(); } };
     if (performance.now() - sonBasma < 700) { window.addEventListener('click', yut, true); setTimeout(() => window.removeEventListener('click', yut, true), 400); }
@@ -616,6 +622,84 @@ const AltinAvi = (() => {
     // Klavyeli bilgisayarda Enter hemen çalışsın; dokunmatikte ekran klavyesi kendiliğinden açılmasın
     if (myName) kodla.focus({ preventScroll: true });
     else if (farePar()) nameInput.focus({ preventScroll: true });
+  }
+
+  // ── YARIŞA DÖNÜŞ ── (sayfa yenilenince; kayıt yalnız bu sekmede, yarış bitene kadar geçerli)
+  // Odaya yazılan tek şey, kısa kopmadaki onarımın da yazdığı kendi oyuncu düğümümdür: yeni yol ya da alan yok,
+  // eski sürümle aynı odada çalışır. Kendi isteğiyle ayrılanın kaydı silinir (leaveAndExit).
+  const DONUS_KAYDI = 'aa_yaris';
+  const DONUS_BEKLE_MS = 12000;
+  let odayiKurdum = false;      // odayı ilk kuran döndüğünde sahipliği geri alır (öğretmenin "Yarışı bitir" düğmesi)
+  let donus = null;             // dönülen yarışın kaydı: startMyGame soru sırasını buradan sürdürür
+  let donusYer = 0;             // yenilenirse sürecek soru: cevaplanan soru geri gelmez (doğrusu görülmüştür)
+  let donusImza = '';
+  function donusUnut() { donusImza = ''; try { sessionStorage.removeItem(DONUS_KAYDI); } catch (e) { /* depolama kapalı */ } }
+  function donusSakla() {
+    if (!roomData || roomData.state !== 'PLAYING' || !roomData.endsAt || !lastKnownMe || !myOrder.length) return;
+    const b = lastKnownMe, imza = [myRoomCode, myId, b.gold, b.answered, b.correct, donusYer, myOrder.length, Math.round(serverOffset / 1000)].join();
+    if (imza === donusImza) return;
+    donusImza = imza;
+    try {
+      sessionStorage.setItem(DONUS_KAYDI, JSON.stringify({ kod: myRoomCode, id: myId, ben: b, kurdum: odayiKurdum, sira: myOrder, yer: donusYer,
+        bitis: roomData.endsAt - serverOffset }));        // bu cihazın saatiyle: açılışta sunucu saati henüz bilinmez
+    } catch (e) { /* depolama kapalı: dönüş önerilmez, yarış sürer */ }
+  }
+  function donusOku() {
+    try {
+      const d = JSON.parse(sessionStorage.getItem(DONUS_KAYDI));
+      if (d && /^[A-Z]{5}$/.test(d.kod) && typeof d.id === 'string' && d.ben && d.ben.name && Array.isArray(d.sira) && d.bitis > Date.now()) return d;
+    } catch (e) { /* depolama kapalı ya da kayıt bozuk */ }
+    donusUnut();
+    return null;
+  }
+
+  function renderDonus(d) {
+    lastRenderedPhase = 'DONUS';
+    clearContainer();
+    const don = h('button', { class: 'aa-btn aa-btn-primary', type: 'button', onBas: () => { sfx('tap'); yarisaDon(d); } }, 'Yarışa dön');
+    container.appendChild(h('div', { class: 'aa-entry aa-donus' },
+      h('div', { class: 'aa-giris-sahne' }, sandalda(d.id, 'mutlu')),
+      h('div', { class: 'aa-pano aa-entry-card' },
+        h('h2', { class: 'aa-entry-title', text: 'Yarışın sürüyor!' }),
+        h('p', { class: 'aa-entry-sub' }, h('b', { text: S.kaptanAdi(d.ben.name) + ' kaptan' }), d.ben.gold > 0 ? ', ' + d.ben.gold + ' altının seni bekliyor.' : ', sandalın seni bekliyor.'),
+        h('div', { class: 'aa-entry-buttons aa-yan-yana' },
+          h('button', { class: 'aa-btn aa-btn-tertiary aa-back-btn2', type: 'button', onBas: renderEntryMenu }, 'Vazgeç'), don))));
+    don.focus({ preventScroll: true });
+  }
+
+  async function yarisaDon(d) {
+    showLoading('Yarışına dönüyorsun');
+    const benimKok = kok, yol_ = 'rooms/altin-avi/' + d.kod;
+    const sureli = (soz) => Promise.race([soz, new Promise((_, ret) => setTimeout(() => ret(new Error('yanıt yok')), DONUS_BEKLE_MS))]);
+    try {
+      const room = (await sureli(db.ref(yol_).once('value'))).val();
+      if (kok !== benimKok) return;                       // beklerken oyundan çıktı
+      if (!room || room.state !== 'PLAYING' || (room.endsAt || 0) <= serverNow()) {
+        donusUnut();
+        renderEntryMenu();
+        toast('O yarış bitti. Yeni yarışa katılabilirsin.', 4000);
+        return;
+      }
+      // Önce silme emri: yazım sırasında ağ giderse arkada sahipsiz sandal kalmaz.
+      // Eski bağlantı henüz düşmediyse düğümüm yerindedir: üzerine yazılmaz
+      const dugum = db.ref(yol_ + '/players/' + d.id);
+      dugum.onDisconnect().remove().catch(() => {});
+      await sureli(dugum.transaction((cur) => (cur && cur.name ? undefined : Object.assign({}, d.ben, cur || {}))));
+      if (d.kurdum) await sureli(db.ref(yol_ + '/hostId').transaction(() => d.id));
+      if (kok !== benimKok) { dugum.remove().catch(() => {}); return; }
+      myId = d.id;
+      myName = d.ben.name;
+      myRoomCode = d.kod;
+      odayiKurdum = !!d.kurdum;
+      lastKnownMe = d.ben;
+      donus = d;
+      attachOnDisconnect();
+      listenToRoom(d.kod);
+    } catch (e) {
+      if (kok !== benimKok) return;
+      renderDonus(d);
+      toast('İnternet bağlantısı yok. Biraz sonra yine dene.', 4000);
+    }
   }
 
   // ── ODA AYARLARI ──
@@ -744,6 +828,7 @@ const AltinAvi = (() => {
       await db.ref('rooms/altin-avi/' + code).set(initialData);
 
       myRoomCode = code;
+      odayiKurdum = true;
       isHost = true;
       attachOnDisconnect();
       listenToRoom(code);
@@ -766,6 +851,7 @@ const AltinAvi = (() => {
 
       await db.ref('rooms/altin-avi/' + code + '/players/' + myId).set(makePlayer(myName));
       myRoomCode = code;
+      odayiKurdum = false;
       isHost = false;
       attachOnDisconnect();
       listenToRoom(code);
@@ -824,6 +910,7 @@ const AltinAvi = (() => {
           return;
         }
         toast('Oda kapatıldı.');
+        donusUnut();
         cleanup();
         if (typeof App !== 'undefined' && App.showHub) setTimeout(() => App.showHub(), 1200);
         return;
@@ -881,6 +968,7 @@ const AltinAvi = (() => {
       else if (state === 'PLAYING') startMyGame();
       else if (state === 'FINISHED') renderFinalScreen();
     } else {
+      donusSakla();
       // Aynı ekran içinde sadece hafif HUD güncellemeleri (kare başına tek çizim)
       if (state === 'WAITING') scheduleCoalesced(updateWaitingPlayers);
       else if (state === 'PLAYING') scheduleCoalesced(updateGameHud);
@@ -925,7 +1013,8 @@ const AltinAvi = (() => {
     yaz(container.querySelector('#aa-room-settings-info'), S.odaOzeti(Math.round((roomData.durationMs ?? GAME_DURATION_DEFAULT_MS) / 60000), stealOn()));
 
     // 8 kaptana kadar herkes sandalıyla koyda yüzer; kalabalıkta liste
-    const yuzen = players.length <= 8 && !(kok.classList.contains('aa-yatik') && kok.classList.contains('aa-dar'));     // çok dar yatık telefonda dört sandal yan yana sığmaz
+    const boy = kok.classList;
+    const yuzen = players.length <= 8 && !boy.contains('aa-alcak') && !(boy.contains('aa-yatik') && boy.contains('aa-dar'));     // çok dar yatık telefonda dört sandal yan yana, alçakta dört sıra üst üste sığmaz
     let adDegisti = grid.parentNode.classList.contains('aa-yuzen') !== yuzen;
     grid.parentNode.classList.toggle('aa-yuzen', yuzen);
     const kalan = new Set();
@@ -989,6 +1078,11 @@ const AltinAvi = (() => {
   function startMyGame() {
     takilan = new Map();
     yeniSira();
+    if (donus && donus.sira.length && donus.sira.every((i) => Number.isInteger(i) && i >= 0 && i < roomData.questions.length)) {
+      myOrder = donus.sira;
+      myPos = Math.max(0, donus.yer | 0);
+    }
+    donus = null;
     const me = roomData.players && roomData.players[myId];
     myAnswered = (me && me.answered) || 0;
     myCorrect = (me && me.correct) || 0;
@@ -1015,7 +1109,7 @@ const AltinAvi = (() => {
       h('div', { class: 'aa-game-top' },
         h('div', { class: 'aa-kese', 'aria-label': 'Altının' }, ikon('jeton'), h('span', { id: 'aa-my-gold', text: '0' })),
         h('div', { class: 'aa-dogru', 'aria-label': 'Doğru sayın' }, ikon('tik'), h('span', { id: 'aa-my-stats', text: S.dogruSayisi(0, 0) })),
-        h('div', { class: 'aa-yatik-sira', 'aria-hidden': 'true' }),
+        h('div', { class: 'aa-yatik-sira', 'aria-hidden': 'true' }, h('span', {}), h('i', { text: ' sıra' })),
         h('div', { class: 'aa-timer-wrap' }, ikon('saat'),
           h('div', { class: 'aa-timer-bar' }, h('div', { class: 'aa-timer-fill', id: 'aa-timer-fill' })),
           h('span', { class: 'aa-timer-num', id: 'aa-timer-num', text: '--:--' })),
@@ -1117,6 +1211,8 @@ const AltinAvi = (() => {
     const qs = (roomData && roomData.questions) || [];
     if (!stage || !qs.length) return;
     if (myPos >= myOrder.length) yeniSira();        // banka bitti → yeniden karıştır, devam
+    donusYer = myPos;
+    donusSakla();
     const q = qs[myOrder[myPos]];
 
     // Şıkları BU gösterim için karıştır: doğru cevabın ekrandaki yeri her seferinde rastgele →
@@ -1200,7 +1296,9 @@ const AltinAvi = (() => {
       if (b.dogruMu) b.appendChild(ikon('tik'));
     });
 
+    donusYer = myPos + 1;
     if (correct) {
+      donusSakla();
       wrongStreak = 0;
       sfx('success');
       poz('mutlu');
@@ -1210,6 +1308,7 @@ const AltinAvi = (() => {
       const lockMs = WRONG_LOCK_MS[Math.min(wrongStreak, WRONG_LOCK_MS.length - 1)];
       wrongStreak++;
       K.yanlisiDondur(myOrder, myPos, donenler);
+      donusSakla();
       const t = takilan.get(q.q) || { q: q.q, dogru: q.options[q.correctIdx], kez: 0 };
       t.kez++;
       takilan.delete(q.q);
@@ -1592,7 +1691,8 @@ const AltinAvi = (() => {
       el.firstChild.hidden = !k.sira;
       k.parca.forEach((s, i) => yaz(el.lastChild.children[i], s));
     }
-    yaz(container.querySelector('.aa-yatik-sira'), k.sira);
+    const ys = container.querySelector('.aa-yatik-sira');
+    if (ys) { yaz(ys.firstChild, k.sira); ys.hidden = !k.sira; }
 
     // Yükselince küçük bildirim (düşünce yok); art arda yağmasın
     if (myRank && sonSira && myRank < sonSira && players.length > 2 && Date.now() - sonSiraZamani > 6000) {
@@ -1717,6 +1817,7 @@ const AltinAvi = (() => {
     if (timerRafId) { cancelAnimationFrame(timerRafId); timerRafId = null; }
     clearTimers();          // bekleyen okuma kilidi / geri sayım son ekrana yazmasın
     onayKapat();
+    donusUnut();
     stageLocked = true;
     clearContainer();
 

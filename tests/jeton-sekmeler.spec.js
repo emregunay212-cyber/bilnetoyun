@@ -120,6 +120,20 @@ test('iki sekmede aynı çocuk: puan bir kez sayılır, ikisi de aynı jetonu g�
     await dususYok(page);
 });
 
+test('yenilenen sekme değişmeyen kaydı yeniden yazmaz: o anda ötekinde kazanılan jetonun üstüne eskisi binmez', async ({ page, context }) => {
+    await kur(page, { ayse: ayse() });
+    const bir = await sekme(context, 300), iki = await sekme(context, 300);
+    await gir(bir, 'ayse'); await expect.poll(() => ekranda(iki)).toBe('640 6 3');
+    await bolumBitti(iki, 100); await hepsi(iki, 'ayse', '641 6 3'); await hepsi(bir, 'ayse', '641 6 3');
+    await bir.addInitScript(() => {
+        const W = /** @type {any} */ (window), asil = Storage.prototype.setItem; W.__bos = [];
+        Storage.prototype.setItem = function (k, v) { if (this === localStorage && k === 'bilnet_meta' && this.getItem(k) === v) W.__bos.push(v); return asil.call(this, k, v); };
+    });
+    await bir.reload();
+    await bolumBitti(bir, 100); await hepsi(bir, 'ayse', '642 6 3', 'bulut indi, yeni jeton da sayıldı');
+    expect(await bir.evaluate(() => /** @type {any} */ (window).__bos), 'aynı kayıt boşuna yazılmadı').toEqual([]);
+});
+
 test('birinde çıkış: öteki sekme beklemeden bırakır; açık oyunu, yıldızları ve artığı sonraki çocuğa geçmez', async ({ page, context }) => {
     await kur(page, { ayse: ayse(), can: can() });
     const bir = await sekme(context), iki = await sekme(context, 300);
@@ -172,7 +186,7 @@ test('öteki sekmede online oyun açıkken ya da oyun inerken çıkış: giriş 
     await kur(page, {});
     const bir = await sekme(context, 300), iki = await sekme(context, 300), uc = await sekme(context, 300);
     await misafir(bir); await misafir(iki); await misafir(uc);
-    await iki.bringToFront(); await iki.locator('.game-card[data-game="son-kart"]').first().click();
+    await iki.bringToFront(); await iki.locator('.game-card[data-online][data-game="son-kart"]').first().click();
     await expect(iki.locator('#game-area iframe')).toBeVisible();
     let birak = () => {}, istendi = false; const kapi = new Promise((r) => { birak = () => r(null); });
     await uc.route(/\/js\/games\/.*\.js/, async (r) => { istendi = true; await kapi; await r.continue(); });

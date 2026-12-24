@@ -54,6 +54,7 @@ function localFileSizes(root, url) {
 (async () => {
     const browser = await chromium.launch();
     const context = await browser.newContext({ locale: 'tr-TR', reducedMotion: 'reduce' });
+    await require('../helpers/canli-kapali').kapat(context);      // canlı veritabanı kapalı: ölçüm de yazamaz
     await context.addInitScript(({ guestKey, progressKey, resetKey }) => {
         const progress = { version: 1, games: {}, totalStars: 0, settings: { soundEnabled: true, teacherUnlocks: {} } };
         try { sessionStorage.setItem(guestKey, '1'); } catch (e) { /* depolama kapalı */ }

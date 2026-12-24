@@ -1,0 +1,18 @@
+{
+  "_aciklama": "bkz. ../paket.json. Kart yüzü, duvar ve pencere dışı tek dosyadır (CSS arka planı), amblem ve işaretler küçük <img>; hayvanlar hayvan başına bir sayfa, masadaki rakipler seçilince iner.",
+  "sayfa": {
+    "kaplumbaga": ["kaplumbaga_*"], "panda": ["panda_*"], "tavsan": ["tavsan_*"], "rakun": ["rakun_*"], "baykus": ["baykus_*"],
+    "amb_g": ["amb_g"], "amb_y": ["amb_y"], "amb_r": ["amb_r"], "amb_b": ["amb_b"],
+    "is_atla": ["is_atla"], "is_yon": ["is_yon"], "is_bulut": ["is_bulut"]
+  },
+  "kontur": {
+    "amb_g": [2.6, "#1F5A2A"], "amb_y": [2.2, "#7A4700"], "amb_r": [2.4, "#7A2612"], "amb_b": [2.4, "#173F73"],
+    "is_atla": [1.6, "#5a2e12"], "is_yon": [1.6, "#2b2350"], "is_bulut": [2.0, "#3B2E70"],
+    "*_bekle": [0.7, "#4a2413"], "*_dusun": [0.7, "#4a2413"], "*_mutlu": [0.7, "#4a2413"]
+  },
+  "tek": {
+    "kart_*": [84, 340], "yon_halka": [80, 320],
+    "duvar_yatay": [76, 1920], "duvar_dik": [78, 900], "dis_*": [72, 1000], "masa": [64, 1280], "masa_kenar": [76, 1200]
+  },
+  "html": { "el": 170, "konfeti_*": 44, "parilti_0": 70 }
+}

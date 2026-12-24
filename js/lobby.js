@@ -14,6 +14,31 @@ const Lobby = (() => {
   // Kelime girişi olmayan oyunlar: oda dolunca GAME_START gelir, maç hemen başlar
   const HEMEN_BASLAR = ['kod-macerasi', 'satranc', 'penalti-mp', 'ates-buz', 'zipla-topla-coop', 'hava-hokeyi'];
 
+  // Kod Macerası: çocuk "7x7" değil zorluk seçer; odaya yine kenar uzunluğu (gridSize) yazılır
+  const ZORLUK = { 5: 'Kolay', 6: 'Orta', 7: 'Zor' };
+  // Oda ayarı ekranındaki tek satırlık açıklama ve oda listesindeki kısa özet
+  const ACIKLAMA = {
+    'hava-hokeyi': 'Tokmağı kaydır · ilk 7 golü atan kazanır',
+    'zipla-topla-coop': 'Kuran: Zıp (turuncu sincap) · Katılan: Top (mavi sincap) · birlikte 12 bölüm',
+    'ates-buz': 'Sen Ateş, arkadaşın Buz olur · 4 dünya, 20 bölüm',
+    'penalti-mp': '5\'er penaltı atışı + seri penaltı'
+  };
+  const OZET = { 'penalti-mp': '5 atış', 'ates-buz': '20 bölüm', 'hava-hokeyi': 'İlk 7 gol', 'zipla-topla-coop': '12 bölüm, birlikte', satranc: 'Satranç' };
+  const BAGLANTI_YOK = 'Bağlanılamadı. İnternetini kontrol edip tekrar dene.';
+  const LISTE_MS = 4000;          // oda listesi bu aralıkla kendiliğinden yenilenir
+
+  // Her ekran bir numara alır: bekleyen iş (bağlantı, liste yenileme, gecikmeli dönüş) bittiğinde çocuk
+  // başka ekrandaysa hiçbir şey çizmez
+  let ekranNo = 0;
+  function ekran(html) {
+    container.innerHTML = html;
+    // Alçak ekranda aşağı kaydırıp basan çocuk yeni ekranı başından görsün
+    for (let e = container; e; e = e.parentElement) e.scrollTop = 0;
+    return ++ekranNo;
+  }
+
+  const oyunSimgesi = (tur) => `<img src="assets/images/hub/${escapeHTML(tur)}.svg" alt="" width="40" height="40" style="display:block;width:1em;height:1em">`;
+
   const TURKISH_KEYBOARD = [
     ['A','B','C','Ç','D','E','F','G','Ğ','H'],
     ['I','İ','J','K','L','M','N','O','Ö','P'],
@@ -24,47 +49,59 @@ const Lobby = (() => {
     currentGameType = gameType;
     container = gameArea;
     onGameStart = callbacks?.onGameStart;
-    container.innerHTML = '';
+    Multiplayer.durumIzle(baglantiSeridi);
     renderMainMenu();
   }
 
   function hide() {
     Multiplayer.offAll();
     Multiplayer.disconnect();
-    if (container) container.innerHTML = '';
+    if (container) ekran('');
+  }
+
+  // ── Bağlantı şeridi ──
+  // Odadayken ya da maçta ağ koparsa çocuk nedenini görür: donmuş oyunla baş başa kalmaz. Kısacık kopmada çıkmaz.
+  // Oyun ekranının (#game-container) içinde durur: tam ekranda da görünür, oyunun kendi çizimi onu silmez
+  let serit = null, seritSaati = null;
+  function baglantiSeridi({ acik, odada }) {
+    clearTimeout(seritSaati);
+    if (acik || !odada) {
+      if (serit) { serit.remove(); serit = null; }
+      return;
+    }
+    if (serit) return;
+    seritSaati = setTimeout(() => {
+      serit = document.createElement('div');
+      serit.className = 'lobby-baglanti';
+      serit.setAttribute('role', 'status');
+      serit.textContent = 'İnternet koptu, yeniden bağlanıyor…';
+      serit.style.cssText = 'position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2000;max-width:min(60vw,420px);padding:10px 20px;border-radius:var(--r-kart);background:var(--murekkep);color:var(--beyaz);font:700 1rem/1.3 var(--font-display);text-align:center;box-shadow:var(--golge-3);pointer-events:none';
+      (document.getElementById('game-container') || document.body).appendChild(serit);
+    }, 1500);
   }
 
   // ── Main Menu ──
   function renderMainMenu() {
+    Multiplayer.offAll();         // önceki ekranın geç gelen olayı menüyü bozmasın
     const gameName = TR.games[currentGameType] || currentGameType;
-    const icon = currentGameType === 'kelime-tahmin' ? '🔤' : currentGameType === 'harf-tahmin' ? '🔡' : '🤖';
-    container.innerHTML = `
+    ekran(`
       <div class="lobby-main">
         <div class="lobby-header">
-          <span class="lobby-icon">${icon}</span>
+          <span class="lobby-icon" style="display:flex;justify-content:center">${oyunSimgesi(currentGameType)}</span>
           <h2>${gameName}</h2>
-          <span class="lobby-badge">2 Oyuncu</span>
+          <span class="lobby-badge" style="font-size:14px">2 Oyuncu</span>
         </div>
         <div class="lobby-name-row">
-          <label>${TR.mp.yourName}</label>
-          <input type="text" class="lobby-name-input" maxlength="20" placeholder="Adını yaz..." value="${escapeHTML(localStorage.getItem('mp_name') || '')}">
+          <label for="lobby-ad">${TR.mp.yourName}</label>
+          <input type="text" id="lobby-ad" class="lobby-name-input" maxlength="20" placeholder="Adını yaz..." value="${escapeHTML(localStorage.getItem('mp_name') || '')}">
         </div>
         <div class="lobby-buttons">
-          <button class="lobby-btn lobby-btn-create" data-action="create">
-            <span class="lobby-btn-icon">🏠</span>
-            <span>${TR.mp.createRoom}</span>
-          </button>
-          <button class="lobby-btn lobby-btn-join" data-action="join">
-            <span class="lobby-btn-icon">🚪</span>
-            <span>${TR.mp.joinRoom}</span>
-          </button>
-          <button class="lobby-btn lobby-btn-quick" data-action="quick">
-            <span class="lobby-btn-icon">⚡</span>
-            <span>${TR.mp.quickPlay}</span>
-          </button>
+          <button class="lobby-btn lobby-btn-create" data-action="create">${TR.mp.createRoom}</button>
+          <button class="lobby-btn lobby-btn-join" data-action="join">${TR.mp.joinRoom}</button>
+          <button class="lobby-btn lobby-btn-quick" data-action="quick">${TR.mp.quickPlay}</button>
         </div>
         <button class="lobby-back-btn" data-action="back">← ${TR.mp.back}</button>
-      </div>`;
+      </div>`);
 
     container.querySelector('[data-action="create"]').onclick = () => connectAndDo(renderCreateForm);
     container.querySelector('[data-action="join"]').onclick = () => connectAndDo(renderLobbyList);
@@ -72,17 +109,26 @@ const Lobby = (() => {
     container.querySelector('[data-action="back"]').onclick = () => { hide(); App.showHub(); };
   }
 
+  /** Süren her işi ve odayı bırakıp menüye döner; neden varsa söyler. Çocuk hiçbir bekleme ekranında takılı kalmaz */
+  function menuyeDon(neden) {
+    Multiplayer.send('LEAVE_LOBBY');
+    renderMainMenu();
+    if (neden) showError(neden);
+  }
+
   async function connectAndDo(fn) {
     saveName();
+    const no = showLoading(TR.mp.connecting);
     try {
-      showLoading(TR.mp.connecting);
       await Multiplayer.connect();
-      const name = localStorage.getItem('mp_name') || 'Oyuncu';
-      Multiplayer.send('SET_NAME', { name });
-      fn();
-    } catch {
-      showError(TR.mp.connectionError);
+    } catch (e) {
+      // 'iptal': çocuk beklerken çıktı, ekran artık başkasının
+      if (no === ekranNo && e.message !== 'iptal') menuyeDon(BAGLANTI_YOK);
+      return;
     }
+    if (no !== ekranNo) return;
+    Multiplayer.send('SET_NAME', { name: localStorage.getItem('mp_name') || 'Oyuncu' });
+    fn();
   }
 
   function saveName() {
@@ -97,44 +143,23 @@ const Lobby = (() => {
     // Önce eski listener'ları temizle — aksi halde stale LOBBY_CREATED handler'ları tetiklenebilir
     Multiplayer.offAll();
 
-    const isKod = HEMEN_BASLAR.includes(currentGameType);
-    const isSatranc = currentGameType === 'satranc';
-    const isPenalti = currentGameType === 'penalti-mp';
-
-    const isAtesBuz = currentGameType === 'ates-buz';
-    const isZiplaCoop = currentGameType === 'zipla-topla-coop';
-    const isHavaHokeyi = currentGameType === 'hava-hokeyi';
-
-    const settingsHTML = isHavaHokeyi ? `
+    const pill = (deger, ad, secili) => `<button class="pill ${secili ? 'active' : ''}" data-value="${deger}">${ad}</button>`;
+    const settingsHTML = ACIKLAMA[currentGameType] ? `
         <div class="lobby-setting">
-          <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;">Tokmağı kaydır · ilk 7 golü atan kazanır</p>
+          <p style="text-align:center;color:var(--murekkep-orta);font-size:1rem;">${ACIKLAMA[currentGameType]}</p>
         </div>
-    ` : isZiplaCoop ? `
-        <div class="lobby-setting">
-          <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;">Kuran: Zıp (turuncu sincap) · Katılan: Top (mavi sincap) · birlikte 12 bölüm</p>
-        </div>
-    ` : isAtesBuz ? `
-        <div class="lobby-setting">
-          <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;">Sen Ateş, arkadaşın Buz olur · 4 dünya, 20 bölüm</p>
-        </div>
-    ` : isPenalti ? `
-        <div class="lobby-setting">
-          <p style="text-align:center;color:var(--text-muted);font-size:0.9rem;">⚽ 5'er penaltı atışı + seri penaltı</p>
-        </div>
-    ` : isSatranc ? `
+    ` : currentGameType === 'satranc' ? `
         <div class="lobby-setting">
           <label>Renk Seçimi:</label>
           <div class="pill-selector" data-name="hostColor">
-            <button class="pill active" data-value="white">⬜ Beyaz</button>
-            <button class="pill" data-value="black">⬛ Siyah</button>
-            <button class="pill" data-value="random">🎲 Rastgele</button>
+            ${pill('white', 'Beyaz', true)}${pill('black', 'Siyah')}${pill('random', 'Rastgele')}
           </div>
         </div>
-    ` : isKod ? `
+    ` : currentGameType === 'kod-macerasi' ? `
         <div class="lobby-setting">
-          <label>${TR.kodMacerasi.gridSize}</label>
+          <label>Zorluk:</label>
           <div class="pill-selector" data-name="gridSize">
-            ${[5,6,7].map(n => `<button class="pill ${n===7?'active':''}" data-value="${n}">${n}x${n}</button>`).join('')}
+            ${[5,6,7].map(n => pill(n, ZORLUK[n], n === 5)).join('')}
           </div>
         </div>
     ` : `
@@ -152,13 +177,13 @@ const Lobby = (() => {
         </div>
     `;
 
-    container.innerHTML = `
+    ekran(`
       <div class="lobby-create">
         <h2>${TR.mp.roomSettings}</h2>
         ${settingsHTML}
         <button class="lobby-btn lobby-btn-create lobby-submit-btn">${TR.mp.create}</button>
         <button class="lobby-back-btn" data-action="back">← ${TR.mp.back}</button>
-      </div>`;
+      </div>`);
 
     container.querySelectorAll('.pill-selector').forEach(sel => {
       sel.querySelectorAll('.pill').forEach(pill => {
@@ -170,27 +195,22 @@ const Lobby = (() => {
     });
 
     container.querySelector('.lobby-submit-btn').onclick = () => {
-      if (isAtesBuz || isZiplaCoop || isHavaHokeyi) {
-        Multiplayer.on('LOBBY_CREATED', (data) => renderWaitingRoom(data.lobbyId));
-        Multiplayer.send('CREATE_LOBBY', { gameType: currentGameType });
-      } else if (isPenalti) {
-        Multiplayer.on('LOBBY_CREATED', (data) => renderWaitingRoom(data.lobbyId));
-        Multiplayer.send('CREATE_LOBBY', { gameType: currentGameType });
-      } else if (isSatranc) {
-        let hostColor = container.querySelector('[data-name="hostColor"] .active')?.dataset.value || 'white';
-        if (hostColor === 'random') hostColor = Math.random() < 0.5 ? 'white' : 'black';
-        Multiplayer.on('LOBBY_CREATED', (data) => renderWaitingRoom(data.lobbyId));
-        Multiplayer.send('CREATE_LOBBY', { gameType: currentGameType, hostColor });
-      } else if (isKod) {
-        const gridSize = parseInt(container.querySelector('[data-name="gridSize"] .active').dataset.value);
-        Multiplayer.on('LOBBY_CREATED', (data) => renderWaitingRoom(data.lobbyId));
-        Multiplayer.send('CREATE_LOBBY', { gameType: currentGameType, gridSize });
-      } else {
-        const wordLength = parseInt(container.querySelector('[data-name="wordLength"] .active').dataset.value);
-        const maxTurns = parseInt(container.querySelector('[data-name="maxTurns"] .active').dataset.value);
-        Multiplayer.on('LOBBY_CREATED', (data) => renderWaitingRoom(data.lobbyId));
-        Multiplayer.send('CREATE_LOBBY', { gameType: currentGameType, wordLength, maxTurns });
+      const secili = (ad) => container.querySelector(`[data-name="${ad}"] .active`)?.dataset.value;
+      const ayar = { gameType: currentGameType };
+      if (currentGameType === 'satranc') {
+        ayar.hostColor = secili('hostColor') || 'white';
+        if (ayar.hostColor === 'random') ayar.hostColor = Math.random() < 0.5 ? 'white' : 'black';
+      } else if (currentGameType === 'kod-macerasi') {
+        ayar.gridSize = parseInt(secili('gridSize'), 10);
+      } else if (!ACIKLAMA[currentGameType]) {
+        ayar.wordLength = parseInt(secili('wordLength'), 10);
+        ayar.maxTurns = parseInt(secili('maxTurns'), 10);
       }
+      // Düğme hemen kalkar: ikinci dokunuş ikinci oda açmaz
+      showLoading('Oda açılıyor...');
+      Multiplayer.on('LOBBY_CREATED', (data) => renderWaitingRoom(data.lobbyId));
+      Multiplayer.on('ERROR', (data) => menuyeDon(data.message));
+      Multiplayer.send('CREATE_LOBBY', ayar);
     };
 
     container.querySelector('[data-action="back"]').onclick = renderMainMenu;
@@ -199,41 +219,44 @@ const Lobby = (() => {
   // ── Waiting Room ──
   function renderWaitingRoom(lobbyId) {
     Multiplayer.offAll();
-    container.innerHTML = `
+    const ad = localStorage.getItem('mp_name') || 'Oyuncu';
+    ekran(`
       <div class="lobby-waiting">
         <h2>${TR.mp.waitingRoom}</h2>
         <div class="lobby-code-box">
-          <span class="lobby-code-label">${TR.mp.roomCode}</span>
+          <span class="lobby-code-label" style="font-size:14px">${TR.mp.roomCode}</span>
           <span class="lobby-code">${escapeHTML(lobbyId)}</span>
         </div>
         <div class="lobby-waiting-anim">
           <div class="waiting-dots"><span>.</span><span>.</span><span>.</span></div>
           <p>${TR.mp.waitingForOpponent}</p>
         </div>
+        <p class="lobby-nasil" style="margin:0;text-align:center;font-size:1rem;line-height:1.4;color:var(--murekkep-orta);overflow-wrap:anywhere">Arkadaşın <b>${TR.mp.joinRoom}</b> düğmesine bassın. Listede senin adını (<b>${escapeHTML(ad)}</b>) ve bu kodu görecek.</p>
         <button class="lobby-back-btn" data-action="cancel">${TR.mp.cancel}</button>
-      </div>`;
+      </div>`);
 
     // GAME_START yalnız BURADA dinlenir. PLAYER_JOINED içinde ikinci kez dinlenince oyun kurucuda iki kez
     // kuruluyordu (satrançta rakibin aldığı her taş iki görünüyordu)
     if (HEMEN_BASLAR.includes(currentGameType)) {
       Multiplayer.on('GAME_START', (gameData) => {
-        Multiplayer.off('GAME_START');
+        Multiplayer.offAll();
         if (onGameStart) onGameStart(gameData);
       });
     } else {
       Multiplayer.on('PLAYER_JOINED', renderWordSetup);
     }
+    // Hızlı Oyun'da bekleyen çocuk başka odaya geçerken yer kapılırsa yeni oda açılır: ekrandaki kod da yenilenir
+    Multiplayer.on('LOBBY_CREATED', (data) => renderWaitingRoom(data.lobbyId));
+    Multiplayer.on('ERROR', (data) => menuyeDon(data.message));
+    Multiplayer.on('OPPONENT_LEFT', () => menuyeDon('Oda kapandı. Yeniden oda açabilirsin.'));
 
-    container.querySelector('[data-action="cancel"]').onclick = () => {
-      Multiplayer.send('LEAVE_LOBBY');
-      renderMainMenu();
-    };
+    container.querySelector('[data-action="cancel"]').onclick = () => menuyeDon();
   }
 
   // ── Lobby List ──
   function renderLobbyList() {
     Multiplayer.offAll();
-    container.innerHTML = `
+    const no = ekran(`
       <div class="lobby-list-screen">
         <h2>${TR.mp.availableRooms}</h2>
         <div class="lobby-list-container">
@@ -241,7 +264,7 @@ const Lobby = (() => {
         </div>
         <button class="lobby-refresh-btn">${TR.mp.refresh}</button>
         <button class="lobby-back-btn" data-action="back">← ${TR.mp.back}</button>
-      </div>`;
+      </div>`);
 
     // Dinleyiciler ekran başına BİR kez kurulur: her "Katıl" dokunuşunda eklenince çift dokunan ya da dolu odadan
     // sonra başka oda seçen çocukta oyun iki kez kuruluyordu
@@ -260,30 +283,38 @@ const Lobby = (() => {
         doRenderWordSetup(data.wordLength, joinedData?.opponentName || '?');
       });
     }
-    const katilKilit = (kapali) => container.querySelectorAll('.lobby-join-btn').forEach(b => { b.disabled = kapali; });
-    Multiplayer.on('ERROR', (data) => { katilKilit(false); showError(data.message); });
+    let katiliyor = false, sonListe = null;
+    const katilKilit = (kapali) => { katiliyor = kapali; container.querySelectorAll('.lobby-join-btn').forEach(b => { b.disabled = kapali; }); };
+    const listele = () => Multiplayer.send('LIST_LOBBIES', { gameType: currentGameType });
+    Multiplayer.on('ERROR', (data) => { katilKilit(false); showError(data.message); listele(); });
 
     Multiplayer.on('LOBBY_LIST', (data) => {
       const listContainer = container.querySelector('.lobby-list-container');
-      if (!data.lobbies || data.lobbies.length === 0) {
-        listContainer.innerHTML = `<div class="lobby-empty">${TR.mp.noRooms}</div>`;
+      if (!listContainer) return;
+      // Liste değişmediyse kartlara dokunulmaz: tam o anda basılan "Katıl" düğmesi parmağın altından kaymaz
+      const liste = JSON.stringify([data.lobbies, !!data.hata]);
+      if (katiliyor || liste === sonListe) return;
+      sonListe = liste;
+      if (data.hata || !data.lobbies || data.lobbies.length === 0) {
+        listContainer.innerHTML = `<div class="lobby-empty">${data.hata ? 'Odalar gelmedi. İnternetini kontrol et; bağlanınca liste burada açılır.' : TR.mp.noRooms}</div>`;
         return;
       }
       listContainer.innerHTML = data.lobbies.map(l => {
         // Güvenlik (XSS): sayısal lobi alanları Firebase'den gelir ve kuralda doğrulanmıyor → sayıya zorla
-        const gridSize = Number(l.gridSize) || 6;
         const wordLength = Number(l.wordLength) || 5;
         const maxTurns = Number(l.maxTurns) || 10;
+        const ozet = OZET[l.gameType] || (l.gameType === 'kod-macerasi' ? ZORLUK[Number(l.gridSize)] || ZORLUK[6] : wordLength + ' harf · ' + (maxTurns >= 999 ? '∞' : maxTurns) + ' tur');
+        // transform:none → üstüne gelince sağa kayan kart, listeyi yana kaydırıyordu; uzun ad da taşmasın
         return `
-        <div class="lobby-list-card">
-          <div class="lobby-list-info">
-            <span class="lobby-list-icon">${l.gameType === 'penalti-mp' ? '⚽' : l.gameType === 'ates-buz' ? '🔥' : l.gameType === 'hava-hokeyi' ? '🏒' : l.gameType === 'zipla-topla-coop' ? '🏃' : l.gameType === 'kod-macerasi' ? '🤖' : l.gameType === 'kelime-tahmin' ? '🔤' : l.gameType === 'satranc' ? '♟️' : '🔡'}</span>
-            <div>
+        <div class="lobby-list-card" style="gap:12px;transform:none">
+          <div class="lobby-list-info" style="min-width:0">
+            <span class="lobby-list-icon" style="flex:none">${oyunSimgesi(l.gameType)}</span>
+            <div style="min-width:0;overflow-wrap:anywhere">
               <strong>${escapeHTML(l.hostName)}</strong>
-              <span class="lobby-list-detail">${l.gameType === 'penalti-mp' ? '5 atış' : l.gameType === 'ates-buz' ? '20 bölüm' : l.gameType === 'hava-hokeyi' ? 'İlk 7 gol' : l.gameType === 'zipla-topla-coop' ? '12 bölüm co-op' : l.gameType === 'kod-macerasi' ? gridSize+'x'+gridSize+' grid' : l.gameType === 'satranc' ? 'Satranç' : wordLength+' harf · '+(maxTurns>=999?'∞':maxTurns)+' tur'}</span>
+              <span class="lobby-list-detail" style="font-size:14px">${ozet} · ${escapeHTML(l.id)}</span>
             </div>
           </div>
-          <button class="lobby-join-btn" data-id="${escapeHTML(l.id)}">${TR.mp.join}</button>
+          <button class="lobby-join-btn" style="flex:none" data-id="${escapeHTML(l.id)}">${TR.mp.join}</button>
         </div>`;
       }).join('');
 
@@ -295,9 +326,16 @@ const Lobby = (() => {
       });
     });
 
-    Multiplayer.send('LIST_LOBBIES', { gameType: currentGameType });
-    container.querySelector('.lobby-refresh-btn').onclick = () => Multiplayer.send('LIST_LOBBIES', { gameType: currentGameType });
-    container.querySelector('[data-action="back"]').onclick = renderMainMenu;
+    listele();
+    // Arkadaşının odası, çocuk "Yenile"ye basmadan listeye düşer. Ekran değişince ya da çocuk çıkınca durur
+    const yenile = () => setTimeout(() => {
+      if (no !== ekranNo || !Multiplayer.isConnected()) return;
+      if (!document.hidden && !katiliyor) listele();
+      yenile();
+    }, LISTE_MS);
+    yenile();
+    container.querySelector('.lobby-refresh-btn').onclick = () => { sonListe = null; listele(); };
+    container.querySelector('[data-action="back"]').onclick = () => menuyeDon();
   }
 
   // ── Quick Play ──
@@ -323,11 +361,8 @@ const Lobby = (() => {
         doRenderWordSetup(data.wordLength, joinedData?.opponentName || '?');
       });
     }
-    Multiplayer.on('ERROR', (data) => {
-      // Lobi bulunamadı/doluysa tekrar dene (yeni lobi oluşturulacak)
-      showLoading(TR.mp.searching);
-      Multiplayer.send('QUICK_PLAY', { gameType: currentGameType });
-    });
+    // Dolu ya da kapanmış odayı Multiplayer kendisi geçer; buraya düşen hata ağ hatasıdır: durmadan yeniden denemek yerine söylenir
+    Multiplayer.on('ERROR', (data) => menuyeDon(data.message));
     Multiplayer.send('QUICK_PLAY', { gameType: currentGameType });
   }
 
@@ -352,7 +387,7 @@ const Lobby = (() => {
     const wordLength = Math.min(Math.max(parseInt(rawWordLength, 10) || 5, 3), 8);
     let currentWord = '';
 
-    container.innerHTML = `
+    const no = ekran(`
       <div class="word-setup">
         <h2>${TR.mp.writeWord}</h2>
         <p class="word-setup-info">${TR.mp.writeWordDesc.replace('{n}', wordLength)}</p>
@@ -365,7 +400,7 @@ const Lobby = (() => {
         </div>
         <button class="lobby-btn lobby-btn-create lobby-submit-btn" disabled>${TR.mp.send}</button>
         <div class="word-setup-status"></div>
-      </div>`;
+      </div>`);
 
     const boxes = container.querySelectorAll('.word-box');
     const submitBtn = container.querySelector('.lobby-submit-btn');
@@ -421,17 +456,22 @@ const Lobby = (() => {
 
     Multiplayer.on('OPPONENT_LEFT', () => {
       showError(TR.mp.opponentLeft);
-      setTimeout(renderMainMenu, 2000);
+      // Bu iki saniyede ana sayfaya dönüp başka oyun açan çocuğun ekranına menü çizilmesin
+      setTimeout(() => { if (no === ekranNo && container.querySelector('.word-setup')) menuyeDon(); }, 2000);
     });
   }
 
   // ── Helpers ──
+  /** Bekleme ekranı; "Vazgeç" her zaman vardır. Döner: ekran numarası */
   function showLoading(msg) {
-    container.innerHTML = `
+    const no = ekran(`
       <div class="lobby-loading-screen">
         <div class="waiting-dots"><span>.</span><span>.</span><span>.</span></div>
         <p>${msg}</p>
-      </div>`;
+        <button class="lobby-back-btn">Vazgeç</button>
+      </div>`);
+    container.querySelector('.lobby-back-btn').onclick = () => menuyeDon();
+    return no;
   }
 
   function showError(msg) {
@@ -439,9 +479,10 @@ const Lobby = (() => {
     if (existing) existing.remove();
     const toast = document.createElement('div');
     toast.className = 'lobby-error-toast';
+    toast.setAttribute('role', 'alert');
     toast.textContent = msg;
     container.appendChild(toast);
-    setTimeout(() => toast.remove(), 3000);
+    setTimeout(() => toast.remove(), 5000);      // okumayı yeni öğrenen çocuk da bitirsin
   }
 
   function getTurkishKeyboard() { return TURKISH_KEYBOARD; }

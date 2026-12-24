@@ -286,7 +286,31 @@ const ADIMLAR = {
     'kardan-adam-bahcesi': { once: 16000 },
     'yercekimi-yolculugu': { once: 16000 },
     // geri sayım bitsin
-    'tetris': { once: 5500 },
+    'hava-hokeyi': { tam: true, bekle: '#basla',                 // 1. maç: tokmak diske yeni vurmuş, disk uçuyor
+    kur: `(async () => { document.querySelector('.macKart').click(); const C = document.querySelector('canvas'), B = (ms) => new Promise((r) => setTimeout(r, ms));
+  const it = (x, y) => { const e = HokeyDurum().ekran(x, y); C.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', pointerId: 1, clientX: e[0], clientY: e[1] })); };
+  for (let i = 0; i < 1500; i++) { const d = HokeyDurum(), k = d.disk; if (d.evre === 'oyna') {
+      if (d.n > 75 && Math.hypot(k.vx, k.vy) > 5 && k.vy < 0 && k.y > 430 && k.y < 560) { window.requestAnimationFrame = () => 0; return; }
+      if (d.n > 75 && k.y > 405) it(k.x - 8, k.y - 20); else it(k.x + 10, 690); } await B(12); } })()` },
+    'son-kart': { tam: true, tikla: ['#bSerbest', '#serbestler button:nth-child(3)'], ara: 400, sonra: 1500,      // üç rakip, ortada sonbahar 9; el her çekimde aynı
+        kur: `(async () => {
+              const O = SonKartOyun, s = SK_Engine.clone(O.s), D = SK_Deck.buildDeck(), al = (k) => D.splice(D.findIndex((c) => c.c === k[0] && c.v === k.slice(1)), 1)[0];
+              s.hands = { p0: ['g7', 'gd2', 'y4', 'r7', 'rrev', 'b7', 'wwild'].map(al), b1: ['g1', 'y1', 'b1', 'r1'].map(al), b2: ['g2', 'y2'].map(al), b3: ['g3', 'y3', 'b3', 'r3', 'g4'].map(al) };
+              s.discard = ['y9', 'r9'].map(al); s.curColor = 'r'; s.deck = D; s.turn = 'p0'; s.dir = 1; s.saidUno = {}; s.lastDrawn = null; s.last = { by: 'b3', action: 'play', card: s.discard[1], color: 'r', drew: 0 };
+              O.kur(s); SonKartUI.haber('Rakun sonbahar 9 attı', false); await document.fonts.ready;
+            })()` },
+    'tetris': { once: 1500,                                   // tezgâh yarı dolu, duvardaki kilim büyüyor
+        kur: `(async () => {
+              const s = {}; for (let r = 1; r <= 3; r++) for (let k = 1; k <= 4; k++) if (r < 3 || k < 3) s[r + '-' + k] = 3;
+              localStorage.setItem('tetris_ilerleme', JSON.stringify({ v: 1, s, p: {}, d: {}, ogr: { kaydir: 1, cevir: 1, sepet: 1 }, son: '3-3' }));
+              const alan = document.getElementById('game-area'), bas = (k) => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { key: k, code: k === ' ' ? 'Space' : k, bubbles: true })); };
+              let t = 5; Math.random = () => (t = (t * 16807) % 2147483647) / 2147483647;
+              Tetris.destroy(); Tetris.init(alan, 1, { onCorrect() {}, onWrong() {}, onComplete() {}, onLevelPick() {}, onLevelRepeat() {} });
+              await new Promise((f) => setTimeout(f, 900));
+              alan.querySelector('.tt-kilim[data-no="3-3"]').click(); await new Promise((f) => setTimeout(f, 1200));
+              for (const kay of [-4, 4, 0, -2, 3, -4, 1, 4, -1]) { for (let i = 0; i < Math.abs(kay); i++) bas(kay < 0 ? 'ArrowLeft' : 'ArrowRight'); bas(' '); await new Promise((f) => setTimeout(f, 700)); }
+            })()`,
+    },
 };
 
 const args = process.argv.slice(2);

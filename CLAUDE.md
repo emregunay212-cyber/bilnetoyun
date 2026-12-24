@@ -315,8 +315,11 @@ const ModulAdi = (() => {
 
 ### Kod Macerası (tek kişilik, 23 Ara 2026 baştan yazıldı: 6 dünya, 30 bölüm)
 
-- Kod Macerası tek kişilik (hub modülü) dört dosyadır: `-motor.js` (`KmMotor`, saf kural ve çözücü) → `-bolumler.js` (`KmBolumler`, 6×5 bölüm) → `-cizim.js` (`KmCizim.kur(tuval)`; üç tuval: zemin, ışık, nesne) → `kod-macerasi.js`. CSS `css/kod-macerasi-solo.css` (`kms-`). `css/kod-macerasi.css`, `-shared.js` ve `-mp.js` YALNIZ online sürümündür.
-- Bölüm değişirse `node tests/kod-macerasi-motor.mjs` (çözülebilirlik, en kısa çözüm, yuva sayısı). Kayıt `kodmacerasi_ilerleme` = `{v:1, bolum:{'1-1':3,…}}`.
+- Kod Macerası tek kişilik (hub modülü) beş dosyadır: `-motor.js` (`KmMotor`, saf kural ve çözücü) → `-bolumler.js` (`KmBolumler`, 6×5 bölüm) → `-cizim.js` (`KmCizim.kur(tuval, secenek)`; `secenek.dost` ikinci robotu açar) → `-tezgah.js` (`KmTezgah.kur(kap, ayar, kanca)`: blok dizme, çalıştırma, sözler, klavye) → `kod-macerasi.js`. CSS `css/kod-macerasi-solo.css` (`kms-`).
+- Çevrim içi sürüm motoru, çizimi ve TEZGÂHI tek kişilikle paylaşır: tezgâha dokunan iki spec'i de koşar. Kendine ait olanlar: `-yaris.js` (`KmYaris`: harita üreteci, birlikte açma kuralı; saf), `-shared.js` (yalnız `KodMacerasiCore`), `-mp.js`, `css/kod-macerasi.css` (`kmy-`).
+- Ağda yalnız UP/DOWN/LEFT/RIGHT/RESET gider. Sandığa giden SON hamle elde tutulur (`KmYaris.varis`): arkadaş sandığın önüne gelince ya da 15 sn dolunca gönderilir, turu o hamle bitirir.
+- `kod-gameover-*`, `kod-round-card`, `kod-mp-row`, `kod-mp-round` sınıfları ve "Tur 2/3", "Rakip Ayrıldı", "Tebrikler!", "İyi Oyundu!" sözleri `tests/cevrim-ici-oda.spec.js`'te aranıyor.
+- Harita üreteci ya da kural değişirse `node tests/kod-macerasi-mp-motor.mjs`; bölüm değişirse `node tests/kod-macerasi-motor.mjs`. Kayıt `kodmacerasi_ilerleme` = `{v:1, bolum:{'1-1':3,…}}`; çevrim içi sürüm buna yazmaz.
 
 ### Tuval (çizim aracı, 23 Ara 2026) ve Çizim Kutusu
 
@@ -327,6 +330,8 @@ const ModulAdi = (() => {
 - Gönderme kimliksiz REST POST'tur, SDK değildir: giriş yapmış çocuğun hesabı isteğe karışmasın. Kayda ad, uid, cihaz bilgisi EKLENMEZ; kural `$other: false` ile reddeder.
 - Kayıtlar yabancı veridir: panelde `innerHTML` yok, her kayıt `TuvalMotor.duzOku` ile çözülür.
 - Kural değişirse `node tests/tuval-kutu-motor.mjs` (kural metnini dosyadan okuyup çalıştırır). Sayı sınırı yalnız cihazdadır.
+- Kutudaki resim (damga, yazı, parça) her boya gelir: `butunBoylar` tek kareden kâğıdın iki katına birer kare arayla bütün boyları verir (sahibi "istediğim ölçüde" istedi: ara adım ya da alt sınır koyma); elle çizilmiş boylar (`asil`) olduğu gibi kalır. Sürgü, Büyüt/Küçült (basılı tutunca akar), köşe, iki parmak ve tekerlek aynı listeyi kullanır (`boyaGetir` / `boyAdimla`).
+- Kâğıt ekranı doldurur: bilgisayarda site çubuğu yer tutmaz (`.game-container:has(.tv)`), `yan-ust` düzeni üst düğmeleri kâğıdın iki yanına indirir; hangisi büyük kâğıt veriyorsa `yerlestir()` onu seçer.
 
 ### Balon Labirenti (23 Ara 2026 yeniden çizildi)
 
@@ -370,6 +375,28 @@ const ModulAdi = (() => {
 - Yerleşim `yerlesim()` ile hesaplanır (dik / yatay / geniş; `--o` ölçek, `--u` üst çubuk), yazı `sigdir()` ile sığar; CSS'e elle boy yazma.
 - Kayıt: `plays/best/peaks/triesToday/day` eskiden kalma, silinmez; `can, gor, yan, acik, yerler, sonCan` yanına eklendi (yer çan başına: başka çana geçmek silmez). Puan 12. katta ANINDA, bir kez yazılır.
 - Çizim: `tools/blender/oyunlar/bilgi-kulesi.py` → `paketle.py`. **Test:** `npm run test:bilgi-kulesi`.
+
+### Hava Hokeyi (`games/hava-hokeyi/`, 24 Ara 2026 baştan yazıldı: Sektirme Okulu 6 görev, 3 kupa 9 maç, çevrim içi 7 gol)
+- `js/motor.js` fizik (sabit adım, DOM'suz) · `js/rakip.js` 9 rakip · `js/kural.js` yıldız, soru, kayıt · `js/ag.js` çevrim içi · `js/sahne.js` çizim · `game.js` akış ve yerleşim.
+- Masa 480×800 birimdir ve her ekranda bütün görünür; yatayda çocuk solda. Yerleşim `yerles()` ile hesaplanır, CSS'e elle boy yazma.
+- Ağ alanlarının adı ve sırası DEĞİŞMEZ: önbellekteki eski sürümle aynı maçı oynar. Fizik iki tarafta aynı motordan geçer.
+- Zorluğu değiştirirsen `node tests/hava-hokeyi-motor.mjs --dok` (rakip başına 200 maç) ile kazanma oranlarına bak.
+- Kayıt `havahokeyi_ilerleme`; yıldız ve puan son golde bir kez yazılır. **Test:** `npm run test:hava-hokeyi`.
+
+### Son Kart (`games/son-kart/`, 24 Ara 2026 baştan yazıldı: ağaç evde mevsim kartları; 10 masa, serbest masa, çevrim içi 2-4 kişi)
+- `js/deck.js` + `engine.js` kural · `bot.js` rakip huyları · `masalar.js` masalar, öğretici dizilişi, kayıt, bütün sözler, el düzeni (DOM'suz) · `kart.js` kart yüzü · `ui.js` ekran · `net.js` oda · `main.js` akış.
+- `rooms/son-kart/{kod}` alan adları DEĞİŞMEZ (eski sürümü açık çocukla aynı odada oynanır; spec eski dosyaları `66caf25`'ten alıp iki yönde maç oynatır). Başkası adına yazılan her şey `net.islem` (transaction).
+- Bekleyen kurucu yalnız `oda.onDisconnect().remove()` kurar, `presence` kurmaz: ikisi birden olursa silinen odadan hayalet kayıt kalır. Dönünce `odayiTut` odayı aynı kodla kurar.
+- Resimler `K.iste` ile ilk kareden sonra istenir; `index.html`'de `data-ikon` değil `data-resim` yazılır (yoksa WebKit yavaş ağda boş ekran gösterir).
+- Mevsim harfleri g/y/r/b kodda kalır. Söz eklemek gerekirse `masalar.js`'e hazır kalıp yazılır, ek üretilmez. Marka benzerliği yasak: eğik oval, siyah kart, dört renkli +4, ters köşe sayısı yok.
+- Masanın kartı ya da rakibi değişince `tests/son-kart-motor.mjs` kazanma oranlarını yeniden ölçer. **Test:** `npm run test:son-kart`.
+
+### Tetris (`js/games/tetris*.js`, 24 Ara 2026: Dokuma Atölyesi, 20 sipariş)
+- `tetris-motor.js` DOM'suz (kural, 20 sipariş, dört soru türü, yıldız, kayıt; testi `tests/tetris-motor.mjs`, sıkı ölçü `OYUN=300`; ayna ve yarım soruları yalnız `ESMOTIF`'ten), `tetris-cizim.js` tezgâh ve kilim tuvali, `tetris.js` ekranlar ve girdi.
+- Kayıt `tetris_ilerleme` + eski `tetris-best`. Hub seviyesi 1 Serbest Dokuma, 2-6 raflar; `onComplete` çağrılmaz, yıldız son sıra dolduğu anda yazılır.
+- Taşma oyunu bitirmez: düğüm çözülür (bir yıldız), üçüncüde "Bir daha dene". Siparişleri değiştirince `OYUN=300` koş: 5-4 çocuk robotunda %65 sınırına yakın (%68).
+- Pencere açılınca 600 ms basış alınmaz (`SAKIN`): testte basmadan önce en az 650 ms ilerlet.
+- Simge resmi inene dek düğmede `.tt-soz` yazar; yeni simgeli düğmeye söz ver. `anahtar`'a "yama" ekleme: "yan yana" aramasını bozar.
 
 ### Kesir 2048 (`games/kesir-2048/`, 23 Ara 2026 baştan yazıldı: Pizzacı Zıp, 4 dükkân × 6 bölüm)
 - **Saf motor** `js/motor.js` (DOM yok). Değerler 1/24 birimidir (1/8 = 3, 1/3 = 8, tam = 24), `payda` yalnız yazıdır: 2/4 ile 1/2 aynı değerdir, serviste değer karşılaştırılır. Bölümler `js/bolumler.js`, çizim ve yerleşim `js/cizim.js` (`yerlesim()`), akış `game.js`.
@@ -698,6 +725,15 @@ const ModulAdi = (() => {
 - Ad yazan her öğe `.aa-ad` (tek satır) ya da `.aa-ad2` (iki satır) taşır, içerik ya da boy değişince `adlariSigdir()` çağrılır. Ekran değiştiren her yerde (kilit açılışı, sandıklar, sandallar) `basislariEskit()`: o an basılı parmak yeni ekranda düğme seçmez.
 - Bitiş SUNUCU saatiyle: `serverNow()` = `Date.now()` + `.info/serverTimeOffset`; istemci saatiyle `endsAt` yazılmaz/okunmaz (kayık saatli tek cihaz oyunu erken bitirirdi). Altın yalnız `state === 'PLAYING'` iken yazılır (`canWriteGold`; çalmanın kazanç aşaması muaf — toplam korunur). Final podyumu `finalRoster`'dan (son bilinen oyuncular; çıkanların düğümü silinse de sıralama kaymaz) çizilir ve bitişten sonra gelen yazımlarla tazelenir. Zamanlayıcılar `later()` ile izlenir, `cleanup()` temizler. Ekran okuyucu: kalıcı `#aa-live` bölgesine `announce()`.
 - Soru bankasına soru eklerken: doğru cevabın konumu önemsiz (karışıyor) ama doğru şık hep en uzun olmasın (bankada %79 böyleydi → "en uzun şıkkı seç" okumadan dürüst oyuncudan çok kazandırıyordu, simülasyonla ölçüldü). Test (`tests/altin-avi.spec.js` "soru bankası") en uzun-şık payını sınırlar.
+
+- `aa-alcak`: küçük telefon sınıfı (dik < 450, 350 px'ten darsa < 500; yatık < 270). Alt eşikler iki "aradaki boylar" testiyle taranır.
+- `aa_yaris` (sessionStorage): sayfası yenilenen çocuğun yarışa dönüş kaydı. Çıkışta, yarış bitince, oda kapanınca ve hesaptan çıkışta silinir; kendi isteğiyle ayrılana dönüş önerilmez.
+
+### Çevrim içi testler ve lobi (24 Ara 2026) → `npm run test:cevrim-ici`
+- Testler canlı Firebase'e bağlanamaz: `playwright.config.js` → `tests/global-setup.js` her tarayıcıyı `tests/helpers/canli-kapali.js` ile kilitler (HTTP + WebSocket). Çevrim içi test `sahte-sunucu.js` (gerçek SDK, kurallı sahte sunucu) + `iki-cihaz.js` kullanır; ağ `hat.kes()` / `hat.ac()` ile koparılır.
+- `Lobby` / `Multiplayer`: her bekleyişin süre sınırı ve "Vazgeç"i vardır; yeni ekran eklerken bunu koru. Oda yolları ve alan adları değişmez: açık kalan eski sekme yeni sekmeyle oynar.
+- `App.cevrimIciAc(slug)`: oyun içinden çevrim içi sürüme geçiş; kilitli, kapalı ya da kapsam dışı oyunda false döner.
+- WebKit'te basılan düğme odak almaz: `Dialog.open`'a `returnFocus` ver. Testte düğmeler arası geçiş `Alt+Tab`.
 
 ### Zıpla Topla (`js/games/zipla-topla.js`, `-levels.js`, `-gorsel.js`; online: `ZiplaToplaCoop`)
 - Karakterler özgün: turuncu sincap **Zıp** (P1 / kuran), mavi sincap **Top** (P2 / katılan); **Pıtpıt** üstüne basınca ölmez, uyur. Başka oyunun karakter adı/görünümü yazılmaz (test denetler).

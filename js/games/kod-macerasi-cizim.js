@@ -6,9 +6,12 @@
      S.bolum(H, dunya, tohum)        // haritayı ve dünyanın görünüşünü kurar
      S.robot                         // { x, y (kare), yon:'U|R|D|L', hal, yol, kalk } — oynatıcı her karede yazar
      S.olay('inci', …) / S.ciz(gecen) / S.pay({ust,alt,…}) / S.kapat()
+   Çevrim içi sürüm iki robot çizer: KmCizim.kur(tuval, { benim: 'kopuk' | 'dalga', dost: true }) → S.dost ikinci robottur (aynı alanlar + gorunur),
+     öteki renkte çizilir; S.etiket('Sen', sn) robotun üstüne ad yazar, S.bekleme(u) sandığın çevresindeki halkayı kapatır (1 → 0, null: yok).
+     Seçenek verilmezse tek robot vardır ve çizim aynıdır.
    Birim: çizim pikseli; bir kare KG x KY. Satır satır çizilir: öndeki kaya robotun önüne gelir.
    Üç katman: zemin (bölüm başına bir kez), ışık (üçte bir boyda, tarayıcı büyütür), nesneler (her karede).
-   Resimler: tools/blender/oyunlar/kod-macerasi.py
+   Resimler: tools/blender/oyunlar/kod-macerasi.py (Dalga: kod-macerasi-mp.py)
    ============================================ */
 'use strict';
 
@@ -74,16 +77,20 @@ window.KmCizim = (() => {
     }
 
     /** Resim kapısı: inemeyen sayfa her karede değil 4 saniyede bir yeniden istenir, o arada düz şekil çizilir. inince: sayfa gelince çağrılır. */
-    function ac(once, inince) {
-        const g = OyunGorsel.ac('kod-macerasi', { once }), K = window.OYUN_GORSEL['kod-macerasi'].kare, sonra = {};
+    function ac(once, inince, oyun = 'kod-macerasi') {
+        const g = OyunGorsel.ac(oyun, { once }), K = window.OYUN_GORSEL[oyun].kare, sonra = {};
         const iste = (s) => { if (!g.resim(s) && !(performance.now() < sonra[s])) { sonra[s] = performance.now() + 4000; g.yukle(s).then(inince, () => {}); } };
         const var_ = (ad) => { const s = K[ad] && K[ad][0]; if (s) iste(s); return !!s && !!g.resim(s); };
         return { ...g, var: var_, tazele: () => once.forEach(iste), ciz: (c, ad, x, y, q, a) => var_(ad) && g.ciz(c, ad, x, y, q, a) };
     }
 
-    function kur(tuval) {
+    // Robotlar: resim kaynağı + resim inmezse çizilen düz şeklin rengi + ayağının altındaki halka
+    const ROBOT = { kopuk: { oyun: 'kod-macerasi', renk: '#ffc531', halka: '#ffb400' }, dalga: { oyun: 'kod-macerasi-mp', renk: '#b78bf0', halka: '#8a4fe0' } };
+
+    function kur(tuval, { benim = 'kopuk', dost: ikili = false } = {}) {
         const ctx = tuval.getContext('2d');
         const G = ac(['kopuk', 'kum', 'deniz', 'arka'], () => { kirli = true; });       // geç inen resimle deniz dibi de yeniden çizilir
+        const DALGA = ikili ? ac(['kopuk'], () => {}, 'kod-macerasi-mp') : null;
         const az = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
         const sabit = document.createElement('canvas'), sx = sabit.getContext('2d'), isik = document.createElement('canvas'), ix = isik.getContext('2d');
         sabit.className = isik.className = tuval.className;
@@ -96,9 +103,11 @@ window.KmCizim = (() => {
         let payi = { ust: 8, alt: 8, sol: 8, sag: 8 };
         let gor = null;                                            // bölümün değişen görünüşü
         let kabarcik = [], parilti = [], izler = [], baliklar = [];
-        const robot = { x: 0, y: 0, yon: 'D', hal: 'dur', yol: 0, kalk: 0, t: 0, dx: 0, dy: 0 };
+        const yeniRobot = (tur) => ({ x: 0, y: 0, yon: 'D', hal: 'dur', yol: 0, kalk: 0, t: 0, dx: 0, dy: 0, tur, gorunur: true });
+        const robot = yeniRobot(benim), dost = ikili ? yeniRobot(benim === 'kopuk' ? 'dalga' : 'kopuk') : null;
+        let etiket = null, halkaU = null;                          // ikili sahne: robotun üstündeki ad, sandığın çevresindeki bekleme halkası
 
-        const hazir = G.hazir.catch(() => {}).then(() => { kirli = true; if (!kapandi) G.yukle('hazine').catch(() => {}); });
+        const hazir = Promise.all([G.hazir, DALGA && DALGA.hazir]).catch(() => {}).then(() => { kirli = true; if (!kapandi) G.yukle('hazine').catch(() => {}); });
 
         // ------------------------------------------------ yerleşim
         function boyutla() {
@@ -127,17 +136,17 @@ window.KmCizim = (() => {
         if (gozcu) gozcu.observe(tuval); else window.addEventListener('resize', boyutla);
 
         /** Hareketli parça: (x, y) çapa, q ölçek. hazirOlcek: boyu sürekli değişen parça bu ölçekte saklanıp esnetilir. */
-        function parca(ad, x, y, q, a, hazirOlcek) {
-            const h = hazirOlcek || q, anahtar = ad + '@' + Math.round(h * 1000);
+        function parca(ad, x, y, q, a, hazirOlcek, K = G) {
+            const h = hazirOlcek || q, anahtar = (K === G ? '' : 'd:') + ad + '@' + Math.round(h * 1000);
             let p = onbellek.get(anahtar);
             if (!p) {
-                const o = G.var(ad) && G.olcu(ad);
+                const o = K.var(ad) && K.olcu(ad);
                 if (!o) return false;                               // resim henüz inmedi
                 const c = document.createElement('canvas'), cx = c.getContext('2d'), b = 1 / dpr;
                 c.width = Math.max(1, Math.ceil(o.w * h * dpr) + 2); c.height = Math.max(1, Math.ceil(o.h * h * dpr) + 2);
                 cx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 cx.imageSmoothingQuality = 'high';
-                G.ciz(cx, ad, b - o.x * h, b - o.y * h, h);
+                K.ciz(cx, ad, b - o.x * h, b - o.y * h, h);
                 p = { c, x: o.x * h - b, y: o.y * h - b, w: c.width / dpr, h: c.height / dpr };
                 onbellek.set(anahtar, p);
             }
@@ -171,6 +180,7 @@ window.KmCizim = (() => {
             izler = []; parilti = [];
             baliklar = az ? [] : [0, 1, 2].map((i) => ({ i: (i + d) % 3, u: zar(i, d, 1), y: i % 2 ? 0.90 + 0.06 * zar(i, d, 2) : 0.10 + 0.10 * zar(i, d, 2), h: 0.018 + 0.012 * zar(i, d, 3), yon: zar(i, d, 4) < 0.5 ? -1 : 1, bekle: zar(i, d, 5) * 6 }));
             geri(true);
+            if (dost) { Object.assign(dost, robot, { tur: dost.tur, gorunur: true, balon: 0 }); etiket = halkaU = null; }
             yerles();
         }
         /** Çalıştırma başa döner: inciler, kapılar, düğmeler, robot. */
@@ -323,7 +333,17 @@ window.KmCizim = (() => {
             ctx.restore();
         }
 
-        function kopukCiz() {
+        /** Ayağın altındaki renkli halka: "bu benim" */
+        function halkaCiz(R) {
+            ctx.save();
+            ctx.strokeStyle = ROBOT[R.tur].halka; ctx.lineWidth = 5 * k; ctx.globalAlpha = 0.95;
+            ctx.beginPath(); ctx.ellipse(px(R.x) + R.dx * k, py(R.y) + (9 + R.dy) * k, 27 * k, 13 * k, 0, 0, 6.3); ctx.stroke();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6 * k; ctx.stroke();
+            ctx.restore();
+        }
+        function kopukCiz(robot) {
+            if (!robot.gorunur) return;
+            if (ikili && robot !== dost) halkaCiz(robot);
             const X = px(robot.x) + robot.dx * k, Y = py(robot.y) + (9 + robot.dy) * k, z = robot.kalk * k;
             golge(ctx, X, Y - 1 * k, (24 - Math.min(10, robot.kalk * 0.12)) * k, (11 - Math.min(5, robot.kalk * 0.05)) * k, 0.36);
             const c = { on: 'on', yan: 'yan', arka: 'arka' }[robot.yon === 'D' ? 'on' : robot.yon === 'U' ? 'arka' : 'yan'];
@@ -341,8 +361,8 @@ window.KmCizim = (() => {
                 ad = c === 'arka' ? 'arka_dur' : goz ? c + '_kirp' : c + '_dur';
                 if (!az) { const e = Math.sin(t * 2.6) * 0.012; ex = 1 - e; ey = 1 + e; }
             }
-            if (!parca(ad, X, Y - z, k * 0.98, { aynala: ayna, ex, ey, don: robot.don || 0 })) {
-                ctx.fillStyle = '#ffc531'; ctx.beginPath(); ctx.arc(X, Y - z - 30 * k, 24 * k, 0, 6.3); ctx.fill();
+            if (!parca(ad, X, Y - z, k * 0.98, { aynala: ayna, ex, ey, don: robot.don || 0 }, 0, robot.tur === 'dalga' ? DALGA : G)) {
+                ctx.fillStyle = ROBOT[robot.tur].renk; ctx.beginPath(); ctx.arc(X, Y - z - 30 * k, 24 * k, 0, 6.3); ctx.fill();
                 ctx.fillStyle = '#17405a'; ctx.beginPath(); ctx.arc(X - 8 * k, Y - z - 32 * k, 4 * k, 0, 6.3); ctx.arc(X + 8 * k, Y - z - 32 * k, 4 * k, 0, 6.3); ctx.fill();
             }
             if (robot.balon) parca('baloncuk', X, Y - z - 38 * k, k * 1.85 * robot.balon, { alfa: 0.95 }, k * 1.85);
@@ -462,6 +482,7 @@ window.KmCizim = (() => {
                 }
             }
             t += g; robot.t += g; kareNo++;
+            if (dost) { dost.t += g; DALGA.tazele(); }
             G.tazele();
             if (kirli || sabit.width !== tuval.width || sabit.height !== tuval.height) sabitCiz();
             if (!isikCizildi || (!az && kareNo % isikAra === 0)) { isikCizildi = true; isikCiz(); }
@@ -480,23 +501,55 @@ window.KmCizim = (() => {
             izler.forEach((i) => { if (i.sil) i.o -= g * 2.2; });
             izler = izler.filter((i) => i.o > 0);
             for (const i of izler) {
-                ctx.globalAlpha = 0.30 * i.o; ctx.fillStyle = '#6b4a2a';
+                ctx.globalAlpha = 0.30 * i.o; ctx.fillStyle = i.renk || '#6b4a2a';
                 ctx.beginPath(); ctx.ellipse(ox + i.x * k, oy + i.y * k, (i.yatay ? 5.2 : 3.4) * k, (i.yatay ? 2.7 : 3.9) * k, 0, 0, 6.3); ctx.fill();
             }
             ctx.globalAlpha = 1;
             if (gor.uyari) kareIsigi(gor.uyari.x, gor.uyari.y, '#ff6a55', 0.25 + 0.25 * Math.sin(t * 6));
 
             // ayaktakiler: arkadan öne
-            const ry = robot.y + robot.dy / KY, havada = robot.hal === 'balon' || robot.kalk > 60;
-            for (let y = 0; y < H.boy; y++) {
-                for (let x = 0; x < H.en; x++) nesneCiz(x, y, kare(x, y));
-                if (!havada && Math.round(ry) === y) kopukCiz();
+            const satir = (R) => { const y = Math.round(R.y + R.dy / KY); return R.hal === 'balon' || R.kalk > 60 || y < 0 || y >= H.boy ? H.boy : y; };       // H.boy: havada ya da haritanın dışında, en üste çizilir
+            const ayakta = (dost ? [dost, robot] : [robot]).map((R) => [satir(R), R]);         // aynı satırda çocuğun kendi robotu öndedir
+            for (let y = 0; y <= H.boy; y++) {
+                if (halkaU !== null && H.sandik.y === y) beklemeCiz();
+                if (y < H.boy) for (let x = 0; x < H.en; x++) nesneCiz(x, y, kare(x, y));
+                for (const [s, R] of ayakta) if (s === y) kopukCiz(R);
             }
-            if (havada || Math.round(ry) < 0 || Math.round(ry) >= H.boy) kopukCiz();
+            if (etiket) etiketCiz(g);
 
             hazineCiz(g);
             balikCiz(g);
             tanelerCiz(g);
+        }
+
+        /** Önce varan bekliyor: sandığın çevresindeki ışık halkası yavaşça kapanır (sayı yok, telaş yok). */
+        function beklemeCiz() {
+            const X = px(H.sandik.x), Y = py(H.sandik.y) + 2 * k, a = az ? 0.7 : 0.7 + 0.2 * Math.sin(t * 3);
+            leke('255, 240, 150', X, Y - 14 * k, 62 * k, 50 * k, 0.45 * a);
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = 0.9; ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = 7 * k;
+            ctx.beginPath(); ctx.ellipse(X, Y, 39 * k, 25 * k, 0, 0, 6.3); ctx.stroke();
+            ctx.strokeStyle = '#ff9d1e'; ctx.lineWidth = 4.5 * k;
+            ctx.beginPath(); ctx.ellipse(X, Y, 39 * k, 25 * k, 0, -Math.PI / 2, -Math.PI / 2 + 6.283 * kisit(halkaU, 0.001, 1)); ctx.stroke();
+            ctx.restore();
+        }
+        /** "Sen": çocuğun kendi robotunun ayağındaki halkaya takılı ad, sandığın ilk saniyelerinde. */
+        function etiketCiz(g) {
+            etiket.t -= g;
+            if (etiket.t <= 0) { etiket = null; return; }
+            const b = Math.max(14, Math.min(24, 15 * k)), X = px(robot.x) + robot.dx * k, Y = py(robot.y) + (9 + robot.dy + 13) * k + b * 0.35;
+            ctx.save();
+            ctx.font = `800 ${b}px Nunito, sans-serif`;
+            const w = ctx.measureText(etiket.yazi).width + b * 1.1, h = b * 1.4;
+            ctx.globalAlpha = kisit(etiket.t / 0.3, 0, 1);
+            ctx.fillStyle = '#17405a'; ctx.strokeStyle = ROBOT[robot.tur].halka; ctx.lineWidth = Math.max(2, b * 0.14);
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(X - w / 2, Y - h / 2, w, h, h / 2); else ctx.rect(X - w / 2, Y - h / 2, w, h);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(etiket.yazi, X, Y + b * 0.06);
+            ctx.restore();
         }
 
         function hazineCiz(g) {
@@ -531,14 +584,32 @@ window.KmCizim = (() => {
                 parilti.push({ x: X, y: Y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - gucu * 0.3, r: (5 + Math.random() * 7) * Math.max(0.8, k * 0.8), o: 0, sure: 0.55 + Math.random() * 0.45, renk: RENKLER[i % 4] });
             }
         }
-        function kopur(n) {
-            const X = px(robot.x) + robot.dx * k, Y = py(robot.y) - 52 * k;
+        function kopur(n, R = robot) {
+            const X = px(R.x) + R.dx * k, Y = py(R.y) - 52 * k;
             for (let i = 0; i < n; i++) kabarcik.push({ x: X + (Math.random() - 0.5) * 34 * k, y: Y + (Math.random() - 0.5) * 16 * k, r: (3 + Math.random() * 5) * Math.max(0.8, k), h: 46 + Math.random() * 50, f: Math.random() * 6, o: 0.95, omur: 1.3 });
         }
 
         boyutla();
         return {
-            hazir, robot, bolum, geri, ciz,
+            hazir, robot, dost, bolum, geri, ciz,
+            etiket(yazi, sn) { etiket = yazi ? { yazi, t: sn } : null; },
+            bekleme(u) { halkaU = u; },
+            /** R yürürken `yol` kadar ilerledi; izli: kumda ayak izi bırakır. */
+            adimla(R, yol, izli, renk) {
+                if (izli && Math.floor((R.yol + yol) * 5) !== Math.floor(R.yol * 5)) {
+                    const s = Math.floor(R.yol * 5) % 2 ? 1 : -1, d = KmMotor.YON[R.yon];
+                    this.iz(R.x + (d.dy ? s * 0.10 : 0), R.y + (d.dx ? s * 0.09 : 0), !!d.dx, renk);
+                }
+                R.yol += yol;
+            },
+            /** Baloncukla gidiş: a = { ax, ay, dy } çıkış yeri, b hedef kare, u 0..1. */
+            baloncuk(R, a, b, u) {
+                const e = u * u * (3 - 2 * u);
+                R.hal = 'dur'; R.yon = 'D';
+                R.balon = Math.min(1, u * 5) * (u > 0.94 ? (1 - u) / 0.06 : 1);
+                R.x = a.ax + (b.x - a.ax) * e; R.y = a.ay + (b.y - a.ay) * e; R.dy = a.dy * (1 - e);
+                R.kalk = Math.sin(u * Math.PI) * 46;
+            },
             pay(p) { const y = { ...payi, ...p }; if (JSON.stringify(y) !== JSON.stringify(payi)) { payi = y; yerles(); } },
             /** Karenin css boyu (px): testler ve ölçüm için. */
             kareBoyu: () => KG * k,
@@ -552,8 +623,9 @@ window.KmCizim = (() => {
             ipucu(kareler) { gor.ipucu = kareler; },
             uyari(q) { gor.uyari = q; },
             kopur,
-            iz(X, Y, yatay) { izler.push({ x: (X + 0.5) * KG, y: (Y + 0.5) * KY + 9, o: 1, yatay }); if (izler.length > 160) izler.shift(); },
-            izSil() { izler.forEach((i) => { i.sil = true; }); },
+            iz(X, Y, yatay, renk) { izler.push({ x: (X + 0.5) * KG, y: (Y + 0.5) * KY + 9, o: 1, yatay, renk }); if (izler.length > 160) izler.shift(); },
+            /** renk verilmezse çocuğun kendi izleri silinir. */
+            izSil(renk) { izler.forEach((i) => { if (i.renk === renk) i.sil = true; }); },
             hazineResmi: (ad, boyu, sinif) => G.oge('hazine_' + ad, boyu, sinif),
             kapat() { kapandi = true; if (gozcu) gozcu.disconnect(); else window.removeEventListener('resize', boyutla); },
         };

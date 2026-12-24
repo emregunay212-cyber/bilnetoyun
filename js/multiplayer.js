@@ -19,38 +19,89 @@ const Multiplayer = (() => {
   const HOST_ABSENT_MS = 20000;          // misafir katıldıktan sonra host presence bekleme süresi
   let oppGoneTimer = null;
   const LOBBY_GRACE_MS = 10000; // rakip presence'ı bu kadar süre yoksa "ayrıldı" (kısa blip'leri tolere et)
+  const YANIT_MS = 12000;       // sunucu bu sürede yanıt vermezse iş bırakılır: SDK çevrimdışıyken yazıyı süresiz bekletir
+  const KOLLA_MS = 4000;        // Hızlı Oyun'da bekleyen çocuk başka odalara bu aralıkla bakar
+  // İş sırası: her oda işi (kur, katıl, hızlı oyun, çık) bunu artırır. Yavaş ağda geç dönen eski iş kendi numarasını
+  // tutmadığını görür ve arkasını toplar; çocuk çoktan başka ekrandayken onu maça sokmaz, geride oda bırakmaz
+  let islem = 0;
+  let odaDurumu = null;         // dinlenen odanın son durumu
+  let tasiniyor = false;        // Hızlı Oyun: kendi odamı ben kapatıyorum, "oda silindi" sayılmaz
+  let agAcik = false;           // .info/connected
+  let birKezBaglandi = false;
+  let saatFarki = 0;            // sunucu saati − cihaz saati (ms): tabletin saati yanlışsa bütün odalar "eski" görünüyordu
+  let agRef = null;
+  let durumIzleyen = null;
 
   // Benzersiz oyuncu ID oluştur
   function generatePlayerId() {
     return 'P' + Date.now().toString(36) + Math.random().toString(36).substr(2, 4);
   }
 
-  // Bağlantı (Firebase zaten bağlı, sadece ID oluştur)
-  function connect() {
-    return new Promise((resolve) => {
-      if (!playerId) playerId = generatePlayerId();
-      connected = true;
-      // Presence sistemi
-      const presenceRef = db.ref('players/' + playerId);
-      presenceRef.set({ name: playerName, online: true, lastSeen: firebase.database.ServerValue.TIMESTAMP });
-      presenceRef.onDisconnect().remove();
-      emit('WELCOME', { playerId });
-      resolve();
+  // ── Bağlantı ──
+
+  /** Bağlantı ya da oda değişince haber verir: { acik, odada }. offAll() bunu silmez. */
+  function durumIzle(fn) { durumIzleyen = fn; }
+  function durumBildir() {
+    if (durumIzleyen) durumIzleyen({ acik: agAcik && navigator.onLine !== false, odada: !!currentLobbyId });
+  }
+
+  function agIzle() {
+    if (agRef) return;
+    agRef = db.ref('.info/connected');
+    agRef.on('value', (snap) => {
+      agAcik = snap.val() === true;
+      if (agAcik) birKezBaglandi = true;
+      durumBildir();
     });
+    db.ref('.info/serverTimeOffset').on('value', (snap) => { saatFarki = Number(snap.val()) || 0; });
+    window.addEventListener('online', durumBildir);
+    window.addEventListener('offline', durumBildir);
+  }
+
+  function sureli(soz) {
+    let saat;
+    const dolu = new Promise((_, red) => { saat = setTimeout(() => red(new Error('Sunucu yanıt vermedi')), YANIT_MS); });
+    return Promise.race([soz, dolu]).finally(() => clearTimeout(saat));
+  }
+
+  function agBekle() {
+    let ref, dinleyici;
+    const acildi = new Promise((coz) => {
+      ref = db.ref('.info/connected');
+      dinleyici = ref.on('value', (snap) => { if (snap.val() === true) coz(); });
+    });
+    return sureli(acildi).finally(() => ref.off('value', dinleyici));
+  }
+
+  // Sunucuya gerçekten bağlanınca çözülür. Bağlantı yoksa reddeder ('baglanti'); beklerken çocuk çıktıysa 'iptal'
+  async function connect() {
+    if (!db) throw new Error('baglanti');
+    const no = ++islem;
+    agIzle();
+    if (!agAcik) {
+      // Kopmuş bağlantıda SDK'nın bir sonraki denemesi dakikalar sonra olabilir: çocuk dokununca hemen denensin
+      if (birKezBaglandi && db.goOffline) { db.goOffline(); db.goOnline(); }
+      let oldu = true;
+      try { await agBekle(); } catch (e) { oldu = false; }
+      if (no !== islem) throw new Error('iptal');
+      if (!oldu) throw new Error('baglanti');
+    }
+    if (!playerId) playerId = generatePlayerId();
+    connected = true;
+    // Presence sistemi
+    const presenceRef = db.ref('players/' + playerId);
+    presenceRef.set({ name: playerName, online: true, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+    presenceRef.onDisconnect().remove();
+    emit('WELCOME', { playerId });
   }
 
   function disconnect() {
-    if (currentLobbyId) {
-      leaveLobby();
-    }
+    leaveLobby();
     if (playerId) {
       db.ref('players/' + playerId).remove();
     }
-    stopListening();
     connected = false;
     playerId = null;
-    currentLobbyId = null;
-    currentRole = null;
   }
 
   // Mesaj gönderme (RTDB üzerinden)
@@ -126,7 +177,8 @@ const Multiplayer = (() => {
 
   // ── Lobi İşlemleri ──
 
-  async function createLobby(opts) {
+  /** Oda kurar. Döner: kuruldu mu. ek: LOBBY_CREATED ile gidecek ek bilgi */
+  async function createLobby(opts, no = ++islem, ek = {}) {
     const lobbyId = genLobbyCode();
     const { gameType } = opts;
 
@@ -221,17 +273,22 @@ const Multiplayer = (() => {
       };
     }
 
+    const ref = db.ref('lobbies/' + lobbyId);
     try {
-      await db.ref('lobbies/' + lobbyId).set(lobbyData);
+      await sureli(ref.set(lobbyData));
     } catch (err) {
+      ref.remove().catch(() => {});      // geç giden yazı geride oda bırakmasın
+      if (no !== islem) return false;
       console.error('[Multiplayer] createLobby failed:', err);
-      emit('ERROR', { message: 'Oda oluşturulamadı. Bağlantıyı kontrol edip tekrar deneyin.' });
-      return;
+      emit('ERROR', { code: 'CREATE_FAILED', message: 'Oda oluşturulamadı. Bağlantıyı kontrol edip tekrar deneyin.' });
+      return false;
     }
+    if (no !== islem) { ref.remove().catch(() => {}); return false; }      // oda kurulurken çocuk çıktı
     currentLobbyId = lobbyId;
     currentRole = 'host';
     listenToLobby(lobbyId);
-    emit('LOBBY_CREATED', { lobbyId, lobby: lobbyData });
+    emit('LOBBY_CREATED', { lobbyId, lobby: lobbyData, ...ek });
+    return true;
   }
 
   // Bekleyen oda canlı mı: host presence'ı var (Firebase boş düğümü siler → presence yoksa host gitmiş) ve 1 saatten yeni
@@ -241,50 +298,108 @@ const Multiplayer = (() => {
     return true;
   }
 
-  async function listLobbies(gameType) {
-    const snapshot = await db.ref('lobbies').orderByChild('state').equalTo('WAITING').once('value');
+  /** Bu oyunun katılınabilir odaları, eskiden yeniye. Kurucusu gitmiş (sekmeyi kapatmış) ve 1 saatten eski oda girmez. */
+  async function bekleyenOdalar(gameType) {
+    const snapshot = await sureli(db.ref('lobbies').orderByChild('state').equalTo('WAITING').once('value'));
     const list = [];
-    const now = Date.now();
+    const now = Date.now() + saatFarki;
     snapshot.forEach(child => {
       const lobby = child.val();
-      // Sadece istenen oyunun odaları: harf-tahmin odası kelime-tahmin listesine sızmasın
-      if (gameType && lobby.gameType !== gameType) return;
-      // Terk edilmiş odalar (host sekmeyi kapatmış, 1 saatten eski) listeye girmesin —
-      // katılan misafir "rakip bekleniyor"da sonsuza dek kalıyordu
-      if (!isLobbyAlive(lobby, now)) return;
-      const item = { id: lobby.id, gameType: lobby.gameType, hostName: lobby.hostName || 'Bilinmiyor' };
-      if (lobby.gameType === 'kod-macerasi') {
-        item.gridSize = lobby.gridSize;
-        item.totalRounds = lobby.totalRounds;
-      } else {
-        item.wordLength = lobby.wordLength;
-        item.maxTurns = lobby.maxTurns;
-      }
-      list.push(item);
+      if ((!gameType || lobby.gameType === gameType) && isLobbyAlive(lobby, now)) list.push(lobby);
     });
-    emit('LOBBY_LIST', { lobbies: list });
+    return list.sort((a, b) => (eskidir(a, b) ? -1 : 1));
+  }
+  const eskidir = (a, b) => (a.createdAt || 0) - (b.createdAt || 0) < 0 || (a.createdAt === b.createdAt && a.id < b.id);
+
+  async function listLobbies(gameType) {
+    let odalar;
+    try {
+      odalar = await bekleyenOdalar(gameType);
+    } catch (e) {
+      return emit('LOBBY_LIST', { lobbies: [], hata: true });
+    }
+    emit('LOBBY_LIST', {
+      lobbies: odalar.map((lobby) => {
+        const item = { id: lobby.id, gameType: lobby.gameType, hostName: lobby.hostName || 'Bilinmiyor' };
+        if (lobby.gameType === 'kod-macerasi') {
+          item.gridSize = lobby.gridSize;
+          item.totalRounds = lobby.totalRounds;
+        } else {
+          item.wordLength = lobby.wordLength;
+          item.maxTurns = lobby.maxTurns;
+        }
+        return item;
+      })
+    });
   }
 
-  async function joinLobby(lobbyId) {
+  // Oda dolunca kelime yazma ekranına geçen oyunlar; ötekilerde maç hemen başlar
+  const KELIME_OYUNU = ['kelime-tahmin', 'harf-tahmin'];
+
+  /** GAME_START ile oyuna giden bilgi (kurucu ve katılan için aynı yerden) */
+  function macVerisi(lobby, rol, lobbyId) {
+    const kurucu = rol === 'host';
+    const veri = { yourRole: rol, opponentName: kurucu ? lobby.guestName : lobby.hostName, gameType: lobby.gameType };
+    if (['ates-buz', 'hava-hokeyi', 'zipla-topla-coop'].includes(lobby.gameType)) veri.lobbyId = lobbyId;
+    if (['ates-buz', 'zipla-topla-coop'].includes(lobby.gameType)) veri.level = lobby.level || 1;
+    if (lobby.gameType === 'satranc') { veri.fen = lobby.fen; veri.hostColor = lobby.hostColor; }
+    if (lobby.gameType === 'kod-macerasi') {
+      const round = lobby.rounds[lobby.currentRound];
+      Object.assign(veri, {
+        gridSize: lobby.gridSize, totalRounds: lobby.totalRounds, currentRound: lobby.currentRound,
+        myPuzzle: kurucu ? round.hostPuzzle : round.guestPuzzle, myRobotPos: kurucu ? round.hostRobotPos : round.guestRobotPos,
+        opPuzzle: kurucu ? round.guestPuzzle : round.hostPuzzle, opRobotPos: kurucu ? round.guestRobotPos : round.hostRobotPos,
+        hostScore: lobby.hostScore, guestScore: lobby.guestScore
+      });
+    }
+    return veri;
+  }
+
+  function macaBaslat(lobby, rol, lobbyId) {
+    emit('PLAYER_JOINED', { opponentName: rol === 'host' ? lobby.guestName : lobby.hostName, role: rol });
+    if (KELIME_OYUNU.includes(lobby.gameType)) emit('WORD_SETUP', { wordLength: lobby.wordLength });
+    else emit('GAME_START', macVerisi(lobby, rol, lobbyId));
+  }
+
+  const KATILMA_HATASI = {
+    LOBBY_NOT_FOUND: 'Bu oda kapanmış. Başka bir oda seç.',
+    LOBBY_FULL: 'Bu odaya senden önce biri katıldı',
+    JOIN_FAILED: 'Odaya katılınamadı, tekrar dene'
+  };
+
+  /**
+   * Odaya katılır. Koltuk ve durum TEK işlemde (bütün oda üstünde transaction) alınır: iki çocuk aynı anda dokunursa biri
+   * alır, kapanmış oda yarım kayıtla yeniden doğmaz, kurucusu gitmiş odada boş maç başlamaz. Alanlar eskisiyle aynıdır.
+   * Döner: null (katıldı ya da iş iptal oldu) | hata kodu
+   */
+  async function odayaKatil(lobbyId, no) {
     const ref = db.ref('lobbies/' + lobbyId);
-    const snapshot = await ref.once('value');
-    const lobby = snapshot.val();
+    const ben = playerId;
+    let neden = 'LOBBY_NOT_FOUND';
+    const soz = ref.transaction((oda) => {
+      if (no !== islem) { neden = 'JOIN_FAILED'; return undefined; }
+      neden = 'LOBBY_NOT_FOUND';
+      if (!oda) return null;      // ilk deneme boş önbellekle gelir; null dönmezse SDK sunucuya hiç sormaz
+      if (oda.state !== 'WAITING' || !oda.presence || !oda.presence.host) return undefined;
+      if (oda.guestId && oda.guestId !== ben) { neden = 'LOBBY_FULL'; return undefined; }
+      neden = null;
+      return Object.assign({}, oda, { guestId: ben, guestName: playerName, state: KELIME_OYUNU.includes(oda.gameType) ? 'WORD_SETUP' : 'PLAYING' });
+    }, undefined, false);
+    // Koltuk alındı ama çocuk o arada çıktı: oda kapanır, kurucu boş maçta beklemez
+    soz.then((s) => {
+      if (s.committed && !neden && no !== islem) ref.transaction((oda) => (!oda || oda.guestId === ben ? null : undefined), undefined, false).catch(() => {});
+    }, () => {});
 
-    if (!lobby || lobby.state !== 'WAITING') {
-      return emit('ERROR', { code: 'LOBBY_NOT_FOUND', message: 'Lobi bulunamadı' });
-    }
-
-    // Misafir koltuğu transaction ile alınır: iki oyuncu aynı odaya aynı anda katılırsa yalnız
-    // biri "guest" olur (eskiden ikisi de guest sanıp aynı alanlara yazıyordu)
-    let claim;
+    let sonuc;
     try {
-      claim = await ref.child('guestId').transaction((cur) => (cur === null || cur === undefined || cur === playerId) ? playerId : undefined);
+      sonuc = await sureli(soz);
     } catch (e) {
-      return emit('ERROR', { code: 'JOIN_FAILED', message: 'Odaya katılınamadı, tekrar dene' });
+      if (no !== islem) return null;
+      islem++;                    // geç onaylanırsa yukarıdaki geri alma çalışsın
+      return 'JOIN_FAILED';
     }
-    if (!claim || !claim.committed) {
-      return emit('ERROR', { code: 'LOBBY_FULL', message: 'Bu odaya senden önce biri katıldı' });
-    }
+    if (no !== islem) return null;
+    if (neden || !sonuc.committed) return neden || 'JOIN_FAILED';
 
     currentLobbyId = lobbyId;
     currentRole = 'guest';
@@ -297,111 +412,76 @@ const Multiplayer = (() => {
         stopListening();
       }
     }, HOST_ABSENT_MS);
-
-    if (lobby.gameType === 'penalti-mp') {
-      await ref.update({ guestId: playerId, guestName: playerName, state: 'PLAYING' });
-      listenToLobby(lobbyId);
-      emit('PLAYER_JOINED', { opponentName: lobby.hostName, role: 'guest' });
-      emit('GAME_START', {
-        yourRole: 'guest', opponentName: lobby.hostName,
-        gameType: 'penalti-mp'
-      });
-    } else if (lobby.gameType === 'satranc') {
-      await ref.update({ guestId: playerId, guestName: playerName, state: 'PLAYING' });
-      listenToLobby(lobbyId);
-      emit('PLAYER_JOINED', { opponentName: lobby.hostName, role: 'guest' });
-      emit('GAME_START', {
-        yourRole: 'guest', opponentName: lobby.hostName,
-        fen: lobby.fen, hostColor: lobby.hostColor,
-        gameType: 'satranc'
-      });
-    } else if (lobby.gameType === 'ates-buz') {
-      await ref.update({ guestId: playerId, guestName: playerName, state: 'PLAYING' });
-      listenToLobby(lobbyId);
-      emit('PLAYER_JOINED', { opponentName: lobby.hostName, role: 'guest' });
-      emit('GAME_START', {
-        yourRole: 'guest', opponentName: lobby.hostName,
-        gameType: 'ates-buz', lobbyId, level: lobby.level || 1
-      });
-    } else if (lobby.gameType === 'hava-hokeyi') {
-      await ref.update({ guestId: playerId, guestName: playerName, state: 'PLAYING' });
-      listenToLobby(lobbyId);
-      emit('PLAYER_JOINED', { opponentName: lobby.hostName, role: 'guest' });
-      emit('GAME_START', {
-        yourRole: 'guest', opponentName: lobby.hostName,
-        gameType: 'hava-hokeyi', lobbyId
-      });
-    } else if (lobby.gameType === 'zipla-topla-coop') {
-      await ref.update({ guestId: playerId, guestName: playerName, state: 'PLAYING' });
-      listenToLobby(lobbyId);
-      emit('PLAYER_JOINED', { opponentName: lobby.hostName, role: 'guest' });
-      emit('GAME_START', {
-        yourRole: 'guest', opponentName: lobby.hostName,
-        gameType: 'zipla-topla-coop', lobbyId, level: lobby.level || 1
-      });
-    } else if (lobby.gameType === 'kod-macerasi') {
-      await ref.update({ guestId: playerId, guestName: playerName, state: 'PLAYING' });
-      listenToLobby(lobbyId);
-
-      const updatedSnap = await ref.once('value');
-      const ul = updatedSnap.val();
-      const round = ul.rounds[ul.currentRound];
-
-      emit('PLAYER_JOINED', { opponentName: ul.hostName, role: 'guest' });
-      emit('GAME_START', {
-        yourRole: 'guest', opponentName: ul.hostName,
-        gridSize: ul.gridSize, totalRounds: ul.totalRounds, currentRound: ul.currentRound,
-        myPuzzle: round.guestPuzzle, myRobotPos: round.guestRobotPos,
-        opPuzzle: round.hostPuzzle, opRobotPos: round.hostRobotPos,
-        hostScore: ul.hostScore, guestScore: ul.guestScore,
-        gameType: 'kod-macerasi'
-      });
-    } else {
-      // Kelime/harf tahmin
-      await ref.update({
-        guestId: playerId, guestName: playerName,
-        state: 'WORD_SETUP'
-      });
-      listenToLobby(lobbyId);
-      emit('PLAYER_JOINED', { opponentName: lobby.hostName, role: 'guest' });
-      emit('WORD_SETUP', { wordLength: lobby.wordLength });
-    }
+    listenToLobby(lobbyId);
+    macaBaslat(sonuc.snapshot.val(), 'guest', lobbyId);
+    return null;
   }
 
-  async function quickPlay(gameType) {
-    // Bekleten lobi ara
-    const snapshot = await db.ref('lobbies').orderByChild('state').equalTo('WAITING').once('value');
-    const entries = [];
-    snapshot.forEach(child => entries.push(child.val()));
+  async function joinLobby(lobbyId) {
+    const code = await odayaKatil(lobbyId, ++islem);
+    if (code) emit('ERROR', { code, message: KATILMA_HATASI[code] });
+  }
 
-    let found = false;
-    const now = Date.now();
-    for (const lobby of entries) {
-      if (lobby.gameType === gameType && isLobbyAlive(lobby, now)) {   // terk edilmiş odaya katılıp 20 sn bekleme
-        found = true;
-        await joinLobby(lobby.id);
-        break;
+  async function quickPlay(gameType, no = ++islem) {
+    let odalar;
+    try {
+      odalar = await bekleyenOdalar(gameType);
+    } catch (e) {
+      if (no === islem) emit('ERROR', { code: 'JOIN_FAILED', message: KATILMA_HATASI.JOIN_FAILED });
+      return;
+    }
+    for (const oda of odalar) {
+      if (no !== islem) return;
+      const code = await odayaKatil(oda.id, no);
+      if (!code) return;
+      if (code === 'JOIN_FAILED') return emit('ERROR', { code, message: KATILMA_HATASI[code] });
+      // dolmuş ya da kapanmış: sıradakine bak
+    }
+    if (no !== islem) return;
+    // Boş oda yok: kendi odamı açarım
+    const ayar = { gameType };
+    if (gameType === 'kod-macerasi') ayar.gridSize = 6;
+    else if (gameType === 'satranc') ayar.hostColor = Math.random() < 0.5 ? 'white' : 'black';
+    else if (KELIME_OYUNU.includes(gameType)) { ayar.wordLength = 5; ayar.maxTurns = 10; }
+    if (await createLobby(ayar, no, { quickPlay: true })) odalariKolla(gameType, no, currentLobbyId);
+  }
+
+  // İki çocuk aynı anda "Hızlı Oyun"a basınca ikisi de "boş oda yok" yanıtını alıp birer oda açıyor, ikisi de öyle kalıyordu.
+  // Bekleyen çocuk ara ara bakar: kendisininkinden ESKİ bir oda varsa kendi odasını kapatıp ona katılır. Kural tek yönlüdür,
+  // ikisi birden taşınmaz. Daha YENİ oda üç bakışta da duruyorsa kurucusu taşınmıyor demektir ("Oda Oluştur"dan açılmış): ona da gidilir.
+  function odalariKolla(gameType, no, benim) {
+    const goruldu = {};
+    const bak = async () => {
+      if (no !== islem || currentLobbyId !== benim || odaDurumu !== 'WAITING') return;
+      let odalar = [];
+      try { odalar = await bekleyenOdalar(gameType); } catch (e) { /* ağ yavaş: sonra yine bakılır */ }
+      if (no !== islem || currentLobbyId !== benim || odaDurumu !== 'WAITING') return;
+      const ben = odalar.find((o) => o.id === benim);
+      const hedef = ben && odalar.find((o) => o.id !== benim && (eskidir(o, ben) || (goruldu[o.id] = (goruldu[o.id] || 0) + 1) >= 3));
+      if (hedef && await kendiOdamiKapat(benim)) {
+        if (no === islem) quickPlay(gameType, no);
+        return;
       }
-    }
+      setTimeout(bak, KOLLA_MS);
+    };
+    setTimeout(bak, 1000);
+  }
 
-    if (!found) {
-      // Yeni lobi oluştur
-      const defaults = gameType === 'penalti-mp'
-        ? { gameType }
-        : gameType === 'ates-buz'
-        ? { gameType }
-        : gameType === 'hava-hokeyi'
-        ? { gameType }
-        : gameType === 'zipla-topla-coop'
-        ? { gameType }
-        : gameType === 'kod-macerasi'
-        ? { gameType, gridSize: 6 }
-        : gameType === 'satranc'
-        ? { gameType, hostColor: Math.random() < 0.5 ? 'white' : 'black' }
-        : { gameType, wordLength: 5, maxTurns: 10 };
-      await createLobby(defaults);
-      emit('LOBBY_CREATED', { lobbyId: currentLobbyId, quickPlay: true });
+  /** Bekleyen kendi odamı kapatır; tam o anda biri katıldıysa kapatmaz (false) */
+  async function kendiOdamiKapat(lobbyId) {
+    tasiniyor = true;
+    let kapandi = false;
+    try {
+      const s = await sureli(db.ref('lobbies/' + lobbyId).transaction((oda) => (!oda || (oda.state === 'WAITING' && !oda.guestId) ? null : undefined), undefined, false));
+      kapandi = s.committed;
+    } catch (e) { /* kapanmadı: odada kalınır */ }
+    tasiniyor = false;
+    if (kapandi && currentLobbyId === lobbyId) {
+      stopListening();
+      currentLobbyId = null;
+      currentRole = null;
     }
+    return kapandi;
   }
 
   // ── Kelime/Harf Tahmin ──
@@ -418,7 +498,7 @@ const Multiplayer = (() => {
     // İki kelime de girildi mi kontrol et
     const snap = await ref.once('value');
     const lobby = snap.val();
-    if (lobby.hostWord && lobby.guestWord) {
+    if (lobby && lobby.hostWord && lobby.guestWord) {
       await ref.update({ state: 'PLAYING', currentTurn: 'host', turnNumber: 1 });
     }
   }
@@ -428,6 +508,7 @@ const Multiplayer = (() => {
     const ref = db.ref('lobbies/' + currentLobbyId);
     const snap = await ref.once('value');
     const lobby = snap.val();
+    if (!lobby) return;      // rakip çıktı, oda silindi
 
     if (lobby.currentTurn !== currentRole) {
       return emit('ERROR', { code: 'NOT_YOUR_TURN', message: 'Senin sıran değil' });
@@ -491,6 +572,7 @@ const Multiplayer = (() => {
     const ref = db.ref('lobbies/' + currentLobbyId);
     const snap = await ref.once('value');
     const lobby = snap.val();
+    if (!lobby) return;      // rakip çıktı, oda silindi
 
     if (lobby.currentTurn !== currentRole) {
       return emit('ERROR', { code: 'NOT_YOUR_TURN', message: 'Senin sıran değil' });
@@ -812,6 +894,8 @@ const Multiplayer = (() => {
   function listenToLobby(lobbyId) {
     stopListening();
     lobbyRef = db.ref('lobbies/' + lobbyId);
+    odaDurumu = 'WAITING';
+    durumBildir();
     attachLobbyPresence(currentRole);
     let prevState = null;
     let prevHostWord = null;
@@ -826,11 +910,14 @@ const Multiplayer = (() => {
 
     lobbyListener = lobbyRef.on('value', (snapshot) => {
       const lobby = snapshot.val();
-      if (!lobby) {
+      // state'i olmayan kayıt da silinmiş odadır: ağı kopan çocuk dönünce presence'ını silinen odaya yazmış olabilir
+      if (!lobby || !lobby.state) {
+        if (tasiniyor) return;
         rakipAyrildi('lobby_deleted');
         stopListening();
         return;
       }
+      odaDurumu = lobby.state;
 
       // Rakip-kopma tespiti (graceful leave DEĞİL; çökme/sekme-kapama). Rakip presence'ı
       // bir kez görülüp sonra kaybolursa LOBBY_GRACE_MS bekle; bu sürede geri gelirse iptal
@@ -850,47 +937,7 @@ const Multiplayer = (() => {
 
       // Misafir katıldı (host için)
       if (currentRole === 'host' && lobby.guestId && prevState === 'WAITING' && lobby.state !== 'WAITING') {
-        emit('PLAYER_JOINED', { opponentName: lobby.guestName, role: 'host' });
-
-        if (lobby.gameType === 'penalti-mp') {
-          emit('GAME_START', {
-            yourRole: 'host', opponentName: lobby.guestName,
-            gameType: 'penalti-mp'
-          });
-        } else if (lobby.gameType === 'satranc') {
-          emit('GAME_START', {
-            yourRole: 'host', opponentName: lobby.guestName,
-            fen: lobby.fen, hostColor: lobby.hostColor,
-            gameType: 'satranc'
-          });
-        } else if (lobby.gameType === 'ates-buz') {
-          emit('GAME_START', {
-            yourRole: 'host', opponentName: lobby.guestName,
-            gameType: 'ates-buz', lobbyId: currentLobbyId, level: lobby.level || 1
-          });
-        } else if (lobby.gameType === 'hava-hokeyi') {
-          emit('GAME_START', {
-            yourRole: 'host', opponentName: lobby.guestName,
-            gameType: 'hava-hokeyi', lobbyId: currentLobbyId
-          });
-        } else if (lobby.gameType === 'zipla-topla-coop') {
-          emit('GAME_START', {
-            yourRole: 'host', opponentName: lobby.guestName,
-            gameType: 'zipla-topla-coop', lobbyId: currentLobbyId, level: lobby.level || 1
-          });
-        } else if (lobby.gameType === 'kod-macerasi') {
-          const round = lobby.rounds[lobby.currentRound];
-          emit('GAME_START', {
-            yourRole: 'host', opponentName: lobby.guestName,
-            gridSize: lobby.gridSize, totalRounds: lobby.totalRounds, currentRound: lobby.currentRound,
-            myPuzzle: round.hostPuzzle, myRobotPos: round.hostRobotPos,
-            opPuzzle: round.guestPuzzle, opRobotPos: round.guestRobotPos,
-            hostScore: lobby.hostScore, guestScore: lobby.guestScore,
-            gameType: 'kod-macerasi'
-          });
-        } else {
-          emit('WORD_SETUP', { wordLength: lobby.wordLength });
-        }
+        macaBaslat(lobby, 'host', currentLobbyId);
       }
 
       // Rakip kelimesini girdi
@@ -902,7 +949,8 @@ const Multiplayer = (() => {
         }
 
         // Oyun başladı (iki kelime girilince)
-        if ((prevState === 'WORD_SETUP' || prevState === null) && lobby.state === 'PLAYING') {
+        // Yalnız kelime oyunları: ötekilerde macaBaslat verdi, buradaki eksik (lobbyId'siz) bilgi oyunu yanlış kurmasın
+        if (KELIME_OYUNU.includes(lobby.gameType) && (prevState === 'WORD_SETUP' || prevState === null) && lobby.state === 'PLAYING') {
           const opName = currentRole === 'host' ? lobby.guestName : lobby.hostName;
           emit('GAME_START', {
             yourRole: currentRole,
@@ -1001,18 +1049,19 @@ const Multiplayer = (() => {
 
           // Biri bitirince tur hemen biter - sonraki tura geç
           if (round.hostFinished && round.guestFinished && currentRole === 'host') {
+            const oda = currentLobbyId;      // o arada yeni maça girilirse eski saat yeni odanın turunu değiştirmesin
             if (r < lobby.totalRounds) {
               setTimeout(() => {
-                if (currentLobbyId) {
-                  db.ref('lobbies/' + currentLobbyId + '/currentRound').set(r + 1);
+                if (oda && currentLobbyId === oda) {
+                  db.ref('lobbies/' + oda + '/currentRound').set(r + 1);
                 }
               }, 3500); // galip ekranı gösterme süresi
             } else {
               setTimeout(() => {
-                if (currentLobbyId) {
+                if (oda && currentLobbyId === oda) {
                   const winner = (lobby.hostScore || 0) > (lobby.guestScore || 0) ? 'host'
                     : (lobby.guestScore || 0) > (lobby.hostScore || 0) ? 'guest' : 'draw';
-                  db.ref('lobbies/' + currentLobbyId).update({ state: 'FINISHED', winner });
+                  db.ref('lobbies/' + oda).update({ state: 'FINISHED', winner });
                 }
               }, 3500);
             }
@@ -1086,6 +1135,7 @@ const Multiplayer = (() => {
             stopListening();
             currentLobbyId = null;
             currentRole = null;
+            durumBildir();
           }
         }, 5000);
       }
@@ -1186,18 +1236,20 @@ const Multiplayer = (() => {
     connectedRef = null;
     connectedListener = null;
     oppEverSeen = false;
+    odaDurumu = null;
   }
 
-  async function leaveLobby() {
-    if (currentLobbyId) {
-      try {
-        await db.ref('lobbies/' + currentLobbyId).remove();
-      } catch (e) { /* ignore */ }
-    }
+  // Durum HEMEN bırakılır, silme arkadan gider: ağ yokken silmenin onayı beklenirdi, onay geldiğinde
+  // çocuk çoktan yeni odadaysa o odanın dinleyicisi kapanıyordu
+  function leaveLobby() {
+    islem++;                      // süren kurma/katılma da bırakılır
+    const lobbyId = currentLobbyId;
     stopListening();
     currentLobbyId = null;
     currentRole = null;
+    durumBildir();
     emit('LOBBY_LEFT', {});
+    return lobbyId ? db.ref('lobbies/' + lobbyId).remove().catch(() => {}) : Promise.resolve();
   }
 
   // ── Kod Macerası Bulmaca Üretici ──
@@ -1231,5 +1283,5 @@ const Multiplayer = (() => {
     return { size, grid, start, target, collectibles: [], obstacles, optimal };
   }
 
-  return { connect, disconnect, send, on, off, offAll, isConnected, getPlayerId, onConnect: () => {}, onDisconnect: () => {} };
+  return { connect, disconnect, send, on, off, offAll, isConnected, getPlayerId, durumIzle };
 })();

@@ -13,7 +13,7 @@ const Deck = require('../js/deck.js');
 const Engine = require('../js/engine.js');
 const Bot = require('../js/bot.js');
 
-// ── main.js ile birebir aynı serileştirme sözleşmesi ──
+// ── game.js ile birebir aynı serileştirme sözleşmesi ──
 function gsToRoom(gs) { return { pids: gs.pids, hands: gs.hands, deck: gs.deck, discard: gs.discard, curColor: gs.curColor, dir: gs.dir, turn: gs.turn, active: gs.active, saidUno: gs.saidUno, winner: gs.winner, last: gs.last, lastDrawn: gs.lastDrawn }; }
 function roomToGs(r) { return { pids: r.pids || [], hands: r.hands || {}, deck: r.deck || [], discard: r.discard || [], curColor: r.curColor, dir: r.dir || 1, turn: r.turn, active: r.active || {}, saidUno: r.saidUno || {}, winner: r.winner || null, last: r.last || null, lastDrawn: (r.lastDrawn != null ? r.lastDrawn : null) }; }
 function buildInitial(id, name) { const o = { hostId: id, state: 'WAITING', pids: [id], names: {} }; o.names[id] = name; return o; }

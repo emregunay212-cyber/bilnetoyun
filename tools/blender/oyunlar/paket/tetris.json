@@ -1,0 +1,10 @@
+{
+  "_aciklama": "bkz. ../paket.json. Yamalar 64 × 64 ve dikişsizdir; kenar dikişini js/games/tetris-cizim.js ekler. sepet (bilgi-yilani) ve i_ok kitaplıktan hazır alındı: paketle.py tetris <kendi çekim klasörün> <hazir klasörü>",
+  "sayfa": {
+    "yama": ["yama_*", "dikis", "kiris", "dikme", "puskul", "puskul_altin", "mekik"],
+    "zip": ["zip_*"]
+  },
+  "kontur": { "zip_*": [0.8, "#4a2413"], "mekik": [0.7, "#4a2e1c"] },
+  "tek": { "oda_yatay": [80, 1536], "oda_dik": [80, 900] },
+  "html": { "sepet": 220, "i_ok": 96 }
+}
