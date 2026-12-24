@@ -295,7 +295,7 @@ const App = (() => {
             ov._barLabel.classList.remove('hidden');
             ov._hint.textContent = 'İpucu: Diğer (açık) oyunları oynayarak yıldız topla!';
         }
-        Dialog.open(ov, { initialFocus: ov._btn, animate: !Dialog.fromKeyboard(evt) });
+        Dialog.open(ov, { initialFocus: ov._btn, returnFocus: evt?.currentTarget || undefined, animate: !Dialog.fromKeyboard(evt) });
     }
 
     // Online oyunlar: GAME_CATALOG'da `online` alanı olan kayıtlar, online.order sırasıyla (kapalı olanlar hariç).
@@ -1341,6 +1341,16 @@ const App = (() => {
         });
     }
 
+    // Oyun içinden çevrim içi sürüme geçiş ("Arkadaşınla oyna"): kartına dokunmakla aynı yol.
+    // Kilitli, çevrimdışı, bilinmeyen ya da bu yaş sayfasında olmayan oyunda hiçbir şey açmaz, false döner.
+    function cevrimIciAc(slug) {
+        const entry = mpGamesList.find((e) => e.id === slug && inScope(e));
+        if (!entry || !isFirebaseOk() || !isGameUnlocked(entry)) return false;
+        navigateToHub();                  // açık tek kişilik oyunu tam temizlikle kapatır
+        startMultiplayerGame(entry);
+        return true;
+    }
+
     function startGame(entry, level = 1, bypassLock = false) {
         // Kilitli oyun guard'ı — kartı bypass eden tüm yollar için tek koruma noktası.
         // bypassLock=true: landing/deep-link ile gelen ziyaretçi kilidi atlar.
@@ -1506,7 +1516,7 @@ const App = (() => {
     // Oyunlar hub'a dönerken TAM temizlik yolu (motor destroy, MP kapat, kaydırma kilidi aç, tam ekrandan çık).
     // Eski `App.showHub` ham showHub'dı: buz-kulesi "Hub'a Dön" ile çıkınca klavye dinleyicileri ve
     // mobil kaydırma kilidi kalıyordu.
-    return { init, updateStarCounter, showHub: navigateToHub, navigateToHub };
+    return { init, updateStarCounter, showHub: navigateToHub, navigateToHub, cevrimIciAc };
 })();
 
 // Sayfa yüklendiğinde başlat

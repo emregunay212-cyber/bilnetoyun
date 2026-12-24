@@ -191,7 +191,7 @@ const Ogretmen = (() => {
             };
             d._vazgec.onclick = () => Dialog.close(d);
             Dialog.open(d, {
-                initialFocus: d._giris,
+                initialFocus: d._giris, returnFocus: evt?.currentTarget || undefined,
                 animate: !Dialog.fromKeyboard(evt),
                 onClose: () => { d._giris.value = ''; resolve(sonuc); },
             });
@@ -274,7 +274,7 @@ const Ogretmen = (() => {
     }
     function ayarlar(evt) {
         const d = ayarPenceresi();
-        Dialog.open(d, { initialFocus: d._kapat, animate: !Dialog.fromKeyboard(evt) });
+        Dialog.open(d, { initialFocus: d._kapat, returnFocus: evt?.currentTarget || undefined, animate: !Dialog.fromKeyboard(evt) });
     }
 
     return { EN_AZ, EN_COK, GATE_KEY, UNLOCK_KEY, kriptoVar, kayitUret, gecerli, kapiYaz, kapiVar, acik, kilitle, sor, ayarlar };

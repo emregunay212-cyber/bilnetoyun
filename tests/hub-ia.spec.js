@@ -907,10 +907,8 @@ test.describe('8) Öğretmen şifresi', () => {
             await dlg.getByRole('button', { name: 'Vazgeç' }).click();
             await expect(sifreDialog(page)).toHaveCount(0);
             await expect(sw).toHaveAttribute('aria-checked', 'false');
-            // Safari dokunulan ya da fareyle basılan düğmeye odak vermez (activeElement gövdedir), js/dialog.js'in döneceği yer
-            // kalmaz: o motorda odağın düştüğü yer değil, kapanan pencerede asılı kalmadığı ölçülür. Klavyeyle açınca (altta) hepsi döner.
-            if (browserName === 'webkit') await expect.poll(() => page.evaluate(() => !document.activeElement.closest('dialog'))).toBe(true);
-            else await expect(sw).toBeFocused();
+            // Safari dokunulan ya da fareyle basılan düğmeye odak vermez: pencere, açan düğmeyi returnFocus ile bilir
+            await expect(sw).toBeFocused();
             await sw.focus();
             await page.keyboard.press('Enter');
             await expect(sifreDialog(page).getByLabel('Şifre')).toBeFocused();
@@ -1048,9 +1046,7 @@ test.describe('9) Öğretmen ayarları: yaş bağlantıları', () => {
 
         await dlg.getByRole('button', { name: 'Kapat' }).click();
         await expect(page.locator('dialog.ogr-pencere[open]')).toHaveCount(0);
-        // Safari: bkz. "8) Öğretmen şifresi". Fareyle açılınca odağın pencerede kalmadığı, klavyeyle açılınca düğmeye döndüğü ölçülür
-        if (browserName === 'webkit') await expect.poll(() => page.evaluate(() => !document.activeElement.closest('dialog'))).toBe(true);
-        else await expect(ayar).toBeFocused();
+        await expect(ayar).toBeFocused();
         await ayar.focus();
         await page.keyboard.press('Enter');
         await expect(dlg).toBeVisible();
@@ -1499,9 +1495,6 @@ test.describe('12) Yaş sayfası tam ekranı (çıkış yalnız Esc)', () => {
         // Playwright WebKit'in telefon öykünmesinde tam ekran hiç yok (iPhone gibi). Tam ekranı olan dokunmatik Safari iPad'dir: orada öykünme kapalı
         test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: async ({ browserName }, kullan) => { await kullan(browserName !== 'webkit'); } });
         test('geri hareketi vb. ile düşen tam ekran bir sonraki dokunuşta geri gelir', async ({ page, context, errors, browserName }) => {
-            // Bilinen kusur: Safari ilk isteği verince dokunuşu harcanmış saymaz, js/tam-ekran.js aynı dokunuşta ikinci kez ister ve ikisi birbirini
-            // düşürür. Orada düzelince bu satır kırmızıya döner: silinir.
-            test.fail(browserName === 'webkit', 'js/tam-ekran.js: tek dokunuşta iki tam ekran isteği');
             await context.addInitScript(KILIT_KAYDI);
             // Telefon tarayıcılarında Keyboard Lock yok (başsız Chromium'un telefon öykünmesinde kalıyor)
             await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'keyboard', { configurable: true, get: () => undefined }));

@@ -330,6 +330,8 @@ const ModulAdi = (() => {
 - Gönderme kimliksiz REST POST'tur, SDK değildir: giriş yapmış çocuğun hesabı isteğe karışmasın. Kayda ad, uid, cihaz bilgisi EKLENMEZ; kural `$other: false` ile reddeder.
 - Kayıtlar yabancı veridir: panelde `innerHTML` yok, her kayıt `TuvalMotor.duzOku` ile çözülür.
 - Kural değişirse `node tests/tuval-kutu-motor.mjs` (kural metnini dosyadan okuyup çalıştırır). Sayı sınırı yalnız cihazdadır.
+- Kutudaki resim (damga, yazı, parça) her boya gelir: `serbestBoylar` 6 kareden kâğıdın enine bütün boyları verir, elle çizilmiş boylar (`asil`) olduğu gibi kalır ve Büyüt/Küçült onlarda durur. Köşe, iki parmak ve tekerlek `boyaGetir` / `boyAdimla` ile.
+- Kâğıt ekranı doldurur: bilgisayarda site çubuğu yer tutmaz (`.game-container:has(.tv)`), `yan-ust` düzeni üst düğmeleri kâğıdın iki yanına indirir; hangisi büyük kâğıt veriyorsa `yerlestir()` onu seçer.
 
 ### Balon Labirenti (23 Ara 2026 yeniden çizildi)
 
@@ -707,6 +709,15 @@ const ModulAdi = (() => {
 - Ad yazan her öğe `.aa-ad` (tek satır) ya da `.aa-ad2` (iki satır) taşır, içerik ya da boy değişince `adlariSigdir()` çağrılır. Ekran değiştiren her yerde (kilit açılışı, sandıklar, sandallar) `basislariEskit()`: o an basılı parmak yeni ekranda düğme seçmez.
 - Bitiş SUNUCU saatiyle: `serverNow()` = `Date.now()` + `.info/serverTimeOffset`; istemci saatiyle `endsAt` yazılmaz/okunmaz (kayık saatli tek cihaz oyunu erken bitirirdi). Altın yalnız `state === 'PLAYING'` iken yazılır (`canWriteGold`; çalmanın kazanç aşaması muaf — toplam korunur). Final podyumu `finalRoster`'dan (son bilinen oyuncular; çıkanların düğümü silinse de sıralama kaymaz) çizilir ve bitişten sonra gelen yazımlarla tazelenir. Zamanlayıcılar `later()` ile izlenir, `cleanup()` temizler. Ekran okuyucu: kalıcı `#aa-live` bölgesine `announce()`.
 - Soru bankasına soru eklerken: doğru cevabın konumu önemsiz (karışıyor) ama doğru şık hep en uzun olmasın (bankada %79 böyleydi → "en uzun şıkkı seç" okumadan dürüst oyuncudan çok kazandırıyordu, simülasyonla ölçüldü). Test (`tests/altin-avi.spec.js` "soru bankası") en uzun-şık payını sınırlar.
+
+- `aa-alcak`: küçük telefon sınıfı (dik < 450, 350 px'ten darsa < 500; yatık < 270). Alt eşikler iki "aradaki boylar" testiyle taranır.
+- `aa_yaris` (sessionStorage): sayfası yenilenen çocuğun yarışa dönüş kaydı. Çıkışta, yarış bitince, oda kapanınca ve hesaptan çıkışta silinir; kendi isteğiyle ayrılana dönüş önerilmez.
+
+### Çevrim içi testler ve lobi (24 Ara 2026) → `npm run test:cevrim-ici`
+- Testler canlı Firebase'e bağlanamaz: `playwright.config.js` → `tests/global-setup.js` her tarayıcıyı `tests/helpers/canli-kapali.js` ile kilitler (HTTP + WebSocket). Çevrim içi test `sahte-sunucu.js` (gerçek SDK, kurallı sahte sunucu) + `iki-cihaz.js` kullanır; ağ `hat.kes()` / `hat.ac()` ile koparılır.
+- `Lobby` / `Multiplayer`: her bekleyişin süre sınırı ve "Vazgeç"i vardır; yeni ekran eklerken bunu koru. Oda yolları ve alan adları değişmez: açık kalan eski sekme yeni sekmeyle oynar.
+- `App.cevrimIciAc(slug)`: oyun içinden çevrim içi sürüme geçiş; kilitli, kapalı ya da kapsam dışı oyunda false döner.
+- WebKit'te basılan düğme odak almaz: `Dialog.open`'a `returnFocus` ver. Testte düğmeler arası geçiş `Alt+Tab`.
 
 ### Zıpla Topla (`js/games/zipla-topla.js`, `-levels.js`, `-gorsel.js`; online: `ZiplaToplaCoop`)
 - Karakterler özgün: turuncu sincap **Zıp** (P1 / kuran), mavi sincap **Top** (P2 / katılan); **Pıtpıt** üstüne basınca ölmez, uyur. Başka oyunun karakter adı/görünümü yazılmaz (test denetler).

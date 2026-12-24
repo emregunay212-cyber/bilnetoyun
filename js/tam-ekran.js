@@ -54,6 +54,7 @@ const TamEkran = (() => {
     let escIle = false;           // sayfa Esc'yi gördü ve çıkışı istedi
     let sonKod = -Infinity;       // sayfa kodu tam ekranı düşürebilecek bir şey çağırdı (kodIzle)
     let kilitIstendi = false;
+    let istekte = false;          // tam ekran isteği yolda: Safari'de aynı dokunuşun ikinci isteği ilkini düşürür
 
     const simdi = () => (window.performance && performance.now ? performance.now() : Date.now());
     const tamEkranda = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
@@ -79,15 +80,17 @@ const TamEkran = (() => {
     function zorunlu() { return yasSayfasi && destek && !birakildi; }
 
     function gir() {
-        if (!zorunlu() || tamEkranda()) return;
+        if (istekte || !zorunlu() || tamEkranda()) return;
         // Tek dokunuş pointerup + mouseup + click olaylarının üçünü de tetikler. İlk istek kullanıcı hareketini
         // harcar; sonrakiler reddedilip konsola uyarı basardı. Hareket kalmadıysa hiç denenmez.
         const ua = navigator.userActivation;
         if (ua && !ua.isActive) return;
         try {
             const p = istek.call(kok, { navigationUI: 'hide' });
-            if (p && typeof p.then === 'function') p.then(kilitle, () => { /* hareket yok: sonraki dokunuşta yine denenir */ });
-            else kilitle();
+            if (p && typeof p.then === 'function') {
+                istekte = true;
+                p.then(() => { istekte = false; kilitle(); }, () => { istekte = false; /* hareket yok: sonraki dokunuşta yine denenir */ });
+            } else kilitle();
         } catch (e) { /* tarayıcı reddetti: sonraki dokunuşta yine denenir */ }
     }
 
