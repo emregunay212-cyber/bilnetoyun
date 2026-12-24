@@ -108,6 +108,11 @@ sina('yıldızlar ve kayıt', () => {
   assert.equal(M.yildizlar(m, s, 1).yildiz, 2);
   assert.equal(M.yildizlar(m, { ...s, hands: { p0: [], b1: [0], b2: [0] } }, 1).yildiz, 1);
   assert.equal(M.yildizlar(m, { ...s, winner: 'b1' }, 0).yildiz, 0);
+  for (const x of M.MASALAR.slice(1)) {                                 // açılıştaki hedef ile sonuç aynı sözü söyler
+    const cok = x.rakip.length > 1, son = M.yildizlar(x, s, 0).liste[2].soz;
+    assert.equal(M.hedefSozu(x), `3. yıldız: ${cok ? 'rakiplerde' : 'rakipte'} ${x.hedef} kart kalsın`);
+    assert.equal(son, `${cok ? 'Rakiplerde' : 'Rakipte'} 8 kart kaldı (hedef ${x.hedef})`);
+  }
   for (const bozuk of [null, undefined, '', '{', '[]', '5', '{"masa":7,"kayip":"x","gordu":{}}', '{"masa":{"2":-1,"3":"a","99":3}}']) {
     const S = M.kayitOku(bozuk);
     assert.deepEqual(S, { v: 1, masa: {}, kayip: {}, gordu: [], kazan: 0, oyna: 0 }, String(bozuk));

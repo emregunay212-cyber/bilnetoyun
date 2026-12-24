@@ -9,7 +9,7 @@ const SonKartKart = (() => {
   const M = SK_Masalar, el = (etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; return e; };
   const DURGUN = matchMedia('(prefers-reduced-motion: reduce)');
   const ISARET = { skip: 'is_atla', rev: 'is_yon', wild: 'is_bulut', wd4: 'is_bulut' };
-  const ETIKET = { skip: 'ATLA', rev: 'YÖN', d2: 'İKİ KART', wild: 'RÜZGÂR', wd4: 'RÜZGÂR' };
+  const ETIKET = { skip: 'ATLA', rev: 'YÖN', d2: 'İKİ KART', wild: 'RÜZ\u00ADGÂR', wd4: 'RÜZ\u00ADGÂR' };       // yumuşak tire: dar köşede iki satır
 
   /* Resim ancak ilk kare çizildikten sonra istenir: hepsi baştan istenirse Safari'nin motoru (WebKit) yavaş ağda
      resimler inene dek hiç kare çizmez, çocuk boş ekran görür ve "Oyna" çalışmaz. */
@@ -30,7 +30,7 @@ const SonKartKart = (() => {
     if (etiket === 'button') k.type = 'button';
     const yazi = c.v === 'd2' ? '+2' : c.v === 'wd4' ? '+4' : /^\d$/.test(c.v) ? c.v : '';
     if (yazi) kose.append(el('b', yazi.length > 1 ? 'cift' : '', yazi));
-    if (ISARET[c.v]) kose.append(resim(ISARET[c.v], 'isk'));
+    if (ISARET[c.v]) { kose.append(resim(ISARET[c.v], 'isk')); kose.dataset.ad = ETIKET[c.v]; }      // işaret inmezse adı görünür
     if (c.c !== 'w') kose.append(amblem(c.c));
     if (ISARET[c.v]) pen.append(resim(ISARET[c.v], 'isb'));
     if (yazi) pen.append(el('b', yazi.length > 1 ? 'cift' : '', yazi));

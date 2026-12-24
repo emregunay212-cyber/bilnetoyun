@@ -44,6 +44,8 @@
   const SERBEST = [['tavsan'], ['tavsan', 'panda'], ['tavsan', 'panda', 'rakun']];
   /** Masa 1-3'te "SON KART!" için süre yoktur, düğme bekler. */
   const suresiz = no => no >= 1 && no <= 3;
+  const rakipte = masa => (masa.rakip.length > 1 ? 'rakiplerde ' : 'rakipte ');
+  const hedefSozu = masa => '3. yıldız: ' + rakipte(masa) + masa.hedef + ' kart kalsın';
 
   /** "Kaplumbağa", "Tavşan ve Panda", "Tavşan, Kaplumbağa ve Panda" */
   function adDizisi(huylar) {
@@ -92,7 +94,7 @@
     const L = [
       { tamam: durum.winner === 'p0', soz: 'Kazandın' },
       { tamam: !unuttu, soz: unuttu ? 'Son Kart demeyi unuttun' : 'Son Kart demeyi unutmadın' },
-      { tamam: masa.ogretici || kalan >= masa.hedef, soz: masa.ogretici ? 'Kuralları öğrendin' : 'Rakipte ' + kalan + ' kart kaldı (hedef ' + masa.hedef + ')' }
+      { tamam: masa.ogretici || kalan >= masa.hedef, soz: masa.ogretici ? 'Kuralları öğrendin' : basHarf(rakipte(masa)) + kalan + ' kart kaldı (hedef ' + masa.hedef + ')' }
     ];
     return { liste: L, yildiz: L[0].tamam ? L.filter(x => x.tamam).length : 0, kalan };
   }
@@ -204,7 +206,7 @@
   }
 
   return {
-    MEVSIM, MEVSIM_BAS, SIRA, HAYVAN, OZEL, ACIKLAMA, RAKAM, kartAdi, basHarf, MASALAR, SERBEST, suresiz, adDizisi,
+    MEVSIM, MEVSIM_BAS, SIRA, HAYVAN, OZEL, ACIKLAMA, RAKAM, kartAdi, basHarf, MASALAR, SERBEST, suresiz, hedefSozu, adDizisi,
     DIZI, ADIM, ogreticiKur, ogreticiRakip, kisa, kur, yildizlar, puan, yarimYaz, yarimAc, kayitOku, acik, sirada, sabir, kazandi, kaybetti,
     olaySozu, uymazSozu, sirala, elDuzeni
   };

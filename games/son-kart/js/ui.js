@@ -13,19 +13,34 @@ const SonKartUI = (() => {
   let G = null, v = null;                // v: masanın son görünüşü
   let D = { kg: 78, gen: 300, mk: 90, duzen: null, L: [] };
 
-  /* ── Düğme: basan parmak AYNI düğmede kalkınca çalışır; ekranda duran başka parmak engellemez. Klavyenin click'i (detail 0) ayrıca. ── */
+  /* ── Çift dokunuş ── küçük çocuk çoğu şeye iki kez dokunur. İkinci dokunuş, ilkinin açtığı pencereye ya da parmağın altına yeni gelen düğmeye, karta sayılmaz. ── */
+  const CIFT = 550;
+  let acildi = -CIFT, iz = { t: -CIFT, x: 0, y: 0, d: null };       // son pencerenin açıldığı an; iş yapan son dokunuş
+  const izle = (e, d) => { iz = { t: performance.now(), x: e.clientX, y: e.clientY, d }; };
+  const ikinciMi = (e, d) => d !== iz.d && performance.now() - iz.t < CIFT && Math.hypot(e.clientX - iz.x, e.clientY - iz.y) < 40;
+
+  /* ── Düğme: basan parmak AYNI düğmede kalkınca çalışır; ekranda duran başka parmak engellemez. Klavyenin click'i (detail 0) ayrıca. ──
+     Son basan parmak geçerlidir: o sırada başka düğmede ya da kartta duran parmağın kalkması bir şey yapmaz. */
+  let basan = null;
   function bas(d, is) {
     let id = null;
     const birak = () => { id = null; d.classList.remove('basili'); };
-    d.addEventListener('pointerdown', (e) => { if (e.button > 0 || d.disabled) return; id = e.pointerId; d.classList.add('basili'); try { d.setPointerCapture(id); } catch { /* yapay olay */ } });
+    d.addEventListener('pointerdown', (e) => { if (e.button > 0 || d.disabled || ikinciMi(e, d)) return; id = e.pointerId; basan = { id, birak }; d.classList.add('basili'); try { d.setPointerCapture(id); } catch { /* yapay olay */ } });
     d.addEventListener('pointerup', (e) => {
       if (e.pointerId !== id) return;
       birak();
       const k = d.getBoundingClientRect();
-      if (e.clientX >= k.left - 8 && e.clientX <= k.right + 8 && e.clientY >= k.top - 8 && e.clientY <= k.bottom + 8 && !d.disabled) is(e);
+      if (e.clientX >= k.left - 8 && e.clientX <= k.right + 8 && e.clientY >= k.top - 8 && e.clientY <= k.bottom + 8 && !d.disabled) { izle(e, d); is(e); }
     });
     d.addEventListener('pointercancel', (e) => { if (e.pointerId === id) birak(); });
     d.addEventListener('click', (e) => { if (e.detail === 0 && !d.disabled) is(e); });
+  }
+  /** Pencerede boşa dokunuş (her: neresi olursa). Basış da orada başlamış olmalı; pencere açılır açılmaz gelen dokunuş sayılmaz. */
+  function bosaDokun(id, her, is) {
+    const p = $(id);
+    let par = null;
+    p.addEventListener('pointerdown', (e) => { par = null; if (!her && e.target !== p) return; const t = performance.now(); if (t - acildi < CIFT) acildi = t; else par = e.pointerId; });
+    p.addEventListener('pointerup', (e) => { if (e.pointerId !== par) return; par = null; if (her || e.target === p) { izle(e, p); is(); } });
   }
 
   /* ── Resimler ── kart yüzleri ve duvar ilk açılışta, mevsimler ve hayvanlar gerekince iner; inmezse düz şekiller durur */
@@ -122,7 +137,7 @@ const SonKartUI = (() => {
       sol = Math.round(clamp(W * 0.235, 146, 214)); solVer(sol);
       gen = W - sol - 16; elX = sol + 8; tabla = 0; ortaY = 4; ortaX = sol; ortaEn = W - sol; mkEn = kg * 1.3; haber = 0; bant = 32;
       const satir = Math.min(104, (H - 6) / n), yuzB = clamp(Math.min(satir - 14, sol - 142), 42, 66), bas0 = (H - satir * n) / 2;
-      px('--yuz', yuzB); px('--bilgi', sol - yuzB - 24);
+      px('--yuz', yuzB); px('--bilgi', sol - yuzB - 20);
       for (let i = 0; i < n; i++) rakipYer.push({ x: 7, y: bas0 + satir * i + (satir - yuzB) / 2, yuzB });
       px('--mola-x', W - 100);
     } else {
@@ -186,6 +201,9 @@ const SonKartUI = (() => {
   addEventListener('keydown', () => { klavyeyle = true; }, true); addEventListener('pointerdown', () => { klavyeyle = false; }, true);
   function odakla(d) { try { d.focus({ preventScroll: true }); } catch { /* yok */ } }
 
+  /** Dar yerde heceden bölünsün: "Kaplum-bağa" */
+  const hecele = (ad) => ad.replace('Kaplumbağa', 'Kap\u00ADlum\u00ADba\u00ADğa');
+
   /* ── Arkadaşınla ve bekleme odası ── */
   function agIleti(t) { $('agIleti').textContent = t || ''; }
   function agMesgul(evet) { for (const id of ['bHizli', 'bKur', 'bKatil', 'kod']) $(id).disabled = evet; $('bVazgec').hidden = !evet; $('bAgGeri').hidden = evet; }
@@ -195,7 +213,7 @@ const SonKartUI = (() => {
     const k = $('koltuklar');
     k.replaceChildren(...[0, 1, 2, 3].map((i) => {
       const o = koltuklar[i], d = el('div', 'koltuk' + (o ? '' : ' bos')), c = el('canvas'), boy = innerHeight < 480 ? 46 : 62;
-      d.append(c, el('span', '', o ? o.ad : 'Boş'));
+      d.append(c, el('span', '', o ? hecele(o.ad) : 'Boş'));
       if (o && o.ben) d.append(el('small', '', 'sen')); else if (o && o.kurucu) d.append(el('small', '', 'kurucu'));
       yuz(c, o && o.huy, 'bekle', boy, boy, 'yuz');
       return d;
@@ -237,7 +255,7 @@ const SonKartUI = (() => {
         r.ark.style.left = Y.ax + 'px'; r.ark.style.bottom = `calc(100% - var(--tabla))`; r.etiket.style.maxWidth = Y.en ? Y.en + 'px' : '';
       }
       r.etiket.style.left = Y.x + 'px'; r.etiket.style.top = Y.y + 'px';
-      r.isim.textContent = o.ad.replace('Kaplumbağa', 'Kaplum\u00ADbağa'); r.n.textContent = o.sayi === 1 ? 'SON KART' : String(o.sayi);
+      r.isim.textContent = hecele(o.ad); r.n.textContent = o.sayi === 1 ? 'SON KART' : String(o.sayi);
       for (const d of [r.etiket, r.ark]) { d.classList.toggle('sirada', o.sira); d.classList.toggle('yok', !!o.yok); d.classList.toggle('ayrildi', !!o.yok); }
       r.etiket.classList.toggle('tek', o.sayi === 1);
       r.etiket.setAttribute('aria-label', o.ad + ', ' + o.sayi + ' kart' + (o.sira ? ', sıra onda' : ''));
@@ -297,11 +315,12 @@ const SonKartUI = (() => {
   let haberZ = 0, bantSon = ['', ''];
   function bantYaz(yazi, tur) { const x = $('bant'); x.className = tur; x.replaceChildren(el('span', '', yazi)); }
   function bant(yazi, ben) { bantSon = [yazi, ben ? 'ben' : '']; if (!haberZ) bantYaz(...bantSon); }
-  function haber(yazi, onemli) {
+  /** bantta: kısa ekranda haber satırı yoktur, söz iki saniye bantta durur (önemli olaylar hep durur) */
+  function haber(yazi, onemli, bantta) {
     const h = $('haber');
     h.replaceChildren(...(yazi ? [el('span', '', yazi)] : [])); h.className = (yazi ? 'dolu' : '') + (onemli ? ' onemli' : '');
     clearTimeout(haberZ); haberZ = 0;
-    if (yazi && onemli && b.classList.contains('kisa')) { bantYaz(yazi, 'uzun onemli'); haberZ = setTimeout(() => { haberZ = 0; bantYaz(...bantSon); }, 2100); } else if (bantSon[0]) bantYaz(...bantSon);
+    if (yazi && (onemli || bantta) && b.classList.contains('kisa')) { bantYaz(yazi, onemli ? 'uzun onemli' : 'uzun'); haberZ = setTimeout(() => { haberZ = 0; bantYaz(...bantSon); }, 2100); } else if (bantSon[0]) bantYaz(...bantSon);
   }
   function sonDugme(goster, dedi) {
     const d = $('bSon'); d.hidden = !goster; if (!goster) return;
@@ -322,7 +341,8 @@ const SonKartUI = (() => {
   const uyanlariZiplat = () => elDugum.forEach((d) => { if (d.classList.contains('uyan')) canlandir(d, 'zip', 440); });
   const desteCek = (evet) => $('deste').classList.toggle('cek', evet);
 
-  /* ── Elden seçme ── basınca kart kalkar, parmak kayınca altındakine geçer, bırakınca atılır; yukarı sürüklenen kart parmağı izler */
+  /* ── Elden seçme ── basınca kart kalkar, parmak kayınca altındakine geçer, bırakınca atılır; yukarı sürüklenen kart parmağı izler.
+     Tek seçim vardır, son basan parmağındır: elde duran başparmak seçimi ona bırakır, sonra kalkması bir şey yapmaz. */
   let tut = null, onizZ = 0;
   function kartBul(x, y) {
     const r = $('el').getBoundingClientRect(), W = D.kg, H = D.kg * 1.4;
@@ -342,11 +362,17 @@ const SonKartUI = (() => {
   function birak() { onizleKapat(); if (tut) { tut.d.style.translate = ''; tut.d.classList.remove('kalkik'); } tut = null; }
   function secmeKur() {
     const kutu = $('el');
+    addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('button')) return;
+      if (basan && e.pointerId !== basan.id) { basan.birak(); basan = null; }
+      if (tut && e.pointerId !== tut.id) { birak(); is_.birakti(); }
+    }, true);
     kutu.addEventListener('pointerdown', (e) => {
-      if (tut || e.button > 0) return;
+      if (e.button > 0) return;
       const d = kartBul(e.clientX, e.clientY) || e.target.closest('.kart');
-      if (!d) return;
-      tut = { id: e.pointerId, d, x: e.clientX, y: e.clientY }; kaldir(d); is_.kalkti();
+      if (!d || ikinciMi(e, d)) return;
+      if (tut) birak();
+      tut = { id: e.pointerId, d, x: e.clientX, y: e.clientY, t: performance.now(), sira: v.benim }; kaldir(d); is_.kalkti();
       clearTimeout(onizZ); onizZ = setTimeout(() => { if (tut) onizle(tut.d); }, 170);
     });
     addEventListener('pointermove', (e) => {
@@ -362,10 +388,12 @@ const SonKartUI = (() => {
     });
     addEventListener('pointerup', (e) => {
       if (!tut || e.pointerId !== tut.id) return;
-      const { d, surukle } = tut, r = kutu.getBoundingClientRect(), o = $('orta').getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      const { d, surukle } = tut, duran = !tut.sira && performance.now() - tut.t > 600, r = kutu.getBoundingClientRect(), o = $('orta').getBoundingClientRect(), x = e.clientX, y = e.clientY;
       const elde = y >= r.top - 40 && y <= r.bottom + 40 && x >= r.left - 40 && x <= r.right + 40, ortada = surukle && y > o.top - 20 && y < o.bottom + 20 && x > o.left && x < o.right;
       birak();
-      if (elde || ortada) is_.at(d._c.id); else is_.birakti();
+      if (!ortada && (!elde || duran)) { is_.birakti(); return; }        // duran: rakibin sırasında konup kalmış parmak
+      is_.at(d._c.id);
+      if (!d.isConnected || acikPerde()) izle(e, d);                     // kart gitti ya da pencere açıldı: ikinci dokunuş altına gelene sayılmaz
     });
     addEventListener('pointercancel', (e) => { if (tut && e.pointerId === tut.id) { birak(); is_.birakti(); } });
   }
@@ -381,7 +409,7 @@ const SonKartUI = (() => {
 
   /* ── Pencereler ── */
   let mevsimIs = null, tanitIs = null;
-  const perdeAc = (id, odak) => { $(id).classList.add('show'); if (odak) odakla($(odak)); };
+  const perdeAc = (id, odak) => { acildi = performance.now(); $(id).classList.add('show'); if (odak) odakla($(odak)); };
   const perdeKapat = (id) => $(id).classList.remove('show');
   const acikPerde = () => { const p = document.querySelector('.oy-perde.show, .perde.show'); return p && p.id; };
   function kapat() { document.querySelectorAll('.oy-perde.show, .perde.show').forEach((p) => p.classList.remove('show')); mevsimIs = null; tanitIs = null; onizleKapat(); }
@@ -391,7 +419,7 @@ const SonKartUI = (() => {
     $('mevsimler').replaceChildren(...M.SIRA.map((m, i) => {
       const d = el('button', 'mvD m-' + m); d.type = 'button'; d.dataset.m = m; d.setAttribute('aria-keyshortcuts', String(i + 1));
       d.append(amblem(m), el('span', '', M.MEVSIM_BAS[m]), el('small', '', 'elinde ' + say[m]));
-      bas(d, () => mevsimBitir(m));
+      bas(d, () => { if (performance.now() - acildi >= CIFT || !klavyeyle) mevsimBitir(m); });      // Enter'a iki kez basan da mevsimi görmeden seçmez
       return d;
     }));
     perdeAc('mevsim'); odakla($('mevsimler').firstChild);
@@ -432,7 +460,7 @@ const SonKartUI = (() => {
   const KURAL = [[{ c: 'b', v: '5' }, 'Aynı mevsimi ya da aynı sayıyı at. Uyan yoksa desteden çek.'], [{ c: 'g', v: 'skip' }, 'Atla: sıradaki bu tur bekler.'], [{ c: 'r', v: 'rev' }, 'Yön: oyun ters yöne döner.'],
     [{ c: 'y', v: 'd2' }, '+2: sıradaki iki kart alır ve bekler.'], [{ c: 'w', v: 'wild' }, 'Rüzgâr: her karta uyar, mevsimi sen seç. +4 dört kart aldırır.'], [{ c: 'g', v: '1' }, 'Tek kartın kalınca SON KART de, demezsen iki kart alırsın.']];
   function kurallar() {
-    if (!$('kurallar').children.length) $('kurallar').append(...KURAL.map(([c, t], i) => { const d = el('div'); d.append(K.kur({ ...c, id: 'k' + i }), el('p', '', t)); return d; }));
+    if (!$('kurallar').children.length) $('kurallar').append(...KURAL.map(([c, t], i) => { const d = el('div'), k = K.kur({ ...c, id: 'k' + i }); delete k.firstChild.dataset.ad; d.append(k, el('p', '', t)); return d; }));
     perdeAc('kural', 'kuralKapat');
   }
   const kopuk = (evet) => { $('kopuk').hidden = !evet; };
@@ -440,7 +468,7 @@ const SonKartUI = (() => {
   function kur(isler) {
     is_ = isler;
     G = OyunGorsel.ac('son-kart', { once: [] }); G.hazir.catch(() => {});
-    addEventListener('error', (e) => { const r = e.target; if (r instanceof HTMLImageElement) { r.classList.add('inmedi'); if (r.parentElement && r.parentElement.classList.contains('amb')) r.parentElement.classList.add('inmedi'); } }, true);
+    addEventListener('error', (e) => { const r = e.target; if (r instanceof HTMLImageElement) { r.classList.add('inmedi'); if (r.matches('.isk, .isb')) r.closest('.kart').classList.add('adli'); if (r.parentElement && r.parentElement.classList.contains('amb')) r.parentElement.classList.add('inmedi'); } }, true);
     resimler(); secmeKur(); suzulKur();
     kok.setProperty('--r-yaprak', `url("${OyunGorsel.yol('son-kart', 'amb_r')}")`);
     addEventListener('resize', () => { yerlesim(); if (v) { masa(v); is_.boyut(); } });
@@ -450,9 +478,9 @@ const SonKartUI = (() => {
     for (const id in D_) bas($(id), () => is_[D_[id]]());
     $('kodForm').addEventListener('submit', (e) => { e.preventDefault(); is_.katil($('kod').value); });
     $('serbestler').replaceChildren(...M.SERBEST.map((h, i) => { const d = el('button', 'ikinci', (i + 1) + ' rakip: ' + M.adDizisi(h)); d.type = 'button'; bas(d, () => is_.serbestBasla(i)); return d; }));
-    $('mevsim').addEventListener('pointerup', (e) => { if (e.target === $('mevsim')) mevsimBitir(null); });
-    $('tanit').addEventListener('pointerup', tanitBitir);
-    $('odul').addEventListener('pointerup', () => is_.odulGec());
+    bosaDokun('mevsim', false, () => mevsimBitir(null));
+    bosaDokun('tanit', true, tanitBitir);
+    $('odul').addEventListener('pointerup', (e) => { izle(e, null); is_.odulGec(); });
   }
 
   return { kur, $, ekran, menu, agIleti, agMesgul, lobi, masa, hayvanYukle, mevsim, bant, haber, sonDugme, isaret, salla, uyanlariZiplat, desteCek, gez, perdeAc, perdeKapat, acikPerde, kapat,
