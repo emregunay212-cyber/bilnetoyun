@@ -172,7 +172,7 @@ const Matematik = (() => {
     function yerlesim() {
         const E0 = el.kok.clientWidth, H = el.kok.clientHeight, cs = getComputedStyle(el.kok), S = T.soru;
         const sol = parseFloat(cs.paddingLeft) || 0, sag = parseFloat(cs.paddingRight) || 0, E = E0 - sol - sag;
-        const dik = E / H < 1.3, basik = !dik && H < 470, duz = dik ? 'dik' : basik ? 'basik' : 'genis';
+        const dik = E / H < (S.goz === 10 && H > 520 ? 1.5 : 1.3), basik = !dik && H < 470, duz = dik ? 'dik' : basik ? 'basik' : 'genis';
         const tip = S.goz === 5 ? 5 : 10, kat = S.goz === 20 ? 2 : 1, K = KOVAN[tip], n = S.secenek.length;
         const R = { E, E0, H, sol, duz, tip, kat, K };
         const kovanBoy = kat * KAT + CATI + AYAK;

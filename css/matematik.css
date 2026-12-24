@@ -8,7 +8,7 @@
     position: absolute; inset: 0; overflow: hidden; outline: none;
     padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
     font-family: 'Fredoka', sans-serif; font-weight: 700; color: var(--mt-koyu);
-    background: linear-gradient(180deg, var(--mt-g1, #A9DCF7) 0%, var(--mt-g2, #DDF2FD) 34%, #EEF7E2 52%, #CFE6A8 60%);
+    background: linear-gradient(180deg, var(--mt-g1, #A9DCF7) 0%, var(--mt-gm, #C6E8FA) 18%, var(--mt-g2, #DDF2FD) 36%, #EEF7E2 52%, #CFE6A8 60%);
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; -webkit-tap-highlight-color: transparent;
 }
 .mt-kok > div { transition: opacity .25s ease-out; }
@@ -35,13 +35,13 @@
 .mt-golge { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(66, 60, 30, .34), transparent); }
 .mt-duyuru { position: absolute; top: 0; left: -9999px; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* ---- arka plan: bölüm ilerledikçe gün döner (sabah → akşamüstü); petek ve çiçekler aydınlık kalır ---- */
-.mt-kok[data-bolum="3"], .mt-kok[data-bolum="4"] { --mt-g1: #86CBF3; --mt-g2: #CFEBFB; }
-.mt-kok[data-bolum="5"], .mt-kok[data-bolum="6"] { --mt-g1: #9CC9EE; --mt-g2: #FFE7C2; }
-.mt-kok[data-bolum="7"] { --mt-g1: #B3B9EE; --mt-g2: #FFDCC9; }
-.mt-kok[data-bolum="8"] { --mt-g1: #A093DF; --mt-g2: #FFC9C4; }
+/* ---- arka plan: bölüm ilerledikçe gün döner (sabah → akşamüstü); petek ve çiçekler aydınlık kalır. gm: iki rengin arası; mavi ile şeftali doğrudan karışınca gri olur ---- */
+.mt-kok[data-bolum="3"], .mt-kok[data-bolum="4"] { --mt-g1: #86CBF3; --mt-gm: #ADDBF7; --mt-g2: #CFEBFB; }
+.mt-kok[data-bolum="5"], .mt-kok[data-bolum="6"] { --mt-g1: #84C8F5; --mt-gm: #D6EEFA; --mt-g2: #FFEAC6; }
+.mt-kok[data-bolum="7"] { --mt-g1: #A9B6F2; --mt-gm: #E9CDEB; --mt-g2: #FFD9C2; }
+.mt-kok[data-bolum="8"] { --mt-g1: #9C90E4; --mt-gm: #D7B0E4; --mt-g2: #FFC8C2; }
 .mt-gok::after { content: ''; position: absolute; inset: 0; background: var(--mt-isik, none); }
-.mt-kok[data-bolum="5"], .mt-kok[data-bolum="6"] { --mt-isik: rgba(255, 208, 120, .12); }
+.mt-kok[data-bolum="5"], .mt-kok[data-bolum="6"] { --mt-isik: linear-gradient(180deg, transparent 22%, rgba(255, 208, 120, .14) 46%); }
 .mt-kok[data-bolum="7"] { --mt-isik: rgba(255, 170, 120, .13); }
 .mt-kok[data-bolum="8"] { --mt-isik: rgba(140, 90, 190, .17); }
 .mt-tarla { position: absolute; background: center / 100% 100% no-repeat; }
