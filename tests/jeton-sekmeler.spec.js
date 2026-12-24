@@ -199,6 +199,24 @@ test('Firebase öteki girişi depo haberinden önce bildirirse: açık oyun yeni
     expect(await bulutta(iki, 'ayse')).toBe('640 6 3');
 });
 
+test('geç gelen "çıktı" haberi yeni girmiş misafirin açık oyununu kapatmaz', async ({ page, context }) => {
+    await kur(page, { ayse: ayse() });
+    const bir = await sekme(context, 300), iki = await sekme(context, 4000);
+    await gir(bir, 'ayse');
+    await iki.bringToFront();
+    await expect(iki.locator('#hub')).toBeVisible({ timeout: 10000 });
+    await cik(bir);
+    await iki.bringToFront();
+    await expect(iki.locator('#login-guest')).toBeVisible();
+    await misafir(iki);
+    await iki.locator('.game-card[data-game="sayi-sayma"]').first().click();
+    await expect(iki.locator('#game-container')).toBeVisible();
+    await iki.waitForTimeout(5000);                              // haber bu arada gelir
+    await expect(iki.locator('#game-container')).toBeVisible();
+    await expect(iki.locator('#hub')).toBeHidden();
+    expect(await iki.evaluate(() => Auth.getMode())).toBe('guest');
+});
+
 test('ağ açıkken: jetonu öteki cihazda ya da öteki sekmede kazanılan çocuk çıkınca cihazda kopya kalmaz', async ({ page, context }) => {
     const kasa = () => page.evaluate(() => localStorage.getItem('bo_jeton_kasasi'));
     await kur(page, { ayse: ayse(), can: can() });

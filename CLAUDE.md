@@ -512,7 +512,7 @@ const ModulAdi = (() => {
 
 ### Oyun açıkken jeton bildirimi üstte (`#meta-toast`, 9 Ara 2026)
 
-- **Hesap kaydı** (`js/auth.js` + `js/bilnet-meta.js`, test `tests/auth-kayit.spec.js`): oturum değişince jeton, seri ve rozet yerelden baştan okunur. Buluta yalnız hesabın kaydı inmişse ve yereldeki kayıt o hesabınsa yazılır (`localStorage bo_kayit_sahip`). Bu iki koşulu kaldıran değişiklik, yeni cihazda giren çocuğun buluttaki jetonunu siler.
+- **Hesap kaydı** (`js/auth.js` + `js/bilnet-meta.js`, testler `tests/auth-kayit.spec.js`, `tests/jeton-sekmeler.spec.js`, `tests/jeton-birlesim-motor.mjs`): jeton, seri ve rozet hiçbir yolda ezilmez, **birleştirilir** (iki sekme, iki cihaz, eski sürüm); buluta transaction ile yazılır. Sekme yalnız oturum açtığı hesabın kaydına yazar, sahip değişince öteki sekmeler bırakır. Ağ kesikken çıkılırsa yetişmeyen jeton `bo_jeton_kasasi`nda bekler. Buluta yalnız hesabın kaydı inmişse ve yereldeki kayıt o hesabınsa yazılır (`localStorage bo_kayit_sahip`). Bu iki koşulu kaldıran değişiklik, yeni cihazda giren çocuğun buluttaki jetonunu siler.
 - **Ses düğmesi** çerçevedeki oyunu ses çıkışından kısar (`js/app.js`); oyun kendi ses ayarını hub'a bağlamaz. **İnemeyen resim** `js/oyun-gorsel.js`'te 4 saniyede bir yeniden istenir: çizim döngüsüne kendi `Image` isteğini yazma.
 - `js/bilnet-meta.js` bildirimi ("Günlük giriş +5", "+N jeton kazandın", rozet) hub'da ekranın altında, **oyun görünümünde üstte** (oyun araç
   çubuğunun üstünde) belirir: altta oyunların kendi parçaları durur (Donanım Dağı / On Parmak kelime panosu ve ekran klavyesi). Günün ilk girişinde

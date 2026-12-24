@@ -371,7 +371,8 @@ const Auth = (() => {
                 sonKullanici = null;
                 let isGuest = false;
                 try { isGuest = sessionStorage.getItem(GUEST_KEY) === '1'; } catch (e) {}
-                if (isGuest) { resumeGuest(); return; }
+                // Misafir zaten içerideyse geç gelen "çıktı" haberi açık oyununu kapatmasın
+                if (isGuest) { if (mode !== 'guest' || baskasinin(MISAFIR)) resumeGuest(); return; }
                 disari();                   // başka sekmede çıkış yapıldı ya da oturum düştü
             }
         });
