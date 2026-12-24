@@ -352,6 +352,9 @@ const SayiSayma = (() => {
         e.append(...duz, parca(V.ad + '_arka', k), ic, ...on, parca(V.ad + renk + '_on', k));
         tekerler(e, tekerYeri(V.en), k);
         e.append(rozet);
+        // düz şekiller bu vagonun KENDİ sayfaları inince kalkar (iki katlı ve yük vagonu ayrı sayfada)
+        const sayfalar = [V.ad + '_arka', V.ad + renk + '_on'].map((ad) => (kareBilgi(ad) || [])[0]), giydir = () => e.classList.add('resimli');
+        if (G && sayfalar.every((s) => s && G.resim(s))) giydir(); else if (sayfalar.every(Boolean)) Promise.all(sayfalar.map(sayfaIste)).then(giydir, () => {});
         return { kok: e, ic, rozet, V, k };
     }
     function yolcuGovde(ad, k, poz) {

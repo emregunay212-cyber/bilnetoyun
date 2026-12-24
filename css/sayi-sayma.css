@@ -1,7 +1,7 @@
 /* ============================================
    SAYI SAYMA — Sayı Treni (js/games/sayi-sayma.js)
    Bütün yerler ve boylar JS'ten gelir (yerlesim): burada yalnız renk, yazı, katman sırası ve küçük hareketler durur.
-   [data-duzen] genis / dik / basik · .r-<sayfa>: o resim sayfası indi, yedek düz şekiller kalkar · [data-zip]: Makinist Zıp'ın pozu
+   [data-duzen] genis / dik / basik · .r-<sayfa> ve .ss-vagon.resimli: o resim indi, yedek düz şekiller kalkar · [data-zip]: Makinist Zıp'ın pozu
    ============================================ */
 .ss-kok {
     --ss-kiremit: #B93E27; --ss-koyu: #5B2115; --ss-turkuaz: #12716D; --ss-krem: #FFF7E6; --ss-yazi: #43280F;
@@ -62,7 +62,7 @@
 .ss-h-rakun .ss-duz-yolcu { background: #97A0BE; } .ss-h-panda .ss-duz-yolcu { background: #7DC94E; } .ss-h-kedi .ss-duz-yolcu { background: #F3D27C; }
 .ss-h-penguen .ss-duz-yolcu { background: #4F86D2; } .ss-h-kaplumbaga .ss-duz-yolcu { background: #63BE57; } .ss-h-baykus .ss-duz-yolcu { background: #A8683E; }
 .ss-duz-yuk { border-radius: 50%; background: #D8352C; } .ss-y-balkabagi { background: #EE7F22; } .ss-y-hediye { background: #6F63CF; border-radius: 12px; } .ss-y-top { background: #2F9FD6; }
-.r-tren1 .ss-loko > .ss-duz, .r-tren1 .ss-duz-teker, .r-tren1.r-tren2 .ss-vagon > .ss-duz, .r-tren1 .ss-vagon.ss-v-a:not(:has(.ss-rozetler ~ *)) > .ss-duz,
+.r-tren1 .ss-loko > .ss-duz, .r-tren1 .ss-duz-teker, .ss-vagon.resimli > .ss-duz,
 .r-yolcu .ss-duz-yolcu, .r-esya .ss-duz-yuk { display: none; }
 
 /* ---- tren ve yolcular ---- */
@@ -183,7 +183,8 @@
 .ss-gosteri .ss-kart, .ss-gosteri .ss-zip { opacity: 0; transition: opacity .3s; }
 
 @media (prefers-reduced-motion: reduce) {
-    .ss-kok *, .ss-kok *::before, .ss-kok *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    /* transition: none — kısa süreli geçiş yazı boyunu da geciktirir, kartın sığma ölçümü eski boyu görür */
+    .ss-kok *, .ss-kok *::before, .ss-kok *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
     .ss-bulut { animation: none; opacity: .95; }
     .ss-halka { animation: none; }
 }

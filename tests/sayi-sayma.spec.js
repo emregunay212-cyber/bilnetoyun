@@ -37,7 +37,7 @@ async function hazir(page, s, saat = true) {
         return page.evaluate((s) => {
             const k = document.querySelector('.ss-kok'), a = document.querySelector('.ss-alt');
             return !!k && !k.classList.contains('ss-bekle') && !k.classList.contains('ss-gosteri') && !k.classList.contains('sayiyor') && document.querySelectorAll('.ss-yuva.dolu').length === s - 1
-                && !a.classList.contains('git') && !a.classList.contains('gizli') && !!document.querySelector('.ss-soru:not(.dolu), .ss-zil:not(:disabled)') && document.querySelector('.ss-duyuru').textContent !== '' && !document.querySelector('.ss-bilet.dogru');
+                && !a.classList.contains('git') && !a.classList.contains('gizli') && !!document.querySelector('.ss-soru:not(.dolu), .ss-zil:not(:disabled)') && /\?$|yükle!$/.test(document.querySelector('.ss-duyuru').textContent) && !document.querySelector('.ss-bilet.dogru');
         }, s);
     }, { timeout: 20000, intervals: [40] }).toBe(true);
     if (saat) await page.clock.runFor(300);
@@ -72,6 +72,7 @@ async function bolumOyna(page, sec, bas) {
 
 test('bilen çocuk: altı bölüm fareyle baştan sona, hepsi 3 yıldız, bölümler kendi geçer', async ({ page, hatalar }) => {
     test.setTimeout(150000);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });                    // hareketler açıkken de (ayar dosyası azaltılmış açar)
     await ac(page);
     for (let b = 1; b <= 6; b++) {
         expect(await durum(page)).toBe(b + ' PLAYING');
@@ -214,6 +215,17 @@ test('resimler inmezse düz şekillerle oynanır, istek yağmuru olmaz', async (
     expect(hatalar).toEqual([]);
 });
 
+test('yalnız ikinci tren sayfası gecikirse iki katlı vagon düz şekille görünür, sayfa inince resme döner', async ({ page, context, hatalar }) => {
+    let birak; const kapi = new Promise((r) => { birak = r; });
+    await context.route(/sayi-sayma\/tren2\b/, async (r) => { await kapi; await r.continue(); });
+    await ac(page, { bolum: 4 });
+    await expect(page.locator('.ss-vagon > .ss-duz-ic')).toBeVisible();
+    await expect(page.locator('.ss-loko > .ss-duz')).toBeHidden();
+    birak();
+    await expect(page.locator('.ss-vagon.resimli > .ss-duz-ic')).toBeHidden();
+    expect(hatalar).toEqual([]);
+});
+
 test('ekran dönünce soru, sayılanlar ve yük yerinde kalır; hareket azaltılmışken de oynanır', async ({ page, hatalar }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await ac(page, { bolum: 3 });
@@ -269,8 +281,9 @@ for (const [en, boy] of [[1366, 768], [1920, 945], [768, 1024], [390, 780], [320
                     if (q.left < kok.left - 1 || q.right > kok.right + 1 || q.bottom > kok.bottom + 1) kusur.push(`ekran dışı hedef ${i}`);
                     hedef.forEach((p, j) => { if (j > i && Math.min(q.right, p.right) - Math.max(q.left, p.left) > 2 && Math.min(q.bottom, p.bottom) - Math.max(q.top, p.top) > 2) kusur.push(`binen hedef ${i}-${j}`); });
                 });
-                const kart = r(document.querySelector('.ss-kart')), ic = [...document.querySelectorAll('.ss-gor > *, .ss-soz p')].map(r), oku = r(document.querySelector('.ss-oku'));
-                if (ic.some((q) => q.left < kart.left - 1 || q.right > oku.left + 1 || q.bottom > kart.bottom + 1 || q.top < kart.top - 1)) kusur.push('karttan taşan yazı');
+                const kart = r(document.querySelector('.ss-kart')), ic = [...document.querySelectorAll('.ss-gor > *, .ss-soz p')].map(r), dugme = document.querySelector('.ss-oku'), sag = dugme.hidden ? kart.right : r(dugme).left;      // ses motoru yoksa düğme gizlidir
+                if (ic.some((q) => q.left < kart.left - 1 || q.right > sag + 1 || q.bottom > kart.bottom + 1 || q.top < kart.top - 1)) kusur.push('karttan taşan yazı');
+                if (parseFloat(getComputedStyle(document.querySelector('.ss-soz p')).fontSize) < 14 || parseFloat(getComputedStyle(document.querySelector('.ss-gor')).fontSize) < kart.height * 0.22) kusur.push('kartta küçük yazı');
                 [...document.querySelectorAll('.ss-yolcu')].map(r).forEach((q, i) => { if (q.left < kok.left - 1 || q.right > kok.right + 1 || q.top < kok.top - 1) kusur.push(`ekran dışı yolcu ${i}`); });
                 if (document.documentElement.scrollWidth > innerWidth) kusur.push('yatay kaydırma');
                 return kusur;
