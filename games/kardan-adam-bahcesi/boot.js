@@ -506,7 +506,7 @@
     kalsin.addEventListener("click", sorKapat);
     temizle.addEventListener("click", function () {
         sorKapat();
-        dugmeyeBas(TEMIZLE);
+        kareSonra(6, function () { dugmeyeBas(TEMIZLE); });         // odak oyuna yeni döndü: Unity o karelerde girişi saymaz
     });
     // Oyun bütün tuşları alıyor: soru açıkken tuşlar sorunundur
     window.addEventListener("keydown", function (e) {

@@ -20,6 +20,7 @@
         ["Kar topu yuvarla, kardan adamını kur ve süsle!", ""],          // menünün alt başlığını sayfa yazar (boot.js, #ipucu)
         ["Kar Topları: 0/3", "Kar Topları: 0"],                          // dördüncü topta "4/3" yazıyordu
         ["Kar Topları: {0}/{1}", "Kar Topları: {0}"],
+        ["Hazır Gülümseme", "Gülümseme"],                                // iki satıra bölünüp alttaki ipucuna biniyordu
         ["Çok güzel! Şimdi kafa için en küçük topu en üste koy!", "Çok güzel! Şimdi en üste kafasını koy!"]
     ];
     const FARE = [
