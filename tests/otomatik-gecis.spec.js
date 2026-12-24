@@ -5,6 +5,7 @@
         son seviye biter → pencere (yalnız "Tekrar Oyna" + "Oyunlar").
      2. Kendi bölüm akışı olan iframe oyunları (games/<slug>/): aynı kural, oyunun kendi bitiş koduyla.
    Başarısız bölümün "Bir Daha Dene" ekranları kapsam dışı (bölüm bitmedi).
+   3. Labirent Dünyası'nda kendiliğinden gelen labirentin yönergesi: tests/labirent-dunyasi.spec.js (3B, CI'da tek başına koşar).
    Çalıştırma: npm run test:gecis
    ============================================ */
 'use strict';
@@ -113,21 +114,6 @@ test.describe('1) Hub oyunları (js/engine.js)', () => {
         await page.locator('#btn-replay').click();
         await expect(pencere(page)).toBeHidden();
         expect(await motor(page)).toEqual({ seviye: 1, durum: 'PLAYING' });
-        expect(hatalar).toEqual([]);
-    });
-
-    test('Labirent Dünyası: kendiliğinden gelen labirentte yönerge okunur, "Başla" beklenmez', async ({ page, hatalar }) => {
-        await agir3B(page);
-        await hubOyunu(page, 'labirent-dunyasi');
-        const ld = page.locator('.ld');
-        await expect(ld).toHaveAttribute('data-durum', 'tanitim', { timeout: 60000 });
-        await page.waitForTimeout(7000);
-        await expect(ld, 'çocuğun kendi açtığı ilk labirent "Başla"yı bekler').toHaveAttribute('data-durum', 'tanitim');
-        await page.evaluate(() => GameEngine.onComplete(3));
-        await expect(ld).toHaveAttribute('data-seviye', '2', { timeout: 20000 });
-        await expect(ld).toHaveAttribute('data-durum', /^(tanitim|oyun)$/, { timeout: 60000 });
-        await expect(ld, '"Başla"ya basılmadan başlar').toHaveAttribute('data-durum', 'oyun', { timeout: 30000 });
-        await expect(page.locator('.ld-kart')).toHaveCount(0);
         expect(hatalar).toEqual([]);
     });
 });
