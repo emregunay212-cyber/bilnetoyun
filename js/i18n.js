@@ -125,7 +125,7 @@ const TR = {
         'kelime-kurtarma': 'Harfleri bul, kelimeyi yaz; balonlu sepet yükselsin, yavruyu kurtar!',
         'bilgi-yilani': 'Doğru cevabı taşıyan meyveyi ye, uza, piknik sepetini doldur!',
         'ritim-sorulari': 'Doğru yanıtın davuluna vur, şarkıyı sen kur!',
-        'kesir-2048': 'Kaydır ve birleştir: 1/8+1/8=1/4 → hedef 1 TAM!',
+        'kesir-2048': 'Pizza dilimlerini birleştir, müşteriye istediği kesri ver!',
         'gunluk-kelime': 'Bugünün kelimesini 6 denemede bul — tüm okul aynı kelimeyi çözüyor!',
         'lingo': 'İlk harf verildi, kelimeyi 5 denemede bul! 2 harfle başla, her bölümde bir harf artsın, 10 harfte puanını gör.',
         'sayi-ninja': 'Kurala uyan fenerlere dokun, Zıp ile bahçeyi ışıklandır!',

@@ -371,6 +371,16 @@ const ModulAdi = (() => {
 - Kayıt: `plays/best/peaks/triesToday/day` eskiden kalma, silinmez; `can, gor, yan, acik, yerler, sonCan` yanına eklendi (yer çan başına: başka çana geçmek silmez). Puan 12. katta ANINDA, bir kez yazılır.
 - Çizim: `tools/blender/oyunlar/bilgi-kulesi.py` → `paketle.py`. **Test:** `npm run test:bilgi-kulesi`.
 
+### Kesir 2048 (`games/kesir-2048/`, 23 Ara 2026 baştan yazıldı: Pizzacı Zıp, 4 dükkân × 6 bölüm)
+- **Saf motor** `js/motor.js` (DOM yok). Değerler 1/24 birimidir (1/8 = 3, 1/3 = 8, tam = 24), `payda` yalnız yazıdır: 2/4 ile 1/2 aynı değerdir, serviste değer karşılaştırılır. Bölümler `js/bolumler.js`, çizim ve yerleşim `js/cizim.js` (`yerlesim()`), akış `game.js`.
+- **Kural, bölüm ya da hak değişince:** `node tests/kesir-2048-motor.mjs` (bağımsız kesir hesabı, 300 tohumda bitirilebilirlik, çocuk ve karalama robotları). Çocuk robotu en düşük bölümde %81, sınır %80: 4-6'yı zorlaştırma.
+- Dilim resmi tek pizzadan kesilir; açı = değer × 15°. Alan testi ±%1,5. Pizza resmi değişirse merkezde ve yuvarlak kalmalı.
+- Şeritte 4/4 kesir olarak yazılır, yalnız paydası 1 olan "1" görünür (`game.js` `kesir()`). Dik ekranda banko masanın arkasında kırpılır (`bankoCiz`).
+- Kayıp penceresi (`pencere()`) dilimleri kart sığana kadar küçültür, boy sınırı yazılmaz; `.sik` = kesir dilimin yanında. Karta yeni öge eklersen ölçüm kendiliğinden uyar, son çare `#ciftler` kayar.
+- Yatık telefonda dar düzen (`V.ince`) tezgâhın yanında kalan yere bakar, 262 px'ten alçakta `V.alcak`. Pencere değişirse testteki `karttaMi()` her şeyi kartla karşılaştırır.
+- Kesir metinleri `{1/4}` diye yazılır, ekranda alt alta çizilir; kesre ek yazma, cümleyi eksiz kur.
+- Kayıt anahtarı `kesir2048_stats` değişmez. İçerik: bilinen 2048'in kare taşlı görünüşüne dönme.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

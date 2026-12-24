@@ -223,6 +223,11 @@ const ADIMLAR = {
               for (let i = 0; i < 40; i++) zaman(1 / 30);
               window.requestAnimationFrame = () => 0;
             })()` },
+    'kesir-2048': { tam: true,                                // dolu tezgâh: müşteri yarım istiyor, işlem yeni yazılmış
+        kur: `basla('2-2', 7); G.S.sip = [{ no: 0, v: 12, payda: 2 }, { no: 1, v: 24, payda: 1 }]; KesirCizim.V.vitrin = 3;
+              const P = { 3: 8, 6: 4, 12: 2, 18: 4 }; G.S.hucre = [3, 0, 6, 12, 0, 6, 0, 3, 3, 0, 12, 18, 0, 6, 0, 3].map((v, i) => v ? { id: 900 + i, v, payda: P[v], tur: 'domates' } : null);
+              siparis(); gosterge(); serit('{1/4} + {1/4} = {1/2}');`,
+    },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));
