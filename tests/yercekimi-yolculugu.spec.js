@@ -232,8 +232,15 @@ test.describe('gezegen kartı', () => {
         await page.waitForTimeout(150);
         await durum(page).toBe('kart 1');
         await page.waitForTimeout(700);
+        await expect(page.locator('#yy-tekrar'), 'klavyeyle oynayan odağı görür').toHaveCSS('outline-style', 'solid');
         await page.keyboard.press('Enter');
         await durum(page).toBe('hazir 1');
+        const { width: w, height: h } = page.viewportSize();
+        await parmak(page, 'pointerdown', 1, w * 0.8, h * 0.7);
+        await parmak(page, 'pointerup', 1, w * 0.8, h * 0.7);
+        await oyun(page, () => window.__oyun.carp('Ay'));
+        await durum(page).toBe('kart 1');
+        await expect(page.locator('#yy-tekrar'), 'parmakla oynayan çerçeve görmez').toHaveCSS('outline-style', 'none');
     });
 
     test('Türkçe ses yoksa Oku düğmesi görünmez, yabancı ses okumaz', async ({ page }) => {

@@ -298,6 +298,7 @@
     const bizim = (e) => e.target instanceof Element && !!e.target.closest("button, .yy-perde");
     function dokunusYon(e) { const k = canvas.getBoundingClientRect(); return K.yerYon(e.clientX, e.clientY - k.top, innerWidth, k.height); }
     window.addEventListener("pointerdown", (e) => {
+        document.body.classList.remove("klavye");
         if (bizim(e) || (e.pointerType === "mouse" && e.button !== 0)) return;
         canvas.focus({ preventScroll: true });
         if (durum === "kazandi" || durum === "bitti") { ileri(); return; }
@@ -317,6 +318,7 @@
     const YON_TUS = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 };
     const BASLAT = ["Enter", " ", "ArrowUp"];
     function tuslar(e) {
+        if (!gonderiyor) document.body.classList.add("klavye");
         if (gonderiyor || !oyun || e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.key, y = YON_TUS[t], kucuk = String(t).toLowerCase(), basla = BASLAT.indexOf(t) >= 0;
         if (!y && !basla && !/^[pmr1-6]$/.test(kucuk)) return;
