@@ -864,16 +864,20 @@
 .mp-empty { justify-content: center; color: var(--murekkep-orta); }
 .meta-note { font-size: var(--yazi-rozet-boy); color: var(--murekkep-orta); margin-top: var(--ara-3); line-height: 1.5; }
 
-.meta-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(80px);
+/* width: max-content → left:50% yüzünden ekranın yarısına sıkışıp iki-üç satıra bölünmesin, oyunun adını daha az örtsün */
+.meta-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(80px); width: max-content;
+    display: flex; align-items: center; justify-content: center; gap: var(--ara-2);
     background: var(--murekkep); color: var(--beyaz); padding: 11px 20px; border-radius: var(--r-hap); font-weight: 700;
     font-size: 14px; box-shadow: var(--golge-3); z-index: 1300; opacity: 0;
     transition: transform var(--sure-gecis) var(--egri-out), opacity var(--sure-gecis) var(--egri-out); pointer-events: none; max-width: 92vw; text-align: center; }
+.meta-toast img { width: 22px; height: 22px; flex: none; }
 .meta-toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 /* Oyun açıkken bildirim ÜSTTE (oyun araç çubuğunun üstünde) belirir: ekranın altında oyunun kendi parçaları durur
    (Donanım Dağı / On Parmak kelime panosu ve ekran klavyesi, düğmeler) — günün ilk girişinde derin bağlantıyla açılan
    oyunda "Günlük giriş" bildirimi 3 sn boyunca bunları örtüyordu. Konum DURUMDAN türetilir (#game-container görünür mü),
    bildirimin ne zaman tetiklendiğinden bağımsızdır. :has() desteklemeyen tarayıcıda eskisi gibi altta kalır. */
-.meta-toast:has(~ #game-container:not(.hidden)) { top: var(--ara-2); bottom: auto; transform: translateX(-50%) translateY(-80px); }
+.meta-toast:has(~ #game-container:not(.hidden)) { top: var(--ara-2); bottom: auto; transform: translateX(-50%) translateY(-80px);
+    max-width: calc(100vw - 120px); padding: var(--ara-2) 14px; }   /* dar ekranda ev ve tam ekran düğmeleri açıkta kalır */
 .meta-toast.show:has(~ #game-container:not(.hidden)) { transform: translateX(-50%) translateY(0); }
 
 /* ── Meta v2: rozetler ── */

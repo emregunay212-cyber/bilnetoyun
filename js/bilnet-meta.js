@@ -13,12 +13,21 @@
    Kurallar (§3.1-3.2):
    - jeton = floor(skor / 100), GÜNLÜK TAVAN 50 (oyun kazancı)
    - Günlük ilk giriş +5; seri bonusu: 3 gün +10, 5 gün +15, 7 gün +25
-   - Seri kırılınca suçlayıcı dil YOK ("Yeni seri başlat! 💪")
+   - Seri kırılınca suçlayıcı dil YOK ("Yeni seri başlat!")
+
+   KAYIT KURALLARI (site birkaç sekmede, hesap birkaç cihazda açık olabilir; test tests/jeton-sekmeler.spec.js):
+   - Kayda yalnız içeride çocuk olan ve yereldeki kaydın sahibi olan sekme dokunur (benim()). Giriş ekranındaki
+     ya da başka çocuğun sekmesi puan kuyruğunu görse de saymaz.
+   - Her yazımdan önce yereldeki kayıt okunur (tazele); aynı çocuğun iki kaydı birlestir ile tek kayda iner.
+     Jeton, seri ve rozet hiçbir birleşmede azalmaz.
    ============================================ */
 
 const BilnetMeta = (() => {
     const META_KEY = 'bilnet_meta';
     const QUEUE_KEY = 'bilnet_score_queue';
+    const SAHIP_KEY = 'bo_kayit_sahip';   // js/auth.js yazar: yereldeki kayıtlar kimin (hesabın uid'i ya da 'misafir')
+    const MISAFIR = 'misafir';
+    const KUYRUK_EN_COK = 50;             // oyunlar da kuyrukta en çok bu kadar kayıt tutar
     const DAILY_CAP = 50;
     const LOGIN_BONUS = 5;
     const STREAK_BONUS = { 3: 10, 5: 15, 7: 25 };
@@ -37,6 +46,7 @@ const BilnetMeta = (() => {
     const bos = () => ({ coins: 0, dayKey: '', coinsToday: 0, streak: 0, bestStreak: 0, lastDay: '', lastTs: 0,
               badges: [], matPoints: 0, seenGames: [] });
     let M = bos();
+    let oturum = null;       // bu sekmede içeride olan (uid ya da 'misafir'); null: giriş ekranı, kayıt iniyor, başka sekme devraldı
 
     /* ── ROZET KATALOĞU (meta v2 — EGITSEL-OYUN-PLANI §3.3) ── */
     const MAT_GAMES = ['bilgi-madencisi', 'matematik-patlatma', 'matematik-kafe'];
@@ -72,7 +82,7 @@ const BilnetMeta = (() => {
         if (!b) return;
         M.badges.push(id);
         save();
-        toast(`${b.e} ROZET KAZANDIN: ${b.ad}!`);
+        toast(ROZET, `Rozet kazandın: ${b.ad}!`);
     }
     function checkBadges(){
         for (const b of BADGES){
@@ -89,14 +99,62 @@ const BilnetMeta = (() => {
         const d = new Date(); d.setDate(d.getDate() - 1);
         return todayKey(d);
     }
-    // Hep boş kayıttan başlar: bellekte önceki çocuğun jetonu kalmaz. Türü yanlış alan (elle bozulmuş kayıt) sayılmaz.
-    function load() {
+    function oku(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    // Kayıt metni → kayıt. Hep boştan başlar; bozuk kayıt ve türü yanlış alan (elle bozulmuş) sayılmaz.
+    function coz(metin) {
         const ilk = bos();
-        M = bos();
-        try { Object.assign(M, JSON.parse(localStorage.getItem(META_KEY))); } catch (e) { M = bos(); }
+        let m = bos();
+        try { Object.assign(m, JSON.parse(metin)); } catch (e) { m = bos(); }
         for (const a in ilk) {
-            if (typeof M[a] !== typeof ilk[a] || Array.isArray(M[a]) !== Array.isArray(ilk[a])) M[a] = ilk[a];
+            if (typeof m[a] !== typeof ilk[a] || Array.isArray(m[a]) !== Array.isArray(ilk[a])) m[a] = ilk[a];
         }
+        return m;
+    }
+    const benim = () => oturum !== null && oku(SAHIP_KEY) === oturum;
+
+    // Aynı çocuğun iki kaydı (iki sekme, iki cihaz, bağlantısız oynanan) → tek kayıt.
+    // Jetonlar toplanmaz (ortak geçmiş iki kez sayılırdı): çok olanı temel alınır, onun saymadığı puanlar kuyruktan eklenir
+    // (lastTs temelden gelir). Rozetler ve oynanan oyunlar birleşir. Seri, girilen günlerin birleşimidir.
+    const gunNo = (k) => Math.round(Date.parse(k + 'T00:00:00Z') / 864e5);
+    function birlesim(a, b) {
+        const fark = b.coins - a.coins || (gunNo(b.lastDay) || 0) - (gunNo(a.lastDay) || 0) || b.lastTs - a.lastTs;
+        const [t, o] = fark > 0 ? [b, a] : [a, b];
+        const y = { ...t, badges: [...new Set([...t.badges, ...o.badges])], seenGames: [...new Set([...t.seenGames, ...o.seenGames])],
+            matPoints: Math.max(t.matPoints, o.matPoints), bestStreak: Math.max(t.bestStreak, o.bestStreak) };
+        const T = gunNo(t.lastDay), O = gunNo(o.lastDay), bugun = gunNo(todayKey());
+        if (!(O <= bugun)) return y;                         // giriş günü yok ya da saati ileri bir cihazdan: öbürünün günü geçerli
+        if (!(T <= bugun)) { y.lastDay = o.lastDay; y.streak = o.streak; return y; }
+        const ilkT = T - t.streak + 1, ilkO = O - o.streak + 1;
+        if (ilkT <= O + 1 && ilkO <= T + 1) y.streak = Math.max(T, O) - Math.min(ilkT, ilkO) + 1;
+        else if (O > T) y.streak = o.streak;
+        if (O > T) { y.lastDay = o.lastDay; y.coins += girisJetonu(y.streak); }   // o günün giriş jetonu temelde yoktu
+        y.bestStreak = Math.max(y.bestStreak, y.streak);
+        return y;
+    }
+    // Metinle çalışan hâli (js/auth.js: buluttaki, yereldeki, kasadaki). İkisi de yoksa null.
+    function birlestir(a, b) {
+        if (a == null || b == null) return a ?? b ?? null;
+        return JSON.stringify(birlesim(coz(a), coz(b)));
+    }
+    /** `eski` kayıtta, `yeni` kayıttaki bir şey eksik mi (biçim ya da sıra farkı eksik sayılmaz) */
+    function eksik(eski, yeni) {
+        const e = coz(eski);
+        return JSON.stringify(birlesim(e, coz(yeni))) !== JSON.stringify(e);
+    }
+    function kuyrukBirlestir(a, b) {
+        if (a == null || b == null) return a ?? b ?? null;
+        const gor = new Set();
+        const hepsi = [...kuyruk(a), ...kuyruk(b)].filter((r) => { const k = r && r.ts + '|' + r.gameId; return r && r.ts && !gor.has(k) && gor.add(k); });
+        return JSON.stringify(hepsi.sort((x, y) => x.ts - y.ts).slice(-KUYRUK_EN_COK));
+    }
+    function kuyruk(metin) {
+        try { const q = JSON.parse(metin); return Array.isArray(q) ? q : []; } catch (e) { return []; }
+    }
+    // Yazmadan önce: yereldeki kaydı başka sekme ya da buluttan inen yanıt yenilemiş olabilir. Hesapta bellek daha doluysa o da
+    // korunur (eski sürümü açık kalmış bir sekme üstüne yazmış olabilir). Misafirde yalnız yereldeki geçerli: yeni misafir sıfırdan başlar.
+    function tazele() {
+        const y = coz(oku(META_KEY));
+        M = oturum === MISAFIR ? y : birlesim(y, M);
     }
     // Hemen yazar: bekleyen bir yazım, araya giren çıkış / girişten sonra eski çocuğun jetonunu geri koyardı
     function save() {
@@ -108,6 +166,7 @@ const BilnetMeta = (() => {
     }
 
     // ── Günlük giriş + seri (§3.2) ──
+    function girisJetonu(seri) { return LOGIN_BONUS + (STREAK_BONUS[seri] || 0); }
     function dailyLogin() {
         const t = todayKey();
         if (M.lastDay === t) return;
@@ -116,26 +175,26 @@ const BilnetMeta = (() => {
         M.streak = wasYesterday ? M.streak + 1 : 1;
         if (M.streak > M.bestStreak) M.bestStreak = M.streak;
         M.lastDay = t;
-        let earned = LOGIN_BONUS;
-        let msg = `🌞 Günaydın! Günlük giriş +${LOGIN_BONUS} 💎`;
-        const bonus = STREAK_BONUS[M.streak];
-        if (bonus) { earned += bonus; msg = `🔥 ${M.streak} günlük seri! +${LOGIN_BONUS + bonus} 💎`; }
-        else if (M.streak > 1) msg = `🔥 Seri ${M.streak}. gün! +${LOGIN_BONUS} 💎`;
-        else if (broke) msg = `🌞 Yeni seri başlat! 💪 +${LOGIN_BONUS} 💎`;   // suçlayıcı dil yok
-        M.coins += earned;        // giriş bonusu tavandan bağımsız (sınırlı zaten)
+        const jeton = girisJetonu(M.streak);
+        let msg = `Günaydın! Günlük giriş +${jeton} jeton`;
+        if (STREAK_BONUS[M.streak]) msg = `${M.streak} günlük seri! +${jeton} jeton`;
+        else if (M.streak > 1) msg = `Seri ${M.streak}. gün! +${jeton} jeton`;
+        else if (broke) msg = `Yeni seri başlat! +${jeton} jeton`;   // suçlayıcı dil yok
+        M.coins += jeton;         // giriş bonusu tavandan bağımsız (sınırlı zaten)
         save();
-        toast(msg);
+        toast(JETON, msg);
         checkBadges();            // seri rozeti (7 gün) burada düşebilir
     }
 
     // ── Skor kuyruğu → jeton (§3.1: floor(skor/100), günlük tavan 50) ──
     function processQueue() {
+        if (!benim()) return;
+        tazele();
         rollDay();
-        let q = [];
-        try { q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) {}
-        let earned = 0, capped = false;
-        for (const rec of q) {
+        let earned = 0, capped = false, yeni = false;
+        for (const rec of kuyruk(oku(QUEUE_KEY))) {
             if (!rec || !rec.ts || rec.ts <= M.lastTs) continue;
+            yeni = true;
             M.lastTs = Math.max(M.lastTs, rec.ts);
             // rozet ham verileri (v2): oynanan oyunlar, matematik puanı, keskin nişancı
             if (rec.gameId && !M.seenGames.includes(rec.gameId)) M.seenGames.push(rec.gameId);
@@ -150,12 +209,8 @@ const BilnetMeta = (() => {
             M.coins += j; M.coinsToday += j; earned += j;
         }
         checkBadges();
-        if (earned > 0) {
-            save();
-            toast(`💎 +${earned} jeton kazandın!` + (capped ? ' (günlük tavan doldu — yarın yine kazan!)' : ''));
-        } else if (capped) {
-            save();
-        }
+        if (yeni) save();         // jeton getirmeyen puan da sayıldı: yazılmazsa sonraki okumada matPoints yine artardı
+        if (earned > 0) toast(JETON, `+${earned} jeton kazandın!` + (capped ? ' Günlük tavan doldu, yarın yine kazan!' : ''));
         refreshChip();
     }
 
@@ -167,11 +222,17 @@ const BilnetMeta = (() => {
         const chip = document.getElementById('coin-counter');
         if (chip) chip.setAttribute('aria-label', M.coins + ' jeton — ilerleme panelini aç');
     }
+    // Bildirimin simgesi üst çubuktakiyle aynı hazır resimdir (data/icons.json), emoji değil
+    const JETON = 'assets/images/ui/jeton.svg', ROZET = 'assets/images/ui/yildiz.svg';
     let toastT = null;
-    function toast(msg) {
-        let t = document.getElementById('meta-toast');
+    function toast(ikon, msg) {
+        const t = document.getElementById('meta-toast');
         if (!t) return;
-        t.textContent = msg;
+        const r = document.createElement('img');
+        r.src = ikon; r.alt = ''; r.width = 22; r.height = 22; r.draggable = false;
+        const y = document.createElement('span');
+        y.textContent = msg;
+        t.replaceChildren(r, y);
         t.classList.add('show');
         clearTimeout(toastT);
         toastT = setTimeout(() => t.classList.remove('show'), 3200);
@@ -222,16 +283,37 @@ const BilnetMeta = (() => {
         if (ov) Dialog.close(ov);
     }
 
-    // Oturum değişti (js/auth.js çağırır) ya da kaydı başka sekme yazdı: kayıt yerelden baştan okunur.
-    // giris: çocuk içeri girdi (hesabın kaydı yerelde) → günlük giriş ve bekleyen puanlar sayılır. Çıkışta yalnız okunur.
-    function yenidenOku(giris) {
-        load();
-        if (giris) { dailyLogin(); processQueue(); }
+    // js/auth.js: çocuk içeri girdi, kaydı yerelde (kim: hesabın uid'i ya da 'misafir') → günlük giriş ve bekleyen puanlar sayılır
+    function oturumAc(kim) {
+        oturum = kim;
+        M = coz(oku(META_KEY));   // bellekte önceki çocuğun jetonu kalmaz
+        dailyLogin();
+        processQueue();
+        refreshChip();
+    }
+    // js/auth.js: aynı hesap yeniden açılıyor, bulut henüz inmedi → bu cihazdaki kaydı gösterilir (yalnız okunur, sayılmaz)
+    function onizle() {
+        M = coz(oku(META_KEY));
+        refreshChip();
+    }
+    // js/auth.js: çıkış, hesap değişimi ya da başka sekme devraldı → bu sekme artık kimsenin jetonuna dokunmaz
+    function oturumKapat() {
+        oturum = null;
+        M = bos();
+        refreshChip();
+    }
+    // Kaydı başka sekme yazdı ya da buluttan yenisi geldi (gelen). Bizdekinden eksikse tamamlanıp geri yazılır.
+    function kayitDegisti(gelen) {
+        if (!benim()) return;
+        tazele();
+        if (gelen != null) M = birlesim(M, coz(gelen));
+        if (eksik(oku(META_KEY), JSON.stringify(M))) save();
+        if (gelen != null) processQueue();                // temel değiştiyse saymadığı puanlar kuyruktan eklenir
         refreshChip();
     }
 
     function init() {
-        yenidenOku(false);        // günlük giriş, kimin girdiği belli olunca (Auth) sayılır
+        refreshChip();            // kimin girdiği belli olana dek (Auth) kayda bakılmaz
         // Jeton çipi role="button" + tabindex="0" bir div: tık + Enter/Boşluk (js/mobile-utils.js)
         MobileUtils.bindActivate(document.getElementById('coin-counter'), openPanel);
         const closeBtn = document.getElementById('mp-close');
@@ -241,14 +323,15 @@ const BilnetMeta = (() => {
         window.addEventListener('storage', e => {
             if (!e) return;
             if (e.key === QUEUE_KEY) processQueue();
-            else if (e.key === META_KEY || e.key === null) yenidenOku(false);   // başka sekme yazdı ya da çıkış yaptı
+            else if (e.key === META_KEY && e.newValue !== null) kayitDegisti();
+            else if (e.key === META_KEY && oturum === MISAFIR) { tazele(); refreshChip(); }   // başka sekmede yeni misafir girdi
         });
         // güvence: oyundan dönüşte ve aralıklı tarama
         document.addEventListener('visibilitychange', () => { if (!document.hidden) processQueue(); });
         setInterval(processQueue, 20000);
     }
 
-    return { init, yenidenOku, processQueue, openPanel, _debug: () => M };
+    return { init, oturumAc, oturumKapat, onizle, kayitDegisti, birlestir, eksik, kuyrukBirlestir, processQueue, openPanel, _debug: () => M };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', BilnetMeta.init);
