@@ -228,7 +228,7 @@
             olaylar(m);
             if (g >= 0) { golOldu(g); return; }
             const s = K.macAdim(k, m);
-            if (s === 'altin') { soyle('Altın gol!', 'İlk golü atan kazanır.', 100, { renk: '#b06a00' }); ses.git(); evre('hazir'); } else if (s === 'bitti') macBitti();
+            if (s === 'altin') { soyle('Altın gol!', 'İlk golü atan kazanır.', 100, { renk: '#985800' }); ses.git(); evre('hazir'); } else if (s === 'bitti') macBitti();
         }
     }
     function golOldu(atan) {
@@ -326,7 +326,7 @@
         c.scale(o, o); c.lineCap = 'round'; c.lineJoin = 'round';
         const cizgi = (P, renk, kalin, kesik) => { c.strokeStyle = renk; c.lineWidth = kalin; c.setLineDash(kesik ? [9, 9] : []); c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); c.setLineDash([]); };
         const nokta = (x, y, R, renk) => { c.fillStyle = renk; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill(); };
-        const R = w < 300 ? 13 : 16, harf = (x, y, i) => { const iyi = son && i === q.dogru; nokta(x, y, R, '#fff'); nokta(x, y, R - 2, iyi ? '#1e8e4e' : son ? '#8aa0ae' : '#1d3461'); c.fillStyle = '#fff'; c.font = '700 ' + (R + 1) + 'px Fredoka, Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ABC'[i], x, y + 1); };
+        const R = w < 300 ? 13 : 16, harf = (x, y, i) => { const iyi = son && i === q.dogru; nokta(x, y, R, '#fff'); nokta(x, y, R - 2, iyi ? '#1e8e4e' : son ? '#5f7686' : '#1d3461'); c.fillStyle = '#fff'; c.font = '700 ' + (R + 1) + 'px Fredoka, Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ABC'[i], x, y + 1); };
         const disk = (x, y, R) => { nokta(x, y, R, '#1d3461'); nokta(x, y, R * 0.72, '#f7d53b'); };
         const ok = (x, y, a, renk) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = renk; c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -7); c.lineTo(-6, 7); c.closePath(); c.fill(); c.restore(); };
         c.fillStyle = '#eef8fc'; c.fillRect(0, 0, w, h);
@@ -405,7 +405,7 @@
             if (G.var('kupa_' + k.renk)) bas.append(G.oge('kupa_' + k.renk, 58)); const y = document.createElement('span'), z = document.createElement('small'); y.textContent = k.ad; z.textContent = k.zor; y.append(z); bas.append(y); d.append(bas);
             for (const i of k.mac) {
                 const r = K.MAC[i], b = kartYap('macKart', s === 'mac-' + i, r.sira + '. maç: ' + r.ad + (kayit.mac[i] ? ', ' + kayit.mac[i] + ' yıldız' : ''), () => macAc(i, 'tek', false)), ad = r.tur === 'top' ? 'top_dur_0' : r.tur + '_bekle';
-                const y2 = document.createElement('i'); if (G.var(ad)) y2.append(G.oge(ad, 120)); const t = document.createElement('span'); t.textContent = r.ad; b.append(y2, t, yildizKutu(kayit.mac[i])); d.append(b);
+                const y2 = document.createElement('i'); if (G.var(ad)) y2.append(G.oge(ad, 120)); const t = document.createElement('span'); t.textContent = r.ad.replace('mb', 'm\u00ADb'); b.append(y2, t, yildizKutu(kayit.mac[i])); d.append(b);
             }
             C.append(d);
         }
