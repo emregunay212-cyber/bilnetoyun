@@ -246,10 +246,10 @@ test('önce varanın sekmesi gizliyken de sandık açılır; sandığın önünd
     hatasiz(S);
 });
 
-test('ikisi aynı anda varırsa tek "önce varan" olur, iki ekran aynı çocuğu söyler', async ({ context }) => {
-    const { S, A, B, oda } = await mac(context), p = await oklar(A), ilk = {};
-    /* Sahte veritabanında her sayfanın ağacı ayrı: transaction ikisinde birden "ilk benim" diyebiliyor. Gerçek sunucu tek kazanan seçer;
-       burada sunucunun yerini Playwright tutar: bir yola ilk yazan kazanır, ikincinin transaction'ı düşer. */
+/* Sahte veritabanında her sayfanın ağacı ayrı: transaction ikisinde birden "ilk benim" diyebiliyor. Gerçek sunucu tek kazanan seçer;
+   burada sunucunun yerini Playwright tutar: bir yola ilk yazan kazanır, ikincinin transaction'ı düşer. Döner: { yol: ilk yazan } */
+async function tekSunucu(context, S) {
+    const ilk = {};
     await context.exposeFunction('__ilkYazan', (yol, kim) => { if (ilk[yol]) return false; ilk[yol] = kim; return true; });
     for (const s of S) await s.p.evaluate(() => {
         const sar = (r, yol) => {
@@ -260,6 +260,10 @@ test('ikisi aynı anda varırsa tek "önce varan" olur, iki ekran aynı çocuğu
         }, ref = db.ref.bind(db);
         db.ref = (yol) => sar(ref(yol), yol);
     });
+    return ilk;
+}
+test('ikisi aynı anda varırsa tek "önce varan" olur, iki ekran aynı çocuğu söyler', async ({ context }) => {
+    const { S, A, B, oda } = await mac(context), p = await oklar(A), ilk = await tekSunucu(context, S);
     await tusla(A, p, false);
     await tusla(B, p, false);
     await Promise.all(S.map((s) => s.p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))));
@@ -376,6 +380,102 @@ test('yanlış program: robot çarpar, başa döner, ağdaki yeri de başa döne
     await olsun(A, () => KodMacerasiMP.bak().tutan === 'arkadas');
     hatasiz(S);
 });
+
+/** Çocuğun üst satırda okuduğu söz; saydam ya da gizliyse boş. */
+const okunan = (s) => s.p.evaluate(() => { const k = document.querySelector('.kms-konus'), c = getComputedStyle(k); return c.visibility === 'hidden' || Number(c.opacity) < 0.9 ? '' : document.querySelector('.kms-soz').textContent; });
+const BEKLIYOR = 'Arkadaşın sandığa vardı, seni bekliyor!';
+for (const [w, h] of [[390, 664], [320, 568], [568, 320]]) {
+    test(`küçük telefon ${w}x${h}: blok dizmekte olan çocuk arkadaşının sandıkta beklediğini sandık açılana kadar okur`, async ({ context }) => {
+        const { S, A, B } = await mac(context), p = await oklar(A);
+        await B.p.bringToFront();
+        await ekran(B, w, h);
+        await dokun(B, p.slice(0, 2), false);
+        await expect.poll(() => okunan(B), 'ilk söz ilk blokla çekilir').toBe('');
+        await expect(B.p.locator('.kmy-pano')).toHaveCSS('opacity', '1');
+        await tusla(A, p);
+        await olsun(A, () => KodMacerasiMP.bak().tutan === 'arkadas');
+        await B.p.bringToFront();
+        await expect.poll(() => okunan(B)).toBe(BEKLIYOR);
+        await expect(B.p.locator('.kmy-pano'), 'söz, iki yolun yerine geçer').toHaveCSS('opacity', '0');
+        await dokun(B, p.slice(2, 3), false);
+        const g = await B.p.evaluate(async () => {                     // sandık kendiliğinden açılana kadar (en çok 15 sn) hep okunur mu
+            let gorunmez = 0, n = 0;
+            while (!KodMacerasiMP.bak().turBitti) { const c = getComputedStyle(document.querySelector('.kms-konus')); n++; if (c.visibility === 'hidden' || Number(c.opacity) < 0.9) gorunmez++; await new Promise((r) => setTimeout(r, 100)); }
+            return { gorunmez, n, soz: document.querySelector('.kms-soz').textContent, program: KodMacerasiMP.bak().program.length };
+        });
+        expect(g).toEqual({ gorunmez: 0, n: g.n, soz: BEKLIYOR, program: 3 });
+        expect(g.n, 'bekleme ölçüldü').toBeGreaterThan(20);
+        await expect(B.p.locator('.kod-round-card')).toContainText('Önce varan: Ada');
+        hatasiz(S);
+    });
+}
+
+test('arkadaş, robot yürürken ya da hata sözü ekrandayken varırsa: haber yine okunur, hata sözü de okunur; arkadaş başa dönerse haber kalkar', async ({ context }) => {
+    const { S, A, B, oda } = await mac(context), p = await oklar(B), z = await veri(B, `lobbies/${oda}/rounds/1/hostPuzzle`);
+    const D = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] }, onunde = [...p].slice(0, -1).reduce((k, c) => ({ x: k.x + D[c][0], y: k.y + D[c][1] }), z.start);
+    const arkadas = (yer) => yaz(A, `lobbies/${oda}/rounds/1/hostRobotPos`, yer), sil = async (n) => { for (let i = 0; i < n; i++) await B.p.keyboard.press('Backspace'); };
+    await B.p.bringToFront();
+    await ekran(B, 390, 664);
+    // Ekranda okunan sözlerin süresi (ms), sırasıyla; yürürken okunanın başında * var
+    await B.p.evaluate(() => {
+        window.__sozler = [];
+        const bak_ = () => {
+            const k = document.querySelector('.kms-konus'), c = getComputedStyle(k), b = KodMacerasiMP.bak(), y = c.visibility === 'hidden' || Number(c.opacity) < 0.9 ? '' : (b.durum === 'calis' ? '*' : '') + document.querySelector('.kms-soz').textContent, L = window.__sozler, son = L[L.length - 1], t = performance.now();
+            if (son && son.y === y) son.ms = t - son.t; else L.push({ y, t, ms: 0 });
+        };
+        setInterval(bak_, 40);
+    });
+    const sozler = () => B.p.evaluate(() => window.__sozler.filter((q) => q.y).map((q) => [q.y, Math.round(q.ms)]));
+    // 1. yürürken: uzun ama sandığa varmayan program; arkadaş bu sırada varır
+    await tusla(B, p.slice(0, -1) + (/[UD]/.test(p.at(-1)) ? 'L' : 'U'), false);
+    await arkadas(onunde);
+    await B.p.keyboard.press('Enter');
+    await expect.poll(async () => (await sozler()).some(([y]) => y === '*' + BEKLIYOR), 'yürürken okunur').toBe(true);
+    await expect(B.p.locator('.kms-konus')).toHaveClass(/uyari/);
+    // başa dönen arkadaş artık beklemiyor
+    await arkadas(z.start);
+    await expect.poll(() => bak(B).then((b) => b.dost.durum)).not.toBe('vardi');
+    await olsun(B, () => KodMacerasiMP.bak().durum === 'bekle');
+    await sil(1);
+    await expect(B.p.locator('.kms-soz')).toHaveText('Okları diz, Başlat\'a bas!');
+    // 2. hata sözü ekrandayken: iki bloklu yarım program; çocuk ekrana hiç dokunmaz
+    await sil(p.length);
+    await B.p.evaluate(() => { window.__sozler = []; });
+    await tusla(B, p.slice(0, 2), false);
+    await arkadas(onunde);
+    await B.p.keyboard.press('Enter');
+    await expect.poll(async () => { const L = await sozler(); return L.length > 0 && L[L.length - 1][0] === BEKLIYOR; }, 'çocuk dokunmadan haber gelir').toBe(true);
+    const L = await sozler(), hata = L.find(([y]) => /varamadım/.test(y));
+    expect(hata && hata[1], 'hata sözü okunacak kadar kaldı: ' + JSON.stringify(L)).toBeGreaterThan(1800);
+    hatasiz(S);
+});
+
+for (const gordu of [true, false]) {
+    test(`bağı kopan çocuk sonradan gelip "önce varan" olmaz (arkadaşının vardığını ${gordu ? 'görmüştü' : 'görmemişti'})`, async ({ context }) => {
+        const { S, A, B, oda } = await mac(context), p = await oklar(A), ilk = await tekSunucu(context, S);
+        const kopar = () => B.p.evaluate(() => {                          // canlıdaki gibi: yazılar yerelde işler, giden ve gelen bekler, onay gelmez; bağ gelince önce gelenler, sonra gidenler, sonra onaylar
+            const K = BroadcastChannel.prototype, yolla = K.postMessage, koy = window.__rtdb.set, giden = [], gelen = [];
+            K.postMessage = function (m) { giden.push([this, m]); };
+            window.__rtdb.set = (...a) => { gelen.push(a); };
+            window.__rtdb.holdAcks(true);
+            window.__bagla = () => { window.__rtdb.set = koy; K.postMessage = yolla; gelen.forEach((a) => koy(...a)); giden.forEach(([k, m]) => k.postMessage(m)); setTimeout(() => window.__rtdb.holdAcks(false), 0); };
+        });
+        if (!gordu) await kopar();
+        await tusla(A, p);
+        await olsun(A, () => KodMacerasiMP.bak().tutan === 'arkadas');
+        await expect(A.p.locator('.kms-soz')).toContainText('Sandığa ilk sen vardın!');
+        if (gordu) { await expect(B.p.locator('.kms-soz')).toHaveText(BEKLIYOR); await kopar(); }
+        await tusla(B, p);
+        await expect(B.p.locator('.kms-soz')).toContainText(gordu ? 'Bağlantı bekleniyor…' : 'Sandığa ilk sen vardın!', { timeout: 10000 });
+        await B.p.evaluate(() => window.__bagla());
+        await expect.poll(() => ilk[`lobbies/${oda}/rounds/1/winner`]).toBe('host');
+        await expect(A.p.locator('.kod-round-card')).toContainText('Önce varan: Sen');
+        await expect(B.p.locator('.kod-round-card')).toContainText('Önce varan: Ada');
+        expect((await bak(B)).yildizlar[0], 'kopukken bitirdiği programın yıldızı durur').toBe(3);
+        await turda(S, 2);
+        hatasiz(S);
+    });
+}
 
 // ---------------------------------------------------------------- eski sürüm ve ağ biçimi
 const eskiDosya = (f) => { try { return execFileSync('git', ['show', '66caf25:js/games/' + f], { cwd: KOK, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8'); } catch (e) { return null; } };
