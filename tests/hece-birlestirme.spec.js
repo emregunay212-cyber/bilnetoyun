@@ -4,6 +4,7 @@
    1) Altı bölüm gerçek girişle baştan sona (dokunuş + sürükleme / dokunmatik / klavye): kusursuz oynayış 3 yıldız, bölüm arasında pencere yok.
    2) Yanlış tahta suya düşüp döner, söner, yeniden saydırmaz; ikinci yanlışta doğrusu parlar. Sürükleme payı, titreyen parmak, çift dokunuş, iki parmak.
    3) Kaç hece: örnek gösterilir; az yaprakta hece, çok yaprakta yaprak artar; gösteri sürerken yeni sayı seçilebilir.
+      Resim her sözcükte hece sayısı kadar zıplar; ilk turdaki soru sonuna kadar okunur.
    4) Erken çıkış, kaldığı bölümden sürdürme, resimsiz oynama, ses düğmesi, gösteren el, ekran dönmesi.
    5) On üç boyda sığma ve dokunma yeri (en uzun sözcüklerle, geniş yazıyla da).
    Doğru yanıt ekrandan okunur: tabeladaki resmin adı → heceleri.
@@ -53,11 +54,11 @@ const bak = (page) => page.evaluate(() => {
     const kap = document.querySelector('.hb-kap'), r = kap && kap.querySelector('.hb-resim .hb-s');
     if (!r || kap.classList.contains('senlik')) return null;
     const ad = r.dataset.r.slice(2), h = HeceMotor.BANKA[ad][0].split('-'), sec = (b) => `.hb-tepsi [data-is="${b.dataset.is}"][data-no="${b.dataset.no}"]`;
-    const adalar = kap.querySelectorAll('.hb-ada'), ada = adalar[adalar.length - 1], T = [...kap.querySelectorAll('.hb-tepsi .hb-tahta:not(.gitti)')];
-    if (kap.dataset.tip === 'say') return { ad, h, dogru: `.hb-tepsi [data-no="${h.length}"]`, yanlis: T.filter((b) => +b.dataset.no !== h.length && !b.classList.contains('sonuk')).map(sec), kopru: false };
+    const adalar = kap.querySelectorAll('.hb-ada'), ada = adalar[adalar.length - 1], T = [...kap.querySelectorAll('.hb-tepsi .hb-tahta:not(.gitti)')], kayma = adalar.length > 1;
+    if (kap.dataset.tip === 'say') return { ad, h, kayma, dogru: `.hb-tepsi [data-no="${h.length}"]`, yanlis: T.filter((b) => +b.dataset.no !== h.length && !b.classList.contains('sonuk')).map(sec), kopru: false };
     const yuva = [...ada.querySelectorAll('.hb-yuva')], y = yuva.findIndex((q) => !q.classList.contains('dolu')), b = T.find((x) => x.textContent === h[y]);
     const yeri = (i) => { const q = yuva[i].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height }; };
-    return { ad, h, y, kopru: true, dogru: b ? sec(b) : null, yanlis: T.filter((x) => x !== b && !x.classList.contains('sonuk')).map(sec), yuvalar: yuva.map((_, i) => yeri(i)), hece: Object.fromEntries(T.map((x) => [x.textContent, sec(x)])) };
+    return { ad, h, y, kayma, kopru: true, dogru: b ? sec(b) : null, yanlis: T.filter((x) => x !== b && !x.classList.contains('sonuk')).map(sec), yuvalar: yuva.map((_, i) => yeri(i)), hece: Object.fromEntries(T.map((x) => [x.textContent, sec(x)])) };
 });
 const ortasi = async (page, s) => { const r = await page.locator(s).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
 async function surukle(page, s, hedef) {
@@ -69,9 +70,19 @@ async function surukle(page, s, hedef) {
 // Kaymanın bitip tahtaların basılabilir olduğu ve doğru tahtanın elde olduğu an
 async function hazir(page) {
     let b;
-    await expect.poll(async () => { b = await bak(page); return b === null || !!(b.dogru && (!b.kopru || b.y > -1)); }, { timeout: 9000 }).toBe(true);
+    await expect.poll(async () => { b = await bak(page); return b === null || !!(b.dogru && !b.kayma && (!b.kopru || b.y > -1)); }, { timeout: 9000 }).toBe(true);
     return b;
 }
+// Başlayan her canlandırmanın adı (yeniden başlamayan hareket burada görünmez)
+const canlandirma = (page) => page.evaluate(() => { window.__c = []; document.addEventListener('animationstart', (e) => window.__c.push(e.animationName), true); });
+const kez = (page, ad) => page.evaluate((a) => window.__c.filter((x) => x === a).length, ad);
+// Türkçe sesi olan cihaz: okunan ve kesilen her şey sırayla __s'ye yazılır
+const SES_GUNLUGU = () => {
+    window.__s = [];
+    const sahte = { getVoices: () => [{ lang: 'tr-TR', localService: true, name: 'deneme' }], speak: (u) => window.__s.push(u.text), cancel: () => window.__s.push('(kes)'), addEventListener() {} };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => sahte });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+};
 // Bir bölümü ekrandan okuyarak bitirir. bas(seçici, bakış): gerçek giriş
 async function oyna(page, bolum, bas, tur = 99) {
     for (let i = 0; i < 80; i++) {
@@ -86,6 +97,8 @@ async function oyna(page, bolum, bas, tur = 99) {
 }
 
 test.describe('baştan sona gerçek giriş', () => {
+    test.use({ reducedMotion: 'no-preference' });             // çocuğun gördüğü hâl: uçan tahta, kayan dere
+
     for (const no of [1, 2, 3, 4, 5, 6]) {
         test(`${no}. bölüm fareyle kusursuz: 3 yıldız, ${no < 6 ? 'sıradaki kendi başlar' : 'pencere açılır'}`, async ({ page }) => {
             test.setTimeout(120000);
@@ -242,6 +255,69 @@ test.describe('kaç hece', () => {
     });
 });
 
+// Ayar dosyası hareketi kapatır (reducedMotion: 'reduce'); hareketin kendisi burada açıkken ölçülür
+test.describe('kaç hece, hareket açık', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    test('resme dokununca her sözcükte hece sayısı kadar zıplar; sönük sayıya yeniden dokununca sallanır', async ({ page }) => {
+        await ac(page, 4);
+        await canlandirma(page);
+        await oyna(page, 4, (s) => page.locator(s).click(), 1);
+        for (let tur = 2; tur <= 3; tur++) {
+            const b = await hazir(page), once = await kez(page, 'hbHece');
+            await page.locator('.hb-tabela').click();
+            await expect.poll(async () => await kez(page, 'hbHece') - once, { timeout: 6000 }).toBe(b.h.length);
+            await expect(page.locator('.hb-nokta i.yandi'), 'sonraki sözcüklerde nokta yanıtı vermez').toHaveCount(0);
+            const s = b.yanlis[0], w = (await puan(page)).wrong;
+            await page.locator(s).click();
+            await expect(page.locator(s)).toHaveClass(/sonuk/);
+            await expect(page.locator('.hb-yaprak')).toHaveCount(0, { timeout: 9000 });
+            const sal = await kez(page, 'hbSalla');
+            await page.locator(s).click();
+            await expect.poll(async () => await kez(page, 'hbSalla') - sal).toBe(1);
+            expect((await puan(page)).wrong).toBe(w + 1);
+            const n = (await puan(page)).correct;
+            await oyna(page, 4, (d) => page.locator(d).click(), n + 1);
+        }
+    });
+
+    test('ilk turun sorusu sonuna kadar okunur: örnek sessiz oynar; hemen sayı seçen çocuğa örnek başlamaz', async ({ page }) => {
+        await page.addInitScript(SES_GUNLUGU);
+        await ac(page);
+        await canlandirma(page);
+        await page.evaluate(() => { window.__s.length = 0; GameEngine.startGame(GameEngine.getCurrentGame(), 4, true); });
+        const b = await hazir(page);
+        await expect.poll(() => kez(page, 'hbHece'), { timeout: 9000 }).toBe(b.h.length);
+        await expect(page.locator('.hb-el')).toBeVisible({ timeout: 9000 });
+        const S = await page.evaluate(() => window.__s), soru = S.indexOf(`${b.h.join('')}. Kaç hece?`);
+        expect(soru, 'soru okundu').toBeGreaterThan(-1);
+        expect(S.slice(soru + 1), 'sorudan sonra ses kesilmez, yenisi başlamaz').toEqual([]);
+        expect(await kez(page, 'hbHece')).toBe(b.h.length);
+        // Bölüm açılır açılmaz yanlış sayı seçilir: Kirpi yanlışı gösterirken noktalar yanıtı vermez
+        await page.evaluate(() => {
+            window.__c.length = 0;
+            GameEngine.startGame(GameEngine.getCurrentGame(), 4, true);
+            const n = HeceMotor.BANKA[document.querySelector('.hb-s').dataset.r.slice(2)][0].split('-').length;
+            document.querySelector(`.hb-tepsi [data-no="${n === 1 ? 2 : 1}"]`).click();
+        });
+        await expect(page.locator('.hb-balon, .hb-yaprak.fazla')).toHaveCount(1, { timeout: 9000 });
+        await expect(page.locator('.hb-yaprak')).toHaveCount(0, { timeout: 9000 });
+        expect(await kez(page, 'hbHece')).toBe(0);
+        await expect(page.locator('.hb-nokta i')).toHaveCount(0);
+        // Yönergeden önce tahtaya dokunan çocuk hecesini duyar; yönerge sonradan başlayıp heceyi kesmez
+        const hece = await page.evaluate(() => {
+            window.__s.length = 0;
+            GameEngine.startGame(GameEngine.getCurrentGame(), 1, true);
+            window.__s.length = 0;
+            const x = HeceMotor.BANKA[document.querySelector('.hb-s').dataset.r.slice(2)][0].split('-')[0];
+            [...document.querySelectorAll('.hb-tahta')].find((e) => e.textContent === x).click();
+            return x;
+        });
+        await expect(page.locator('.hb-el')).toBeVisible({ timeout: 9000 });
+        expect(await page.evaluate(() => window.__s)).toEqual(['(kes)', hece]);
+    });
+});
+
 test.describe('akış', () => {
     test('çıkıp giren çocuk ilk yıldızsız bölümden sürdürür; hepsi yıldızlıysa 1. bölüm', async ({ page }) => {
         await ac(page);
@@ -314,9 +390,35 @@ test.describe('akış', () => {
         await expect(page.locator('.hb-boncuk.dolu')).toHaveCount(0);
     });
 
-    test('hareket azaltılmışken de oynanır: kayma yerine geçiş, el durur', async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
+    test('yataydan dikeye dönünce konmuş tahtaların yazısı da küçülür, tahtadan taşmaz', async ({ page }) => {
+        await page.setViewportSize({ width: 844, height: 390 });
         await ac(page);
+        // En uzun yazılı sözcük başa gelsin
+        await page.evaluate(() => { const f = HeceMotor.baslat; HeceMotor.baslat = (...a) => { const O = f(...a), en = (s) => Math.max(...s.h.map((x) => x.length)) * 10 + s.h.length; O.liste.sort((x, y) => en(y) - en(x)); return O; }; });
+        await bolumAc(page, 6);
+        const b = await hazir(page);
+        for (const h of b.h.slice(0, -1)) await page.locator(b.hece[h]).click();
+        await expect(page.locator('.hb-konan')).toHaveCount(b.h.length - 1);
+        for (const [w, h] of [[390, 664], [320, 568], [844, 390], [768, 1024]]) {
+            await page.setViewportSize({ width: w, height: h });
+            await expect.poll(() => page.evaluate((en) => [...document.querySelectorAll('.hb-konan')].map((e) => {
+                const g = document.createRange(), t = e.getBoundingClientRect(), y = document.querySelector('.hb-yuva').getBoundingClientRect().width;
+                g.selectNodeContents(e.querySelector('.hb-hece'));
+                const oran = g.getBoundingClientRect().width / t.width;
+                return innerWidth === en && Math.abs(t.width - y) < 2 && oran > 0.1 && oran < 0.94 ? '' : `${e.textContent} ${oran.toFixed(2)}`;
+            }).join(''), w), { message: `${w}×${h}`, timeout: 4000 }).toBe('');
+        }
+    });
+
+    test('hareket azaltılmışken de oynanır: kayma yerine geçiş, el durur, resim zıplamadan yanıp söner', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await ac(page, 4);
+        await canlandirma(page);
+        await oyna(page, 4, (s) => page.locator(s).click(), 1);
+        const { h } = await hazir(page);
+        await page.locator('.hb-tabela').click();
+        await expect.poll(() => kez(page, 'hbYanson'), { timeout: 6000 }).toBeGreaterThanOrEqual(h.length);
+        await bolumAc(page, 1);
         await expect(page.locator('.hb-el')).toBeVisible({ timeout: 9000 });
         await oyna(page, 1, (s) => page.locator(s).click(), 2);
         expect(await puan(page)).toMatchObject({ correct: 2, wrong: 0 });

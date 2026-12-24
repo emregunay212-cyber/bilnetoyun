@@ -90,12 +90,13 @@
 .hb-tahta.gitti > .hb-tic { opacity: 0; transition: none; }
 .hb-tahta.gitti::before { opacity: .5; }
 .hb-tahta.sonuk > .hb-tic { filter: saturate(.35) brightness(1.08); opacity: .56; }
-.hb-tahta.parla > .hb-tic { animation: hbParla .95s ease-in-out infinite; }
 .hb-tahta.parla::after { content: ''; position: absolute; inset: -7% -5%; border-radius: calc(var(--tw) * .17); border: max(4px, calc(var(--tw) * .035)) solid #FFF; box-shadow: 0 0 0 3px var(--hb-vurgu), 0 0 22px 6px rgba(255, 236, 150, .95); pointer-events: none; }
 @keyframes hbParla { 50% { transform: translateY(-7%) scale(1.05); } }
 .hb-tahta.yuz > .hb-tic { animation: hbYuzgel .5s var(--yay); }
 @keyframes hbYuzgel { from { transform: translateY(46%) rotate(8deg); opacity: 0; } }
 .hb-tahta.salla > .hb-tic { animation: hbSalla .4s ease-in-out; }
+/* parlayan tahta: suya düşüp dönmüş (yuz) olsa da zıplamayı sürdürür */
+.hb-tahta.parla > .hb-tic { animation: hbParla .95s ease-in-out infinite; }
 @keyframes hbSalla { 20%, 60% { transform: translateX(-5%) rotate(-2.5deg); } 40%, 80% { transform: translateX(5%) rotate(2.5deg); } }
 .hb-ucan { position: absolute; transform: translate(-50%, -50%); }
 .hb-ucan.titre > * { animation: hbTitre .3s linear; }
@@ -144,9 +145,11 @@
 .hb-nokta i { height: 100%; aspect-ratio: 1; border-radius: 50%; background: #E3D3B4; transition: background-color .15s ease; }
 .hb-nokta i.yandi { background: #E4503E; animation: hbGel .26s var(--zip); }
 .hb-resim.hece { animation: hbHece .4s var(--yay); }
+@keyframes hbYanson { 35% { opacity: .35; } }
 @keyframes hbHece { 35% { transform: translateY(-9%) scale(1.05); } }
-.hb-resim.hop { animation: hbHece .5s var(--yay); }
-.gel { animation: hbGel .34s var(--yay) both; }
+.hb-resim.hop { animation: hbHop .5s var(--yay); }
+@keyframes hbHop { 35% { transform: translateY(-11%) scale(1.09); } }
+.hb-kap .gel:not(.duz) { animation: hbGel .34s var(--yay) both; }
 @keyframes hbGel { from { transform: scale(.72); opacity: 0; } }
 .hb-dinle { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50% !important; background: var(--hb-krem) !important; box-shadow: 0 3px 0 #D3B683, 0 6px 12px rgba(60, 60, 40, .2); }
 .hb-dinle svg { width: 50%; height: 50%; }
@@ -188,4 +191,5 @@
 @media (prefers-reduced-motion: reduce) {
     .hb-kap *, .hb-kap *::before, .hb-kap *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     .hb-ada.gelsin { animation-duration: .3s !important; }
+    .hb-kap .hb-resim.hece { animation-name: hbYanson; animation-duration: .4s !important; }          /* zıplamadan: her hecede bir kez solup yanar */
 }

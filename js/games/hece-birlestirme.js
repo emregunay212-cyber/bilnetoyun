@@ -35,7 +35,7 @@ const HeceBirlestirme = (() => {
 
     let G = null, sayfaHata = {};
     let kap, el, O, cb, bolum, zaman = [], dinleyen = [], gozcu = null;
-    let kilit, suruk, basilan, yolda, ada, kirpiYer, pozNo = 0, bosta = 0, ipucuNo = -1, elAnim = null, elYolu = null, gosteriNo = 0, Y = null;
+    let kilit, suruk, basilan, yolda, ada, kirpiYer, pozNo = 0, bosta = 0, ipucuNo = -1, elAnim = null, elYolu = null, gosteriNo = 0, sozNo = 0, Y = null;
 
     const later = (f, ms) => { const t = setTimeout(() => { zaman = zaman.filter((x) => x !== t); f(); }, ms); zaman.push(t); return t; };
     const vazgec = (t) => { clearTimeout(t); zaman = zaman.filter((x) => x !== t); };
@@ -43,8 +43,10 @@ const HeceBirlestirme = (() => {
     const h = (etiket, sinif, ust, yazi) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (yazi !== undefined) e.textContent = yazi; if (ust) ust.appendChild(e); if (etiket === 'button') e.type = 'button'; return e; };
     const hepsi = (s) => [...kap.querySelectorAll(s)];
     const ses = (ad) => { if (typeof AudioManager !== 'undefined') AudioManager.play(ad); };
-    const say = (metin) => { if (window.OyunOku) OyunOku.soyle(metin); };
-    const ziplat = (e, sinif) => { if (!e) return; e.classList.remove(sinif); void e.offsetWidth; e.classList.add(sinif); };
+    const say = (metin) => { sozNo++; if (window.OyunOku) OyunOku.soyle(metin); };
+    // Bir kerelik hareketler: yenisi başlarken eskisi silinir. Üst üste kalan iki sınıftan CSS'te sonra gelen kazanır, öteki hiç görünmez
+    const ANLIK = ['hece', 'hop', 'salla', 'secildi', 'yuz', 'otur', 'bas', 'dalgalan', 'kon', 'sevin'];
+    const ziplat = (e, sinif) => { if (!e) return; e.classList.remove(...ANLIK); void e.offsetWidth; e.classList.add(sinif); };
     const yer = (e, x, y, w, b) => { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = w + 'px'; e.style.height = b + 'px'; };
     // Resmi dayanağından (x, y) noktasına koyar; k: çizim birimi başına px
     const koy = (e, ad, x, y, k) => { const q = KARE[ad]; yer(e, x - q[2] * k, y - q[3] * k, q[0] * k, q[1] * k); };
@@ -99,7 +101,7 @@ const HeceBirlestirme = (() => {
         el.resim = h('span', 'hb-resim', el.tabela);
         el.ad = h('span', 'hb-ad', el.tabela);
         el.nokta = h('span', 'hb-nokta', el.tabela);
-        if (window.OyunOku) { el.dinle = OyunOku.dugme(() => yonerge(), 'hb-dinle'); kap.appendChild(el.dinle); }
+        if (window.OyunOku) { el.dinle = OyunOku.dugme(() => { sozNo++; return yonerge(); }, 'hb-dinle'); kap.appendChild(el.dinle); }
         el.ilerle = h('div', 'hb-ilerle', kap);
         el.ilerle.setAttribute('role', 'img');
         O.liste.forEach(() => h('span', 'hb-boncuk', el.ilerle));
@@ -272,9 +274,11 @@ const HeceBirlestirme = (() => {
         a.ip.style.display = sayma ? 'none' : '';
         a.direk.forEach((e) => { e.hidden = sayma; });
         a.yuva.forEach((e, i) => yer(e, bas0 + sw * i, yol, sw, sh));
-        a.tahta.forEach((e, i) => { if (e) yer(e, bas0 + sw * i, yol, sw, sh); });
+        a.tahta.forEach((e, i) => { if (e) tahtaYeri(e, i); });
         yaprakYerlestir(a);
     }
+    // Konmuş tahta: yazısının boyu da yerin enine bağlıdır (--tw), ekran dönünce ikisi birlikte yenilenir
+    function tahtaYeri(e, i) { yer(e, Y.bas0 + Y.sw * i, Y.yol, Y.sw, Y.sh); e.style.setProperty('--tw', Y.sw.toFixed(1) + 'px'); }
     // 4. bölüm: yapraklar derenin enine eşit aralıkla dizilir (dere hep aynı ende: eni sayıyı ele vermez)
     function yaprakYerlestir(a) {
         const L = a.yaprak || [], { sw, sh, bas0, son, yol } = Y, n = L.length, ad = (son - bas0) / Math.max(n, 1), b = Math.min(ad * 0.96, sw * 1.12);
@@ -323,7 +327,7 @@ const HeceBirlestirme = (() => {
         el.tepsi.textContent = '';
         el.resim.textContent = ''; el.nokta.textContent = ''; el.nokta.className = 'hb-nokta';
         const c = resim('s_' + s.ad, 'hb-s', el.resim), p = G && window.OYUN_GORSEL[id].kare['s_' + s.ad];
-        ziplat(c, 'gel');
+        c.classList.add('gel');
         el.ad.textContent = s.tip === 'say' ? s.soz : '';
         // Resim gecikirse ya da hiç inmezse sözcük yazıyla görünür, resim gelince silinir
         if (s.tip !== 'say') {
@@ -342,9 +346,12 @@ const HeceBirlestirme = (() => {
         siradaGoster();
         if (kap.dataset.giris === 'tus') ilkOdak();
         el.durum.textContent = yonerge();
-        later(() => say(yonerge()), ilk ? 250 : 500);
-        // 4. bölümün ilk turu: resim hece hece zıplar, sayaç noktaları yanar; ardından el gösterir
-        if (s.tip === 'say' && ilk) { later(() => hecele(true), 900); bosSay(900 + s.h.length * BAS + 1300); } else bosSay(ilk ? 900 : 9000);
+        const sn = sozNo;                                            // çocuk daha önce davrandıysa kendi hecesi kesilmez
+        later(() => { if (sn === sozNo) say(yonerge()); }, ilk ? 250 : 500);
+        // 4. bölümün ilk turu: resim hece hece zıplar, sayaç noktaları yanar; ardından el gösterir.
+        // Sessiz oynar (yönerge okunuyordur); çocuk bu arada sayı seçtiyse ya da resme kendi dokunduysa hiç başlamaz
+        const no = gosteriNo, hn = heceleNo;
+        if (s.tip === 'say' && ilk) { later(() => { if (no === gosteriNo && hn === heceleNo) hecele(); }, 900); bosSay(900 + s.h.length * BAS + 1300); } else bosSay(ilk ? 900 : 9000);
     }
     function levhaYaz(b, yazi) { resim('tahta', 'hb-tahtar', b); return h('span', 'hb-hece', b, yazi); }
     function tahtaDugme(x, i) {
@@ -414,7 +421,7 @@ const HeceBirlestirme = (() => {
     }
     function eylem(b) {
         const no = +b.dataset.no;
-        if (b.dataset.is === 'r') { hecele(false); return; }
+        if (b.dataset.is === 'r') { hecele(true); return; }
         if (b.dataset.is === 't') { if (!kilit && !yolda.has(no)) { say(O.soru.tahtalar[no]); tahtaKoy(no); } } else sayiSec(no);
     }
     function tut(b, e) {
@@ -520,8 +527,7 @@ const HeceBirlestirme = (() => {
                 const p = h('span', 'hb-tic hb-konan', bu.kutu);
                 levhaYaz(p, bu.soru.h[r.y]);
                 bu.tahta[r.y] = p;
-                yer(p, Y.bas0 + Y.sw * r.y, Y.yol, Y.sw, Y.sh);
-                p.style.setProperty('--tw', Y.sw.toFixed(1) + 'px');
+                tahtaYeri(p, r.y);
                 ziplat(p, 'otur');
                 halka(q.x, q.y + q.h * 0.62, 'ince');
                 yolda.delete(t);
@@ -533,7 +539,7 @@ const HeceBirlestirme = (() => {
         // Yanlış: yere gelir, sallanır, suya düşer, yüzerek geri döner
         poz('dusun', 1300);
         ucus(c, a, q, k, UCUS, () => {
-            ziplat(c, 'titre');
+            c.classList.add('titre');
             later(() => {
                 const su = { x: q.x, y: Math.min(Y.H - 10, Y.suY + (Y.H - Y.suY) * 0.18) };
                 dusur(c, q, su, k, () => {
@@ -625,22 +631,22 @@ const HeceBirlestirme = (() => {
         later(() => cb.onComplete(O.yildiz()), 1500);
     }
 
-    // ------------------------------------------------------------ resim hece hece zıplar (sayaç noktaları köprü bölümlerinde ve ilk örnekte)
+    // ------------------------------------------------------------ resim hece hece zıplar (sayaç noktaları köprü bölümlerinde ve 4. bölümün ilk sözcüğünde: orada yanıtı verir)
     function noktaYak(i, n) {
         if (el.nokta.children.length !== n) { el.nokta.textContent = ''; for (let k = 0; k < n; k++) h('i', '', el.nokta); }
         if (el.nokta.children[i]) el.nokta.children[i].classList.add('yandi');
     }
     let heceleNo = 0;
-    function hecele(noktali) {
+    function hecele(sesli) {
         const s = O.soru, n = s.h.length, no = gosteriNo, buNo = ++heceleNo;
         if (kilit) return;
-        say(s.soz);
+        if (sesli) say(s.soz);
         el.nokta.textContent = '';
         const adim = (i) => {
             if (!kap || no !== gosteriNo || buNo !== heceleNo || kilit) return;
             if (i >= n) { later(() => { if (buNo === heceleNo && no === gosteriNo && !kilit) el.nokta.textContent = ''; }, 1400); return; }
             ziplat(el.resim, 'hece'); ses('tap');
-            if (noktali || s.tip === 'kopru') noktaYak(i, n);
+            if (s.tip === 'kopru' || O.i === 0) noktaYak(i, n);
             later(() => adim(i + 1), BAS);
         };
         adim(0);
@@ -717,7 +723,7 @@ const HeceBirlestirme = (() => {
         if (!s || s.bitti) return;
         if (kilit || document.hidden || yolda.size || suruk.size || hepsi('.hb-yaprak').length) { bosSay(1500); return; }
         // Sonraki turlarda önce resim hecelenir, çocuk yine beklerse el gösterir
-        if (O.i > 0 && ipucuNo !== O.i) { ipucuNo = O.i; hecele(false); bosSay(5000); return; }
+        if (O.i > 0 && ipucuNo !== O.i) { ipucuNo = O.i; hecele(true); bosSay(5000); return; }
         const no = O.dogru();
         if (s.tip === 'say') elGoster(dugme('n', no)); else elGoster(dugme('t', no), ada.yuva[O.siradaki()]);
     }
