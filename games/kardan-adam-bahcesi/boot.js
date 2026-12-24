@@ -303,21 +303,42 @@
 
     // ── Nişan yardımı ──
     // Oyun topu yalnız ekranın ortasındaki noktayla alıp koyar; imleç serbest olduğu için çocuk imleçle topu gösterip tıklıyor,
-    // top alınmıyor, yerde yeni top başlıyordu. Kurma aşamasında tık boşa gidecekse bakış imlecin gösterdiği yöne, sonra
-    // noktanın çevresine kısa bir tur atar; nokta topu bulunca durur ve tık orada verilir. Bulamazsa bakış döner, tık olduğu
-    // gibi oyuna gider. Topun uzaklığı bilinmediği için yön boyunca aranır (yakındaki top bakışla daha az kayar).
+    // top alınmıyor, yerde yeni top başlıyordu. Kurma aşamasında tıklanınca bakış, imlecin gösterdiği topu noktaya getirecek
+    // kadar döner; nokta topu bulunca tık orada verilir. Bulamazsa çevresine bakılır, sonra bakış geri döner.
     const GECIKME = 2;             // bakış oyuna verildikten kaç kare sonra nokta yenilenir (ölçüldü)
     let nisan = null;              // { yol, i, x, y, aday, kare, basili }
-    function topVar() {
+    function nokta(renkler) {
         const k = canvas.getBoundingClientRect(), p = pikseller(k.left + k.width / 2, k.top + k.height / 2, 1, 1);
-        return TOP_VAR.some(function (r) { return benzer(p, 0, r); });
+        return renkler.some(function (r) { return benzer(p, 0, r); });
+    }
+    // İmlecin altındaki topu noktaya getiren dönüş [yatay, dikey], bakış biriminde. "Uzak" bakışta kamera çocuğun arkasında,
+    // onu ortalamadan döner; ölçüler (kameranın çocuğa uzaklığı 1 sayılır) oyunun ekran resimlerinden çıkarıldı.
+    const DERECE = 0.12;           // bir birim bakış
+    const UFUK = -146;             // bakış ufka dümdüzken egim
+    const GOZ = 0.333, SAG = 0.128, TOP = 0.1;      // kameranın döndüğü yerin yüksekliği, sağa kayması; topun ortası
+    function nisanDonusu(dx, dy, boy) {
+        const der = Math.PI / 180, a = (egim - UFUK) * DERECE * der, c = Math.cos(a), s = Math.sin(a);
+        const f = boy * 0.866, ileri = f * c - dy * s, asagi = f * s + dy * c;       // düşey görüş açısı 60 derece
+        const birimle = function (yatay, dikey) { return [yatay / der / DERECE, dikey / der / DERECE]; };
+        const yakin = birimle(Math.atan2(dx, ileri), Math.atan2(dy, f));
+        const t = (GOZ + s - TOP) / asagi, x = SAG + dx * t, z = ileri * t - c, r = Math.hypot(x, z);
+        if (asagi <= 0 || r > 4) return { uzak: yakin, yakin: yakin };              // ufkun üstü: yalnız yön belli
+        const on = Math.max(0.12, Math.sqrt(Math.max(0, r * r - SAG * SAG)));
+        return { uzak: birimle(Math.atan2(x, z) - Math.asin(Math.min(1, SAG / r)), Math.atan2(GOZ - TOP, on) - a), yakin: yakin };
     }
     function nisanAra(e) {
-        const k = canvas.getBoundingClientRect(), o = YUKSEKLIK / k.height, yol = [];
-        const vx = (e.clientX - k.left - k.width / 2) * o * 2.4, vy = (e.clientY - k.top - k.height / 2) * o * 2.4;
-        const n = Math.min(18, Math.ceil(Math.hypot(vx, vy) / 14));
-        for (let i = 1; i <= n; i++) yol.push([vx * i / n, vy * i / n]);
-        for (let i = 0; i < 8; i++) yol.push([34 * Math.cos(i * Math.PI / 4), 34 * Math.sin(i * Math.PI / 4)]);
+        const k = canvas.getBoundingClientRect(), yol = [];
+        const d = nisanDonusu(e.clientX - k.left - k.width / 2, e.clientY - k.top - k.height / 2, k.height);
+        const git = function (p, n) { for (let i = 1; i <= n; i++) yol.push([p[0] * i / n, p[1] * i / n]); };
+        const cevre = function (p, yaricap, n) {
+            for (let i = 0; i < n; i++) yol.push([p[0] + yaricap * Math.cos(i * 2 * Math.PI / n), p[1] + yaricap * Math.sin(i * 2 * Math.PI / n)]);
+        };
+        git(d.uzak, Math.max(2, Math.min(9, Math.ceil(Math.hypot(d.uzak[0], d.uzak[1]) / 60))));
+        cevre(d.uzak, 30, 6);
+        cevre(d.uzak, 64, 8);
+        yol.push(d.yakin);                                // "Yakın" bakışta kamera olduğu yerde döner
+        cevre(d.yakin, 36, 6);
+        yol.push([d.yakin[0] / 2, d.yakin[1] / 2]);
         nisan = { yol: yol, i: 0, x: 0, y: 0, aday: null, kare: 0, basili: true };
     }
     // Bakışı aramanın başladığı yere göre (x, y) kadar çevirir
@@ -341,14 +362,17 @@
     }
     // Her karede bir adım; okunan nokta GECIKME kare önceki bakışındır
     function nisanla() {
-        const s = nisan, yesil = topVar();
+        const s = nisan, yesil = nokta(TOP_VAR);
         if (!bakis) { nisan = null; return; }
         if (s.aday) {                                     // nokta topu bir an gördü: oraya dön ve yerleşmesini bekle
             if (yesil && s.kare > 0) return nisanBitir(true);
             if (++s.kare <= GECIKME) return;
             s.kare = 0;
             if (s.aday.length) return nisanCevir(s.aday.shift());
-            return nisanBitir(!s.basili);
+            if (s.basili) nisanBitir(false);              // basılı tutuyor: yeni kar topu
+            else if (nokta([SARI])) nisan = null;         // boş yere kısa tık: minik bir top daha çıkmasın
+            else nisanBitir(true);                        // eldeki topu yere bırakır
+            return;
         }
         if (s.i === 0 && yesil) return nisanBitir(true);
         if (s.i >= GECIKME && yesil) {
