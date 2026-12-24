@@ -7,7 +7,8 @@
    Seviye = YAŞ: resim seçme ekranındaki yaş çipi (sitenin yaş raflarıyla aynı dört grup) parça sayısını belirler; parça sayısı
    o yaşın aralığında kalır, resimden resme sınırsız ARTMAZ.
    Akış KESİNTİSİZ: resim bitince kutlama penceresi AÇILMAZ; yıldız kaydedilir, kısa bir kutlamadan sonra sıradaki resim
-   aynı yaş seviyesinde kendiliğinden gelir. Çocuk istediği an "Resimler" ile resim seçmeye, araç çubuğundaki ev ile oyunlara döner.
+   aynı yaş seviyesinde kendiliğinden gelir. Çocuk istediği an "Resimler" ile resim seçmeye, araç çubuğundaki ev ile oyunlara döner:
+   YARIM KALAN YAPBOZ SAKLANIR (sormadan) ve aynı resim aynı yaşla açılınca kaldığı yerden sürer.
    ============================================ */
 /* global HubIA */   /* js/hub-ia.js — hub'da seçili yaş rafı (eslint.config.js hubCoreGlobals listesinde yok: config-protection hook) */
 
@@ -25,12 +26,16 @@ const Yapboz = (() => {
         { raf: 'sinif-3-4', ad: '3-4. Sınıf', yas: '8-10', basamak: [[4, 4], [5, 4]], hayal: false },    // 16 → 20 parça
         { raf: 'sinif-5-6', ad: '5-6. Sınıf', yas: '10-12', basamak: [[6, 4], [6, 5]], hayal: false },   // 24 → 30 parça
     ];
-    const AYAR = 'yapbozYas';   // Progress ayarı: çocuğun en son seçtiği yaş seviyesi (1..levels.length)
+    // Progress ayarları (ilerleme kaydının içinde: misafirde silinir, hesapta buluta gider). Değerler kısa METİN: bulut boş liste saklamaz.
+    const AYAR = 'yapbozYas';       // çocuğun en son seçtiği yaş seviyesi (1..levels.length)
+    const BITEN = 'yapbozBiten';    // { <resim id>: '0300' } → her yaş seviyesinde o resmin en iyi yıldızı (0 = bitmedi)
+    const YARIM = 'yapbozYarim';    // { '<resim id>_<yaş seviyesi>': '<basamak>.<hata>.<yerleşen parça no,…>' }
 
     const KULAK = 0.1;          // kulak boyu katsayısı: çıkıntı ≈ 3 × KULAK × hücre
     const OYNAMA = 0.035;       // kesim çizgisindeki rastgele oynama (her kenar biraz farklı)
     const PAY = 0.36;           // parça tuvalinde kulak için kenar payı (hücrenin oranı; 3×KULAK + OYNAMA'dan büyük)
     const SURUKLEME_ESIGI = 8;  // px: bundan az oynayan dokunuş "seçme" sayılır (sürüklemeyi beceremeyen için dokun-dokun yolu)
+    const PARMAK_PAYI = 44;     // px: dokunmatikte parça parmağın en çok bu kadar üstünde taşınır (görünsün ama parmaktan kopmasın)
     const TAHTA_EN_COK = 900;   // px: çok geniş ekranda tahta bundan büyümez
     const YUVA = 1.3;           // tepsi yuvası / hücre: parçalar arasında kulak payı kadar boşluk
     const TEPSI_HEDEF = 48;     // px: tepsideki parçanın kısa kenarı bundan küçük kalacaksa hepsi birden dizilmez, fazlası sırada bekler
@@ -38,6 +43,8 @@ const Yapboz = (() => {
     const BITIS_MS = 350;       // son parça oturduktan bu kadar sonra resim bütünleşir, adı / yıldızı / sıradaki resim görünür
     const BEKLE_MS = 4000;      // biten resim bu kadar ekranda kalır, sonra sıradaki resim kendiliğinden gelir (düğmeye basan beklemez)
     const SOLMA_MS = 170;       // resimden resme geçişte sahnenin solma süresi (css .yb-gidiyor)
+    const KUCUK_MS = 300;       // küçük resim indikten sonra büyüğü bu kadar beklenir; gelmezse oyun küçükle başlar, büyüğü sonra yerine geçer
+    const TEKRAR_MS = [3000, 8000, 20000];   // inmeyen resim bu aralıklarla yeniden istenir (sonra yalnız ağ dönünce ya da düğmeyle)
     // Bitiş panosu tepsinin yerine sığmalı (css sınıfları): alçaldıkça süs ikonu çıkar → ölçüler küçülür → yapan satırı çıkar
     const ALTYAZI_KISA = 236;   // px: bundan alçaksa süs ikonu gizlenir
     const ALTYAZI_SIKI = 176;   // px: bundan alçaksa ad, yıldız ve düğme küçülür (düğme 44 px'in altına inmez)
@@ -47,6 +54,7 @@ const Yapboz = (() => {
     const IKON_KOK = 'assets/images/oyun/yapboz/';
     const PARCA_IKON = 'assets/images/categories/puzzles.svg';
     const YILDIZ_IKON = 'assets/images/ui/yildiz.svg';
+    const TEKRAR_IKON = 'assets/images/oyun/ortak/tekrar.webp';
 
     let container, callbacks, seviye;   // seviye: açılacak yapbozun { uzun, kisa, hayal } değerleri (seviyeAyarla)
     let seviyeNo = 1;           // 1..levels.length: seçili YAŞ seviyesi; motorun seviyesiyle aynı tutulur (onLevelPick)
@@ -113,6 +121,55 @@ const Yapboz = (() => {
         GameEngine.setTotal(uzun * kisa);
     }
 
+    /* ───────────────────────────── kayıt ───────────────────────────── */
+
+    function kayitOku(anahtar) {
+        try { const v = Progress.getSettings()[anahtar]; return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; }
+    }
+    function kayitYaz(anahtar, alan, deger) {           // deger null: kaydı sil
+        const v = { ...kayitOku(anahtar) };
+        if (deger === null) { if (!(alan in v)) return; delete v[alan]; } else v[alan] = deger;
+        try { Progress.saveSetting(anahtar, v); } catch (_) { /* kayıt isteğe bağlı: oyun yine oynanır */ }
+    }
+
+    /* Resmin bu yaştaki en iyi yıldızı (0 = henüz bitmedi). */
+    function resimYildizi(rid, no) {
+        const s = Number(String(kayitOku(BITEN)[rid] || '').charAt(no - 1));
+        return s >= 1 && s <= 3 ? s : 0;
+    }
+    function yildizYaz(rid, no, yildiz) {
+        if (yildiz <= resimYildizi(rid, no)) return;
+        kayitYaz(BITEN, rid, levels.map((_, i) => (i === no - 1 ? yildiz : resimYildizi(rid, i + 1))).join(''));
+    }
+
+    /* Yarım yapboz ↔ metin. Kesim tohumlu olduğu için parça numarası (satır × sütun sayısı + sütun) yeter.
+       Bozuk ya da o yaşa uymayan kayıt yok sayılır (null): yapboz baştan başlar. */
+    const yarimMetni = (b, hata, parcalar) => `${b}.${hata}.${parcalar.join(',')}`;
+    function yarimCoz(metin, no) {
+        const m = /^([01])\.(\d{1,4})\.(\d{1,2}(?:,\d{1,2})*)$/.exec(metin);
+        if (!m) return null;
+        const [uzun, kisa] = levels[no - 1].basamak[m[1]];
+        const parcalar = m[3].split(',').map(Number);
+        const n = uzun * kisa;
+        if (parcalar.length >= n || new Set(parcalar).size !== parcalar.length || parcalar.some((p) => p >= n)) return null;
+        return { basamak: Number(m[1]), hata: Number(m[2]), parcalar, n };
+    }
+    const yarimOku = (rid, no) => yarimCoz(kayitOku(YARIM)[`${rid}_${no}`], no);
+    function yarimKaydet(d) {
+        const yerinde = [];
+        d.parcalar.forEach((p, i) => { if (p.yerinde) yerinde.push(i); });
+        kayitYaz(YARIM, `${d.resim.id}_${seviyeNo}`, !d.bitti && yerinde.length ? yarimMetni(d.basamak, d.iska, yerinde) : null);
+    }
+
+    /* Üst çubuk oyunla aynı şeyi söylesin. Ortak motor (js/engine.js) seçili yaştan küçük bütün yaşları "bitti" yeşili yapar ve
+       resim biter bitmez yıldızları boşaltır: Yapboz'da yaşlar sıra değil seçimdir, yıldızlar da biten resim ekrandayken dolu kalır. */
+    function ustCubuk(yildiz) {
+        document.querySelectorAll('#toolbar-level .level-dot').forEach((n, i) => {
+            n.classList.toggle('done', i + 1 !== seviyeNo && Progress.getLevelStars(id, i + 1) > 0);
+        });
+        document.querySelectorAll('#toolbar-stars .toolbar-star').forEach((y, i) => y.classList.toggle('earned', i < yildiz));
+    }
+
     /* Yaş sayfasında (/anaokulu/ …, js/hub-ia.js lockedShelf) yaş kilitlidir: o rafın seviyesi (1..levels.length),
        kilit yoksa 0. Kilitliyken yaş çipleri çizilmez, kayıtlı seçim okunmaz ve yazılmaz. */
     function kilitliSeviye() {
@@ -152,11 +209,14 @@ const Yapboz = (() => {
 
     /* ───────────────────────────── resim seçme ───────────────────────────── */
 
-    function galeriCiz() {
+    /* donus: az önce bırakılan resmin kimliği (varsa) → liste o karttan açılır: çocuk kaldığı yeri ve kartındaki işareti görür. */
+    function galeriCiz(donus) {
         yapbozuBirak();
         container.textContent = '';
         container.classList.remove('yb-kilitli');
+        ustCubuk(0);
         const kok = el('div', 'yb-galeri');
+        kok.addEventListener('contextmenu', menuyuEngelle);
         const baslik = el('h2', 'yb-galeri-baslik');
         baslik.appendChild(ikon(PARCA_IKON, 'yb-baslik-ikon'));
         baslik.appendChild(el('span', '', 'Hangi resmi yapalım?'));
@@ -173,6 +233,16 @@ const Yapboz = (() => {
             for (const c of yaslar.children) c.setAttribute('aria-pressed', Number(c.dataset.seviye) === seviyeNo ? 'true' : 'false');
             alt.textContent = `${levels[seviyeNo - 1].ad} · ${parcaSayisi()} parça`;
         };
+        const kartlar = [];                        // { r, kart, cerceve }: işaretleri seçili yaşa göre yazılır
+        const sayilar = [];                        // { resimler, sayi }: grup başlığındaki "5 / 18"
+        const isaretle = () => {
+            for (const k of kartlar) kartIsaretle(k);
+            for (const g of sayilar) {
+                const biten = g.resimler.filter((r) => resimYildizi(r.id, seviyeNo)).length;
+                g.metin.textContent = `${biten} / ${g.resimler.length}`;
+                g.kutu.setAttribute('aria-label', `${g.resimler.length} resimden ${biten} tanesi bitti`);
+            }
+        };
         const kilit = kilitliSeviye();             // yaş sayfası: yaş seçilmez, çip satırı yok (alt yazı kalır)
         if (!kilit) levels.forEach((s, i) => {
             const cip = el('button', 'yb-yas');
@@ -181,7 +251,7 @@ const Yapboz = (() => {
             cip.setAttribute('aria-label', `${s.yas} yaş, ${s.ad}`);
             cip.appendChild(el('span', 'yb-yas-sayi', s.yas));
             cip.appendChild(el('span', 'yb-yas-ek', 'yaş'));
-            cip.addEventListener('click', () => { AudioManager.play('tap'); seviyeSec(i + 1); yasYaz(); });
+            cip.addEventListener('click', () => { AudioManager.play('tap'); seviyeSec(i + 1); yasYaz(); isaretle(); });
             yaslar.appendChild(cip);
         });
         yasYaz();
@@ -221,8 +291,15 @@ const Yapboz = (() => {
             bolumler.push(bolum);
             const grupAd = el('h3', 'yb-grup-ad');
             grupAd.appendChild(ikon(`${IKON_KOK}grup-${g.id}.svg`, 'yb-grup-ikon'));
-            grupAd.appendChild(el('span', '', g.ad));
+            grupAd.appendChild(el('span', 'yb-grup-metin', g.ad));
             bolum.appendChild(grupAd);
+            const kutu = el('span', 'yb-grup-sayi');
+            kutu.setAttribute('role', 'img');
+            const metin = el('span');
+            kutu.appendChild(metin);
+            kutu.appendChild(ikon(YILDIZ_IKON, 'yb-isaret-ikon'));
+            grupAd.appendChild(kutu);
+            sayilar.push({ resimler, kutu, metin });
             const liste = el('div', 'yb-izgara');
             let sira = 0;
             for (const r of resimler) {
@@ -244,15 +321,77 @@ const Yapboz = (() => {
                 yuz.appendChild(cerceve);
                 yuz.appendChild(el('span', 'yb-kart-ad', r.ad));
                 kart.appendChild(yuz);
+                kartlar.push({ r, kart, cerceve });
                 kart.addEventListener('click', () => { AudioManager.play('tap'); yapbozBaslat(r); });
                 liste.appendChild(kart);
             }
             bolum.appendChild(liste);
             kok.appendChild(bolum);
         }
+        isaretle();
         grupSec(seciliGrup);
         container.appendChild(kok);
         container.scrollTop = 0;
+        const son = donus && kartlar.find((k) => k.r.id === donus);
+        if (son) {
+            const k = son.kart.getBoundingClientRect(); const c = container.getBoundingClientRect();
+            container.scrollTop = Math.max(0, k.top - c.top - (c.height - k.height) / 2);
+            son.kart.focus({ preventScroll: true });      // klavyeyle oynayan listenin başına dönmesin (halka yalnız klavyede görünür)
+        }
+    }
+
+    /* Kartın işaretleri (seçili yaşa göre): bitmiş resimde yıldızlar, yarım kalanda dolan hap ("12 / 30"). */
+    function kartIsaretle({ r, kart, cerceve }) {
+        for (const e of cerceve.querySelectorAll('.yb-isaret')) e.remove();
+        const yildiz = resimYildizi(r.id, seviyeNo);
+        const yarim = yarimOku(r.id, seviyeNo);
+        let ad = r.ad;
+        if (yildiz) {
+            const y = el('span', 'yb-isaret yb-kart-bitti');
+            for (let i = 0; i < 3; i++) y.appendChild(ikon(YILDIZ_IKON, i < yildiz ? 'yb-isaret-ikon' : 'yb-isaret-ikon yb-yildiz-bos'));
+            cerceve.appendChild(y);
+            ad += `, bitti, 3 üzerinden ${yildiz} yıldız`;
+        }
+        if (yarim) {
+            const y = el('span', 'yb-isaret yb-kart-yarim');
+            y.style.setProperty('--oran', (yarim.parcalar.length / yarim.n).toFixed(3));
+            y.appendChild(ikon(PARCA_IKON, 'yb-isaret-ikon'));
+            y.appendChild(el('span', '', `${yarim.parcalar.length} / ${yarim.n}`));
+            cerceve.appendChild(y);
+            ad += `, yarım, ${yarim.n} parçadan ${yarim.parcalar.length} tanesi yerinde`;
+        }
+        kart.setAttribute('aria-label', ad);
+    }
+
+    /* Sağ tık ve uzun basma tarayıcının menüsünü açmasın (resmi kaydet, yeni sekme…). */
+    function menuyuEngelle(e) { e.preventDefault(); }
+
+    /* Düğme `click`e ek olarak parmak kalkınca da çalışır. Ölçüldü (dokunmatik Chromium benzetimi): parça SAVRULARAK bırakılırsa
+       (parmak hareket ederken kalkarsa) ardından gelen ilk dokunuş `click` üretmiyor, yalnız pointerdown/pointerup geliyor — düğme
+       tepkisiz kalmasın. `click` pointerup'ın hemen ardından gelir, önce o beklenir; daha da geç gelirse yutulur: ekran değiştiği için
+       parmağın altına gelen karta gitmesin. */
+    function dugmeBagla(dugme, is) {
+        let basili = false; let bekleyen = null;
+        const vazgecti = () => { basili = false; };
+        dugme.addEventListener('pointerdown', (e) => { basili = e.isPrimary && e.pointerType !== 'mouse'; });
+        dugme.addEventListener('pointerleave', vazgecti);
+        dugme.addEventListener('pointercancel', vazgecti);
+        dugme.addEventListener('pointerup', (e) => {
+            if (!basili) return;
+            basili = false;
+            const k = dugme.getBoundingClientRect();     // parmak düğmenin dışına kayıp kalktıysa: vazgeçti
+            if (e.clientX < k.left || e.clientX > k.right || e.clientY < k.top || e.clientY > k.bottom) return;
+            clearTimeout(bekleyen);
+            bekleyen = later(() => {
+                bekleyen = null;
+                if (!dugme.isConnected) return;
+                const yut = (c) => { c.preventDefault(); c.stopPropagation(); };
+                document.addEventListener('click', yut, { capture: true, once: true });
+                setTimeout(() => document.removeEventListener('click', yut, true), 400);
+                is();
+            }, 80);
+        });
+        dugme.addEventListener('click', () => { clearTimeout(bekleyen); bekleyen = null; is(); });   // klavye ve yardımcı teknolojiler de
     }
 
     /* Çocuk yaş çipine bastı: parça sayısı o yaşın ilk basamağına döner, motor o seviyeye geçer (yıldız oraya yazılır),
@@ -262,6 +401,7 @@ const Yapboz = (() => {
         seviyeNo = no;
         basamak = 0;
         callbacks.onLevelPick(no);
+        ustCubuk(0);
         seviyeAyarla();
         try { Progress.saveSetting(AYAR, no); } catch (_) { /* kayıt isteğe bağlı: seçim bu oturumda yaşar */ }
     }
@@ -271,26 +411,32 @@ const Yapboz = (() => {
         const v = veri();
         return v.gruplar.flatMap((g) => v.resimler.filter((r) => r.grup === g.id));
     }
-    /* Biten resimden sonra gelecek resim: ekrandaki sıranın bir sonraki kartı. Bir grup çipi seçiliyse o grubun içinde
-       kalır; sonuncudan sonra başa döner. */
+    /* Biten resimden sonra gelecek resim: ekrandaki sıranın bu yaşta HENÜZ BİTMEMİŞ bir sonraki kartı (hepsi bittiyse bir sonraki
+       kart). Bir grup çipi seçiliyse o grubun içinde kalır; sonuncudan sonra başa döner. */
     function sonrakiResim(resim) {
         const hepsi = resimSirasi();
         const grup = seciliGrup === 'hepsi' ? hepsi : hepsi.filter((r) => r.grup === seciliGrup);
         const liste = grup.some((r) => r.id === resim.id) ? grup : hepsi;
         const i = liste.findIndex((r) => r.id === resim.id);
-        return liste[(i + 1) % liste.length] || resim;
+        const sira = [...liste.slice(i + 1), ...liste.slice(0, i)];
+        return sira.find((r) => !resimYildizi(r.id, seviyeNo)) || sira[0] || resim;
     }
 
     /* ───────────────────────────── yapboz ───────────────────────────── */
 
     function yapbozBaslat(resim) {
         yapbozuBirak();
+        const yarim = yarimOku(resim.id, seviyeNo);              // kaldığı yer: parça sayısı da o günkü (basamak)
+        if (yarim) { basamak = yarim.basamak; seviyeAyarla(); }
+        ustCubuk(0);
+        const odakBizde = !document.activeElement || document.activeElement === document.body || container.contains(document.activeElement);
         container.textContent = '';
         container.classList.add('yb-kilitli');     // yapbozda sayfa kaymaz: parçanın saydam kenar payı kaydırma çubuğu çıkarmasın
         const { sut, sat } = izgara(resim);
         const n = sut * sat;
 
         const kok = el('div', 'yb-oyun');
+        kok.addEventListener('contextmenu', menuyuEngelle);
         kok.dataset.grup = resim.grup;             // grubun rengi: tahta çerçevesi ve tepsi (css)
         const ust = el('div', 'yb-ust');
         const geriDugme = el('button', 'yb-dugme yb-geri');
@@ -298,7 +444,7 @@ const Yapboz = (() => {
         geriDugme.appendChild(ikon(`${IKON_KOK}geri.svg`));
         geriDugme.appendChild(el('span', '', 'Resimler'));
         geriDugme.setAttribute('aria-label', 'Resimlere dön');   // en dar telefonda yazı gizlenir (css), ad kalır
-        geriDugme.addEventListener('click', () => { AudioManager.play('tap'); galeriCiz(); });
+        dugmeBagla(geriDugme, () => { AudioManager.play('tap'); galeriCiz(resim.id); });
         const sayac = el('div', 'yb-sayac');
         sayac.appendChild(ikon(PARCA_IKON));
         const sayacMetin = el('span', 'yb-sayac-metin', `0 / ${n}`);
@@ -317,8 +463,9 @@ const Yapboz = (() => {
         ust.appendChild(geriDugme); ust.appendChild(sayac); ust.appendChild(ornek);
 
         const sahne = el('div', 'yb-sahne');
-        sahne.setAttribute('role', 'group');
-        sahne.setAttribute('aria-label', `${resim.ad} yapbozu: parçaları sürükleyip tahtadaki yerine bırak`);
+        sahne.setAttribute('role', 'application');               // ok tuşları ekran okuyucuya değil oyuna gelsin
+        sahne.setAttribute('aria-label', `${resim.ad} yapbozu: parçaları sürükleyip tahtadaki yerine bırak. Klavyede ok tuşlarıyla gez, Enter ile parçayı al ve yerine koy`);
+        sahne.tabIndex = 0;
         const tahta = el('div', 'yb-tahta');
         const cizgi = el('canvas', 'yb-cizgi');
         const tahtaResim = el('img', 'yb-tahta-resim');
@@ -329,20 +476,28 @@ const Yapboz = (() => {
         const siradaSayi = el('div', 'yb-sirada-sayi');     // "+12": tepsiye sığmayıp sırada bekleyen parça sayısı
         siradaSayi.hidden = true;
         tepsi.appendChild(siradaSayi);
-        const yukleniyor = el('div', 'yb-yukleniyor', 'Resim yükleniyor…');
+        const yukleniyor = el('div', 'yb-yukleniyor');
+        const imlecEl = el('div', 'yb-imlec');              // klavyeyle gezilen yer (tepside parça, tahtada boş göz)
+        imlecEl.hidden = true;
+        const canli = el('div', 'sr-only');
+        canli.setAttribute('aria-live', 'polite');
         const altyazi = el('div', 'yb-altyazi');
         altyazi.appendChild(ikon(`${IKON_KOK}kutlama.svg`, 'yb-altyazi-ikon'));
         altyazi.appendChild(el('strong', 'yb-altyazi-ad', resim.ad));
         altyazi.appendChild(el('span', 'yb-altyazi-kim', resim.altyazi));
         sahne.appendChild(tahta); sahne.appendChild(tepsi); sahne.appendChild(yukleniyor); sahne.appendChild(altyazi);
+        sahne.appendChild(imlecEl); sahne.appendChild(canli);
         kok.appendChild(ust); kok.appendChild(sahne);
         container.appendChild(kok);
         container.scrollTop = 0;
 
         const d = {
-            resim, sut, sat, n, kok, sahne, tahta, cizgi, tahtaResim, tepsi, siradaSayi, sayac, sayacMetin, ornek, altyazi,
+            resim, sut, sat, n, basamak, kok, sahne, tahta, cizgi, tahtaResim, tepsi, siradaSayi, sayac, sayacMetin, ornek, altyazi, yukleniyor,
             img: null, kenar: kenarlariUret(resim, sut, sat), parcalar: [], geo: null,
-            yerlesen: 0, iska: 0, secili: null, surukle: null, bitti: false, hazir: false,
+            yerlesen: 0, iska: yarim ? yarim.hata : 0, secili: null, bitti: false, hazir: false,
+            tutan: new Map(),                                // pointerId → sürüklenen / basılan parça: her parmak ayrı izlenir
+            imlec: { acik: false, tahtada: false, yuva: 0, sat: Math.floor((sat - 1) / 2), sut: Math.floor((sut - 1) / 2), el: imlecEl, canli },
+            yukleme: { buyuk: false, inen: 0, deneme: 0, timer: null, agGeldi: null },
             sonraki: null, onYukleme: null, geciyor: false,
         };
         durum = d;
@@ -363,36 +518,86 @@ const Yapboz = (() => {
                 d.parcalar.push({ sat: r, sut: c, kap, tuval, sira: sira[r * sut + c], yuva: -1, yerinde: false });
             }
         }
+        if (yarim) for (const i of yarim.parcalar) { d.parcalar[i].yerinde = true; d.parcalar[i].kap.classList.add('yb-yerinde'); d.yerlesen++; }
+        sayacYaz(d);
 
         sahne.addEventListener('pointerdown', bas);
         sahne.addEventListener('pointermove', tasi);
         sahne.addEventListener('pointerup', birak);
         sahne.addEventListener('pointercancel', vazgec);
+        sahne.addEventListener('lostpointercapture', vazgec);    // parmağın kalktığı haber gelmediyse parça havada asılı kalmasın
+        kok.addEventListener('keydown', tus);
+        sahne.addEventListener('focus', () => { if (sahne.matches(':focus-visible')) imlecAyarla(d, true); });
+        sahne.addEventListener('blur', () => imlecAyarla(d, false));
+        if (odakBizde) sahne.focus({ preventScroll: true });
 
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => {
-            if (durum !== d) return;              // çocuk bu arada başka resme / hub'a gitti
-            d.img = img;
-            d.hazir = true;
-            tahtaResim.src = resim.dosya;
-            yukleniyor.remove();
-            sahne.classList.add('yb-hazir');
-            yerlestir();
-            if (window.ResizeObserver) {
-                gozcu = new ResizeObserver(() => {
-                    clearTimeout(yenidenTimer);
-                    yenidenTimer = setTimeout(() => { if (durum === d) yerlestir(); }, 120);
-                });
-                gozcu.observe(sahne);
-            }
+        d.yukleme.agGeldi = () => { d.yukleme.deneme = 0; if (!d.yukleme.inen) resmiYukle(d); };
+        window.addEventListener('online', d.yukleme.agGeldi);
+        resmiYukle(d);
+    }
+
+    /* Resmi indir: önce küçüğü (400 px, çoğu zaman galeriden hazır), sonra büyüğü. Yavaş ağda oyun küçükle başlar, büyüğü inince parçalar
+       yeniden çizilir; büyüğü hiç inmezse küçükle oynanır. İkisi de inmezse "Bir daha dene" düğmesi çıkar; ağ dönünce kendiliğinden de denenir. */
+    function resmiYukle(d) {
+        const y = d.yukleme;
+        clearTimeout(y.timer);
+        if (!d.hazir) yukleniyorYaz(d);
+        const indir = (yol, oldu, sonra) => {
+            const img = new Image();
+            img.decoding = 'async';
+            const bitti = (tamam) => {
+                if (durum !== d) return;                       // çocuk bu arada başka resme / hub'a gitti
+                y.inen--;
+                if (tamam) oldu(img);
+                if (sonra) sonra();
+                if (!y.inen && !y.buyuk) tekrarKur(d);
+            };
+            img.onload = () => bitti(true);
+            img.onerror = () => bitti(false);
+            y.inen++;
+            img.src = yol;
         };
-        img.onerror = () => {
-            if (durum !== d) return;
-            yukleniyor.textContent = 'Resim yüklenemedi. Başka bir resim seç.';
-            yukleniyor.classList.add('yb-hata');
-        };
-        img.src = resim.dosya;
+        const buyuk = () => indir(d.resim.dosya, (img) => { y.buyuk = true; resimKoy(d, img); });
+        if (d.hazir) buyuk();
+        else indir(d.resim.kucuk, (img) => later(() => { if (durum === d && !d.hazir) resimKoy(d, img); }, KUCUK_MS), buyuk);
+    }
+    function tekrarKur(d) {                                    // iki istek de bitti, büyüğü yok
+        const y = d.yukleme;
+        const bekle = TEKRAR_MS[y.deneme++];
+        if (bekle) y.timer = later(() => { if (durum === d && !y.inen) resmiYukle(d); }, bekle);
+        later(() => { if (durum === d && !d.hazir && !y.inen) yuklenemediYaz(d); }, KUCUK_MS + 20);
+    }
+    function yukleniyorYaz(d) {
+        d.yukleniyor.textContent = '';
+        d.yukleniyor.appendChild(ikon(PARCA_IKON, 'yb-baslik-ikon'));
+        d.yukleniyor.appendChild(el('span', '', 'Resim geliyor…'));
+    }
+    function yuklenemediYaz(d) {
+        d.yukleniyor.textContent = '';
+        d.yukleniyor.appendChild(el('span', '', 'Resim gelmedi. İnternet kopmuş olabilir.'));
+        const dugme = el('button', 'yb-dugme yb-tekrar');      // okuyamayan çocuk ikonundan anlar
+        dugme.type = 'button';
+        dugme.appendChild(ikon(TEKRAR_IKON));
+        dugme.appendChild(el('span', '', 'Bir daha dene'));
+        dugmeBagla(dugme, () => { AudioManager.play('tap'); d.yukleme.agGeldi(); });
+        d.yukleniyor.appendChild(dugme);
+    }
+    /* İnen resmi oyuna koy: ilkinde sahne açılır, sonrakinde (büyüğü gelince) parçalar yerleri bozulmadan yeniden çizilir. */
+    function resimKoy(d, img) {
+        d.img = img;
+        d.tahtaResim.src = img.src;
+        if (d.hazir) { if (d.geo) for (const p of d.parcalar) parcaCiz(d, p); return; }
+        d.hazir = true;
+        d.yukleniyor.remove();
+        d.sahne.classList.add('yb-hazir');
+        yerlestir();
+        if (window.ResizeObserver) {
+            gozcu = new ResizeObserver(() => {
+                clearTimeout(yenidenTimer);
+                yenidenTimer = setTimeout(() => { if (durum === d) yerlestir(); }, 120);
+            });
+            gozcu.observe(d.sahne);
+        }
     }
 
     function hayalAyarla(acik) {
@@ -587,7 +792,7 @@ const Yapboz = (() => {
         const g = olc(d);
         if (!g) return;
         if (d.geo && d.geo.W === g.W && d.geo.H === g.H) return;   // boyut değişmedi (ResizeObserver ilk gözlemde de haber verir): süren sürüklemeyi bozma
-        if (d.surukle) surukleBitir(d, false);
+        for (const t of [...d.tutan.values()]) surukleBitir(d, t, false);
         d.geo = g;
         Object.assign(d.tahta.style, { left: `${g.bx}px`, top: `${g.by}px`, width: `${g.bw}px`, height: `${g.bh}px` });
         Object.assign(d.tepsi.style, { left: `${g.tg.x}px`, top: `${g.tg.y}px`, width: `${g.tg.w}px`, height: `${g.tg.h}px` });
@@ -599,6 +804,11 @@ const Yapboz = (() => {
         d.altyazi.classList.toggle('yb-dar', g.tg.w < ALTYAZI_DAR);
         cizgileriCiz(d);
         tepsiyiDagit(d);
+        if (d.secili && d.secili.yuva < 0) {          // tepsi küçüldü, seçili parça sıraya girdi: görünmeyen parça seçili kalmasın
+            d.secili.kap.classList.remove('yb-secili');
+            d.secili = null;
+            d.imlec.tahtada = false;
+        }
         for (const p of d.parcalar) {
             parcaCiz(d, p);
             p.kap.classList.remove('yb-uc');
@@ -608,6 +818,7 @@ const Yapboz = (() => {
             else siradaBeklet(d, p);
         }
         siradaYaz(d);
+        imlecCiz(d);
     }
 
     /* Tepsi yuvalarını dağıt: tepsidekiler yerini korur (aradaki boşluklar kapanır), boş yuvalara sıradakiler gelir. */
@@ -622,6 +833,10 @@ const Yapboz = (() => {
     function siradaBeklet(d, p) {                      // görünmez; tepsinin ortasında durur
         const { te, iz } = d.geo;
         konumla(d, p, te.x + te.w / 2, te.y + te.h / 2, iz.s);
+    }
+    function sayacYaz(d) {
+        d.sayacMetin.textContent = `${d.yerlesen} / ${d.n}`;
+        d.sayac.style.setProperty('--oran', (d.yerlesen / d.n).toFixed(3));   // sayaç hapının dolgusu
     }
     function siradaYaz(d) {
         const n = siradakiler(d).length;
@@ -657,85 +872,182 @@ const Yapboz = (() => {
         return d.parcalar.find((p) => !p.yerinde && p.yuva === yuva)
             || (y >= te.y + te.h ? d.parcalar.find((p) => !p.yerinde && p.yuva === yuva - iz.c) : null) || null;
     }
-    function tahtaHucresi(d, x, y) {
-        const g = d.geo;
+    function tahtaHucresi(g, x, y) {
         if (x < g.bx || y < g.by || x >= g.bx + g.bw || y >= g.by + g.bh) return null;
         return { sut: Math.floor((x - g.bx) / g.hw), sat: Math.floor((y - g.by) / g.hh) };
     }
 
     function bas(e) {
         const d = durum;
-        if (!d || !d.geo || d.bitti || d.surukle || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        if (!d || !d.geo || d.bitti || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        d.sahne.focus({ preventScroll: true });
+        imlecAyarla(d, false);
+        // Tepside duran parmak (tableti tutan başparmak) ötekini bekletmez; artık kalkması da "seçme" sayılmaz
+        for (const t of d.tutan.values()) t.duran = true;
         const n = sahneNoktasi(d, e);
         const p = tepsidekiParca(d, n.x, n.y);
         if (p) {
             e.preventDefault();
-            d.surukle = { p, pid: e.pointerId, x0: n.x, y0: n.y, tasindi: false, dokunma: e.pointerType === 'touch' };
+            const eski = [...d.tutan.values()].find((t) => t.p === p);
+            if (eski && eski.tasindi) return;              // parça şu an başka parmakta
+            if (eski) d.tutan.delete(eski.pid);            // duran parmağın altındaki parçayı yeni gelen alır
+            d.tutan.set(e.pointerId, { p, pid: e.pointerId, x0: n.x, y0: n.y, x: n.x, y: n.y, tasindi: false, duran: false, dokunma: e.pointerType === 'touch' });
             try { d.sahne.setPointerCapture(e.pointerId); } catch (_) { /* eski tarayıcı: yakalama olmadan da çalışır */ }
             return;
         }
         // Dokun-dokun yolu: önce parçaya, sonra tahtadaki yerine dokun
-        const h = tahtaHucresi(d, n.x, n.y);
-        if (h && d.secili) {
-            e.preventDefault();
-            const sec = d.secili;
-            if (h.sat === sec.sat && h.sut === sec.sut) oturt(d, sec);
-            else iska(d, sec);
-        }
+        const h = tahtaHucresi(d.geo, n.x, n.y);
+        if (h && d.secili) { e.preventDefault(); seciliyiKoy(d, h); }
     }
+    function seciliyiKoy(d, h) {
+        const p = d.secili;
+        if (h.sat === p.sat && h.sut === p.sut) oturt(d, p);
+        else iska(d, p);
+    }
+
+    /* Dokunmatikte parça parmağın bu kadar üstünde taşınır (parmak parçayı kapatmasın). */
+    const parmakPayi = (g) => Math.min(g.hh * 0.55, PARMAK_PAYI);
 
     function tasi(e) {
         const d = durum;
-        const s = d && d.surukle;
-        if (!s || s.pid !== e.pointerId) return;
+        const t = d && d.tutan.get(e.pointerId);
+        if (!t) return;
         const n = sahneNoktasi(d, e);
-        if (!s.tasindi) {
-            if (Math.hypot(n.x - s.x0, n.y - s.y0) < SURUKLEME_ESIGI) return;
-            s.tasindi = true;
+        if (!t.tasindi) {
+            if (Math.hypot(n.x - t.x0, n.y - t.y0) < SURUKLEME_ESIGI) return;
+            t.tasindi = true;
             secimiBirak(d);
-            s.p.kap.classList.remove('yb-uc');
-            s.p.kap.classList.add('yb-havada');
+            t.p.kap.classList.remove('yb-uc');
+            t.p.kap.classList.add('yb-havada');
             AudioManager.play('pop');
         }
         e.preventDefault();
-        // Parmak parçayı kapatmasın: dokunmatikte parça parmağın biraz üstünde taşınır
         const g = d.geo;
+        t.x = n.x; t.y = n.y;
         const mx = Math.max(0, Math.min(g.W, n.x));
-        const my = Math.max(0, Math.min(g.H, n.y - (s.dokunma ? g.hh * 0.55 : 0)));
-        konumla(d, s.p, mx, my, 1.04);
+        const my = Math.max(0, Math.min(g.H, n.y - (t.dokunma ? parmakPayi(g) : 0)));
+        konumla(d, t.p, mx, my, 1.04);
     }
 
     function birak(e) {
-        const d = durum;
-        const s = d && d.surukle;
-        if (!s || s.pid !== e.pointerId) return;
-        surukleBitir(d, true);
+        const t = durum && durum.tutan.get(e.pointerId);
+        if (t) surukleBitir(durum, t, true);
     }
     function vazgec(e) {
-        const d = durum;
-        const s = d && d.surukle;
-        if (!s || s.pid !== e.pointerId) return;
-        surukleBitir(d, false);
+        const t = durum && durum.tutan.get(e.pointerId);
+        if (t) surukleBitir(durum, t, false);
     }
 
-    function surukleBitir(d, birakildi) {
-        const s = d.surukle;
-        d.surukle = null;
-        try { d.sahne.releasePointerCapture(s.pid); } catch (_) { /* yakalama yoktu */ }
-        const p = s.p;
+    /* Bırakılan parça ne olur? Çocuk kimi zaman parçaya, kimi zaman parmağının altına bakar: ikisinden biri doğru gözdeyse (ya da parça
+       yuvasına iyice yakınsa) oturur. Hata yalnız ikisi de tahtada ve ikisi de yanlış gözdeyken; dışarı bırakan vazgeçmiştir. */
+    function birakmaKarari(g, p, parca, parmak) {
+        const a = tahtaHucresi(g, parca.x, parca.y);
+        const b = tahtaHucresi(g, parmak.x, parmak.y);
+        const dogru = (h) => !!h && h.sat === p.sat && h.sut === p.sut;
+        const uzak = Math.hypot(parca.x - (g.bx + (p.sut + 0.5) * g.hw), parca.y - (g.by + (p.sat + 0.5) * g.hh));
+        if (dogru(a) || dogru(b) || uzak < Math.min(g.hw, g.hh) * 0.6) return 'otur';
+        return a && b ? 'iska' : 'don';
+    }
+
+    function surukleBitir(d, t, birakildi) {
+        d.tutan.delete(t.pid);
+        try { d.sahne.releasePointerCapture(t.pid); } catch (_) { /* yakalama yoktu */ }
+        const p = t.p;
         p.kap.classList.remove('yb-havada');
-        if (!s.tasindi) {                              // oynatmadan bıraktı: seç / seçimi kaldır
-            if (birakildi) sec(d, d.secili === p ? null : p);
+        if (!t.tasindi) {                              // oynatmadan bıraktı: seç / seçimi kaldır (duran parmak kalkınca değil)
+            if (birakildi && !t.duran) sec(d, d.secili === p ? null : p);
             return;
         }
-        if (!birakildi) { tepsiyeDon(d, p); return; }
+        const karar = birakildi ? birakmaKarari(d.geo, p, { x: p.mx, y: p.my }, t) : 'don';
+        if (karar === 'otur') oturt(d, p);
+        else if (karar === 'iska') iska(d, p);
+        else tepsiyeDon(d, p);
+    }
+
+    /* ── Klavye: tepside oklarla gez, Enter / boşluk ile parçayı al (imleç tahtaya geçer), oklarla gözüne götür, Enter ile koy.
+       Tahtanın tepsiye bakan kenarından çıkınca tepsiye dönülür: başka parça alınabilir. ── */
+
+    /* Tepsideki parçalar arasında gez: sağ / sol sıradaki parça (satır sonunda alt satıra geçer: her parçaya ulaşılır),
+       yukarı / aşağı o yöndeki en yakın parça. yuvalar: dolu yuva numaraları (küçükten büyüğe) · c: sütun sayısı. */
+    function tepsideGez(yuvalar, c, yuva, dx, dy) {
+        if (dx) return yuvalar[Math.max(0, Math.min(yuvalar.length - 1, yuvalar.indexOf(yuva) + dx))];
+        const uzaklik = (y) => {
+            const boyuna = (Math.floor(y / c) - Math.floor(yuva / c)) * dy;
+            return boyuna > 0 ? boyuna + Math.abs((y % c) - (yuva % c)) * 3 : Infinity;
+        };
+        return yuvalar.reduce((iyi, y) => (uzaklik(y) < uzaklik(iyi) ? y : iyi), yuva);
+    }
+    const doluYuvalar = (d) => d.parcalar.filter((p) => !p.yerinde && p.yuva >= 0).map((p) => p.yuva).sort((a, b) => a - b);
+
+    function imlecAyarla(d, acik) {
+        const m = d.imlec;
+        if (m.acik === acik) return;
+        m.acik = acik;
+        if (!acik && m.tahtada && d.secili) { m.tahtada = false; ucur(d.secili); tepsiyeKoy(d, d.secili); }
+        imlecCiz(d);
+    }
+
+    function tus(e) {
+        const d = durum;
+        const yon = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        const koy = (e.key === 'Enter' || e.key === ' ') && e.target === (d && d.sahne);   // düğmedeki Enter düğmenindir
+        if (!d || !d.geo || d.bitti || (!yon && !koy) || e.ctrlKey || e.altKey || e.metaKey) return;
+        e.preventDefault();
+        const m = d.imlec;
+        if (e.target !== d.sahne) d.sahne.focus({ preventScroll: true });
+        if (!m.acik) { imlecAyarla(d, true); if (yon) return; }                 // ilk tuş yalnız imleci gösterir
+        if (koy) { if (!e.repeat) imlecBas(d); return; }
+        if (m.tahtada) {
+            m.sut += yon[0]; m.sat += yon[1];
+            if (d.geo.yan ? m.sut >= d.sut : m.sat >= d.sat) {                  // tepsiye bakan kenardan çıktı
+                m.tahtada = false;
+                if (d.secili) { ucur(d.secili); tepsiyeKoy(d, d.secili); }
+            }
+            m.sut = Math.max(0, Math.min(d.sut - 1, m.sut)); m.sat = Math.max(0, Math.min(d.sat - 1, m.sat));
+        } else m.yuva = tepsideGez(doluYuvalar(d), d.geo.iz.c, m.yuva, yon[0], yon[1]);
+        imlecCiz(d);
+    }
+    function imlecBas(d) {
+        const m = d.imlec;
+        if (m.tahtada && d.secili) {
+            if (d.parcalar[m.sat * d.sut + m.sut].yerinde) { imlecCiz(d, 'Burası dolu.'); return; }
+            seciliyiKoy(d, m);
+            if (!d.secili) m.tahtada = false;                                   // oturdu: sıradaki parçayı seçmeye dön
+            imlecCiz(d, d.secili ? 'Orası değil, başka yere dene.' : '', !!d.secili);
+            return;
+        }
+        const p = d.parcalar.find((x) => !x.yerinde && x.yuva === m.yuva);
+        if (!p || [...d.tutan.values()].some((t) => t.p === p)) return;
+        sec(d, d.secili === p ? null : p);
+        m.tahtada = d.secili === p;
+        if (m.tahtada) {                                                        // en yakın boş gözden başla
+            const uzak = (q) => Math.hypot(q.sut - m.sut, q.sat - m.sat);
+            const q = d.parcalar.filter((x) => !x.yerinde).reduce((iyi, x) => (uzak(x) < uzak(iyi) ? x : iyi));
+            m.sut = q.sut; m.sat = q.sat;
+        }
+        imlecCiz(d);
+    }
+    /* İmleci (ve tahtadaysa seçili parçayı) yerine koy. parcaTepside: yanlış denemeden sonra parça tepside kalır, sonraki okta yine gelir. */
+    function imlecCiz(d, soz, parcaTepside) {
+        const m = d.imlec;
+        m.el.hidden = !m.acik || !d.geo || d.bitti;
+        if (m.el.hidden) return;
         const g = d.geo;
-        const ev = evMerkezi(d, p);
-        const h = tahtaHucresi(d, p.mx, p.my);
-        const evde = (h && h.sat === p.sat && h.sut === p.sut) || Math.hypot(p.mx - ev.x, p.my - ev.y) < Math.min(g.hw, g.hh) * 0.6;
-        if (evde) oturt(d, p);
-        else if (h) iska(d, p);                        // tahtada ama yanlış yerde
-        else tepsiyeDon(d, p);                         // tahtanın dışına bıraktı: vazgeçti, hata değil
+        let x; let y; let w; let h; let yer;
+        if (m.tahtada) {
+            [w, h] = [g.hw, g.hh];
+            x = g.bx + (m.sut + 0.5) * g.hw; y = g.by + (m.sat + 0.5) * g.hh;
+            if (d.secili && !parcaTepside) { ucur(d.secili); konumla(d, d.secili, x, y, 1); }
+            yer = `Tahta, ${m.sat + 1}. satır, ${m.sut + 1}. sütun`;
+        } else {
+            const dolu = doluYuvalar(d);                                        // yuvası boşaldıysa en yakın parçaya geç
+            m.yuva = dolu.reduce((iyi, a) => (Math.abs(a - m.yuva) < Math.abs(iyi - m.yuva) ? a : iyi), dolu[0]);
+            const c = yuvaMerkezi(d, m.yuva);
+            [x, y, w, h] = [c.x, c.y, g.iz.sw * 0.96, g.iz.sh * 0.96];
+            yer = `Tepsi, ${m.yuva + 1}. parça${d.secili && d.secili.yuva === m.yuva ? ', seçili' : ''}`;
+        }
+        Object.assign(m.el.style, { width: `${w}px`, height: `${h}px`, transform: `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px)` });
+        m.canli.textContent = soz ? `${soz} ${yer}` : yer;
     }
 
     function sec(d, p) {
@@ -761,6 +1073,7 @@ const Yapboz = (() => {
 
     function iska(d, p) {
         d.iska++;
+        if (d.yerlesen) yarimKaydet(d);
         AudioManager.play('whoosh');
         ucur(p);
         tepsiyeKoy(d, p);
@@ -779,8 +1092,7 @@ const Yapboz = (() => {
         p.kap.classList.add('yb-yerinde');
         eveKoy(d, p);
         d.yerlesen++;
-        d.sayacMetin.textContent = `${d.yerlesen} / ${d.n}`;
-        d.sayac.style.setProperty('--oran', (d.yerlesen / d.n).toFixed(3));   // sayaç hapının dolgusu
+        sayacYaz(d);
         p.kap.classList.add('yb-oturdu');              // yerine oturan parça küçük bir "hop" yapar
         later(() => p.kap.classList.remove('yb-oturdu'), 320);
         callbacks.onCorrect();                         // sesi motor çalar
@@ -788,6 +1100,7 @@ const Yapboz = (() => {
         Particles.sparkle(k.left + p.mx, k.top + p.my, 6);
         yuvayiDoldur(d, bosalan);
         if (d.yerlesen >= d.n) bitir(d);
+        else yarimKaydet(d);                           // her parça anında saklanır: çocuk hangi yoldan çıkarsa çıksın emeği durur
     }
 
     /* Resim bitti. Kutlama PENCERESİ açılmaz (çocuk "Sonraki Seviye"ye basıp resim seçmeye dönmek zorunda kalmasın):
@@ -800,14 +1113,19 @@ const Yapboz = (() => {
         const yildiz = d.iska <= Math.ceil(d.n * 0.25) ? 3 : (d.iska <= d.n ? 2 : 1);
         // Yıldız HEMEN motora gider (seçili yaş seviyesine yazılır): çocuk kutlamayı beklemeden çıksa da kaybolmaz
         callbacks.onLevelRepeat(yildiz);
+        yildizYaz(d.resim.id, seviyeNo, yildiz);
+        yarimKaydet(d);                                // bitti: yarım kaydı silinir
+        ustCubuk(yildiz);
         if (yildiz === 3) basamak = 1;
         else if (yildiz === 1) basamak = 0;
         seviyeAyarla();
         d.sonraki = sonrakiResim(d.resim);
-        d.onYukleme = new Image();                     // sıradaki resim beklerken insin: geçişte "yükleniyor" görünmesin
+        d.onYukleme = new Image();                     // sıradaki resim beklerken insin (küçüğü panodaki düğmede): geçişte "yükleniyor" görünmesin
         d.onYukleme.src = d.sonraki.dosya;
-        bitisPanosu(d, yildiz);
-        later(() => { if (durum === d) d.sahne.classList.add('yb-bitti'); }, BITIS_MS);   // kesim çizgileri kaybolur, resim bütünleşir
+        const dugme = bitisPanosu(d, yildiz);
+        const klavyede = d.imlec.acik;
+        imlecCiz(d);                                   // imleç gizlenir
+        later(() => { if (durum === d) { d.sahne.classList.add('yb-bitti'); if (klavyede) dugme.focus({ preventScroll: true }); } }, BITIS_MS);   // kesim çizgileri kaybolur, resim bütünleşir
         later(() => { if (durum === d) { AudioManager.play('complete'); Particles.celebrate(); } }, BITIS_MS + 350);
         later(() => sonrakineGec(d), BITIS_MS + bekleMs);
     }
@@ -836,23 +1154,10 @@ const Yapboz = (() => {
         dugme.appendChild(kucuk);
         dugme.appendChild(el('span', 'yb-sonraki-yazi', 'Sıradaki resim'));
         dugme.appendChild(ikon(`${IKON_KOK}ileri.svg`));
-        // Düğme `click`e ek olarak pointerup'la da çalışır. Ölçüldü (dokunmatik Chromium benzetimi): parça SAVRULARAK bırakılırsa
-        // (parmak hareket ederken kalkarsa) ardından gelen ilk dokunuş `click` üretmiyor, yalnız pointerdown/pointerup geliyor —
-        // çocuk son parçayı öyle bırakıp düğmeye basınca düğme tepkisiz kalmasın. İkisi de gelirse ikincisi yok sayılır.
-        const git = () => { if (d.geciyor) return; AudioManager.play('tap'); sonrakineGec(d); };
-        let basili = false;
-        dugme.addEventListener('pointerdown', (e) => { basili = e.isPrimary && (e.pointerType !== 'mouse' || e.button === 0); });
-        dugme.addEventListener('pointerleave', () => { basili = false; });
-        dugme.addEventListener('pointercancel', () => { basili = false; });
-        dugme.addEventListener('pointerup', (e) => {
-            if (!basili) return;
-            basili = false;
-            const k = dugme.getBoundingClientRect();     // parmak düğmenin dışına kayıp kalktıysa: vazgeçti
-            if (e.clientX >= k.left && e.clientX <= k.right && e.clientY >= k.top && e.clientY <= k.bottom) git();
-        });
-        dugme.addEventListener('click', git);            // klavye (Enter / boşluk) ve yardımcı teknolojiler
+        dugmeBagla(dugme, () => { if (d.geciyor) return; AudioManager.play('tap'); sonrakineGec(d); });
         d.altyazi.appendChild(yildizlar);
         d.altyazi.appendChild(dugme);
+        return dugme;
     }
 
     /* Sıradaki resme geç: sahne kısa bir an solar, yeni yapboz kurulur. Süre dolunca ya da düğmeye basılınca çağrılır;
@@ -869,7 +1174,7 @@ const Yapboz = (() => {
     function yapbozuBirak() {
         if (gozcu) { gozcu.disconnect(); gozcu = null; }
         clearTimeout(yenidenTimer); yenidenTimer = null;
-        if (durum && durum.img) { durum.img.onload = null; durum.img.onerror = null; }
+        if (durum) window.removeEventListener('online', durum.yukleme.agGeldi);
         durum = null;
     }
     function temizle() {
@@ -891,6 +1196,7 @@ const Yapboz = (() => {
             resim: d.resim.id, sut: d.sut, sat: d.sat, n: d.n, yerlesen: d.yerlesen, iska: d.iska, bitti: d.bitti,
             // seviye: seçili yaş (1..4) · basamak / sonrakiParca: SIRADAKİ yapbozun basamağı ve parça sayısı (bitişte değişebilir)
             seviye: seviyeNo, basamak, sonrakiParca: parcaSayisi(), sonraki: d.sonraki ? d.sonraki.id : null, bekle: bekleMs,
+            parmakPayi: parmakPayi(d.geo), buyukResim: d.yukleme.buyuk,
             yan: d.geo.yan, olcek: d.geo.iz.s, hucre: [d.geo.hw, d.geo.hh], kapasite: d.geo.kapasite, sirada: siradakiler(d).length,
             tahta: { x: k.left + d.geo.bx, y: k.top + d.geo.by, w: d.geo.bw, h: d.geo.bh },
             tepsi: { x: k.left + d.geo.te.x, y: k.top + d.geo.te.y, w: d.geo.te.w, h: d.geo.te.h },               // yuvaların alanı
@@ -913,5 +1219,5 @@ const Yapboz = (() => {
         if (container && !durum && container.querySelector('.yb-galeri')) galeriCiz();
     }
 
-    return { id, levels, init, destroy, __durum, __bekle, __basamak };
+    return { id, levels, init, destroy, __durum, __bekle, __basamak, __kural: { yarimMetni, yarimCoz, birakmaKarari, tepsideGez } };   // __kural: tests/yapboz-motor.mjs
 })();
