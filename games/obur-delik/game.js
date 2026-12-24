@@ -1549,7 +1549,7 @@
             k.style.setProperty('--k1', KART[i][0]); k.style.setProperty('--k2', KART[i][1]);
             k.disabled = !acik;
             const no = document.createElement('span'); no.className = 'bk-no'; no.textContent = 'Bölüm ' + (i + 1);
-            const ad = document.createElement('span'); ad.className = 'bk-ad'; ad.textContent = b.ad;
+            const ad = document.createElement('span'); ad.className = 'bk-ad'; ad.textContent = b.ad.replace('Gökdelenler', 'Gökdelen\u00ADler');      // en dar telefonda bölünebilir
             const bilgi = document.createElement('span'); bilgi.className = 'bk-bilgi';
             bilgi.textContent = (b.rakip ? b.rakip + ' rakip · ' : 'Tek başına · ') + saat(b.sure);
             const yz = document.createElement('span'); yz.className = 'bk-yildiz';
