@@ -624,7 +624,9 @@ const HarfTanima = (() => {
         odakKaydir();
     }
     function tut(b, e) {
-        if (kilit || kapali(b) || [...suruk.values()].some((x) => x.b === b)) return;
+        if (kilit || kapali(b)) return;
+        const eski = [...suruk].find(([, x]) => x.b === b);        // tableti tutan başparmak kabuğun kenarına değiyor olabilir: kımıldamadıysa kabuk yeni parmağa geçer
+        if (eski) { if (eski[1].kaydi) return; suruk.delete(eski[0]); }
         ses('pop');
         if (b.dataset.is === 'u') { O.sec(b.dataset.no); secGoster(); }
         suruk.set(e.pointerId, { b, x: e.clientX, y: e.clientY, m: merkez(b), kaydi: false });

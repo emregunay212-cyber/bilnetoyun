@@ -176,6 +176,23 @@ test.describe('dokunmatik telefon', () => {
         expect(await yildiz(page, 3)).toBe(3);
     });
 
+    test('5. bölüm: kabuğun kenarında duran başparmak öteki parmağın sürüklemesini engellemez, kalkınca sayılmaz', async ({ page }) => {
+        await ac(page, 5);
+        const b = await sira(page), r = await page.evaluate(([u, k]) => {
+            const at = (e, tur, no, x, y) => e.dispatchEvent(new PointerEvent(tur, { bubbles: true, cancelable: true, pointerId: no, pointerType: 'touch', isPrimary: no === 21, clientX: x, clientY: y, button: 0, buttons: 1 }));
+            const U = document.querySelector(u), a = U.getBoundingClientRect(), c = document.querySelector(k).getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height / 2, X = c.left + c.width / 2, Y = c.top + c.height / 2;
+            const p = () => { const s = GameEngine.getScore(); return [s.correct, s.wrong]; };
+            at(U, 'pointerdown', 21, a.left + 6, y);
+            at(U, 'pointerdown', 22, x, y);
+            for (const t of [0.3, 0.6, 1]) at(window, 'pointermove', 22, x + (X - x) * t, y + (Y - y) * t);
+            at(window, 'pointerup', 22, X, Y);
+            const once = p();
+            at(window, 'pointerup', 21, a.left + 6, y);
+            return { once, sonra: p() };
+        }, b.dogru[0]);
+        expect(r).toEqual({ once: [1, 0], sonra: [1, 0] });
+    });
+
     test('5. bölüm sürükleyerek: küçükten büyüğe de olur; boşa bırakılan döner', async ({ page, browserName }) => {
         test.setTimeout(120000);
         await ac(page, 5);
