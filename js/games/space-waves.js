@@ -389,6 +389,7 @@ const SpaceWaves = (() => {
         if (gecmis.length > 8) gecmis.shift();
         q.secilen = -1; q.inis = inis;
         const yine = inis || kacan.length < bekleyen;             // az önce kaçırılan soru
+        q.yine = yine;
         E.sik = q.sik.map((s, i) => { const b = dugme('uw-sik', () => yanitla(i), h('i', { text: String(i + 1) }), h('span', { text: s })); b.setAttribute('aria-label', (i + 1) + '. şık: ' + s); return b; });
         E.neden = h('div', { class: 'uw-neden', hidden: true, 'aria-live': 'polite' });
         E.damlalar = h('span', { class: 'uw-sira uw-damla', role: 'img', 'aria-label': u.mod === 'sonsuz' ? kalkanSozu() : u.yakit + ' yakıt' }, u.mod === 'sonsuz' ? [0, 1, 2].map((i) => simge('k', kalkanHali(i))) : [0, 1, 2, 3, 4].map((i) => simge('y', i < u.yakit ? 1 : 0)));
@@ -426,7 +427,8 @@ const SpaceWaves = (() => {
             sonra(0.9, gec);
         } else {
             E.kart.classList.add('bilemedi');
-            if (u.mod === 'sonsuz') { kacan.push({ id: q.id, n: u.k }); soyle('Birazdan yine soracağız!', 0); }
+            // Bir soru aynı uçuşta en çok bir kez geri gelir: yoksa hiç bilemeyen çocuk hep aynı iki soruyu görür
+            if (u.mod === 'sonsuz') { if (!q.yine) kacan.push({ id: q.id, n: u.k }); soyle(q.yine ? 'Doğrusu aklında kalsın!' : 'Birazdan yine soracağız!', 0); }
             try { geri.onWrong(); } catch (e) { ses('error'); }
             const d = dugme('uw-ana uw-devam', () => { if (!mola) { ses('tap'); gec(); } }, h('span', { text: 'Devam' }));
             E.neden.replaceChildren(h('p', {}, h('b', { text: 'Doğrusu: ' + q.sik[q.dogru] }), h('span', { text: q.n })), d);
@@ -501,7 +503,7 @@ const SpaceWaves = (() => {
         E.kart.className = 'uw-kart uw-sonuc uw-kaydir';
         koy(E.kart, h('h2', { text: yakitsiz ? 'Yakıt az kaldı' : 'Kalkanlar bitti' }),
             h('p', { class: 'uw-metin', text: yakitsiz ? 'İnmek için 4 yakıt gerek, ' + u.yakit + ' topladın. Bir tur daha!' : 'Işık toplarını izle, yolu gösterirler. Bir tur daha!' }),
-            ogrenListe(3),
+            ogrenListe(kok.classList.contains('alcak') ? 2 : 3),      // küçücük pencerede Menü düğmesi ekranda kalsın
             h('div', { class: 'uw-dugmeler' }, dugme('uw-ana', () => { ses('tap'); rotaAc(r); }, resim('ortak', 'tekrar'), h('span', { text: 'Bir daha dene' })), dugme('uw-iki', () => { ses('tap'); menuAc(); }, h('span', { text: 'Menü' }))));
         odak();
     }

@@ -337,6 +337,35 @@ test('yakıt yetmezse öğrenilenlerle bir tur daha: rota kaydedilmez, gizli kol
     await expect.poll(async () => { const s = await d(page); return s.rota + s.durum; }).toBe('2bekle');
 });
 
+test('320x454: üç yanlıştan sonra çıkan kartta Menü düğmesi de ekranda', async ({ page }) => {
+    await ac(page, [320, 454], kayit(1));
+    await ana(page).click();
+    await rotayiBitir(page, [false, false, false, true, true]);
+    await expect.poll(async () => (await d(page)).ekran, { timeout: 20000 }).toBe('sonuc');
+    await expect(page.locator('.uw-sonuc h2')).toHaveText('Yakıt az kaldı');
+    await expect(page.locator('.uw-ogren li')).toHaveCount(2);
+    expect(await sigma(page)).toEqual([]);
+    await page.locator('.uw-sonuc .uw-iki').click();
+    await ekran(page, 'menu');
+});
+
+test('Sonsuz Uçuş: hep yanlış yanıtlayan çocuğa bir soru en çok bir kez geri gelir', async ({ page }) => {
+    await ac(page, [390, 780], kayit(2));
+    await page.locator('.uw-menu .uw-iki').click();
+    const S = [];
+    for (let no = 0; no < 6; no++) {
+        await expect.poll(async () => { const s = await d(page); return s.k + s.ekran; }, { timeout: 15000 }).toBe(no + 'ucus');
+        await page.evaluate(() => { SpaceWaves.durum().u.kalkan = 3; });
+        await kapiya(page);
+        S.push([(await d(page)).q.id, await page.locator('.uw-konu').textContent()]);
+        await yanitla(page, false);
+        await expect(page.locator('.uw-soz')).toHaveText(no === 2 || no === 3 ? 'Doğrusu aklında kalsın!' : 'Birazdan yine soracağız!');
+        await page.locator('.uw-devam').click();
+    }
+    expect([S[2][0], S[3][0]], 'kaçırılan ikisi iki kapı sonra').toEqual([S[0][0], S[1][0]]);
+    expect(new Set(S.map((x) => x[0])).size, 'sonra yeni sorular gelir').toBe(4);
+});
+
 test('son rotadan sonra hub penceresi açılır', async ({ page }) => {
     await ac(page, [844, 390], kayit(9));
     await expect(ana(page)).toHaveText('Uç: Plüton');
