@@ -204,7 +204,7 @@ test('takım: dersi bilen iki parça taşır, taşıyan dinlenir; öneri takıma
 });
 
 test('arkadaş seçmeyi öğreten söz: çocuk seçene ya da yanıtlayana dek durur, seçmediyse bir kez daha çıkar, seçince bir daha çıkmaz', async ({ page }) => {
-    const hatalar = await ac(page, kampli(1, ['asli', 'defne'])), soz = page.locator('#balon'), OGRET = /^(Defne Türkçeyi|Burak Feni) iyi bilir\.\s+Ona dokun, iki parça taşısın!$/;
+    const hatalar = await ac(page, kampli(1, ['asli', 'defne'])), soz = page.locator('#balon'), OGRET = /^(Defne Türkçeyi|Burak Fen dersini) iyi bilir\.\s+Ona dokun, iki parça taşısın!$/;
     // Köprü: "2 parça" rozeti ilk kez görünür, ikisi de anlatılır
     for (const [d, metin] of [['tr', 'Defne Türkçeyi iyi bilir. Ona dokun, iki parça taşısın!'], ['mat', 'Aslı Matematiği iyi bilir. İki parça taşır!']]) {
         await page.evaluate((k) => { do basla(2); while (T.soru.d !== k); }, d);
@@ -224,7 +224,7 @@ test('arkadaş seçmeyi öğreten söz: çocuk seçene ya da yanıtlayana dek du
     await sar(page, 1.2);
     await expect(soz, 'araya giren kısa sözden sonra geri gelir').toHaveText(OGRET);
     // Seçmeden yanıtlar: söz gider; sıradaki soruda dersi bilen yine önde değilse bir kez daha çıkar, üçüncüde çıkmaz
-    for (const [ders, metin] of [['fen', 'Burak Feni iyi bilir. Ona dokun, iki parça taşısın!'], ['mat', '']]) {
+    for (const [ders, metin] of [['fen', 'Burak Fen dersini iyi bilir. Ona dokun, iki parça taşısın!'], ['mat', '']]) {
         await bil(page);
         await expect(soz, 'yanıt verince gider').toBeHidden();
         await page.evaluate((d) => { T.kuyruk[0] = { d, q: null }; }, ders);

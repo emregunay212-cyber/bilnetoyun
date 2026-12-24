@@ -12,7 +12,7 @@
     const DERSLER = {
         mat: { ad: 'Matematik', bilir: 'Matematiği iyi bilir.', renk: '#275f9c' },
         tr: { ad: 'Türkçe', bilir: 'Türkçeyi iyi bilir.', renk: '#b23732' },
-        fen: { ad: 'Fen', bilir: 'Feni iyi bilir.', renk: '#266b42' },
+        fen: { ad: 'Fen', bilir: 'Fen dersini iyi bilir.', renk: '#266b42' },
         en: { ad: 'İngilizce', bilir: 'İngilizceyi iyi bilir.', renk: '#7a4fb0' },
         mix: { ad: 'Her ders', bilir: 'Her dersi iyi bilir.', renk: '#865500' },
     };

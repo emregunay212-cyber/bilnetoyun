@@ -304,8 +304,11 @@ const Sahne = (() => {
     // Kuru yerler: göl kıyısında dere (x 330-600) atlanır, sal koyunda öne basılır
     const n = S.kampta.length, kuru = V.bolge === 1 ? [[70, 320], [610, 1530]] : [[70, 1530]], tum = kuru.reduce((t, [a, b]) => t + b - a, 0);
     const yerX = (s) => { for (const [a, b] of kuru) { if (s <= b - a) return a + s; s -= b - a; } return 1530; };
+    // Sıradaki yapının başında duran Zıp'ın yüzü ya da arkadaşınki örtülmesin: 78 birimden yakınsa yana kayar (dereye değil)
+    const zx = S.zipVar ? YAPI[S.no].x + S.zip.hx : -1e4, kuruda = (x) => kuru.some(([a, b]) => x >= a && x <= b);
+    const ziptanAyir = (x) => (Math.abs(x - zx) >= 78 ? x : [x < zx ? zx - 78 : zx + 78, x < zx ? zx + 78 : zx - 78].find(kuruda) || x);
     S.kampta.forEach((id, i) => {
-      const x0 = yerX((i + 0.5) * tum / Math.max(4, n)), w = DURGUN.matches ? 0 : Math.sin(S.zaman * 0.32 + i * 2.1), x = x0 + w * 26, p = dunya(x, GY + 62 + (V.bolge === 1 && x0 > 1240 ? 1 + i % 2 : i % 3) * 20), q = (S.zaman * 0.5 + i * 0.37) % 4;
+      const x0 = ziptanAyir(yerX((i + 0.5) * tum / Math.max(4, n))), w = DURGUN.matches ? 0 : Math.sin(S.zaman * 0.32 + i * 2.1), x = x0 + w * 26, p = dunya(x, GY + 62 + (V.bolge === 1 && x0 > 1240 ? 1 + i % 2 : i % 3) * 20), q = (S.zaman * 0.5 + i * 0.37) % 4;
       dostCiz(id, p[0], p[1], DK * V.k * 1.06, { mutlu: q < 0.7, zip: q < 0.7 && !DURGUN.matches ? Math.abs(Math.sin(q / 0.7 * Math.PI)) * 16 : 0 });
     });
   }
@@ -321,8 +324,8 @@ const Sahne = (() => {
       else if (S.mod === 'menu' && no === S.secili && S.acik) yapiCiz(no, 0, true);
     }
     isikCiz();
-    if (S.mod === 'menu') kamptakiler();
     if (S.mod === 'oyun' || S.zipVar) zipCiz();
+    if (S.mod === 'menu') kamptakiler();                     // önde (kıyıya yakın) dururlar
     if (S.gelen) {                                            // yeni arkadaş yandan zıplayarak gelir
       const g = S.gelen, Y = YAPI[S.no], q = DURGUN.matches ? 1 : clamp(g.t / 0.9, 0, 1), bas_ = V.w + 60, gx = Y.x + g.dx, hd = dunya(gx, GY + 52), x = bas_ + (hd[0] - bas_) * yumusak(q), gy = Y.gelY ? GY + Y.gelY((x - V.ex) / V.k + V.x - Y.x) : GY + 52;
       dostCiz(g.id, x, dunya(gx, gy)[1], DK * V.k * 1.2, { mutlu: true, zip: DURGUN.matches ? 0 : Math.abs(Math.sin(g.t * 6.5)) * (q < 1 ? 26 : 15) });
