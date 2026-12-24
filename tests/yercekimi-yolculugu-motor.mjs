@@ -149,6 +149,11 @@ function bellek() {
     esit(k.okDogru(g), true, 'roket gezegenin içeri yanında: ok doğru');
     b.f[b.GM + 11] = -9;
     esit(k.okDogru(g), false, 'roket duvarla gezegenin arasında: ok ters döner');
+    for (const [cekim, dogru, ne] of [[8, true, 'geri döndü'], [7, true, 'yavaş azalıyor'], [3, false, 'gelecek karede dönecek: şimdiden gizlenir'], [3, false, 'aynı karede yine sorulunca karar değişmez'], [2.6, true, 'dönmedi']]) {
+        b.f[b.GM + 11] = cekim;
+        esit(k.okDogru(g), dogru, 'çekim ' + cekim + ': ' + ne);
+    }
+    b.f[b.GM + 11] = -9;
     k.okGoster(false);
     esit([b.f[b.GM + 41], b.f[b.GM + 42]], [0, 1e6], 'ters ok gizlenir');
     k.okGoster(true);

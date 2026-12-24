@@ -86,9 +86,10 @@ button:focus { outline: none; }
 @keyframes yy-esne { 0% { transform: scale(.94, 1.04); } 60% { transform: scale(1.03, .98); } 100% { transform: none; } }
 
 /* Geçilen gezegenlerin adları (seviye bitince) */
-#yy-ozet { position: absolute; z-index: 2; left: 50%; bottom: 10px; transform: translateX(-50%); width: min(96%, 640px); margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; }
+#yy-ozet { position: absolute; z-index: 2; left: 50%; bottom: 34px; transform: translateX(-50%); width: min(96%, 640px); margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; }
 #yy-ozet li { display: grid; justify-items: center; min-width: 52px; font-size: 15px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; }
 #yy-ozet img { width: 40px; height: 34px; object-fit: contain; }
+@media (max-aspect-ratio: 11/10) { #yy-ozet { bottom: 27%; gap: 4px 6px; } }   /* dikte yön düğmelerinin üstünde */
 
 /* Alçak ekran (yatay telefon): resim solda, yazı sağda */
 @media (orientation: landscape) and (max-height: 520px) {

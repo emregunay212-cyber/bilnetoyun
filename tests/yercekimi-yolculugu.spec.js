@@ -16,7 +16,7 @@ const TAKLIT = `
 function createUnityInstance(canvas, ayar, ilerle) {
     const o = window.__oyun = { seviye: 0, yon: 0, dokunus: 0, dongu: true, sessiz: false, baslat: [], tuslar: [],
         yaz(s) { console.log('[Yerçekimi] ' + s + '\\nUnityEngine.Debug:Log(Object)'); },     // gerçeği gibi: ayar.print'ten geçmez
-        carp(ad) { o.yaz('Çarpma: ' + ad); }, kazan() { o.yaz('Seviye ' + o.seviye + ' kazanıldı'); }, saat: () => performance.now() };
+        carp(ad) { o.yaz('Çarpma: ' + ad); }, kazan() { o.yaz('Seviye ' + o.seviye + ' kazanıldı'); }, saat: () => performance.now(), gun: () => Date.now() };
     const Y = { ArrowLeft: -1, ArrowRight: 1 };
     window.addEventListener('keydown', (e) => { o.tuslar.push(e.key); if (e.key === 'm') o.sessiz = !o.sessiz; if (Y[e.key]) o.yon = Y[e.key]; });
     window.addEventListener('keyup', (e) => { if (Y[e.key] === o.yon) o.yon = 0; });
@@ -167,12 +167,16 @@ test.describe('gelen gezegen (eski derleme)', () => {
         await expect(gelen).toBeHidden();
         await oyun(page, () => window.__oyun.kazan());
         await expect(page.locator('#yy-ozet li')).toHaveText(['Mars', 'Satürn']);
+        const alt = () => page.evaluate(() => innerHeight - document.getElementById('yy-ozet').getBoundingClientRect().bottom);
+        expect(await alt(), 'liste oyunun alt satırına binmez').toBeGreaterThan(28);
+        await page.setViewportSize({ width: 358, height: 518 });
+        expect(await alt(), 'dikte yön düğmelerinin üstünde').toBeGreaterThan(130);
     });
 
     test('yön yazısı üst göstergeye, düğmelere ve ekrana sığar', async ({ page }) => {
         await ac(page);
         await oyun(page, () => window.__oyun.gelen(5, -1, -6, 0));
-        for (const [w, h] of [[1366, 768], [844, 390], [568, 274], [390, 660], [320, 480], [320, 454]]) {
+        for (const [w, h] of [[1334, 675], [812, 342], [536, 240], [390, 660], [288, 442], [288, 354]]) {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
             await page.keyboard.press('Enter');
@@ -256,13 +260,17 @@ test.describe('gezegen kartı', () => {
 
     test('kart ve mola her ekrana sığar; düğmeler en az 44, yazılar en az 14 piksel', async ({ page }) => {
         await ac(page, { acik: 6, son: 1 });
-        for (const [w, h] of [[1366, 768], [844, 390], [667, 330], [640, 300], [390, 660], [320, 480], [768, 900]]) {
+        for (const [w, h] of [[2400, 1130], [1334, 540], [812, 342], [536, 240], [390, 660], [358, 518], [288, 354], [768, 900]]) {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
             await page.keyboard.press('Enter');
             await durum(page).toBe('oyun 1');
+            // Aynı yazıyı Linux ve Android biraz geniş çizer: ikinci ölçüm .02em aralıkla
             const olc = (kok) => page.evaluate((kok) => {
-                const r = [], W = innerWidth, H = innerHeight;
+              const r = [];
+              for (const aralik of ['0', '.02em']) {
+                document.querySelectorAll(kok + ' *').forEach((e) => { e.style.letterSpacing = aralik; });
+                const W = innerWidth, H = innerHeight;
                 document.querySelectorAll(kok + ' button, ' + kok + ' h2, ' + kok + ' li, ' + kok + ' p, ' + kok + ' button span').forEach((e) => {
                     const k = e.getBoundingClientRect();
                     if (!k.width || e.id === 'yy-duyuru') return;            // duyuru yalnız ekran okuyucuya
@@ -271,7 +279,8 @@ test.describe('gezegen kartı', () => {
                     if (parseFloat(getComputedStyle(e).fontSize) < 14) r.push('küçük yazı ' + e.textContent);
                     if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) r.push('kesik yazı ' + e.textContent);
                 });
-                return r;
+              }
+              return r;
             }, kok);
             expect(await olc('#yy-kap'), `uçuş ${w}x${h}`).toEqual([]);
             await page.keyboard.press('p');
@@ -294,16 +303,19 @@ test.describe('mola', () => {
         await page.keyboard.press('p');
         await durum(page).toBe('mola 1');
         expect(await oyun(page, () => window.__oyun.dongu)).toBe(false);
-        const t1 = await oyun(page, () => window.__oyun.saat());
+        const t1 = await oyun(page, () => window.__oyun.saat()), g1 = await oyun(page, () => window.__oyun.gun());
         await page.waitForTimeout(600);
         const t2 = await oyun(page, () => window.__oyun.saat());
         expect(t2, 'molada saat ilerlemez').toBe(t1);
+        expect(await oyun(page, () => window.__oyun.gun()), 'molada gün saati de ilerlemez').toBe(g1);
         await page.locator('#yy-devam').click();
         await durum(page).toBe('say 1');
         await expect(page.locator('#yy-say')).toHaveText('3');
+        expect(await oyun(page, () => window.__oyun.dongu), 'sayarken uçuş durur (gerçek oyunda sayarken çarpılıyordu)').toBe(false);
         await page.keyboard.down('ArrowLeft');                          // sayarken yerini alan parmak
         await durum(page).toBe('oyun 1');
         await yon(page, 'sayarken basılan yön uçuş başlayınca geçerli').toBe(-1);
+        expect(await oyun(page, () => window.__oyun.dongu)).toBe(true);
         const t3 = await oyun(page, () => window.__oyun.saat());
         expect(t3 - t1, 'dönüşte saat atlamaz').toBeLessThan(500);
         expect(await oyun(page, () => window.__oyun.baslat.length), 'seviye baştan başlamadı').toBe(0);
@@ -336,6 +348,21 @@ test.describe('mola', () => {
         await page.keyboard.press('Enter');
         await page.evaluate(() => window.dispatchEvent(new Event('blur')));
         await durum(page).toBe('mola 1');
+    });
+
+    test('dik uçuş yatay ekranda sürerken gezegenin adı duraklat düğmesine binmez', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await ac(page);
+        await oyun(page, () => window.__oyun.gelen(7, 1, 6, 0));
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#yy-gelen')).toHaveText('Uranüs');
+        await page.setViewportSize({ width: 812, height: 342 });
+        await durum(page).toBe('mola 1');
+        await page.locator('#yy-devam').click();
+        await durum(page).toBe('oyun 1');
+        const [a, b] = await page.evaluate(() => ['yy-gelen', 'yy-duraklat'].map((i) => document.getElementById(i).getBoundingClientRect()).map((r) => [r.left, r.right]));
+        expect(a[1]).toBeLessThanOrEqual(b[0]);
+        expect(a[0]).toBeGreaterThanOrEqual(0);
     });
 
     test('adres çubuğunun kapanması mola açmaz', async ({ page }) => {

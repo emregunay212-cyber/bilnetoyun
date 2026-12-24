@@ -39,7 +39,7 @@
         let ok = -1;
         for (let k = s + 17; k < s + 70; k++) if (OK.every((v, j) => b.f[k + j] === v)) { ok = k; break; }
         if (ok < 0) return null;
-        let acik = true;
+        let acik = true, kim = 0, onceki = 0, artis = 0;
         const taze = () => { if (b.u.buffer !== modul.HEAPU32.buffer) b = gorunum(modul); return b; };
 
         /** Ekrandaki gezegen: { no: PlanetInfo sırası, yan: -1 sol / 1 sağ, kimlik } ya da null */
@@ -57,8 +57,14 @@
         }
         return {
             gezegen,
-            /** Oyunun oku gezegenin geldiği yanı mı gösteriyor? Ok yönü = çekimin yönü (tek gezegen varken ikisi de merkezine bakar) */
-            okDogru: (g) => taze().f[s + CEKIM] * g.yan >= 0,
+            /** Oyunun oku gezegenin geldiği yanı mı gösteriyor? Ok yönü = çekimin yönü (tek gezegen varken ikisi de merkezine bakar).
+                Oyun oku aynı karede çizdiği için bir kare sonrası da tahmin edilir: ters ok bir kare bile görünmesin. */
+            okDogru(g) {
+                const c = taze().f[s + CEKIM];
+                if (g.kimlik !== kim) { kim = g.kimlik; artis = 0; } else if (c !== onceki) artis = c - onceki;
+                onceki = c;
+                return c * g.yan >= 0 && (c + artis) * g.yan >= 0;
+            },
             okGoster(goster) {
                 if (goster === acik) return;
                 acik = goster;

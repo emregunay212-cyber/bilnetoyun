@@ -11,6 +11,9 @@
     const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
     let oyun = null;               // Unity örneği
+    const RESIM = "../../assets/images/oyun/yercekimi-yolculugu/";
+    const onden = {};              // resimler baştan iner: ad değişince eski gezegenin resmi görünüp durmasın
+    K.GEZEGENLER.forEach((g) => { (onden[g.resim] = new Image()).src = RESIM + g.resim + ".webp"; });
     let kopru = null;              // eski derlemede gelen gezegeni okuyan köprü (kopru.js)
     let yapi = 1;                  // 2: çarpmada roket seker, ekran dönünce yerleri oyun kendisi uyarlar
     let durum = "yukleniyor";      // hazir · oyun · say · mola · kart · kazandi · bitti
@@ -20,7 +23,9 @@
     // ── Zaman: molada oyunun saati durur (yoksa dönüşte gezegen bir anda aşağı atlar) ──
     const saat = performance.now.bind(performance);
     let kayma = 0, donuk = null;
-    try { performance.now = () => (donuk === null ? saat() - kayma : donuk); } catch (e) { /* oyun yine çalışır, dönüşte küçük atlama olur */ }
+    const gun = Date.now.bind(Date), fark = gun() - saat();
+    const oyunSaati = () => (donuk === null ? saat() - kayma : donuk);
+    try { performance.now = oyunSaati; Date.now = () => Math.round(fark + oyunSaati()); } catch (e) { /* oyun yine çalışır, dönüşte küçük atlama olur */ }
     function zamanDur() { if (donuk === null) donuk = saat() - kayma; }
     function zamanSur() { if (donuk !== null) { kayma = saat() - donuk; donuk = null; } }
     let donuyor = true;
@@ -51,7 +56,7 @@
     function sesUygula() {
         if (oyun && oyunSessiz !== sessiz) { oyunSessiz = sessiz; tus("keydown", "m"); tus("keyup", "m"); }
         $("yy-ses").setAttribute("aria-label", sessiz ? "Sesi aç" : "Sesi kapat");
-        $("yy-oku").querySelector("img").src = "../../assets/images/oyun/yercekimi-yolculugu/" + (sessiz ? "ses-kapali" : "ses-acik") + ".webp";
+        $("yy-oku").querySelector("img").src = RESIM + (sessiz ? "ses-kapali" : "ses-acik") + ".webp";
         if (sessiz) sus();
     }
     function sesAyarla(kapali) { sessiz = kayit.sessiz = kapali; yaz(); sesUygula(); }
@@ -129,7 +134,7 @@
     let gorulen = -1;              // en son bildirilen gezegenin sırası (0, 1, 2…)
     function gelenYaz(g, yan) {
         $("yy-gelen").className = yan < 0 ? "sol" : "sag";
-        $("yy-gelen-resim").src = "../../assets/images/oyun/yercekimi-yolculugu/" + g.resim + ".webp";
+        $("yy-gelen-resim").src = onden[g.resim].src;
         $("yy-gelen-ad").textContent = g.ad;
         gelenVar = true;
         $("yy-gelen").hidden = durum !== "oyun";
@@ -183,13 +188,14 @@
     }
 
     function carpti(ad) {
+        clearTimeout(sayac);
         carpilan = K.gezegen(ad) || K.GEZEGENLER[2];
         yon.birakilsin();
         const ac = () => {
             donguDur();
             zamanDur();
             $("yy-kart-ad").textContent = carpilan.ad;
-            $("yy-kart-resim").src = "../../assets/images/oyun/yercekimi-yolculugu/" + carpilan.resim + ".webp";
+            $("yy-kart-resim").src = onden[carpilan.resim].src;
             kart.dataset.gezegen = carpilan.resim;
             $("yy-kart-bilgi").replaceChildren(...carpilan.bilgi.map((b) => { const l = document.createElement("li"); l.textContent = b; return l; }));
             $("yy-oku").hidden = !okunur();
@@ -203,6 +209,7 @@
     }
 
     function kazandi(n) {                              // geçildiği anda yazılır, kutlama beklenmez
+        clearTimeout(sayac);
         kayit = K.kazandi(kayit, n);
         yaz();
         // Eski derleme geçen gezegeni söylemez: üst göstergedeki simgelerin adları gösterilir
@@ -210,7 +217,7 @@
         $("yy-ozet").setAttribute("aria-label", bildirdi ? "Geçtiğin gezegenler" : "Gezegenler, Güneş'e yakından uzağa");
         $("yy-ozet").replaceChildren(...(bildirdi ? gecilen : K.siradakiler(gezegenSayi)).map((g) => {
             const l = document.createElement("li"), r = document.createElement("img"), a = document.createElement("span");
-            r.src = "../../assets/images/oyun/yercekimi-yolculugu/" + g.resim + ".webp"; r.alt = ""; a.textContent = g.ad;
+            r.src = onden[g.resim].src; r.alt = ""; a.textContent = g.ad;
             l.append(r, a);
             return l;
         }));
@@ -229,18 +236,18 @@
         sus();
         $("yy-devam").focus({ preventScroll: true });
     }
-    function devam() {                                 // 3-2-1: oyun görünür ama saati durur, parmaklar yerini alır
+    function devam() {                                 // 3-2-1: son kare ekranda kalır, döngü sayım bitince döner; parmaklar bu arada yerini alır
         if (durum !== "mola") return;
         boy = [innerWidth, innerHeight];
         let n = 3;
         const say = () => {
             if (n) { $("yy-say").textContent = n--; sayac = setTimeout(say, 600); return; }
             zamanSur();
+            donguSur();
             sesBeklet(false);
             durumYap("oyun");
         };
         durumYap("say");
-        donguSur();
         canvas.focus({ preventScroll: true });
         say();
     }
@@ -286,7 +293,9 @@
         const s = K.hoparlor(k.width, k.height, yapi > 1 ? 1 : DPR), koy = (el, x, y) => { el.style.left = Math.min(k.left + x, w - 24) + "px"; el.style.top = Math.max(24, k.top + y) + "px"; };
         koy($("yy-ses"), s.x, s.y);
         koy($("yy-duraklat"), s.x, s.alt + 32);
-        $("yy-gelen").style.top = k.top + (k.width < k.height * 1.1 ? s.alt + 8 : Math.max(6, s.y - 23)) + "px";
+        const dik = k.width < k.height * 1.1, gelen = $("yy-gelen"), yari = gelen.offsetWidth / 2;
+        gelen.style.top = k.top + (dik ? s.alt + 8 : Math.max(6, s.y - 23)) + "px";
+        gelen.style.left = Math.max(yari + 4, dik ? Math.min(k.left + k.width / 2, k.left + s.x - 30 - yari) : k.left + k.width / 2) + "px";   // dikte duraklat düğmesinin solunda biter
         secim.style.top = durum === "mola" ? "" : k.top + s.alt + 8 + "px";
     }
     window.addEventListener("resize", () => {
