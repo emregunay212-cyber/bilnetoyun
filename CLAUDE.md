@@ -383,6 +383,14 @@ const ModulAdi = (() => {
 - Zorluğu değiştirirsen `node tests/hava-hokeyi-motor.mjs --dok` (rakip başına 200 maç) ile kazanma oranlarına bak.
 - Kayıt `havahokeyi_ilerleme`; yıldız ve puan son golde bir kez yazılır. **Test:** `npm run test:hava-hokeyi`.
 
+### Son Kart (`games/son-kart/`, 24 Ara 2026 baştan yazıldı: ağaç evde mevsim kartları; 10 masa, serbest masa, çevrim içi 2-4 kişi)
+- `js/deck.js` + `engine.js` kural · `bot.js` rakip huyları · `masalar.js` masalar, öğretici dizilişi, kayıt, bütün sözler, el düzeni (DOM'suz) · `kart.js` kart yüzü · `ui.js` ekran · `net.js` oda · `main.js` akış.
+- `rooms/son-kart/{kod}` alan adları DEĞİŞMEZ (eski sürümü açık çocukla aynı odada oynanır; spec eski dosyaları `66caf25`'ten alıp iki yönde maç oynatır). Başkası adına yazılan her şey `net.islem` (transaction).
+- Bekleyen kurucu yalnız `oda.onDisconnect().remove()` kurar, `presence` kurmaz: ikisi birden olursa silinen odadan hayalet kayıt kalır. Dönünce `odayiTut` odayı aynı kodla kurar.
+- Resimler `K.iste` ile ilk kareden sonra istenir; `index.html`'de `data-ikon` değil `data-resim` yazılır (yoksa WebKit yavaş ağda boş ekran gösterir).
+- Mevsim harfleri g/y/r/b kodda kalır. Söz eklemek gerekirse `masalar.js`'e hazır kalıp yazılır, ek üretilmez. Marka benzerliği yasak: eğik oval, siyah kart, dört renkli +4, ters köşe sayısı yok.
+- Masanın kartı ya da rakibi değişince `tests/son-kart-motor.mjs` kazanma oranlarını yeniden ölçer. **Test:** `npm run test:son-kart`.
+
 ### Tetris (`js/games/tetris*.js`, 24 Ara 2026: Dokuma Atölyesi, 20 sipariş)
 - `tetris-motor.js` DOM'suz (kural, 20 sipariş, dört soru türü, yıldız, kayıt; testi `tests/tetris-motor.mjs`, sıkı ölçü `OYUN=300`), `tetris-cizim.js` tezgâh ve kilim tuvali, `tetris.js` ekranlar ve girdi.
 - Kayıt `tetris_ilerleme` + eski `tetris-best`. Hub seviyesi 1 Serbest Dokuma, 2-6 raflar; `onComplete` çağrılmaz, yıldız son sıra dolduğu anda yazılır.

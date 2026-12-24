@@ -7,7 +7,7 @@
                    yas = görünen etiket. Oyun age aralığı ages ile kesişiyorsa o rafa girer (js/hub-ia.js).
    GAME_SECTIONS : hub bölümleri, görünüm sırasıyla; icon = js/app.js categoryIcons anahtarı,
                    color = css/tokens.css --kat-<id> gelene kadar yedek renk.
-   GAME_CATALOG  : 67 kayıt (59 solo + 11 online), hub sırası; about gibi yalnız
+   GAME_CATALOG  : 67 kayıt (60 solo + 11 online), hub sırası; about gibi yalnız
                    SEO üreticide (seo/build_seo.py) kullanılan alanlar burada yok.
    GAME_MODULES  : modül adı → tembel referans. Üst düzey const modüller window'a bağlanmaz
                    (window[ad] çalışmaz), eval CSP'yi kırar — tek güvenli yol bu thunk tablosudur.
@@ -96,7 +96,7 @@ const GAME_CATALOG = [
     {"slug":"hava-hokeyi","name":"Hava Hokeyi","module":"HavaHokeyi","section":"strateji","cat":"Spor","subject":"spor","age":[6,12],"minutes":5,"levels":9,"teaches":"Açı ve sektirme sezgisi, el-göz uyumu, refleks","players":"Tek kişilik (bilgisayara karşı) ya da online 2 kişi","players_range":[1,2],"active":true,"stars":0,"online":{"module":"HavaHokeyi","order":8,"stars":75},"added":"2026-06-10","anlat":["spor","yaris","hizli","top"],"anahtar":["disk","hokey","masa"],"gorunus":["yuvarlak","kirmizi","mavi","itm","gol","vur","tokmak","kaydir","kale","masada","itip","itiy"],"files":{"js":["js/games/hava-hokeyi.js"],"css":["css/hava-hokeyi.css"]},"kart":true},
     {"slug":"altin-avi","name":"Altın Avı","module":null,"section":"online","cat":"Bilgi","subject":"genel","age":[7,10],"minutes":5,"teaches":"Bilişim bilgisi ve hızlı düşünme","players":"Online (2-30 kişi)","players_range":[2,30],"active":true,"stars":0,"online":{"module":"AltinAvi","order":9,"stars":70,"badge":"2-30 Oyuncu"},"added":"2026-05-15","anlat":["altin","yaris","soru","bilgisayar"],"anahtar":["kasa","sinifca","kahoot"],"gorunus":["sandik","acma","acan","acip","sinif","butun sinif","hep birlikte","ogretmen","altin cal","herkes","kalabalik"],"files":{"js":["js/oyun-gorsel.js","js/gorsel/ortak.js","js/gorsel/altin-avi.js","js/games/altin-avi-questions.js","js/games/altin-avi-kural.js","js/games/altin-avi.js"],"css":["css/altin-avi.css"]},"kart":true},
     {"slug":"kelimelik","name":"Kelimelik","module":null,"section":"online","cat":"Kelime","subject":"turkce","age":[7,10],"minutes":15,"teaches":"Kelime bilgisi, strateji ve Türkçe yazım","players":"Online 2 kişilik","players_range":[2,2],"active":true,"stars":0,"online":{"module":"Kelimelik","order":10,"stars":0},"added":"2026-06-07","anlat":["kelime","harf","yaris","strateji"],"anahtar":["scrabble"],"gorunus":["diz","dizi","dizip","tahta","tas","kare","puan"],"files":{"js":["js/games/kelimelik.js"],"css":["css/zindan-okcusu.css"]}},
-    {"slug":"son-kart","name":"Son Kart","module":null,"section":"online","cat":"Kart","subject":"strateji","age":[6,12],"minutes":10,"teaches":"Renk-sayı eşleştirme, sıra takibi ve strateji","players":"Tek kişilik (bota karşı) ya da online 2-4 kişi","players_range":[1,4],"active":true,"stars":0,"online":{"module":"SonKart","order":11,"stars":0,"badge":"2-4 Oyuncu"},"added":"2026-06-07","anlat":["kart","renk","sayi","yaris","strateji"],"anahtar":["uno","joker"],"gorunus":["kirmizi","mavi","sari","yesil","tek kart","kart at","desteden","ceza","ayni renk","arti dort","arti iki","elinde","elimde","bitir"],"files":{"js":["js/games/son-kart.js"],"css":["css/zindan-okcusu.css"]}},
+    {"slug":"son-kart","name":"Son Kart","module":"SonKart","section":"strateji","cat":"Kart","subject":"strateji","age":[6,12],"minutes":10,"levels":1,"teaches":"Mevsim ve sayı eşleştirme, sıra takibi, strateji","players":"Tek kişilik (bilgisayara karşı) ya da online 2-4 kişi","players_range":[1,4],"active":true,"stars":0,"online":{"module":"SonKart","order":11,"stars":0,"badge":"2-4 Oyuncu"},"added":"2026-06-07","anlat":["kart","renk","sayi","yaris","strateji"],"anahtar":["uno","joker"],"gorunus":["mevsim","kirmizi","mavi","sari","yesil","tek kart","kart at","desteden","ceza","ayni renk","arti dort","arti iki","elinde","elimde","bitir"],"files":{"js":["js/games/son-kart.js"],"css":["css/son-kart.css"]},"kart":true},
 ];
 const GAME_MODULES = {
     HarfTanima: () => HarfTanima,
@@ -158,6 +158,7 @@ const GAME_MODULES = {
     OburDelik: () => OburDelik,
     KardanAdamBahcesi: () => KardanAdamBahcesi,
     HavaHokeyi: () => HavaHokeyi,
+    SonKart: () => SonKart,
     KelimeTahmin: () => KelimeTahmin,
     HarfTahmin: () => HarfTahmin,
     KodMacerasiMP: () => KodMacerasiMP,
@@ -167,6 +168,5 @@ const GAME_MODULES = {
     ZiplaToplaCoop: () => ZiplaToplaCoop,
     AltinAvi: () => AltinAvi,
     Kelimelik: () => Kelimelik,
-    SonKart: () => SonKart,
 };
 const GAME_NEW = ["labirent-dunyasi","donanim-dagi","yapboz","kardan-adam-bahcesi","obur-delik"];

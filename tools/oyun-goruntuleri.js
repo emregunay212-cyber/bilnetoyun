@@ -292,6 +292,13 @@ const ADIMLAR = {
   for (let i = 0; i < 1500; i++) { const d = HokeyDurum(), k = d.disk; if (d.evre === 'oyna') {
       if (d.n > 75 && Math.hypot(k.vx, k.vy) > 5 && k.vy < 0 && k.y > 430 && k.y < 560) { window.requestAnimationFrame = () => 0; return; }
       if (d.n > 75 && k.y > 405) it(k.x - 8, k.y - 20); else it(k.x + 10, 690); } await B(12); } })()` },
+    'son-kart': { tam: true, tikla: ['#bSerbest', '#serbestler button:nth-child(3)'], ara: 400, sonra: 1500,      // üç rakip, ortada sonbahar 9; el her çekimde aynı
+        kur: `(async () => {
+              const O = SonKartOyun, s = SK_Engine.clone(O.s), D = SK_Deck.buildDeck(), al = (k) => D.splice(D.findIndex((c) => c.c === k[0] && c.v === k.slice(1)), 1)[0];
+              s.hands = { p0: ['g7', 'gd2', 'y4', 'r7', 'rrev', 'b7', 'wwild'].map(al), b1: ['g1', 'y1', 'b1', 'r1'].map(al), b2: ['g2', 'y2'].map(al), b3: ['g3', 'y3', 'b3', 'r3', 'g4'].map(al) };
+              s.discard = ['y9', 'r9'].map(al); s.curColor = 'r'; s.deck = D; s.turn = 'p0'; s.dir = 1; s.saidUno = {}; s.lastDrawn = null; s.last = { by: 'b3', action: 'play', card: s.discard[1], color: 'r', drew: 0 };
+              O.kur(s); SonKartUI.haber('Rakun sonbahar 9 attı', false); await document.fonts.ready;
+            })()` },
     'tetris': { once: 1500,                                   // tezgâh yarı dolu, duvardaki kilim büyüyor
         kur: `(async () => {
               const s = {}; for (let r = 1; r <= 3; r++) for (let k = 1; k <= 4; k++) if (r < 3 || k < 3) s[r + '-' + k] = 3;

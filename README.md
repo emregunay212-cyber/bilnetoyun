@@ -1,7 +1,7 @@
 # bilnetoyun.com
 
 > Bilnet Okulları'nın 4-12 yaş için ücretsiz, üyeliksiz, tarayıcıda çalışan eğitici oyun platformu — vanilla HTML/JS/CSS, derleme adımı yok.
-> 49 tek kişilik + 11 online = **60 oynanabilir** oyun, 1 kapalı (`data/games.json`: 59 kayıt = 50 solo + 11 online, `kod-macerasi`/`satranc` iki sürümlü; Kelime Madeni 3D `active: false`). Hub dört **yaş rafına** ayrılır (Anaokulu 4-6 · 1-2. Sınıf · 3-4. Sınıf · 5-6. Sınıf; oyun yaş aralığının kestiği her rafta görünür), öğretmen görünümü kazanım + süre + arama ekler (B2b).
+> 59 tek kişilik + 11 online = **70 oynanabilir** oyun, 1 kapalı (`data/games.json`: 67 kayıt = 60 solo + 11 online, `kod-macerasi`/`satranc`/`hava-hokeyi`/`son-kart` iki sürümlü; Kelime Madeni 3D `active: false`). Hub dört **yaş rafına** ayrılır (Anaokulu 4-6 · 1-2. Sınıf · 3-4. Sınıf · 5-6. Sınıf; oyun yaş aralığının kestiği her rafta görünür), öğretmen görünümü kazanım + süre + arama ekler (B2b).
 
 Depo: `github.com/emregunay212-cyber/bilnetoyun` · dal `master` · canlı: **Vercel** (`master`'a push = otomatik deploy).
 Bu dosya (ve tüm `*.md`) `.vercelignore` ile yayın dışıdır.
@@ -25,7 +25,7 @@ Bu dosya (ve tüm `*.md`) `.vercelignore` ile yayın dışıdır.
 | `js/hub-ia.js` | Hub bilgi mimarisi yardımcıları (B2b): raf üyeliği (`GAME_SHELVES`), `bo_shelf`/`bo_teacher` tercihleri, aksan + İ/ı duyarsız arama katlaması ve sözcük-başlangıcı eşleşmesi, çip grubu (`role=radiogroup`, ok tuşları) ve kart grubu (roving tabindex; ızgarada Yukarı/Aşağı) klavye | Test `tests/hub-ia.spec.js` |
 | `js/dialog.js` | Tek modal/katman API'si (B3): `Dialog.open/close/isOpen/fromKeyboard` — `<dialog>` + `showModal()` (yedek yol: `open` + elle odak döngüsü), kardeşler `inert`, Escape/Tab/odak dönüşü tek yerde; kilit penceresi, meta panel, seviye tamamlama ve hesap menüsü (`modal:false`) bunu kullanır | Sözleşme `CLAUDE.md`; test `tests/dialog.spec.js` |
 | `seo/games_data.py` | `GAMES = data/games.json` yükler (`also_online` türetir) + `STATIC_PAGES` (gizlilik/hakkında/iletişim HTML içeriği) | `active: false` → noindex, sitemap/hub dışı |
-| `seo/build_seo.py` | Üretici: `oyunlar/<slug>/index.html` (59), `oyunlar/index.html` (B2b §3.11: yaş × kategori süzgeci JS'siz, radio + CSS `:has()`; kartlar hub anatomisinde, kazanım hep açık), `sitemap.xml`, `llms.txt` | **Üretilenler elle düzenlenmez** |
+| `seo/build_seo.py` | Üretici: `oyunlar/<slug>/index.html` (67), `oyunlar/index.html` (B2b §3.11: yaş × kategori süzgeci JS'siz, radio + CSS `:has()`; kartlar hub anatomisinde, kazanım hep açık), `sitemap.xml`, `llms.txt` | **Üretilenler elle düzenlenmez** |
 | `css/` | `tokens.css` (tasarım token'ları, B1 — her sayfada ilk stylesheet; kaynak `docs/tasarim-sozlesmesi.md`), `main.css`, `hub.css`, `landing.css`, `games.css`, `multiplayer.css`, `admin.css`, `imza.css` (hub kabuğu: ham hex yok, yalnız `var(--…)`), oyun başına `<slug>.css` (kendi temalı; B1'de dokunulmadı) | |
 | `assets/images/hub/<slug>.svg` | Hub kart ikonları: **hazır ikon seti** (with icons Plush, MIT — `data/icons.json`, `npm run icons`; elle çizim ve emoji seti yok, kaynak/lisans `GORSEL-KAYNAKLARI.md`) · `assets/images/categories/*.svg` kategori simgeleri v2 · `assets/maskot/bulut-{mutlu,uyuyan}.svg` maskot (marka onayı bekliyor) | — |
 | `admin.html` + `js/admin.js` | Öğretmen/yönetici paneli: oyun kilitle-aç, ilerleme sıfırla, ses, öğretmen görünümü şifresi → RTDB `adminConfig` | |

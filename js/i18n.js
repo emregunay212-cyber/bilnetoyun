@@ -108,7 +108,7 @@ const TR = {
         'tetris': 'Yamaları döndür, sıraları doldur, kilimini doku!',
         'space-waves': 'Roketinle dalga çiz, soruları bil, Ay’dan Plüton’a uç!',
         'kelimelik': 'Arkadaşınla 1v1: harfleri diz, kelime kur, en çok puanı topla!',
-        'son-kart': 'Renk ve sayıları eşleştir, elini ilk bitiren kazanır! Bota karşı ya da 2-4 kişi online.',
+        'son-kart': 'Aynı mevsimi ya da sayıyı at, elini ilk sen bitir!',
         'zindan-okcusu': 'Zıp ile zindanda oda oda ilerle: ok at, beceri seç, ekipman topla!',
         'hava-hokeyi': 'Diski duvardan sektir, gol at! Tek başına ya da arkadaşınla.',
         'ritim-kosusu': 'Tek tuşla müziğin ritmine zıpla, uç, yerçekimini çevir — bitişe ilk sen ulaş!',

@@ -1,12 +1,11 @@
 /* ============================================
-   OYUN: Son Kart — UNO-tarzı renk/sayı kart oyunu (Solo + Online 2-4)
-   Bağımsız tek-uygulama oyunu; siteye iframe ile gömülür
-   (bkz. games/son-kart/index.html). Online eşleşme + senkronu kendi
-   Firebase odasıyla (rooms/son-kart) yönetir — Lobby/multiplayer.js KULLANMAZ.
-   Bu yüzden app.js startMultiplayerGame'de Kelimelik gibi doğrudan init edilir.
+   OYUN: Son Kart — ağaç evde mevsim kartları (tek kişilik 10 masa + serbest masa + online 2-4)
+   Bağımsız iframe oyunu (games/son-kart/index.html). Çevrim içi odayı kendisi yönetir (rooms/son-kart), Lobby/multiplayer.js KULLANMAZ:
+   app.js startMultiplayerGame'de Kelimelik gibi doğrudan init edilir. Kayıt window.storage → sonkart_stats.
    ============================================ */
 const SonKart = (() => {
   const id = 'son-kart';
+  const levels = [{}];
   let iframe = null, container = null;
 
   function clear(el) { if (el) while (el.firstChild) el.removeChild(el.firstChild); }
@@ -15,9 +14,10 @@ const SonKart = (() => {
     container = gameArea;
     clear(gameArea);
     iframe = document.createElement('iframe');
-    iframe.src = 'games/son-kart/index.html?v=2';
-    iframe.className = 'zo-iframe';   // tam-boy iframe stili (Zindan/Kelimelik ile ortak)
-    iframe.setAttribute('allow', 'fullscreen');
+    iframe.src = 'games/son-kart/index.html?v=3';
+    iframe.className = 'sk-iframe';
+    iframe.title = 'Son Kart';
+    iframe.setAttribute('allow', 'fullscreen; autoplay');
     iframe.setAttribute('tabindex', '0');
     gameArea.appendChild(iframe);
     iframe.addEventListener('load', () => { try { iframe.contentWindow.focus(); } catch (e) {} });
@@ -31,5 +31,5 @@ const SonKart = (() => {
     container = null;
   }
 
-  return { id, init, destroy };
+  return { id, levels, init, destroy };
 })();

@@ -9,6 +9,7 @@
      curColor:'r|y|g|b', dir:1|-1, turn:pid, active:{id:bool},
      saidUno:{id:bool}, winner:pid|null, last:{by,action,card,color,drew},
      lastDrawn: cardId|null  (en son çekilen kart; draw sonrası UI/bot için)
+   Çevrim içi odada aynı alanlar yazılır: adları ve anlamları DEĞİŞMEZ (eski sürümü açık çocukla aynı masada oynanır).
    ============================================ */
 (function (root, factory) {
   const Deck = (typeof require !== 'undefined') ? require('./deck.js') : root.SK_Deck;
@@ -21,7 +22,15 @@
   let _rng = Math.random;
   function setRng(fn) { _rng = fn || Math.random; }
 
-  function clone(state) { return JSON.parse(JSON.stringify(state)); }
+  // Kartlar hiç değişmez, yalnız dizileri kopyalanır.
+  function clone(state) {
+    const hands = {};
+    Object.keys(state.hands).forEach(p => { hands[p] = (state.hands[p] || []).slice(); });
+    return Object.assign({}, state, {
+      pids: state.pids.slice(), hands, deck: state.deck.slice(), discard: state.discard.slice(),
+      active: Object.assign({}, state.active), saidUno: Object.assign({}, state.saidUno)
+    });
+  }
   function top(state) { return state.discard[state.discard.length - 1]; }
   function isActive(state, pid) { return state.active[pid] !== false; }
   function activeCount(state) { return state.pids.filter(p => isActive(state, p)).length; }
@@ -62,8 +71,29 @@
     return drawn;
   }
 
-  // ── Başlangıç dağıtımı (host/solo kurulum) ──
-  function deal(pids) {
+  // ── Ayarlı dağıtım (tek kişilik masalar) ──
+  // ayar: { el: kart sayısı, kart: destedeki özel kart değerleri, garanti: ilk oyuncunun elinde kesin bulunan değer }. Açılan kart hep sayıdır.
+  function masaDagit(pids, ayar) {
+    const sayi = c => /^\d$/.test(c.v);
+    const deck = Deck.shuffle(Deck.buildDeck().filter(c => sayi(c) || !ayar.kart || ayar.kart.indexOf(c.v) >= 0), _rng);
+    const hands = {}, active = {}, saidUno = {};
+    pids.forEach(p => { hands[p] = deck.splice(0, ayar.el || 7); active[p] = true; saidUno[p] = false; });
+    const ilk = hands[pids[0]];
+    if (ayar.garanti && !ilk.some(c => c.v === ayar.garanti)) {
+      const i = deck.findIndex(c => c.v === ayar.garanti), j = ilk.findIndex(sayi);
+      if (i >= 0 && j >= 0) { const t = ilk[j]; ilk[j] = deck[i]; deck[i] = t; }
+    }
+    const starter = deck.splice(deck.findIndex(sayi), 1)[0];
+    return {
+      pids: pids.slice(), hands, deck, discard: [starter],
+      curColor: starter.c, dir: 1, turn: pids[0], active, saidUno, winner: null,
+      last: { by: null, action: 'start', card: starter, color: starter.c, drew: 0 }, lastDrawn: null
+    };
+  }
+
+  // ── Başlangıç dağıtımı (host/solo kurulum) ── ayar verilmezse 7 kart, bütün deste
+  function deal(pids, ayar) {
+    if (ayar) return masaDagit(pids, ayar);
     let deck = Deck.shuffle(Deck.buildDeck(), _rng);
     const hands = {}, active = {}, saidUno = {};
     pids.forEach(p => { hands[p] = []; active[p] = true; saidUno[p] = false; });
@@ -153,7 +183,21 @@
     s.lastDrawn = null;
     s.turn = advance(s, pid, 1);
     s.last = { by: pid, action: 'pass', card: null, color: s.curColor, drew: 0 };
+    s.winner = tikandi(s);
     return s;
+  }
+
+  // Deste de ıskarta da bitti, kimsenin uyan kartı yok: oyun sonsuz pasa girmesin, en az kartı olan kazanır (eşitse sırası önce gelen).
+  function tikandi(state) {
+    if (state.deck.length > 0 || state.discard.length > 1) return null;
+    if (state.pids.some(p => isActive(state, p) && legalMoves(state, p).length)) return null;
+    const n = state.pids.length, bas = state.pids.indexOf(state.turn);
+    let en = null;
+    for (let k = 0; k < n; k++) {
+      const p = state.pids[(bas + (state.dir * k) + n * 4) % n];
+      if (isActive(state, p) && (en === null || state.hands[p].length < state.hands[en].length)) en = p;
+    }
+    return en;
   }
 
   // ── Online: kopan koltuğu pasifleştir; sıra ondaysa ilerlet; <2 aktif → kazanan ──
@@ -165,5 +209,5 @@
     return s;
   }
 
-  return { setRng, deal, legalMoves, play, draw, pass, deactivate, top, isActive, activeCount, clone };
+  return { setRng, deal, legalMoves, play, draw, pass, tikandi, deactivate, top, isActive, activeCount, clone };
 });

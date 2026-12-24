@@ -65,6 +65,7 @@ const ODAK = {
     'kelime-balonu': { x: 0.648, y: 1, olcek: 0.4 },           // leğendeki Zıp ve halkası
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'hava-hokeyi': { x: 0.05, y: 0.6, olcek: 0.9 },          // Zıp + masa + uçan disk
+    'son-kart': { x: 0.62, y: 0.9, olcek: 0.92 },       // deste, sonbahar 9, levha ve uyan kartlar
     'tetris': { x: 0.5 },                                      // tezgâh ortada
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte
     'siralama': { x: 0.5, y: 0.62, olcek: 0.6 },              // sıralanacak hayvanlar
