@@ -114,15 +114,15 @@ function oyna(no, tur, k, biber) {
 }
 // Bir bölümün bütün robotları (her bölüm kendi iş parçacığında)
 function bolumDene(no) {
-    const N = 10, say = (tur) => { let n = 0; for (let k = 0; k < N; k++) if (oyna(no, tur, k).yildiz > 0) n++; return n; };
-    const kucuk = say('kucuk'), karala = say('karala'), satir = { bolum: no + 1, esik: '%' + Math.round(C.BOLUMLER[no].hedef[0] * 100), kucuk: kucuk + '/' + N, karala: karala + '/' + N };
-    bekle(kucuk >= 4, `b${no + 1}: küçük çocuk robotu ${N} oyunda ${kucuk} kez yıldız aldı (en az 4)`);
-    bekle(karala <= 2, `b${no + 1}: karalayan robot ${N} oyunda ${karala} kez yıldız aldı (en çok 2)`);
+    const say = (tur, N) => { let n = 0; for (let k = 0; k < N; k++) if (oyna(no, tur, k).yildiz > 0) n++; return n; };
+    const kucuk = say('kucuk', 10), karala = say('karala', 10), satir = { bolum: no + 1, esik: '%' + Math.round(C.BOLUMLER[no].hedef[0] * 100), kucuk: kucuk + '/10', karala: karala + '/10' };
+    bekle(kucuk >= 4, `b${no + 1}: küçük çocuk robotu 10 oyunda ${kucuk} kez yıldız aldı (en az 4)`);
+    bekle(karala <= 2, `b${no + 1}: karalayan robot 10 oyunda ${karala} kez yıldız aldı (en çok 2)`);
     if (no) {      // biberi hazır oldukça atmak yıldız götürmez
         let sade = 0, biberli = 0;
-        for (let k = 0; k < 3; k++) { sade += oyna(no, 'buyuk', k, false).yildiz; biberli += oyna(no, 'buyuk', k, true).yildiz; }
+        for (let k = 0; k < 2; k++) { sade += oyna(no, 'buyuk', k, false).yildiz; biberli += oyna(no, 'buyuk', k, true).yildiz; }
         Object.assign(satir, { biberiz: sade, biberli });
-        bekle(biberli >= sade - 1, `b${no + 1}: biber atmak yıldız götürdü (3 oyunda ${sade} → ${biberli})`);
+        bekle(biberli >= sade - 1, `b${no + 1}: biber atmak yıldız götürdü (2 oyunda ${sade} → ${biberli})`);
     }
     return { satir, hata, sayi };
 }

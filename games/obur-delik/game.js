@@ -1363,7 +1363,7 @@
             } else if (e.tur === 'carp' && e.delik === ben && durum === 'oyun') {
                 // "bu çok büyük" geri bildirimi: yumuşak tonk (en çok 0,3 sn'de bir)
                 if (s.t - sonTonk > 0.3) { Ses.tonk(); sonTonk = s.t; }
-                if (s.t - sonBuyuk > 2.5 && C.ADLAR[e.nesne.tip]) {      // büyüklük karşılaştırması adıyla söylenir
+                if (s.t - sonBuyuk > 2.5 && C.ADLAR[e.nesne.tip] && !$('afis').classList.contains('goster')) {      // büyüklük karşılaştırması adıyla söylenir
                     sonBuyuk = s.t;
                     puanUcur(e.nesne.x, Math.min(60, e.nesne.h) + 10, e.nesne.y, C.ADLAR[e.nesne.tip] + ' senden büyük!', false, true);
                 }

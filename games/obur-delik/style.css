@@ -190,7 +190,7 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     .ekran { padding: 10px; }
     .kart { padding: 14px 12px; }
     .alt { margin: 8px auto 12px; font-size: 16px; }
-    .izgara { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+    .izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .bolum-kart { padding: 8px 9px; }
     .bk-ad { font-size: 16px; }
 }
