@@ -61,6 +61,7 @@
     "test:eslestirme": "node tests/eslestirme-ustasi-motor.mjs && playwright test tests/eslestirme-ustasi.spec.js",
     "test:matpat": "node tests/matematik-patlatma-motor.mjs && playwright test tests/matematik-patlatma.spec.js",
     "test:bilgi-kulesi": "node tests/bilgi-kulesi-motor.mjs && playwright test tests/bilgi-kulesi.spec.js",
+    "test:hava-hokeyi": "node tests/hava-hokeyi-motor.mjs && playwright test tests/hava-hokeyi.spec.js tests/cevrim-ici-oda.spec.js -g hava-hokeyi",
     "test:tetris": "node tests/tetris-motor.mjs && playwright test tests/tetris.spec.js",
     "test:kesir-2048": "node tests/kesir-2048-motor.mjs && playwright test tests/kesir-2048.spec.js",
     "test:bilgi-takimi": "node tests/bilgi-takimi-motor.mjs && playwright test tests/bilgi-takimi.spec.js",

@@ -110,7 +110,7 @@ const TR = {
         'kelimelik': 'Arkadaşınla 1v1: harfleri diz, kelime kur, en çok puanı topla!',
         'son-kart': 'Renk ve sayıları eşleştir, elini ilk bitiren kazanır! Bota karşı ya da 2-4 kişi online.',
         'zindan-okcusu': 'Zıp ile zindanda oda oda ilerle: ok at, beceri seç, ekipman topla!',
-        'hava-hokeyi': 'Tokmağı kaydır, diski rakibin kalesine sok — ilk 7 golü atan kazanır!',
+        'hava-hokeyi': 'Diski duvardan sektir, gol at! Tek başına ya da arkadaşınla.',
         'ritim-kosusu': 'Tek tuşla müziğin ritmine zıpla, uç, yerçekimini çevir — bitişe ilk sen ulaş!',
         'bil-ve-fethet': 'Soruları cevapla, komşu ülkeleri fethet, tüm dünyayı ele geçir!',
         'kelime-madeni-3d': 'Kaz, üret, derine in — cevherler İngilizce soru sorar!',

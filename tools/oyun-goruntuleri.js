@@ -286,6 +286,12 @@ const ADIMLAR = {
     'kardan-adam-bahcesi': { once: 16000 },
     'yercekimi-yolculugu': { once: 16000 },
     // geri sayım bitsin
+    'hava-hokeyi': { tam: true, bekle: '#basla',                 // 1. maç: tokmak diske yeni vurmuş, disk uçuyor
+    kur: `(async () => { document.querySelector('.macKart').click(); const C = document.querySelector('canvas'), B = (ms) => new Promise((r) => setTimeout(r, ms));
+  const it = (x, y) => { const e = HokeyDurum().ekran(x, y); C.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', pointerId: 1, clientX: e[0], clientY: e[1] })); };
+  for (let i = 0; i < 1500; i++) { const d = HokeyDurum(), k = d.disk; if (d.evre === 'oyna') {
+      if (d.n > 75 && Math.hypot(k.vx, k.vy) > 5 && k.vy < 0 && k.y > 430 && k.y < 560) { window.requestAnimationFrame = () => 0; return; }
+      if (d.n > 75 && k.y > 405) it(k.x - 8, k.y - 20); else it(k.x + 10, 690); } await B(12); } })()` },
     'tetris': { once: 1500,                                   // tezgâh yarı dolu, duvardaki kilim büyüyor
         kur: `(async () => {
               const s = {}; for (let r = 1; r <= 3; r++) for (let k = 1; k <= 4; k++) if (r < 3 || k < 3) s[r + '-' + k] = 3;

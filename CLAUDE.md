@@ -376,6 +376,13 @@ const ModulAdi = (() => {
 - Kayıt: `plays/best/peaks/triesToday/day` eskiden kalma, silinmez; `can, gor, yan, acik, yerler, sonCan` yanına eklendi (yer çan başına: başka çana geçmek silmez). Puan 12. katta ANINDA, bir kez yazılır.
 - Çizim: `tools/blender/oyunlar/bilgi-kulesi.py` → `paketle.py`. **Test:** `npm run test:bilgi-kulesi`.
 
+### Hava Hokeyi (`games/hava-hokeyi/`, 24 Ara 2026 baştan yazıldı: Sektirme Okulu 6 görev, 3 kupa 9 maç, çevrim içi 7 gol)
+- `js/motor.js` fizik (sabit adım, DOM'suz) · `js/rakip.js` 9 rakip · `js/kural.js` yıldız, soru, kayıt · `js/ag.js` çevrim içi · `js/sahne.js` çizim · `game.js` akış ve yerleşim.
+- Masa 480×800 birimdir ve her ekranda bütün görünür; yatayda çocuk solda. Yerleşim `yerles()` ile hesaplanır, CSS'e elle boy yazma.
+- Ağ alanlarının adı ve sırası DEĞİŞMEZ: önbellekteki eski sürümle aynı maçı oynar. Fizik iki tarafta aynı motordan geçer.
+- Zorluğu değiştirirsen `node tests/hava-hokeyi-motor.mjs --dok` (rakip başına 200 maç) ile kazanma oranlarına bak.
+- Kayıt `havahokeyi_ilerleme`; yıldız ve puan son golde bir kez yazılır. **Test:** `npm run test:hava-hokeyi`.
+
 ### Tetris (`js/games/tetris*.js`, 24 Ara 2026: Dokuma Atölyesi, 20 sipariş)
 - `tetris-motor.js` DOM'suz (kural, 20 sipariş, dört soru türü, yıldız, kayıt; testi `tests/tetris-motor.mjs`, sıkı ölçü `OYUN=300`), `tetris-cizim.js` tezgâh ve kilim tuvali, `tetris.js` ekranlar ve girdi.
 - Kayıt `tetris_ilerleme` + eski `tetris-best`. Hub seviyesi 1 Serbest Dokuma, 2-6 raflar; `onComplete` çağrılmaz, yıldız son sıra dolduğu anda yazılır.
