@@ -1,16 +1,10 @@
 /* ============================================
-   OYUN: Kelime Balonu
-   Bubble Safari tarzı balon patlatma + İngilizce kelime
-   (Eğitsel seri Faz 1 / 4.3). Hedef üstte (emoji + Türkçesi),
-   harfli balonlardan kelimenin harfleri vurulur: doğru harf
-   patlar (+ komşu aynı harfler), yanlış vuruş kümeye yapışır.
-   Kelime puanı = uzunluk × 30 × tier; Etek/Yamaç sıra serbest,
-   Tırmanış+ sıralı, Zirve resimsiz (sadece TR karşılık).
-   Tasarım: EGITSEL-OYUN-PLANI.md §4.3 — hex grid + sekme fiziği.
-   Bağımsız tek-dosya HTML oyunu olduğu için siteye iframe ile
-   gömülür (bkz. games/kelime-balonu/index.html). İstatistik +
-   skor kuyruğu window.storage köprüsüyle localStorage'a; Google
-   girişte gameSaves bulut senkronu. Yıldız vermez (kilitsiz).
+   OYUN: Kelime Balonu — çamaşır günü avlusu
+   Sıradaki harfin sabun köpüğüne dokun: Zıp üfler, köpük patlar, harf
+   ipteki çamaşıra konar, İngilizce kelime kurulur. 4 ip, 24 bölüm.
+   Bağımsız HTML oyunu (games/kelime-balonu/), siteye iframe ile gömülür.
+   Kayıt: kelimebalonu_stats (words ve best[1-4] rozetlerde okunur),
+   bölüm sonunda puan bilnet_score_queue kuyruğuna. Yıldız vermez (kilitsiz).
    ============================================ */
 
 const KelimeBalonu = (() => {
@@ -30,14 +24,14 @@ const KelimeBalonu = (() => {
         clear(gameArea);
 
         iframe = document.createElement('iframe');
-        iframe.src = 'games/kelime-balonu/index.html?v=2';
+        iframe.src = 'games/kelime-balonu/index.html?v=3';
         iframe.className = 'kb-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');
         gameArea.appendChild(iframe);
 
-        // iframe yüklenince ve tıklanınca içeriğine odaklan — klavye (P/Esc)
-        // kısayollarının tıklamadan da çalışması için.
+        // iframe yüklenince ve tıklanınca içeriğine odaklan: harf tuşları
+        // tıklamadan da çalışsın.
         iframe.addEventListener('load', () => { try { iframe.contentWindow.focus(); } catch (e) {} });
         iframe.addEventListener('click', () => { try { iframe.contentWindow.focus(); } catch (e) {} });
     }

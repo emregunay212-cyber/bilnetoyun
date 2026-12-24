@@ -116,7 +116,7 @@ const TR = {
         'kelime-madeni-3d': 'Kaz, üret, derine in — cevherler İngilizce soru sorar!',
         'bilgi-madencisi': 'Soruyu çöz, kancayı doğru taşa bırak, altını topla!',
         'matematik-patlatma': 'Komşu mısır tanelerini bağla, hedefi tuttur, patlat!',
-        'kelime-balonu': 'İngilizce kelimenin harflerini balonlardan vur, kelimeyi tamamla!',
+        'kelime-balonu': 'Sıradaki harfin sabun köpüğünü patlat, İngilizce kelimeyi ipe as!',
         'bilgi-takimi': 'Soruları bil, takımınla tahtaları taşı, izci kampını kur!',
         'matematik-kafe': 'Zıp\'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver!',
         'bilim-dedektifi': 'Büyütecinle müzenin 8 salonunu gez, saklanan kanıtları bul, vaka sınavını çöz!',

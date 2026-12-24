@@ -1,0 +1,28 @@
+{
+  "sayfa": {
+    "zip": ["zip_*", "legen", "legen_kopuk_*"],
+    "kopuk": ["kopuk_*", "parilti_*", "konfeti_*", "kiraz_*", "el", "mandal_*"],
+    "bahce": ["begonvil_*", "saksi_*", "direk", "kiris", "esya_isik"],
+    "bez": ["mendil", "corap", "tisort", "yastik", "carsaf_ucan"]
+  },
+  "kontur": {
+    "zip_*": [0.9, "#5b2a1e"],
+    "legen": [0.9, "#1c5f86"],
+    "legen_kopuk_*": [0.8, "#a9bfdc"],
+    "mendil": [0.9, "#8d93ad"],
+    "corap": [0.9, "#8d93ad"],
+    "tisort": [0.9, "#8d93ad"],
+    "yastik": [0.9, "#8d93ad"],
+    "carsaf_ucan": [0.8, "#b3b6c9"],
+    "mandal_*": [0.8, "#7a4c2a"]
+  },
+  "tek": {
+    "avlu": [86, 1843],
+    "avlu_dik": [86, 936]
+  },
+  "html": {
+    "carsaf": 504,
+    "legen_kopuk_0": 90,
+    "kopuk_0": 96
+  }
+}

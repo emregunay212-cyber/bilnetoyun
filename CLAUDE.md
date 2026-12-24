@@ -396,6 +396,15 @@ const ModulAdi = (() => {
 - **İsim listesi** `leaderboards/space-waves`: `firebase.database()` yalnız "Kaydet"te çağrılır. Test, sayfa açılmadan Firebase adreslerini kapatır ve sahte veritabanı kullanır; canlıya yazma.
 - Ekran sınıfları: `.dikey`, `.basik` (yan telefon), `.dar`, `.alcak` (tarayıcı çubukları açık küçük pencere).
 
+### Kelime Balonu (`games/kelime-balonu/`, 24 Ara 2026 baştan yazıldı: 4 ip × 6 = 24 bölüm)
+- Kural `js/motor.js` (DOM'suz, tohumlu), kelimeler ve bölümler `js/kelimeler.js`, yerleşim + çizim `js/cizim.js`, akış `game.js`. Atışın sonucu dokunulduğu anda bellidir; uçuş, patlama ve harf yalnız görüntüdür.
+- **Kelime, bölüm ya da tahta değişince:** `node tests/kelime-balonu-motor.mjs`. Karalayan robotun geçmediğini, %75 bilenin geçtiğini, sıradaki harfe hep yol olduğunu ölçer. Yeni kelimenin resmi `data/icons.json` "dosyalar"a yazılır, sonra `npm run icons`.
+- Köpüğün yeri ikidir: `yeri(b)` varacağı yer, `konum(b)` göründüğü yer (yükselme, 3. ipte rüzgâr). Dokunuş ve testler `konum`a bakar.
+- Üç yerleşim var: dik (7 sütun), geniş (11), yatık (yükseklik en çok 430). Ekran dönünce harfler aynı kalır (`yenidenDiz`).
+- 2-4. ipte yeni kelime ilk harf vurulana kadar açık durur (`ortSay` / `ortDene`), en az `gorun(kelime)` saniye; örtüdeki göz (`bBak`) cezasız yeniden gösterir. Göz "hatırla", "eksik harf" ve "kendin kur"a konmaz.
+- İnmeyen ikonun yerine düz biçim gelir (`inmedi` → `oyun.css` `.duz-*`): yeni ortak ikon kullanılırsa oraya karşılığı yazılır.
+- Kayıt `kelimebalonu_stats`: `best[1..4]` rozetlerce okunur, silinmez.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

@@ -5,150 +5,94 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="https://bilnetoyun.com/oyunlar/kelime-balonu/">
-<title>Kelime Balonu — Harfleri Vur, Kelimeyi Tamamla!</title>
-<!-- Portal standardı: tek dosya, harici bağımlılık YOK, sistem fontları.
-     Eğitsel seri Faz 1 / Oyun 4.3 — tasarım: EGITSEL-OYUN-PLANI.md §4.3 + §5 -->
+<title>Kelime Balonu: Harfleri Patlat, Kelimeyi Kur!</title>
+<!-- Çamaşır günü avlusu: sıradaki harfin sabun köpüğüne dokun, Zıp üfler, harf ipteki çamaşıra konar.
+     Kelimeler ve bölümler: js/kelimeler.js, kurallar: js/motor.js (DOM'suz), çizim: js/cizim.js, akış: game.js -->
 <link rel="stylesheet" href="../_shared/edu-kit.css">
-<style>
-:root{
-  --sky1:#aee3ff; --sky2:#7ec3ef; --deep:#1c4a6e;
-  --panel:#155181; --panel2:#1f6aa5; --ink:#f4fbff; --ink-dim:#bcdcf2;
-  --hot:#ff7a59; --gold:#ffd23f; --ok:#6ee7a0;
-}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--sky2);color:var(--ink);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:manipulation}
-button{font-family:inherit;cursor:pointer;border:none;border-radius:12px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
-.screen.show{display:flex}
-
-/* ===== MENÜ ===== */
-#screen-menu{background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,#5aa7d6)}
-#screen-menu h1{font-size:clamp(28px,7.4vw,48px);color:#0e3a5c;text-shadow:0 2px 0 rgba(255,255,255,.5)}
-#screen-menu .sub{color:#0e3a5c;opacity:.85;margin:6px 0 16px;font-size:clamp(14px,3.6vw,17px);max-width:480px}
-.tierGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(440px,94vw);margin-bottom:14px}
-.tierBtn{background:var(--panel);color:var(--ink);padding:13px 8px;font-size:16px;font-weight:700;
-  border:3px solid transparent;display:flex;flex-direction:column;gap:3px;transition:transform .1s}
-.tierBtn small{font-weight:400;font-size:12px;color:var(--ink-dim)}
-.tierBtn.on{border-color:var(--gold);background:var(--panel2);transform:scale(1.03)}
-.bigBtn{background:var(--hot);color:#fff;font-size:19px;font-weight:800;padding:14px 34px;
-  box-shadow:0 4px 0 #c2503a;margin-top:4px}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #c2503a}
-.ghost{background:transparent;color:#0e3a5c;font-size:14px;padding:10px;margin-top:8px;text-decoration:underline}
-#bestLine{font-size:13px;color:#0e3a5c;margin-top:10px;min-height:18px;font-weight:600}
-#helpBox{display:none;background:var(--panel);border-radius:14px;padding:16px;max-width:460px;
-  font-size:14px;line-height:1.55;text-align:left;margin-top:12px;max-height:42vh;overflow:auto;color:var(--ink)}
-#helpBox.show{display:block}
-#helpBox b{color:var(--gold)}
-
-/* ===== OYUN ===== */
-#screen-game{padding:0;justify-content:flex-start;background:linear-gradient(180deg,var(--sky1),var(--sky2) 60%,#5aa7d6)}
-#topBar{width:100%;background:var(--panel);padding:8px 10px 9px;display:flex;flex-direction:column;gap:5px;
-  box-shadow:0 3px 14px rgba(0,0,0,.3);z-index:5}
-#hudRow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700}
-#hudRow .chip{background:var(--panel2);border-radius:9px;padding:3px 10px;white-space:nowrap}
-#timeChip.low{color:#ffc2b3;animation:pulse .6s infinite alternate}
-@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
-#wordRow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-#wordEmoji{font-size:clamp(26px,7vw,34px)}
-#wordTr{font-size:clamp(16px,4.6vw,21px);font-weight:800;color:var(--gold)}
-#slots{display:flex;gap:5px;justify-content:center}
-.slot{width:clamp(26px,7vw,34px);height:clamp(32px,8.4vw,40px);border-radius:8px;background:rgba(255,255,255,.16);
-  border:2px dashed rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;
-  font-weight:900;font-size:clamp(16px,4.6vw,22px)}
-.slot.fill{background:var(--ok);border-style:solid;border-color:#3f9e6b;color:#0c3a22;animation:slotPop .3s}
-.slot.next{border-color:var(--gold);box-shadow:0 0 8px rgba(255,210,63,.7)}
-@keyframes slotPop{0%{transform:scale(.4)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
-#cv{flex:1;width:100%;display:block;touch-action:none}
-
-/* ===== DURAKLATMA ===== */
-#pauseVeil{position:fixed;inset:0;background:rgba(8,28,46,.85);display:none;align-items:center;justify-content:center;
-  flex-direction:column;gap:14px;z-index:20;text-align:center;padding:20px}
-#pauseVeil.show{display:flex}
-#pauseVeil h2{font-size:26px}
-
-/* ===== SONUÇ ===== */
-#screen-result{background:linear-gradient(180deg,var(--sky1),var(--sky2) 60%,#5aa7d6)}
-#resEmoji{font-size:56px}
-#screen-result h1{color:#0e3a5c}
-#resScore{font-size:clamp(34px,10vw,52px);font-weight:900;color:#b8651b;margin:4px 0;text-shadow:0 2px 0 rgba(255,255,255,.5)}
-#resStats{background:var(--panel);border-radius:14px;padding:14px 20px;font-size:15px;line-height:1.7;margin:10px 0;max-width:440px;color:var(--ink)}
-#resStats b{color:var(--gold)}
-#resWords{font-size:13px;color:var(--ink-dim);margin-top:6px;line-height:1.6}
-#eduLine{font-size:16px;font-weight:700;margin-top:4px;color:#0e3a5c}
-
-@media (max-width:380px){ #hudRow{font-size:12px} }
-</style>
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../_shared/oyun-yuz.css">
+<link rel="stylesheet" href="oyun.css">
 </head>
-<body>
+<body class="oy-govde">
+<canvas id="cv" role="img" aria-label="Harfli sabun köpükleri. Harf tuşuna bas ya da oklarla köpük seç, boşlukla üfle."></canvas>
 
-<!-- ===== MENÜ ===== -->
-<div class="screen show" id="screen-menu">
-  <h1>🎈 KELİME BALONU 🔤</h1>
-  <p class="sub">Hedef kelimenin harflerini balonlardan vur! Doğru harf patlar, yanlış vuruş balonunu kümeye yapıştırır. Kelime tamamlanınca BÜYÜK patlama!</p>
-  <div class="tierGrid" id="tierGrid">
-    <button class="tierBtn on" data-t="1">🏕️ Etek<small>3 harfli kelimeler · sıra serbest</small></button>
-    <button class="tierBtn" data-t="2">⛰️ Yamaç<small>4-5 harf · sıra serbest</small></button>
-    <button class="tierBtn" data-t="3">🧗 Tırmanış<small>6+ harf · SIRAYLA vur!</small></button>
-    <button class="tierBtn" data-t="4">🏔️ Zirve<small>Resim yok · sadece Türkçesi</small></button>
-  </div>
-  <button class="bigBtn" id="bPlay">🎈 BAŞLA</button>
-  <button class="ghost" id="bHelp">📜 Nasıl oynanır?</button>
-  <div id="helpBox">
-    <b>Amaç:</b> 120 saniyede en çok İngilizce kelimeyi tamamla!<br><br>
-    <b>Hedef:</b> Üstte resim + Türkçesi var (🐱 kedi). İngilizcesinin harflerini balonlardan bul: C-A-T.<br><br>
-    <b>Nişan:</b> Parmağını (veya fareyi) ekranda gezdir → ok nişan alır. Bırakınca balon fırlar, duvarlardan seker.<br><br>
-    ✅ <b>Doğru harfe</b> çarparsa: o balon VE yanındaki aynı harfli balonlar patlar, harf kelimene eklenir.<br>
-    ❌ <b>Yanlış harfe</b> çarparsa: balonun kümeye yapışır — küme aşağı sınıra inerse tur biter, dikkat!<br><br>
-    <b>Kopanlar düşer:</b> Tavandan kopan balon grupları aşağı düşer — alanı temizler.<br><br>
-    <b>Puan:</b> kelime uzunluğu × 30 × seviye. Uzun kelime + yüksek seviye = dev puan!<br>
-    🧗 <b>Tırmanış'tan itibaren</b> harfleri SIRAYLA vurman gerekir (altın çerçeveli kutu sıradakini gösterir).<br>
-    🏔️ <b>Zirve'de</b> resim ipucu yok — sadece Türkçe karşılık!
-  </div>
-  <div id="bestLine"></div>
-</div>
-
-<!-- ===== OYUN ===== -->
-<div class="screen" id="screen-game">
-  <div id="topBar">
-    <div id="hudRow">
-      <span class="chip" id="scoreChip">⭐ 0</span>
-      <span class="chip" id="timeChip">⏱️ 120</span>
-      <span class="chip" id="wordChip">📚 0</span>
-      <button class="chip" id="bPause" style="background:var(--panel2);color:var(--ink)">⏸️</button>
+<!-- ipteki kelime: çarşafta resim ve Türkçesi, yanında harflerin konacağı çamaşırlar -->
+<div id="ipler" hidden>
+  <div class="halat" id="halat1"></div>
+  <div class="halat" id="halat2"></div>
+  <div id="carsaf">
+    <i class="mandal sol"></i><i class="mandal sag"></i>
+    <img id="resim" alt="" draggable="false">
+    <div id="carsafYazi">
+      <div id="enKutu"><span id="en" lang="en"></span><button type="button" id="bBak" hidden aria-label="Kelimeye yeniden bak"><img data-duz="goz" src="../../assets/images/oyun/kelime-balonu/kelime/eye.svg" alt="" draggable="false"></button></div>
+      <div id="tr"></div>
     </div>
-    <div id="wordRow">
-      <span id="wordEmoji">🐱</span>
-      <span id="wordTr">kedi</span>
-      <div id="slots"></div>
+    <button type="button" id="bDinle" hidden aria-label="Kelimeyi dinle"><img data-duz="ses" src="../../assets/images/ui/ses-acik.svg" alt="" draggable="false"></button>
+  </div>
+  <div id="yuvalar" aria-live="polite"></div>
+</div>
+
+<div id="ust" hidden>
+  <div id="ustSol">
+    <button type="button" class="oy-yuvarlak" id="bDur" aria-label="Duraklat"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
+    <span class="oy-cip" id="bolumCip"></span>
+    <span class="oy-cip" id="damlaCip" role="img"></span>
+  </div>
+  <span class="oy-cip" id="puanCip"><img class="oy-ikon" data-ikon="kupa" alt="Puan"><span id="puan">0</span></span>
+</div>
+<div id="serit" role="status"></div>
+
+<!-- menü: dört çamaşır ipi, her çamaşır bir bölüm -->
+<div id="menu">
+  <div id="menuBas">
+    <h1>Kelime Balonu</h1>
+    <span class="oy-cip" id="toplamCip" hidden><img class="oy-ikon" data-ikon="yildiz" alt="Yıldız"><span id="toplam"></span></span>
+  </div>
+  <div id="menuIpler"></div>
+  <div id="menuAlt">
+    <button type="button" class="oy-dugme" id="bOyna"><img class="oy-ikon" data-ikon="oynat" alt=""><span id="oynaYazi">Oyna: 1-1</span></button>
+    <button type="button" class="oy-cip" id="bDolap" hidden><img class="oy-ikon" data-ikon="kitap" alt=""><span id="dolapSay"></span></button>
+  </div>
+</div>
+
+<!-- kelime dolabı: kurulan kelimeler; dokununca okunur -->
+<div class="oy-perde" id="dolap" role="dialog" aria-modal="true" aria-labelledby="dolapBas">
+  <div class="oy-kart">
+    <div id="dolapUst"><h2 class="oy-baslik" id="dolapBas">Kelimelerim</h2><span id="dolapSayi"></span><button type="button" class="oy-yuvarlak" id="bDolapKapa" aria-label="Kapat"><img class="oy-ikon" data-ikon="carpi" alt=""></button></div>
+    <div id="dolapListe"></div>
+  </div>
+</div>
+
+<div id="kutla" aria-hidden="true"></div>
+
+<div class="oy-perde" id="durPerde" role="dialog" aria-modal="true" aria-labelledby="durBas">
+  <div class="oy-kart">
+    <h2 class="oy-baslik" id="durBas">Mola</h2>
+    <p class="oy-metin">Köpükler seni bekliyor.</p>
+    <button type="button" class="oy-dugme" id="bDevam"><img class="oy-ikon" data-ikon="oynat" alt="">Devam et</button>
+    <div class="ikili">
+      <button type="button" class="oy-sessiz" id="bBastan"><img class="oy-ikon koyu" data-ikon="tekrar" alt="">Baştan başla</button>
+      <button type="button" class="oy-sessiz" id="bMenu"><img class="oy-ikon" data-ikon="ev" alt="">Menü</button>
     </div>
   </div>
-  <canvas id="cv"></canvas>
 </div>
 
-<!-- ===== DURAKLATMA ===== -->
-<div id="pauseVeil">
-  <h2>⏸️ Mola!</h2>
-  <p style="color:var(--ink-dim)">Balonlar bekliyor — süre durdu.</p>
-  <button class="bigBtn" id="bResume">▶️ Devam Et</button>
-  <button class="ghost" id="bQuit" style="color:var(--ink-dim)">🏠 Menüye Dön</button>
+<div class="oy-perde" id="sonPerde" role="dialog" aria-modal="true" aria-labelledby="sonBas">
+  <div class="oy-kart">
+    <h2 class="oy-baslik" id="sonBas"></h2>
+    <div id="sonKelime"><img id="sonResim" alt="" draggable="false"><span><b id="sonEn" lang="en"></b> = <span id="sonTr"></span></span></div>
+    <p class="oy-metin" id="sonMetin"></p>
+    <button type="button" class="oy-dugme" id="bTekrar"><img class="oy-ikon" data-ikon="tekrar" alt=""><span id="tekrarYazi">Bir daha dene</span></button>
+    <div class="ikili"><button type="button" class="oy-sessiz" id="bSonMenu"><img class="oy-ikon" data-ikon="ev" alt="">Menü</button></div>
+  </div>
 </div>
 
-<!-- ===== SONUÇ ===== -->
-<div class="screen" id="screen-result">
-  <div id="resEmoji">🏆</div>
-  <h1 style="font-size:26px" id="resTitle">Süre Doldu!</h1>
-  <div id="resScore">0</div>
-  <div id="resStats"></div>
-  <div id="eduLine"></div>
-  <button class="bigBtn" id="bAgain" style="margin-top:14px">🔄 Tekrar Oyna</button>
-  <button class="ghost" id="bMenu">🏠 Menü</button>
-</div>
-
-<!-- Eğitsel kit (B5): tek AudioContext, pick/shuffle, window.storage köprüsü (localStorage, Promise API;
-     Google girişli kullanıcıda hub bu anahtarları users/{uid}/gameSaves ile senkronlar), gizlenince duraklatma.
-     Satır içi script yok (CSP). Oyun kodu: game.js -->
 <script src="../_shared/edu-kit.js"></script>
+<script src="../../js/gorsel/kelime-balonu.js"></script>
+<script src="../../js/oyun-gorsel.js"></script>
+<script src="js/kelimeler.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/cizim.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

@@ -62,6 +62,7 @@ const ODAK = {
     'kesir-2048': { x: 0.66, y: 0.71, olcek: 0.46 },   // yarım ve dörtte üç dilim
     'altin-avi': { x: 0.73, y: 0.97, olcek: 0.5 },           // açık sandık ve altınlar
     'bilgi-takimi': { x: 0.04, y: 0.72, olcek: 0.62 },       // çadır, tahta taşıyan Burak, Zıp
+    'kelime-balonu': { x: 0.648, y: 1, olcek: 0.4 },           // leğendeki Zıp ve halkası
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte

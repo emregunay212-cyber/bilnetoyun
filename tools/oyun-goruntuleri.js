@@ -246,6 +246,11 @@ const ADIMLAR = {
                 if (u.durum === 'uc' && Math.abs(u.y - 215) < 25 && L.some((e) => e.x > u.x + 150 && e.x < u.x + 330)) { window.requestAnimationFrame = () => 0; document.querySelector('.uw-soz').hidden = true; bitti(); return; }
                 if (u.durum === 'bekle') bas(); else if (u.durum === 'uc' && T !== son) { son = T; if (SwMotor.pilotKarar(L, u.hizSimdi || SwMotor.hizi(u), u).cevir) bas(); }
                 requestAnimationFrame(tik); }; tik(); })` },
+    'kelime-balonu': { tam: true, sonra: 1200,                  // yastık ipi: tavşan çarşafta, r ve a ipte; Zıp leğende. Her çekimde aynı
+        kur: `(async () => { let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+              for (let i = 0; i < 60; i++) { basla('4-1'); if (G.O.kel.en === 'rabbit') break; }
+              const B = (ms) => new Promise((r) => setTimeout(r, ms)); await B(1200);
+              for (let i = 0; i < 2; i++) { at(KBMotor.dogruKopuk(G.O)); await B(900); } })()` },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));
