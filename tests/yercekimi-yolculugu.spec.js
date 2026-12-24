@@ -183,6 +183,7 @@ test.describe('gelen gezegen (eski derleme)', () => {
         for (const [w, h] of [[1334, 675], [812, 342], [536, 240], [390, 660], [288, 442], [288, 354]]) {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
+            await durum(page).toBe('hazir 1');
             await page.keyboard.press('Enter');
             await durum(page).toBe('oyun 1');
             await expect(page.locator('#yy-gelen')).toBeVisible();
@@ -242,6 +243,7 @@ test.describe('gezegen kartı', () => {
             (function kare() { window.__iz.push([window.__oyun.baslat.length, window.__oyun.saat(), !document.getElementById('yy-kart').hidden]); requestAnimationFrame(kare); })();
             return window.__oyun.saat();
         });
+        await page.waitForTimeout(700);                                 // kart ilk anda basışı saymaz
         await page.locator('#yy-tekrar').click();
         await durum(page).toBe('hazir 1');
         const iz = await oyun(page, () => window.__iz), ilk = iz.find((k) => k[0] === 1 && !k[2]);
@@ -285,6 +287,7 @@ test.describe('gezegen kartı', () => {
         for (const [w, h] of [[2400, 1130], [1334, 540], [812, 342], [536, 240], [390, 660], [358, 518], [288, 354], [768, 900]]) {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
+            await durum(page).toBe('hazir 1');
             await page.keyboard.press('Enter');
             await durum(page).toBe('oyun 1');
             // Aynı yazıyı Linux ve Android biraz geniş çizer: ikinci ölçüm .02em aralıkla
@@ -309,6 +312,7 @@ test.describe('gezegen kartı', () => {
             await durum(page).toBe('mola 1');
             expect(await olc('#yy-mola'), `mola ${w}x${h}`).toEqual([]);
             await page.keyboard.press('1');
+            await durum(page).toBe('hazir 1');
             await page.keyboard.press('Enter');
             await oyun(page, () => window.__oyun.carp('Neptün'));
             await durum(page).toBe('kart 1');
