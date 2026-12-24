@@ -74,12 +74,12 @@ const SayiSayma = (() => {
 
     // ---------------------------------------------------------------- resimler
     const kareBilgi = (ad) => { const t = (window.OYUN_GORSEL || {})[id]; return t && t.kare[ad]; };
-    const deneme = {};
-    /** Resim sayfasını ister; inince kök öğeye .r-<sayfa> eklenir (düz şekiller kalkar). İnemezse 5 sn arayla en çok 4 kez daha dener. */
+    const deneme = {}, beklet = {};
+    /** Resim sayfasını ister; inince kök öğeye .r-<sayfa> eklenir (düz şekiller kalkar). İnemezse 5 sn arayla en çok 4 kez daha dener; arada istenirse ağa çıkmaz. */
     function sayfaIste(sayfa) {
-        if (!G) return Promise.reject(new Error('resim yok'));
+        if (!G || Date.now() < beklet[sayfa]) return Promise.reject(new Error('resim yok'));
         return G.yukle(sayfa).then((r) => { if (el.kok) el.kok.classList.add('r-' + sayfa); return r; }, (hata) => {
-            deneme[sayfa] = (deneme[sayfa] || 0) + 1;
+            deneme[sayfa] = (deneme[sayfa] || 0) + 1; beklet[sayfa] = Date.now() + (deneme[sayfa] > 4 ? 60000 : 4500);
             if (deneme[sayfa] <= 4 && kap) sonra(() => { sayfaIste(sayfa).then(() => ciz(), () => {}); }, 5000);
             throw hata;
         });
@@ -200,7 +200,7 @@ const SayiSayma = (() => {
             R.yol = { x: yx + (E - yx - 12 - yw) / 2, y: 10, w: yw, h: yolH };
             const by = H - peronH, tepe = by + 10 * u;
             if (ver) {
-                const g = Math.min((E - 40) / (S.peron + 1.5), peronH - 34 * u, 150), w = g * (S.peron + 1.35), x0 = (E - w) / 2, cy = tepe + (H - tepe) / 2;
+                const g = Math.min((E - 40) / (S.peron + 1.5), peronH - 34 * u, 160 * u), w = g * (S.peron + 1.35), x0 = (E - w) / 2, cy = tepe + (H - tepe) / 2;
                 R.yuk = Array.from({ length: S.peron }, (_, i) => ({ x: x0 + g * (i + 0.5), y: cy, b: g }));
                 const z = Math.min(g * 1.25, peronH - 20 * u);
                 R.zil = { x: x0 + w - g * 0.62, y: cy, b: z };
@@ -214,12 +214,14 @@ const SayiSayma = (() => {
         } else if (dik) {
             const u = R.u = sinirla(Math.min(E / 390, H / 700), 0.8, 1.9);
             rp = 20 * u;
-            const yolH = sinirla(H * 0.066, 34, 74), hucre = Math.min((E - 12) / 5, 128 * u);
+            const kisa = H < 460, yolH = sinirla(H * 0.066, kisa ? 26 : 34, 74), hucre = Math.min((E - 12) / 5, 128 * u);
             const tek = Math.min((E - 20 - (n - 1) * 8) / Math.max(1, n), 138 * u);
-            let kartH = 62, sira = 1, tw = tek;
-            const kat = S.tur === 'topla' ? 2 : 1, dar = Math.min((E - 4) / Math.max(...enler), 2.4);
+            let kartH = kisa ? 58 : 62, sira = 1, tw = tek;
+            const kat = S.tur === 'topla' ? 2 : 1; let dar = Math.min((E - 4) / Math.max(...enler), 2.4);
             const vagonH = (k) => (kat === 2 ? 2 * 218 * k + 26 * u : boy * k);
-            peronH = ver ? hucre * 2 + 26 : tek / 1.1 + 30;
+            peronH = ver ? hucre * 2 + 26 : tek / 1.1 + (kisa ? 18 : 30);
+            // İki kısa vagon ekranı doldurup kartı ezmesin: beş koltuklunun boyu alt sınırdır
+            if (kat === 2) dar = Math.min(dar, Math.max(Math.min((E - 4) / (VAGON[5].en + PAY), 1.1), (H - peronH - rp - yolH - 14 - 108 * u - 18 - 26 * u) / (2 * 218)));
             const bosluk = () => H - peronH - rp - yolH - 14 - kartH - 18 - vagonH(dar);
             // Boş yer sırayla dağılır: kart büyür, dört bilet 2×2 iri dizilir, inenler peronda bekler
             kartH += sinirla(bosluk(), 0, 62 * u);
@@ -242,7 +244,7 @@ const SayiSayma = (() => {
                 R.yuk = k.slice(0, S.peron);
                 // zil ikinci sırada kalan yeri doldurur
                 const kalan = 10 - S.peron, zx = x0 + g * (10 - S.peron > 5 ? 2.5 : 5 - kalan / 2);
-                R.zil = { x: zx, y: cy + 0.5 * g, b: g * (kalan > 1 ? 1.12 : 0.98) };
+                R.zil = { x: zx, y: cy + (kalan > 1 ? 0.555 : 0.5) * g, b: g * (kalan > 1 ? 1.1 : 0.98) };
             } else {
                 const th = tw / 1.1, sut = sira === 2 ? 2 : n, ara = sira === 2 ? 12 : 8, w = sut * tw + (sut - 1) * ara, x0 = (E - w) / 2, top = sira * th + (sira - 1) * ara;
                 R.bilet = Array.from({ length: n }, (_, i) => ({ x: x0 + (i % sut) * (tw + ara), y: cy - top / 2 + Math.floor(i / sut) * (th + ara), w: tw, h: th }));
@@ -251,8 +253,8 @@ const SayiSayma = (() => {
         } else {
             const u = R.u = sinirla(H / 344, 0.66, 1.3), cw = sinirla(E * 0.27, 204, 320), cx = E - cw - 6;
             rp = 10 * u;
-            R.yol = { x: cx, y: 5, w: cw, h: 28 + 8 * u };
-            const kartH = sinirla(H * 0.21, 50, 84), ky = R.yol.y + R.yol.h + 5;
+            R.yol = { x: cx, y: 5, w: cw, h: H < 280 ? 24 : 28 + 8 * u };
+            const kartH = sinirla(H * 0.21, 58, 84), ky = R.yol.y + R.yol.h + 5;
             if (ver) {
                 const g = Math.min((E - 12) / (S.peron + 1.15), 88 * u, H * 0.3), ry = H - g - 10 - rp;
                 peronH = g + 10;
@@ -289,7 +291,7 @@ const SayiSayma = (() => {
     // ---------------------------------------------------------------- arka plan
     function arkaCiz() {
         const { E0, H, ry, rp, peronH, s, boy, duz } = L, g = el.gok, u = L.u;
-        el.kok.dataset.duzen = duz;
+        el.kok.dataset.duzen = duz; el.kok.dataset.bolum = seviye;
         g.replaceChildren();
         [['bulut_0', 0.16, 0.10, 1.0, 74], ['bulut_2', 0.55, 0.05, 1.1, 92], ['bulut_0', 0.86, 0.17, 0.8, 110]].forEach(([ad, x, y, k, sure], i) => {
             const b = yer(h('div', 'ss-bulut'), { left: E0 * x, top: ry * y + 40 * u });
@@ -302,7 +304,7 @@ const SayiSayma = (() => {
         g.append(t);
         // İstasyon yalnız saati görünecekse durur: vagonun ardından çıkan tek çatı ucu anlaşılmıyor
         const son = L.vagon[L.vagon.length - 1], vagonSag = son.x + (VAGON[L.liste[L.liste.length - 1].tip].en / 2) * s + L.sol;
-        const ik = Math.min((boy * s) / 145, 1.5 * u), ix = duz === 'genis' ? E0 - 165 * Math.min(ik, 1.25 * u) : E0 * 0.72;
+        const ik = Math.min((boy * s) / 145, 1.5 * u, L.duz === 'dik' ? (ry - L.kart.y - L.kart.h - 8) / 296 : 9), ix = duz === 'genis' ? E0 - 165 * Math.min(ik, 1.25 * u) : E0 * 0.72;
         if (duz !== 'basik' && L.ray2 === undefined && (150 * ik >= boy * s || vagonSag < E0 - 190 * u)) {
             const ist = yer(h('div', 'ss-istasyon'), { left: ix, top: ry - 6 * u });
             ist.append(parca('istasyon', 150 * ik >= boy * s ? ik : Math.min(ik, 1.25 * u))); g.append(ist);
@@ -317,7 +319,7 @@ const SayiSayma = (() => {
     }
     /** Döşenen resim css arka planı olur; inmezse altındaki düz renk kalır. */
     function resimArka(e, ad) {
-        G.yukle(ad).then(() => { e.style.backgroundImage = 'url("' + OyunGorsel.yol(id, ad) + '")'; }, () => {});
+        sayfaIste(ad).then(() => { e.style.backgroundImage = 'url("' + OyunGorsel.yol(id, ad) + '")'; }, () => {});
     }
 
     // ---------------------------------------------------------------- tren
@@ -359,7 +361,7 @@ const SayiSayma = (() => {
     }
     function yolcuDugme(W, ad, i, sira) {
         const y = koltukYeri(W.V, sira), k = W.k;
-        const b = yer(h('button', 'ss-yolcu', { type: 'button', 'aria-label': HAYVAN_ADI[ad], 'data-yolcu': i }), { left: (y.x - KOLTUK / 2) * k, top: -(y.y + 118) * k, width: KOLTUK * k, height: 137 * k });
+        const b = yer(h('button', 'ss-yolcu', { type: 'button', 'aria-label': HAYVAN_ADI[ad], 'data-yolcu': i }), { left: (y.x - KOLTUK / 2) * k, top: -(y.y + 118) * k, width: KOLTUK * k, height: (W.V === VAGON[10] ? 137 : 178) * k });
         const g = yolcuGovde(ad, k);
         yer(g, { left: (KOLTUK / 2) * k, top: 118 * k });
         g.style.animationDelay = -(i * 0.37) + 's';
@@ -436,7 +438,7 @@ const SayiSayma = (() => {
         if (el.zip) { el.zip.remove(); el.zip = null; }
         el.kart = yer(h('div', 'ss-kart ss-kuyruk-' + (q.kuyruk || 'yok') + ''), { left: q.x, top: q.y, width: q.w, height: q.h });
         if (q.ok) el.kart.style.setProperty('--ok', q.ok + 'px');
-        const gor = h('div', 'ss-gor'), f = Math.min(q.h * 0.5, 84);
+        const gor = h('div', 'ss-gor'), f = Math.min(q.h * 0.5, 132);
         el.yuvaSoru = h('b', 'ss-soru', { text: T.bilindi ? S.yanit : '?' });
         if (T.bilindi) el.yuvaSoru.classList.add('dolu');
         if (S.tur === 'say') {
@@ -455,8 +457,8 @@ const SayiSayma = (() => {
         el.ust.append(el.kart);
         el.kart.style.setProperty('--f', f + 'px');
         // yazı kutuya sığana kadar küçülür (geniş harfli cihazlar)
-        const tasiyor = () => gor.scrollWidth > gor.clientWidth + 1 || gor.offsetHeight + alt.offsetHeight + 12 > q.h || alt.scrollWidth > alt.clientWidth + 1;
-        for (let k = 0.95; k > 0.5 && tasiyor(); k -= 0.05) el.kart.style.setProperty('--f', f * k + 'px');
+        const tasiyor = () => gor.lastChild.getBoundingClientRect().right - gor.firstChild.getBoundingClientRect().left > gor.clientWidth + 1 || gor.offsetHeight + alt.offsetHeight + (q.h < 66 ? 11 : 20) > q.h || alt.scrollWidth > alt.clientWidth + 1;
+        for (let k = 0.95; k > 0.3 && tasiyor(); k -= 0.05) el.kart.style.setProperty('--f', Math.max(18, f * k) + 'px');
         if (L.zip) { el.zip = yer(h('div', 'ss-zip', { 'aria-hidden': 'true' }), { left: L.zip.x, top: L.zip.y }); el.zip.append(...zipYap(L.zip.k * 0.82)); el.ust.append(el.zip); }
     }
     function biletCiz() {
@@ -757,9 +759,9 @@ const SayiSayma = (() => {
         let k, boy;
         if (sira >= 0) {
             const q = yukYeri(sira); k = W.k; boy = KOLTUK * k;
-            yer(b, { left: (q.x - KOLTUK / 2) * k, top: -(q.y + (sira < 5 ? 36 : 42)) * k, width: boy, height: (sira < 5 ? 70 : 78) * k });
+            yer(b, { left: (q.x - KOLTUK / 2) * k, top: -(q.y + (sira < 5 ? 36 : 74)) * k, width: boy, height: 110 * k });
             if (b.parentNode !== W.ic) W.ic.append(b);
-            y.ox = boy / 2; y.oy = (sira < 5 ? 36 : 42) * k;
+            y.ox = boy / 2; y.oy = (sira < 5 ? 36 : 74) * k;
         } else {
             const q = L.yuk[i]; boy = q.b; k = Math.min(q.b / 90, W.k * 1.5);
             yer(b, { left: q.x - boy / 2, top: q.y - boy / 2, width: boy, height: boy });

@@ -289,7 +289,7 @@ def tepe_seridi(ad, G, Y, tohum, kat):
         u1, u2, u3 = malzeme('u1', '#86a9c9', 0.95, r2='#a9c4da', aralik=(0, 22)), malzeme('u2', '#76b59a', 0.95, r2='#9ccfae', aralik=(0, 16)), malzeme('u3', '#7ab766', 0.95, r2='#a4d07e', aralik=(0, 9))
         for i in range(max(3, round(T / 26))):
             x = -T / 2 + T * (i + rnd.uniform(0.2, 0.8)) / max(3, round(T / 26))
-            kure('t1', (x, 84 + 17 * (i % 2), -6), (rnd.uniform(20, 27), 8, rnd.uniform(20, 25)), u1, C.KOK, seg=72, hal=40)
+            kure('t1', (x, 84 + 17 * (i % 2), -6), (rnd.uniform(20, 27), 8, min(rnd.uniform(20, 25), 21.6 if i % 2 else 25)), u1, C.KOK, seg=72, hal=40)
         for i in range(max(3, round(T / 24))):
             x = -T / 2 + T * (i + rnd.uniform(0.2, 0.8)) / max(3, round(T / 24))
             kure('t2', (x, 42 + 15 * (i % 2), -6), (rnd.uniform(20, 28), 7, rnd.uniform(15, 19)), u2, C.KOK, seg=72, hal=40)

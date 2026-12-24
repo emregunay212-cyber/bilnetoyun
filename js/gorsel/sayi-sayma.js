@@ -2,7 +2,7 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['sayi-sayma'] = {
-    surum: 'cd210c0a56',
+    surum: '3de8b73fd5',
     sayfalar: ["esya", "tren1", "tren2", "yolcu"],
     tek: {"peron": [320, 260, 160, 130, 80, 12], "ray": [320, 92, 160, 46, 80, 16], "tepeler": [1920, 396, 1600, 330, 800.0, 308]},
     kare: {
