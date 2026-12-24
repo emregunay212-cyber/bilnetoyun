@@ -55,20 +55,28 @@
       "subject": "turkce",
       "age": [4, 7],
       "minutes": 5,
-      "levels": 3,
+      "levels": 6,
       "anlat": ["harf", "kelime"],
       "gorunus": ["buyuk harf", "kucuk harf", "harfleri ogren", "a be ce", "abece", "hangi harf"],
-      "teaches": "Harf tanıma ve okuma hazırlığı",
-      "short": "Harfleri tanı, okumaya ilk adımı at.",
-      "about": "Harf Tanıma, çocukların harfleri görsel olarak tanıyıp ayırt ettiği okuma-hazırlık oyunudur. Alfabe bilgisi ve okur-yazarlığa geçişi destekler. Anaokulu ve 1. sınıf için ücretsiz.",
+      "teaches": "Harf tanıma, ilk ses, harf çizme ve büyük-küçük harf eşleme",
+      "short": "Harfi kumda bul, parmağınla çiz, kaleyi yap!",
+      "about": "Harf Tanıma'da sincap Top ile sabah kumsalındasın: harf ıslak kuma yazılır, sen o sesle başlayan resmi bulursun, dalga gelir siler. Altı bölümde ünlüleri ve ünsüzleri tanıma, harfi parmakla kuma çizme, büyük harfi küçüğüyle eşleme ve resmin ilk harfini bulma var; her doğru yanıt kumdan kaleye bir parça ekler. 4-7 yaş için sesli, süresiz ve ücretsiz; okuma bilmek gerekmez.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/harf-tanima.js"],
-        "css": []
+        "js": [
+          "js/oyun-gorsel.js",
+          "js/oyun-oku.js",
+          "js/gorsel/harf-tanima.js",
+          "js/games/harf-tanima-motor.js",
+          "js/games/harf-tanima.js"
+        ],
+        "css": [
+          "css/harf-tanima.css"
+        ]
       }
     },
     {
