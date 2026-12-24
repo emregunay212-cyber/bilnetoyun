@@ -7,7 +7,7 @@ const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
 const { disariKapali, kopru } = require('./helpers/iki-sayfa');
 const { seedGuest } = require('./helpers/guest-seed');
 
-/* global SonKartOyun, SonKartUI, SonKartNet, SK_Engine, SK_Deck, EduKit */
+/* global SonKartOyun, SonKartUI, SonKartNet, SK_Engine, SK_Deck, SK_Masalar, EduKit */
 const YOL = '/games/son-kart/index.html', BOYLAR = [[320, 512], [360, 584], [390, 724], [844, 344], [1334, 533], [1334, 676], [768, 968], [2528, 1208]];   // hub'ın oyuna bıraktığı alan
 const GECTI = (n) => ({ v: 1, masa: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 1])), kayip: {}, gordu: ['skip', 'rev', 'd2', 'wild', 'wd4'], kazan: 0, oyna: 0 });
 
@@ -18,6 +18,7 @@ test.describe.configure({ timeout: 120000 });
 const saatiTut = async (page) => page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5000);
 /** Dış ağ ve soket, sayfa açılmadan önce kapanır: canlı veritabanına yol yok */
 async function ac(page, { kayit, boy, once, yol = YOL, bekle = 'load', saat } = {}) {
+    page.saatli = !!saat;
     if (saat) await page.clock.install();
     await disariKapali(page.context());
     const hatalar = [];
@@ -57,6 +58,9 @@ const kartNoktasi = (page, id) => page.evaluate((k) => {
 }, id);
 /** Düğmenin ortasına gerçek fare basışı: sahte saatte locator.click'in beklediği kareler gelmeyebilir */
 const tikla = async (page, secici) => { await page.locator(secici).waitFor(); await page.mouse.click(...await orta(page, secici)); };
+/** İnsan arası: yeni açılan ekranda aynı yere yarım saniyeden çabuk gelen dokunuşu oyun çift dokunuş sayar. Oyunun kendi saatiyle beklenir. */
+const nefes = async (page) => { if (page.saatli) { await page.clock.runFor(600); return; } await page.waitForFunction((t) => performance.now() - t > 600, await page.evaluate(() => performance.now())); };
+const masaAc = async (page, no) => { await tikla(page, `.masaD[data-no="${no}"]`); await nefes(page); };
 const orta = async (page, secici) => { const k = await page.locator(secici).boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; };
 
 /** Sıradaki akla yatkın dokunuşun yeri: açık pencerenin düğmesi, uyan kart ya da deste. Sıra bende değilse null */
@@ -189,7 +193,7 @@ for (const [ad, no] of [['fare', 4], ['klavye', 6]]) test(`Masa ${no} ${ad} ile 
 test.describe('Haksız kayıp yok', () => {
     test('uyan kart varken desteye beş kez basınca el de sıra da değişmez; yalnız Rüzgâr uyuyorsa çekilir', async ({ page }) => {
         await ac(page, { kayit: GECTI(4) });
-        await page.locator('.masaD[data-no="5"]').click();
+        await masaAc(page, 5);
         await elKur(page, 0, ['b3', 'r7', 'g2']);
         for (let i = 0; i < 5; i++) await page.locator('#deste').click();
         expect(await O(page, '(X) => [X.s.hands.p0.length, X.s.turn]')).toEqual([3, 'p0']);
@@ -200,7 +204,7 @@ test.describe('Haksız kayıp yok', () => {
     });
     test('uymayan kart nedenini söyler, ceza yok', async ({ page }) => {
         await ac(page, { kayit: GECTI(4) });
-        await page.locator('.masaD[data-no="5"]').click();
+        await masaAc(page, 5);
         await elKur(page, 0, ['b3', 'r7', 'g2']);
         await page.mouse.click(...await kartNoktasi(page, await O(page, '(X) => X.s.hands.p0.find((c) => c.c === "r").id')));
         await expect(page.locator('#haber')).toHaveText('Ortada kış 5 var: kış ya da 5 at.');
@@ -208,7 +212,7 @@ test.describe('Haksız kayıp yok', () => {
     });
     test('düğmeye önceden basmadan ikinci kartını atan: 4 saniyede basarsa ceza yok, basmazsa tam iki kart', async ({ page }) => {
         await ac(page, { saat: true, kayit: GECTI(4) });
-        await tikla(page, '.masaD[data-no="5"]');
+        await masaAc(page, 5);
         for (const bas of [true, false]) {
             await elKur(page, 0, ['b3', 'r7']);
             await page.mouse.click(...await siradaki(page));
@@ -221,7 +225,7 @@ test.describe('Haksız kayıp yok', () => {
     });
     test('SON KART önceden de denir: düğme yeşil "Dedin" olur, halka çıkmaz', async ({ page }) => {
         await ac(page, { kayit: GECTI(4) });
-        await page.locator('.masaD[data-no="5"]').click();
+        await masaAc(page, 5);
         await elKur(page, 0, ['b3', 'r7']);
         await page.locator('#bSon').click();
         await expect(page.locator('#bSon')).toHaveText(/Dedin/);
@@ -230,7 +234,7 @@ test.describe('Haksız kayıp yok', () => {
     });
     test('çekilen uyan kart sorulur: "Elimde kalsın" sırayı geçirir', async ({ page }) => {
         await ac(page, { kayit: GECTI(4) });
-        await page.locator('.masaD[data-no="5"]').click();
+        await masaAc(page, 5);
         await elKur(page, 0, ['r7', 'g2']);
         await O(page, '(X) => { const D = X.s.deck, i = D.findIndex((c) => c.c === "b"); D.push(D.splice(i, 1)[0]); }');
         await page.locator('#deste').click();
@@ -239,7 +243,7 @@ test.describe('Haksız kayıp yok', () => {
     });
     test('mevsim seçmekten vazgeçince kart elde kalır', async ({ page }) => {
         await ac(page, { kayit: GECTI(4) });
-        await page.locator('.masaD[data-no="5"]').click();
+        await masaAc(page, 5);
         await elKur(page, 0, ['wwild', 'r7', 'g2']);
         await page.mouse.click(...await kartNoktasi(page, await O(page, '(X) => X.uyanlar()[0]')));
         await expect(page.locator('#mevsim')).toBeVisible();
@@ -257,7 +261,7 @@ test.describe('Çift dokunuş ve duran parmak', () => {
     async function ikiKez(page, n, ara) { await page.mouse.click(...n); await page.clock.runFor(ara); await page.mouse.click(...n); await page.clock.runFor(60); }
     test('Rüzgâr\'a iki kez dokunan çocukta mevsim penceresi açık kalır; sonra boş yere dokununca kapanır', async ({ page }) => {
         await ac(page, { saat: true, kayit: GECTI(6) });
-        await tikla(page, '.masaD[data-no="7"]');
+        await masaAc(page, 7);
         for (const [w, h] of OYUN_BOY) {
             await page.setViewportSize({ width: w, height: h });
             for (const ara of [90, 120, 300, 400]) {
@@ -301,7 +305,7 @@ test.describe('Çift dokunuş ve duran parmak', () => {
     test('başparmak uyan kartın üstünde dururken öteki parmak kartını atar; başparmak kalkınca hiçbir şey olmaz', async ({ browser }) => {
         const c = await browser.newContext({ viewport: { width: 390, height: 608 }, hasTouch: true, baseURL: test.info().project.use.baseURL }), page = await c.newPage();
         const hatalar = await ac(page, { saat: true, kayit: GECTI(6) });
-        await tikla(page, '.masaD[data-no="7"]');
+        await masaAc(page, 7);
         const el = ['b2', 'b3', 'g3', 'y7', 'r1'], n = async (k) => kartNoktasi(page, await O(page, KART(k))), kur = async () => { await elKur(page, 0, el); await page.clock.runFor(1500); }, P = await parmaklar(page), git = (ms) => page.clock.runFor(ms);
         for (const duran of ['b2', 'g3']) {                                                           // uyan kart, uymayan kart
             await kur();
@@ -318,6 +322,11 @@ test.describe('Çift dokunuş ve duran parmak', () => {
         await expect(page.locator('#haber')).toHaveText('Atabileceğin kart var');
         await git(200); await P.kaldir(1);
         expect(await durum(page)).toEqual([el.join(' '), 'p0', 'b5']);
+        await kur();                                                                                  // parmak destede duruyor
+        await P.bas(1, await orta(page, '#deste')); await git(900); await P.bas(2, await n('b3')); await git(80); await P.kaldir(2);
+        const soz = await page.locator('#haber').textContent();
+        await git(200); await P.kaldir(1);
+        expect((await durum(page))[0]).toBe('b2 g3 y7 r1'); await expect(page.locator('#haber')).toHaveText(soz);
         await kur(); await git(600);                                                                  // rakibin sırasında konup kalan parmak, sıra gelince kalkar
         const a = await n('b3'), b2 = await n('b2');
         await page.touchscreen.tap(...a); await P.bas(1, [b2[0], b2[1] + 30]);
@@ -336,7 +345,7 @@ test.describe('El', () => {
     test('sekiz boyda 7, 15, 18, 22 kart: hepsi ekranda, kaydırma yok, uyan kartın boş şeridi ≥ 44 (22 kartta 38), ötekilerin ≥ 22 px', async ({ page }) => {
         test.setTimeout(180000);
         await ac(page, { kayit: GECTI(4) });
-        await page.locator('.masaD[data-no="5"]').click();
+        await masaAc(page, 5);
         const kotu = [];
         for (const [w, h] of BOYLAR) {
             await page.setViewportSize({ width: w, height: h });
@@ -413,7 +422,7 @@ test.describe('El', () => {
     });
     test('kartlar her hamlede yeniden kurulmaz: kalan kartların düğümü aynıdır', async ({ page }) => {
         await ac(page, { kayit: GECTI(4) });
-        await page.locator('.masaD[data-no="5"]').click();
+        await masaAc(page, 5);
         await elKur(page, 0, ['b3', 'r7', 'g2', 'y1']);
         await page.evaluate(() => { window.__d = [...document.querySelectorAll('#el .kart')]; });
         await page.mouse.click(...await siradaki(page));
@@ -434,7 +443,7 @@ test('Yan telefonda üçüncü yıldızın hedefi masa açılırken bantta iki s
 
 test('Mola, açık kural sayfası ve gizli sekme rakibi ve halkayı durdurur', async ({ page }) => {
     await ac(page, { saat: true, kayit: GECTI(4) });
-    await tikla(page, '.masaD[data-no="5"]');
+    await masaAc(page, 5);
     const sira = () => O(page, '(X) => X.s.turn');
     const gizle = (evet) => page.evaluate((g) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => g }); document.dispatchEvent(new Event('visibilitychange')); }, evet);
     await elKur(page, 0, ['b3', 'r7', 'g2', 'y1']);
@@ -461,7 +470,7 @@ test('Kazanma anında çıkılsa da yıldız ve jeton bir kez durur; bozuk kayı
     expect(await O(page, '(X) => X.S')).toEqual({ v: 1, masa: {}, kayip: {}, gordu: [], kazan: 0, oyna: 0 });
     await page.evaluate((k) => localStorage.setItem('sonkart_stats', k), JSON.stringify(GECTI(4)));
     await page.reload(); await page.waitForFunction(() => window.SonKartOyun && window.SonKartOyun.S.masa[4]);
-    await page.locator('.masaD[data-no="5"]').click();
+    await masaAc(page, 5);
     await elKur(page, 0, ['b3']);
     await page.mouse.click(...await siradaki(page));
     expect(await O(page, '(X) => X.s.winner')).toBe('p0');
@@ -474,7 +483,7 @@ test('Kazanma anında çıkılsa da yıldız ve jeton bir kez durur; bozuk kayı
 
 test('Yarım kalan masa sürer: menüde "Devam et", aynı el; "Baştan başla" yeni el dağıtır', async ({ page }) => {
     await ac(page, { saat: true, kayit: GECTI(4) });
-    await tikla(page, '.masaD[data-no="5"]');
+    await masaAc(page, 5);
     for (let i = 0; i < 60 && !(await O(page, '(X) => X.s.last.by === "b1" && X.s.last.action !== "draw"')); i++)      /* biten hamle yazılır; çekiş ortasında yenileyen aynı kartı yine çeker */ { const n = await siradaki(page); if (n) await page.mouse.click(...n); await page.clock.runFor(200); }
     const el = await O(page, '(X) => X.s.hands');
     await page.reload(); await page.waitForFunction(() => window.SonKartOyun && window.SonKartOyun.S.yarim);
@@ -493,8 +502,8 @@ test('Onuncu masa bitince usta penceresi, sonra serbest masa; serbest masada kaz
     await page.mouse.click(...await siradaki(page));
     await page.clock.runFor(5000);
     await expect(page.locator('#sonucBas')).toHaveText('Ağaç evin ustası sensin!');
-    await tikla(page, '#sonucDevam');
-    await tikla(page, '#serbestler button:nth-child(3)');
+    await tikla(page, '#sonucDevam'); await nefes(page);
+    await tikla(page, '#serbestler button:nth-child(3)'); await nefes(page);
     expect(await O(page, '(X) => X.s.pids.length')).toBe(4);
     await elKur(page, 0, ['b3']);
     await page.mouse.click(...await siradaki(page));
@@ -649,8 +658,9 @@ test.describe('Çevrim içi', () => {
         expect(new Set(Object.keys(await oda(A, kod)))).toEqual(new Set(['state', 'hostId', 'pids', 'names', 'presence', 'createdAt', 'hands', 'deck', 'discard', 'curColor', 'dir', 'turn', 'active', 'saidUno', 'winner', 'last'].filter((x) => x !== 'lastDrawn')));
         await expect(A.locator('#sonuc')).toBeVisible(); await expect(B.locator('#sonuc')).toBeVisible();
         await expect(B.locator('#sonucDevam')).toBeHidden();
-        await A.locator('#sonucDevam').click();
-        await expect(B.locator('#lobiIleti')).toHaveText('Kurucu başlatınca başlar');
+        const n = await orta(A, '#sonucDevam');
+        await A.mouse.click(...n); await A.mouse.click(...n);                       // iki kez dokunur: altına gelen "Başlat" basılmış sayılmaz
+        await expect(B.locator('#lobiIleti')).toHaveText('Kurucu başlatınca başlar'); await nefes(A);
         await tikla(A, '#bBaslat'); await basladi(A, B);
         expect(await O(B, '(X) => [X.s.winner, X.s.hands[X.ben].length >= 7]')).toEqual([null, true]);
         expect((await oda(A, kod)).pids).toHaveLength(2);

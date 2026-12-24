@@ -19,11 +19,13 @@ const SonKartUI = (() => {
   const izle = (e, d) => { iz = { t: performance.now(), x: e.clientX, y: e.clientY, d }; };
   const ikinciMi = (e, d) => d !== iz.d && performance.now() - iz.t < CIFT && Math.hypot(e.clientX - iz.x, e.clientY - iz.y) < 40;
 
-  /* ── Düğme: basan parmak AYNI düğmede kalkınca çalışır; ekranda duran başka parmak engellemez. Klavyenin click'i (detail 0) ayrıca. ── */
+  /* ── Düğme: basan parmak AYNI düğmede kalkınca çalışır; ekranda duran başka parmak engellemez. Klavyenin click'i (detail 0) ayrıca. ──
+     Son basan parmak geçerlidir: o sırada başka düğmede ya da kartta duran parmağın kalkması bir şey yapmaz. */
+  let basan = null;
   function bas(d, is) {
     let id = null;
     const birak = () => { id = null; d.classList.remove('basili'); };
-    d.addEventListener('pointerdown', (e) => { if (e.button > 0 || d.disabled || ikinciMi(e, d)) return; id = e.pointerId; d.classList.add('basili'); try { d.setPointerCapture(id); } catch { /* yapay olay */ } });
+    d.addEventListener('pointerdown', (e) => { if (e.button > 0 || d.disabled || ikinciMi(e, d)) return; id = e.pointerId; basan = { id, birak }; d.classList.add('basili'); try { d.setPointerCapture(id); } catch { /* yapay olay */ } });
     d.addEventListener('pointerup', (e) => {
       if (e.pointerId !== id) return;
       birak();
@@ -360,7 +362,11 @@ const SonKartUI = (() => {
   function birak() { onizleKapat(); if (tut) { tut.d.style.translate = ''; tut.d.classList.remove('kalkik'); } tut = null; }
   function secmeKur() {
     const kutu = $('el');
-    addEventListener('pointerdown', (e) => { if (tut && e.pointerId !== tut.id && e.target.closest('button')) { birak(); is_.birakti(); } }, true);
+    addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('button')) return;
+      if (basan && e.pointerId !== basan.id) { basan.birak(); basan = null; }
+      if (tut && e.pointerId !== tut.id) { birak(); is_.birakti(); }
+    }, true);
     kutu.addEventListener('pointerdown', (e) => {
       if (e.button > 0) return;
       const d = kartBul(e.clientX, e.clientY) || e.target.closest('.kart');
