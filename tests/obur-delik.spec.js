@@ -10,12 +10,15 @@ test.describe.configure({ mode: 'default', timeout: 120000 });
 test.use({ viewport: { width: 640, height: 400 } });
 
 const KAYIT = 'obur_ilerleme';
-/** 3B kareler ekran kartsız makinede bir saniyeyi bulur: resme bakmayan testlerde yalnız çizim çağrısı susar, oyunun ve sayfanın geri kalanı gerçektir */
+/** 3B kare ekran kartsız makinede bir saniyeyi bulur: çizim çağrıları susar, oyunun ve sayfanın geri kalanı gerçektir. Resme bakan test `__ciz = true` der */
 const cizimsiz = (page) => page.addInitScript(() => {
-    for (const T of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (T) for (const ad of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) if (T.prototype[ad]) T.prototype[ad] = () => {};
+    for (const T of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (T) for (const ad of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+        const asil = T.prototype[ad];
+        if (asil) T.prototype[ad] = function (...a) { if (window.__ciz) asil.apply(this, a); };
+    }
 });
-async function ac(page, kayit, cizim) {
-    if (!cizim) await cizimsiz(page);
+async function ac(page, kayit) {
+    await cizimsiz(page);
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
@@ -153,7 +156,7 @@ test('siteden açılınca odak oyundadır: Enter başlatır, geri sayımda P mol
 });
 
 test('delik binanın arkasında kalınca yeri binanın üstünden görünür', async ({ page }) => {
-    await ac(page, null, true);
+    await ac(page);
     await oyna(page, 5);
     // deliği her apartman/kule türünün hemen arkasına koyup ekrandaki merkezinin rengine bakar
     const renk = await page.evaluate(() => {
@@ -164,7 +167,8 @@ test('delik binanın arkasında kalınca yeri binanın üstünden görünür', a
             b.x = o.x; b.y = o.y - o.r - b.r - 2; b.vx = b.vy = 0;
             __ob.hizlandir(1 / 60);
             const e = __ob.durum().ekran, q = cv.width / cv.clientWidth;
-            __ob.olc(1); k.width = cv.width; k.height = cv.height; const g = k.getContext('2d'); g.drawImage(cv, 0, 0);
+            window.__ciz = true; __ob.olc(1); window.__ciz = false;
+            k.width = cv.width; k.height = cv.height; const g = k.getContext('2d'); g.drawImage(cv, 0, 0);
             const [r, y, m] = g.getImageData(Math.round(e.x * q), Math.round(e.y * q), 1, 1).data;
             cik.push({ tip, mor: y < r && y < m && m > 60, r, y, m });
         }
