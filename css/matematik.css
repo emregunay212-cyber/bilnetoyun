@@ -1,0 +1,195 @@
+/* ============================================
+   MATEMATİK — Bal Peteği (js/games/matematik.js)
+   Bütün yerler ve boylar JS'ten gelir (yerlesim): burada yalnız renk, yazı, katman sırası ve küçük hareketler durur.
+   [data-duzen] genis / dik / basik · .r-<sayfa>: o resim indi, yedek düz şekiller kalkar · [data-poz]: Arı Vız'ın pozu · [data-hal]: gözün hâli (motor: a b x o)
+   ============================================ */
+.mt-kok {
+    --mt-mor: #6A47B8; --mt-koyu: #3B2107; --mt-bal: #FFB21A; --mt-turuncu: #F0641E; --mt-krem: #FFF8E8; --mt-yesil: #1D7A3F;
+    position: absolute; inset: 0; overflow: hidden; outline: none;
+    padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    font-family: 'Fredoka', sans-serif; font-weight: 700; color: var(--mt-koyu);
+    background: linear-gradient(180deg, var(--mt-g1, #A9DCF7) 0%, var(--mt-g2, #DDF2FD) 34%, #EEF7E2 52%, #CFE6A8 60%);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.mt-kok > div { transition: opacity .25s ease-out; }
+.mt-bekle > div { opacity: 0; }
+.mt-kok [hidden] { display: none !important; }
+.mt-kok button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: none; }
+.mt-kok button:disabled { cursor: default; }
+.mt-kok button:focus { outline: none; }
+.mt-kok[data-giris="tus"] button:focus { outline: 5px solid #1D5FE0; outline-offset: 0; border-radius: 28px; }
+.mt-kok[data-giris="tus"] .mt-cicek:focus { border-radius: 50%; }
+
+/* ---- katmanlar ---- */
+.mt-gok, .mt-ucan { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.mt-ucan { z-index: 7; }
+.mt-kat0 { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.mt-cim { position: absolute; pointer-events: none; }
+.mt-kovan, .mt-cim { z-index: 0; }
+.mt-kok[data-duzen="basik"] .mt-kovan { z-index: 1; }
+.mt-kavanoz { z-index: 1; }
+.mt-alt { z-index: 2; } .mt-ust { z-index: 3; } .mt-viz { z-index: 4; }
+.mt-ust, .mt-viz, .mt-kavanoz { pointer-events: none; }
+.mt-sifir { position: absolute; width: 0; height: 0; display: block; }
+.mt-p, .mt-duz { position: absolute; display: block; pointer-events: none; max-width: none; }
+.mt-golge { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(66, 60, 30, .34), transparent); }
+.mt-duyuru { position: absolute; top: 0; left: -9999px; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- arka plan: bölüm ilerledikçe gün döner (sabah → akşamüstü); petek ve çiçekler aydınlık kalır ---- */
+.mt-kok[data-bolum="3"], .mt-kok[data-bolum="4"] { --mt-g1: #86CBF3; --mt-g2: #CFEBFB; }
+.mt-kok[data-bolum="5"], .mt-kok[data-bolum="6"] { --mt-g1: #9CC9EE; --mt-g2: #FFE7C2; }
+.mt-kok[data-bolum="7"] { --mt-g1: #B3B9EE; --mt-g2: #FFDCC9; }
+.mt-kok[data-bolum="8"] { --mt-g1: #A093DF; --mt-g2: #FFC9C4; }
+.mt-gok::after { content: ''; position: absolute; inset: 0; background: var(--mt-isik, none); }
+.mt-kok[data-bolum="5"], .mt-kok[data-bolum="6"] { --mt-isik: rgba(255, 208, 120, .12); }
+.mt-kok[data-bolum="7"] { --mt-isik: rgba(255, 170, 120, .13); }
+.mt-kok[data-bolum="8"] { --mt-isik: rgba(140, 90, 190, .17); }
+.mt-tarla { position: absolute; background: center / 100% 100% no-repeat; }
+.mt-duz-tarla { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #D5C8F0, #CFE6A8 40%); }
+.r-tarla .mt-duz-tarla { background: #D5E6AF; }
+.mt-cim { background: linear-gradient(180deg, transparent 0 62px, #C3E594 62px); }
+.r-on .mt-cim { background: none; }
+.mt-cimresim { position: absolute; left: 0; right: 0; top: 0; background: center / 100% 100% no-repeat; }
+.mt-cimalti { position: absolute; left: 0; right: 0; bottom: 0; background: #BAE98C; }
+.mt-bulut { animation: mtBulut 90s linear infinite; }
+@keyframes mtBulut { 0% { transform: translateX(-30vw); opacity: 0; } 8%, 92% { opacity: .95; } 100% { transform: translateX(45vw); opacity: 0; } }
+.mt-uzakari { left: 0; animation: mtUzak 34s 6s linear infinite; transform: translateX(-60px); }
+@keyframes mtUzak { 0% { transform: translate(-60px, 0); } 25% { transform: translate(26vw, -34px); } 50% { transform: translate(52vw, 8px); } 75% { transform: translate(78vw, -28px); } 100% { transform: translate(106vw, 0); } }
+.mt-uzakari .mt-poz-uc { opacity: 1; }
+.mt-lavanta { animation: mtSalla 5.2s ease-in-out infinite; }
+@keyframes mtSalla { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(2.4deg); } }
+
+/* ---- resim inmezse görünen düz şekiller ---- */
+.mt-duz-kat { background: #A9763A; border: 14px solid #FFF1D2; border-radius: 12px; box-sizing: border-box; }
+.mt-duz-cati { background: #7F60C6; clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
+.mt-duz-panjur { background: repeating-linear-gradient(180deg, #C3AEF2 0 22px, #B49CEA 22px 44px); }
+.mt-duz-goz, .mt-duz-bal { position: absolute; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.mt-duz-goz { inset: 6% 7%; background: #7E5220; }
+.mt-duz-bal { background: var(--mt-bal); }
+.mt-goz[data-hal="b"] .mt-duz-bal { background: var(--mt-turuncu); }
+.mt-duz-cicek { border-radius: 50%; background: #FFF9E8; border: .16em solid #E8468F; box-sizing: border-box; font-size: 90px; }
+.mt-c1 .mt-duz-cicek { border-color: #2F86D8; } .mt-c2 .mt-duz-cicek { border-color: #D8412F; } .mt-c3 .mt-duz-cicek { border-color: #25A08C; }
+.mt-duz-kavanoz, .mt-duz-rafta { border-radius: 14% 14% 10% 10%; background: rgba(255, 255, 255, .55); border: 3px solid #B9DDEB; box-sizing: border-box; }
+.mt-duz-balic { position: absolute; border-radius: 0 0 12% 12%; background: var(--mt-bal); }
+.mt-duz-rafta { background: var(--mt-bal); } .bos .mt-duz-rafta { background: rgba(255, 255, 255, .55); }
+.mt-duz-viz { position: absolute; border-radius: 48%; background: linear-gradient(180deg, #FFC93A 0 55%, #5E3414 55% 66%, #FFC93A 66% 78%, #5E3414 78% 89%, #FFC93A 89%); }
+.r-kovan .mt-duz-kat, .r-kovan .mt-duz-cati, .r-kovan .mt-duz-goz, .r-kovan .mt-duz-panjur, .r-canli .mt-duz-bal, .r-canli .mt-duz-viz,
+.r-cicek .mt-duz-cicek, .r-canli .mt-duz-kavanoz, .r-canli .mt-duz-balic, .r-canli .mt-duz-rafta { display: none; }
+
+/* ---- petek ---- */
+.mt-kok .mt-goz { position: absolute; display: block; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.mt-goz .mt-p { transition: none; }
+.mt-bal { visibility: hidden; }
+.mt-goz[data-hal="a"] .mt-bal, .mt-goz[data-hal="b"] .mt-bal { visibility: visible; }
+.mt-cizgi { position: absolute; left: 13%; top: 13%; width: 74%; height: 74%; overflow: visible; opacity: 0; }
+.mt-cizgi path { fill: none; stroke: #FFE9B8; stroke-width: 7; stroke-dasharray: 17 11; stroke-linecap: round; }
+.mt-goz[data-hal="o"] .mt-cizgi { opacity: 1; }
+.mt-goz[data-hal="o"] .mt-cizgi path { stroke: #FFF; stroke-width: 9; fill: rgba(255, 255, 255, .16); }
+.mt-goz[data-hal="x"] .mt-cizgi { opacity: .85; }
+.mt-goz[data-hal="x"] .mt-cizgi path { fill: rgba(255, 196, 72, .2); }
+.mt-rakam { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); line-height: 1; color: var(--mt-koyu); -webkit-text-stroke: 0; text-shadow: 0 1px 0 rgba(255, 255, 255, .55); }
+.mt-goz[data-hal="x"] .mt-rakam, .mt-goz[data-hal="o"] .mt-rakam { color: #FFF; text-shadow: 0 2px 3px rgba(40, 20, 0, .6); }
+.mt-goz.yanit .mt-rakam { font-size: 1.1em; }
+.mt-goz.yanit::after { content: ''; position: absolute; inset: 20%; border-radius: 50%; box-shadow: 0 0 0 5px #FFF, 0 0 14px 8px rgba(255, 255, 255, .75); animation: mtNabiz .8s ease-in-out 3; }
+@keyframes mtNabiz { 50% { transform: scale(1.12); } }
+.mt-petek { position: absolute; overflow: hidden; border-radius: 4px; pointer-events: none; }
+.mt-kok .mt-panjur, .mt-kok .mt-anlat { position: absolute; pointer-events: auto; }
+.mt-panjur.kayar { transition: transform .42s cubic-bezier(.5, 0, .7, .4); }
+.mt-panjur.acik { transform: translateY(-104%); pointer-events: none; }
+.mt-ampul { position: absolute; max-width: none; pointer-events: none; animation: mtDavet 2.6s ease-in-out infinite; }
+@keyframes mtDavet { 0%, 60%, 100% { transform: none; } 70% { transform: scale(1.14) rotate(-7deg); } 80% { transform: scale(1.14) rotate(7deg); } 90% { transform: scale(1.05); } }
+.mt-onluk {
+    position: absolute; transform: translate(-50%, -50%); min-width: 1.7em; height: 1.7em; display: grid; place-items: center; border-radius: .85em; line-height: 1; color: #FFF; background: var(--mt-mor);
+    border: 3px solid #FFF; box-sizing: border-box; box-shadow: 0 3px 8px rgba(59, 33, 7, .35); pointer-events: none;
+}
+
+/* ---- kavanoz ---- */
+.mt-balic { position: absolute; overflow: hidden; transition: height .5s cubic-bezier(.3, 1.4, .5, 1); }
+.mt-balic::after { content: ''; position: absolute; left: 11%; right: 11%; top: 0; height: 4%; min-height: 3px; border-radius: 50%; background: rgba(255, 233, 150, .85); }
+.mt-centik { position: absolute; border-radius: 3px; background: rgba(106, 71, 184, .62); }
+.mt-buyuk .mt-balic::after { display: none; }
+
+/* ---- Arı Vız ---- */
+.mt-suzul { animation: mtSuzul 2.6s ease-in-out infinite; }
+@keyframes mtSuzul { 0%, 100% { transform: translateY(-3px) rotate(-1.5deg); } 50% { transform: translateY(5px) rotate(1.5deg); } }
+.mt-kanat { opacity: .92; }
+.mt-cirp { transform-origin: 0 0; animation: mtCirp .16s linear infinite alternate; }
+@keyframes mtCirp { from { transform: rotate(-14deg) scaleX(1); } to { transform: rotate(20deg) scaleX(.82); } }
+.mt-poz-sevin, .mt-poz-dusun, .mt-viz .mt-poz-uc { opacity: 0; }
+.mt-kok[data-poz="sevin"] .mt-poz-sevin, .mt-kok[data-poz="dusun"] .mt-poz-dusun, .mt-kok[data-poz="uc"] .mt-viz .mt-poz-uc { opacity: 1; }
+.mt-kok[data-poz="sevin"] .mt-viz .mt-poz-bekle, .mt-kok[data-poz="dusun"] .mt-viz .mt-poz-bekle, .mt-kok[data-poz="uc"] .mt-viz .mt-poz-bekle { opacity: 0; }
+.mt-kok[data-poz="sevin"] .mt-viz .mt-suzul { animation: mtSevin .62s ease-in-out infinite; }
+@keyframes mtSevin { 0%, 100% { transform: translateY(5px) rotate(-5deg); } 50% { transform: translateY(-12px) rotate(5deg); } }
+
+/* ---- soru kartı: Vız'ın konuşma balonu ---- */
+.mt-kart {
+    position: absolute; box-sizing: border-box; display: flex; justify-content: center; align-items: center; gap: 4px; padding: 4px 8px;
+    border-radius: 26px; background: var(--mt-krem); box-shadow: 0 4px 0 rgba(106, 71, 184, .34), 0 9px 20px rgba(59, 33, 7, .15);
+}
+.mt-kuyruk-alt::before { content: ''; position: absolute; width: 24px; height: 24px; bottom: -10px; left: calc(var(--ok, 50%) - 12px); background: var(--mt-krem); transform: rotate(45deg); border-radius: 5px; box-shadow: 4px 4px 0 rgba(106, 71, 184, .3); }
+.mt-ic { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.mt-islem { display: flex; align-items: center; justify-content: center; gap: .07em; font-size: var(--f); line-height: 1; white-space: nowrap; }
+.mt-islem > * { flex: none; }
+.mt-im { width: .62em; text-align: center; }
+.mt-sayi { position: relative; display: inline-grid; place-items: center; width: 1.36em; height: 1.5em; }
+.mt-sayi b { position: relative; z-index: 1; }
+.mt-altigen { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mt-altigen path { fill: #FFC93A; stroke: #E39A00; stroke-width: 5; }
+.mt-s-b .mt-altigen path { fill: #FF9A56; stroke: #D9550F; }
+.mt-s-eksi .mt-altigen path { fill: #FFF1CF; stroke: #A9763A; stroke-width: 6; stroke-dasharray: 17 11; stroke-linecap: round; }
+.mt-s-son { width: 1.2em; }
+.mt-s-son .mt-altigen { display: none; }
+.mt-s-sor .mt-altigen path { fill: #FFF; stroke: var(--mt-mor); stroke-width: 7; stroke-dasharray: 17 11; stroke-linecap: round; }
+.mt-s-sor b { color: var(--mt-mor); }
+.mt-s-sor .mt-altigen { animation: mtNabiz 1.5s ease-in-out infinite; }
+.mt-s-sor.dolu .mt-altigen { animation: none; }
+.mt-s-sor.dolu .mt-altigen path { fill: #DDF5DC; stroke: var(--mt-yesil); stroke-dasharray: none; }
+.mt-s-sor.dolu b { color: var(--mt-yesil); }
+.mt-soz { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+.mt-kart p { margin: 0; font-weight: 600; line-height: 1.12; text-align: center; min-width: 0; }
+.mt-kart p.vurgu { margin: 0 .9em; color: var(--mt-mor); transform: scale(1.32); }
+.mt-kok .mt-oku { flex: none; width: var(--oku, 48px); height: var(--oku, 48px); margin: -2px 0; border-radius: 50%; display: grid; place-items: center; color: #FFF; background: var(--mt-mor); box-shadow: 0 3px 0 #472C86; pointer-events: auto; }
+.mt-oku svg { width: 54%; height: 54%; }
+.mt-kok .mt-oku:active { transform: translateY(2px); box-shadow: 0 1px 0 #472C86; }
+.mt-olcum * { letter-spacing: .05em; animation: none !important; }
+
+/* ---- çiçekler ---- */
+.mt-kok .mt-cicek { position: absolute; border-radius: 50%; transition: transform .12s ease-out; }
+/* başlar bütün sapların üstünde: üst sıradaki çiçeğin sapı alttakinin yüzünü kesmez */
+.mt-bas { z-index: 1; animation: mtSalla 4.4s ease-in-out infinite; }
+.mt-no { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); line-height: 1; color: var(--mt-koyu); }
+.mt-kok .mt-cicek:active:not(:disabled) { transform: scale(.93); }
+@media (hover: hover) and (pointer: fine) { .mt-kok .mt-cicek:hover:not(:disabled) { transform: translateY(-5px) scale(1.03); } }
+.mt-cicek.soluk .mt-bas { filter: grayscale(1) contrast(.45) brightness(1.35); animation: none; transform: rotate(16deg) translateY(4%) scale(.82); transition: transform .5s ease-out, filter .4s; }
+.mt-cicek.soluk .mt-sap { opacity: .6; }
+.mt-cicek.sallan { animation: mtSallan .42s ease-out; }
+@keyframes mtSallan { 0%, 100% { transform: none; } 20% { transform: translateX(-9px); } 50% { transform: translateX(8px); } 80% { transform: translateX(-4px); } }
+.mt-cicek.dogru .mt-bas { z-index: 2; animation: mtAc .7s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes mtAc { 45% { transform: scale(1.2) rotate(24deg); } }
+.mt-cicek.parla::before { content: ''; position: absolute; inset: -11%; border-radius: 50%; background: radial-gradient(closest-side, #FFF6B8 60%, rgba(255, 222, 77, .95) 84%, rgba(255, 222, 77, 0)); animation: mtNabiz 1s ease-in-out infinite; }
+.mt-cicek.parla .mt-bas { animation: mtNabiz2 1s ease-in-out infinite; }
+@keyframes mtNabiz2 { 50% { transform: scale(1.07); } }
+.mt-alt.gizli { visibility: hidden; }
+.anlatiyor .mt-cicek:not(.soluk) .mt-bas { filter: saturate(.4) contrast(.7) brightness(1.18); animation-play-state: paused; }
+.mt-ucan-sayi { position: absolute; font-size: 52px; line-height: 1; color: var(--mt-yesil); text-shadow: 0 2px 0 #FFF, 2px 0 0 #FFF, -2px 0 0 #FFF, 0 -2px 0 #FFF; }
+
+/* ---- gösteren el ---- */
+.mt-el { position: absolute; width: 0; height: 0; z-index: 8; pointer-events: none; }
+.mt-el .mt-p { animation: mtEl 1.1s ease-in-out infinite; }
+.mt-halka { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; border: 5px solid #FFF; box-shadow: 0 0 0 3px var(--mt-mor); box-sizing: border-box; animation: mtHalka 1.1s ease-out infinite; }
+@keyframes mtEl { 0%, 100% { transform: translate(14px, 18px); } 45%, 60% { transform: none; } }
+@keyframes mtHalka { 0%, 40% { transform: scale(.4); opacity: 0; } 55% { opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+
+/* ---- bölüm sonu: raf ---- */
+.mt-doldu { position: absolute; transform: translateX(-50%); white-space: nowrap; line-height: 1.1; color: var(--mt-mor); text-shadow: 0 3px 0 #FFF, 3px 0 0 #FFF, -3px 0 0 #FFF, 0 -3px 0 #FFF, 2px 2px 0 #FFF, -2px 2px 0 #FFF, 2px -2px 0 #FFF, -2px -2px 0 #FFF; }
+.mt-raf { position: absolute; border-radius: 9px; background: linear-gradient(180deg, #EFC58B, #C98F50); box-shadow: 0 5px 10px rgba(59, 33, 7, .25); }
+.mt-rafta.bos { opacity: .9; }
+.mt-gosteride[data-duzen="dik"] .mt-lavanta { visibility: hidden; }
+.mt-rafno { position: absolute; transform: translateX(-50%); line-height: 1; color: var(--mt-koyu); }
+
+@media (prefers-reduced-motion: reduce) {
+    /* transition: none — kısa süreli geçiş yazı boyunu da geciktirir, kartın sığma ölçümü eski boyu görür */
+    .mt-kok *, .mt-kok *::before, .mt-kok *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+    .mt-bulut { animation: none; opacity: .95; }
+    .mt-halka { animation: none; }
+}
