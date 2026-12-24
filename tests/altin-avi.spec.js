@@ -987,7 +987,10 @@ test.describe('ekran boyları', () => {
     const BOYLAR = [
         [1366, 768, 210], [1366, 625, 210], [1920, 945, 210], [2560, 1300, 210],
         [390, 780, 104], [360, 640, 96], [320, 568, 88], [844, 390, 150],
+        // Küçük telefonda tarayıcı çubukları açıkken: son şık, "Odayı kur" ve sandal adları ekrandan çıkıyordu
+        [320, 454, 88], [568, 256, 110], [568, 232, 88],
     ];
+    const alcakMi = (page) => page.evaluate(() => document.querySelector('.aa-sahne').classList.contains('aa-alcak'));
     // Ekran dışına taşan, küçük yazılı ya da dar düğmeli öğeler (liste boş olmalı)
     const kusurlar = (page) => page.evaluate(() => {
         const S = document.querySelector('.aa-sahne'), K = S.getBoundingClientRect(), o = [];
@@ -1007,13 +1010,13 @@ test.describe('ekran boyları', () => {
     // Sorudaki yazıları en uzunlarıyla değiştir (banka: soru 64, şık 34 karakter) ve harf aralığını aç
     const EN_UZUN = { q: 'Tanımadığın birinden gelen e-postadaki bağlantıyı ne yapmalısın?', o: 'Güçlü parola koyup kimseyle paylaşma' };
 
-    for (const [w, h] of [[640, 304], [740, 312], [667, 331], [568, 320]]) {
-        test(`${w}x${h} yatık telefon: bütün sorularda şıklar birbirine binmez, hepsi ekranda`, async ({ page }) => {
+    for (const [w, h, enAz = 47.5] of [[640, 304], [740, 312], [667, 331], [568, 320], [568, 256, 43.5], [568, 232, 43.5], [320, 454, 43.5], [320, 568, 47.5]]) {
+        test(`${w}x${h} telefon: bütün sorularda şıklar birbirine binmez, hepsi ekranda`, async ({ page }) => {
             await page.setViewportSize({ width: w, height: h });
             await openLobby(page);
             await startPlaying(page);
             await tick(page, READ_MS);
-            const kotu = await page.evaluate(() => {
+            const kotu = await page.evaluate((enAz) => {
                 const kart = document.querySelector('.aa-question-card'), sik = [...document.querySelectorAll('.aa-option-btn')], D = [];
                 const yaz = (el, s) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let en = null; for (let n = w.nextNode(); n; n = w.nextNode()) if (!en || n.data.length > en.data.length) en = n; en.data = s; };
                 const soru = kart.querySelector('.aa-question-text') || kart.querySelector('h2, h3, p'), st = document.createElement('style');
@@ -1023,16 +1026,67 @@ test.describe('ekran boyları', () => {
                     for (const q of window.ALTIN_AVI_QUESTIONS) {
                         yaz(soru, q.q); sik.forEach((b, i) => yaz(b, q.options[i]));
                         const R = sik.map((b) => b.getBoundingClientRect()), n = ls + ' ' + q.q;
-                        for (const [a, b] of [[0, 2], [1, 3]]) if (R[b].top < R[a].bottom + 2) D.push(n + ' binen ' + (R[a].bottom - R[b].top).toFixed(1));
+                        const alt = R[1].top > R[0].top + 5 ? [[0, 1], [1, 2], [2, 3]] : [[0, 2], [1, 3]];       // tek sütun ya da iki
+                        for (const [a, b] of alt) if (R[b].top < R[a].bottom + 2) D.push(n + ' binen ' + (R[a].bottom - R[b].top).toFixed(1));
                         if (Math.max(R[2].bottom, R[3].bottom) > innerHeight + 0.5) D.push(n + ' ekran dışı');
-                        if (R[0].height < 47.5) D.push(n + ' kısa düğme');
+                        if (Math.min(...R.map((r) => r.height)) < enAz) D.push(n + ' kısa düğme');
+                        sik.forEach((b, i) => { const y = b.querySelector('.aa-opt-text').getBoundingClientRect(); if (y.top < R[i].top - 0.5 || y.bottom > R[i].bottom + 0.5) D.push(n + ' yazı düğmeden taşıyor'); });
+                        const s = soru.getBoundingClientRect(); if (s.bottom > R[0].top + 0.5 || soru.scrollHeight > soru.clientHeight + 1) D.push(n + ' soru şıkka biniyor');
                     }
                 }
                 return D;
-            });
+            }, enAz);
             expect(kotu).toEqual([]);
         });
     }
+    // Yerleşim sınıfları eşiklerde değişir (alçak, kısa, yatık): eşiğin iki yanında da hiçbir ekran taşmasın
+    for (const [yon, enler, ilk, son, adim] of [['dik', [320, 340, 360, 390], 454, 700, 22], ['yatık', [568, 640, 667, 740, 780, 844], 232, 400, 14]]) test(`${yon} telefonda aradaki boylarda da ayarlar, soru, sandallar ve kürsü sığar`, async ({ page }) => {
+        test.setTimeout(90000);
+        const ARA = [];
+        for (const w of enler) for (let h = ilk; h <= son; h += adim) ARA.push([w, h]);
+        const gez = async (nerede) => {
+            const kotu = [];
+            for (const [w, h] of ARA) {
+                await page.setViewportSize({ width: w, height: h });
+                await page.waitForFunction(([x, y]) => { const s = document.querySelector('.aa-sahne'); return innerWidth === x && innerHeight === y && s.style.getPropertyValue('--boy') === s.clientHeight + 'px' && s.style.getPropertyValue('--en') === s.clientWidth + 'px'; }, [w, h]);
+                const k = await kusurlar(page);
+                if (k.length) kotu.push(`${w}x${h} ${k.slice(0, 3).join(' | ')}`);
+            }
+            expect.soft(kotu, nerede).toEqual([]);
+        };
+        await page.goto('/?oyun=altin-avi');
+        await page.evaluate(() => sessionStorage.setItem('aa_yaris', JSON.stringify({ kod: 'ABCDE', id: 'P1', ben: { name: 'Abdurrahmanoğlu1', gold: 999999 }, sira: [0], yer: 0, bitis: Date.now() + 600000 })));
+        await page.reload();
+        await expect(page.locator('.aa-donus')).toBeVisible();
+        await gez('yarışa dönüş');
+        await page.getByRole('button', { name: 'Vazgeç', exact: true }).click();
+        await page.evaluate(() => sessionStorage.removeItem('aa_yaris'));
+        await page.locator('#aa-name-input').fill('Abdurrahmanoğlu1');
+        await gez('giriş');
+        await page.getByRole('button', { name: 'Oda aç', exact: true }).click();
+        await gez('ayarlar');
+        const code = await openLobby(page, { name: 'Abdurrahmanoğlu1' });
+        for (let i = 0; i < 4; i++) await addBot(page, code, 'PB' + i, i % 2 ? 'Yusuf Eymen' : 'Muhammed Ali', 40 + i);
+        await startPlaying(page);
+        await page.evaluate((u) => {
+            document.querySelector('.aa-question-text').textContent = u.q;
+            document.querySelectorAll('.aa-opt-text').forEach((e) => { e.textContent = u.o; });
+        }, EN_UZUN);
+        await gez('soru');
+        await tick(page, READ_MS);
+        await page.evaluate(() => [...document.querySelectorAll('.aa-option-btn')].find((b) => b.dogruMu).click());
+        await tick(page, 1000);
+        await forceLastBucket(page);
+        await expect(page.locator('.aa-target-box')).toHaveCount(3);
+        await gez('sandallar');
+        await page.locator('.aa-target-box').first().evaluate((b) => b.click());
+        await expect(page.locator('.aa-continue-btn')).toBeVisible();
+        await gez('sandal sonucu');
+        await page.locator('.aa-end-btn').click();
+        await page.locator('.aa-onay-evet').click();
+        await expect(page.locator('.aa-podium-slot')).toHaveCount(3);
+        await gez('kürsü');
+    });
     for (const [w, h, sandik] of BOYLAR) {
         test(`${w}x${h}: soru, dört şık, süre ve kese aynı anda görünür; sandık en az ${sandik} px`, async ({ page }) => {
             test.setTimeout(90000);         // on dört ekranı tek tek gezer; yavaş bilgisayarda WebKit 30 sn'yi aşıyordu
@@ -1058,8 +1112,13 @@ test.describe('ekran boyları', () => {
             const kisi = async (a, b) => { for (let i = a; i < b; i++) await addBot(page, code, 'PB' + i, i % 5 ? 'Kaptan ' + i : 'Abdurrahmanoğlu1', i * 7); await settle(page); };
             await kisi(0, 7);
             expect(await kusurlar(page), 'bekleme odası, 8 kaptan').toEqual([]);
-            await expect(page.locator('.aa-player-chip .aa-sandal')).toHaveCount(8);
-            for (const c of await page.locator('.aa-chip-yazi').all()) await expect(c, 'adlar sandalın altında tam görünür').toBeInViewport({ ratio: 1 });
+            const alcak = await alcakMi(page);
+            expect(alcak, 'alçak yerleşim yalnız küçük telefonda').toBe(h < 460 && w < 640 && w !== 844);
+            await expect(page.locator('.aa-player-chip .aa-sandal')).toHaveCount(alcak ? 0 : 8);       // alçakta sandallar üst üste biniyordu: liste
+            for (const c of await page.locator('.aa-chip-yazi').all()) {
+                if (alcak) await c.scrollIntoViewIfNeeded();
+                await expect(c, 'adlar tam görünür').toBeInViewport({ ratio: alcak ? 0.97 : 1 });        // kayan listede konum tam piksele yuvarlanır (WebKit'te 0,3 px)
+            }
             await kisi(7, 29);
             expect(await kusurlar(page), 'bekleme odası, 30 kaptan').toEqual([]);
             await expect(page.locator('#aa-start-btn')).toBeInViewport({ ratio: 1 });
@@ -1078,6 +1137,7 @@ test.describe('ekran boyları', () => {
             await page.evaluate(() => [...document.querySelectorAll('.aa-option-btn')].find((b) => !b.dogruMu).click());
             await settle(page);
             await expect(page.locator('.aa-splash.wrong')).toBeInViewport({ ratio: 1 });
+            await page.evaluate((o) => { document.querySelector('.aa-splash-answer').textContent = 'Doğrusu: ' + o; }, EN_UZUN.o);     // soru rastgele gelir: en uzun doğruyla ölç
             expect(await kusurlar(page), 'yanlış (en uzun yazılarla)').toEqual([]);
             expect(Math.abs((await page.locator('.aa-options').boundingBox()).y - ilkY), 'yanlışta şıklar yerinden oynamaz').toBeLessThan(2);
             await tick(page, WRONG_LOCK[0] + 100);

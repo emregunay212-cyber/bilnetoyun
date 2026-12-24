@@ -2,7 +2,7 @@
    Altın Avı — "Hazine Koyu" (bkz. js/games/altin-avi.js)
    --------------------------------------------
    Ölçüler `calc(N * var(--s))`: --s = --k pikseli; --k'yi ve yerleşim sınıfını (aa-dik / aa-yatik / aa-genis,
-   aa-enli, aa-ikili, aa-basik, aa-kisa) olc() kökün boyundan yazar. En küçük yazı 14 px, en küçük düğme 44 px.
+   aa-enli, aa-ikili, aa-basik, aa-kisa, aa-alcak) olc() kökün boyundan yazar. En küçük yazı 14 px, en küçük düğme 44 px.
    Hiçbir ekran kaymaz; yalnız bekleme listesi ve ayarlar kendi içinde kayar.
    ============================================ */
 
@@ -201,7 +201,7 @@
 .aa-end-btn, .aa-leave-btn, .aa-tahta-btn { display: flex; align-items: center; justify-content: center; gap: calc(7 * var(--s)); min-width: 44px; min-height: max(44px, calc(48 * var(--s))); padding: 0 calc(14 * var(--s)); border-radius: calc(13 * var(--s)); background: #F3DDB2; color: var(--kahve); font: 600 max(15px, calc(19 * var(--s)))/1 'Fredoka', sans-serif; }
 .aa-end-btn .aa-ikon, .aa-leave-btn .aa-ikon, .aa-tahta-btn .aa-ikon { width: calc(26 * var(--s)); height: calc(26 * var(--s)); min-width: 22px; min-height: 22px; }
 .aa-kisa-soz { display: none; }          /* yalnız telefonda ve ikon inmeyince: düğme boş kare kalmasın */
-.aa-konum, .aa-yatik-sira { display: none; }
+.aa-konum, .aa-yatik-sira, .aa-yatik-sira i { display: none; }
 
 .aa-yan { display: flex; flex-direction: column; min-height: 0; gap: calc(6 * var(--s)); }
 .aa-leaderboard { background: rgba(255, 248, 230, .96); border-radius: calc(18 * var(--s)); padding: calc(10 * var(--s)); box-shadow: 0 calc(3 * var(--s)) calc(10 * var(--s)) rgba(8, 70, 68, .2); }
@@ -390,7 +390,7 @@
 /* ══ DİK (telefon, dik tablet) ══ */
 .aa-dik .aa-icerik { padding: calc(8 * var(--s)); }
 .aa-dik .aa-entry { flex-direction: column; justify-content: center; gap: calc(4 * var(--s)); }
-.aa-dik .aa-giris-sahne { --tb: calc(190 * var(--s)); flex: 0 1 auto; gap: calc(4 * var(--s)); }
+.aa-dik .aa-giris-sahne { --tb: min(calc(190 * var(--s)), calc(var(--boy) - 450px)); flex: 0 1 auto; gap: calc(4 * var(--s)); }
 .aa-dik .aa-entry-card { width: min(100%, calc(440 * var(--s))); gap: calc(9 * var(--s)); padding: calc(4 * var(--s)) calc(8 * var(--s)); }
 .aa-dik .aa-entry-title { font-size: calc(38 * var(--s)); }
 .aa-dik .aa-entry-sub { font-size: max(14px, calc(16 * var(--s))); }
@@ -568,6 +568,85 @@
 .aa-yatik .aa-final-title { font-size: calc(25 * var(--s)); }
 .aa-yatik .aa-my-rank { --yb: calc(42 * var(--s)); font-size: max(15px, calc(17 * var(--s))); text-align: left; }
 .aa-yatik .aa-takilan { font-size: max(14px, calc(15 * var(--s))); line-height: 1.2; }
+
+/* ══ ALÇAK TELEFON ══ (320x398 dik, 568x210 ve 568x186 yatık: küçük telefonda tarayıcı çubukları açıkken)
+   Dört şık birden görünsün: dikte sıra çubuğu kalkar, sıra üst çubuğa girer; yatıkta üst çubuk sola sütun olur. */
+.aa-alcak .aa-icerik { padding: 4px; }
+.aa-alcak .aa-pano { --kenar: 8px; }
+.aa-alcak .aa-yatik-sira { display: block; font: 600 17px/1 'Fredoka', sans-serif; color: #12625F; white-space: nowrap; }
+.aa-alcak .aa-yatik-sira i { display: inline; font-style: normal; }
+.aa-alcak .aa-serit { min-height: 44px; }
+.aa-alcak .aa-halka { width: 44px; height: 44px; font-size: 19px; }
+
+.aa-dik.aa-alcak :is(.aa-konum, .aa-dogru) { display: none; }
+.aa-dik.aa-alcak .aa-game { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 4px; }
+.aa-dik.aa-alcak .aa-game-main { grid-row: 2; }
+.aa-dik.aa-alcak .aa-game-top { min-height: 0; padding-top: 2px; padding-bottom: 5px; }
+.aa-dik.aa-alcak .aa-yatik-sira { margin-left: 2px; padding: 3px 0 3px 7px; border-left: 2px solid var(--cizgi); }
+.aa-dik.aa-alcak .aa-question-card { gap: 4px; padding: 0 4px; }
+.aa-dik.aa-alcak .aa-question-text { font-size: 18px; line-height: 1.15; min-height: 2.3em; }
+.aa-dik.aa-alcak .aa-serit { min-height: 54px; }
+.aa-dik.aa-alcak .aa-splash.wrong { line-height: 1.1; }      /* iki satırlık doğru cevap şeride sığsın, şıklar yerinden oynamasın */
+.aa-dik.aa-alcak .aa-options { gap: 4px; }
+.aa-dik.aa-alcak .aa-option-btn { min-height: 44px; padding: 1px 8px 4px; line-height: 1.1; }
+.aa-dik.aa-alcak.aa-yarista .aa-toastlar { top: 4px; }
+.aa-dik.aa-alcak .aa-chest-title { min-height: 104px; }
+.aa-dik.aa-alcak .aa-dalga { gap: 14px; }
+.aa-dik.aa-alcak .aa-podium { --bg: min(calc(var(--en) * .325), calc(var(--boy) * .235)); }
+.aa-dik.aa-alcak .aa-ayar .aa-entry-card { gap: 6px; padding: 2px 4px; }
+.aa-dik.aa-alcak .aa-ayar .aa-entry-title { font-size: 24px; }
+.aa-dik.aa-alcak .aa-settings-form { gap: 7px; }
+.aa-dik.aa-alcak .aa-setting-row:not(:first-child) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 6px; }
+.aa-dik.aa-alcak .aa-setting-row:not(:first-child) .aa-setting-label { margin: 0; }
+.aa-dik.aa-alcak .aa-setting-row:not(:first-child) .aa-setting-options { gap: 4px; }
+.aa-dik.aa-alcak .aa-setting-not { grid-column: 1 / -1; margin-top: 3px; line-height: 1.15; }
+
+.aa-yatik.aa-alcak .aa-game { grid-template: minmax(0, 1fr) / 100px minmax(0, 1fr); gap: 5px; }
+.aa-yatik.aa-alcak .aa-game-top { grid-column: 1; flex-direction: column; justify-content: space-between; min-height: 0; gap: 2px; padding: 6px 4px; }
+.aa-yatik.aa-alcak .aa-timer-wrap { flex: none; width: 88%; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 5px; }
+.aa-yatik.aa-alcak .aa-timer-bar { order: 1; flex: 0 0 100%; height: 7px; }
+.aa-yatik.aa-alcak .aa-top-actions { gap: 4px; }
+.aa-yatik.aa-alcak .aa-question-card { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 138px; gap: 4px 8px; padding: 0 3px; }
+.aa-yatik.aa-alcak .aa-question-text { line-height: 1.12; }
+.aa-yatik.aa-alcak .aa-options { grid-column: 1 / -1; grid-auto-rows: minmax(44px, 1fr); max-height: 148px; gap: 4px 6px; }
+.aa-yatik.aa-alcak .aa-option-btn { min-height: 44px; gap: 6px; padding: 1px 6px 4px; line-height: 1.1; }
+.aa-yatik.aa-alcak .aa-option-btn .aa-ikon { position: absolute; left: 6px; top: calc(50% - 17px); width: 30px; height: 30px; }      /* harfin üstüne: yazının yeri daralmaz */
+.aa-yatik.aa-alcak .aa-read-wrap { flex-direction: column; gap: 5px; }
+.aa-yatik.aa-alcak .aa-splash-hint, .aa-yatik.aa-alcak .aa-splash-answer { display: none; }      /* doğrusu aşağıda yeşil duruyor */
+.aa-yatik.aa-alcak .aa-splash.wrong { gap: 6px; line-height: 1.1; }
+.aa-yatik.aa-alcak .aa-chest-wrap { flex-direction: column; justify-content: space-between; gap: 4px; }
+.aa-yatik.aa-alcak .aa-chest-title { flex: none; width: 100%; min-height: 62px; flex-direction: row; padding: 0 4px; }
+.aa-yatik.aa-alcak .aa-baslik-resim { height: 38px; }
+.aa-yatik.aa-alcak .aa-continue-btn { flex: none; min-width: 104px; min-height: 44px; }
+.aa-yatik.aa-alcak .aa-chest-grid { --cb: min(calc(var(--boy) - 76px), 142px); align-self: center; gap: 10px; }
+.aa-yatik.aa-alcak .aa-target-grid { --tb: min(calc(var(--boy) - 104px), 124px); gap: 4px; }
+.aa-yatik.aa-alcak .aa-target-box { width: 146px; }
+.aa-yatik.aa-alcak .aa-target-box .aa-no { top: calc(var(--tb) * 1.02 - 28px); }
+.aa-yatik.aa-alcak .aa-target-yazi { padding: 1px 6px; border-width: 1px; margin-top: 2px; flex-wrap: nowrap; }
+.aa-yatik.aa-alcak .aa-target-stats { display: none; }      /* sayı yukarıdaki sözde yazıyor */
+/* Bildirim soruyu ve sonucu örtmesin: yan sütunun altında */
+.aa-yatik.aa-alcak.aa-yarista .aa-toastlar { left: 4px; right: auto; width: 100px; top: auto; bottom: 4px; }
+.aa-yatik.aa-alcak.aa-yarista .aa-toast { padding: 7px 5px; font-size: 15px; }
+.aa-yatik.aa-alcak .aa-podium { --bg: min(calc(155 * var(--s)), calc(var(--boy) * .46), calc((var(--en) - 275px) / 2.95)); }
+.aa-yatik.aa-alcak .aa-final-card { flex-basis: 340px; gap: 4px; padding: 0 4px; }
+.aa-yatik.aa-alcak .aa-final-title { font-size: 19px; }
+.aa-yatik.aa-alcak .aa-my-rank { font-size: 15px; line-height: 1.1; }
+.aa-yatik.aa-alcak .aa-my-rank .aa-yuz { display: none; }
+.aa-yatik.aa-alcak .aa-takilan { padding-top: 3px; line-height: 1.12; }
+.aa-yatik.aa-alcak .aa-final .aa-btn { min-height: 44px; }
+.aa-yatik.aa-alcak .aa-entry-card { position: relative; gap: 4px; }
+.aa-yatik.aa-alcak .aa-entry-form { gap: 4px; }
+.aa-yatik.aa-alcak .aa-giris-sahne { --tb: min(calc(var(--boy) - 70px), 158px); }
+.aa-yatik.aa-alcak :not(.aa-kod) > .aa-entry-card > .aa-entry-sub { display: none; }
+.aa-yatik.aa-alcak .aa-entry-card > .aa-back-btn { position: absolute; top: -4px; right: 4px; margin: 0; display: flex; align-items: flex-start; padding-top: 6px; }
+.aa-yatik.aa-alcak .aa-ayar .aa-entry-card { width: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 112px; gap: 4px 10px; align-items: center; }
+.aa-yatik.aa-alcak .aa-ayar .aa-entry-title { grid-area: 1 / 2; font-size: 20px; }
+.aa-yatik.aa-alcak .aa-settings-form { grid-area: 1 / 1 / 3 / 2; gap: 4px; }
+.aa-yatik.aa-alcak .aa-setting-row { grid-template-columns: 96px minmax(0, 1fr); gap: 0 6px; }
+.aa-yatik.aa-alcak .aa-setting-options { gap: 5px; }
+.aa-yatik.aa-alcak .aa-setting-not { margin: 1px 0 0; line-height: 1.1; }
+.aa-yatik.aa-alcak .aa-ayar .aa-entry-buttons { grid-area: 2 / 2; grid-template-columns: 1fr; gap: 6px; }
+.aa-yatik.aa-alcak .aa-ayar .aa-back-btn2 { order: 1; }
 
 /* ── Hareketi azalt: yükselme, sallanma, titreme yok; sonuç hemen görünür ── */
 @media (prefers-reduced-motion: reduce) {
