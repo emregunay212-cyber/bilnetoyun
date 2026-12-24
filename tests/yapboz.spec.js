@@ -63,6 +63,9 @@ const test = base.extend({
     },
 });
 
+// Ekran kartsız WebKit galeriyi yazılımla çizer: tek test 15-50 saniye sürebilir
+test.beforeEach(({ browserName }) => { test.slow(browserName === 'webkit'); });
+
 const durum = (page) => page.evaluate(() => Yapboz.__durum());
 
 /* Seviye = yaş grubu; her yaşın iki basamağı (parça sayısı) var. */
@@ -882,9 +885,11 @@ test.describe('klavye, sağ tık, ağ', () => {
         await expect(dugme).toHaveText('Bir daha dene');
         expect((await dugme.boundingBox()).height).toBeGreaterThanOrEqual(44);
         expect(istek, 'küçük + büyük: iki istek').toBeLessThanOrEqual(4);
+        await expect(page.locator('.yb-ornek img').first(), 'kırık resim simgesi görünmez').toHaveCSS('visibility', 'hidden');
         kapali.delete('yildizli-gece.jpg');
         await dugme.click();
         await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
+        await expect(page.locator('.yb-ornek img').first(), 'örnek resim de gelir').toHaveCSS('visibility', 'visible');
 
         // "ağ geri geldi" haberi: düğmeye basmadan açılır
         await page.locator('.yb-geri').click();

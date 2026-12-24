@@ -89,6 +89,16 @@ const Yapboz = (() => {
         return i;
     }
 
+    /* İnmeyen resmin yerinde tarayıcının kırık resim simgesi görünmesin; ağ dönünce yeniden istenir. */
+    function resimTak(img, yol) {
+        img.addEventListener('load', () => { img.style.visibility = ''; });
+        img.addEventListener('error', () => {
+            img.style.visibility = 'hidden';
+            window.addEventListener('online', () => { if (img.isConnected) img.src = yol; }, { once: true });
+        });
+        img.src = yol;
+    }
+
     const veri = () => window.YAPBOZ_VERI || { gruplar: [], resimler: [] };
 
     /* Tohumlu rastgele: aynı resim + seviye her zaman aynı kesilir (yeniden boyutlanınca parçalar değişmez). */
@@ -313,13 +323,13 @@ const Yapboz = (() => {
                 const yuz = el('span', 'yb-kart-yuz');
                 const cerceve = el('span', 'yb-kart-cerceve');
                 const img = el('img', 'yb-kart-resim');
-                img.src = r.kucuk;
                 img.alt = '';                      // ad hemen altında yazıyor; aynı şeyi iki kez okutma
                 img.loading = 'lazy';
                 img.decoding = 'async';
                 img.draggable = false;
                 img.width = 400;
                 img.height = Math.round(400 * r.boy / r.en);
+                resimTak(img, r.kucuk);            // loading="lazy" yazıldıktan SONRA: yoksa hepsi birden iner
                 cerceve.appendChild(img);
                 yuz.appendChild(cerceve);
                 yuz.appendChild(el('span', 'yb-kart-ad', r.ad));
@@ -506,7 +516,7 @@ const Yapboz = (() => {
         ornek.type = 'button';
         ornek.setAttribute('aria-label', 'Resmi tahtada göster');
         const ornekImg = el('img');
-        ornekImg.src = resim.kucuk;
+        resimTak(ornekImg, resim.kucuk);
         ornekImg.alt = '';
         ornekImg.draggable = false;
         ornek.appendChild(ornekImg);
@@ -543,7 +553,7 @@ const Yapboz = (() => {
         container.scrollTop = 0;
 
         const d = {
-            resim, sut, sat, n, basamak, kok, sahne, tahta, cizgi, tahtaResim, tepsi, siradaSayi, sayac, sayacMetin, ornek, altyazi, yukleniyor,
+            resim, sut, sat, n, basamak, kok, sahne, tahta, cizgi, tahtaResim, tepsi, siradaSayi, sayac, sayacMetin, ornek, ornekImg, altyazi, yukleniyor,
             img: null, kenar: kenarlariUret(resim, sut, sat), parcalar: [], geo: null,
             yerlesen: 0, iska: yarim ? yarim.hata : 0, secili: null, bitti: false, hazir: false,
             tutan: new Map(),                                // pointerId → sürüklenen / basılan parça: her parmak ayrı izlenir
@@ -582,8 +592,9 @@ const Yapboz = (() => {
         sahne.addEventListener('blur', () => imlecAyarla(d, false));
         if (odakBizde) sahne.focus({ preventScroll: true });
 
-        d.yukleme.agGeldi = () => { d.yukleme.deneme = 0; if (!d.yukleme.inen) resmiYukle(d); };
+        d.yukleme.agGeldi = () => { d.yukleme.deneme = 0; if (!d.hazir) yukleniyorYaz(d); if (!d.yukleme.inen) resmiYukle(d); };
         window.addEventListener('online', d.yukleme.agGeldi);
+        yukleniyorYaz(d);
         resmiYukle(d);
     }
 
@@ -592,7 +603,6 @@ const Yapboz = (() => {
     function resmiYukle(d) {
         const y = d.yukleme;
         clearTimeout(y.timer);
-        if (!d.hazir) yukleniyorYaz(d);
         const indir = (yol, oldu, sonra) => {
             const img = new Image();
             img.decoding = 'async';
@@ -616,7 +626,7 @@ const Yapboz = (() => {
         const y = d.yukleme;
         const bekle = TEKRAR_MS[y.deneme++];
         if (bekle) y.timer = later(() => { if (durum === d && !y.inen) resmiYukle(d); }, bekle);
-        later(() => { if (durum === d && !d.hazir && !y.inen) yuklenemediYaz(d); }, KUCUK_MS + 20);
+        later(() => { if (durum === d && !d.hazir && !y.inen) yuklenemediYaz(d); }, KUCUK_MS + 20);   // kendiliğinden denerken düğme yerinde durur
     }
     function yukleniyorYaz(d) {
         d.yukleniyor.textContent = '';
@@ -624,6 +634,7 @@ const Yapboz = (() => {
         d.yukleniyor.appendChild(el('span', '', 'Resim geliyor…'));
     }
     function yuklenemediYaz(d) {
+        if (d.yukleniyor.querySelector('.yb-tekrar')) return;
         d.yukleniyor.textContent = '';
         d.yukleniyor.appendChild(el('span', '', 'Resim gelmedi. İnternet kopmuş olabilir.'));
         const dugme = el('button', 'yb-dugme yb-tekrar');      // okuyamayan çocuk ikonundan anlar
@@ -637,6 +648,7 @@ const Yapboz = (() => {
     function resimKoy(d, img) {
         d.img = img;
         d.tahtaResim.src = img.src;
+        if (d.ornekImg.style.visibility) d.ornekImg.src = img.src;          // örneğin kendi isteği düşmüştü
         if (d.hazir) { if (d.geo) for (const p of d.parcalar) parcaCiz(d, p); return; }
         d.hazir = true;
         d.yukleniyor.remove();
@@ -1207,7 +1219,7 @@ const Yapboz = (() => {
         dugme.style.setProperty('--bekle', `${bekleMs}ms`);
         dugme.appendChild(el('span', 'yb-sonraki-dolgu'));
         const kucuk = el('img', 'yb-sonraki-resim');
-        kucuk.src = d.sonraki.kucuk;
+        resimTak(kucuk, d.sonraki.kucuk);
         kucuk.alt = '';
         kucuk.draggable = false;
         dugme.appendChild(kucuk);
