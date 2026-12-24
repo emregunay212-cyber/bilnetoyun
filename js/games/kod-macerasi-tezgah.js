@@ -3,12 +3,12 @@
    --------------------------------------------
      const T = KmTezgah.kur(kap, ayar, kanca);      tek açık tezgâh olur; T.kapat() her şeyi söker
      T.bolum({ B, H, hedef, bloklar, dunya, tohum }) B: { yuva, ilk, cozum?, rehber?, hazir? } · bloklar: 'ok' | 'tekrar' | 'paket' | 'hepsi'
-     T.bitir()                                      tur dışarıdan bitti (çevrim içi): düzenleme kapanır; sandığa giden program 2 kat hızla yolunu tamamlar
+     T.bitir()                                      tur dışarıdan bitti (çevrim içi): düzenleme kapanır; sandığa giden program 2 kat hızla yolunu tamamlar (hemen: o da durur)
      T.el (düğümler) · T.sahne (KmCizim) · T.durum · T.soyle(yazi, tur) · T.ilkSoz(yazi) · T.sonra(f, sn) · T.dur() · T.duzenle() · T.bak()
    ayar:  { adim: Adım ve Hız düğmeleri var mı, hiz, sure: { yuru, surukle, ara, carp, bekle, donus }, sahne: KmCizim.kur seçenekleri }
    kanca: ust(konus) → [sahnenin üst çubuğu, sahneye konacak öteki düğümler…] · vardi(blok, yildiz) sandığa varıldı · yanlis() · adimAtti(yon, d) blok yürümeye başladı
           basaDondu() robot başa döndü ya da dönmeye başladı · donusBitti(deneme) · inci(alinan) · kare(dt) · yerles(telefon) → sahnenin altında kaplanan yer (px)
-          tus(e, dugmenin) → true: tuşu ben kullandım
+          tus(e, dugmenin) → true: tuşu ben kullandım · isaret() → parlayacak düğme ya da boş (B.rehber yoksa)
    Kurallar: kod-macerasi-motor.js · sahne: kod-macerasi-cizim.js · stil: css/kod-macerasi-solo.css (kms-)
    Zaman: her şey tek rAF döngüsünde, dt ile akar; sekme gizlenince durur.
    ============================================ */
@@ -353,7 +353,7 @@ window.KmTezgah = (() => {
             for (const k in el.dugme) { el.dugme[k].disabled = kilit; el.dugme[k].classList.toggle('dolu', dolu); el.dugme[k].classList.remove('isaret'); }
             el.basla.classList.remove('isaret');
             el.kok.querySelectorAll('.kms-sayi.isaret').forEach((e) => e.classList.remove('isaret'));
-            const b = durum === 'bekle' && B.rehber ? beklenen() : null;
+            const b = durum !== 'bekle' ? null : B.rehber ? beklenen() : cagir('isaret');
             if (b) b.classList.add('isaret');
         }
 
@@ -419,7 +419,7 @@ window.KmTezgah = (() => {
                     let bx = o.x, by = o.y;
                     if (son) {                                          // sandığın önünü kapatmasın: yanında durur
                         if (yy.dx) { bx = o.x - yy.dx * 0.60; by = o.y + 0.10; }
-                        else { const sagda = KmMotor.kareAl(H, o.x + 1, o.y) !== '#' && KmMotor.kareAl(H, o.x + 1, o.y) !== ' '; bx = o.x + (sagda ? 0.62 : -0.62); by = o.y + 0.12; }
+                        else { const sagda = (KmMotor.kareAl(H, o.x + 1, o.y) !== '#' && KmMotor.kareAl(H, o.x + 1, o.y) !== ' ') || (!!ayar.sahne && !o.x); bx = o.x + (sagda ? 0.62 : -0.62); by = o.y + 0.12; }
                     }
                     isler.push({ tip: o.tip, yon: o.yon, ax: x, ay: y, bx, by, ady: null, bdy: sandikta ? 13 : 0, sure: o.tip === 'yuru' ? S.yuru : S.surukle });
                     x = o.x; y = o.y;
@@ -489,10 +489,10 @@ window.KmTezgah = (() => {
             return d.bitti;
         }
         /** Tur dışarıdan bitti. Döner: 'orada' (sandıkta bekliyordu) | 'yolda' (yürüyüp vardi() diyecek) | 'uzak' (robotu çağıran götürür). */
-        function bitir() {
+        function bitir(hemen) {
             if (durum === 'kutla') return 'orada';
             kilitli = true; bekleyen = [];
-            if (varacak()) { acele = 2; dugmeler(); return 'yolda'; }
+            if (!hemen && varacak()) { acele = 2; dugmeler(); return 'yolda'; }
             kos = donus = vurgu = hatali = null;
             sahne.uyari(null); sahne.robot.balon = 0;
             durumKoy('kutla');

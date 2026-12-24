@@ -511,8 +511,8 @@ window.KmCizim = (() => {
             const satir = (R) => { const y = Math.round(R.y + R.dy / KY); return R.hal === 'balon' || R.kalk > 60 || y < 0 || y >= H.boy ? H.boy : y; };       // H.boy: havada ya da haritanın dışında, en üste çizilir
             const ayakta = (dost ? [dost, robot] : [robot]).map((R) => [satir(R), R]);         // aynı satırda çocuğun kendi robotu öndedir
             for (let y = 0; y <= H.boy; y++) {
-                if (y < H.boy) for (let x = 0; x < H.en; x++) nesneCiz(x, y, kare(x, y));
                 if (halkaU !== null && H.sandik.y === y) beklemeCiz();
+                if (y < H.boy) for (let x = 0; x < H.en; x++) nesneCiz(x, y, kare(x, y));
                 for (const [s, R] of ayakta) if (s === y) kopukCiz(R);
             }
             if (etiket) etiketCiz(g);
@@ -524,32 +524,31 @@ window.KmCizim = (() => {
 
         /** Önce varan bekliyor: sandığın çevresindeki ışık halkası yavaşça kapanır (sayı yok, telaş yok). */
         function beklemeCiz() {
-            const X = px(H.sandik.x), Y = py(H.sandik.y) - 2 * k, a = az ? 0.7 : 0.7 + 0.2 * Math.sin(t * 3);
+            const X = px(H.sandik.x), Y = py(H.sandik.y) + 2 * k, a = az ? 0.7 : 0.7 + 0.2 * Math.sin(t * 3);
             leke('255, 240, 150', X, Y - 14 * k, 62 * k, 50 * k, 0.45 * a);
             ctx.save();
             ctx.lineCap = 'round';
             ctx.globalAlpha = 0.9; ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = 7 * k;
-            ctx.beginPath(); ctx.ellipse(X, Y, 35 * k, 23 * k, 0, 0, 6.3); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(X, Y, 39 * k, 25 * k, 0, 0, 6.3); ctx.stroke();
             ctx.strokeStyle = '#ff9d1e'; ctx.lineWidth = 4.5 * k;
-            ctx.beginPath(); ctx.ellipse(X, Y, 35 * k, 23 * k, 0, -Math.PI / 2, -Math.PI / 2 + 6.283 * kisit(halkaU, 0.001, 1)); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(X, Y, 39 * k, 25 * k, 0, -Math.PI / 2, -Math.PI / 2 + 6.283 * kisit(halkaU, 0.001, 1)); ctx.stroke();
             ctx.restore();
         }
-        /** "Sen": çocuğun kendi robotunun üstünde, sandığın ilk saniyelerinde. */
+        /** "Sen": çocuğun kendi robotunun ayağındaki halkaya takılı ad, sandığın ilk saniyelerinde. */
         function etiketCiz(g) {
             etiket.t -= g;
             if (etiket.t <= 0) { etiket = null; return; }
-            const b = Math.max(15, 17 * k), X = px(robot.x) + robot.dx * k, a = kisit(etiket.t / 0.3, 0, 1);
+            const b = Math.max(14, Math.min(24, 15 * k)), X = px(robot.x) + robot.dx * k, Y = py(robot.y) + (9 + robot.dy + 13) * k + b * 0.35;
             ctx.save();
             ctx.font = `800 ${b}px Nunito, sans-serif`;
-            const w = ctx.measureText(etiket.yazi).width + b * 1.1, h = b * 1.45, Y = Math.max(h + 2, py(robot.y) - (92 + robot.kalk) * k - (az ? 0 : Math.abs(Math.sin(t * 3)) * 4 * k));
-            ctx.globalAlpha = a;
-            ctx.fillStyle = '#17405a';
+            const w = ctx.measureText(etiket.yazi).width + b * 1.1, h = b * 1.4;
+            ctx.globalAlpha = kisit(etiket.t / 0.3, 0, 1);
+            ctx.fillStyle = '#17405a'; ctx.strokeStyle = ROBOT[robot.tur].halka; ctx.lineWidth = Math.max(2, b * 0.14);
             ctx.beginPath();
-            ctx.roundRect ? ctx.roundRect(X - w / 2, Y - h, w, h, h / 2) : ctx.rect(X - w / 2, Y - h, w, h);
-            ctx.moveTo(X - b * 0.4, Y - 1); ctx.lineTo(X + b * 0.4, Y - 1); ctx.lineTo(X, Y + b * 0.42);
-            ctx.fill();
+            if (ctx.roundRect) ctx.roundRect(X - w / 2, Y - h / 2, w, h, h / 2); else ctx.rect(X - w / 2, Y - h / 2, w, h);
+            ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(etiket.yazi, X, Y - h / 2 + b * 0.05);
+            ctx.fillText(etiket.yazi, X, Y + b * 0.06);
             ctx.restore();
         }
 
