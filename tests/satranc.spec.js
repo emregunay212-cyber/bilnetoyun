@@ -19,6 +19,7 @@ const test = base.extend({
         await seedGuest(context, ['satranc', 'mp:satranc']);
         await context.route(/https:\/\/www\.gstatic\.com\/firebasejs\//, (r) => r.abort());
         await context.route(/firebaseio\.com|firebasedatabase\.app/, (r) => r.abort());
+        await context.routeWebSocket(/firebaseio\.com|firebasedatabase\.app/, (ws) => ws.close());
         await use(context);
     },
     hatalar: [async ({ page }, use) => {
@@ -654,5 +655,56 @@ test.describe('çevrim içi görünüş (sahte veritabanı)', () => {
         expect(await page.locator('.st-mp').innerText()).not.toMatch(EMOJI);
         const b = await page.locator('.chess-board').boundingBox(), v = page.viewportSize();
         expect(b.y + b.height).toBeLessThanOrEqual(v.height);
+    });
+
+    // Bitiş kartı: tek düğmesi 62x16 px'ti, kartın biçimi yüklenmiyordu. Yazı payı: Linux ve Android aynı yazıyı %2-5 geniş çizer (.03em ≈ %5)
+    for (const [w, h] of [[1366, 768], [1024, 768], [768, 1024], [844, 390], [667, 375], [640, 360], [568, 320], [390, 780], [390, 664], [360, 560], [320, 568]]) {
+        test(`çevrim içi maç sonu ${w}x${h}: "Şah mat!" görünür, kart ortada ve sığar, düğme en az 44 px`, async ({ page, context }) => {
+            await page.setViewportSize({ width: w, height: h });
+            await odaAc(page, context, '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', 'Kahraman Abdurrahman');
+            await page.locator('.st-mp .chess-cell').nth(56).click();
+            await page.locator('.st-mp .chess-cell').nth(0).click();
+            await expect(page.locator('.chess-mp-turn')).toHaveText('Şah mat!');
+            const kart = page.locator('.st-mp-kart');
+            await expect(kart.locator('.st-mp-baslik')).toHaveText('Tebrikler!');
+            await expect(kart.locator('.st-mp-neden')).toHaveText('Şah mat!');
+            await expect.poll(() => kart.locator('img').evaluate((e) => e.naturalWidth)).toBeGreaterThan(0);
+            for (const pay of [0, 0.02, 0.03]) for (const [baslik, neden] of [['Tebrikler!', 'Şah mat!'], ['Rakip ayrıldı', 'Sen kazandın!'], ['Berabere!', 'Pat: oynanacak hamle kalmadı.']]) {
+                const o = await page.evaluate(([p, b, n]) => {
+                    document.querySelector('.st-mp-baslik').textContent = b; document.querySelector('.st-mp-neden').textContent = n;
+                    document.querySelectorAll('.st-mp-kart, .st-mp-kart *').forEach((e) => { e.style.letterSpacing = p + 'em'; });
+                    const R = (e) => e.getBoundingClientRect(), alan = document.getElementById('game-area'), A = R(alan), k = R(document.querySelector('.st-mp-kart')), d = R(document.querySelector('.st-mp-dugme'));
+                    const satir = (sec) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(sec)); const y = R(r); return { ic: y.left >= k.left + 6 && y.right <= k.right - 6, boy: Math.round(y.height / parseFloat(getComputedStyle(document.querySelector(sec)).lineHeight)) }; };
+                    return { dugme: [d.width, d.height], tasma: alan.scrollHeight - alan.clientHeight, icinde: k.left >= 0 && k.right <= innerWidth && k.top >= A.top && k.bottom <= innerHeight && d.bottom <= k.bottom - 6, orta: [Math.abs((k.left + k.right) / 2 - innerWidth / 2), Math.abs((k.top + k.bottom) / 2 - (A.top + A.bottom) / 2)], satirlar: ['.st-mp-baslik', '.st-mp-neden', '.st-mp-dugme'].map(satir) };
+                }, [pay, baslik, neden]);
+                const ne = `${neden} .${pay * 100}em`;
+                expect(Math.min(...o.dugme), ne + ' düğme').toBeGreaterThanOrEqual(44);
+                expect(o.dugme[0], ne + ' düğme eni').toBeGreaterThanOrEqual(120);
+                expect(o.icinde, ne + ' kart ekranda').toBe(true);
+                expect(o.tasma, ne + ' kaydırma yok').toBeLessThanOrEqual(0);
+                expect(Math.max(...o.orta), ne + ' ortada').toBeLessThanOrEqual(9);
+                expect(o.satirlar.map((x) => x.ic), ne + ' yazılar kartın içinde').toEqual([true, true, true]);
+                expect(o.satirlar.map((x) => x.boy), ne + ' tek satır (en dar telefonda uzun neden iki satır)').toEqual([1, w === 320 && neden.length > 20 ? 2 : 1, 1]);
+            }
+            await kart.locator('.st-mp-dugme').click();
+            await expect(page.locator('#hub')).toBeVisible();
+        });
+    }
+    test('çevrim içi: pat "Berabere!" der ve nedenini yazar; maç bitince oda silinse de kart değişmez', async ({ page, context }) => {
+        await odaAc(page, context, '7k/8/8/6Q1/8/8/8/K7 w - - 0 1');
+        await page.locator('.st-mp .chess-cell').nth(30).click();
+        await page.locator('.st-mp .chess-cell').nth(22).click();
+        await expect(page.locator('.chess-mp-turn')).toHaveText('Berabere!');
+        await page.evaluate(() => window.__rtdb.set('lobbies', null));
+        await expect(page.locator('.st-mp-baslik')).toHaveText('Berabere!');
+        await expect(page.locator('.st-mp-neden')).toHaveText('Pat: oynanacak hamle kalmadı.');
+        expect(await page.locator('.st-mp-kart').innerText()).not.toMatch(EMOJI);
+    });
+    test('çevrim içi: maç sürerken oda kapanırsa "Rakip ayrıldı" kartı çıkar', async ({ page, context }) => {
+        await odaAc(page, context, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+        await page.evaluate(() => window.__rtdb.set('lobbies', null));
+        await expect(page.locator('.st-mp-baslik')).toHaveText('Rakip ayrıldı');
+        const b = await page.locator('.st-mp-dugme').boundingBox();
+        expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
     });
 });

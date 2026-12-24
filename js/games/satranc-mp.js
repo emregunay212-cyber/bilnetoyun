@@ -10,6 +10,7 @@
 const SatrancMP = (() => {
     const id = 'satranc';
     const isMultiplayer = true;
+    const SON_BEKLE_MS = 1800;      // sonuç kartından önce tahta bu kadar durur: bitiren hamle görülsün
 
     let container = null;
     let gameData = null;
@@ -69,6 +70,7 @@ const SatrancMP = (() => {
         });
 
         Multiplayer.on('OPPONENT_LEFT', () => {
+            if (gameOver) return;      // maç bitti: kazanan hemen çıksa da yenilen kendi sonucunu görür
             gameOver = true;
             sonKarti('ev', 'Rakip ayrıldı', 'Sen kazandın!', 'linear-gradient(135deg, #dfe6e9, #b2bec3)');
         });
@@ -77,15 +79,15 @@ const SatrancMP = (() => {
     /** Oyun sonu ve "rakip ayrıldı" kartı aynı kalıp; metinler bizim, rakip adı buraya girmez. */
     function sonKarti(resim, baslik, alt, zemin) {
         container.innerHTML = `
-            <div class="kod-gameover">
-                <div class="kod-gameover-card" style="background:${zemin};">
-                    <div class="kod-gameover-icon">${ikon(resim, 'st-mp-simge')}</div>
-                    <h2 class="kod-gameover-title" style="color:#1F2C55;">${baslik}</h2>
-                    <p class="kod-gameover-sub" style="color:#1F2C55;">${alt}</p>
-                    <button class="kod-gameover-btn">${TR.mp.backToHub}</button>
+            <div class="st-mp-bitis">
+                <div class="st-mp-kart" role="status" style="background:${zemin};">
+                    ${ikon(resim, 'st-mp-simge')}
+                    <h2 class="st-mp-baslik">${baslik}</h2>
+                    <p class="st-mp-neden">${alt}</p>
+                    <button type="button" class="st-mp-dugme">${TR.mp.backToHub}</button>
                 </div>
             </div>`;
-        container.querySelector('.kod-gameover-btn').onclick = () => {
+        container.querySelector('.st-mp-dugme').onclick = () => {
             Multiplayer.send('LEAVE_LOBBY');
             Multiplayer.offAll();
             App.showHub();
@@ -113,17 +115,27 @@ const SatrancMP = (() => {
         return satir;
     }
 
+    /** Maç bittiyse nedeni, sürüyorsa ''. Bitiren hamle iki tarafın tahtasında da var: ağdan ayrıca sorulmaz. */
+    function bitisNedeni() {
+        if (game.in_checkmate()) return 'Şah mat!';
+        if (game.in_stalemate()) return 'Pat: oynanacak hamle kalmadı.';
+        if (game.insufficient_material()) return 'Mat edecek taş kalmadı.';
+        if (game.in_draw()) return '50 hamledir taş alınmadı.';
+        return '';
+    }
+
     function render() {
         container.innerHTML = '';
         const kap = document.createElement('div');
         kap.className = 'st-mp';
         const karsiRenk = myColor === 'w' ? 'b' : 'w';
         const isMyTurn = game.turn() === myColor;
+        const mat = game.in_checkmate(), bitti = !!bitisNedeni();
 
         const turnDiv = document.createElement('div');
-        turnDiv.className = `chess-mp-turn ${isMyTurn ? 'my-turn' : 'op-turn'}`;
-        turnDiv.textContent = isMyTurn
-            ? (game.in_check() ? 'Şah! Şahını koru.' : 'Senin sıran')
+        turnDiv.className = `chess-mp-turn ${(bitti ? mat && !isMyTurn : isMyTurn) ? 'my-turn' : 'op-turn'}`;
+        turnDiv.textContent = bitti ? (mat ? 'Şah mat!' : 'Berabere!')
+            : isMyTurn ? (game.in_check() ? 'Şah! Şahını koru.' : 'Senin sıran')
             : `${gameData.opponentName} düşünüyor...`;
 
         const boardEl = document.createElement('div');
@@ -240,13 +252,13 @@ const SatrancMP = (() => {
             : isDraw ? 'linear-gradient(135deg, #e3dcf6, #f6dcec)'
             : 'linear-gradient(135deg, #ffe6c9, #ffd2b8)';
         const title = isWinner ? 'Tebrikler!' : isDraw ? 'Berabere!' : 'İyi oyundu!';
-        const reason = data.winReason === 'checkmate' ? 'Şah mat!' : data.winReason === 'stalemate' ? 'Pat' : '';
+        const reason = bitisNedeni() || (data.winReason === 'checkmate' ? 'Şah mat!' : '');
 
         if (isWinner) { AudioManager.play('complete'); Particles.celebrate(); }
 
         setTimeout(() => {
             if (container && gameOver) sonKarti(isWinner ? 'kupa' : 'yildiz', title, reason, zemin);
-        }, 1000);
+        }, SON_BEKLE_MS);
     }
 
     function destroy() {
