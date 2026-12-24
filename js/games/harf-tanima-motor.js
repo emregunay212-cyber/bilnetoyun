@@ -23,22 +23,22 @@
         balon: ['Balon'], balina: ['Balina', 'balık'], balkabagi: ['Balkabağı', 'kabak'], bulut: ['Bulut'],
         civciv: ['Civciv', 'tavuk', 'kuş'], cetvel: ['Cetvel'], ceviz: ['Ceviz'],
         cicek: ['Çiçek', 'papatya'], cilek: ['Çilek'], cadir: ['Çadır'],
-        dondurma: ['Dondurma', 'külah'], domates: ['Domates'], dis: ['Diş'], dunya: ['Dünya', 'küre'],
-        elma: ['Elma'], ekmek: ['Ekmek'], erik: ['Erik'],
-        fil: ['Fil'], findik: ['Fındık', 'kestane'], fener: ['Fener', 'lamba', 'gaz lambası'],
+        dondurma: ['Dondurma', 'külah'], domates: ['Domates'], dis: ['Diş'], dunya: ['Dünya', 'küre', 'gezegen'],
+        elma: ['Elma'], ekmek: ['Ekmek'], erik: ['Erik', 'üzüm'],
+        fil: ['Fil'], fare: ['Fare', 'sıçan'], fener: ['Fener', 'lamba', 'gaz lambası'],
         gunes: ['Güneş'], gazete: ['Gazete', 'kağıt'], gokkusagi: ['Gökkuşağı'],
-        havuc: ['Havuç'], hediye: ['Hediye', 'kutu', 'paket'], hamburger: ['Hamburger', 'köfte'],
-        ispanak: ['Ispanak', 'yaprak', 'sebze'], istakoz: ['Istakoz', 'yengeç'], irmak: ['Irmak', 'dere', 'nehir', 'şelale', 'su', 'akarsu'],
-        inek: ['İnek', 'dana'], incir: ['İncir'], ip: ['İp', 'atlama ipi', 'halat'],
+        havuc: ['Havuç'], hediye: ['Hediye', 'kutu', 'paket'], hamburger: ['Hamburger', 'burger', 'köfte', 'ekmek'],
+        ispanak: ['Ispanak', 'yaprak', 'sebze', 'marul', 'maydanoz', 'pazı'], istakoz: ['Istakoz', 'yengeç', 'karides'], irmak: ['Irmak', 'dere', 'nehir', 'şelale', 'su', 'akarsu'],
+        inek: ['İnek', 'dana', 'boğa'], incir: ['İncir'], ip: ['İp', 'atlama ipi', 'halat'],
         kedi: ['Kedi'], kopek: ['Köpek'], kelebek: ['Kelebek'], kaplumbaga: ['Kaplumbağa', 'tosbağa'],
         limon: ['Limon'], lamba: ['Lamba', 'ışık', 'abajur'], lolipop: ['Lolipop', 'şeker'],
         muz: ['Muz'], mantar: ['Mantar'], mum: ['Mum', 'ateş'],
         nar: ['Nar'], nota: ['Nota', 'müzik', 'şarkı'], nal: ['Nal', 'mıknatıs'],
-        otobus: ['Otobüs', 'araba', 'servis'], ok: ['Ok'], odun: ['Odun', 'kütük', 'tahta', 'ağaç'],
+        otobus: ['Otobüs', 'araba', 'servis', 'minibüs'], ok: ['Ok'], odun: ['Odun', 'kütük', 'tahta', 'ağaç'],
         ordek: ['Ördek', 'kuş', 'civciv'], orumcek: ['Örümcek', 'böcek'], onluk: ['Önlük', 'elbise'],
         penguen: ['Penguen', 'kuş'], panda: ['Panda', 'ayı'], pizza: ['Pizza'], portakal: ['Portakal', 'mandalina'],
         roket: ['Roket', 'uzay aracı'], robot: ['Robot'], rakun: ['Rakun', 'kedi'],
-        sut: ['Süt', 'şişe'], salyangoz: ['Salyangoz', 'sümüklü böcek'], simit: ['Simit'], sepet: ['Sepet'],
+        sut: ['Süt', 'şişe'], salyangoz: ['Salyangoz', 'sümüklü böcek'], simit: ['Simit', 'çörek', 'donut', 'halka'], sepet: ['Sepet'],
         semsiye: ['Şemsiye'], sapka: ['Şapka', 'hasır'], sise: ['Şişe', 'su'],
         tavsan: ['Tavşan'], tilki: ['Tilki'], tren: ['Tren', 'lokomotif'], top: ['Top'],
         ucurtma: ['Uçurtma'], ucak: ['Uçak'], ugurbocegi: ['Uğur böceği', 'böcek'],
@@ -347,7 +347,7 @@
                 s.bitti = !s.secili;
                 return { sonuc: 'dogru', parla: [], turBitti: s.bitti };
             }
-            if (den.includes(a)) return { sonuc: 'yok', parla: den.length > 1 ? [u] : [] };
+            if (den.includes(a)) return { sonuc: 'yok', parla: [u] };            // aynı yanlışta üsteleyen çocuğa da doğrusu gösterilir (yanlış saydırmaz)
             den.push(a); O.yanlis++;
             return { sonuc: 'yanlis', parla: den.length > 1 || s.alt.length - s.tamam.length - den.length < 2 ? [u] : [] };
         };

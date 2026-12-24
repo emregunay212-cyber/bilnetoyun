@@ -18,6 +18,9 @@
 /* ---- kumsal: resim inmezse düz renklerle deniz ve kum ---- */
 .ht-zemin { position: absolute; }
 .ht-zemin img { width: 100%; height: 100%; }
+.ht-zemin .ht-yali { position: absolute; left: 0; top: var(--kiyi); height: auto; transform: translateY(-84%); -webkit-mask-image: linear-gradient(transparent 40%, #000 66%); mask-image: linear-gradient(transparent 40%, #000 66%); animation: htYali 4.6s ease-in-out infinite alternate; }
+.ht-kap[data-bicim="dik"] .ht-yali { width: 135%; }
+@keyframes htYali { from { transform: translateY(-88%); } to { transform: translateY(-78%); } }
 .ht-zemin.duz { background: linear-gradient(180deg, #BFE9F5 0, #55C2CC calc(var(--kiyi) * .4), #9BE6DD calc(var(--kiyi) * .94), #FFF var(--kiyi), #D8A867 calc(var(--kiyi) + 1%), #F6DDA6 calc(var(--kiyi) + 12%)); }
 .ht-zemin.duz img { opacity: 0; }
 
@@ -139,7 +142,8 @@
 /* ---- üst katman: harfi yazan kürek, gösteren el ---- */
 .ht-ust { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
 .ht-kurek, .ht-el { position: absolute; translate: var(--dx, 0) var(--dy, 0); filter: drop-shadow(0 5px 4px rgba(74, 42, 23, .34)); }
-.ht-kurek { width: clamp(80px, 15vmin, 170px); }
+.ht-tane { position: absolute; width: 9px; height: 8px; margin: -4px; border-radius: 50%; background: #F4DDA8; box-shadow: 0 0 0 1px #C2894A; }
+.ht-kurek { z-index: 5; width: clamp(80px, 15vmin, 170px); }
 .ht-el { width: clamp(64px, 12vmin, 112px); transform-origin: calc(var(--dx, 0%) * -1) calc(var(--dy, 0%) * -1); }
 
 /* ---- bölüm sonu ---- */

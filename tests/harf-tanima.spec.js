@@ -204,14 +204,18 @@ test.describe('dokunmatik telefon', () => {
 test.describe('davranış', () => {
     test('yanlış seçilen söner ve adını gösterir, bir daha sayılmaz; ikinci yanlışta doğrusu parlar; dalgada basmak sayılmaz', async ({ page }) => {
         await ac(page, 4);
-        await page.evaluate(() => { let k = 0; const B = [...document.querySelectorAll('.ht-alan .ht-havlu')]; k = B.length; window.__k = k; });
         const b = await sira(page), [y1, y2] = b.yanlis.map((x) => x[0]), d = b.dogru[0][0];
-        await page.locator(y1).click();
+        const o = await orta(page, y1);
+        await page.mouse.dblclick(o.x, o.y);
         await expect(page.locator(y1)).toHaveClass(/sonuk/);
         await expect(page.locator(y1 + ' .ht-etiket')).toHaveCount(1);
-        await page.locator(y1).click({ force: true });
+        expect((await puan(page)).wrong, 'çift dokunuş bir yanlış').toBe(1);
+        await expect(page.locator('.parla'), 'çift dokunuş yardım istemek değil').toHaveCount(0);
+        // Biraz sonra aynı sönmüş resme yine basan çocuğa doğrusu gösterilir, yanlış sayılmaz
+        await page.waitForTimeout(800);
+        await page.mouse.click(o.x, o.y);
+        await expect(page.locator(d)).toHaveClass(/parla/);
         expect((await puan(page)).wrong).toBe(1);
-        await expect(page.locator('.parla')).toHaveCount(0);
         await page.locator(y2).click();
         await expect(page.locator(d)).toHaveClass(/parla/);
         expect((await puan(page)).wrong).toBe(2);
@@ -227,6 +231,22 @@ test.describe('davranış', () => {
         const p = await puan(page);
         expect(p.correct).toBeLessThanOrEqual(2);
         expect(p.correct + p.wrong).toBeLessThanOrEqual(4);
+    });
+
+    test('5. bölüm: aynı yanlış eşte üsteleyen çocuğa doğrusu parlar, yanlış bir kez sayılır', async ({ page }) => {
+        await ac(page, 5);
+        const b = await sira(page), [u, k] = b.yanlis[0];
+        await page.locator(u).click();
+        await page.locator(k).click();
+        await expect.poll(async () => (await puan(page)).wrong).toBe(1);
+        await expect(page.locator('.ht-kabuk.parla')).toHaveCount(0);
+        await page.waitForTimeout(800);
+        await page.locator(k).click();
+        const dogru = b.dogru.find((x) => x[0] === u)[1];
+        await expect(page.locator(dogru)).toHaveClass(/parla/);
+        expect((await puan(page)).wrong).toBe(1);
+        await page.locator(dogru).click();
+        await expect.poll(async () => (await puan(page)).correct).toBe(1);
     });
 
     test('iki parmak: duran parmak varken öteki çalışır; çizerken basan ikinci parmak çizgiyi bozmaz', async ({ page }) => {

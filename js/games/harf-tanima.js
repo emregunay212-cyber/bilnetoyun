@@ -17,6 +17,7 @@ const HarfTanima = (() => {
     const RESIMSIZ_BEKLE = 8000;      // inmeyen resim sayfası en çok 8 saniyede bir yeniden istenir
     const GECIS = 1700, GOSTERI = 2300, DALGA = 560, ACILIS = 520;   // ACILIS: dalga çekilirken sahnenin yeniden basılır olduğu an
     const PAY = 32, TITREME = 24;     // çizerken yoldan sapma payı; bundan az kayan parmak sürükleme değil dokunuştur (px)
+    const USTELE = 700;               // yanlıştan sonra bu süre içindeki ikinci dokunuş çift dokunuştur, yardım istemek değil (ms)
     const HAVLU = 1.24;               // havlunun boyu / eni
     const KABUK = { ust: '#FF8A72', alt: '#4FC3C8' };
 
@@ -25,7 +26,7 @@ const HarfTanima = (() => {
 
     let G = null, sayfaHata = {};
     let kap, el, O, cb, bolum, zaman = [], bosta = 0, pozNo = 0, dinleyen = [], gozcu = null;
-    let dalgada = false, kilit, suruk, basili, cizen, okunan = '', basilan = null, elAnim = null, elYolu = null, ipucuNo = -1, yanlisSay = 0, uzakSay = 0;
+    let dalgada = false, kilit, suruk, basili, cizen, okunan = '', basilan = null, elAnim = null, elYolu = null, ipucuNo = -1, yanlisSay = 0, yanlisAni = -1e4, uzakSay = 0, taneAni = 0;
     let kum = { harf: null, oran: 1, olcek: 1, x: 0, y: 0 }, kaleYeri = [0, 0, 1], kumIs = 0, yazNo = 0, gosterNo = 0;
 
     const later = (f, ms) => { const t = setTimeout(() => { zaman = zaman.filter((x) => x !== t); f(); }, ms); zaman.push(t); return t; };
@@ -89,6 +90,8 @@ const HarfTanima = (() => {
         el.zemin = h('div', 'ht-zemin duz', kap);
         el.fon = h('img', '', el.zemin); el.fon.alt = ''; el.fon.draggable = false;
         el.fon.onload = () => el.zemin.classList.remove('duz');
+        const yali = h('img', 'ht-yali', el.zemin);      // kıyıda gidip gelen köpük: kumsal yaşar
+        yali.alt = ''; yali.draggable = false; yali.onerror = () => yali.remove(); yali.src = yol('dalga');
         el.kale = h('div', 'ht-kale', kap);
         el.parcalar = [1, 2, 3, 4, 5, 6].map((i) => resim('kale_' + i, 'ht-kparca kp' + i, el.kale));
         el.kova = resim('kova', 'ht-kova', kap);
@@ -113,7 +116,7 @@ const HarfTanima = (() => {
         h('div', 'ht-su', el.dalga);
         [0, 24, 50, 76].forEach((b) => { const d = h('img', '', el.dalga); d.alt = ''; d.draggable = false; d.style.bottom = b + '%'; d.onerror = () => d.remove(); d.src = yol('dalga'); });
         el.ust = h('div', 'ht-ust', kap);
-        el.kurek = resim('kurek', 'ht-kurek', el.ust); el.kurek.hidden = true;
+        el.kurek = resim('kurek', 'ht-kurek', kap); el.kurek.hidden = true;      // dalganın altında: su onu da örter
         el.el = resim('el', 'ht-el', el.ust); el.el.hidden = true;
         poz('bekle');
 
@@ -507,7 +510,8 @@ const HarfTanima = (() => {
     function eylem(b) {
         const s = O.soru, no = b.dataset.no;
         if (b.dataset.is === 't') { ziplat(el.top, 'gidik'); say(okunan); ses('pop'); if (s.tip === 'ciz' && !kilit) goster(); return; }
-        if (kilit || !s || kapali(b)) return;
+        if (kilit || !s) return;
+        if (kapali(b)) { ustele(b); return; }
         if (b.dataset.is === 'u') { O.sec(no); secGoster(); say(HARF_SOYLE(no)); ses('pop'); return; }
         if (b.dataset.is === 'a') { esle(s.secili, no); return; }
         secenekSec(no, b);
@@ -540,6 +544,18 @@ const HarfTanima = (() => {
     const odakKaydir = () => { if (kap.dataset.giris === 'tus') ilkOdak(); };
 
     // ------------------------------------------------------------ 1, 2, 4 ve 6. bölüm: seçenekler
+    // Sönmüş yanlışa bir daha basan çocuk takılmıştır: yanlış saydırmadan doğrusu parlar (çift dokunuş sayılmaz)
+    function ustele(b) {
+        const s = O.soru, bul = s.tip === 'bul';
+        if (s.bitti || !b.classList.contains('sonuk') || performance.now() - yanlisAni < USTELE) return;
+        ziplat(b, 'salla');
+        say(bul ? SOZCUK[b.dataset.no][0] : HARF_SOYLE(b.dataset.no));
+        parlat(s.dogru);
+    }
+    function parlat(x) {
+        const bul = O.soru.tip === 'bul', d = dugme(bul ? 's' : 'h', x);
+        if (d) { d.classList.add('parla'); if (bul) etiketle(d, x); }
+    }
     const sondur = (b) => { b.classList.add('sonuk'); b.setAttribute('aria-disabled', 'true'); };
     function sonTur() {                                  // yıldız kutlamadan ÖNCE yazılır: çocuk gösteri sürerken çıkarsa yitirmez
         if (O.i === O.liste.length - 1) Progress.setLevelStars(id, bolum, GameEngine.calculateStars());
@@ -549,9 +565,10 @@ const HarfTanima = (() => {
         if (r.sonuc === 'yok') return;
         if (r.sonuc === 'yanlis') {
             cb.onWrong();
+            yanlisAni = performance.now();
             ziplat(b, 'salla'); sondur(b); poz('dusun', 1200);
             if (s.tip === 'bul') { etiketle(b, x); say(SOZCUK[x][0]); } else say(HARF_SOYLE(x));
-            r.parla.forEach((p) => { const d = dugme(s.tip === 'bul' ? 's' : 'h', p); if (d) { d.classList.add('parla'); if (s.tip === 'bul') etiketle(d, p); } });
+            r.parla.forEach(parlat);
             odakKaydir();
             return;
         }
@@ -570,7 +587,12 @@ const HarfTanima = (() => {
     }
     function esle(u, a) {
         const s = O.soru, r = O.esle(u, a);
-        if (r.sonuc === 'yok') { secGoster(); return; }
+        if (r.sonuc === 'yok') {
+            secGoster();
+            if (r.parla.length && performance.now() - yanlisAni > USTELE) { ziplat(dugme('a', a), 'salla'); r.parla.forEach((p) => dugme('a', p).classList.add('parla')); }
+            return;
+        }
+        yanlisAni = performance.now();
         const U = dugme('u', u), K = dugme('a', a);
         if (r.sonuc === 'yanlis') {
             cb.onWrong();
@@ -668,7 +690,9 @@ const HarfTanima = (() => {
             cizen = e.pointerId; elGizle();
         }
         if (cizen !== e.pointerId) return;
-        cizSonuc(C.kay(p.x, p.y, pay()));
+        const r = C.kay(p.x, p.y, pay());
+        if (r && r !== 'sapma') taneSac(ekranda(p));
+        cizSonuc(r);
     }
     function cizSonuc(r) {
         const s = O.soru;
@@ -696,6 +720,17 @@ const HarfTanima = (() => {
         sonTur();
         ziplat(el.kum, 'hop');
         turBitti(O.soru.sozcuk, el.alan.querySelector('.ht-havlu'));
+    }
+    // Parmağın iki yanına sıçrayan kum taneleri
+    function taneSac(p) {
+        const t = performance.now();
+        if (t - taneAni < 45 || AZ() || !el.ust.animate) return;
+        taneAni = t;
+        for (const yon of [-1, 1]) {
+            const e = h('i', 'ht-tane', el.ust), a = 14 + Math.random() * 20, x = yon * a, y = -(8 + Math.random() * 16);
+            e.style.left = p.x + 'px'; e.style.top = p.y + 'px';
+            e.animate([{ transform: 'translate(0, 0)', opacity: 1 }, { transform: `translate(${x * 0.7}px, ${y}px)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x}px, ${-y * 0.6}px) scale(.6)`, opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' }).onfinish = () => e.remove();
+        }
     }
     // Top'un yardımı: takılan çizgiyi kürekle kendisi tamamlar
     function topCizsin() {
