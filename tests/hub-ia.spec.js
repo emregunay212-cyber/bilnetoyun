@@ -1368,8 +1368,10 @@ test.describe('12) Yaş sayfası tam ekranı (çıkış yalnız Esc)', () => {
         await backToHub(page);
 
         await page.locator('#hub-grid .game-card[data-game="zindan-okcusu"]').first().click();
-        await page.frameLocator('#game-area iframe').locator('body').waitFor();
-        const fr = page.frames().find((f) => /zindan-okcusu/.test(f.url()));
+        // Çerçeve önce boş sayfayla açılır, onun da body'si vardır: oyunun adresi beklenir
+        const bul = () => page.frames().find((f) => /zindan-okcusu/.test(f.url()));
+        await expect.poll(() => !!bul(), { timeout: 15000 }).toBe(true);
+        const fr = bul();
         await fr.waitForFunction(() => window.__bilnetTamEkran);
         await fr.evaluate(() => window.focus());
         await page.locator('#game-area iframe').click({ position: { x: 5, y: 5 } });

@@ -392,9 +392,10 @@ const ModulAdi = (() => {
 - Masanın kartı ya da rakibi değişince `tests/son-kart-motor.mjs` kazanma oranlarını yeniden ölçer. **Test:** `npm run test:son-kart`.
 
 ### Tetris (`js/games/tetris*.js`, 24 Ara 2026: Dokuma Atölyesi, 20 sipariş)
-- `tetris-motor.js` DOM'suz (kural, 20 sipariş, dört soru türü, yıldız, kayıt; testi `tests/tetris-motor.mjs`, sıkı ölçü `OYUN=300`), `tetris-cizim.js` tezgâh ve kilim tuvali, `tetris.js` ekranlar ve girdi.
+- `tetris-motor.js` DOM'suz (kural, 20 sipariş, dört soru türü, yıldız, kayıt; testi `tests/tetris-motor.mjs`, sıkı ölçü `OYUN=300`; ayna ve yarım soruları yalnız `ESMOTIF`'ten), `tetris-cizim.js` tezgâh ve kilim tuvali, `tetris.js` ekranlar ve girdi.
 - Kayıt `tetris_ilerleme` + eski `tetris-best`. Hub seviyesi 1 Serbest Dokuma, 2-6 raflar; `onComplete` çağrılmaz, yıldız son sıra dolduğu anda yazılır.
 - Taşma oyunu bitirmez: düğüm çözülür (bir yıldız), üçüncüde "Bir daha dene". Siparişleri değiştirince `OYUN=300` koş: 5-4 çocuk robotunda %65 sınırına yakın (%68).
+- Pencere açılınca 600 ms basış alınmaz (`SAKIN`): testte basmadan önce en az 650 ms ilerlet.
 - Simge resmi inene dek düğmede `.tt-soz` yazar; yeni simgeli düğmeye söz ver. `anahtar`'a "yama" ekleme: "yan yana" aramasını bozar.
 
 ### Kesir 2048 (`games/kesir-2048/`, 23 Ara 2026 baştan yazıldı: Pizzacı Zıp, 4 dükkân × 6 bölüm)

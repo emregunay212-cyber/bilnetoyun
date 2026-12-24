@@ -2,6 +2,7 @@
    Tetris — Dokuma Atölyesi (js/games/tetris*.js)
    Baştan sona klavyeyle ve dokunarak; his (basılı tutma, kilit, çift bırakma), hareketler ve iki parmak, sıranın kilime uçması,
    kazanıldığı anda tek kayıt, eski kayıt, mola her aşamada, dokuz ekranda yerleşim, resimsiz oyun, skor listesi (sahte veritabanı).
+   Dört soru türü küçük telefonda kaydırmadan sığar; Boşluk'a basmayı sürdüren çocuk soruyu görmeden yanıtlamaz.
    Kural, siparişler, zorluk ve sorular: tests/tetris-motor.mjs. Canlı veritabanına hiç gidilmez.
    Zamana bağlı testler sahte saatle ilerler (gec): yavaş bilgisayarda da aynı kareyi ölçer.
    ============================================ */
@@ -45,6 +46,8 @@ async function ac(page, { kayit, best, saat = true, hub } = {}) {
     if (saat) await page.clock.install();
     await page.addInitScript(([k, b, h]) => {
         window.__y = [];
+        // Torba sabit tohumla gelir: rastgele torbada robot 1-4'te %8 olasılıkla düğüm çözdürüp 2 yıldız alıyordu (rastgele oyunları tests/tetris-motor.mjs dener). Sorular rastgele kalır.
+        let motor; Object.defineProperty(window, 'TetrisMotor', { configurable: true, get: () => motor, set: (m) => { const yeni = m.yeni; m.yeni = (a) => yeni({ tohum: 2, ...a }); motor = m; } });
         addEventListener('DOMContentLoaded', () => { const f = Progress.setLevelStars; Progress.setLevelStars = function (...a) { window.__y.push(a.join(' ')); return f.apply(this, a); }; });
         if (sessionStorage.getItem('__tohum')) return;
         sessionStorage.setItem('__tohum', '1');
@@ -100,7 +103,8 @@ async function bitir(page, bas) {
     for (let i = 0; i < 260; i++) { const b = await koy(page, bas); if (b.D.bitti) return b; await gec(page, 520); }
     throw new Error('sipariş bitmedi');
 }
-async function soruyaKadar(page) { for (let i = 0; i < 12; i++) { await gec(page, 300); const b = await bak(page); if (b.soru) return b.soru; } throw new Error('soru gelmedi'); }
+/** Soru gelir; açıldıktan sonraki ilk 600 ms'de yanıt alınmaz. */
+async function soruyaKadar(page) { for (let i = 0; i < 12; i++) { await gec(page, 300); const b = await bak(page); if (b.soru) { await gec(page, 700); return b.soru; } } throw new Error('soru gelmedi'); }
 
 test('menü: yirmi kilim, yalnız sıradaki açık; Enter sıradaki siparişi başlatır, odak oyundadır', async ({ page }) => {
     await ac(page);
@@ -202,6 +206,11 @@ test.describe('dokunmatik', () => {
             await F.bas(1, X, Y); await F.kalk(1);
             D = (await bak(page)).D;
             expect([D.sayi, D.parca.yon], 'dokunma bir kez çevirir').toEqual([sayi, (once + 1) % 4]);
+            // parmak 13 px kaysa da dokunuştur; yama yana gitmez
+            const xd = D.parca.x;
+            await F.bas(1, X, Y); await F.git(1, X + 3, Y + 7); await F.git(1, X + 5, Y + 12); await F.kalk(1);
+            D = (await bak(page)).D;
+            expect([D.sayi, D.parca.yon, D.parca.x], 'biraz kayan dokunuş da çevirir').toEqual([sayi, (once + 2) % 4, xd]);
             // yavaş aşağı sürükleme indirir ama bırakmaz
             const y0 = D.parca.y;
             await kaydir(X, Y - 60, 0, yer.k * 3.4, 12, 45);
@@ -416,7 +425,7 @@ test('tezgâh dolunca düğüm çözülür, sıralar durur; üçüncüde "Bir da
     let b, n = 0;
     const doldur = async (hedef) => { for (let i = 0; i < 40; i++) { b = await bak(page); if (b.D.dugum >= hedef || b.D.bitti) return; await page.keyboard.press('Space'); await gec(page, 200); } };
     for (n = 1; n <= 2; n++) { await doldur(n); expect(b.D.dugum).toBe(n); await expect(page.locator('.tt-bildirim')).toHaveText('Düğümü çözdük! Kilimin duruyor.'); await gec(page, 1400); expect((await bak(page)).D.G.join('')).toMatch(/^\.+$/); }
-    await doldur(3); await gec(page, 900);
+    await doldur(3); await gec(page, 1300);
     await expect(page.locator('.tt-karisti h2')).toHaveText('Tezgâh bu sefer çok karıştı.');
     for (const ad of ['Bir daha dene', 'Menü']) { const k = await page.locator('.tt-karisti .tt-dugme', { hasText: ad }).boundingBox(); expect(k.y).toBeGreaterThan(40); expect(k.y + k.height).toBeLessThanOrEqual(390); }
     expect((await kayitli(page)).d['1-3']).toBe(1);
@@ -438,6 +447,95 @@ test('yarım kilim sorusu: üç ayrı yarı; doğrusu ayna eşidir, altın püsk
     await page.keyboard.press(String(q.sik.indexOf(q.dogru) + 1));
     expect((await kayitli(page)).p['4-3']).toBe(1);
     await expect(page.locator('.tt-puskullu')).toBeVisible();
+});
+
+test('Boşluk\'a basmayı sürdüren çocuk soruyu görmeden yanıtlamaz; eli durunca ilk basış geçer', async ({ page }) => {
+    await siparis(page, '1-1', { ac: { kayit: ilerleme(0, { ogr: { kaydir: 1 } }) } });
+    await bitir(page, klavye(page));
+    let acik = 0;
+    for (let i = 0; i < 60 && acik < 12; i++) { await page.keyboard.press('Space'); await gec(page, 180); const s = (await bak(page)).soru; if (s) { acik++; expect(s.secilen, acik + '. basış').toBeNull(); } }
+    expect(acik).toBe(12);
+    await expect(page.locator('.tt-soru-soz')).toHaveText('Oklarla seç, Boşluk tuşuna bas.');
+    await gec(page, 700);
+    await page.keyboard.press('Space');
+    const s = (await bak(page)).soru;
+    expect(s.secilen, 'durunca ilk basış seçer').toBe(s.sik[0]);
+    await gec(page, 180); await page.keyboard.press('Space');
+    expect((await bak(page)).no, 'açıklama okunmadan geçilmez').toBe('1-1');
+    await gec(page, 700); await page.keyboard.press('Space'); await gec(page, 60);
+    expect((await bak(page)).no).toBe('1-2');
+});
+
+test('dört soru türü: soru, açıklama ve "Sırada" düğmesi kısa telefonda ve basık pencerede kaydırmadan görünür', async ({ page }) => {
+    test.slow();
+    const BOY = [[320, 568], [360, 560], [360, 640], [375, 553], [320, 490], [1366, 625], [844, 390], [568, 330]], ARALIK = [0, 0.02, 0.05];
+    const olc = () => page.evaluate(() => {
+        const w = document.querySelector('.tt-pencere'), W = w.getBoundingClientRect(), kesik = [];
+        for (const e of w.querySelectorAll('h2, .tt-soru-resim, .tt-sik, .tt-soru-soz, .tt-gec')) { const r = e.getBoundingClientRect(); if (r.top < W.top - 1 || r.bottom > Math.min(W.bottom, innerHeight) + 1 || r.left < W.left - 1 || r.right > W.right + 1) kesik.push(e.className || e.tagName); }
+        return [w.scrollHeight - w.clientHeight > 1 ? 'kaydırma ' + (w.scrollHeight - w.clientHeight) : '', kesik.join(' '), document.querySelector('.tt-soru-resim').clientHeight >= 24 ? '' : 'resim küçük'];
+    });
+    for (const [no, tur] of [['1-1', 'oruntu'], ['2-1', 'ayna'], ['2-2', 'bosluk'], ['4-3', 'yarim']]) {
+        await page.setViewportSize({ width: 390, height: 664 });
+        if (no === '1-1') await ac(page, { kayit: ilerleme(20) }); else { await page.reload(); await page.waitForSelector('.tt-basla'); }
+        await page.locator(`[data-no="${no}"]`).click(); await gec(page, 60);
+        await bitir(page, klavye(page));
+        const q = await soruyaKadar(page);
+        expect(q.tur).toBe(tur);
+        for (const yanit of [false, true]) {
+            if (yanit) { await page.locator('.tt-sik').nth(q.sik.findIndex((s) => (s === q.dogru) === (no === '2-1'))).click(); await expect(page.locator('.tt-gec')).toBeVisible(); }      // birinde doğru (kilim resmi de çıkar), ötekilerde yanlış
+            for (const [width, height] of BOY) {
+                await page.setViewportSize({ width, height });
+                for (const a of ARALIK) {
+                    await page.evaluate((v) => { let e = document.getElementById('aralik'); if (!e) { e = document.createElement('style'); e.id = 'aralik'; document.head.append(e); } e.textContent = v ? `*{letter-spacing:${v}em !important}` : ''; dispatchEvent(new Event('resize')); }, a);
+                    expect(await olc(), `${no} ${yanit ? 'yanıt' : 'soru'} ${width}×${height} aralık ${a}`).toEqual(['', '', '']);
+                }
+            }
+        }
+    }
+});
+
+test('ayna sorusunun yamaları gerçekten sağ-sol eş görünür; mor basamak bu yüzden sorulmaz', async ({ page }) => {
+    await ac(page);
+    await expect.poll(() => page.evaluate(() => window.TetrisCizim.tazele())).toBe(true);
+    const fark = await page.evaluate(() => Object.fromEntries(window.TetrisMotor.HARF.map((h) => {
+        const n = 64, d = window.TetrisCizim.kare(h, 15, n, 'kilim').getContext('2d').getImageData(0, 0, n, n).data; let t = 0;
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let k = 0; k < 3; k++) t += Math.abs(d[(y * n + x) * 4 + k] - d[(y * n + n - 1 - x) * 4 + k]);
+        return [h, t / (n * n * 3)];
+    })));
+    const es = M.ESMOTIF.map((h) => fark[h]), degil = M.HARF.filter((h) => !M.ESMOTIF.includes(h)).map((h) => fark[h]);
+    expect(degil).toHaveLength(1);
+    expect(Math.max(...es) * 2, JSON.stringify(fark)).toBeLessThan(Math.min(...degil));
+});
+
+test('menüde kilim adlarının noktaları ve kuyrukları kutusuna sığar (İlk kilim, Üç şerit)', async ({ page }) => {
+    for (const [width, height] of [[768, 1024], [1366, 768], [1366, 625]]) {
+        await page.setViewportSize({ width, height });
+        if (width === 768) await ac(page, { kayit: ilerleme(9) }); else await gec(page, 100);
+        const kesik = await page.locator('.tt-kilim-ad').evaluateAll((L) => L.map((e) => {
+            const c = getComputedStyle(e), x = document.createElement('canvas').getContext('2d'); x.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+            const m = x.measureText(e.textContent), bas = (e.clientHeight - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;      // yazı satırının tabanı
+            return [e.textContent, bas - m.actualBoundingBoxAscent, e.clientHeight - bas - m.actualBoundingBoxDescent];
+        }).filter((r) => r[1] < 0 || r[2] < 0));
+        expect(kesik, `${width}×${height}`).toEqual([]);
+    }
+});
+
+test('sepetteki yama "Sepet" yazısına binmez', async ({ page }) => {
+    for (const [width, height] of [[320, 568], [390, 664], [844, 390], [568, 330]]) {
+        await page.setViewportSize({ width, height });
+        if (width === 320) await siparis(page, '2-1');
+        for (const h of ['J', 'O', 'T']) {
+            const o = await page.evaluate((h) => {
+                // oyunun kendi yerleşimiyle, sepetinde istenen yama olan ikinci bir sahne çizilir
+                const t = document.querySelector('.tt-tuval'), s = document.querySelector('.tt-sepet').getBoundingClientRect(), K = t.getBoundingClientRect(), o = t.width / t.clientWidth, sip = window.TetrisMotor.siparis('2-1');
+                const D = window.TetrisMotor.yeni({ ...sip, tohum: 1 }), cv = document.createElement('canvas'), S = window.TetrisCizim.sahne(cv); D.sepet = h; S.kur(Tetris.bak().yer, D, sip.desen, 0); S.ciz();
+                const say = (Y, b) => { const d = cv.getContext('2d').getImageData((s.left - K.left) * o, (s.top - K.top + Y) * o, s.width * o, b * o).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; };
+                return { yazida: say(0, 23), altta: say(24, s.height - 24) };
+            }, h);
+            expect(o.yazida, `${width}×${height} ${h}`).toBe(0);
+            expect(o.altta, `${width}×${height} ${h}`).toBeGreaterThan(200);
+        }
+    }
 });
 
 test('sepet: 1-3\'te yok, 1-4\'te öğretilir; yama başına bir kez', async ({ page }) => {

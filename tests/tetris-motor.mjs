@@ -7,7 +7,8 @@
      • taşınca düğüm çözülür (en çok 2), üçüncüde sipariş durur; Serbest Dokuma'nın puanı ve hızı eski oyunla aynı
      • rastgele 120 000 komutta çakışan / taşan hücre ve kilitlenme yok
      • 20 sipariş gerçek motorda robotlarla: rastgele basan geçemez (< %3), %75 doğru koyan çocuk geçer (> %65)
-     • desenler, kilim soruları (tek doğru, şık yeri eşit dağılır, boşluğu yalnız bir yama doldurur), kayıt biçimi
+     • desenler, kilim soruları (tek doğru, şık yeri eşit dağılır, boşluğu yalnız bir yama doldurur; örüntüde "baştakini seç" kestirmesi
+       işe yaramaz, ayna sorusunda motifi sağ-sol eş olmayan yama yok, "dönünce" sözü yalnız gerçekten dönene), kayıt biçimi
    Çalıştırma: node tests/tetris-motor.mjs            (ayrıntılı zorluk çizelgesi: OYUN=400 node tests/tetris-motor.mjs)
    ============================================ */
 import { createRequire } from 'node:module';
@@ -209,23 +210,28 @@ function robot(s, P, ek) {
 
 // ---------------------------------------------------------------- 7) kilim soruları
 {
-    const yer = {}, turler = {};
+    const yer = {}, turler = {}, kestirme = {}, bicimi = (L) => { const a = Math.min(...L.map((c) => c.x)), b = Math.min(...L.map((c) => c.y)); return L.map((c) => (c.x - a) + ',' + (c.y - b)).sort().join(' '); };
     for (const s of M.SIPARIS) for (let i = 0; i < 400; i++) {
         const q = M.soru(s.no, R), d = q.sik.indexOf(q.dogru);
         turler[q.tur] = (turler[q.tur] || 0) + 1; yer[q.tur] = yer[q.tur] || [0, 0, 0]; yer[q.tur][d]++;
         let ok = q.sik.length === 3 && new Set(q.sik).size === 3 && d >= 0 && q.neden && q.metin;
         if (q.tur === 'oruntu') {
-            const p = q.kalip.length, tam = [...q.dizi, q.dogru]; ok = ok && q.dizi.length >= 2 * p && tam.every((h, j) => j < p || h === tam[j - p]);
-            for (let u = 1; u <= p; u++) if (q.dizi.every((h, j) => j < u || h === q.dizi[j - u])) ok = ok && q.dizi[q.dizi.length - u] === q.dogru;      // daha kısa bir kural başka yanıt vermesin
+            const p = q.kalip.length, b = q.bos, son = q.dizi.length - 1, sonda = b === son;
+            // yedi yamadan yalnız biri şeridi (kalıp boyunda ya da daha kısa) bir tekrara tamamlar: başka bir kural başka yanıt vermesin
+            const uyan = M.HARF.filter((h) => { const T = q.dizi.map((x, j) => (j === b ? h : x)); for (let u = 1; u <= p; u++) if (T.every((x, j) => j < u || x === T[j - u])) return true; return false; });
+            ok = ok && q.dizi.length <= 9 && q.dizi.every((h, j) => (h === null) === (j === b)) && b >= (p < 4 ? 2 * p : p) && sonda === (p < 4) && uyan.join('') === q.dogru;
+            ok = ok && (sonda ? /^Sırada /.test(q.metin) && q.neden.includes('Sırada ' + M.RENK_AD[q.dogru] + ' var') : /^Boş yere /.test(q.metin) && q.neden.includes('Boş yere ' + M.RENK_AD[q.dogru] + ' gelir'));
+            const K = kestirme[s.no] = kestirme[s.no] || { ilk: 0, komsu: 0, n: 0 }; K.n++; if (q.dizi[0] === q.dogru) K.ilk++; if (q.dizi[b - 1] === q.dogru) K.komsu++;
         } else if (q.tur === 'ayna') {
-            const n = q.kilim[0].length; ok = ok && q.kilim.every((r) => r.every((h, x) => h === r[n - 1 - x])) && q.bos.x >= n / 2 && q.kilim[q.bos.y][q.bos.x] === q.dogru && q.kilim[q.es.y][q.es.x] === q.dogru && q.es.x < n / 2;
+            const n = q.kilim[0].length; ok = ok && q.kilim.every((r) => r.every((h, x) => h === r[n - 1 - x])) && q.bos.x >= n / 2 && q.kilim[q.bos.y][q.bos.x] === q.dogru && q.kilim[q.es.y][q.es.x] === q.dogru && q.es.x < n / 2 && q.kilim.flat().every((h) => M.ESMOTIF.includes(h));
         } else if (q.tur === 'yarim') {
             const ters = (g) => g.map((r) => r.slice().reverse()).join('|'), Y = q.sik.map((s) => q.yarilar[s].join('|'));
-            ok = ok && new Set(Y).size === 3 && Y.filter((y) => y === ters(q.sol)).length === 1 && q.yarilar[q.dogru].join('|') === ters(q.sol);
+            ok = ok && new Set(Y).size === 3 && Y.filter((y) => y === ters(q.sol)).length === 1 && q.yarilar[q.dogru].join('|') === ters(q.sol) && [q.sol, ...Object.values(q.yarilar)].flat(2).every((h) => M.ESMOTIF.includes(h));
         } else {
             const B = q.bos.map((c) => c.x + ',' + c.y).sort().join(' '), kose = q.bos.every((c) => c.x > 0 && c.x < q.W - 1 && c.y >= 0 && c.y < q.H);
             const sigan = q.sik.filter((h) => [0, 1, 2, 3].some((y) => { for (let dx = -3; dx < q.W; dx++) for (let dy = -3; dy < q.H; dy++) if (M.HUCRE[h][y].map((c) => (c.x + dx) + ',' + (c.y + dy)).sort().join(' ') === B) return true; return false; }));
             ok = ok && kose && sigan.length === 1 && sigan[0] === q.dogru;
+            ok = ok && q.neden.includes('dönünce') === (bicimi(q.bos) !== bicimi(M.HUCRE[q.dogru][0]));
             if ('SZ'.includes(q.dogru)) ok = ok && q.sik.includes('S') && q.sik.includes('Z');
             if ('JL'.includes(q.dogru)) ok = ok && q.sik.includes('J') && q.sik.includes('L');
         }
@@ -233,6 +239,8 @@ function robot(s, P, ek) {
     }
     for (const t in yer) { const n = turler[t]; bak(n >= 1200 && yer[t].every((v) => v / n > 0.28 && v / n < 0.39), `${t}: doğru yanıtın yeri dağılıyor ${yer[t].map((v) => Math.round(100 * v / n))}`); }
     esit(Object.keys(turler).sort(), ['ayna', 'bosluk', 'oruntu', 'yarim'], 'dört tür de sorulur');
+    esit(Object.keys(kestirme).length, 7, 'yedi siparişte örüntü sorusu');
+    for (const no in kestirme) { const K = kestirme[no]; bak(K.ilk / K.n <= 0.6 && K.komsu / K.n <= 0.6, `${no} örüntü: kestirmeyle bilinmez (hep baştaki yama %${Math.round(100 * K.ilk / K.n)}, hep yanındaki %${Math.round(100 * K.komsu / K.n)})`); }
     for (const h of M.HARF) bak(M.RENK_AD[h], h + ' renk adı');
 }
 

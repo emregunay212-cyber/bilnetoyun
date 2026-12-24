@@ -411,7 +411,10 @@ window.TetrisCizim = (function () {
         }
         function siradakiCiz() {
             D.siradaki.slice(0, 3).forEach((h, i) => { const q = L.siraYer[i]; if (i) x.globalAlpha = 0.92; ortala(x, h, q.x, q.y, q.w, q.h, Math.round(q.k * o) / o); x.globalAlpha = 1; });
-            if (L.sepet && D.sepet) { const q = L.sepet; x.globalAlpha = D.sepetDolu ? 0.55 : 1; ortala(x, D.sepet, q.x, q.y + q.h * 0.16, q.w, q.h * 0.42, Math.round(q.k * o) / o); x.globalAlpha = 1; }
+            if (L.sepet && D.sepet) {                   // "Sepet" yazısının altından başlar; dar kutuda yama biraz küçülür
+                const q = L.sepet, ust = Math.max(25, q.h * 0.16), boy = q.h * 0.62 - ust;
+                x.globalAlpha = D.sepetDolu ? 0.55 : 1; ortala(x, D.sepet, q.x, q.y + ust, q.w, boy, Math.floor(Math.min(q.k, boy / 2) * o) / o); x.globalAlpha = 1;
+            }
         }
         /** Düğüm çözülünce yama, renginde bir yumağa sarılıp sepete yuvarlanır. */
         function yumakCiz(q, k) {
