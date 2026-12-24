@@ -45,7 +45,8 @@ async function ac(page, { kayitli = null, yildiz = null, sakin = false } = {}) {
     await page.emulateMedia({ reducedMotion: sakin ? 'reduce' : 'no-preference' });      // ayar dosyası bütün testlerde hareketi kapatır
     await page.clock.install();
     await page.addInitScript(([k, y]) => {
-        window.__y = [];
+        window.__y = []; window.__canli = 0;                              // canlanma gerçek saatle koşar: yavaş makinede bakana dek bitebilir, başladığı sayılır
+        const oynat = Element.prototype.animate; Element.prototype.animate = function (...a) { if (this.matches('.by-kagit canvas')) window.__canli++; return oynat.apply(this, a); };
         try { if (k && !sessionStorage.getItem('__k')) { sessionStorage.setItem('__k', '1'); localStorage.setItem('boyama_resimler', k); } } catch (e) { /* depolama kapalı */ }
         addEventListener('DOMContentLoaded', () => {
             if (y) Object.keys(y).forEach((b) => Progress.setLevelStars('boyama', +b, y[b]));
@@ -83,7 +84,7 @@ for (const grup of [0, 1, 2, 3]) test(`yirmi resim baştan sona boyanır, sırad
         expect(await yildizlar(page), 'yıldız gösteriden önce, bir kez').toHaveLength(k + 1);
         expect((await yildizlar(page))[k]).toBe(`boyama ${M.bolum(M.RESIM.find((r) => r.ad === ad))} 3`);
         await gec(page, 900);
-        expect(await page.evaluate(() => { const c = document.querySelectorAll('.by-kagit canvas')[2]; return !c.hidden && c.getAnimations().length; }), ad + ' canlandı').toBeTruthy();
+        expect(await page.evaluate(() => (document.querySelectorAll('.by-kagit canvas')[2].hidden ? 'gizli' : window.__canli)), ad + ' canlandı').toBe(k + 1);
         await gosteriyiBekle(page);
         const s = (await bak(page)).sirada; if (k === 4) { if (grup === 3) expect(s, 'yirmisi de bitti').toBe('galeri'); break; }
         if (k % 2) await page.locator('.by-sira').click(); else await gec(page, 8100);       // dokunarak ya da kendiliğinden
@@ -272,7 +273,7 @@ test('hareketi azalt: boya hemen dolar, canlanma yoktur, sıradaki resim yine ge
 for (const [en, boy, pay] of [[1366, 768, 0.55], [1366, 625, 0.55], [1920, 945, 0.5], [2560, 1300, 0.45], [1280, 720, 0.55], [768, 1024, 0.5], [390, 780, 0.55], [360, 640, 0.55], [320, 568, 0.55], [844, 390, 0.54], [568, 320, 0.4], [320, 454, 0.35]]) {
     test(`yerleşim ${en}x${boy}: yirmi resim ve on beş kalem görünür, kâğıt büyük, hiçbir şey taşmaz`, async ({ page }) => {
         test.setTimeout(150000);
-        await page.setViewportSize({ width: en, height: boy }); await ac(page);
+        await page.setViewportSize({ width: en, height: boy }); await ac(page, { sakin: true });       // yalnız yerleşim ölçülür: geçişler kapalı
         const olc = () => page.evaluate(() => {
             const q = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height, ad: e.className, ust: (() => { const u = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!u && (u === e || e.contains(u)); })() }; };
             const hepsi = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length && getComputedStyle(e).opacity !== '0').map(q), a = document.querySelector('#game-area');
