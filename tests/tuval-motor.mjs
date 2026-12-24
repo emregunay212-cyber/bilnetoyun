@@ -410,10 +410,9 @@ if (fs.existsSync(tablo)) {
     bak(L.length === 59 && L.every((a, i) => enb(a) === 6 + i), 'her boy sırayla');
     bak(L[10].p === p && L[10].asil && M.parcaYap(L[10]) === p && L[24].p === q, 'asıl boy olduğu gibi');
     for (const a of L) { const r = M.parcaYap(a), [en, boy] = M.parcaBoyu(a); bak(r.en === en && r.boy === boy && r.px.length === en * boy && r.px.every((v) => v === 0 || v === K || v === B), 'ölçü ve renk ' + en); }
-    const Y = [10]; for (let y = 1, i = 10; (i = M.boyAdimi(L, i, y)) !== Y[Y.length - 1];) Y.push(i);
-    bak(Y[Y.length - 1] === 58 && Y.includes(24), 'büyüt sona kadar gider, asıl boyda durur');
-    let i = 58, say = 0; while (M.boyAdimi(L, i, -1) !== i && say < 99) { i = M.boyAdimi(L, i, -1); say++; }
-    bak(i === 0 && say < 30, 'küçült başa kadar gider');
+    const ince = M.parca(16, 16); for (let y = 0; y < 16; y++) ince.px[y * 16 + 8] = K;
+    for (const a of M.serbestBoylar([{ p: ince, k: 1 }], 1, 128)) bak(M.parcaYap(a).px.some((v) => v === K), 'ince çizgi hiçbir boyda kaybolmaz ' + M.parcaBoyu(a)[0]);
+    bak(M.serbestBoylar([{ p, k: 1 }], 1, 128).length === 128, 'tek kareden iki kâğıt boyuna');
     bak(M.serbestBoylar([{ p: q, k: 1 }], 6, 16).length === 25, 'kâğıttan büyük tek boy da küçülür');
 }
 

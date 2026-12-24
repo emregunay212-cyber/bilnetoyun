@@ -97,7 +97,7 @@
         return r;
     }
     /** İstenen boya getirir. Her yeni kare, altında kalan karelerin en çok yer kaplayan rengini alır (eşitse koyusu: kenar çizgisi kopmasın) */
-    function olcekle(p, en, boy) {
+    function olcekle(p, en, boy, esik = 0.45) {
         if (en === p.en && boy === p.boy) return p;
         if (en % p.en === 0 && en / p.en === boy / p.boy) return buyut(p, en / p.en);
         const r = parca(en, boy), a = p.en / en, b = p.boy / boy, isik = (v) => ((v >> 16) & 255) * 3 + ((v >> 8) & 255) * 6 + (v & 255);
@@ -108,11 +108,11 @@
                 const renk_ = p.px[v * p.en + u], alan = (Math.min(x1, u + 1) - Math.max(x0, u)) * (Math.min(y1, v + 1) - Math.max(y0, v));
                 if (renk_) { say.set(renk_, (say.get(renk_) || 0) + alan); var_ += alan; }
             }
-            if (var_ < a * b * 0.45) continue;
+            if (!var_ || var_ < a * b * esik) continue;
             for (const [q, s] of say) if (s > cok + 1e-6 || (s > cok - 1e-6 && isik(q) < isik(iyi))) { iyi = q; cok = s; }
             r.px[y * en + x] = iyi;
         }
-        return r;
+        return esik && !r.px.some((v) => v) ? olcekle(p, en, boy, 0) : r;    // ince resim küçücük boyda büsbütün kaybolmasın
     }
     /** Kutudaki bir boy: { p, k } tam kat ya da { p, en, boy } serbest */
     const parcaBoyu = (a) => (a.en ? [a.en, a.boy] : [a.p.en * a.k, a.p.boy * a.k]);
@@ -127,13 +127,6 @@
             L.push({ p, en: Math.max(1, Math.round(p.en * s / u)), boy: Math.max(1, Math.round(p.boy * s / u)) });
         }
         return L;
-    }
-    /** Büyüt / Küçült düğmesi: yaklaşık yedide bir adım; arada asıl (en temiz) boy varsa orada durur. Yer kalmadıysa aynı sıra */
-    function boyAdimi(L, sira, yon) {
-        const enb = (a) => Math.max(...parcaBoyu(a)), s = enb(L[sira]), adim = Math.max(1, Math.round(s / 7));
-        let i = sira;
-        while (L[i + yon] && Math.abs(enb(L[i]) - s) < adim) { i += yon; if (L[i].asil) break; }
-        return i;
     }
     function kirp(p) {                                    // boş kenarları at; tümü boşsa null
         let a = p.en, c = -1, u = p.boy, d = -1;
@@ -750,7 +743,7 @@
     const api = {
         BOYLAR, KAT, EN_COK_KARE, EN_COK, GECMIS, HIZLAR, ANAHTAR, YAN, DIKEY,
         renk, hex, tondan, aydinlat, koyult, yeni, ac, boyamadan,
-        parca, yanCevir, dikeyCevir, dondur, buyut, yarila, olcekle, parcaBoyu, parcaYap, serbestBoylar, boyAdimi, kirp, izler, yazi,
+        parca, yanCevir, dikeyCevir, dondur, buyut, yarila, olcekle, parcaBoyu, parcaYap, serbestBoylar, kirp, izler, yazi,
         lzw, lzwCoz, paketle, coz, duzYaz, duzOku, album, gif,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -148,9 +148,9 @@ window.TuvalKagit = (() => {
             k.parcalar.forEach((a, i) => { const f = Math.abs(Math.max(...M.parcaBoyu(a)) - uzun); if (f < fark) { fark = f; iyi = i; } });
             if (iyi !== k.sira) kutuDegisti((q) => { q.sira = iyi; }, sabit);
         }
-        /** yon: 1 büyüt, -1 küçült */
-        function boyAdimla(yon) {
-            const i = M.boyAdimi(K.kutu.parcalar, K.kutu.sira, yon);
+        /** Boyu bu kadar kare değiştirir (eksi: küçült); uca gelince orada durur. Boylar sırayla birer kare artar */
+        function boyAdimla(kac) {
+            const i = Math.max(0, Math.min(K.kutu.parcalar.length - 1, K.kutu.sira + kac));
             if (i === K.kutu.sira) return false;
             kutuDegisti((q) => { q.sira = i; });
             return true;
@@ -298,7 +298,7 @@ window.TuvalKagit = (() => {
             const [px, py] = yer(e), kac = Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1)));
             if (kutuda({ x: px, y: py })) {                 // tekerlek elde duran resmin üstünde: resim büyür küçülür
                 tekerPay -= kac;
-                while (Math.abs(tekerPay) >= 60) { const y = Math.sign(tekerPay); tekerPay = Math.abs(kac) >= 60 ? 0 : tekerPay - y * 60; if (!boyAdimla(y)) { tekerPay = 0; break; } }
+                while (Math.abs(tekerPay) >= 60) { const y = Math.sign(tekerPay); tekerPay = Math.abs(kac) >= 60 ? 0 : tekerPay - y * 60; if (!boyAdimla(y * Math.max(1, Math.round(K.kutu.sira / 12)))) { tekerPay = 0; break; } }
                 return;
             }
             tekerPay = 0;
