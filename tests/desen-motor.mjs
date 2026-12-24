@@ -89,6 +89,7 @@ BOLUMLER.forEach((B, b) => {
                 ok(Y.some((x) => x.r === d.r && x.s !== d.s) && Y.some((x) => x.r !== d.r && x.s === d.s), 'yarı doğru seçenekler var');
                 ok(!['kure', 'kup'].every((q) => hepsi.some((x) => x.s === q)), 'biçimin ayırdığı bölümde küre ile küp birlikte yok');
             }
+            if (B.iki) ok(s.bosluk[1] - s.bosluk[0] >= 2, 'iki boşluk yan yana değil');
             if (B.orta) ok(s.bosluk[0] >= 2 && s.bosluk[0] <= s.dizi.length - 3, 'eksik gerçekten ortada');
             if (B.buyu) ok(s.secenek.every((x) => x.n <= 4 && x.b >= 1 && x.b <= 4));
             ok(s.dogru[0] !== onceYer, 'doğru yanıt önceki yerinde değil'); onceYer = s.dogru[0];

@@ -506,7 +506,7 @@ test.describe('sığma', () => {
                         const kap = document.querySelector('.ds-kap'), k = kap.getBoundingClientRect(), S = [];
                         kap.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { a.cancel(); } });
                         const kutu = [...kap.querySelectorAll('.ds-goz, .ds-yazi, .ds-dinle:not([hidden]), .ds-tepsi, .ds-panda')].map((e) => [e.className.split(' ')[0], e.getBoundingClientRect()]);
-                        kutu.forEach(([ad, r]) => { if (ad !== 'ds-panda' && (r.left < k.left - 1 || r.right > k.right + 1 || r.top < k.top - 1 || r.bottom > k.bottom + 1)) S.push(`${n} ${ad} taşıyor ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); });
+                        kutu.forEach(([ad, r]) => { if (r.left < k.left - 1 || r.right > k.right + 1 || r.top < k.top - 1 || r.bottom > k.bottom + 1) S.push(`${n} ${ad} taşıyor ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); });
                         kutu.forEach(([a, r], i) => kutu.slice(i + 1).forEach(([b, q]) => { const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top); if (x > 3 && y > 3 && ![a, b].includes('ds-panda')) S.push(`${n} ${a} / ${b} biniyor ${Math.round(x)}×${Math.round(y)}`); }));
                         const p = kap.querySelector('.ds-panda').getBoundingClientRect(), t = kap.querySelector('.ds-tepsi').getBoundingClientRect(), y = kap.querySelector('.ds-yazi'), yr = y.getBoundingClientRect();
                         if (Math.min(yr.right, p.right - p.width * 0.2) - Math.max(yr.left, p.left + p.width * 0.2) > 2 && Math.min(yr.bottom, p.bottom) - Math.max(yr.top, p.top + p.height * 0.08) > 2) S.push(n + ' balon Panda\'nın yüzünde');

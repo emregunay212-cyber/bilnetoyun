@@ -240,7 +240,7 @@ const Desen = (() => {
         kap.classList.toggle('dar', W < 380);
         const olc = basik || dik ? 1 : Math.max(1, Math.min(1.6, H / 760, W / 1340));
         kap.style.setProperty('--o', olc.toFixed(2));
-        const pandaKoy = (cx, taban, yuk) => { const w = yuk * PANDA[0] / PANDA[1]; yer(el.panda, cx - w / 2, taban - yuk * PANDA[3] / PANDA[1], w, yuk); };
+        const pandaKoy = (cx, taban, yuk) => { const w = yuk * PANDA[0] / PANDA[1], ust = yuk * PANDA[3] / PANDA[1]; yer(el.panda, cx - w / 2, taban - ust, w, ust); };      // düğme masanın üstünde kalan kadardır
         const askiKoy = (x, y, w, kh) => {           // kancalar çekimde 72 px arayla, çubuk 380 px
             const k = w / 380;
             yer(el.aski, x, y, w, 52 * k);
@@ -310,7 +310,10 @@ const Desen = (() => {
         kap.style.setProperty('--kose', tam(kenar * 3.05) + 'px');
         if (sarkac) {                                // tepsi en uzun salkım kadar: altında boş kadife kalmaz
             const D = duzen(s, T.w - 2 * kenar - 16, T.h - 2 * kenar - 14), gerek = 2 * kenar + 44 + D.b * (salkim(D.m) + 0.45);
-            if (gerek < T.h) { T.y += (T.h - gerek) / 2; T.h = gerek; }
+            if (gerek < T.h) {                       // dik ekranda artan yer seçeneklere gider: uzun dizide (dağ, merdiven) boncukları iri dursun
+                const artan = T.h - gerek, pay = dik ? Math.min(artan * 0.7, H * 0.15) : 0;
+                T.y += (artan - pay) / 2; T.h = gerek; A.y -= pay; A.h += pay;
+            }
         }
         Object.keys(T).forEach((k) => { T[k] = tam(T[k]); });
         yer(el.tepsi, T.x, T.y, T.w, T.h);
@@ -324,7 +327,7 @@ const Desen = (() => {
         else { const q = dizilim(n, A.w + ara, A.h + ara, 999); d = Math.min(q.b - ara, 240 * olc); k = q.k; }
         const ust = s.tip === 'boy' ? d * 0.66 : 999;
         L = duzen(s, ic.w, ic.h, ust, basik || dik ? 1 : 0.92);
-        L.secB = s.tip === 'boy' ? L.b : sarkac ? Math.min(L.b * 1.4, d * 0.66, (A.h - 24) / salkim(enCok)) : d * 0.60;
+        L.secB = s.tip === 'boy' ? L.b : sarkac ? Math.min(L.b * (dik ? 1.9 : 1.4), d * 0.66, (A.h - 24) / salkim(enCok)) : d * 0.60;
         // Yalnız balon büyüdüyse (yazı değişti, dinle düğmesi geldi) kolye yeniden çizilmez: süren hareket kesilmez
         const yeni = [T.x, T.y, T.w, T.h, A.x, A.y, A.w, A.h].map(Math.round).join() + '/' + O.i;
         if (yeni === sonYer) return;
@@ -375,9 +378,9 @@ const Desen = (() => {
     }
     const etiketle = () => el.dizi.setAttribute('aria-label', 'Kolye: ' + O.soru.dizi.map((x, i) => (O.soru.yuva.some((q) => q.yer === i && !q.tamam) ? 'boş yer' : adi(x))).join(', '));
     function yuva(y, k, kurma) {
-        const b = h('button', 'ds-yuva', y);
-        b.dataset.is = 'y'; b.dataset.no = k; b.setAttribute('aria-label', 'Boş yer');
-        b.tabIndex = !kurma && O.soru.yuva.length > 1 ? 0 : -1;
+        const b = h(kurma ? 'span' : 'button', 'ds-yuva', y);       // armağan turda sıra bellidir: yerler düğme değildir
+        b.dataset.no = k;
+        if (!kurma) { b.dataset.is = 'y'; b.setAttribute('aria-label', 'Boş yer'); b.tabIndex = O.soru.yuva.length > 1 ? 0 : -1; }
         h('span', 'ds-soru', b, '?');
     }
     function aktifle() {
@@ -628,9 +631,9 @@ const Desen = (() => {
 
     // Gösterinin yeri; ekran gösteri sürerken dönerse yeniden (ilk değilse masa doğrudan yeni yerine konur)
     function gosteriYer(ilk) {
-        const W = kap.clientWidth, H = kap.clientHeight, w = el.panda.offsetWidth, y = el.panda.offsetHeight, basik = H < 430 && W > H * 1.25;
-        const k = Math.min(H * (basik ? 0.92 : 0.70), W * 0.92 * PANDA[1] / PANDA[0]) / y, taban = H * (basik ? 0.94 : 0.86);
-        const px = el.panda.offsetLeft + w / 2, py = el.panda.offsetTop + y * PANDA[3] / PANDA[1];
+        const W = kap.clientWidth, H = kap.clientHeight, w = el.panda.offsetWidth, basik = H < 430 && W > H * 1.25;
+        const k = Math.min(H * (basik ? 0.92 : 0.70), W * 0.92 * PANDA[1] / PANDA[0]) / (w * PANDA[1] / PANDA[0]), taban = H * (basik ? 0.94 : 0.86);
+        const px = el.panda.offsetLeft + w / 2, py = el.panda.offsetTop + el.panda.offsetHeight;
         el.panda.style.transform = `translate(${W / 2 - px}px, ${taban - py}px) scale(${k})`;
         if (ilk && !basik) el.masa.style.transform = `translateY(${taban - py}px)`;
         else if (ilk) el.masa.style.transform = `translateX(${W - el.masa.offsetLeft}px)`;

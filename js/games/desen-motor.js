@@ -92,9 +92,9 @@
             bosluk = [p === 4 ? arasi(4, 5, rnd) : p === 3 ? arasi(3, 5, rnd) : arasi(2, 4, rnd)];
         } else if (B.iki) {
             boy = p === 4 ? 11 : 9;
-            // Her sıra harfi yine en az iki kez görünür: iki boşluk aynı sıraya denk gelmez. Ağır kurallara kadar yan yana da değildir
+            // Her sıra harfi yine en az iki kez görünür: iki boşluk aynı sıraya denk gelmez. Yan yana da gelmezler: küçük ekranda dokunma yerleri binerdi
             do bosluk = [arasi(1, boy - 2, rnd), arasi(1, boy - 1, rnd)].sort((a, b) => a - b);
-            while (bosluk[1] - bosluk[0] < (i < 4 ? 2 : 1) || bosluk[0] % p === bosluk[1] % p || bosluk.some((y) => p === 4 && y % p === 3));
+            while (bosluk[1] - bosluk[0] < 2 || bosluk[0] % p === bosluk[1] % p || bosluk.some((y) => p === 4 && y % p === 3));
         } else {
             const gorunen = ilk ? 4 : 2 * p + arasi(p === 2 ? 1 : 0, p === 2 ? 2 : p - 1, rnd);
             boy = gorunen + 1; bosluk = [gorunen];
