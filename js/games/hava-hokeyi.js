@@ -19,7 +19,8 @@ const HavaHokeyi = (() => {
         delete window.HavaHokeyiKopru;
         iframe = document.createElement('iframe');
         if (mac) {
-            iframe.src = SAYFA + '?role=' + (mac.yourRole === 'guest' ? 'guest' : 'host') + '&lobbyId=' + encodeURIComponent(mac.lobbyId) + '&name=' + encodeURIComponent(mac.opponentName || 'Rakip');
+            // Yayın derlemesi SAYFA'nın sonuna ?h=… ekler: ikinci bir "?" rolü okunmaz kılar, çevrim içi maç yerine menü açılır
+            iframe.src = SAYFA + (SAYFA.includes('?') ? '&' : '?') + 'role=' + (mac.yourRole === 'guest' ? 'guest' : 'host') + '&lobbyId=' + encodeURIComponent(mac.lobbyId) + '&name=' + encodeURIComponent(mac.opponentName || 'Rakip');
             // Çıkışta hh/ dalını temizlemek için
             if (typeof db !== 'undefined' && db) lobbyRef = db.ref('lobbies/' + mac.lobbyId);
         } else {
