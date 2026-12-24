@@ -1,0 +1,14 @@
+{
+ "_not": "bekle: menüde de görünen duruşlar; masaustu: tokmak, disk, kupalar (menüde de); takim ve duygu: ilk maçta iner. masa 90° çevrilerek dik ekranda da kullanılır.",
+ "sayfa": {
+  "bekle": ["*_bekle", "zip_dur_*", "top_dur_*"],
+  "masaustu": ["tokmak_*", "disk", "duba", "kalkan", "kupa_*", "konfeti_*"],
+  "takim": ["zip_vur", "zip_sevinc_*", "zip_sasir", "top_vur", "top_sevinc_*", "top_sasir"],
+  "duygu": ["*_mutlu", "*_dusun"]
+ },
+ "kontur": {
+  "*_bekle": [1.1, "#4a2f1d"], "*_mutlu": [1.1, "#4a2f1d"], "*_dusun": [1.1, "#4a2f1d"], "zip_*": [1.0, "#4a2413"], "top_*": [1.0, "#24305c"],
+  "kupa_*": [0.8, "#4a2f1d"]
+ },
+ "tek": { "masa": [80, 1688], "salon_yatay": [78, 1536], "salon_dik": [78, 720] }
+}
