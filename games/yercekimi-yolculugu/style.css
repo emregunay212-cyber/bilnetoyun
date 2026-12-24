@@ -20,6 +20,7 @@ body { font-family: Nunito, system-ui, "Segoe UI", sans-serif; color: var(--yazi
 /* Düğmeler */
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.yy-dugmeler button { border-radius: 14px; }
 .yy-sag-ust { position: absolute; z-index: 2; width: 48px; height: 48px; border-radius: 50%; transform: translate(-50%, -50%); }
 #yy-duraklat { display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(13, 18, 40, .8); box-shadow: inset 0 0 0 2px var(--cizgi); }
 #yy-duraklat i { width: 6px; height: 18px; border-radius: 2px; background: #fff; }
@@ -37,6 +38,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #yy-gelen.sol { flex-direction: row; }
 #yy-gelen.sol #yy-gelen-ok { --yon: -1; }
 #yy-gelen.sag { flex-direction: row-reverse; }
+@media (min-width: 900px) and (min-height: 560px) {
+    #yy-gelen { gap: 12px; height: 60px; padding: 0 20px; border-radius: 30px; font-size: 26px; }
+    #yy-gelen img { width: 46px; height: 46px; }
+    #yy-gelen #yy-gelen-ok { width: 78px; height: 30px; }
+}
 @keyframes yy-goster { from { transform: scaleX(var(--yon, 1)); } to { transform: translateX(calc(var(--yon, 1) * 5px)) scaleX(var(--yon, 1)); } }
 
 /* Seviye düğmeleri */
