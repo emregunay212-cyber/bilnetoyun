@@ -22,11 +22,11 @@
 </div>
 
 <main class="ekran" id="ekran-menu">
-  <button class="oy-yuvarlak" id="bKitap" type="button" aria-label="Nasıl oynanır"><img class="oy-ikon" data-ikon="kitap" alt=""></button>
+  <button class="oy-yuvarlak" id="bKitap" type="button" aria-label="Nasıl oynanır"><img class="oy-ikon" data-resim="ortak/kitap" alt=""></button>
   <div id="menuBas"><div id="menuKartlar" aria-hidden="true"></div><h1>Son Kart</h1><p id="menuSoz">Aynı mevsimi ya da sayıyı at, elini ilk sen bitir!</p></div>
   <div id="menuKutu">
-    <button class="oy-dugme yesil" id="bDon" type="button" hidden><img class="oy-ikon" data-ikon="tekrar" alt=""> Oyuna dön</button>
-    <button class="oy-dugme" id="bOyna" type="button"><img class="oy-ikon" data-ikon="oynat" alt=""><span><b id="oynaYazi">Oyna</b><small id="oynaAlt"></small></span></button>
+    <button class="oy-dugme yesil" id="bDon" type="button" hidden><img class="oy-ikon" data-resim="ortak/tekrar" alt=""> Oyuna dön</button>
+    <button class="oy-dugme" id="bOyna" type="button"><img class="oy-ikon" data-resim="ortak/oynat" alt=""><span><b id="oynaYazi">Oyna</b><small id="oynaAlt"></small></span></button>
     <div id="masalar" role="group" aria-label="Masalar"></div>
     <div id="menuAlt">
       <button class="ikinci" id="bSerbest" type="button">Serbest masa</button>
@@ -62,13 +62,13 @@
 </main>
 
 <main class="ekran" id="ekran-masa">
-  <button class="oy-yuvarlak" id="bMola" type="button" aria-label="Duraklat" aria-keyshortcuts="P"><img class="oy-ikon" data-ikon="duraklat" alt=""></button>
+  <button class="oy-yuvarlak" id="bMola" type="button" aria-label="Duraklat" aria-keyshortcuts="P"><img class="oy-ikon" data-resim="ortak/duraklat" alt=""></button>
   <p id="masaAdi"></p>
-  <button class="oy-yuvarlak" id="bKural" type="button" aria-label="Nasıl oynanır"><img class="oy-ikon" data-ikon="kitap" alt=""></button>
+  <button class="oy-yuvarlak" id="bKural" type="button" aria-label="Nasıl oynanır"><img class="oy-ikon" data-resim="ortak/kitap" alt=""></button>
   <p id="kopuk" role="status" hidden>Bağlantı koptu, bekleniyor</p>
   <div id="rakipler"></div>
   <div id="orta">
-    <img id="yon" data-gorsel="son-kart/yon_halka" alt="" hidden>
+    <img id="yon" data-resim="son-kart/yon_halka" alt="" hidden>
     <button id="deste" type="button" aria-label="Desteden kart çek" aria-keyshortcuts="D"></button>
     <div id="iskarta" role="img"></div>
     <div id="levha"></div>
@@ -77,7 +77,7 @@
   <p id="bant" aria-live="polite"></p>
   <div id="el" role="group" aria-label="Elindeki kartlar"></div>
   <button id="bSon" type="button" aria-keyshortcuts="S" hidden></button>
-  <img id="isaret" data-gorsel="son-kart/el" alt="" hidden>
+  <img id="isaret" data-resim="son-kart/el" alt="" hidden>
 </main>
 
 <div id="onizle" aria-hidden="true" hidden></div>
@@ -90,7 +90,7 @@
 <div class="perde" id="tanit" role="dialog" aria-label="Yeni kart"><div><p class="ust">Yeni kart</p><div id="tanitKart"></div><h2 id="tanitAd"></h2><p id="tanitSoz"></p></div></div>
 
 <div class="oy-perde" id="serbest" role="dialog" aria-modal="true" aria-labelledby="serbestBas"><div class="oy-kart"><h2 class="oy-baslik" id="serbestBas">Serbest masa</h2><p class="oy-metin">Bütün kartlar açık. Kaç arkadaş gelsin?</p><div class="dugmeler" id="serbestler"></div><button class="oy-sessiz" id="bSerbestGeri" type="button">Geri</button></div></div>
-<div class="oy-perde" id="mola" role="dialog" aria-modal="true" aria-labelledby="molaBas"><div class="oy-kart"><h2 class="oy-baslik" id="molaBas">Mola</h2><div class="dugmeler"><button class="oy-dugme" id="molaDevam" type="button"><img class="oy-ikon" data-ikon="oynat" alt=""> Devam et</button><button class="oy-sessiz" id="molaBastan" type="button">Baştan başla</button><button class="oy-sessiz" id="molaKural" type="button">Nasıl oynanır</button><button class="oy-sessiz" id="molaMenu" type="button">Menü</button></div></div></div>
+<div class="oy-perde" id="mola" role="dialog" aria-modal="true" aria-labelledby="molaBas"><div class="oy-kart"><h2 class="oy-baslik" id="molaBas">Mola</h2><div class="dugmeler"><button class="oy-dugme" id="molaDevam" type="button"><img class="oy-ikon" data-resim="ortak/oynat" alt=""> Devam et</button><button class="oy-sessiz" id="molaBastan" type="button">Baştan başla</button><button class="oy-sessiz" id="molaKural" type="button">Nasıl oynanır</button><button class="oy-sessiz" id="molaMenu" type="button">Menü</button></div></div></div>
 <div class="oy-perde" id="cik" role="dialog" aria-modal="true" aria-labelledby="cikBas"><div class="oy-kart"><h2 class="oy-baslik" id="cikBas">Çıkmak istiyor musun?</h2><p class="oy-metin">Oyundan çıkarsan arkadaşların sensiz sürdürür.</p><div class="dugmeler"><button class="oy-dugme" id="cikKal" type="button">Oyunda kal</button><button class="oy-sessiz" id="cikCik" type="button">Çık</button></div></div></div>
 <div class="oy-perde" id="sonuc" role="dialog" aria-modal="true" aria-labelledby="sonucBas"><div class="oy-kart"><canvas id="sonucYuz" aria-hidden="true"></canvas><h2 class="oy-baslik" id="sonucBas"></h2><p class="oy-metin" id="sonucSoz"></p><div class="dugmeler"><button class="oy-dugme" id="sonucDevam" type="button"></button><button class="oy-sessiz" id="sonucMenu" type="button">Menü</button></div></div></div>
 <div class="oy-perde" id="kural" role="dialog" aria-modal="true" aria-labelledby="kuralBas"><div class="oy-kart"><h2 class="oy-baslik" id="kuralBas">Nasıl oynanır?</h2><div id="kurallar"></div><button class="oy-dugme" id="kuralKapat" type="button">Anladım</button></div></div>

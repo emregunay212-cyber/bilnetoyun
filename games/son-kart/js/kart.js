@@ -11,7 +11,15 @@ const SonKartKart = (() => {
   const ISARET = { skip: 'is_atla', rev: 'is_yon', wild: 'is_bulut', wd4: 'is_bulut' };
   const ETIKET = { skip: 'ATLA', rev: 'YÖN', d2: 'İKİ KART', wild: 'RÜZGÂR', wd4: 'RÜZGÂR' };
 
-  const resim = (ad, sinif) => { const r = el('img', sinif); r.alt = ''; r.draggable = false; r.src = OyunGorsel.yol('son-kart', ad); return r; };
+  /* Resim ancak ilk kare çizildikten sonra istenir: hepsi baştan istenirse Safari'nin motoru (WebKit) yavaş ağda
+     resimler inene dek hiç kare çizmez, çocuk boş ekran görür ve "Oyna" çalışmaz. */
+  let sirada = [];
+  const iste = (is) => { if (sirada) sirada.push(is); else is(); };
+  requestAnimationFrame(() => requestAnimationFrame(() => { const s = sirada; sirada = null; s.forEach((is) => is()); }));
+  // index.html'deki resimler de bekler: data-ikon yazılsa oyun-gorsel.js onları hemen isterdi
+  for (const r of document.querySelectorAll('img[data-resim]')) { r.draggable = false; iste(() => { r.src = OyunGorsel.yol(...r.dataset.resim.split('/')); }); }
+
+  const resim = (ad, sinif) => { const r = el('img', sinif); r.alt = ''; r.draggable = false; iste(() => { r.src = OyunGorsel.yol('son-kart', ad); }); return r; };
   /** Mevsim amblemi; resim inmezse baş harfi görünür */
   const amblem = (m, sinif) => { const s = el('span', 'amb m-' + m + (sinif ? ' ' + sinif : '')); s.append(resim('amb_' + m)); s.dataset.harf = M.MEVSIM_BAS[m][0]; return s; };
 
@@ -61,6 +69,6 @@ const SonKartKart = (() => {
     an.onfinish = an.oncancel = () => k.remove();
   }
 
-  return { el, resim, amblem, kur, arka, gel, ucur, DURGUN };
+  return { el, iste, resim, amblem, kur, arka, gel, ucur, DURGUN };
 })();
 window.SonKartKart = SonKartKart;

@@ -11,6 +11,9 @@ const { seedGuest } = require('./helpers/guest-seed');
 const YOL = '/games/son-kart/index.html', BOYLAR = [[320, 512], [360, 584], [390, 724], [844, 344], [1334, 533], [1334, 676], [768, 968], [2528, 1208]];   // hub'ın oyuna bıraktığı alan
 const GECTI = (n) => ({ v: 1, masa: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 1])), kayip: {}, gordu: ['skip', 'rev', 'd2', 'wild', 'wd4'], kazan: 0, oyna: 0 });
 
+// Oyunun süreleri sahte saatle ölçülür; bu sınır yalnız dolu makinede yavaş açılan sayfaya paydır
+test.describe.configure({ timeout: 120000 });
+
 /** Sahte saat yalnız testin dediği kadar ilerler; tutulmazsa gerçek süre de eklenir, yavaş bilgisayarda 4 saniyelik halka erken dolar */
 const saatiTut = async (page) => page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5000);
 /** Dış ağ ve soket, sayfa açılmadan önce kapanır: canlı veritabanına yol yok */
@@ -237,7 +240,7 @@ test.describe('Haksız kayıp yok', () => {
 
 test.describe('El', () => {
     test('sekiz boyda 7, 15, 18, 22 kart: hepsi ekranda, kaydırma yok, uyan kartın boş şeridi ≥ 44 (22 kartta 38), ötekilerin ≥ 22 px', async ({ page }) => {
-        test.setTimeout(120000);
+        test.setTimeout(180000);
         await ac(page, { kayit: GECTI(4) });
         await page.locator('.masaD[data-no="5"]').click();
         const kotu = [];
@@ -406,7 +409,7 @@ test('Resimler inmezken kartlar çizilir ve oynanır; aynı adres saniyede birde
 test('Yavaş ağda "Oyna"ya hemen basan çocuk boş ekran görmez: resimler gelmeden kartlar çizilidir ve ilk hamle yapılır', async ({ page }) => {
     let birak = () => {}; const kapi = new Promise((r) => { birak = r; });
     await ac(page, { bekle: 'domcontentloaded', once: () => page.route(/images\/oyun\//, async (r) => { await kapi; await r.continue().catch(() => {}); }) });
-    await tikla(page, '#bOyna');
+    await page.locator('#bOyna').click({ timeout: 8000 });                         // gerçek tıklama kare ister: WebKit hiç çizmiyorsa burada düşer
     await expect(page.locator('#el .kart')).toHaveCount(4);
     expect(await page.evaluate(() => [...document.querySelectorAll('#el .kart')].every((k) => /\S/.test(k.textContent) && getComputedStyle(k).backgroundColor !== 'rgba(0, 0, 0, 0)'))).toBe(true);
     await page.mouse.click(...await siradaki(page));
@@ -512,7 +515,7 @@ test.describe('Çevrim içi', () => {
         expect([...A.hatalar, ...B.hatalar]).toEqual([]);
     });
     test('biri çıkınca öteki hemen sonuca varır; sekmesi kapanan 25 saniyede düşer', async ({ context }) => {
-        test.setTimeout(60000);
+        test.setTimeout(180000);
         const [A, B] = await ikiSayfa(context, { saat: true });
         let kod = await odaKur(A, B);
         await tikla(A, '#bBaslat'); await basladi(A, B);
@@ -543,7 +546,7 @@ test.describe('Çevrim içi', () => {
         expect((await oda(A, kod)).pids).toHaveLength(2);
     });
     test('hareketsiz oyuncu: 25 sn uyarı, 45 sn kendi istemcisi çekip geçer; donmuş istemcinin yerine öteki geçer, üç kez olunca koltuk kapanır', async ({ context }) => {
-        test.setTimeout(90000);
+        test.setTimeout(180000);
         const [A, B] = await ikiSayfa(context, { saat: true }); await odaKur(A, B);                        // sahte saat iki sayfada birlikte ilerler
         await tikla(A, '#bBaslat'); await basladi(A, B);
         const ilk = await O(A, '(X) => [X.s.turn === X.ben, X.s.hands[X.ben].length]');

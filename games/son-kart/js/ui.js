@@ -8,7 +8,7 @@ const SonKartUI = (() => {
   const M = SK_Masalar, K = SonKartKart, { el, amblem } = K, { clamp } = EduKit;
   const $ = (id) => document.getElementById(id), b = document.body, kok = document.documentElement.style;
   const px = (ad, v) => kok.setProperty(ad, Math.round(v * 10) / 10 + 'px');
-  const ikon = (ad, sinif) => { const r = el('img', sinif || 'oy-ikon'); r.src = OyunGorsel.yol('ortak', ad); r.alt = ''; r.draggable = false; return r; };
+  const ikon = (ad, sinif) => { const r = el('img', sinif || 'oy-ikon'); K.iste(() => { r.src = OyunGorsel.yol('ortak', ad); }); r.alt = ''; r.draggable = false; return r; };
   let is_ = {};                          // main.js'in verdiği işler
   let G = null, v = null;                // v: masanın son görünüşü
   let D = { kg: 78, gen: 300, mk: 90, duzen: null, L: [] };
@@ -35,7 +35,7 @@ const SonKartUI = (() => {
     istendi.add(ad);
     const r = new Image(), url = OyunGorsel.yol('son-kart', ad);
     r.onload = () => hedef(`url("${url}")`);
-    r.src = url;
+    K.iste(() => { r.src = url; });
   }
   const mevsimResmi = (m) => zemin('dis_' + m, (u) => { document.querySelector(`.dis[data-m="${m}"]`).style.backgroundImage = u; });
   function resimler() {
