@@ -660,13 +660,41 @@ test.describe('yarıştan çıkış', () => {
         await page.locator('.aa-onay-evet').click();
         await hubda(page);
     });
-    test('bekleme odasında ev düğmesi sormadan ana sayfaya döner; sonraki oyunda da sormaz', async ({ page }) => {
+    test('ikinci yarışta da ev düğmesi önce sorar', async ({ page }) => {
+        const code = await openLobby(page);
+        await startPlaying(page);
+        await dbSet(page, ROOMS + code + '/state', 'FINISHED');
+        await settle(page);
+        await tick(page, 5000);
+        await page.getByRole('button', { name: 'Yeni yarış', exact: true }).click();
+        await page.getByRole('button', { name: 'Oda aç', exact: true }).click();
+        await page.getByRole('button', { name: 'Odayı kur', exact: true }).click();
+        await startPlaying(page);
+        await page.locator('#game-home').click();
+        await expect(page.locator('.aa-onay-soz')).toHaveText('Yarıştan ayrılıyor musun? Bu yarışa geri dönemezsin.');
+        await page.locator('.aa-onay-evet').click();
+        await hubda(page);
+    });
+    test('bekleme odasında ev düğmesi sormadan ana sayfaya döner', async ({ page }) => {
         await openLobby(page);
         await page.locator('#game-home').click();
         await hubda(page);
     });
     test.describe('dokunmatik', () => {
         test.use({ hasTouch: true, viewport: { width: 768, height: 1024 } });
+        for (const [w, h] of [[390, 664], [768, 1024], [844, 390]]) test(`${w}x${h}: kod ekranında Geri girişe döner, Kodla katıl yine çalışır`, async ({ page }) => {
+            await page.setViewportSize({ width: w, height: h });
+            await page.goto('/?oyun=altin-avi');
+            await page.locator('#aa-name-input').fill('Deneme');
+            for (let i = 0; i < 2; i++) {
+                await page.getByRole('button', { name: 'Kodla katıl', exact: true }).tap();
+                await expect(page.locator('#aa-code-input')).toBeVisible();
+                await page.getByRole('button', { name: 'Geri', exact: true }).tap();
+                await page.waitForTimeout(900);
+                await expect(page.locator('#aa-code-input')).toHaveCount(0);
+                await expect(page.locator('#aa-name-input')).toBeVisible();
+            }
+        });
         test('dokunarak çıkan çocuk ana sayfada kalır, parmağın altındaki kart açılmaz', async ({ page }) => {
             await openLobby(page);
             await page.locator('.aa-ayril').tap();

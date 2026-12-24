@@ -201,6 +201,9 @@ const AltinAvi = (() => {
     });
   }
 
+  // Form düğmesi (type submit) bas()'tan geçmez: önceki ekranın düğmesinden kalkan parmağın ardından gelen tık ona düşmesin
+  const golgesiz = (el) => { el.addEventListener('click', (e) => { if (e.isTrusted && e.detail > 0 && e.timeStamp - sonBasma < 700) e.preventDefault(); }); return el; };
+
   // ── Resimler ──
   const hareket = () => !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const yol = (ad, oyun) => (window.OyunGorsel ? window.OyunGorsel.yol(oyun || id, ad) : '');
@@ -365,7 +368,7 @@ const AltinAvi = (() => {
     if (ad === 'koy_yatay') { fon.appendChild(resim('palmiye', 'aa-palmiye')); fon.appendChild(resim('palmiye', 'aa-palmiye sag')); }
   }
 
-  function destroy() { cleanup(); unwatchServerOffset(); kokuSok(); kok = null; }
+  function destroy() { document.removeEventListener('click', evSor, true); cleanup(); unwatchServerOffset(); kokuSok(); kok = null; }
 
   function cleanup() {
     clearTimers();
@@ -390,7 +393,6 @@ const AltinAvi = (() => {
     roomData = null;
     roomRef = null;
     roomListener = null;
-    document.removeEventListener('click', evSor, true);
     onayKapat();
     resetMyGameState();
   }
@@ -594,7 +596,7 @@ const AltinAvi = (() => {
     };
     const katil = adla(() => renderJoinCode());
     const adim = (gorsel, soz) => h('li', {}, gorsel, h('span', { text: soz }));
-    const kodla = h('button', { class: 'aa-btn aa-btn-primary', type: 'submit' }, 'Kodla katıl');
+    const kodla = golgesiz(h('button', { class: 'aa-btn aa-btn-primary', type: 'submit' }, 'Kodla katıl'));
 
     container.appendChild(h('div', { class: 'aa-entry' },
       h('div', { class: 'aa-giris-sahne' },
@@ -699,7 +701,7 @@ const AltinAvi = (() => {
         iletiEl,
         h('div', { class: 'aa-entry-buttons aa-yan-yana' },
           h('button', { class: 'aa-btn aa-btn-tertiary aa-back-btn2', type: 'button', onBas: renderEntryMenu }, 'Geri'),
-          h('button', { class: 'aa-btn aa-btn-primary', type: 'submit' }, 'Katıl')))));
+          golgesiz(h('button', { class: 'aa-btn aa-btn-primary', type: 'submit' }, 'Katıl'))))));
     if (ileti) sfx('error');
     codeInput.focus({ preventScroll: true });     // hemen: gecikince çabuk basılan Enter boşa gidiyordu
   }
