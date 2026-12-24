@@ -3,7 +3,7 @@
    --------------------------------------------
    Bölge numarası kayıttaki eski basamaktır (best[1..4]). Yeni bölüm için bir satır yeter; motor testi dengeyi ölçer.
    n: tahta kenarı · tane: { değer: ağırlık } · hedef: [işlem, sayılar, en az tane] (işlem: t toplam, f fark, c çarpım)
-   kova: gereken patlamış mısır · altin: altın tane çıkar mı · yeni: bölüm başındaki tek satırlık tanıtım
+   kova: gereken patlamış mısır · altin: altın tane çıkar mı · yeni: bölüm başındaki tek satırlık tanıtım · goster: tanıtım sürerken zıplayan tane
    Kural: toplam ve çarpımda en küçük hedef en büyük taneden büyüktür (tek tane zaten hedef olmasın).
    ============================================ */
 /* global module */
@@ -21,7 +21,7 @@
             { n: 5, tane: ar(1, 5, { 5: 0.7 }), hedef: [T(6, 6)], kova: 20 },
             { n: 5, tane: ar(1, 6), hedef: [T(7, 8)], kova: 20, yeni: 'Hedef her 3 patlatmada bir değişir.' },
             { n: 5, tane: ar(1, 6), hedef: [T(7, 9)], kova: 20, yeni: 'Uzun zincir çok daha fazla puan verir.' },
-            { n: 5, tane: ar(1, 7), hedef: [T(8, 9)], kova: 20, altin: true, yeni: 'Yeni: altın tane. Kovaya 3 mısır atar!' },
+            { n: 5, tane: ar(1, 7), hedef: [T(8, 9)], kova: 20, altin: true, yeni: 'Yeni: yıldızlı altın tane. Kovaya 3 mısır atar!', goster: 'altin' },
             { n: 5, tane: ar(1, 9), hedef: [T(10, 10)], kova: 18, altin: true, yeni: 'Bu bölümde hep 10 yapıyoruz.' },
             { n: 5, tane: ar(1, 6), hedef: [T(7, 10)], kova: 24, altin: true, yeni: 'Atlıkarıncanın son bölümü: büyük kova!' },
         ] },
