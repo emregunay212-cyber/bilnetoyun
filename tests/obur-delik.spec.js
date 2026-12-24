@@ -10,7 +10,12 @@ test.describe.configure({ mode: 'default', timeout: 120000 });
 test.use({ viewport: { width: 640, height: 400 } });
 
 const KAYIT = 'obur_ilerleme';
-async function ac(page, kayit) {
+/** 3B kareler ekran kartsız makinede bir saniyeyi bulur: resme bakmayan testlerde yalnız çizim çağrısı susar, oyunun ve sayfanın geri kalanı gerçektir */
+const cizimsiz = (page) => page.addInitScript(() => {
+    for (const T of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (T) for (const ad of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) if (T.prototype[ad]) T.prototype[ad] = () => {};
+});
+async function ac(page, kayit, cizim) {
+    if (!cizim) await cizimsiz(page);
     const hatalar = [];
     page.on('pageerror', (e) => hatalar.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') hatalar.push(m.text()); });
@@ -136,6 +141,7 @@ test('Enter sıradaki bölümü başlatır, sağ tık menüsü açılmaz, kapat�
 
 test('siteden açılınca odak oyundadır: Enter başlatır, geri sayımda P molaya geçirir', async ({ page, context }) => {
     await seedGuest(context, ['obur-delik']);
+    await cizimsiz(page);
     await page.goto('/?oyun=obur-delik');
     const oyun = page.frameLocator('iframe.ob-iframe'), d = () => oyun.locator('body').evaluate(() => __ob.durum().durum);
     await expect(oyun.locator('.bolum-kart.sira')).toBeFocused({ timeout: 60000 });
@@ -147,7 +153,7 @@ test('siteden açılınca odak oyundadır: Enter başlatır, geri sayımda P mol
 });
 
 test('delik binanın arkasında kalınca yeri binanın üstünden görünür', async ({ page }) => {
-    await ac(page);
+    await ac(page, null, true);
     await oyna(page, 5);
     // deliği her apartman/kule türünün hemen arkasına koyup ekrandaki merkezinin rengine bakar
     const renk = await page.evaluate(() => {
