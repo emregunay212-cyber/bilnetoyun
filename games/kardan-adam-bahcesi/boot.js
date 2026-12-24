@@ -28,9 +28,10 @@
 
     // Oyun dokunmatiği yalnız tarayıcı kimliğindeki "Mobile / Android / iPad" sözünden tanır (loader.js: SystemInfo.mobile).
     // iPad'in Safari'si kendini "Macintosh" diye tanıtır: çubuk ve düğmeler gelmiyor, çocuk hiç yürüyemiyordu.
-    // Asıl işaretçi parmaksa oyuna "Mobile" deriz. (Kalem ya da izleme yüzeyi takılı tablet de parmakla oynanır.)
+    // Asıl işaretçi parmaksa oyuna "Mobile" deriz. Klavyesi takılı iPad de iPad'dir: Mac'in dokunmatik ekranı yoktur.
     const MOBIL = /Mobile|Android|iP(ad|hone)/;
-    const dokunmatik = MOBIL.test(navigator.appVersion) || matchMedia("(pointer: coarse)").matches;
+    const dokunmatik = MOBIL.test(navigator.appVersion) || matchMedia("(pointer: coarse)").matches ||
+        (/Macintosh/.test(navigator.appVersion) && navigator.maxTouchPoints > 1);
     function mobilKimlikle(is) {
         if (!dokunmatik || MOBIL.test(navigator.appVersion)) return is();
         Object.defineProperty(navigator, "appVersion", { configurable: true, value: navigator.appVersion + " Mobile" });
@@ -85,6 +86,7 @@
     let hedefEgim = 0;
 
     window.addEventListener("mousemove", function (e) {
+        if (sanal) return;
         const k = canvas.getBoundingClientRect();
         if (!k.width || !k.height) return;
         const yeni = { x: (e.clientX - k.left) / k.width, y: Math.min(1, Math.max(0, (e.clientY - k.top) / k.height)) };
@@ -97,7 +99,7 @@
             Object.defineProperty(e, "movementY", { value: 0 });
         }
         imlec = yeni;
-        if (bakis && !hazirDugme) ortayaAl(e, k);
+        if (oynuyor() && !hazirDugme) ortayaAl(e, k);
     }, true);
     document.documentElement.addEventListener("mouseleave", function () { imlec = ustundeki = null; });
 
@@ -115,6 +117,7 @@
         const kilit = window.KardanAdamLock;           // { locked, dx, dy }: oyun her karede okuyup sıfırlar
         if (kilit && !kilit.want) egim = hedefEgim = 0;   // menü / süsleme: oyun yeni turda bakışı başa alır
         if (!bakis || !kilit || !kilit.locked) { donus = 0; return; }
+        if (nisan) return;                                // bakışı nişan yardımı çeviriyor
         donus += kenarHizi() * sn;
         const x = Math.trunc(donus);
         donus -= x;
@@ -166,8 +169,14 @@
     }
     function icinde(d, x, y) { return yakinlik(d, x, y).uzak === 0; }
 
-    // Oyunun düğmesine bizim yerimize basan parmak: oyun fareyi "kar topu", dokunuşu yalnız "düğme" sayar.
+    // Oyunun düğmesine bizim yerimize basan parmak ya da fare. Bakarken fareyi oyun "kar topu" sayar, dokunuşu yalnız
+    // "düğme"; süslerken bilgisayarda dokunuş işlemez, fare işler (ikisi de gerçek oyunda denendi).
     let sanal = false;
+    function fareOlay(tip, x, y) {
+        sanal = true;
+        canvas.dispatchEvent(new MouseEvent(tip, { bubbles: true, cancelable: true, view: window, button: 0, buttons: tip === "mousedown" ? 1 : 0, clientX: x, clientY: y }));
+        sanal = false;
+    }
     function dokunus(tip, parmak, ekranda) {
         const e = new Event(tip, { bubbles: true, cancelable: true });
         [["touches", ekranda], ["targetTouches", ekranda], ["changedTouches", [parmak]]].forEach(function (a) {
@@ -180,6 +189,12 @@
     function kareSonra(n, is) { requestAnimationFrame(function () { if (n > 1) kareSonra(n - 1, is); else is(); }); }
     function dugmeyeBas(d) {
         const r = yer(d), x = r.x + r.en / 2, y = r.y + r.boy / 2;
+        if (!dokunmatik && !bakis) {
+            fareOlay("mousemove", x, y);
+            kareSonra(3, function () { fareOlay("mousedown", x, y); });
+            kareSonra(6, function () { fareOlay("mouseup", x, y); });
+            return;
+        }
         const p = { identifier: 9001, target: canvas, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y };
         dokunus("touchstart", p, [p]);
         kareSonra(3, function () { dokunus("touchend", p, []); });
@@ -190,6 +205,7 @@
     // oyun kareyi çizdikten hemen sonra (aynı animasyon karesinde) okunur.
     const TURUNCU = [211, 115, 42], KIRMIZI = [196, 61, 77];        // üstteki sıradaki adım, "Temizle" düğmesi
     const SARI = [255, 209, 50], BEYAZ = [255, 255, 255];           // ortadaki nokta: yere bakıyor, boş
+    const TOP_VAR = [[64, 199, 102], [255, 140, 38]];               // ortadaki nokta: top alınır / konur, küçültülüp konur
     const YAZI = [11, 31, 79];                                      // yazilar.js'deki lacivert nişan yazısı
     let gl = null;
     let asama = 0;                 // 1 kar topu yap, 2 üst üste koy, 3 süsle; 0 menü, kutlama ya da okunamadı
@@ -241,7 +257,7 @@
     let sonOkuma = 0;
     function gor(t) {
         const zamani = t - sonOkuma >= 250;
-        if (zamani || (bakis && ustundeki)) {
+        if (zamani || nisan || (bakis && ustundeki)) {
             const k = canvas.getBoundingClientRect();
             if (!k.width || !pikseller(k.left + k.width / 2, k.top + k.height / 2, 1, 1)[3]) {
                 // Saydam piksel: oyun bu karede henüz çizmemiş, bizden sonra çiziyor. Sıranın sonuna geç.
@@ -254,17 +270,21 @@
             asamaOku();
         }
         dugmeHazirla(t);
+        if (nisan) nisanla();
         requestAnimationFrame(gor);
     }
 
     // ── Bakarken tıklamak ses düğmesine basmasın ──
     // İmleç serbest olduğu için sağ yukarı bakan çocuğun tıkı hem topa hem "Ses" düğmesine gidiyordu. Bakarken oyun imleci hep
-    // ortada sanır, tık yalnız oyuna gider. Düğmeye basmak isteyen: imleç düğmede durur, çocuk yürümüyordur ve tıkın oyunda
+    // ortada sanır, tık yalnız oyuna gider. (Menüde değil: oyun bakış kipine daha "OYNA!"ya basılırken geçer, düğme
+    // parmağın üstünde kalkmasını bekler.) Düğmeye basmak isteyen: imleç düğmede durur, çocuk yürümüyordur ve tıkın oyunda
     // yapacağı bir şey yoktur. O zaman imleç el olur ve tık yalnız düğmeye gider.
     let ustundeki = null;          // imlecin altındaki oyun düğmesi
     let hazirDugme = null;
     let dugmeZamani = 0;
     let yutulan = false;
+    let ortali = false;            // basılı tuş oyuna ortada diye bildirildi
+    function oynuyor() { return bakis && (asama === 1 || asama === 2); }
     const yuruyen = new Set();
     window.addEventListener("keydown", function (e) { if (/^(Key[WASD]|Arrow.*)$/.test(e.code)) yuruyen.add(e.code); }, true);
     window.addEventListener("keyup", function (e) { yuruyen.delete(e.code); }, true);
@@ -280,10 +300,89 @@
         Object.defineProperty(e, "clientX", { value: k.left + k.width / 2 });
         Object.defineProperty(e, "clientY", { value: k.top + k.height / 2 });
     }
+
+    // ── Nişan yardımı ──
+    // Oyun topu yalnız ekranın ortasındaki noktayla alıp koyar; imleç serbest olduğu için çocuk imleçle topu gösterip tıklıyor,
+    // top alınmıyor, yerde yeni top başlıyordu. Kurma aşamasında tık boşa gidecekse bakış imlecin gösterdiği yöne, sonra
+    // noktanın çevresine kısa bir tur atar; nokta topu bulunca durur ve tık orada verilir. Bulamazsa bakış döner, tık olduğu
+    // gibi oyuna gider. Topun uzaklığı bilinmediği için yön boyunca aranır (yakındaki top bakışla daha az kayar).
+    const GECIKME = 2;             // bakış oyuna verildikten kaç kare sonra nokta yenilenir (ölçüldü)
+    let nisan = null;              // { yol, i, x, y, aday, kare, basili }
+    function topVar() {
+        const k = canvas.getBoundingClientRect(), p = pikseller(k.left + k.width / 2, k.top + k.height / 2, 1, 1);
+        return TOP_VAR.some(function (r) { return benzer(p, 0, r); });
+    }
+    function nisanAra(e) {
+        const k = canvas.getBoundingClientRect(), o = YUKSEKLIK / k.height, yol = [];
+        const vx = (e.clientX - k.left - k.width / 2) * o * 2.4, vy = (e.clientY - k.top - k.height / 2) * o * 2.4;
+        const n = Math.min(18, Math.ceil(Math.hypot(vx, vy) / 14));
+        for (let i = 1; i <= n; i++) yol.push([vx * i / n, vy * i / n]);
+        for (let i = 0; i < 8; i++) yol.push([34 * Math.cos(i * Math.PI / 4), 34 * Math.sin(i * Math.PI / 4)]);
+        nisan = { yol: yol, i: 0, x: 0, y: 0, aday: null, kare: 0, basili: true };
+    }
+    // Bakışı aramanın başladığı yere göre (x, y) kadar çevirir
+    function nisanCevir(yer) {
+        const kilit = window.KardanAdamLock, x = Math.round(yer[0]), bas = egim - nisan.y;
+        const y = Math.round(Math.max(EGIM_ALT - YUKSEKLIK, Math.min(EGIM_ALT, bas + yer[1])) - bas);
+        kilit.dx += x - nisan.x;
+        kilit.dy += y - nisan.y;
+        egim += y - nisan.y;
+        nisan.x = x;
+        nisan.y = y;
+    }
+    function tikla(tip) {
+        const k = canvas.getBoundingClientRect();
+        fareOlay(tip, k.left + k.width / 2, k.top + k.height / 2);
+    }
+    function nisanBitir(birak) {
+        nisan = null;
+        tikla("mousedown");
+        if (birak) kareSonra(3, function () { tikla("mouseup"); });
+    }
+    // Her karede bir adım; okunan nokta GECIKME kare önceki bakışındır
+    function nisanla() {
+        const s = nisan, yesil = topVar();
+        if (!bakis) { nisan = null; return; }
+        if (s.aday) {                                     // nokta topu bir an gördü: oraya dön ve yerleşmesini bekle
+            if (yesil && s.kare > 0) return nisanBitir(true);
+            if (++s.kare <= GECIKME) return;
+            s.kare = 0;
+            if (s.aday.length) return nisanCevir(s.aday.shift());
+            return nisanBitir(!s.basili);
+        }
+        if (s.i === 0 && yesil) return nisanBitir(true);
+        if (s.i >= GECIKME && yesil) {
+            const n = s.i - GECIKME;
+            s.aday = [s.yol[n - 1], s.yol[n + 1], [0, 0]].filter(Boolean);
+            return nisanCevir(s.yol[n]);
+        }
+        if (s.i < s.yol.length) nisanCevir(s.yol[s.i]);
+        else if (s.i === s.yol.length + GECIKME - 1) {    // top yok: geri dön
+            s.aday = [];
+            nisanCevir([0, 0]);
+        }
+        s.i++;
+    }
     function fareTik(e) {
+        if (sanal) return;
         const basma = e.type === "mousedown";
         if (basma && e.target !== canvas) return;
+        if (basma) ortali = oynuyor();
+        if (nisan && !basma) {                            // arama sürerken bıraktı
+            nisan.basili = false;
+            e.stopImmediatePropagation();
+            return;
+        }
         if (basma && e.button === 0) {
+            if (nisan) {
+                e.stopImmediatePropagation();
+                return;
+            }
+            if (oynuyor() && !hazirDugme && asama === 2 && !yuruyen.size) {
+                e.stopImmediatePropagation();
+                nisanAra(e);
+                return;
+            }
             if (bakis && hazirDugme) {
                 yutulan = true;
                 dugmeyeBas(hazirDugme);
@@ -295,7 +394,7 @@
         if (yutulan) {
             e.stopImmediatePropagation();
             yutulan = basma;
-        } else if (bakis) {
+        } else if (ortali) {
             ortayaAl(e, canvas.getBoundingClientRect());
         }
     }
@@ -358,9 +457,11 @@
         ipucu.hidden = !metin;
         if (!metin) return;
         const k = canvas.getBoundingClientRect(), b = birim(k);
-        const yan = menude ? 612 : 384;         // menüde sağda "Nasıl Oynanır?"; oyunda solda top sayacı, sağda Bakış / Ses
+        // Menüde sağda "Nasıl Oynanır?" var; oyunda solda top sayacı, sağda Bakış / Ses
+        const en = k.width - 2 * (menude ? 612 : 384) * b;
         ipucu.style.top = k.top + (menude ? 226 : 112) * b + "px";
-        ipucu.style.maxWidth = k.width - 2 * yan * b + "px";
+        ipucu.style.maxWidth = en + "px";
+        ipucu.style.fontSize = menude ? Math.max(15, Math.min(22, (en - 34) / 21.5)) + "px" : "";
         // Küçük telefonda alt başlık tek satıra sığmaz, ikinci satır kahramanın başına biner: yükleme ekranında zaten yazıyordu
         if (menude && ipucu.offsetHeight > 44) ipucu.hidden = true;
     }

@@ -37,8 +37,8 @@
         ["Tıkla: Sihirle küçült ve koy!", sag(36, renk(TURUNCU, "Tıkla: Küçült ve koy!"))],
         ["Bir topun üstüne bak", sag(36, renk(LACI, "Bir topun üstüne bak"))],
         ["Büyük topa yaklaş", sag(32, renk(LACI, "Büyük topa yaklaş"))],
-        ["Harika! Bir topa bakıp E'ye bas, sonra büyük topun üstüne koy!", "Topları üst üste koy! Ortadaki noktayı topa getir, tıkla."],
-        ["Şimdi daha büyük bir topa bak ve üstüne koy!", "Şimdi noktayı büyük topa getir, tıkla: üstüne koy!"],
+        ["Harika! Bir topa bakıp E'ye bas, sonra büyük topun üstüne koy!", "Bir topa tıkla, eline al. Sonra büyük topa tıkla: üstüne koy!"],
+        ["Şimdi daha büyük bir topa bak ve üstüne koy!", "Şimdi büyük topa yaklaş ve tıkla: üstüne koy!"],
         ["Vay! Kocaman oldu! Bırakmak için tıkı bırak.", "Vay! Kocaman oldu! Parmağını fareden çek, top hazır."],
         ["WASD: Yürü   |   Fare: Bak   |   Sol Tık (basılı): Kar topu   |   E: Al / Koy   |   V: Kamera   |   Shift: Koş   |   Esc: Fareyi bırak",
             renk(LACI, boy(30, "Oklar: Yürü   |   Fare: Bak   |   Basılı tut: Kar topu   |   Tıkla: Topu al / koy"))]
