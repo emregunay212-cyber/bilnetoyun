@@ -133,6 +133,19 @@
         return TASIMI[m.piece] + ' oynadım.';
     }
 
+    /** Beyaz taş a'dan b'ye neden gidemez: kendi taşı, kapalı yol ya da taşın kuralı (şahı açıkta bırakan hamle buraya gelmez). */
+    const KURAL = { n: 'At "L" çizer: iki kare, bir yana.', b: 'Fil çapraz gider.', r: 'Kale düz gider.', q: 'Vezir düz de çapraz da gider.', k: 'Şah her yöne bir kare gider.' };
+    function yasakSozu(g, a, b) {
+        const t = g.get(a).type, x = Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), y = b[1] - a[1], duz = !x || !y, capraz = x === Math.abs(y), h = g.get(b);
+        if (h && h.color === 'w') return 'Orada kendi taşın var.';
+        if (t === 'p') {
+            if (y < 0) return 'Piyon geri gitmez.';
+            if (x || !y) return 'Piyon düz gider, çapraz yer.';
+            return y === 1 || (y === 2 && a[1] === '2') ? 'Piyonun önü kapalı.' : 'Piyon bir kare gider, ilk hamlede iki.';
+        }
+        return (t === 'r' && duz) || (t === 'b' && capraz) || (t === 'q' && (duz || capraz)) ? 'Yol kapalı. Taşın üstünden atlayamaz.' : KURAL[t];
+    }
+
     /** Berabere bittiyse nedeni; bitmediyse ''. */
     function berabere(g) {
         if (g.in_checkmate()) return '';
@@ -347,7 +360,7 @@
 
     return {
         DEGER, AD, TASINI, RAKIPLER, YEDEK, DALGIN, OKUL, BULMACALAR, TAS_DERSI, MAT_DERSI, DERS_PAY,
-        rakip, bulmaca, vurulur, saldiranlar, acikta, dusun, sec, hamleSozu, berabere, tasFarki, berabereYildizi,
+        rakip, bulmaca, vurulur, saldiranlar, acikta, dusun, sec, hamleSozu, yasakSozu, berabere, tasFarki, berabereYildizi,
         dersKur, dersHamleler, dersOyna, dersBitti, dersCoz, dersBittiHak, dersVurur, dersYildiz,
         macYildizi, okulYildizi, siradaki, yarimYaz, kayitOku,
     };

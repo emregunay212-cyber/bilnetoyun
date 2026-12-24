@@ -8,6 +8,7 @@
        motor yokken yedek de oynar
      • süresi dolan motor isteğinin geç yanıtı yeni isteğe karışmaz; motor susarsa söz yine çözülür
      • yıldız, sıradaki durak, kayıt (bozuk kayıt, eski hub yıldızı), beraberlik nedeni, sözlerin ekleri
+     • gidilemeyen kareye basınca söylenen neden (kendi taşın, kapalı yol, taşın kuralı) her durumda doğru
    Çalıştırma: node tests/satranc-motor.mjs
    Zorluk ayarı değişince: MAC=12 node tests/satranc-motor.mjs   (yaklaşık çeyrek saat: robot çocuklar altı rakiple, rakipler
    birbiriyle oynar; Penguen ve Baykuş gerçek Stockfish ile. Bu tablo yalnız yazdırılır: az maçta şans payı ±15 puandır)
@@ -292,6 +293,37 @@ esit([[0, 0], [1, 0], [2, 0], [0, 1], [3, 0], [1, 1], [0, 2]].map((a) => K.dersY
     for (let i = 0; i < 2; i++) for (const m of ['Nf3', 'Nf6', 'Ng1', 'Ng8']) g.move(m);
     esit(K.berabere(g), 'Aynı durum üç kez oldu.', 'üç tekrar');
     esit(K.berabere(new Chess()), '', 'süren oyun');
+}
+// ---------------------------------------------------------------- 7) gidilemeyen karenin nedeni
+// Bağımsız ölçü: taş boş tahtada oraya gidebiliyorsa neden "kapalı", gidemiyorsa taşın kuralıdır; hedefte kendi taşı varsa o söylenir
+{
+    const KAPALI = { p: 'Piyonun önü kapalı.', r: 'Yol kapalı. Taşın üstünden atlayamaz.' }, sozler = new Set(), kapali = {}, KARELER = [...'abcdefgh'].flatMap((c) => [...'12345678'].map((r) => c + r));
+    const pseudo = (g, k) => g.moves({ square: k, verbose: true, legal: false }).map((m) => m.to), bosta = {};
+    const bosTahta = (t, k) => { if (!bosta[t + k]) { const g = new Chess(); g.clear(); g.put({ type: t, color: 'w' }, k); g.load(g.fen().split(' ')[0] + ' w - - 0 1'); bosta[t + k] = pseudo(g, k); } return bosta[t + k]; };
+    for (let o = 0; o < 12; o++) {
+        const g = new Chess();
+        for (let n = 0; n < 60 && !g.game_over(); n++) {
+            if (g.turn() === 'w' && n % 6 === 0) for (const a of KARELER) {
+                const t = g.get(a); if (!t || t.color !== 'w') continue;
+                const gider = pseudo(g, a);
+                for (const b of KARELER) {
+                    if (b === a || gider.includes(b)) continue;
+                    const s = K.yasakSozu(g, a, b), h = g.get(b), ne = `${t.type} ${a}-${b} ${g.fen()}: ${s}`;
+                    sozler.add(s);
+                    if (h && h.color === 'w') { if (s !== 'Orada kendi taşın var.') bak(false, 'kendi taşı ' + ne); continue; }
+                    const acik = bosTahta(t.type, a).includes(b), k = s === (t.type === 'p' ? KAPALI.p : KAPALI.r);
+                    kapali[t.type] = (kapali[t.type] || 0) + k;
+                    if (!s || acik !== k) bak(false, 'neden ' + ne);
+                }
+            }
+            const L = g.moves(); g.move(L[Math.floor(R() * L.length)]);
+        }
+    }
+    bak(kapali.p > 20 && kapali.r > 20 && kapali.b > 20 && kapali.q > 20 && !kapali.n && !kapali.k, 'kapalı yol dört taşta da görüldü: ' + JSON.stringify(kapali));
+    esit(sozler.size, 11, 'neden sözleri');
+    for (const s of sozler) bak(s.length <= 45, 'söz 45 harfi geçmez: ' + s);
+    const g = new Chess();
+    esit([K.yasakSozu(g, 'e2', 'e6'), K.yasakSozu(g, 'e2', 'd3'), K.yasakSozu(g, 'a1', 'a5'), K.yasakSozu(g, 'b1', 'b4')], ['Piyon bir kare gider, ilk hamlede iki.', 'Piyon düz gider, çapraz yer.', KAPALI.r, 'At "L" çizer: iki kare, bir yana.'], 'neden örnekleri');
 }
 console.log(hata ? `HATA: ${hata} (${gecen} geçti)` : `satranç motoru: ${gecen} denetim geçti`);
 process.exit(hata ? 1 : 0);
