@@ -297,9 +297,12 @@ test.describe('akış', () => {
         await expect(page.locator('.hb-konan')).toHaveCount(3);
         await page.waitForTimeout(700);
         await page.setViewportSize({ width: 844, height: 390 });
-        await page.waitForTimeout(150);
-        const S = await page.evaluate(() => { const k = document.querySelector('.hb-kirpi'), K = document.querySelector('.hb-kap'); const y = [...document.querySelectorAll('.hb-konan')].map((e) => e.getBoundingClientRect()); return { x: +k.dataset.x, W: K.clientWidth, y0: Math.min(...y.map((r) => r.top)), y1: Math.max(...y.map((r) => r.bottom)), H: innerHeight, b: K.dataset.bicim }; });
-        expect(S.b).toBe('basik'); expect(S.x).toBeGreaterThan(0); expect(S.x).toBeLessThan(S.W); expect(S.y0).toBeGreaterThan(0); expect(S.y1).toBeLessThan(S.H);
+        const yerler = () => page.evaluate(() => {
+            const k = document.querySelector('.hb-kirpi'), K = document.querySelector('.hb-kap'), W = K.clientWidth, x = +k.dataset.x;
+            const y = [...document.querySelectorAll('.hb-konan')].map((e) => e.getBoundingClientRect()), hepsi = y.length === 3 && y.every((r) => r.top > 0 && r.bottom < innerHeight && r.left > 0 && r.right < W);
+            return K.dataset.bicim === 'basik' && x > 0 && x < W && hepsi ? 'tamam' : JSON.stringify({ bicim: K.dataset.bicim, x, W, H: innerHeight, y: y.map((r) => [r.left, r.top, r.right, r.bottom].map(Math.round)) });
+        });
+        await expect.poll(yerler, { timeout: 3000 }).toBe('tamam');
         await expect.poll(async () => { const s = await bak(page); return s && s.ad !== b.ad; }, { timeout: 9000 }).toBe(true);
         b = await hazir(page);
         for (const h of b.h) await page.locator(b.hece[h]).click();
