@@ -24,8 +24,8 @@ function createUnityInstance(canvas, ayar, ilerle) {
     o.ses = new AudioContext();
     if (ilerle) ilerle(1);
     const u = { Module: { pauseMainLoop() { o.dongu = false; }, resumeMainLoop() { o.dongu = true; } },
-        SendMessage(ad, is, n) { o.baslat.push([ad, is, n]); o.seviye = n + 1; o.yaz('Seviye ' + (n + 1) + ' hazır: x'); } };
-    return new Promise((r) => setTimeout(() => { o.seviye = 1; o.yaz('Seviye 1 hazır: x'); r(u); }, 50));
+        SendMessage(ad, is, n) { o.baslat.push([ad, is, n]); o.seviye = n + 1; o.yaz('Seviye ' + (n + 1) + ' hazır: ' + (3 + 2 * n) + ' gezegen'); } };
+    return new Promise((r) => setTimeout(() => { o.seviye = 1; o.yaz('Seviye 1 hazır: 3 gezegen'); r(u); }, 50));
 }`;
 
 const test = base.extend({
@@ -309,6 +309,7 @@ test.describe('seviye ve kayıt', () => {
         await page.keyboard.press('Enter');
         await oyun(page, () => window.__oyun.kazan());
         await durum(page).toBe('kazandi 5');
+        await expect(page.locator('#yy-ozet li'), 'eski derleme: göstergedeki simgelerin adları').toHaveText(['Merkür', 'Venüs', 'Dünya', 'Ay', 'Mars', 'Jüpiter', 'Satürn', 'Uranüs', 'Neptün']);
         await page.waitForTimeout(1000);
         await page.mouse.click(w * 0.5, h * 0.6);
         await durum(page).toBe('hazir 6');

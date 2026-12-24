@@ -89,7 +89,8 @@ esit(K.kayitOku('{"acik":"üç","son":null}'), { acik: 1, son: 1, bitti: false, 
     esit(K.kazandi(k, 1).bitti, true, 'bitti işareti silinmez');
 }
 const satirlar = [
-    ['[Yerçekimi] Seviye 3 hazır: 7 gezegen\nUnityEngine.Debug:Log', { tur: 'hazir', seviye: 3 }],
+    ['[Yerçekimi] Seviye 3 hazır: 7 gezegen\nUnityEngine.Debug:Log', { tur: 'hazir', seviye: 3, sayi: 7 }],
+    ['[Yerçekimi] Seviye 2 hazır', { tur: 'hazir', seviye: 2, sayi: 0 }],
     ['[Yerçekimi] Seviye 6 kazanıldı', { tur: 'kazandi', seviye: 6 }],
     ['[Yerçekimi] Çarpma: Jüpiter', { tur: 'carpma', gezegen: 'Jüpiter' }],
     ['[Yerçekimi] Geçti: Ay', { tur: 'gecti', gezegen: 'Ay' }],
@@ -110,6 +111,8 @@ for (const g of K.GEZEGENLER) {
     esit(K.soz(g).startsWith(`Bu ${g.ad}. `), true, g.ad + ' okunacak söz adla başlar');
 }
 esit(K.gezegen('Plüton'), null, 'bilinmeyen gezegen');
+esit([3, 5, 13, 0].map((n) => K.siradakiler(n).map((g) => g.ad).join(' ')), ['Merkür Venüs Dünya', 'Merkür Venüs Dünya Ay Mars', K.GEZEGENLER.map((g) => g.ad).join(' '), ''], 'göstergedeki simgelerin adları, her gezegen bir kez');
+esit([K.yerYon(100, -40, 390, 180), K.yerYon(300, -40, 390, 180), K.yerYon(300, 10, 390, 180), K.yerYon(300, 400, 390, 180)], [-1, 1, 0, 1], 'dönmüş ekranda tuvalin üstü ve altı da yön verir');
 
 for (const [w, h, d] of [[1366, 768, 1], [844, 390, 2], [390, 700, 2], [360, 560, 2], [768, 900, 2]]) {
     const s = K.hoparlor(w, h, d);

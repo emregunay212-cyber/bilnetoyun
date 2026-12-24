@@ -32,6 +32,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* Seviye düğmeleri */
 #yy-secim { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
 #yy-secim button { width: 44px; height: 44px; border-radius: 12px; font: 800 20px Nunito, sans-serif; background: var(--cam); box-shadow: inset 0 0 0 2px var(--cizgi); color: #fff; }
+#yy-secim button:not(:disabled):active, #yy-duraklat:active { background: #24508a; }
 #yy-secim button.gecti { color: var(--kehribar); box-shadow: inset 0 0 0 2px var(--kehribar); }
 #yy-secim button.simdi { background: var(--cizgi); color: #0a0f24; }
 #yy-secim button:disabled { color: #8494b0; box-shadow: inset 0 0 0 2px #3c4a68; cursor: default; }

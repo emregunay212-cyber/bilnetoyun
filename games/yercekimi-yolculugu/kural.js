@@ -33,7 +33,7 @@
         if (i < 0) return null;
         const m = s.slice(i + 12);
         let e;
-        if ((e = /^Seviye (\d+) hazır/.exec(m))) return { tur: "hazir", seviye: +e[1] };
+        if ((e = /^Seviye (\d+) hazır(?:: (\d+) gezegen)?/.exec(m))) return { tur: "hazir", seviye: +e[1], sayi: +e[2] || 0 };
         if ((e = /^Seviye (\d+) kazanıldı/.exec(m))) return { tur: "kazandi", seviye: +e[1] };
         if ((e = /^Çarpma: (\S+)/.exec(m))) return { tur: "carpma", gezegen: e[1] };
         if ((e = /^Geçti: (\S+)/.exec(m))) return { tur: "gecti", gezegen: e[1] };
@@ -74,8 +74,11 @@
         };
     }
 
-    /** Dokunulan yer hangi yön: üstteki gösterge şeridi hiçbir yön değildir */
-    const yerYon = (x, y, w, h) => (y < h * 0.2 ? 0 : x < w / 2 ? -1 : 1);
+    /** Dokunulan yer hangi yön: üstteki gösterge şeridi hiçbir yön değildir (y < 0: dönmüş ekranda tuvalin üstündeki boşluk) */
+    const yerYon = (x, y, w, h) => (y >= 0 && y < h * 0.2 ? 0 : x < w / 2 ? -1 : 1);
+
+    /** Üst göstergedeki simgelerin adları: eski derlemede sıra sabittir (Güneş'ten uzaklaşarak), her gezegen bir kez */
+    const siradakiler = (sayi) => GEZEGENLER.slice(0, Math.min(GEZEGENLER.length, sayi));
 
     /** Kayıt: { acik: ulaşılan en ileri seviye, son: kaldığı seviye, bitti, sessiz } */
     function kayitOku(metin) {
@@ -104,5 +107,5 @@
         return { w: Math.round(g), h: Math.round(g / oran) };
     }
 
-    return { SEVIYE, KAYIT, TUTMA, GEZEGENLER, gezegen, soz, olayCoz, Yon, yerYon, kayitOku, kazandi, hoparlor, sigdir };
+    return { SEVIYE, KAYIT, TUTMA, GEZEGENLER, gezegen, soz, olayCoz, Yon, yerYon, siradakiler, kayitOku, kazandi, hoparlor, sigdir };
 });

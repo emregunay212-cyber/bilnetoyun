@@ -13,7 +13,7 @@
     let oyun = null;               // Unity örneği
     let yapi = 1;                  // 2: çarpmada roket seker, ekran dönünce yerleri oyun kendisi uyarlar
     let durum = "yukleniyor";      // hazir · oyun · say · mola · kart · kazandi · bitti
-    let durumT = 0, seviye = 1, carpilan = null, oran = 0, boy = [0, 0], sayac = 0, kartSaat = 0;
+    let durumT = 0, seviye = 1, gezegenSayi = 0, carpilan = null, oran = 0, boy = [0, 0], sayac = 0, kartSaat = 0;
     const gecilen = [];
 
     // ── Zaman: molada oyunun saati durur (yoksa dönüşte gezegen bir anda aşağı atlar) ──
@@ -106,7 +106,7 @@
         $("yy-say").hidden = d !== "say";
         $("yy-duraklat").hidden = d !== "oyun";
         $("yy-ses").hidden = d === "yukleniyor" || d === "kart" || d === "mola";
-        $("yy-ozet").hidden = d !== "kazandi" || !gecilen.length;
+        $("yy-ozet").hidden = d !== "kazandi";
         (d === "mola" ? $("yy-mola-secim") : $("yy-kap")).appendChild(secim);
         secim.hidden = !(d === "hazir" || d === "mola" || d === "bitti");
         if (!secim.hidden) secimYaz();
@@ -116,15 +116,16 @@
 
     function olay(o) {
         if (o.tur === "yapi") yapi = o.no;
-        else if (o.tur === "hazir") hazirla(o.seviye);
+        else if (o.tur === "hazir") hazirla(o.seviye, o.sayi);
         else if (o.tur === "gecti") { const g = K.gezegen(o.gezegen); if (g && gecilen.indexOf(g) < 0) gecilen.push(g); }
         else if (o.tur === "geldi") soyle(o.gezegen + "!");
         else if (o.tur === "carpma") carpti(o.gezegen);
         else if (o.tur === "kazandi") kazandi(o.seviye);
     }
 
-    function hazirla(n) {
+    function hazirla(n, sayi) {
         seviye = n;
+        gezegenSayi = sayi;
         gecilen.length = 0;
         yon.hazir(saat());
         clearTimeout(sayac);
@@ -178,7 +179,10 @@
     function kazandi(n) {                              // geçildiği anda yazılır, kutlama beklenmez
         kayit = K.kazandi(kayit, n);
         yaz();
-        $("yy-ozet").replaceChildren(...gecilen.map((g) => {
+        // Eski derleme geçen gezegeni söylemez: üst göstergedeki simgelerin adları gösterilir
+        const bildirdi = gecilen.length > 0;
+        $("yy-ozet").setAttribute("aria-label", bildirdi ? "Geçtiğin gezegenler" : "Gezegenler, Güneş'e yakından uzağa");
+        $("yy-ozet").replaceChildren(...(bildirdi ? gecilen : K.siradakiler(gezegenSayi)).map((g) => {
             const l = document.createElement("li"), r = document.createElement("img"), a = document.createElement("span");
             r.src = "../../assets/images/oyun/yercekimi-yolculugu/" + g.resim + ".webp"; r.alt = ""; a.textContent = g.ad;
             l.append(r, a);
