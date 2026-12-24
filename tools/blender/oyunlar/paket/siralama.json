@@ -1,0 +1,14 @@
+{
+  "_aciklama": "bkz. ../paket.json. Uzun şeyler beyaz çekilir, js/games/siralama.js boyar ve uzatır. el kitaplıktan hazır alındı (balon-labirenti): paketle.py siralama <kendi çekim klasörün> <hazir klasörü>",
+  "sayfa": {
+    "boy": ["davul", "balon", "ayicik", "hediye", "top", "kek"],
+    "hayvan": ["karinca", "ugurbocegi", "fare", "tavsan", "kedi", "koyun", "at", "fil", "zurafa", "civciv"],
+    "uzun": ["kalem", "bayrak", "kurdele", "aycicegi"],
+    "sayi": ["sayi_*"],
+    "zip": ["zip_*"],
+    "ek": ["el", "iz"],
+    "olay": ["yumurta", "yumurta_catlak", "tavuk", "cicek_*", "kar_*", "pasta_*", "elma*", "dis_*", "tirtil", "koza", "kelebek", "dondurma_*", "portakal*", "agac_*"]
+  },
+  "tek": { "park": [80, 1680], "yol": [78, 480], "cimen": [74, 480], "flama": [84, 1260] },
+  "html": {}
+}
