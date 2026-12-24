@@ -221,6 +221,23 @@ test.describe('dokunmatik', () => {
         });
     }
 
+    test('simgeler inerken düğmeler boş kare durmaz: ne işe yaradıkları yazar, resim gelince yazı kalkar', async ({ page }) => {
+        let birak; const kapi = new Promise((r) => { birak = r; });
+        await ac(page, { kayit: ilerleme(1) });
+        await page.route(/assets\/images\/oyun\//, async (r) => { await kapi; await r.continue().catch(() => {}); });     // menü açıldıktan sonra: yoksa sayfanın kendi "load"u da bekler
+        await page.locator('[data-no="1-1"]').click();
+        await gec(page, 60);
+        const sol = page.locator('[data-ad="sol"]'), sozler = ['sol', 'sag', 'asagi'].map((a) => page.locator('[data-ad="' + a + '"] .tt-soz'));
+        await expect(sol).toBeVisible();                                                     // düğmeler gerçekten ekranda: yoksa aşağıdaki denetim boşa geçer
+        for (const [i, soz] of ['Sol', 'Sağ', 'İndir'].entries()) { await expect(sozler[i]).toBeVisible(); await expect(sozler[i]).toHaveText(soz); }
+        await expect(page.locator('.tt-mola .tt-dur')).toBeVisible();
+        birak();
+        await expect(page.locator('.tt-ikon.bekler')).toHaveCount(0);
+        for (const s of sozler) await expect(s).toBeHidden();
+        await expect(sol.locator('img')).toBeVisible();
+        await expect(page.locator('.tt-mola .tt-dur')).toBeHidden();
+    });
+
     test('düğme basılıyken öteki düğme çalışır; parmak düğmeden kayınca kaydırma takılı kalmaz', async ({ page, browserName }) => {
         await siparis(page, '2-1');
         const F = await parmaklar(page, browserName), yer = async (ad) => { const b = await page.locator(`[data-ad="${ad}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
@@ -476,6 +493,8 @@ test('resimler inmezse oyun düz renk ve kodla çizilen motifle biter; aynı adr
     let istek = 0;
     await page.route(/assets\/images\/oyun\/(tetris|ortak)\//, (r) => { if (/yama/.test(r.request().url())) istek++; return r.abort(); });
     await siparis(page, '1-1', { ac: { kayit: ilerleme(0, { ogr: { kaydir: 1 } }) } });
+    await expect(page.locator('.tt-tuslar .tt-soz').first()).toBeVisible();
+    expect(await page.locator('.tt-tuslar kbd').allInnerTexts()).toEqual(['Sol', 'Sağ', 'Üst', 'Alt', 'Boşluk', 'P']);
     await page.keyboard.press('Space'); await gec(page, 100);
     const renk = await page.evaluate(() => { const b = Tetris.bak(), c = document.querySelector('.tt-tuval'), o = c.width / c.clientWidth, y = b.yer, x = c.getContext('2d'), r = b.D.G.length - 1, s = new Set(); const i = [...b.D.G[r]].findIndex((q) => q !== '.'); const d = x.getImageData((y.T.x + i * y.k) * o, (y.T.y + (r - 2) * y.k) * o, y.k * o, y.k * o).data; for (let q = 0; q < d.length; q += 4) s.add((d[q] >> 5) + ',' + (d[q + 1] >> 5) + ',' + (d[q + 2] >> 5)); return s.size; });
     expect(renk, 'yama, motif ve dikiş renkleri ayrı').toBeGreaterThanOrEqual(3);

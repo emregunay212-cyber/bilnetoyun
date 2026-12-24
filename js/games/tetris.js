@@ -50,14 +50,15 @@ const Tetris = (() => {
         e.addEventListener('click', (o) => { if (!o.detail || !islendi) f(o); });
     }
     const bozuk = new Set();
-    /** Simge inmezse kırık resim kutusu durmaz: kalkar (yazısı zaten yanında). */
+    /** Simge inmezse kırık resim kutusu durmaz: kalkar (yazısı zaten yanında). İnerken 'bekler': yanındaki söz (tt-soz) görünür. */
     function ikon(oyun, ad, sinif) {
         const e = h('img', { alt: '', class: 'tt-ikon tt-i-' + ad + ' ' + (sinif || ''), draggable: 'false' }), k = oyun + '/' + ad;
-        const olmadi = () => { bozuk.add(k); e.onerror = null; e.removeAttribute('src'); e.classList.add('yok'); };
-        if (bozuk.has(k)) olmadi(); else { e.onerror = olmadi; e.src = OyunGorsel.yol(oyun, ad); }
+        const olmadi = () => { bozuk.add(k); e.onerror = null; e.removeAttribute('src'); e.classList.remove('bekler'); e.classList.add('yok'); };
+        if (bozuk.has(k)) olmadi(); else { e.classList.add('bekler'); e.onload = () => e.classList.remove('bekler'); e.onerror = olmadi; e.src = OyunGorsel.yol(oyun, ad); }
         return e;
     }
-    const ok = (yon) => ikon('tetris', 'i_ok', 'ok-' + yon);
+    /** Ok simgesi + resim gelene dek (ya da hiç gelmezse) görünen sözü. */
+    const ok = (yon, soz) => [ikon('tetris', 'i_ok', 'ok-' + yon), h('span', { class: 'tt-soz', text: soz || { sol: 'Sol', sag: 'Sağ', ust: 'Üst', alt: 'Alt' }[yon] })];
     const ses = (ad) => { try { AudioManager.play(ad); } catch (e) { /* ses yok: oyun sürer */ } };
     const yildizlar = (n, sinif) => h('span', { class: 'tt-yildizlar ' + (sinif || ''), role: 'img', 'aria-label': '3 üzerinden ' + n + ' yıldız' }, [0, 1, 2].map((i) => ikon('ortak', 'yildiz', i < n ? 'dolu' : 'bos')));
     const oku = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -189,7 +190,7 @@ const Tetris = (() => {
         cb.onLevelPick(r + 1);
         el = {};
         D = M.yeni({ ...sip, hak: yardim ? 3 : 2, yavas: yardim ? 1.3 : 1, sepet: serbest() || M.sirasi(no) >= 3 });
-        const oy = (ad) => { const b = h('button', { type: 'button', class: 'tt-tus tt-t-' + ad, 'data-ad': ad, 'aria-label': { sol: 'Sola kaydır', sag: 'Sağa kaydır', asagi: 'İndir', birak: 'Bırak', cevir: 'Çevir' }[ad] }, ad === 'cevir' ? [ikon('ortak', 'tekrar'), h('span', { text: 'Çevir' })] : ad === 'birak' ? [ok('alt'), h('i', { class: 'tt-yer' }), h('span', { text: 'Bırak' })] : ok({ sol: 'sol', sag: 'sag', asagi: 'alt' }[ad])); tutmaDugmesi(b, ad); return b; };
+        const oy = (ad) => { const b = h('button', { type: 'button', class: 'tt-tus tt-t-' + ad, 'data-ad': ad, 'aria-label': { sol: 'Sola kaydır', sag: 'Sağa kaydır', asagi: 'İndir', birak: 'Bırak', cevir: 'Çevir' }[ad] }, ad === 'cevir' ? [ikon('ortak', 'tekrar'), h('span', { text: 'Çevir' })] : ad === 'birak' ? [ikon('tetris', 'i_ok', 'ok-alt'), h('i', { class: 'tt-yer' }), h('span', { text: 'Bırak' })] : ok({ sol: 'sol', sag: 'sag', asagi: 'alt' }[ad], ad === 'asagi' ? 'İndir' : '')); tutmaDugmesi(b, ad); return b; };
         el.ad = h('b', { class: 'tt-ad', text: sip.ad }); el.hedef = h('span', { class: 'tt-hedef' });
         el.bilgi = h('div', { class: 'tt-bilgi' }, el.ad, el.hedef);
         el.siraKart = h('div', { class: 'tt-kart tt-sira-kart' }, h('span', { text: 'Sıradaki' }));
