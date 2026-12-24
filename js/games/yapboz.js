@@ -39,6 +39,7 @@ const Yapboz = (() => {
     const TAHTA_EN_COK = 900;   // px: çok geniş ekranda tahta bundan büyümez
     const YUVA = 1.3;           // tepsi yuvası / hücre: parçalar arasında kulak payı kadar boşluk
     const TEPSI_HEDEF = 48;     // px: tepsideki parçanın kısa kenarı bundan küçük kalacaksa hepsi birden dizilmez, fazlası sırada bekler
+    const ETIKET_SARKMA = 14;   // px: "+N" etiketinin tepsinin altından sarkan kısmı (css .yb-sirada-sayi bottom + gölge)
     const CERCEVE = 8;          // px: tahtanın renkli çerçevesi (css .yb-tahta gölgesi) için sahne kenarında bırakılan pay
     const BITIS_MS = 350;       // son parça oturduktan bu kadar sonra resim bütünleşir, adı / yıldızı / sıradaki resim görünür
     const BEKLE_MS = 4000;      // biten resim bu kadar ekranda kalır, sonra sıradaki resim kendiliğinden gelir (düğmeye basan beklemez)
@@ -429,6 +430,8 @@ const Yapboz = (() => {
         const yarim = yarimOku(resim.id, seviyeNo);              // kaldığı yer: parça sayısı da o günkü (basamak)
         if (yarim) { basamak = yarim.basamak; seviyeAyarla(); }
         ustCubuk(0);
+        // Yavaş ağda galerinin inmekte olan küçük resimleri bu resmin yolunu tıkamasın
+        for (const i of container.querySelectorAll('.yb-kart-resim')) if (!i.complete && i.getAttribute('src') !== resim.kucuk) i.removeAttribute('src');
         const odakBizde = !document.activeElement || document.activeElement === document.body || container.contains(document.activeElement);
         container.textContent = '';
         container.classList.add('yb-kilitli');     // yapbozda sayfa kaymaz: parçanın saydam kenar payı kaydırma çubuğu çıkarmasın
@@ -657,8 +660,15 @@ const Yapboz = (() => {
         return yol;
     }
 
-    /* Sahneyi ölç: tahta ve tepsi nereye, parçalar ne büyüklükte. Geniş ekranda tepsi yanda, dik ekranda altta. */
-    function olc(d) {
+    /* "+N" etiketi tepsinin alt kenarından sarkar; altında o kadar yer yoksa (alçak telefon, tam ekran) tepsi eksiği kadar kısalır. */
+    function etiketPayi(d) {
+        const yer = container.getBoundingClientRect().bottom - d.sahne.getBoundingClientRect().bottom;
+        return Math.max(0, Math.ceil(ETIKET_SARKMA - yer));
+    }
+
+    /* Sahneyi ölç: tahta ve tepsi nereye, parçalar ne büyüklükte. Geniş ekranda tepsi yanda, dik ekranda altta.
+       altPay: tepsinin altında boş bırakılacak yükseklik. */
+    function olc(d, altPay = 0) {
         const W = d.sahne.clientWidth; const H = d.sahne.clientHeight;
         if (W < 120 || H < 120) return null;
         const oran = d.resim.en / d.resim.boy;
@@ -669,7 +679,7 @@ const Yapboz = (() => {
         if (yan) {
             const tw = Math.round(W * 0.36);
             ta = { x: C, y: C, w: W - tw - bosluk - 2 * C, h: H - 2 * C };
-            te = { x: W - tw, y: 0, w: tw, h: H };
+            te = { x: W - tw, y: 0, w: tw, h: H - altPay };
         } else {
             const th = Math.round(H * (oran < 1 ? 0.36 : 0.42));
             ta = { x: C, y: C, w: W - 2 * C, h: H - th - bosluk - 2 * C };
@@ -682,7 +692,7 @@ const Yapboz = (() => {
         const by = yan ? Math.round(ta.y + (ta.h - bh) / 2) : ta.y;
         if (!yan) {                                   // dik ekran: tahtadan artan yükseklik tepsiye
             const ust = by + bh + C + bosluk;
-            te = { x: 0, y: ust, w: W, h: H - ust };
+            te = { x: 0, y: ust, w: W, h: H - ust - altPay };
         }
         const hw = bw / d.sut; const hh = bh / d.sat;
         // Tepsi ızgarası: yuva = YUVA × hücre (kulaklar komşu parçaya değmesin); parçalar en büyük kalacak sütun sayısı seçilir.
@@ -789,7 +799,8 @@ const Yapboz = (() => {
     function yerlestir() {
         const d = durum;
         if (!d || !d.hazir) return;
-        const g = olc(d);
+        let g = olc(d);
+        if (g && g.kapasite < d.n) g = olc(d, etiketPayi(d));
         if (!g) return;
         if (d.geo && d.geo.W === g.W && d.geo.H === g.H) return;   // boyut değişmedi (ResizeObserver ilk gözlemde de haber verir): süren sürüklemeyi bozma
         for (const t of [...d.tutan.values()]) surukleBitir(d, t, false);

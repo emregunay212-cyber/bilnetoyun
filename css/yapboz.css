@@ -461,7 +461,7 @@
 .yb-sahne {
     position: relative;
     flex: 1 1 auto;
-    min-height: 160px;
+    min-height: 130px;                  /* js olc 120 px altında yerleştirmez; 274 px'lik yatay telefonda taşmasın */
     touch-action: none;                 /* sürüklerken sayfa kaymasın */
     user-select: none;
     -webkit-user-select: none;
