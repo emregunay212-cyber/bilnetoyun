@@ -156,5 +156,5 @@
     .ht-kabuk:hover:not(.sonuk):not(.secili):not(.parla) > .ht-kic { transform: scale(1.05); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .ht-kap *, .ht-kap *::before { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .ht-kap *, .ht-kap *::before { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }     /* süre vermek boy değişimini de geçişe çeviriyordu */
 }
