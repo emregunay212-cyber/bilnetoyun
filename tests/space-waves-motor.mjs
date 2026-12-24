@@ -7,6 +7,7 @@
      • robotlar: rastgele basan geçemez, %75 bilen çocuk geçer (varsayılan 60 deneme; DENEME=1000 ile plan ölçüsü)
      • hız ekran tazelemesine bağlı değil; üst-alt kenar kalkan götürmez; dokunmayan ilk arayı kayıpsız geçer
      • kalkan, geri taşıma, iniş kapısı, yıldız, gizli kolaylık, Sonsuz Uçuş ve skoru
+     • Sonsuz Uçuş'ta bilmek işe yarar: doğru yanıt kalkan ya da ışık verir, yanlış vermez; kaçırılan soru iki kapı sonra yine gelir
      • rastgele girişte oyun kilitlenmez
    Çalıştırma: node tests/space-waves-motor.mjs
    ============================================ */
@@ -232,6 +233,24 @@ function kapilar(cevaplar, inis) {                              // engellere bak
     const rnd = M.rasgele(3), sorulan = []; let kotu = 0;
     for (let i = 0; i < 20; i++) { const s = M.sonsuzSoru(SORULAR, i, sorulan, rnd); if (s.k !== 1 + Math.floor(i / 2) || sorulan.includes(s.id)) kotu++; sorulan.push(s.id); }
     bak(!kotu, 'Sonsuz Uçuş soruları 1. konudan 10. konuya zorlaşır, yinelenmez');
+}
+{   // Sonsuz Uçuş'ta yanıtın karşılığı: kalkanlar tamken ışık, eksikken yarım yarım kalkan; yanlışta hiçbiri
+    const kapida = (u, dogru) => { u.durum = 'soru'; u.yanitli = false; const once = [u.kalkan, u.isik]; M.yanit(u, dogru); return [u.odul, u.kalkan - once[0], u.isik - once[1], u.dolum]; };
+    const es = (a, b) => JSON.stringify(a) === JSON.stringify(b), u = M.ucus({ mod: 'sonsuz', tohum: 2 });
+    bak(es(kapida(u, true), ['isik', 0, 5, 0]), 'kalkanlar tamken doğru: +5 ışık');
+    bak(es(kapida(u, false), ['', 0, 0, 0]), 'kalkanlar tamken yanlış: ödül yok');
+    u.kalkan = 1;
+    bak(es(kapida(u, true), ['dolum', 0, 0, 1]) && es(kapida(u, false), ['', 0, 0, 1]) && es(kapida(u, true), ['kalkan', 1, 0, 0]), 'iki doğru bir kalkan doldurur, aradaki yanlış yarımı bozmaz');
+    const r = M.ucus({ rota: 3, tohum: 2 }); r.kalkan = 2;
+    bak(es(kapida(r, true), ['kalkan', 1, 0, 0]) && r.yakit === 1 && es(kapida(r, true), ['', 0, 0, 0]) && r.yakit === 2, 'rotada her doğru yakıt verir, eksik kalkanı doldurur');
+    // kaçırılan soru iki kapı sonra bir kez daha gelir
+    const rnd = M.rasgele(6), kacan = [{ id: '1-3', n: 1 }], S = [1, 2, 3, 4].map((n) => M.sonsuzSoru(SORULAR, n, ['1-3'], rnd, n === 1 ? [] : kacan).id);
+    bak(S[2] === '1-3' && S[0] !== '1-3' && S[1] !== '1-3' && S[3] !== '1-3' && !kacan.length, 'kaçırılan soru iki kapı sonra: ' + S);
+    // aynı elle bilen, bilmeyenden belirgin ileri gider: okumadan basmak yetmez
+    const orta = (bilgi) => { const L = []; for (let t = 0; t < 40; t++) L.push(M.skor(oyna({ mod: 'sonsuz', tohum: t }, { tip: 'cocuk', gecikme: 0.26, pay: 26, ara: 0.36 }, bilgi, t))); return L.sort((a, b) => a - b)[20]; };
+    const [hic, cok, hep] = [0, 0.75, 1].map(orta);
+    console.log(`  Sonsuz Uçuş, aynı el: hiç bilmeyen ${hic}, %75 bilen ${cok}, hepsini bilen ${hep}`);
+    bak(hep >= hic * 1.4 && cok >= hic * 1.2, 'Sonsuz Uçuş\'ta bilmek yeterince işe yaramıyor');
 }
 
 /* ---------- rastgele giriş kilitlemez ---------- */

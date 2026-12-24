@@ -9,7 +9,7 @@
     else kok.SwSorular = kur();
 }(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
-    const KONULAR = ['Bilgisayarın parçaları', 'Klavye ve fare', 'Donanım ve yazılım', 'Şifre ve güvenlik', 'İnternet', 'Dosya ve klasör', 'Kısayol tuşları', 'Bit, bayt, piksel', 'Kodlama', 'Yeni teknolojiler'];
+    const KONULAR = ['Bilgisayarın parçaları', 'Klavye ve fare', 'Donanım ve yazılım', 'Şifre ve güvenlik', 'İnternet', 'Dosya ve klasör', 'Kısayol tuşları', 'Bit, bayt, piksel', 'Kodlama', 'Dijital dünya'];
     const SORULAR = [
         // 1. Bilgisayarın parçaları
         { id: '1-1', k: 1, s: 'Görüntüyü hangi parça gösterir?', o: ['Ekran', 'Klavye', 'Fare', 'Hoparlör'], n: 'Yazılar ve resimler ekranda görünür.' },
@@ -45,7 +45,7 @@
         { id: '3-7', k: 3, s: 'Toplama işlemi için hangi uygulama uygundur?', o: ['Hesap makinesi', 'Müzik çalar', 'Kamera', 'Takvim'], n: 'Hesap makinesi işlemleri yapar.' },
         { id: '3-8', k: 3, s: 'Bir programı ilk kez kullanmadan önce ne yaparız?', o: ['Kurarız', 'Yazdırırız', 'Sileriz', 'Boyarız'], n: 'Kurulum, programı bilgisayara yerleştirir.' },
         { id: '3-9', k: 3, s: 'Yazılımı yenileyip hataları gideren işleme ne denir?', o: ['Güncelleme', 'Yazdırma', 'Kapatma', 'Kopyalama'], n: 'Güncelleme hataları düzeltir, yenilik getirir.' },
-        { id: '3-10', k: 3, s: 'Program bilgisayardan nasıl kaldırılır?', o: ['Silinir', 'Ekran kapatılır', 'Fare çıkarılır', 'Sesi kısılır'], n: 'Kullanılmayan program ayarlardan kaldırılır.' },
+        { id: '3-10', k: 3, s: 'Program bilgisayardan nasıl kaldırılır?', o: ['Ayarlardan silerek', 'Ekranı kapatarak', 'Fareyi çıkararak', 'Sesi kısarak'], n: 'Kullanmadığın programı silmek diskte yer açar.' },
         { id: '3-11', k: 3, s: 'Telefonu açınca ilk hangi yazılım çalışır?', o: ['İşletim sistemi', 'Oyun', 'Hesap makinesi', 'Müzik çalar'], n: 'Bütün uygulamalar onun üstünde çalışır.' },
         // 4. Şifre ve güvenlik
         { id: '4-1', k: 4, s: 'Hangisi daha güçlü bir şifredir?', o: ['m4vi-Kedi_82', '123456', 'şifre', 'aaaaaa'], n: 'Harf, rakam ve işaret karışınca şifre güçlenir.' },
@@ -119,7 +119,7 @@
         { id: '9-9', k: 9, s: 'Hangisi doğru sıradır?', o: ['Çorap, sonra ayakkabı', 'Ayakkabı, sonra çorap', 'Önce bağcık, sonra çorap', 'Sıra fark etmez'], n: 'Algoritmada adımların sırası önemlidir.' },
         { id: '9-10', k: 9, s: 'Hazır komutları birleştirerek kodlamaya ne denir?', o: ['Blok kodlama', 'Yazdırma', 'Tarama', 'Yedekleme'], n: 'Bloklar yapboz gibi birbirine takılır.' },
         { id: '9-11', k: 9, s: 'Uzun komutu döngüyle yazmanın yararı nedir?', o: ['Kod kısalır', 'Ses açılır', 'Ekran büyür', 'Klavye değişir'], n: 'Aynı satırı defalarca yazmazsın.' },
-        // 10. Yeni teknolojiler
+        // 10. Dijital dünya
         { id: '10-1', k: 10, s: 'Dosyaları internetteki depoda saklamaya ne denir?', o: ['Bulut depolama', 'Yazdırma', 'Tarama', 'Kesme'], n: 'Buluttaki dosyaya her aygıttan ulaşırsın.' },
         { id: '10-2', k: 10, s: 'Örneklerden öğrenen bilgisayar programlarına ne denir?', o: ['Yapay zekâ', 'Klasör', 'Yazıcı', 'Kısayol'], n: 'Yapay zekâ çok sayıda örnekle eğitilir.' },
         { id: '10-3', k: 10, s: 'Yapay zekânın verdiği yanıt için hangisi doğrudur?', o: ['Yanılabilir', 'Hep doğrudur', 'Hep yanlıştır', 'Hiç değişmez'], n: 'Yanıtı başka kaynaktan denetlemek gerekir.' },

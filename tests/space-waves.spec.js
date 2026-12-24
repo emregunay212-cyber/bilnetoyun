@@ -52,6 +52,8 @@ const ekran = (page, ad) => expect.poll(async () => (await d(page)).ekran, { tim
 const ana = (page) => page.locator('.uw-menu .uw-ana');
 /** Roketi kapının önüne taşır: aradaki uçuşu motor testi dener, burada beklenmez. */
 const kapiyaAtla = (page) => page.evaluate(() => { const u = SpaceWaves.durum().u; u.durum = 'uc'; u.x = u.aralar[u.k].uzun - SwMotor.DUR - 60; u.y = SwMotor.ORTA; u.vy = 0; u.koru = 1; });
+/** İnişin bir an öncesine taşır: beş kapı da bilinmiş, 128 ışık toplanmış. */
+const inisAtla = (page) => page.evaluate(() => { const u = SpaceWaves.durum().u; Object.assign(u, { k: 5, gecilen: 5 * u.r.uzun, yakit: 5, dogru: 5, isik: 128, durum: 'suzul', x: SwMotor.INIS - 60, y: SwMotor.ORTA, vy: 0 }); u.aralar[5] = { uzun: SwMotor.INIS, engel: [], isik: [], halka: [] }; });
 async function kapiya(page) {
     if ((await d(page)).durum === 'bekle') await page.keyboard.press('Space');
     await expect.poll(async () => (await d(page)).durum, { timeout: 10000 }).toMatch(/^(uc|duz)$/);
@@ -70,7 +72,7 @@ const rotayiBitir = async (page, yanitlar) => { for (const y of yanitlar) { awai
 const sigma = (page) => page.evaluate(() => {
     const K = document.querySelector('.uw-kok').getBoundingClientRect(), D = [];
     const gorunur = (e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0;
-    for (const e of document.querySelectorAll('.uw-kok button, .uw-kok h2, .uw-kok p, .uw-kok .uw-kart, .uw-kok .uw-gosterge')) {
+    for (const e of document.querySelectorAll('.uw-kok button, .uw-kok h2, .uw-kok p, .uw-kok small, .uw-kok .uw-kart, .uw-kok .uw-gosterge, .uw-kok .uw-gosterge b')) {
         if (!gorunur(e)) continue;
         const r = e.getBoundingClientRect();
         if (r.left < K.left - 1 || r.right > K.right + 1 || r.top < K.top - 1 || r.bottom > K.bottom + 1) D.push('taştı: ' + e.className + ' ' + e.textContent.slice(0, 20));
@@ -102,7 +104,7 @@ const banka = (page, yanlis) => page.evaluate((yanlis) => {
 const gizle = (page, gizli) => page.evaluate((g) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => g }); document.dispatchEvent(new Event('visibilitychange')); }, gizli);
 /** Sahte veritabanı: canlıya hiçbir şey gitmez; yazılanlar ve çağrılar window.__db'de sayılır. */
 const sahteDb = (page, bozuk) => page.evaluate((bozuk) => {
-    const D = Array.from({ length: 64 }, (_, i) => ({ key: 'k' + i, name: 'Pilot ' + i, score: 64 - i, timestamp: i }));
+    const D = Array.from({ length: 64 }, (_, i) => ({ key: 'k' + i, name: i === 2 ? 'W'.repeat(16) : 'Pilot ' + i, score: 64 - i, timestamp: i }));   // biri olabilecek en geniş ad
     window.__db = { yaz: [], cagri: 0 };
     const f = () => {
         window.__db.cagri++;
@@ -132,10 +134,18 @@ test('emoji yok, resimler dosyada ve 700 KB altında', async () => {
     expect(L.reduce((t, f) => t + fs.statSync(path.join(dizin, f)).size, 0)).toBeLessThan(700 * 1024);
 });
 
+test('Ay, Ceres ve Plüton gezegen değildir: tanıtım ve oyun "on gezegen" demez', async () => {
+    const k = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/games.json'), 'utf8')).games.find((g) => g.slug === 'space-waves');
+    expect(k.short + k.about).toContain('Plüton');
+    const yazi = k.short + ' ' + k.about + fs.readFileSync(path.join(ROOT, 'js/games/space-waves.js'), 'utf8');
+    expect(yazi.match(/(?<!\p{L})on gezegen|gezegene (?:in|iner|inilir)(?!\p{L})/giu)).toBeNull();
+});
+
 for (const e of EKRANLAR) {
     test(`${e.join('x')}: menü, uçuş, bütün sorular ve mola kaydırmadan sığar`, async ({ page }) => {
         await ac(page, e, kayit(4));
         expect(await sigma(page), 'menü').toEqual([]);
+        if (e[0] > 2000) expect(await page.locator('.uw-gezy small').first().evaluate((s) => parseFloat(getComputedStyle(s).fontSize)), 'büyük tahtada "Kilitli" de büyür').toBeGreaterThan(20);
         await expect(ana(page)).toHaveText('Uç: Ceres');
         await ana(page).click();
         await expect.poll(async () => (await d(page)).durum).toBe('bekle');
@@ -169,6 +179,7 @@ test('bir dokunuş bir dönüştür: fare, dokunma, klavye; sağ tuş, tekrar ve
     await page.mouse.click(500, 400);
     expect((await d(page)).yon).toBe(1); expect(await say(), 'fare: tek dönüş').toBe(2);
     await an();
+    expect(await page.evaluate(() => ['.uw-tuval', '.uw-dur', '.uw-panel'].map((s) => document.querySelector(s).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })))), 'uzun basınca ve sağ tıkta tarayıcı menüsü açılmaz').toEqual([false, false, false]);
     await page.mouse.click(500, 400, { button: 'right' });
     expect(await say(), 'sağ tuş sayılmaz').toBe(2);
     await page.keyboard.down('ArrowUp'); await page.keyboard.down('ArrowUp'); await page.keyboard.down('ArrowUp'); await page.keyboard.up('ArrowUp');
@@ -246,7 +257,8 @@ test('soru: klavyeyle yanıt, yanlışta doğrusu ve nedeni kalır, doğruda yak
     await ekran(page, 'ucus');
 });
 
-test('iniş: kayıt o anda bir kez yazılır, kutlamada çıkınca durur; sıradaki rota kendi gelir', async ({ page }) => {
+test('iniş: kayıt o anda bir kez yazılır, sıradaki rota kendi gelir', async ({ page }) => {
+    test.setTimeout(180000);
     await ac(page, [390, 780]);
     await ana(page).click();
     await page.evaluate(() => { window.__yaz = 0; const f = Progress.setLevelStars; Progress.setLevelStars = (a, b, y) => { window.__yaz += Progress.getLevelStars(a, b) < y ? 1 : 0; return f.call(Progress, a, b, y); }; });
@@ -262,15 +274,36 @@ test('iniş: kayıt o anda bir kez yazılır, kutlamada çıkınca durur; sırad
     await expect(page.locator('#level-complete')).toBeHidden();
     await expect.poll(async () => { const s = await d(page); return s.rota + s.ekran + s.durum; }, { timeout: 15000 }).toBe('2ucusbekle');
     expect(await page.evaluate(() => [GameEngine.getCurrentLevel(), window.__yaz])).toEqual([2, 1]);
-    // Kutlama sürerken çıkan çocuk yıldızını kaybetmez
-    await rotayiBitir(page, [true, true, true, true, true]);
-    await expect.poll(async () => { const s = await d(page); return s.k + s.durum; }, { timeout: 15000 }).toMatch(/^5(uc|duz)$/);
-    await kapiyaAtla(page);
+});
+
+test('kutlama sürerken çıkan çocuk yıldızını kaybetmez', async ({ page }) => {
+    await ac(page, [390, 780], kayit(1));
+    await ana(page).click();
+    await page.keyboard.press('Space');
+    await inisAtla(page);
     await ekran(page, 'kutla');
     await page.locator('#game-home').click();
     await expect(page.locator('#hub')).toBeVisible();
-    expect((await oku(page)).y).toEqual({ 1: 3, 2: 3 });
+    expect((await oku(page)).y).toEqual({ 1: 2, 2: 3 });
     expect(await page.evaluate(() => Progress.getLevelStars('space-waves', 2))).toBe(3);
+});
+
+test('toplanan ışık göstergede ve iniş kartında sayılır; iniş kartı küçücük pencerede de sığar', async ({ page }) => {
+    await ac(page, [320, 454], kayit(5));
+    await ana(page).click();
+    for (const [e, ad] of [[[320, 454], 'Jüpiter’e'], [[568, 320], 'Satürn’e'], [[320, 568], 'Uranüs’e'], [[1366, 625], 'Neptün’e']]) {
+        await page.setViewportSize({ width: e[0], height: e[1] });
+        await expect.poll(async () => { const s = await d(page); return s.ekran + s.durum + s.mola; }, { timeout: 15000 }).toBe('ucusbekle');
+        await page.keyboard.press('Space');
+        await page.evaluate(() => { SpaceWaves.durum().u.isik = 127; });
+        await expect(page.locator('.uw-isikkap')).toHaveAttribute('aria-label', /^1\d\d ışık$/);
+        expect(await sigma(page), e + ' üç haneli ışıkla gösterge').toEqual([]);
+        await inisAtla(page);
+        await ekran(page, 'kutla');
+        await expect(page.locator('.uw-kutla h2')).toHaveText(ad + ' indin!');
+        await expect(page.locator('.uw-isikson')).toHaveText(/^1\d\d ışık topladın$/);
+        expect(await sigma(page), e + ' iniş kartı').toEqual([]);
+    }
 });
 
 test('iniş kapısı kaçırılan soruyu yeniden sorar: iki yıldız', async ({ page }) => {
@@ -386,6 +419,41 @@ test('eski kayıt: 1. seviyede yıldızı olan çocukta ilk üç rota açık, y�
     await expect.poll(async () => (await d(page)).rota).toBe(3);
 });
 
+for (const e of [[1366, 768], [320, 454], [568, 320]]) {
+    test(`${e.join('x')} Sonsuz Uçuş: yanıtın karşılığı görünür; doğru ışık ya da kalkan verir, kaçırılan soru iki kapı sonra yine gelir`, async ({ page }) => {
+        await ac(page, e, kayit(2));
+        await page.locator('.uw-menu .uw-iki').click();
+        const hal = () => page.evaluate(() => { const u = SpaceWaves.durum().u; return [u.kalkan, u.dolum, u.isik]; }), soz = page.locator('.uw-soz');
+        const kartta = () => page.locator('.uw-damla .uw-ik').evaluateAll((L) => L.map((x) => (x.classList.contains('bos') ? 0 : x.classList.contains('yarim') ? 0.5 : 1)));
+        /** Sıradaki kapıda yanıtlar; karttaki kalkanları, sözü ve kazanılanı döndürür. */
+        const kapi = async (no, dogru, once) => {
+            await expect.poll(async () => { const s = await d(page); return s.k + s.ekran; }, { timeout: 15000 }).toBe(no + 'ucus');
+            if (once) await page.evaluate((k) => { SpaceWaves.durum().u.kalkan = k; }, once);
+            await kapiya(page);
+            const s = await d(page), a = await hal(), soru = await page.locator('.uw-s').textContent(), konu = await page.locator('.uw-konu').textContent();
+            await page.locator('.uw-sik').nth(dogru ? s.dogru : (s.dogru + 1) % 4).click();
+            await expect(soz).toBeVisible();
+            const b = await hal(), r = { soru, konu, soz: await soz.textContent(), kart: await kartta(), kazanc: [b[0] - a[0], b[2] - a[2]], tasan: await sigma(page),
+                ortulen: await page.evaluate(() => { const r = document.querySelector('.uw-soz').getBoundingClientRect(), kesisir = (q) => { const x = q.getBoundingClientRect(); return x.left < r.right - 1 && x.right > r.left + 1 && x.top < r.bottom - 1 && x.bottom > r.top + 1; }; return ['.uw-soru', '.uw-dur'].filter((s) => kesisir(document.querySelector(s))); }) };
+            expect([r.tasan, r.ortulen], no + '. kapıda söz kartı ve Duraklat düğmesini örtmez').toEqual([[], []]);
+            if (!dogru) { await page.locator('.uw-devam').click(); await expect(soz).toBeHidden(); }
+            return r;
+        };
+        let r = await kapi(0, true);
+        expect([r.soz, r.kart, r.kazanc]).toEqual(['Kalkanların tam: +5 ışık!', [1, 1, 1], [0, 5]]);
+        r = await kapi(1, false, 2);
+        expect([r.soz, r.kart, r.kazanc]).toEqual(['Birazdan yine soracağız!', [1, 1, 0], [0, 0]]);
+        const kacan = r.soru;
+        r = await kapi(2, true, 2);
+        expect([r.soz, r.kart, r.kazanc]).toEqual(['Yarım kalkan doldu!', [1, 1, 0.5], [0, 0]]);
+        expect(r.soru).not.toBe(kacan);
+        r = await kapi(3, true, 2);
+        expect([r.soru, r.konu, r.soz, r.kart, r.kazanc]).toEqual([kacan, 'Bunu az önce öğrendik!', 'Kalkan doldu!', [1, 1, 1], [1, 0]]);
+        await expect.poll(async () => (await d(page)).ekran).toBe('ucus');
+        await expect(page.locator('.uw-gosterge .uw-k:not(.bos):not(.yarim)')).toHaveCount(3);
+    });
+}
+
 test('Sonsuz Uçuş: kalkanlar bitince skor kartı; isim listesi sahte veritabanıyla kaydeder ve sayfalar', async ({ page }) => {
     await ac(page, [390, 780], kayit(2, { eniyi: 1 }));
     await sahteDb(page, false);
@@ -399,6 +467,7 @@ test('Sonsuz Uçuş: kalkanlar bitince skor kartı; isim listesi sahte veritaban
     await bitir();
     await ekran(page, 'sonuc');
     await expect(page.locator('.uw-sonuc h2')).toHaveText('Yeni rekor!');
+    await expect(page.locator('.uw-skorlar')).toContainText('1/1');
     const skor = await page.evaluate(() => SwMotor.skor(SpaceWaves.durum().u));
     expect(skor).toBeGreaterThan(100);
     expect((await oku(page)).eniyi).toBe(skor);
@@ -414,6 +483,11 @@ test('Sonsuz Uçuş: kalkanlar bitince skor kartı; isim listesi sahte veritaban
     expect(yazilan[0][1].name.length).toBeLessThanOrEqual(16);
     await expect(page.locator('.uw-liste li')).toHaveCount(10);
     await expect(page.locator('.uw-liste li.ben')).toHaveCount(1);
+    await expect(page.locator('.uw-liste')).toContainText('W'.repeat(16));
+    for (const en of [320, 390]) {                               // geniş bir ad sayfadaki skorları kartın dışına itmez
+        await page.setViewportSize({ width: en, height: 780 });
+        expect(await page.evaluate(() => { const K = document.querySelector('.uw-kart').getBoundingClientRect(); return [...document.querySelectorAll('.uw-liste li b')].filter((b) => { const r = b.getBoundingClientRect(); return r.right > K.right - 8 || r.width < 5; }).length; }), en + ' px: kartın dışında kalan skor').toBe(0);
+    }
     await page.locator('.uw-sayfa button').last().click();
     await expect(page.locator('.uw-sayfa span').filter({ hasText: '/' })).toHaveText('2 / 5');
     await expect(page.locator('.uw-liste li i').first()).toHaveText('11');
@@ -451,9 +525,11 @@ test('resimler inmezse düz şekillerle oynanır, istek yağmaz', async ({ page 
     await page.goto('/?oyun=space-waves');
     await expect(page.locator('.uw-menu .uw-ana')).toBeVisible();
     await expect(page.locator('#splash-screen')).toBeHidden();
+    expect(await page.locator('.uw-gezr > canvas').evaluateAll((L) => L.map((k) => k.getContext('2d').getImageData(k.width / 2, k.height / 2, 1, 1).data[3])), 'menüde on durağın yuvarlağı boyalı').toEqual(Array(10).fill(255));
     await ana(page).click();
     await rotayiBitir(page, [true, true]);
     await expect.poll(async () => (await d(page)).k, { timeout: 15000 }).toBe(2);
+    expect(await page.locator('.uw-gosterge .uw-ik.resimsiz').count(), 'kalkan ve yakıt düz şekille görünür').toBe(8);
     const bas = istek;
     const s = await page.evaluate(() => SpaceWaves.durum().saat);
     await page.waitForFunction((x) => SpaceWaves.durum().saat > x + 1, s);
@@ -468,6 +544,8 @@ test('yavaş ağda hemen "Uç"a basan çocuk oynar; az hareket ayarında da uçu
     await page.goto('/?oyun=space-waves');
     await expect(page.locator('#splash-screen')).toBeHidden();
     await ana(page).click();
+    expect(await page.locator('.uw-gosterge .uw-ik').evaluateAll((L) => L.filter((x) => !x.classList.contains('bekler') && !x.querySelector('img').naturalWidth).length), 'inmeyen simgenin yerinde düz şekil durur').toBe(0);
+    await expect(page.locator('.uw-gosterge .bekler')).toHaveCount(0, { timeout: 20000 });
     await kapiya(page);
     await yanitla(page, true);
     await expect.poll(async () => (await d(page)).k, { timeout: 15000 }).toBe(1);

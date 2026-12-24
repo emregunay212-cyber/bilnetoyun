@@ -20,7 +20,7 @@
     const ILK = 520, SONBOS = 260, DUR = 78;                     // kapıdan sonra ilk engel, kapıdan önce boşluk, kapının önünde durma payı
     const KORU = 1.5, TASI = 0.9, DUZ = 1.2, GEC = 0.6, INIS = 820;
     const KAPI = 5, GEREK = 4, KALKAN = 3, DONUS_HAKKI = 2;
-    const SONSUZ_KALKAN = 3;                                     // Sonsuz Uçuş'ta her üçüncü doğru bir kalkan doldurur (rotada her doğru): uçuş sonunda biter
+    const DOLUM = 2, ODUL = 5, TEKRAR = 2;                       // Sonsuz Uçuş: iki doğru bir kalkan doldurur, kalkanlar tamsa doğru +5 ışıktır; kaçırılan soru iki kapı sonra yine gelir
 
     /* tur: aralarda çıkan engeller; yeni: ilk arada tek başına tanıtılan */
     const ROTA = [
@@ -202,7 +202,7 @@
         const son = o.mod === 'sonsuz', kolay = kis(o.kolay || 0, 0, 3);
         const u = { mod: son ? 'sonsuz' : 'rota', rota: o.rota || 1, tohum: (o.tohum === undefined ? Math.floor(Math.random() * 1e9) : o.tohum) | 0, kolay,
             durum: 'bekle', k: 0, x: 0, y: ORTA, vy: 0, yon: 1, t: 0, saat: 0, gecilen: 0, hizSimdi: 0,
-            kalkan: KALKAN, yakit: 0, isik: 0, vurus: 0, donus: 0, koru: 0, sayac: 0, dogru: 0, yanlislar: [], sonuc: [], inisSoru: false, neden: '', olay: [], aralar: o.aralar || [] };
+            kalkan: KALKAN, dolum: 0, odul: '', yakit: 0, isik: 0, vurus: 0, donus: 0, koru: 0, sayac: 0, dogru: 0, yanlislar: [], sonuc: [], inisSoru: false, neden: '', olay: [], aralar: o.aralar || [] };
         if (!son) {
             const R = ROTA[u.rota - 1];
             u.r = Object.assign({}, R, { hiz: R.hiz * (1 - 0.06 * kolay), bosluk: R.bosluk * (1 + 0.08 * kolay) });
@@ -234,15 +234,17 @@
         if (u.durum === 'uc') { cevir(u); u.olay.push('cevir'); return true; }
         return false;
     }
-    /** Kapıdaki yanıt. Doğruysa yakıt ve kalkan artar; roket gecir() ile yola çıkar. */
+    /** Kapıdaki yanıt. Rotada doğru yakıt ve kalkan verir; Sonsuz Uçuş'ta kalkanı yarım yarım doldurur, kalkanlar tamsa ışık verir.
+        u.odul çocuğa ne kazandığını söyler: kalkan | dolum (yarım) | isik | '' ; roket gecir() ile yola çıkar. */
     function yanit(u, dogru) {
         if (u.durum !== 'soru' || u.yanitli) return false;
         u.yanitli = true;
         u.sonuc.push(!!dogru);
+        u.odul = '';
         if (dogru) {
             u.yakit++;
             if (!u.inisSoru) u.dogru++;
-            if (u.mod === 'rota' || u.dogru % SONSUZ_KALKAN === 0) u.kalkan = Math.min(KALKAN, u.kalkan + 1);
+            if (u.kalkan >= KALKAN) { if (u.mod === 'sonsuz') { u.isik += ODUL; u.odul = 'isik'; } } else if (u.mod === 'rota' || ++u.dolum >= DOLUM) { u.dolum = 0; u.kalkan++; u.odul = 'kalkan'; } else u.odul = 'dolum';
         } else if (!u.inisSoru) u.yanlislar.push(u.k);
         return true;
     }
@@ -350,8 +352,11 @@
         for (const s of B.slice().sort((a, b) => gor.lastIndexOf(a.id) - gor.lastIndexOf(b.id))) if (L.length < KAPI && !L.includes(s)) L.push(s);
         return karistir(L, rnd);
     }
-    /** Sonsuz Uçuş'un n. kapısındaki soru: konular sırayla zorlaşır, yakında sorulan yinelenmez. */
-    function sonsuzSoru(banka, n, sorulan, rnd) {
+    /** Sonsuz Uçuş'un n. kapısındaki soru: konular sırayla zorlaşır, yakında sorulan yinelenmez.
+        kacan: [{ id, n }] kaçırılan sorular ve kapıları; vakti gelen listeden düşer ve bir daha sorulur. */
+    function sonsuzSoru(banka, n, sorulan, rnd, kacan) {
+        const i = kacan ? kacan.findIndex((x) => n - x.n >= TEKRAR) : -1;
+        if (i >= 0) { const [x] = kacan.splice(i, 1); return banka.find((s) => s.id === x.id); }
         const konu = n < 20 ? 1 + Math.floor(n / 2) : 1 + Math.floor(rnd() * 10);
         const B = banka.filter((s) => s.k === konu), taze = B.filter((s) => !sorulan.includes(s.id));
         const L = taze.length ? taze : B;
@@ -368,6 +373,6 @@
         return { id: soru.id, k: soru.k, s: soru.s, sik: S, dogru: yer, n: soru.n };
     }
 
-    return { ADIM, YUK, ORTA, YARICAP, KENAR, ILK, SONBOS, DUR, KAPI, GEREK, KALKAN, INIS, DUZ, ROTA, rasgele, kis, uc, cevir, kayaY, deger, pilotKarar, pilotYolu, araUret, sonsuzRota,
+    return { ADIM, YUK, ORTA, YARICAP, KENAR, ILK, SONBOS, DUR, KAPI, GEREK, KALKAN, DOLUM, ODUL, TEKRAR, INIS, DUZ, ROTA, rasgele, kis, uc, cevir, kayaY, deger, pilotKarar, pilotYolu, araUret, sonsuzRota,
         ucus, dokun, adim, yanit, gecir, yildiz, skor, yolu, hizi, araR, karistir, rotaSorulari, sonsuzSoru, sikla };
 }));
