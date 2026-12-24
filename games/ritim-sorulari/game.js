@@ -310,7 +310,7 @@ function bitti(z) {
   } else {
     $('sonBas').textContent = 'Bir daha dene!';
     $('sonMetin').textContent = `12 ölçünün ${z.dogru} tanesini bildin. 7 tane bilince şarkı tamam olur.` + (z.eksik.length ? ' Bunlara bir bak:' : '');
-    [...new Set(z.eksik)].slice(0, innerHeight < 300 ? 3 : innerHeight < 530 ? 4 : 5).forEach((x) => {          // alçak ekranda Menü kartın içinde kalsın
+    [...new Set(z.eksik)].slice(0, 5).forEach((x) => {                     // sığmayanı listeSigdir gizler
       const li = oge('li'), [ad, dizi] = x.split(': ');
       yaz(li, ad);
       if (dizi) { const s = oge('span', 'dizi'); yaz(s, dizi); li.append(': ', s); }                             // sıralama iki satıra bölünmez
@@ -318,7 +318,13 @@ function bitti(z) {
     });
   }
   $('bTekrarYazi').textContent = z.gecti ? 'Bir daha çal' : 'Bir daha dene';
-  $('sonVeil').classList.add('show'); $('bTekrar').focus({ preventScroll: true });
+  $('sonVeil').classList.add('show'); listeSigdir(); $('bTekrar').focus({ preventScroll: true });
+}
+/** Sığmayan örnek gizlenir: Menü her ekranda ve her yazı eninde (Linux, Android daha geniş çizer) kartın içinde kalır */
+function listeSigdir() {
+  const k = document.querySelector('#sonVeil .oy-kart'), L = [...$('sonListe').children];
+  for (const x of L) x.hidden = false;
+  for (let i = L.length - 1; i > 0 && k.scrollHeight > k.clientHeight + 1; i--) L[i].hidden = true;
 }
 
 /* ── Mola ── */
@@ -418,7 +424,7 @@ function boyut() {
     Object.assign(s.style, { left: (w - en) / 2 + 'px', width: en + 'px', top: y + 'px', height: (V.mod === 'iki' ? (w < 360 ? 30 : 32) : 28) + 'px' });
   }
   sayiBoyu(); if ($('tabela').firstChild) tabelaSigdir();
-  if (G.durum === 'menu') menuCiz();
+  if (G.durum === 'menu') menuCiz(); else if (G.durum === 'sonuc') listeSigdir();
   // geri sayım tabelayla davulların arasında durur: davuldaki sayılara karışmaz
   const ust_ = Math.max(V.tabela.y + V.tabela.h / 2, V.hud), alt_ = Math.min(...V.davul.map((d) => d.y - 42 * d.k));
   Object.assign($('sayim').style, { top: (ust_ + alt_) / 2 + 'px', fontSize: Math.min(170, (alt_ - ust_) * 0.8) + 'px' });

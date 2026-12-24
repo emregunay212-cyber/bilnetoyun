@@ -554,7 +554,7 @@ function duraklariKur() {
     const kutu = el('span', 'kutu'), yazi = el('span', 'dYazi'), y = el('span', 'dYildiz');
     kutu.append(el('b', '', i + 1));
     if (kilitli) y.append(ikon('kilit')); else for (let k = 0; k < 3; k++) { const r = ikon('yildiz'); if (k >= n) r.classList.add('yok'); y.append(r); }
-    yazi.append(el('span', 'dAd', ad), y); b.append(kutu, yazi);
+    yazi.append(el('span', 'dAd', ad.replace('Hayvanların', 'Hayvan\u00ADların')), y); b.append(kutu, yazi);
     b.setAttribute('aria-label', `${i + 1}. durak: ${ad}${kilitli ? ', kapalı' : n ? `, ${n} yıldız` : ', açık'}`);
     bas(b, () => { if (!b.disabled) durakAc(G.yol, i); });
     h.append(b);
@@ -563,8 +563,9 @@ function duraklariKur() {
 function haritaCiz() {
   const h = $('harita'), W = h.clientWidth, H = h.clientHeight, dik = govde.classList.contains('dik'), sut = dik ? 2 : 4, sat = 8 / sut, L = [...h.querySelectorAll('.durak')];
   if (!W || !L.length) return;
-  const pay = govde.classList.contains('genis') ? 46 : W < 350 ? 5 : 18, hx = (W - pay * 2) / sut, hy = H / sat;
-  const pw = Math.min(govde.classList.contains('genis') ? clamp(W * 0.175, 250, 380) : 230, hx - (dik ? 10 : govde.classList.contains('genis') ? 60 : 14)), ph = clamp(hy - (dik ? 14 : 26), 56, dik ? 92 : clamp(H * 0.19, 116, 170)), N = [];
+  const kucuk = govde.classList.contains('yatay') && govde.classList.contains('ufak');      // en küçük yatay telefon: solda Zıp'ın yeri kalır, artan en kartların
+  const pay = govde.classList.contains('genis') ? 46 : W < 350 ? 5 : kucuk ? 19 : 18, hx = (W - pay - (kucuk ? 6 : pay)) / sut, hy = H / sat;
+  const pw = Math.min(govde.classList.contains('genis') ? clamp(W * 0.175, 250, 380) : 230, hx - (dik ? 10 : govde.classList.contains('genis') ? 60 : kucuk ? 8 : 14)), ph = clamp(hy - (dik ? 14 : 26), 56, dik ? 92 : clamp(H * 0.19, 116, 170)), N = [];
   for (let i = 0; i < 8; i++) { const r = Math.floor(i / sut), c = r % 2 ? sut - 1 - i % sut : i % sut; N.push([pay + (c + 0.5) * hx, (r + 0.5) * hy]); }
   h.style.setProperty('--pw', Math.floor(pw) + 'px'); h.style.setProperty('--ph', Math.floor(ph) + 'px');
   L.forEach((b, i) => { b.style.left = N[i][0] + 'px'; b.style.top = N[i][1] + 'px'; });

@@ -724,7 +724,8 @@ function kare(z) {
 }
 window.addEventListener('resize', yerles);
 EduKit.onHidden(() => { gizli = true; persist(); try { window.speechSynthesis.cancel(); } catch (e) { /* yok */ } }, () => { gizli = false; });
-addEventListener('pagehide', () => { const O = G.O; if (O && O.tur === 'ogun' && O.dogru > 0) sonucYaz(O); });      // öğünün ortasında siteye dönen, bildiği kelimelerin puanını alır
+const kayitSahibi = () => { try { return localStorage.getItem('bo_kayit_sahip'); } catch (e) { return null; } }, SAHIP = kayitSahibi();   // uyuyan sekme geç kapanırsa puan sonraki çocuğa yazılmaz
+addEventListener('pagehide', () => { const O = G.O; if (O && O.tur === 'ogun' && O.dogru > 0 && kayitSahibi() === SAHIP) sonucYaz(O); });      // öğünün ortasında siteye dönen, bildiği kelimelerin puanını alır
 try { window.speechSynthesis.getVoices(); } catch (e) { /* ses yok */ }
 
 /* ── Başlat ── */

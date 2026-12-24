@@ -33,20 +33,60 @@ const Auth = (() => {
     // Zindan Okçusu bölüm/altın/ekipman + yüksek skorlar + seviye editörü kayıtları.
     // Bil ve Fethet sefer kaydı + Kelime Madeni 3D dünya kaydı (eğitsel seri Faz 0).
     // Google kullanıcısında users/{uid}/gameSaves altında senkronlanır.
-    const GAME_SAVE_KEYS = ['zindan_okcusu_save_v1', 'tetris-best', 'egim-best', 'bk-highscore', 'menuLevels', 'menuLevelsPath', 'atesbuz_ilerleme', 'bilfethet_save', 'bilfethet_stats', 'kelimemadeni_save', 'kelimemadeni_stats', 'bilgimadenci_stats', 'matpatlatma_stats', 'kelimebalonu_stats', 'bilgitakimi_save', 'bilgitakimi_stats', 'matkafe_stats', 'bilimdedektifi_stats', 'bilgiciftligi_save', 'bilgiciftligi_stats', 'kelimecanavar_save', 'eslestirme_stats', 'kelimekurtarma_stats', 'bilgiyilani_stats', 'ritim_stats', 'kesir2048_stats', 'gunlukkelime_save', 'gunlukkelime_stats', 'sayininja_stats', 'bilgikulesi_stats', 'labirent_stats', 'cevapkosusu_stats', 'bilgisavunmasi_stats', 'fizikfirlatma_stats', 'emojiyapici_save', 'lingo_used', 'lingo_stats', 'bilnet_score_queue', 'bilnet_meta', 'rk_ilerleme', 'obur_ilerleme', 'balonlabirenti_ilerleme', 'legomacerasi_ilerleme', 'kodmacerasi_ilerleme', 'satranc_ilerleme'];
+    const GAME_SAVE_KEYS = ['spacewaves_ilerleme', 'zindan_okcusu_save_v1', 'tetris-best', 'egim-best', 'bk-highscore', 'menuLevels', 'menuLevelsPath', 'atesbuz_ilerleme', 'bilfethet_save', 'bilfethet_stats', 'kelimemadeni_save', 'kelimemadeni_stats', 'bilgimadenci_stats', 'matpatlatma_stats', 'kelimebalonu_stats', 'bilgitakimi_save', 'bilgitakimi_stats', 'matkafe_stats', 'bilimdedektifi_stats', 'bilgiciftligi_save', 'bilgiciftligi_stats', 'kelimecanavar_save', 'eslestirme_stats', 'kelimekurtarma_stats', 'bilgiyilani_stats', 'ritim_stats', 'kesir2048_stats', 'gunlukkelime_save', 'gunlukkelime_stats', 'sayininja_stats', 'bilgikulesi_stats', 'labirent_stats', 'cevapkosusu_stats', 'bilgisavunmasi_stats', 'fizikfirlatma_stats', 'emojiyapici_save', 'lingo_used', 'lingo_stats', 'bilnet_score_queue', 'bilnet_meta', 'rk_ilerleme', 'obur_ilerleme', 'balonlabirenti_ilerleme', 'legomacerasi_ilerleme', 'kodmacerasi_ilerleme', 'satranc_ilerleme'];
+    const META = 'bilnet_meta', KUYRUK = 'bilnet_score_queue';   // jeton kaydı kuyruktan ÖNCE yazılır (yukarıdaki sıra)
     const lastGameSave = {};   // key -> son buluta yazılan değer (gereksiz yazımı önler)
     let gsTimer = null;
     let gsWired = false;
     let kayitHazir = false;    // hesabın bulut kayıtları yerele indi; inmeden buluta yazılmaz (boş yerel, buluttakini ezerdi)
     let oturumNo = 0;          // her giriş / çıkışta artar: geç gelen bulut yanıtı sonraki çocuğun üstüne yazılmasın
 
-    // Yereldeki oyun kayıtları kimin: Google uid'i ya da 'misafir'; çıkışta silinir. Bu bilgi yoksa (eski sürümden kalan
-    // cihaz) yereldeki kayıt girene ait sayılır, eskisi gibi.
-    const KAYIT_SAHIP = 'bo_kayit_sahip';
+    // Yereldeki oyun kayıtları kimin: Google uid'i, 'misafir' ya da 'kimse' (çıkış yapıldı; sonra yazılan artık girende silinir).
+    // Bu bilgi yoksa (eski sürümden kalan cihaz) yereldeki kayıt girene ait sayılır, eskisi gibi.
+    // Depo bütün sekmelerde ORTAKTIR: sahibi değişince öteki sekmeler oturumu bırakır (sahipDegisti).
+    const KAYIT_SAHIP = 'bo_kayit_sahip', MISAFIR = 'misafir', KIMSE = 'kimse';
     function yerelOku(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-    function sahipYaz(kim) {
-        try { if (kim) localStorage.setItem(KAYIT_SAHIP, kim); else localStorage.removeItem(KAYIT_SAHIP); } catch (e) { /* depolama kapalı */ }
+    function yerelYaz(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }   // depolama kapalı ya da dolu
+    // Yereldeki kayıt başkasının mı (depolama kapalıysa bilinmez, "hayır")
+    function baskasinin(uid) { const s = yerelOku(KAYIT_SAHIP); return s !== null && s !== uid; }
+
+    // Kasa: hesap bu cihazdan ayrılırken son kazandığı jeton buluta YETİŞMEDİYSE (bağlantı yok, yazım reddedildi) jeton kaydı burada
+    // bekler { uid: kayıt }; çocuk geri girince buluttakiyle birleşir. Buluta yetiştiği görülünce silinir (gizlilik sayfası: çıkışta
+    // cihazdaki kopya silinir). Yalnız o hesaba uygulanır, ekranda gösterilmez.
+    const KASA = 'bo_jeton_kasasi', KASA_EN_COK = 12;
+    let onayli = { uid: null, kayit: null };   // bulutta olduğu kesin bilinen son jeton kaydı
+    function kasa() { try { return JSON.parse(localStorage.getItem(KASA)) || {}; } catch (e) { return {}; } }
+    function kasayaKoy(uid) {
+        const m = yerelOku(META);
+        if (!m || !uid || uid === MISAFIR || uid === KIMSE) return;
+        const k = kasa(), birlesik = BilnetMeta.birlestir(k[uid], m);
+        if (onayli.uid === uid && !BilnetMeta.eksik(onayli.kayit, birlesik)) { kasadanSil(uid); return; }
+        delete k[uid]; k[uid] = birlesik;                        // en son ayrılan en sonda
+        for (const eski of Object.keys(k).slice(0, -KASA_EN_COK)) delete k[eski];
+        yerelYaz(KASA, JSON.stringify(k));
     }
+    function kasadanSil(uid) {
+        const k = kasa();
+        if (!k[uid]) return;
+        delete k[uid];
+        if (Object.keys(k).length) yerelYaz(KASA, JSON.stringify(k));
+        else try { localStorage.removeItem(KASA); } catch (e) { /* depolama kapalı */ }
+    }
+    function bulutOnayladi(uid, kayit) {
+        onayli = { uid, kayit };
+        if (kasa()[uid] && !BilnetMeta.eksik(kayit, kasa()[uid])) kasadanSil(uid);
+    }
+
+    // Yereldeki kayıtlar el değiştirir. ÖNCE sahip yazılır: öteki sekme, silinen kaydı kendi çocuğununki sanıp geri yazmasın.
+    function devret(kim) {
+        const eski = yerelOku(KAYIT_SAHIP);
+        kasayaKoy(eski);
+        if (eski !== kim) yerelYaz(KAYIT_SAHIP, KIMSE);
+        clearGameSaves();
+        yerelYaz(KAYIT_SAHIP, kim);
+    }
+
+    let sonKullanici = null;   // Firebase'in bu sekmeye son bildirdiği hesap
 
     function cloudRef(uid) { return db.ref('users/' + uid + '/progress'); }
     function gameSavesRef(uid) { return db.ref('users/' + uid + '/gameSaves'); }
@@ -63,15 +103,59 @@ const Auth = (() => {
     // Kayıtların sahibi başkasıysa yazılmaz: başka sekmede çıkış yapılınca silinen kayıtlar buluttan da silinmesin.
     function pushGameSaves() {
         if (mode !== 'google' || !currentUser || !kayitHazir || yerelOku(KAYIT_SAHIP) !== currentUser.uid) return;
-        const updates = {};
+        const no = oturumNo, uid = currentUser.uid, updates = {}, onceki = {};
         for (const k of GAME_SAVE_KEYS) {
             const v = yerelOku(k);
             const prev = (lastGameSave[k] === undefined) ? null : lastGameSave[k];
-            if (v !== prev) { updates[k] = v; lastGameSave[k] = v; }   // null → Firebase anahtarı siler
+            if (k === META ? !BilnetMeta.eksik(prev, v) : v === prev) continue;
+            updates[k] = v; onceki[k] = prev; lastGameSave[k] = v;     // null → Firebase anahtarı siler (jeton kaydı hiç silinmez)
         }
-        if (!Object.keys(updates).length) return;
-        const fail = cloudFail('Oyun kayıtları buluta yazılamadı');
-        try { gameSavesRef(currentUser.uid).update(updates).catch(fail); } catch (e) { fail(e); }
+        const yaz = (is, anahtarlar) => {
+            const fail = (e) => {
+                if (no !== oturumNo) { console.error('Oyun kayıtları buluta yazılamadı (oturum kapandı):', e); return; }   // jeton kasada
+                for (const k of anahtarlar) if (lastGameSave[k] === updates[k]) lastGameSave[k] = onceki[k];               // sonraki yazım yeniden dener
+                cloudFail('Oyun kayıtları buluta yazılamadı')(e);
+            };
+            try { is().catch(fail); } catch (e) { fail(e); }
+        };
+        if (updates[META] !== undefined) { const v = updates[META]; yaz(() => jetonYaz(uid, v, no), [META]); }
+        const digerleri = Object.keys(updates).filter((k) => k !== META);
+        if (digerleri.length) yaz(() => gameSavesRef(uid).update(Object.fromEntries(digerleri.map((k) => [k, updates[k]]))), digerleri);
+    }
+    // Jeton kaydı buluttakinin üstüne yazılmaz, onunla BİRLEŞTİRİLİR: çocuk başka cihazda da oynamış olabilir (bağlantısı kopan
+    // cihazın bekleyen yazımı saatler sonra gider). İşlem (transaction) yoksa düz yazılır; en son görülen bulut kaydı zaten içindedir.
+    async function jetonYaz(uid, kayit, no) {
+        const dal = db.ref('users/' + uid + '/gameSaves/' + META);
+        if (typeof dal.transaction !== 'function') {
+            await gameSavesRef(uid).update({ [META]: kayit });
+            bulutOnayladi(uid, kayit);
+            return;
+        }
+        const r = await dal.transaction((bulut) => BilnetMeta.birlestir(bulut, kayit), undefined, false);
+        if (!r || !r.committed) throw new Error('jeton kaydı işlemi tamamlanmadı');
+        bulutOnayladi(uid, r.snapshot.val());
+        if (no === oturumNo) buluttanGeldi(r.snapshot.val());
+    }
+    // Buluttaki jeton kaydı (yazınca ya da başka cihaz değiştirince) yereldekine eklenir; bulutta eksik varsa tamamlanır
+    function buluttanGeldi(kayit) {
+        if (!kayit || !kayitHazir || baskasinin(currentUser.uid)) return;
+        lastGameSave[META] = kayit;
+        BilnetMeta.kayitDegisti(kayit);
+        // Yalnız kazanılan eksikse cevap yazılır. Gün ve seri için yazılmaz: takvimi farklı iki cihaz açık kaldıkça birbirinin
+        // yazdığını düzeltip dururdu. O fark bu cihazın kendi sonraki yazımıyla (puan, çıkış) gider.
+        if (BilnetMeta.eksik(kayit, yerelOku(META), false)) scheduleGameSavePush();
+    }
+    let jetonDali = null;      // başka cihazda kazanılanı canlı dinler
+    function jetonuDinle(uid) {
+        const no = oturumNo, dal = db.ref('users/' + uid + '/gameSaves/' + META);
+        const cb = (snap) => {
+            const kayit = snap.val();
+            if (no !== oturumNo || !kayit) return;
+            bulutOnayladi(uid, kayit);      // dinleyici yalnız sunucudakini bildirir (jetonYaz yerelde önden uygulamaz)
+            buluttanGeldi(kayit);
+        };
+        dal.on('value', cb, (e) => console.warn('Jeton kaydı buluttan dinlenemiyor:', e));
+        jetonDali = () => dal.off('value', cb);
     }
     // Tuval'in resimleri buluta gitmez, yalnız bu cihazda durur. Ortak bilgisayarda sonraki çocuğa kalmasın diye
     // GİRİŞTE silinir (sahip kararı, 23 Ara 2026): misafirde her girişte, Google'da başka bir hesap girince.
@@ -93,18 +177,13 @@ const Auth = (() => {
             try { localStorage.removeItem(k); } catch (e) {}
             lastGameSave[k] = null;
         }
+        // Çevrim içi oyunlara yazılan ad sonraki çocuğa kalmasın. GAME_SAVE_KEYS'e eklenmez: o liste buluta gider, ad gitmez.
+        try { localStorage.removeItem('mp_name'); } catch (e) {}
     }
 
-    // Jeton / seri / rozet bellekte de durur (js/bilnet-meta.js): oturum değişince yerelden yeniden okunur
-    function jetonuYenile(giris) {
-        try { BilnetMeta.yenidenOku(giris); } catch (e) { console.error('Jeton kaydı okunamadı:', e); }
-    }
-    // Jeton yalnız artar. Aynı hesabın bu cihazdaki kaydı buluttan ilerideyse (bağlantı kopukken kazandı) yereldeki kalır.
-    function jetonuIleride(yerel, bulut) {
-        try {
-            const y = JSON.parse(yerel), b = JSON.parse(bulut);
-            return y.coins > b.coins && y.lastDay >= b.lastDay;
-        } catch (e) { return false; }
+    // Jeton / seri / rozet bellekte de durur (js/bilnet-meta.js): çocuk içeri girince yerelden yeniden okunur
+    function jetonuAc(kim) {
+        try { BilnetMeta.oturumAc(kim); } catch (e) { console.error('Jeton kaydı okunamadı:', e); }
     }
 
     // Oyunların localStorage yazımlarını yakala: iframe oyunları (Zindan) parent pencereye
@@ -113,10 +192,13 @@ const Auth = (() => {
         if (gsWired) return;
         gsWired = true;
         window.addEventListener('storage', (e) => {
-            if (e && e.key && GAME_SAVE_KEYS.indexOf(e.key) !== -1) scheduleGameSavePush();
+            if (!e) return;
+            if (e.key === KAYIT_SAHIP || e.key === null) sahipDegisti();
+            else if (GAME_SAVE_KEYS.indexOf(e.key) !== -1) scheduleGameSavePush();
         });
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') pushGameSaves();
+            else if (yerelOku(KAYIT_SAHIP) !== null) sahipDegisti();   // dondurulan sekmeye bildirim gelmemiş olabilir
         });
         window.addEventListener('pagehide', pushGameSaves);
     }
@@ -126,6 +208,7 @@ const Auth = (() => {
         if (mode !== 'google' || !currentUser) return;
         clearTimeout(pushTimer);
         pushTimer = setTimeout(() => {
+            if (baskasinin(currentUser.uid)) return;       // başka sekmede çıkış yapıldı: sıfırlanan yıldızlar buluta gitmesin
             const fail = cloudFail('İlerleme buluta yazılamadı');
             try { cloudRef(currentUser.uid).set(data).catch(fail); } catch (e) { fail(e); }
         }, 800);
@@ -137,8 +220,9 @@ const Auth = (() => {
     // Dönüş: false → yüklenirken oturum değişti, hiçbir şey yazılmadı.
     async function loadCloudIntoLocal(uid, ayniHesap) {
         const no = oturumNo;
+        const gecersiz = () => no !== oturumNo || baskasinin(uid);
         const snap = await cloudRef(uid).once('value');
-        if (no !== oturumNo) return false;
+        if (gecersiz()) return false;
         const val = snap && snap.val();
         if (val) {
             Progress.setSyncHook(null);     // yüklerken buluta geri-yankı yapma
@@ -153,19 +237,26 @@ const Auth = (() => {
         // ── Oyun-içi kayıtlar (Zindan vb.) ──
         let gsSnap = null;
         try { gsSnap = await gameSavesRef(uid).once('value'); } catch (e) { cloudFail('Oyun kayıtları buluttan okunamadı')(e); }
-        if (no !== oturumNo) return false;
+        if (gecersiz()) return false;
         if (gsSnap) {   // okunamadıysa yereldekiyle devam; bulutta ne olduğu bilinmeden oraya yazılmaz (kayitHazir)
             const gs = gsSnap.val() || {};
+            onayli = { uid, kayit: gs[META] };
             for (const k of GAME_SAVE_KEYS) {
                 lastGameSave[k] = gs[k] != null ? gs[k] : null;
+                let v = gs[k];
+                // Jeton kaydı ve puan kuyruğu değiştirilmez, BİRLEŞİR: bu cihazda bağlantısız ya da az önce öteki sekmede kazanılan kalır
+                if (k === META) v = BilnetMeta.birlestir(BilnetMeta.birlestir(v, kasa()[uid]), ayniHesap ? yerelOku(k) : null);
+                else if (k === KUYRUK && ayniHesap) v = BilnetMeta.kuyrukBirlestir(v, yerelOku(k));
                 // Bulutta yok → yereldeki KORUNUR, aşağıdaki yazım buluta taşır (ilk giriş)
-                if (gs[k] == null || (k === 'bilnet_meta' && ayniHesap && jetonuIleride(yerelOku(k), gs[k]))) continue;
+                if (v == null) continue;
                 // Bulutta var → yereli onunla değiştir (kaldığı yerden / başka cihazdan devam)
-                try { localStorage.setItem(k, gs[k]); } catch (e) { lastGameSave[k] = yerelOku(k); }   // depolama dolu: eski yerel, buluta geri yazılmasın
+                if (!yerelYaz(k, v)) lastGameSave[k] = yerelOku(k);   // depolama dolu: eski yerel, buluta geri yazılmasın
+                else if (k === META) kasadanSil(uid);
             }
             kayitHazir = true;
         }
-        jetonuYenile(true);
+        jetonuAc(uid);
+        if (kayitHazir) jetonuDinle(uid);
         scheduleGameSavePush();
         return true;
     }
@@ -178,17 +269,53 @@ const Auth = (() => {
         clearTimeout(pushTimer);            // bekleyen yıldız yazımı sonraki hesaba gitmesin
         pushTimer = null;
         Progress.setSyncHook(null);
+        if (jetonDali) { jetonDali(); jetonDali = null; }
+        try { BilnetMeta.oturumKapat(); } catch (e) { console.error('Jeton oturumu kapatılamadı:', e); }
+    }
+
+    // Çocuğun açık bıraktığı her şey kapanır. Oyun hub'a dönüşün kendi yolundan (online ya da hâlâ inen oyun, tam ekran, kaydırma
+    // kilidi de): arkada süren oyun sonraki çocuğun kaydına puan yazmasın. Açık <dialog> görünmese de bütün sayfayı kilitler:
+    // giriş ekranının düğmeleri basılmazdı.
+    function acikKalaniKapat() {
+        const oyun = $('game-container');
+        try {
+            if (oyun && !oyun.classList.contains('hidden')) App.navigateToHub(); else GameEngine.destroy();
+        } catch (e) { console.error('Açık oyun kapatılamadı:', e); }
+        delete document.body.dataset.activeGame;
+        document.querySelectorAll('dialog[open]').forEach((p) => Dialog.close(p));
+    }
+
+    // Çocuk dışarıda: açık oyun ve pencereler kapanır, giriş ekranı gelir
+    function disari() {
+        oturumuBirak();
+        acikKalaniKapat();
+        renderAdminLink(null);
+        showLoginScreen();
+    }
+
+    // Başka sekmede çıkış yapıldı ya da başkası girdi. Firebase bunu bu sekmeye saniyeler sonra bildirir (arka sekmede daha geç);
+    // beklenirse bu sekme o arada yeni çocuğun kaydına yazar. Oturum hemen bırakılır, bildirim gelince yeni hesapla açılır.
+    function sahipDegisti() {
+        const kim = yerelOku(KAYIT_SAHIP);
+        if (mode) {
+            if (kim === (mode === 'guest' ? MISAFIR : currentUser.uid)) return;
+            try { sessionStorage.removeItem(GUEST_KEY); } catch (e) { /* depolama kapalı */ }
+            if (currentUser && onayli.uid === currentUser.uid) bulutOnayladi(onayli.uid, onayli.kayit);   // öteki sekme bilmeden kasaya koymuş olabilir
+            disari();
+        } else if (sonKullanici && kim === sonKullanici.uid) applyGoogle(sonKullanici);   // hesap geri geldi, Firebase bunu yeniden bildirmez
     }
 
     function applyGoogle(user) {
+        const oncekiVardi = mode !== null;  // Firebase öteki sekmedeki girişi, sahip değişikliğinden önce bildirebilir
         oturumuBirak();
+        if (oncekiVardi) acikKalaniKapat();
         mode = 'google';
         currentUser = user;
         try { sessionStorage.removeItem(GUEST_KEY); } catch (e) {}
         // Yerelde başka bir çocuğun kaydı kaldıysa (misafir sekmeyi kapattı, oturum kendiliğinden düştü) hesaba karışmasın
         const sahip = yerelOku(KAYIT_SAHIP);
-        if (sahip && sahip !== user.uid) clearGameSaves();
-        sahipYaz(user.uid);
+        if (sahip && sahip !== user.uid) devret(user.uid); else yerelYaz(KAYIT_SAHIP, user.uid);
+        if (sahip === user.uid) BilnetMeta.onizle();
         cizimleriDevral(user.uid);
         hideLoginScreen();
         loadCloudIntoLocal(user.uid, sahip === user.uid).then((tamam) => {
@@ -204,10 +331,9 @@ const Auth = (() => {
     function applyGuest() {
         oturumuBirak();
         mode = 'guest';
+        devret(MISAFIR);                    // misafir: oyun kayıtları da efemer
         Progress.resetAll();                // her misafir girişinde 0 yıldız
-        sahipYaz('misafir');
-        clearGameSaves();                   // misafir: oyun kayıtları da efemer
-        jetonuYenile(true);
+        jetonuAc(MISAFIR);
         cizimleriDevral(null);              // önceki çocuğun resimleri görünmesin
         try { sessionStorage.setItem(GUEST_KEY, '1'); } catch (e) {}
         hideLoginScreen();
@@ -216,11 +342,13 @@ const Auth = (() => {
     }
 
     function resumeGuest() {
+        // Bu arada yereldeki kayıt bir hesabın olduysa misafir onu sürdüremez: yeni misafir
+        if (baskasinin(MISAFIR)) { applyGuest(); return; }
         // Aynı sekme oturumunda yenileme: sıfırlama YAPMA (oturum içi yıldızlar korunur)
         oturumuBirak();
         mode = 'guest';
-        sahipYaz('misafir');
-        jetonuYenile(true);
+        yerelYaz(KAYIT_SAHIP, MISAFIR);
+        jetonuAc(MISAFIR);
         hideLoginScreen();
         renderUserChip(null);
         if (onReady) onReady();
@@ -240,20 +368,23 @@ const Auth = (() => {
             return;
         }
         auth.onAuthStateChanged((user) => {
-            if (user && !user.isAnonymous) {
-                // Token yenilemesi vb. → aynı kullanıcıysa yeniden yükleme yapma
-                // (oyun ortasında yerel ilerlemeyi ezmemek için kritik)
-                if (mode === 'google' && currentUser && currentUser.uid === user.uid) return;
-                applyGoogle(user);
-            } else {
+            if (user && !user.isAnonymous) hesapGirdi(user);
+            else {
+                sonKullanici = null;
                 let isGuest = false;
                 try { isGuest = sessionStorage.getItem(GUEST_KEY) === '1'; } catch (e) {}
-                if (isGuest) { resumeGuest(); return; }
-                oturumuBirak();             // başka sekmede çıkış yapıldı ya da oturum düştü
-                renderAdminLink(null);
-                showLoginScreen();
+                // Misafir zaten içerideyse geç gelen "çıktı" haberi açık oyununu kapatmasın
+                if (isGuest) { if (mode !== 'guest' || baskasinin(MISAFIR)) resumeGuest(); return; }
+                disari();                   // başka sekmede çıkış yapıldı ya da oturum düştü
             }
         });
+    }
+    function hesapGirdi(user) {
+        sonKullanici = user;
+        // Token yenilemesi vb. → aynı kullanıcıysa yeniden yükleme yapma
+        // (oyun ortasında yerel ilerlemeyi ezmemek için kritik)
+        if (mode === 'google' && currentUser && currentUser.uid === user.uid) return;
+        applyGoogle(user);
     }
 
     // ── UI ──
@@ -288,6 +419,7 @@ const Auth = (() => {
         const btn = $('login-google');
         if (btn) btn.disabled = true;
         auth.signInWithPopup(provider)
+            .then((r) => { if (r && r.user) hesapGirdi(r.user); })   // hesap bu sekmede zaten açıksa Firebase değişiklik bildirmez
             .catch((err) => {
                 const code = err && err.code;
                 if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -297,7 +429,7 @@ const Auth = (() => {
                 }
             })
             .finally(() => { if (btn) btn.disabled = false; });
-        // başarı → onAuthStateChanged → applyGoogle
+        // başarı → onAuthStateChanged ya da yukarıdaki .then (hangisi önceyse) → applyGoogle
     }
 
     function signOut() {
@@ -305,10 +437,8 @@ const Auth = (() => {
         pushGameSaves();                    // son saniyede kazanılan jeton / bölüm hesapta kalsın
         const wasGoogle = (mode === 'google');
         oturumuBirak();
-        Progress.resetAll();                // paylaşımlı cihaz: yereli temizle
-        sahipYaz(null);
-        clearGameSaves();                   // oyun kayıtlarını da temizle
-        jetonuYenile(false);
+        devret(KIMSE);                      // paylaşımlı cihaz: oyun kayıtlarını temizle
+        Progress.resetAll();
         renderAdminLink(null);
         if (wasGoogle && auth) {
             // başarı → onAuthStateChanged(null) → showLoginScreen; hata → yine giriş ekranına düş

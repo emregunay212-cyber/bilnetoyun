@@ -229,6 +229,29 @@ const ADIMLAR = {
               const P = { 3: 8, 6: 4, 12: 2, 18: 4 }; G.S.hucre = [3, 0, 6, 12, 0, 6, 0, 3, 3, 0, 12, 18, 0, 6, 0, 3].map((v, i) => v ? { id: 900 + i, v, payda: P[v], tur: 'domates' } : null);
               siparis(); gosterge(); serit('{1/4} + {1/4} = {1/2}');`,
     },
+    'bilgi-takimi': { tam: true,                               // Burak tahtayı taşıyor, çadırların yarısı kurulu
+        kur: `(async () => {
+                while (!['hayvan', 'zip', 'fon_gol', 'kamp1', 'kamp2'].every((a) => Sahne.hazir[a])) await new Promise((f) => setTimeout(f, 50));
+                S.chars = ['asli', 'defne', 'burak']; S.questsDone = 2; S.kamp = { yildiz: { 1: 3, 2: 3 }, takim: ['asli', 'defne', 'burak'], gorulen: [], senlik: false };
+                basla(3); T.ok = Sahne.S.kurulu = 5; T.soru = Object.assign({}, T.soru, { d: 'fen', s: 'Tırtıl büyüyünce ne olur?', siklar: ['kuş', 'kelebek', 'örümcek', 'kurbağa'], dogru: 1 }); T.onde = 'burak';
+                soruYaz(); ustYaz(); takimYaz(); balon(''); Sahne.zipGit(5, true); yerlesim(); await document.fonts.ready;
+                for (let i = 0; i < 40; i++) zaman(1 / 30);
+                yanit(1); for (let i = 0; i < 14; i++) zaman(1 / 30);
+                window.requestAnimationFrame = () => 0;
+              })()` },
+    'space-waves': { once: 1800, tikla: ['.uw-menu .uw-ana'], ara: 300, sonra: 1,          // ilk rota, roket ortada ve önünde kaya varken durur
+        kur: `new Promise((bitti) => { let son = -1; setTimeout(bitti, 15000); const tik = () => {
+                const { u } = SpaceWaves.durum(); if (u.durum === 'uc' && !u.k) { u.k = 1; u.x = 60; }          // ilk aralık boş, ikincide kaya var
+                const T = Math.floor(u.t / 0.1), L = u.aralar[u.k].engel;
+                const bas = () => document.querySelector('.uw-tuval').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, clientX: 200, clientY: 200 }));
+                if (u.durum === 'uc' && Math.abs(u.y - 215) < 25 && L.some((e) => e.x > u.x + 150 && e.x < u.x + 330)) { window.requestAnimationFrame = () => 0; document.querySelector('.uw-soz').hidden = true; bitti(); return; }
+                if (u.durum === 'bekle') bas(); else if (u.durum === 'uc' && T !== son) { son = T; if (SwMotor.pilotKarar(L, u.hizSimdi || SwMotor.hizi(u), u).cevir) bas(); }
+                requestAnimationFrame(tik); }; tik(); })` },
+    'kelime-balonu': { tam: true, sonra: 1200,                  // yastık ipi: tavşan çarşafta, r ve a ipte; Zıp leğende. Her çekimde aynı
+        kur: `(async () => { let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+              for (let i = 0; i < 60; i++) { basla('4-1'); if (G.O.kel.en === 'rabbit') break; }
+              const B = (ms) => new Promise((r) => setTimeout(r, ms)); await B(1200);
+              for (let i = 0; i < 2; i++) { at(KBMotor.dogruKopuk(G.O)); await B(900); } })()` },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));
@@ -262,8 +285,7 @@ const ADIMLAR = {
     // Unity derlemeleri: açılış logosu geçsin
     'kardan-adam-bahcesi': { once: 16000 },
     'yercekimi-yolculugu': { once: 16000 },
-    // geri sayım bitsin (space-waves: ilk çarpışmadan önce)
-    'space-waves': { once: 3700 },
+    // geri sayım bitsin
     'tetris': { once: 5500 },
 };
 

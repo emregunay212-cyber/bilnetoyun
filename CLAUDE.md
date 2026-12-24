@@ -381,6 +381,30 @@ const ModulAdi = (() => {
 - Kesir metinleri `{1/4}` diye yazılır, ekranda alt alta çizilir; kesre ek yazma, cümleyi eksiz kur.
 - Kayıt anahtarı `kesir2048_stats` değişmez. İçerik: bilinen 2048'in kare taşlı görünüşüne dönme.
 
+### Bilgi Takımı (`games/bilgi-takimi/`, 24 Ara 2026 baştan yazıldı: İzci Kampı, 10 yapı, 10 arkadaş, 113 soru + 74 sözcük + üretilen işlemler)
+- `js/sorular.js` banka ve sözlük · `js/bolumler.js` yapılar ve arkadaşlar · `js/motor.js` kural ve kayıt (DOM'suz) · `js/cizim.js` sahne · `game.js` akış ve yerleşim.
+- Yapının `parca` sayısı `cizim.js` YAPI'daki parça listesiyle AYNI olmalı (spec denetler). Parça ya da ip değişince motor testindeki geçme oranları yeniden ölçülür.
+- Soru eklerken İLK şık doğru, neden zorunlu → `node tests/bilgi-takimi-motor.mjs`; sonra spec (her soru on boyda, üst sıra ve takım on üç boyda taşma için ölçülür).
+- Kayıt `bilgitakimi_save`: `energy/daily/season*` eskiden kalma, silinmez; yenisi `kamp` içinde (`kamp.secti`: çocuk arkadaş seçmeyi öğrendi, söz bir daha çıkmaz). `bilgitakimi_stats.seasonsCompleted` rozeti besler. Puan yapı bittiği ANDA bir kez yazılır.
+- Çizim: `tools/blender/oyunlar/bilgi-takimi.py` → `paketle.py`. **Test:** `npm run test:bilgi-takimi`.
+
+### Space Waves / Işık Rotası (`js/games/space-waves*.js`, 24 Ara 2026 baştan yazıldı: 10 rota + Sonsuz Uçuş)
+- **Saf motor** `space-waves-motor.js` (DOM yok, dünya yüksekliği 420, sabit adım): uçuş, engel, kapı, yakıt, kalkan, puan. Sonsuz Uçuş'ta iki doğru bir kalkan doldurur, kalkanlar tamsa doğru +5 ışıktır; kaçırılan soru iki kapı sonra yine gelir. Sorular `space-waves-questions.js` (10 konu × 11; doğru şık bankada hep ilk, oyunda karıştırılır). Sahne `space-waves-cizim.js` (`SwSahne`), akış `space-waves.js`.
+- Duraklara topluca "gezegen" denmez (Ay uydu, Ceres ve Plüton cüce gezegen): "durak" ya da "rota".
+- **Kural, soru ya da hız değişince:** `node tests/space-waves-motor.mjs` (`DENEME=1000` plan ölçüsü): rastgele basan inemez, %75 bilen çocuk iner, Sonsuz Uçuş'ta bilen bilmeyenin en az 1,4 katı skor yapar.
+- Kayıt `spacewaves_ilerleme` iniş anında bir kez yazılır; eski yıldızı olan çocukta ilk üç rota açık gelir.
+- **İsim listesi** `leaderboards/space-waves`: `firebase.database()` yalnız "Kaydet"te çağrılır. Test, sayfa açılmadan Firebase adreslerini kapatır ve sahte veritabanı kullanır; canlıya yazma.
+- Ekran sınıfları: `.dikey`, `.basik` (yan telefon), `.dar`, `.alcak` (tarayıcı çubukları açık küçük pencere).
+
+### Kelime Balonu (`games/kelime-balonu/`, 24 Ara 2026 baştan yazıldı: 4 ip × 6 = 24 bölüm)
+- Kural `js/motor.js` (DOM'suz, tohumlu), kelimeler ve bölümler `js/kelimeler.js`, yerleşim + çizim `js/cizim.js`, akış `game.js`. Atışın sonucu dokunulduğu anda bellidir; uçuş, patlama ve harf yalnız görüntüdür.
+- **Kelime, bölüm ya da tahta değişince:** `node tests/kelime-balonu-motor.mjs`. Karalayan robotun geçmediğini, %75 bilenin geçtiğini, sıradaki harfe hep yol olduğunu ölçer. Yeni kelimenin resmi `data/icons.json` "dosyalar"a yazılır, sonra `npm run icons`.
+- Köpüğün yeri ikidir: `yeri(b)` varacağı yer, `konum(b)` göründüğü yer (yükselme, 3. ipte rüzgâr). Dokunuş ve testler `konum`a bakar.
+- Üç yerleşim var: dik (7 sütun), geniş (11), yatık (yükseklik en çok 430). Ekran dönünce harfler aynı kalır (`yenidenDiz`).
+- 2-4. ipte yeni kelime ilk harf vurulana kadar açık durur (`ortSay` / `ortDene`), en az `gorun(kelime)` saniye; örtüdeki göz (`bBak`) cezasız yeniden gösterir. Göz "hatırla", "eksik harf" ve "kendin kur"a konmaz.
+- İnmeyen ikonun yerine düz biçim gelir (`inmedi` → `oyun.css` `.duz-*`): yeni ortak ikon kullanılırsa oraya karşılığı yazılır.
+- Kayıt `kelimebalonu_stats`: `best[1..4]` rozetlerce okunur, silinmez.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.
@@ -488,7 +512,7 @@ const ModulAdi = (() => {
 
 ### Oyun açıkken jeton bildirimi üstte (`#meta-toast`, 9 Ara 2026)
 
-- **Hesap kaydı** (`js/auth.js` + `js/bilnet-meta.js`, test `tests/auth-kayit.spec.js`): oturum değişince jeton, seri ve rozet yerelden baştan okunur. Buluta yalnız hesabın kaydı inmişse ve yereldeki kayıt o hesabınsa yazılır (`localStorage bo_kayit_sahip`). Bu iki koşulu kaldıran değişiklik, yeni cihazda giren çocuğun buluttaki jetonunu siler.
+- **Hesap kaydı** (`js/auth.js` + `js/bilnet-meta.js`, testler `tests/auth-kayit.spec.js`, `tests/jeton-sekmeler.spec.js`, `tests/jeton-birlesim-motor.mjs`): jeton, seri ve rozet hiçbir yolda ezilmez, **birleştirilir** (iki sekme, iki cihaz, eski sürüm); buluta transaction ile yazılır. Sekme yalnız oturum açtığı hesabın kaydına yazar, sahip değişince öteki sekmeler bırakır. Ağ kesikken çıkılırsa yetişmeyen jeton `bo_jeton_kasasi`nda bekler. Buluta yalnız hesabın kaydı inmişse ve yereldeki kayıt o hesabınsa yazılır (`localStorage bo_kayit_sahip`). Bu iki koşulu kaldıran değişiklik, yeni cihazda giren çocuğun buluttaki jetonunu siler.
 - **Ses düğmesi** çerçevedeki oyunu ses çıkışından kısar (`js/app.js`); oyun kendi ses ayarını hub'a bağlamaz. **İnemeyen resim** `js/oyun-gorsel.js`'te 4 saniyede bir yeniden istenir: çizim döngüsüne kendi `Image` isteğini yazma.
 - `js/bilnet-meta.js` bildirimi ("Günlük giriş +5", "+N jeton kazandın", rozet) hub'da ekranın altında, **oyun görünümünde üstte** (oyun araç
   çubuğunun üstünde) belirir: altta oyunların kendi parçaları durur (Donanım Dağı / On Parmak kelime panosu ve ekran klavyesi). Günün ilk girişinde
@@ -666,7 +690,12 @@ const ModulAdi = (() => {
 - Blooket tarzı kendi hızında yarış: oyuncu kendi node'unu yazar (çalma hedefin `gold`'una da yazar), altın HEP transaction. Test: `npm run test:altin-avi` (sahte RTDB `tests/helpers/fake-rtdb.js` + `page.clock`; canlı DB'ye dokunmaz; `window.firebase` yazılamaz, canlı Firebase isteği/websocket'i testi düşürür).
 - **Kurallar İSTEMCİ tarafı caydırıcıdır, sunucuda zorlanmaz:** `database.rules.json` `rooms/altin-avi/$code` altında kimliksiz yazıma izin verir (konsoldan altın/durum yazılabilir). Ceza/kilit çocukların okumadan basmasını önler, hileyi değil. Gerçek çözüm Firebase Anonymous Auth + kural sıkılaştırma (ayrı iş; KVKK/çocuk verisi değerlendirmesi ister).
 - **"Tıklayarak geç" istismarına karşı** (30 Eyl 2026 sınıf gözlemi: yanlışın bedeli yoktu, doğru cevap %64 B'ydi): şıklar HER gösterimde oyuncuya özel karışır (`shown`; `correctIdx` veridir, ekran konumu değil) · soru çizilince okuma kilidi (`READ_LOCK_*`, şıklar `disabled`, devreden tıklama sayılmaz) · yanlış = **tıklanamayan** bekleme `WRONG_LOCK_MS` 3/5/8 sn (art arda; doğruda sıfırlanır) + `WRONG_GOLD_PENALTY` altın. Testler bu sayıları kilitler (bekleme sınırları ±100 ms, okuma kilidi alt sınırı, ikinci koruma katmanı; mutasyonla doğrulandı). **Yanlış ekranını tıklayınca geçilir yapma.** Okuma göstergesi sorunun ALTINDA, şıkların üstünde (küçük ekranda şıklar taşar); `prefers-reduced-motion`'da çubuk gizlenir (dolu görünüp "hazır" sanılmasın).
-- Çalma kasası KALIR (Blooket kimliği); host oda kurarken `ÇALMA KASASI: AÇIK/KAPALI` seçer (`room.stealEnabled`; alan yoksa açık). Kapalıysa havuzdan çıkar.
+- Çalma kuralı KALIR ama ekranda **dalga sandığı** diye anlatılır (çalma/soyma sözü yok, motor testi kaynak metni tarar). Alan adı aynı: `room.stealEnabled` (yoksa açık). Sayılar ve yazılan yollar testle kilitli: açık kalan eski sekmeyle yeni sekme aynı odada oynar.
+- `altin-avi-kural.js` DOM'suz kural ve bütün sözler (soru sırası, yanlış sorunun 5 soru sonra dönmesi, ödül çekilişi, kaptan seçimi) → `node tests/altin-avi-motor.mjs`. Kaptan hayvanı oyuncu kimliğinden hesaplanır, veritabanına yazılmaz.
+- Sandık sunucu onayını beklemez (dalga en çok 2,5 sn bekler); altın yine transaction.
+- "Sıralamayı büyüt" (öğretmen tahtası) ve "En çok takıldığın soru" yalnız o ekranda yaşar, veri yazmaz.
+- Yerleşim sahne boyuna göre `aa-genis / aa-dik / aa-yatik / aa-kisa` sınıfları ve `--s` ölçeğiyle; sekiz boyun testi bütün ekranları %2 geniş yazıyla ölçer.
+- Ad yazan her öğe `.aa-ad` (tek satır) ya da `.aa-ad2` (iki satır) taşır, içerik ya da boy değişince `adlariSigdir()` çağrılır. Ekran değiştiren her yerde (kilit açılışı, sandıklar, sandallar) `basislariEskit()`: o an basılı parmak yeni ekranda düğme seçmez.
 - Bitiş SUNUCU saatiyle: `serverNow()` = `Date.now()` + `.info/serverTimeOffset`; istemci saatiyle `endsAt` yazılmaz/okunmaz (kayık saatli tek cihaz oyunu erken bitirirdi). Altın yalnız `state === 'PLAYING'` iken yazılır (`canWriteGold`; çalmanın kazanç aşaması muaf — toplam korunur). Final podyumu `finalRoster`'dan (son bilinen oyuncular; çıkanların düğümü silinse de sıralama kaymaz) çizilir ve bitişten sonra gelen yazımlarla tazelenir. Zamanlayıcılar `later()` ile izlenir, `cleanup()` temizler. Ekran okuyucu: kalıcı `#aa-live` bölgesine `announce()`.
 - Soru bankasına soru eklerken: doğru cevabın konumu önemsiz (karışıyor) ama doğru şık hep en uzun olmasın (bankada %79 böyleydi → "en uzun şıkkı seç" okumadan dürüst oyuncudan çok kazandırıyordu, simülasyonla ölçüldü). Test (`tests/altin-avi.spec.js` "soru bankası") en uzun-şık payını sınırlar.
 

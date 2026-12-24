@@ -43,7 +43,7 @@ h1, h2, #balon, .yz, .cip, .kBaslik { font-family: 'Fredoka', 'Nunito', sans-ser
 .durak.oldu .kutu::before { background-image: var(--g-kutu_1); }
 .durak .kutu b { position: absolute; right: -6px; top: -9px; min-width: 28px; height: 28px; padding: 0 4px; border-radius: 14px; background: var(--yol); box-shadow: 0 0 0 2px #fff8e8; color: #fff; font: 700 17px/28px 'Fredoka', 'Nunito', sans-serif; text-align: center; }
 .dYazi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.dAd { font-size: clamp(14px, calc(var(--pw) * .092), 26px); font-weight: 900; line-height: 1.12; color: var(--yazi); }
+.dAd { font-size: clamp(14px, calc(var(--pw) * .1 - 2px), 26px); font-weight: 900; line-height: 1.12; color: var(--yazi); -webkit-hyphens: none; hyphens: none; } .ufak .dAd { -webkit-hyphens: manual; hyphens: manual; }      /* yalnız en dar kart uzun sözcüğü hece yerinden böler */
 .dYildiz { display: flex; height: 20px; } .dYildiz img { width: 20px; height: 20px; } .dYildiz img.yok { filter: grayscale(1); opacity: .32; }
 .durak.sira { background: #fff; box-shadow: 0 0 0 4px var(--yol), 0 7px 0 3px rgba(40, 50, 70, .35); z-index: 2; }
 .durak.kilitli { background: #f0e6d0; cursor: default; } .durak.kilitli .kutu::before { filter: grayscale(.85) opacity(.6); } .durak.kilitli .dAd { color: #665d4b; } .durak.kilitli .kutu b { background: #7d7463; }
@@ -51,7 +51,7 @@ h1, h2, #balon, .yz, .cip, .kBaslik { font-family: 'Fredoka', 'Nunito', sans-ser
 @media (hover: hover) and (pointer: fine) { .durak:not(:disabled):hover { background: #fff; transform: translate(-50%, -54%); } }
 /* telefonda kart dar: numara yazının altında, boş köşede durur; kutu incelir ki uzun ad sığsın */
 .dik .durak .kutu b, .yatay .durak .kutu b { top: auto; bottom: -8px; }
-.dik .durak .kutu { width: min(calc(var(--ph) * .62), calc(var(--pw) * .3)); } .yatay.ufak .durak .kutu { width: calc(var(--pw) * .26); }
+.dik .durak .kutu { width: min(calc(var(--ph) * .62), calc(var(--pw) * .3)); } .yatay.ufak .durak .kutu { width: clamp(20px, calc(var(--pw) - 100px), calc(var(--pw) * .26)); } .yatay.ufak .durak .kutu b { right: 1px; }
 #mAlt { display: flex; align-items: center; justify-content: center; width: 100%; }
 #bBasla { min-width: 270px; padding: 8px 30px; background: linear-gradient(180deg, #ca4b31, #b03420); box-shadow: 0 6px 0 #8a2614, 0 12px 20px rgba(120, 40, 16, .3), inset 0 3px 0 rgba(255, 255, 255, .35); }
 #bBasla span { display: flex; flex-direction: column; line-height: 1.15; text-align: left; } #bBasla small { font-size: 15px; font-weight: 800; }
@@ -60,7 +60,9 @@ h1, h2, #balon, .yz, .cip, .kBaslik { font-family: 'Fredoka', 'Nunito', sans-ser
 .yatay #yollar { justify-content: center; gap: 6px; } .yatay .yol { min-width: 0; min-height: 44px; padding: 4px 12px; font-size: 15px; }
 .yatay #mAlt { width: auto; } .yatay #bBasla { min-width: 0; min-height: 46px; padding: 3px 18px; font-size: 17px; } .yatay #bBasla small { font-size: 14px; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yatay .yol small { display: none; } .yatay.ufak #mUst { display: none; }
-.dik .yol { min-width: 0; padding: 6px 12px; } .ufak.dik .yol { flex-direction: column; gap: 0; padding: 4px 11px; font-size: 15px; line-height: 1.15; } .ufak.dik #mUst { padding: 3px 16px 5px; } .ufak.dik #ekran-menu.show { gap: 5px; padding: 6px 8px 9px; }
+.yatay.ufak #ekran-menu.show { padding: 6px 5px; } .yatay.ufak .durak { gap: 3px; padding-right: clamp(6px, calc(var(--pw) - 131px), 8px); }      /* en küçük yatay telefon: kart ekranın eninden pay alır, uzun ad sığar (game.js haritaCiz); sağdaki pay: yan karttaki Zıp adın son harfini örtmez */
+.dik .yol { min-width: 0; padding: 6px 12px; } .ufak.dik #mUst { padding: 3px 16px 5px; } .ufak.dik #ekran-menu.show { gap: 5px; padding: 6px 5px 9px; }
+@media (max-width: 460px) { .dik .yol { flex-direction: column; gap: 0; padding: 4px 11px; font-size: 15px; line-height: 1.15; } }      /* telefonda sayı adın altında: üç yol yan yana, geniş yazıyla da "Matematik 21/24" düğmesinde kalır */
 
 /* ══ Oyun ekranı ══ */
 #ekran-oyun { touch-action: none; }
@@ -166,6 +168,7 @@ body:not(.zarfli) .mek { background: var(--kagit); box-shadow: 0 2px 0 #cdbf9d; 
 .yatay #postaci { grid-area: 2 / 1; flex-direction: column; gap: 9px; padding: 6px 2px 4px 7px; } .yatay #balon { flex: 1; width: 100%; min-height: 0; padding: 4px; } .yatay #balon::after { left: 22%; bottom: -11px; transform: rotate(45deg); }
 .yatay #zip { height: clamp(78px, 34vh, 124px); align-self: flex-start; } .yatay #bHazir { position: absolute; right: 0; bottom: 12px; min-height: 46px; padding: 4px 10px; font-size: 15px; } .yatay.bakista #bHazir img { display: none; } .yatay.bakista #yan { display: none; }
 .yatay #yan { grid-area: 2 / 1; align-self: end; justify-self: end; padding: 0 2px 4px; } .yatay #cuval { height: clamp(62px, 25vh, 96px); aspect-ratio: 150 / 170; } .yatay #ciftSay { font-size: 15px; padding: 1px 7px; right: -2px; }
+.yatay.ufak #durakCip { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }      /* pul sayacı mola düğmesinin yanına çıkar, balona bir sıra yer kalır; durağın adı molada yazılı */
 .yatay #pano { grid-area: 1 / 2 / 3 / 3; margin: 4px 5px 4px 6px; padding: calc(var(--cer) + 4px); padding-top: calc(var(--cer) + 10px); --cer: 11px; }
 
 /* ── Uçan kopyalar, damga ── */

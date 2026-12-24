@@ -1,0 +1,21 @@
+{
+  "tek": {
+    "koy_yatay": [86, 1800],
+    "koy_dik": [84, 900],
+    "pano": [84, 600],
+    "palmiye": [82, 380]
+  },
+  "tam": {
+    "*_bekle": 240,
+    "*_mutlu": 240,
+    "*_dusun": 240,
+    "*_yuz": 120,
+    "ortu": 240,
+    "sandik_*": 330,
+    "odul_dalga": 270,
+    "odul_kese": 230,
+    "odul_[1-4]": 230,
+    "sandal": 420,
+    "kursu_*": 340
+  }
+}

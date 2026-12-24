@@ -33,7 +33,7 @@ const KALITE = 0.8;
 // Kırpma penceresi (varsayılan { x: 0.5, y: 0.5, olcek: 1 }). Oyun alanı ortada değilse ya da küçük kalıyorsa.
 const ODAK = {
     'ates-buz': { x: 0.094, y: 1, olcek: 0.3 },               // Ateş ve Buz yan yana
-    'space-waves': { x: 0 },                                   // gemi solda
+    'space-waves': { x: 0.1, y: 0.45, olcek: 0.42 },   // roket ve ışık izi
     'ritim-kosusu': { x: 0.3 },                                // küp + engel
     'sayi-ninja': { x: 0.38, y: 0.02, olcek: 0.6 },   // fenere konmuş Zıp + yanan 15 ve 40
     'zipla-topla': { x: 0.34, y: 0.51, olcek: 0.5 },          // sincap Zıp + palamutlar
@@ -60,6 +60,9 @@ const ODAK = {
     'matematik-patlatma': { x: 0.855, y: 0.98, olcek: 0.58 },   // sevinen Mısırcı Top + sayılı taneler
     'bilgi-kulesi': { x: 0, y: 0.96, olcek: 0.5 },           // kulede Zıp + ışıklı pencere
     'kesir-2048': { x: 0.66, y: 0.71, olcek: 0.46 },   // yarım ve dörtte üç dilim
+    'altin-avi': { x: 0.73, y: 0.97, olcek: 0.5 },           // açık sandık ve altınlar
+    'bilgi-takimi': { x: 0.04, y: 0.72, olcek: 0.62 },       // çadır, tahta taşıyan Burak, Zıp
+    'kelime-balonu': { x: 0.648, y: 1, olcek: 0.4 },           // leğendeki Zıp ve halkası
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'tetris': { x: 0.25 },                                     // oyun tahtası solda
     'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte

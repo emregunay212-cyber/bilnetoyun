@@ -285,7 +285,8 @@ class GamePageContentTests(unittest.TestCase):
         folder = os.path.join(b.ROOT, *b.EKRAN_DIR.split("/"))
         files = sorted(f for f in os.listdir(folder) if not f.startswith("."))
         # Yalniz-online ama lobisiz acilan kendi sayfasi olan oyunlar (tools/oyun-goruntuleri.js ADIMLAR'da `sayfa`)
-        kendi_sayfasi = {"ates-buz"}
+        # altin-avi: odasiz acilmaz, goruntusu sahte veritabaniyla elle cekildi (GORSEL-KAYNAKLARI.md)
+        kendi_sayfasi = {"ates-buz", "altin-avi"}
         solo = sorted(g["slug"] + ".jpg" for g in b.GAMES if b.is_active(g) and (g.get("module") or g["slug"] in kendi_sayfasi))
         # Solo surumu olan her aktif oyunun goruntusu vardir; fazlasi (silinen / kapanan oyun) yoktur.
         # Yeni oyun eklendiyse: npm run goruntuler  (tools/oyun-goruntuleri.js), sonra python seo/build_seo.py

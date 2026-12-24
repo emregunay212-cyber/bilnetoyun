@@ -138,7 +138,7 @@ STATIC_PAGES = [
          ("Saklama süreleri", "saklama", [
            "<ul>\n"
            "<li><strong>Misafir ilerlemesi:</strong> yalnızca cihazınızda; yeni misafir girişinde ya da tarayıcı verileri temizlendiğinde silinir.</li>\n"
-           "<li><strong>Google hesabına bağlı ilerleme ve hesap kaydı:</strong> hesabın silinmesi talep edilene kadar; cihazdaki kopya çıkışta silinir.</li>\n"
+           "<li><strong>Google hesabına bağlı ilerleme ve hesap kaydı:</strong> hesabın silinmesi talep edilene kadar; cihazdaki kopya çıkışta silinir (internet yoksa jeton kaydı buluta ulaşınca).</li>\n"
            "<li><strong>Lobi ve oda kayıtları</strong> (takma ad, oyun durumu): lobi tabanlı oyunlarda oyun bitince; Kelimelik ve Son Kart odaları oyun sonrası kalabilir; 24 saati geçen tüm kayıtlar otomatik temizlikle silinir.</li>\n"
            "<li><strong>Takma ad (cihazda):</strong> siz değiştirene ya da tarayıcı verileri temizlenene kadar.</li>\n"
            "<li><strong>Tuval'de çizilen resimler (cihazda):</strong> yeni misafir girişinde, Google'da ise aynı cihazda başka bir hesap girince silinir.</li>\n"
