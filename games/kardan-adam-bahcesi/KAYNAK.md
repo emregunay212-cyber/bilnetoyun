@@ -8,6 +8,10 @@
 Siteye alırken yapılanlar:
 - `Build/*` dosyaları sabit adlarla kopyalandı (`kardan-adam-bahcesi.*`); içerikleri değiştirilmedi.
 - Özgün `index.html`'deki satır içi betik `boot.js`'e taşındı (site CSP kuralı); tam ekran düğmesi ve `?debug=1` paneli çıkarıldı.
-- `style.css` özgün `TemplateData/style.css`'tir (değiştirilmedi).
+- `style.css` özgün `TemplateData/style.css`'ten başladı; yatay telefonda yükleme kartı, sayfanın ipucu kutusu ve "Temizle" sorusu eklendi.
 - `boot.js` fareyi kilitlemez: imleç hep görünür, bakış imlecin yerinden verilir (altta yer, üstte ufuk, sağ / sol kenarda dönmeye devam).
-  Oyunun içindeki `KardanAdamLock` nesnesine yazılır. Oyunun kendi ekranındaki "Esc: Fareyi bırak" yazısı derlemenin içindedir; Esc oyunu duraklatır.
+  Oyunun içindeki `KardanAdamLock` nesnesine yazılır. Esc oyunu duraklatır.
+- `boot.js` iPad'i (kendini "Macintosh" diye tanıtır) oyuna dokunmatik diye bildirir; kurarken imlecin gösterdiği topu nişana getirir;
+  "Temizle"den önce sorar; telefonda küçük düğmelerin dokunma yerini 44 piksele tamamlar.
+- `yazilar.js` oyunun içindeki yazıları **yalnız bellekte**, oyun açılırken düzeltir (okunur renk, çocuk dili, dokunmatikte tuş adı yok).
+  `Build/` içindeki dosyalar değişmez; yeni derlemede bir metin bulunamazsa oyun o yazıyı kendi hâliyle gösterir.
