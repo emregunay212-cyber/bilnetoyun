@@ -11,6 +11,7 @@
     color: var(--murekkep);
     -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
 }
 .ld-sahne { position: absolute; inset: 0; }
 .ld-tuval {
@@ -114,14 +115,26 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 78px;
-    min-height: 64px;
-    padding: 8px 4px 9px;
+    width: 84px;
+    min-height: 74px;
+    padding: 8px 3px 9px;
     border-radius: 22px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.1;
 }
+.ld-dugme-ad { max-width: 100%; }
+/* "Baştan başla" sorarken: ikinci basış siler, renk uyarır */
+.ld-dugme.ld-soru {
+    --jole-golge: 0 10px 10px #FFD9A8 inset, 0 5px 10px rgba(5, 5, 5, 0.21), 0 -10px 10px #F0A030 inset;
+    background-color: #FFC36B;
+    color: #5A2A00;
+}
 .ld-dugme .ld-ikon { width: 30px; height: 30px; }
+/* Dik ekranda (telefon, tablet) düğmeler altta yan yana: sağ alttaki sütun Kuş Bakışı'nda haritayı örtüyordu */
+@media (orientation: portrait) {
+    .ld-dugmeler { left: 8px; right: 8px; flex-direction: row; justify-content: center; gap: 6px; }
+    .ld-dugmeler .ld-dugme { flex: 1 1 0; max-width: 104px; min-width: 0; }
+}
 .ld[data-durum="tanitim"] .ld-dugmeler,
 .ld[data-durum="yukleniyor"] .ld-dugmeler,
 .ld[data-durum="bitti"] .ld-dugmeler { visibility: hidden; }
@@ -240,7 +253,7 @@
     width: 88px;
     padding: 6px 4px 8px;
     border-radius: 20px;
-    font-size: 13px;
+    font-size: 14px;
 }
 .ld-karakter-dugme img { width: 56px; height: 56px; object-fit: contain; }
 .ld-cipler {
@@ -315,15 +328,14 @@
     .ld-ust > span { min-height: 34px; padding: 3px 10px; font-size: 15px; }
     .ld-ad { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block !important; line-height: 34px; }
     .ld-yildiz { width: 20px; height: 20px; }
-    .ld-dugme { width: 64px; min-height: 56px; font-size: 11px; border-radius: 18px; }
+    .ld-dugme { border-radius: 18px; }
     .ld-dugme .ld-ikon { width: 26px; height: 26px; }
-    .ld-dugmeler { gap: 8px; }
     .ld-kart { padding: 16px 14px 18px; }
     .ld-yonerge { font-size: 16px; }
     .ld-cip { min-height: 46px; font-size: 16px; border-radius: 14px; }
     .ld-cipler { gap: 6px; }
     .ld-karakterler { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .ld-karakter { font-size: 12px; padding: 6px 2px 8px; border-radius: 16px; }
+    .ld-karakter { font-size: 14px; padding: 6px 0 8px; border-radius: 16px; }
     .ld-karakter-dugme { width: 74px; }
     .ld-karakter-dugme img { width: 44px; height: 44px; }
 }
@@ -331,6 +343,37 @@
     .ld-dugmeler { flex-direction: row; }
     .ld-kart { padding-top: 12px; padding-bottom: 12px; }
     .ld-yonerge { margin: 6px 0 8px; }
+}
+/* Yatay telefon: tanıtım iki sütun (solda ad, yönerge, Başla; sağda labirentler), karakterler tek sıra. Başla kaydırmadan görünür */
+@media (max-height: 520px) and (min-width: 520px) and (orientation: landscape) {
+    .ld-pano { padding: 8px; }
+    .ld-kart { width: min(100%, 780px); }
+    .ld-tanitim {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        grid-template-rows: auto 1fr auto;
+        column-gap: 18px;
+        align-items: center;
+    }
+    .ld-tanitim .ld-kart-ust { grid-area: 1 / 1; }
+    .ld-tanitim .ld-yonerge { grid-area: 2 / 1; font-size: 16px; line-height: 1.35; }
+    .ld-tanitim .ld-basla { grid-area: 3 / 1; justify-self: center; min-height: 52px; padding: 8px 24px; }
+    .ld-tanitim .ld-cipler { grid-area: 1 / 2 / 4 / 3; align-self: center; margin: 0; gap: 8px; }
+    .ld-tanitim .ld-cip { min-height: 60px; }
+    .ld-tanitim .ld-baslik { font-size: 22px; }
+    .ld-tanitim .ld-karakter-dugme { width: 74px; }
+    .ld-tanitim .ld-karakter-dugme img { width: 40px; height: 40px; }
+    .ld-karakterler { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+    .ld-karakter { font-size: 14px; padding: 8px 0 10px; border-radius: 16px; }
+    .ld[data-durum="tanitim"] .ld-ust { visibility: hidden; }        /* kart ekranı kaplar: altından yarım görünmesin */
+}
+@media (max-height: 320px) and (min-width: 520px) and (orientation: landscape) {
+    .ld-pano { padding: 4px 8px; }
+    .ld-kart { padding: 8px 16px; }
+    .ld-tanitim .ld-karakter-dugme { padding: 4px 4px 5px; border-radius: 16px; }
+    .ld-tanitim .ld-karakter-dugme img { width: 32px; height: 32px; }
+    .ld-tanitim .ld-yonerge { margin: 4px 0 6px; line-height: 1.25; }
+    .ld-tanitim .ld-basla { min-height: 48px; padding: 6px 22px; }
 }
 
 @media (hover: hover) and (pointer: fine) {
