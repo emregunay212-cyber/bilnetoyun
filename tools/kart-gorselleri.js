@@ -67,15 +67,14 @@ const ODAK = {
     'hava-hokeyi': { x: 0.05, y: 0.6, olcek: 0.9 },          // Zıp + masa + uçan disk
     'son-kart': { x: 0.62, y: 0.9, olcek: 0.92 },       // deste, sonbahar 9, levha ve uyan kartlar
     'tetris': { x: 0.5 },                                      // tezgâh ortada
-    'sekil-bulmaca': { x: 0.82, y: 0, olcek: 0.6 },           // sürüklenen şekiller sağ üstte
+    'sekil-bulmaca': { x: 0.36, y: 0.6, olcek: 0.68 },        // gülen tekne
     'siralama': { x: 0.5, y: 0.62, olcek: 0.6 },              // sıralanacak hayvanlar
     // Açık zeminli arayüzlerde içerik küçük kalıyordu: yakınlaştır
     'harf-tanima': { x: 0.34, y: 0, olcek: 0.7 },             // resim kartları
     'on-parmak': { x: 0.5, y: 0.37, olcek: 0.6 },             // basılacak tuş
     'hece-birlestirme': { x: 0.5, y: 0.4, olcek: 0.8 },       // hece kutuları
     'desen': { x: 0.5, y: 0, olcek: 0.75 },                   // desen sırası + seçenekler
-    'renk-eslestirme': { x: 0.5, y: 0, olcek: 0.75 },         // renk noktası + kartlar
-    'sayi-sayma': { x: 0.5, y: 0, olcek: 0.76 },              // elmalar + sayılar
+    'sayi-sayma': { x: 0.19, y: 0.94, olcek: 0.62 },          // vagonda sayılmış yolcular
     'kelime-kurtarma': { x: 0, y: 1, olcek: 0.86 },       // balonlu sepet + tavşanlı ada
     'matematik': { x: 0.5, y: 0, olcek: 0.8 },                // işlem + cevaplar
 };

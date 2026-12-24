@@ -45,6 +45,29 @@ const KALITE = 78;
 // Kaydı olmayan oyunda VARSAYILAN denenir: games/<slug>/ "Bilgi serisi" oyunlarının ortak başlat düğmesi.
 const VARSAYILAN = { tikla: ['#bPlay'] };
 const ADIMLAR = {
+    'sayi-sayma': { once: 1500, sonra: 700,                    // 2. bölüm: üç yolcu sayılmış
+        kur: `(async () => {
+              let t = 23; Math.random = () => (t = (t * 16807) % 2147483647) / 2147483647;
+              const bekle = (f) => new Promise((r) => { const s = setInterval(() => { if (f()) { clearInterval(s); r(); } }, 50); });
+              GameEngine.startGame(GameEngine.getCurrentGame(), 2);
+              await bekle(() => { const d = document.querySelector('.ss-duyuru'); return d && /\\?$/.test(d.textContent); });
+              [...document.querySelectorAll('.ss-yolcu')].slice(0, 3).forEach((b) => b.click());
+              await document.fonts.ready; await new Promise((r) => setTimeout(r, 300));
+            })()` },
+    'renk-eslestirme': { sonra: 900,                            // 1. bölümün son turu: gökkuşağı neredeyse tamam, çayır renkli; her çekimde aynı nesneler
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), M = RenkMotor, S = (q) => document.querySelector(q), r = Math.random;
+              let t = 11; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              GameEngine.startGame(GameEngine.getCurrentGame(), 1, true); Math.random = r;
+              while (!S('.re-nesne') || S('.re-r.duz')) await B(50);
+              for (let i = 0; i < 7; i++) {
+                const ad = S('.re-yazi').textContent.split(' ')[0], renk = Object.keys(M.RENKLER).find((k) => M.RENKLER[k].ad === ad);
+                [...document.querySelectorAll('.re-nesne')].find((b) => M.NESNELER[renk].includes(b.querySelector('.re-nes').dataset.r)).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+                while (S('.re-nesne.tamam') || !S('.re-nesne')) await B(40);
+              }
+            })()`,
+    },
+    'sekil-bulmaca': { once: 3500, kur: "(async () => { let s = 5; const r = Math.random; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; GameEngine.startGame(GameEngine.getCurrentGame(), 3); Math.random = r; for (let h; (h = SekilBulmaca.durum().siradaki());) { document.querySelector('.sb-parca[data-parca=\"' + h.parca + '\"]').click(); document.querySelector('.sb-oyuk[data-oyuk=\"' + h.oyuk + '\"]').click(); } await new Promise((q) => setTimeout(q, 900)); })()" },   // gülen tekne
     'ates-buz': { sayfa: '/games/ates-buz/index.html', boy: [1224, 643],      // bölüm sahnesi kadrajı doldursun
         kur: `(async () => { const { basla, ilerlet } = window.__ab; basla(8); window.__ab.dur(true); ilerlet(66);
               const k = window.__ab.d.p; k[0].f = k[1].f = 0; ilerlet(1); document.getElementById('ab-ipucu').hidden = true; })()` },

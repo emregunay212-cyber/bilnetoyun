@@ -391,6 +391,33 @@ const ModulAdi = (() => {
 - Mevsim harfleri g/y/r/b kodda kalır. Söz eklemek gerekirse `masalar.js`'e hazır kalıp yazılır, ek üretilmez. Marka benzerliği yasak: eğik oval, siyah kart, dört renkli +4, ters köşe sayısı yok.
 - Masanın kartı ya da rakibi değişince `tests/son-kart-motor.mjs` kazanma oranlarını yeniden ölçer. **Test:** `npm run test:son-kart`.
 
+### Okuma bilmeyen çocuk: `js/oyun-oku.js` (`OyunOku`, 24 Ara 2026)
+- `OyunOku.soyle(metin)` yönergeyi cihazın kendi (yerel) Türkçe sesiyle okur; ses yoksa ya da site sesi kapalıysa susar. `OyunOku.dugme(() => metin, sinif)` dinleme düğmesi verir, Türkçe ses yoksa gizli kalır. Ses listesi sonradan gelebilir: düğme sonradan belirir. Yeni anaokulu oyunu bunu kullanır.
+
+### Sayı Sayma (`js/games/sayi-sayma.js`, 24 Ara 2026 baştan yazıldı: Sayı Treni, 6 bölüm x 5 vagon)
+- `sayi-sayma-motor.js` kural (DOM'suz; soru, seçenek, ipucu) · `sayi-sayma.js` sahne · `css/sayi-sayma.css` yalnız görünüş.
+- Bütün yer ve boylar `yerlesim()` içinde (genis / dik / basik); CSS'e elle boy yazma. Boyut değişince `ciz()` hâli motordan yeniden kurar.
+- Yıldız son doğru yanıtta yazılır (`dogru()`), tren geçişinden sonra motor aynı değeri yazar.
+- 6. bölümde inenlerin yeri (`R.inen`) her düzende ayrılır; test 12 boyda "görünen inen = b" ister.
+- Resim inmezse `.ss-duz*` şekilleri görünür; yeni resimli parçaya düz karşılığını da ekle.
+- Değişince: `node tests/sayi-sayma-motor.mjs`, sonra `tests/sayi-sayma.spec.js` (dialog ve otomatik-gecis testleri de bu oyunu kullanır).
+
+### Renk Eşleştirme (`js/games/renk-eslestirme.js`, 24 Ara 2026 baştan yazıldı: "Gökkuşağı Tepesi", 6 bölüm)
+- Kural, sorular, renk ve karışım tablosu DOM'suz `renk-eslestirme-motor.js`'te (`RenkMotor`); sahne yalnız `O.dene()` sonucunu gösterir. Bütün yerler `yerlestir()` içinde hesaplanır, CSS'te sabit konum yok.
+- Adı `_n` ile biten kareler gridir, `boya()` çalışırken renklendirir. Yeni nesne `NESNELER`'e eklenirse spec paketteki rengini ölçer (≥ %80 kendi rengi, başka renkle ΔE ≥ 25).
+- Yıldız son doğruda, gösteriden ÖNCE yazılır (`bildir`). Sepet ve ton bölümünde yalnız ilk denemede bilinen doğru sayılır (`tekSefer`), yoksa karalayan da yıldız alır.
+- Seviye 1 ile açılınca (`geri.otomatik` değilse) ilk yıldızsız bölüme geçer (`onLevelPick`). Testte belli bir bölüm için `GameEngine.startGame(oyun, n, true)` kullan.
+- 3. bölümde seçim ancak nesne yerine konunca ya da başka nesneye dokununca değişir; 24 px'ten az kayan parmak dokunuştur.
+- Değişince: `node tests/renk-eslestirme-motor.mjs` ve `playwright test tests/renk-eslestirme.spec.js`.
+
+### Şekil Bulmaca (`js/games/sekil-bulmaca*.js`, 24 Ara 2026: Tahta Oyuncakçı)
+- `sekil-bulmaca-motor.js` DOM'suz: 13 şekil, altı bölüm, diziliş çözücü, yıldız ve YERLEŞİM (`yerlesim(T, E, Y)`); testi `tests/sekil-bulmaca-motor.mjs`. Blender betiği şekilleri bu motordan okur: şekil değişirse `s_*` yeniden çekilir.
+- Yeni oyuncak: motorda `OYUNCAK`, `sekil-bulmaca.js`'te `GOSTERI` süresi ve `canlandir`, css'te `.o-<ad>.canli`.
+- Parçalar beyaz tahta çekimidir, renk tuvalde çarpılır; resim inmezse düz şekil çizilir.
+- Takılan çocuk: `M.yardim(T, p)` ('' · 'yer' · 'cevir') ikinci yanlış denemede yardım verir; `yanlis` yıldız içindir, `takilma` yardım için, karıştırma. `boylu` bölümde (4) tepsi parçaları küçültülmez: soru boydur.
+- Yıldız son parça oturduğu anda yazılır (`yildizYaz`), gösteri sonra gelir. Testte sürüklemeden ve dokunmadan önce `altinda()` bekle: parça eve gerçek zamanda döner.
+- Sol sütun (`ustKoy`) balonun BOYUNA bağlıdır; ses listesi geç gelince balon uzar. Balonun içine sonradan beliren bir şey eklersen gözcü (`ResizeObserver`) onu da görmeli.
+
 ### Tetris (`js/games/tetris*.js`, 24 Ara 2026: Dokuma Atölyesi, 20 sipariş)
 - `tetris-motor.js` DOM'suz (kural, 20 sipariş, dört soru türü, yıldız, kayıt; testi `tests/tetris-motor.mjs`, sıkı ölçü `OYUN=300`; ayna ve yarım soruları yalnız `ESMOTIF`'ten), `tetris-cizim.js` tezgâh ve kilim tuvali, `tetris.js` ekranlar ve girdi.
 - Kayıt `tetris_ilerleme` + eski `tetris-best`. Hub seviyesi 1 Serbest Dokuma, 2-6 raflar; `onComplete` çağrılmaz, yıldız son sıra dolduğu anda yazılır.

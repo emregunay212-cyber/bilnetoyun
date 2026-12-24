@@ -81,14 +81,14 @@ const TR = {
     // Oyun yönergeleri
     instructions: {
         'hafiza-kartlari': 'Eşleşen kartları bul!',
-        'renk-eslestirme': '{color} rengindeki nesneye dokun!',
-        'sayi-sayma': 'Kaç tane {object} var? Say ve doğru sayıya bas!',
+        'renk-eslestirme': 'Bulutun istediği rengi bul, gökkuşağını boya!',
+        'sayi-sayma': 'Yolcuları say, doğru bileti seç!',
         'harf-tanima': '"{letter}" harfi ile başlayan resmi bul!',
         'klavye-kasifi': 'Ekrandaki harfi, kelimeyi ya da cümleyi klavyede yaz; takılırsan yanan tuşa bak!',
         'on-parmak': 'Parmaklarını orta sıraya koy, yanan tuşa yanan parmakla bas!',
         'donanim-dagi': 'Parçanın adını klavyede yaz; tavşan bir üst basamağa zıplasın!',
         'labirent-dunyasi': 'Ok tuşlarıyla ya da parmağınla yürü; yıldızları topla, bayrağa ulaş!',
-        'sekil-bulmaca': 'Şekilleri doğru yerlere sürükle!',
+        'sekil-bulmaca': 'Tahta parçayı yerine oturt, oyuncak canlansın!',
         'boyama': 'Bir renk seç ve resmi boya!',
         'siralama': 'Nesneleri küçükten büyüğe sırala!',
         'kod-macerasi': 'Köpük\'ü sandığa götür!',
