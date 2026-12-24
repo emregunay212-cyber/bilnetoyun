@@ -123,6 +123,7 @@
 
     function olay(o) {
         if (o.tur === "yapi") yapi = o.no;
+        else if (o.tur === "hazir" && siliniyor) bekleyen = o;
         else if (o.tur === "hazir") { hazirla(o.seviye, o.sayi); if (!sahne) { sahne = true; acilis(); } }
         else if (o.tur === "gecti") { const g = K.gezegen(o.gezegen); if (g && gecilen.indexOf(g) < 0) gecilen.push(g); }
         else if (o.tur === "geldi") { soyle(o.gezegen + "!"); if (o.yan) gelenYaz(K.gezegen(o.gezegen), o.yan); }
@@ -178,8 +179,23 @@
         $("yy-duyuru").textContent = "Seviye " + n + ". Uçmak için sağa ya da sola bas.";
     }
 
+    // Eski derlemede çarpmanın ateşi ve dumanı yeni uçuşta da sürüyor: yeni bölüm kartın arkasında kurulur, oyunun saati birkaç karede
+    // ileri sarılır, kalanlar görünmeden söner; sonra kart kalkar ("hazır" satırı o zamana kadar bekletilir)
+    let siliniyor = 0, bekleyen = null;
+    function dumaniSil() {
+        siliniyor = 8;
+        requestAnimationFrame(function kare() {
+            kayma -= 340;                              // Unity bir karede en çok 1/3 sn işler, duman en çok 1,5 sn yaşar
+            if (--siliniyor) { requestAnimationFrame(kare); return; }
+            const o = bekleyen;
+            bekleyen = null;
+            if (o) olay(o);
+        });
+    }
+
     function seviyeBaslat(n) {
-        if (!oyun || !sahne) return;
+        if (!oyun || !sahne || siliniyor) return;
+        if (durum === "kart" && yapi < 2) dumaniSil();
         clearTimeout(sayac);
         clearTimeout(kartSaat);
         sus();

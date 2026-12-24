@@ -232,6 +232,24 @@ test.describe('gezegen kartı', () => {
         expect(await oyun(page, () => window.__oyun.dongu)).toBe(true);
     });
 
+    test('çarpmanın dumanı yeni uçuşa taşınmaz: bölüm kartın arkasında kurulur, saat ileri sarılınca kart kalkar', async ({ page }) => {
+        await ac(page);
+        await page.keyboard.press('Enter');
+        await oyun(page, () => window.__oyun.carp('Mars'));
+        await durum(page).toBe('kart 1');
+        const t1 = await oyun(page, () => {
+            window.__iz = [];
+            (function kare() { window.__iz.push([window.__oyun.baslat.length, window.__oyun.saat(), !document.getElementById('yy-kart').hidden]); requestAnimationFrame(kare); })();
+            return window.__oyun.saat();
+        });
+        await page.locator('#yy-tekrar').click();
+        await durum(page).toBe('hazir 1');
+        const iz = await oyun(page, () => window.__iz), ilk = iz.find((k) => k[0] === 1 && !k[2]);
+        expect(iz.some((k) => k[0] === 1 && k[2]), 'bölüm kart dururken kuruldu').toBe(true);
+        expect(ilk[1] - t1, 'kart kalkınca en uzun duman (1,5 sn) sönmüş').toBeGreaterThan(1700);
+        expect(await oyun(page, () => window.__oyun.baslat.length)).toBe(1);
+    });
+
     test('çarpma anına denk gelen Enter kartı kapatmaz, sonraki kapatır', async ({ page }) => {
         await ac(page);
         await page.keyboard.press('Enter');
