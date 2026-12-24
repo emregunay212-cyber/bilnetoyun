@@ -383,11 +383,11 @@
         $("yy-dolu").style.width = Math.round(o * 100) + "%";
     }).then(function (u) {
         oyun = u;
+        if (yapi < 2) try { kopru = YYKopru.kur(u.Module); } catch (e) { /* köprüsüz de oynanır */ }
+        if (kopru) izle();
         $("yy-yukleme").classList.add("gizli");
         canvas.focus({ preventScroll: true });
         sesUygula();
-        if (yapi < 2) try { kopru = YYKopru.kur(u.Module); } catch (e) { /* köprüsüz de oynanır */ }
-        if (kopru) izle();
         setTimeout(() => sesBeklet(document.hidden), 300);
         if (kayit.son > 1) seviyeBaslat(kayit.son);
     }).catch(function (err) {
