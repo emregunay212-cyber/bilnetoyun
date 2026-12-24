@@ -302,6 +302,25 @@ test('kayıt: son sıra dolduğu anda yazılır, bir kez; çıkınca durur', asy
     expect((await kayitli(page)).son).toBe('1-4');
 });
 
+test('duvar tamam: usta sözü, tek büyük düğme Serbest Dokuma açar; bitmiş kilim yeniden dokunur', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 });
+    await ac(page, { kayit: ilerleme(20), best: '900' });
+    await expect(page.locator('.tt-baslik')).toContainText('Atölyenin ustası sensin!');
+    await expect(page.locator('.tt-serbest')).toBeHidden();
+    await expect(page.locator('.tt-basla')).toContainText('Serbest Dokuma');
+    const g = await page.evaluate(() => { const b = document.querySelector('.tt-basla').getBoundingClientRect(), k = document.querySelector('.tt-kap').getBoundingClientRect(); return [b.width / k.width, b.right <= k.right, b.bottom <= k.bottom]; });
+    expect(g[0]).toBeGreaterThan(0.8); expect(g.slice(1)).toEqual([true, true]);
+    await page.locator('.tt-basla').focus();
+    for (const t of ['ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(t);        // gizli düğmeye odak gitmez
+    expect(await page.evaluate(() => document.activeElement.getBoundingClientRect().width)).toBeGreaterThan(0);
+    await page.locator('.tt-basla').click();
+    expect((await bak(page)).no).toBe('serbest');
+    await page.keyboard.press('p');
+    await page.locator('.tt-mola-perde .tt-dugme', { hasText: 'Menü' }).click();
+    await page.locator('[data-no="2-1"]').click();
+    expect((await bak(page)).no).toBe('2-1');
+});
+
 test('eski kayıt: rekor ve Serbest yıldızları durur; rekor geçildiği anda yazılır', async ({ page }) => {
     await ac(page, { best: '4321', hub: { levels: { 1: { stars: 2 } }, totalStars: 2 } });
     await expect(page.locator('.tt-serbest')).toContainText('Rekorun: 4321');
@@ -390,6 +409,20 @@ test('tezgâh dolunca düğüm çözülür, sıralar durur; üçüncüde "Bir da
     expect([b.no, b.D.sira, b.D.dugum, b.yardim]).toEqual(['1-3', 0, 0, false]);
 });
 
+test('yarım kilim sorusu: üç ayrı yarı; doğrusu ayna eşidir, altın püskül takılır; 1 2 3 tuşları çalışır', async ({ page }) => {
+    await siparis(page, '4-3');
+    await bitir(page, klavye(page));
+    const q = await soruyaKadar(page);
+    expect(q.tur).toBe('yarim');
+    await expect(page.locator('.tt-sik').first()).toHaveAttribute('aria-label', '1. kilim yarısı');
+    const resim = await page.locator('.tt-sik canvas').evaluateAll((L) => L.map((c) => c.toDataURL()));
+    expect(new Set(resim).size).toBe(3);
+    expect(q.yarilar[q.dogru].map((r) => r.join(''))).toEqual(q.sol.map((r) => r.slice().reverse().join('')));
+    await page.keyboard.press(String(q.sik.indexOf(q.dogru) + 1));
+    expect((await kayitli(page)).p['4-3']).toBe(1);
+    await expect(page.locator('.tt-puskullu')).toBeVisible();
+});
+
 test('sepet: 1-3\'te yok, 1-4\'te öğretilir; yama başına bir kez', async ({ page }) => {
     await siparis(page, '1-3');
     await expect(page.locator('.tt-sepet')).toBeHidden();
@@ -413,7 +446,7 @@ for (const [en, boy, dok, k6, k10, kS] of EKRAN) {
     test.describe(`${en}×${boy}`, () => {
         test.use({ viewport: { width: en, height: boy }, hasTouch: !!dok, isMobile: !!dok });
         test('yerleşim: kareler kare ve tablodaki boyda, tezgâhın üstünde hiçbir şey yok, taşma yok', async ({ page }) => {
-            await ac(page, { kayit: ilerleme(20) });
+            await ac(page, { kayit: ilerleme(19) });
             const olc = () => page.evaluate(() => {
                 const kap = document.querySelector('.tt-kap'), K = kap.getBoundingClientRect(), y = Tetris.bak().yer, T = { l: K.left + y.T.x, t: K.top + y.T.y, r: K.left + y.T.x + y.T.w, b: K.top + y.T.y + y.T.h }, binen = [], kucuk = [], tasan = [];
                 for (const e of kap.querySelectorAll('.tt-bilgi, .tt-sira-kart, .tt-sepet, .tt-mola, .tt-tus, .tt-tuslar')) {

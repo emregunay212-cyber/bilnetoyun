@@ -148,8 +148,9 @@ const Tetris = (() => {
                 h('span', { class: 'tt-kilim-ad', text: s.ad }), y ? yildizlar(y) : h('span', { class: 'tt-yildizlar bosluk' }));
         };
         const raf = M.RAF.map((ad, r) => h('section', { class: 'tt-raf', 'aria-label': ad }, h('h3', { text: ad.split(' ')[0] }, h('span', { text: ' ' + ad.split(' ')[1] })), h('div', { class: 'tt-askilar' }, M.SIPARIS.filter((s) => M.rafi(s.no) === r + 1).map(kilimDugmesi))));
-        el.basla = dugme('tt-ana tt-basla', () => { ses('tap'); oyunAc(S_ || 'serbest'); }, ikon('ortak', 'oynat'), h('span', {}, h('b', { text: yeniMi ? 'Başla' : S_ ? 'Devam et' : 'Dokumaya devam' }), h('small', { text: S_ ? 'Sıradaki: ' + M.siparis(S_).ad : 'Serbest Dokuma' })));
+        el.basla = dugme('tt-ana tt-basla', () => { ses('tap'); oyunAc(S_ || 'serbest'); }, ikon('ortak', 'oynat'), h('span', {}, h('b', { text: yeniMi ? 'Başla' : S_ ? 'Devam et' : 'Serbest Dokuma' }), h('small', { text: S_ ? 'Sıradaki: ' + M.siparis(S_).ad : rekor ? 'Rekorun: ' + rekor : 'Bitmeyen tezgâh' })));
         el.serbest = dugme('tt-iki tt-serbest', () => { ses('tap'); oyunAc('serbest'); }, ikon('ortak', 'kupa'), h('span', {}, h('b', { text: 'Serbest Dokuma' }), h('small', { text: rekor ? 'Rekorun: ' + rekor : 'Bitmeyen tezgâh' })));
+        el.serbest.hidden = !S_;                          // duvar tamam: büyük düğme zaten Serbest Dokuma'yı açar
         const sol = h('div', { class: 'tt-menu-yan' },
             h('div', { class: 'tt-baslik' }, h('h2', { text: 'Dokuma Atölyesi' }), h('p', { text: biten === 20 ? 'Atölyenin ustası sensin!' : biten ? biten + ' / 20 kilim' + (puskul ? ', ' + puskul + ' altın püskül' : '') : 'Sırayı doldur, kilimi doku.' })),
             h('div', { class: 'tt-menu-zip' }, h('canvas', { 'aria-hidden': 'true' })), el.basla, el.serbest);
@@ -301,7 +302,7 @@ const Tetris = (() => {
     function akisAdim(dt) {
         const a = akis; a.t += dt;
         if (a.ad === 'kutla') {
-            if (!a.basladi) { if (S.mesgul()) { a.t = 0; return; } a.basladi = true; S.kutla(1); ses('star'); bildir(sip.ad + ' bitti!', 1400); if (raflar.simdi && !raflar.once) { ses('complete'); try { Particles.celebrate(); } catch (e) { /* süs */ } } }
+            if (!a.basladi) { if (S.mesgul()) { a.t = 0; return; } a.basladi = true; S.kutla(1); ses('star'); bildir(raflar.simdi && !raflar.once ? M.RAF[M.rafi(no) - 1] + ' tamam!' : sip.ad + ' bitti!', 1500); if (raflar.simdi && !raflar.once) { ses('complete'); try { Particles.celebrate(); } catch (e) { /* süs */ } } }
             if (a.t >= KUTLA) { akis = null; soruAc(); }
         } else if (a.ad === 'karisti') { if (a.t >= 350) { akis = null; karistiAc(); } } else if (a.ad === 'serbestSon') { if (a.t >= 350) { akis = null; serbestSonAc(); } } else if (a.ad === 'gec') { if (a.t >= a.sure) { akis = null; ilerle(); } }
     }
@@ -317,8 +318,8 @@ const Tetris = (() => {
         const q = M.soru(no);
         soruD = { q, secilen: null };
         el.soruTuval = h('canvas', { class: 'tt-soru-resim', 'aria-hidden': 'true' });
-        el.soruSoz = h('p', { class: 'tt-soru-soz', role: 'status', 'aria-live': 'polite', text: 'Doğru yamaya dokun.' });
-        el.sik = q.sik.map((s, i) => h('button', { type: 'button', class: 'tt-sik', 'data-harf': s, 'aria-label': (i + 1) + '. ' + M.RENK_AD[s] + ' yama', bas: () => yanitla(i) }, h('canvas', { 'aria-hidden': 'true' })));
+        el.soruSoz = h('p', { class: 'tt-soru-soz', role: 'status', 'aria-live': 'polite', text: q.tur === 'yarim' ? 'Doğru yarıya dokun.' : 'Doğru yamaya dokun.' });
+        el.sik = q.sik.map((s, i) => h('button', { type: 'button', class: 'tt-sik', 'data-harf': s, 'aria-label': (i + 1) + '. ' + (q.tur === 'yarim' ? 'kilim yarısı' : M.RENK_AD[s] + ' yama'), bas: () => yanitla(i) }, h('canvas', { 'aria-hidden': 'true' })));
         el.soruAlt = h('div', { class: 'tt-soru-alt' });
         el.perde.replaceChildren(h('div', { class: 'tt-pencere tt-soru', role: 'group', 'aria-label': 'Kilim sorusu' }, yildizlar(kayit.s[no], 'kutla'), h('h2', { text: q.metin }), el.soruTuval, h('div', { class: 'tt-siklar' }, el.sik), h('div', { class: 'tt-soru-yanit' }, el.soruSoz, el.soruAlt)));
         el.perde.hidden = false; el.kok.classList.add('soruda');
@@ -328,10 +329,11 @@ const Tetris = (() => {
     function soruCiz() {
         const { q, secilen } = soruD, t = el.soruTuval, o = Math.min(2, window.devicePixelRatio || 1), p = t.parentElement;
         const basik = el.kok.classList.contains('basik'), enCok = basik ? p.clientWidth * 0.52 - 24 : Math.min(p.clientWidth - 44, 560), boyCok = basik ? el.kok.clientHeight * 0.32 : Math.min(230, el.kok.clientHeight * 0.3);
-        const W = q.tur === 'oruntu' ? q.dizi.length + 1 : q.tur === 'ayna' ? q.kilim[0].length : q.W, H = q.tur === 'oruntu' ? 1 : q.tur === 'ayna' ? q.kilim.length : q.H;
+        const W = q.tur === 'oruntu' ? q.dizi.length + 1 : q.tur === 'ayna' ? q.kilim[0].length : q.tur === 'yarim' ? 2 * q.sol[0].length : q.W, H = q.tur === 'oruntu' ? 1 : q.tur === 'ayna' ? q.kilim.length : q.tur === 'yarim' ? q.sol.length : q.H;
         const ara_ = q.tur === 'oruntu' ? 5 : 0, k = Math.floor(Math.min((enCok - (W - 1) * ara_ - 4) / W, (boyCok - 8) / H, 64) * o) / o, w = W * k + (W - 1) * ara_ + 4, g = H * k + (q.tur === 'oruntu' ? 4 : 20);
         t.width = Math.round(w * o); t.height = Math.round(g * o); t.style.width = w + 'px'; t.style.height = g + 'px';
         const x = t.getContext('2d'), px = Math.round(k * o), dolu = secilen !== null; x.setTransform(o, 0, 0, o, 0, 0); x.translate(2, 2);
+        soruD.bosYer = q.tur === 'oruntu' ? [1 - k / 2 / w, 0.5] : q.tur === 'ayna' ? [(q.bos.x + 0.5) / W, (q.bos.y + 0.5) * k / g] : q.tur === 'yarim' ? [0.75, H * k / 2 / g] : [q.bos.reduce((a, c) => a + c.x + 0.5, 0) / 4 / W, q.bos.reduce((a, c) => a + c.y + 0.5, 0) / 4 * k / g];
         const bosKare = (X, Y) => { x.fillStyle = '#FFFDF6'; x.fillRect(X, Y, k, k); x.strokeStyle = '#B5382F'; x.lineWidth = 3; x.setLineDash([k * 0.16, k * 0.1]); x.strokeRect(X + 2, Y + 2, k - 4, k - 4); x.setLineDash([]); };
         if (q.tur === 'oruntu') q.dizi.concat(dolu ? q.dogru : '?').forEach((c, i) => { const X = i * (k + ara_); if (c === '?') { bosKare(X, 0); x.fillStyle = '#A02E26'; x.font = '700 ' + Math.round(k * 0.62) + 'px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', X + k / 2, k * 0.54); } else x.drawImage(C.kare(c, 0, px, 'dolu'), X, 0, k, k); });
         else if (q.tur === 'ayna') {
@@ -339,6 +341,11 @@ const Tetris = (() => {
             C.puskul(x, false, 0, H * k, W * k, 24);
             x.strokeStyle = 'rgba(74,46,28,.6)'; x.lineWidth = 2; x.setLineDash([5, 5]); x.beginPath(); x.moveTo(W * k / 2, 0); x.lineTo(W * k / 2, H * k); x.stroke(); x.setLineDash([]);
             if (dolu) { x.strokeStyle = '#FFC247'; x.lineWidth = 4; [q.bos, q.es].forEach((c) => x.strokeRect(c.x * k + 2, c.y * k + 2, k - 4, k - 4)); if (secilen !== q.dogru) { const y = (q.bos.y + 0.5) * k; x.strokeStyle = '#FFF6DC'; x.lineWidth = 6; x.beginPath(); x.moveTo((q.es.x + 1) * k, y); x.lineTo(q.bos.x * k, y); x.stroke(); x.strokeStyle = '#B5382F'; x.lineWidth = 3; x.stroke(); } }
+        } else if (q.tur === 'yarim') {
+            const n = W / 2, sag = dolu ? q.yarilar[q.dogru] : null;
+            for (let y = 0; y < H; y++) for (let i = 0; i < n; i++) { x.drawImage(C.kare(q.sol[y][i], 15, px, 'kilim'), i * k, y * k, k, k); if (sag) x.drawImage(C.kare(sag[y][i], 15, px, 'kilim'), (n + i) * k, y * k, k, k); }
+            C.puskul(x, false, 0, H * k, (dolu ? W : n) * k, 24);
+            if (!dolu) { x.fillStyle = '#FFFDF6'; x.fillRect(n * k, 0, n * k, H * k); x.strokeStyle = '#B5382F'; x.lineWidth = 3; x.setLineDash([k * 0.2, k * 0.13]); x.strokeRect(n * k + 2, 2, n * k - 4, H * k - 4); x.setLineDash([]); x.fillStyle = '#A02E26'; x.font = '700 ' + Math.round(k * 1.3) + 'px Fredoka, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 1.5 * n * k, H * k * 0.53); }
         } else {
             const bos = new Set(q.bos.map((c) => c.x + ',' + c.y)), v = (a, b) => a >= 0 && b >= 0 && a < q.W && b < q.H && !bos.has(a + ',' + b);
             for (let y = 0; y < q.H; y++) for (let i = 0; i < q.W; i++) if (v(i, y)) x.drawImage(C.kare('#', v(i, y - 1) | v(i + 1, y) << 1 | v(i, y + 1) << 2 | v(i - 1, y) << 3, px, 'dolu'), i * k, y * k, k, k);
@@ -346,27 +353,51 @@ const Tetris = (() => {
             if (dolu) C.parca(x, q.dogru, q.yon, (a - m) * k, (b - n) * k, k); else { x.fillStyle = '#FFFDF6'; q.bos.forEach((c) => x.fillRect(c.x * k, c.y * k, k, k)); }
         }
         el.sik.forEach((e, i) => {
-            const c = e.querySelector('canvas'), w_ = Math.max(40, e.clientWidth - 14), h_ = Math.max(36, e.clientHeight - 14), z = c.getContext('2d'), bir = q.tur !== 'bosluk';
+            const c = e.querySelector('canvas'), w_ = Math.max(40, e.clientWidth - 14), h_ = Math.max(36, e.clientHeight - 14), z = c.getContext('2d'), bir = q.tur !== 'bosluk', yarim = q.tur === 'yarim';
             c.width = Math.round(w_ * o); c.height = Math.round(h_ * o); c.style.width = w_ + 'px'; c.style.height = h_ + 'px'; z.setTransform(o, 0, 0, o, 0, 0);
             const s = Math.floor(Math.min(bir ? w_ : w_ / 4, bir ? h_ : h_ / 2, bir ? 62 : 40) * o) / o;
-            if (bir) z.drawImage(C.kare(q.sik[i], 0, Math.round(s * o), 'dolu'), Math.round((w_ - s) / 2 * o) / o, Math.round((h_ - s) / 2 * o) / o, s, s); else C.ortala(z, q.sik[i], 0, 0, w_, h_, s);
+            if (yarim) { const G = q.yarilar[q.sik[i]], b = Math.floor(Math.min(w_ / 3, h_ / 3, 30) * o) / o, X = Math.round((w_ - 3 * b) / 2 * o) / o, Y = Math.round((h_ - 3 * b) / 2 * o) / o; G.forEach((r, y) => r.forEach((c, j) => z.drawImage(C.kare(c, 15, Math.round(b * o), 'kilim'), X + j * b, Y + y * b, b, b))); } else if (bir) z.drawImage(C.kare(q.sik[i], 0, Math.round(s * o), 'dolu'), Math.round((w_ - s) / 2 * o) / o, Math.round((h_ - s) / 2 * o) / o, s, s); else C.ortala(z, q.sik[i], 0, 0, w_, h_, s);
             e.classList.toggle('dogru', dolu && q.sik[i] === q.dogru); e.classList.toggle('yanlis', dolu && i === soruD.no && q.sik[i] !== q.dogru); e.disabled = dolu;
         });
     }
     function yanitla(i) {
         if (!soruD || soruD.secilen !== null || mola) return;
         const q = soruD.q; soruD.secilen = q.sik[i]; soruD.no = i;
-        const bildi = q.sik[i] === q.dogru;
+        const bildi = q.sik[i] === q.dogru, yer0 = el.sik[q.sik.indexOf(q.dogru)].querySelector('canvas').getBoundingClientRect();
         if (bildi) { kayit.p[no] = 1; kaydet(); ses('star'); S.puskulTak(true); } else ses('pop');
         soruCiz();
         el.soruSoz.textContent = bildi ? 'Bildin! Kilimine altın püskül taktık.' : q.neden;
         el.soruSoz.classList.toggle('iyi', bildi);
+        if (bildi) { el.puskullu = h('canvas', { class: 'tt-puskullu', 'aria-hidden': 'true' }); kilimResmi(el.puskullu, sip.desen, 2, 58); el.soruAlt.append(el.puskullu); }
+        yamaUcur(yer0);
         const s = M.SIPARIS[M.sirasi(no) + 1];
         const d = dugme('tt-ana tt-gec', () => { ses('tap'); if (akis && akis.ad === 'gec') { akis = null; ilerle(); } }, ikon('ortak', 'oynat'), h('span', {}, s ? h('b', { text: 'Sırada: ' + s.ad }) : h('b', { text: 'Kilim duvarına dön' })));
-        el.soruAlt.replaceChildren(d);
+        el.soruAlt.append(d);
         if (klavye) d.focus({ preventScroll: true }); else el.kok.focus({ preventScroll: true });
         akis = { ad: 'gec', t: 0, sure: bildi ? GECIS + 300 : 6000 };
     }
+
+    /** Doğru yama şıktan kalkar, boş yere uçar (süs: durum zaten yazılmıştır). */
+    function yamaUcur(a) {
+        const t = el.soruTuval;
+        if (C.AZALT.matches || !t.animate) return;
+        const b = t.getBoundingClientRect(), kaynak = el.sik[soruD.q.sik.indexOf(soruD.q.dogru)].querySelector('canvas'), c = h('canvas', { class: 'tt-ucan', 'aria-hidden': 'true' });
+        c.width = kaynak.width; c.height = kaynak.height; c.getContext('2d').drawImage(kaynak, 0, 0);
+        Object.assign(c.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+        const [X, Y] = soruD.bosYer || [0.5, 0.5], dx = b.left + X * b.width - a.left - a.width / 2, dy = b.top + Y * b.height - a.top - a.height / 2;
+        el.perde.append(c);
+        t.animate([{ opacity: 0.35 }, { opacity: 0.35, offset: 0.7 }, { opacity: 1 }], { duration: 380 });
+        const s = c.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(.7)` }], { duration: 330, easing: 'cubic-bezier(.3, 0, .3, 1)' });
+        s.onfinish = s.oncancel = () => c.remove();
+    }
+    /** Bitmiş kilimin küçük resmi; puskul: 1 krem, 2 altın. boy: en çok css pikseli. */
+    function kilimResmi(c, desen_, puskul, boy, en) {
+        const o = Math.min(2, window.devicePixelRatio || 1), W = desen_[0].length, N = desen_.length, k = Math.max(1, Math.floor(Math.min((boy - 8) / N, (en || 1e3) / W, 24) * o) / o), w = W * k + 8, g = N * k + kisp(k) + 6;
+        c.width = Math.round(w * o); c.height = Math.round(g * o); c.style.width = w + 'px'; c.style.height = g + 'px';
+        const x = c.getContext('2d'); x.setTransform(o, 0, 0, o, 0, 0);
+        C.kilim(x, desen_, N, 4, 4, k, { puskul }); x.fillStyle = '#8A5A34'; x.fillRect(0, 1, w, 4);
+    }
+    const kisp = (k) => Math.max(3, Math.min(18, k * 0.62)) + 2;
 
     // ================================================================ pencereler
     function pencere(baslik, sinif, ...cocuk) {
@@ -386,8 +417,10 @@ const Tetris = (() => {
         el.skor = dugme('tt-iki tt-skor-dugme', () => { ses('tap'); adSor(puan); }, ikon('ortak', 'kupa'), h('span', { text: 'Skoru kaydet' }));
         if (!puan) el.skor = null;
         el.kayitYeri = h('div', { class: 'tt-kayit' }); el.liste = h('div', { class: 'tt-liste' });
+        const benim = S.dizi(), resim = benim.length ? h('canvas', { class: 'tt-benim', role: 'img', 'aria-label': 'Dokuduğun kilim' }) : null;
+        if (resim) kilimResmi(resim, benim.slice(-14), 1, el.kok.classList.contains('kisa') ? 64 : el.kok.classList.contains('basik') ? 108 : 150, el.kok.classList.contains('basik') ? 170 : 300);
         ses('complete');
-        pencere(D.sira ? 'Güzel dokudun!' : 'Tezgâh doldu', 'tt-son', yildizlar(M.serbestYildiz(D.sira), 'kutla'),
+        pencere(D.sira ? 'Güzel dokudun!' : 'Tezgâh doldu', 'tt-son', yildizlar(M.serbestYildiz(D.sira), 'kutla'), resim,
             h('div', { class: 'tt-sonuc' }, h('div', {}, h('b', { text: String(puan) }), h('span', { text: 'puan' })), h('div', {}, h('b', { text: String(D.sira) }), h('span', { text: 'sıra' })), h('div', {}, h('b', { text: String(rekor) }), h('span', { text: yeniRekor ? 'yeni rekor!' : 'rekorun' }))),
             h('div', { class: 'tt-dugmeler' }, dugme('tt-ana', () => { ses('tap'); oyunAc('serbest'); }, ikon('ortak', 'tekrar'), h('span', { text: 'Bir daha dene' })), el.skor, dugme('tt-iki', () => { ses('tap'); menuAc(); }, ikon('ortak', 'ev'), h('span', { text: 'Menü' }))),
             el.kayitYeri, el.liste);
@@ -569,9 +602,9 @@ const Tetris = (() => {
     function menuTusu(e) {
         if (!/^Arrow/.test(e.key)) { if (e.key === 'Enter' && !el.kok.contains(document.activeElement)) { e.preventDefault(); el.basla.click(); } return; }
         e.preventDefault();
-        const L = [...el.kok.querySelectorAll('.tt-kilim')], dik = el.kok.classList.contains('dik'), a = document.activeElement, s = L.indexOf(a), alt = [el.basla, el.serbest], yon = e.key.slice(5);
+        const L = [...el.kok.querySelectorAll('.tt-kilim')], dik = el.kok.classList.contains('dik'), a = document.activeElement, s = L.indexOf(a), alt = [el.basla, el.serbest].filter((d) => !d.hidden), yon = e.key.slice(5);
         const sag = dik ? 1 : 4, asagi = dik ? 4 : 1;
-        if (s < 0) { const i = alt.indexOf(a); if (yon === 'Down' || (dik && yon === 'Right')) alt[Math.min(1, i + 1)].focus(); else if (yon === 'Up' && i > 0) alt[i - 1].focus(); else if (yon === 'Left' || yon === 'Up') L[dik ? 16 : 16 + 3].focus(); return; }
+        if (s < 0) { const i = alt.indexOf(a); if (yon === 'Down' || (dik && yon === 'Right')) alt[Math.min(alt.length - 1, i + 1)].focus(); else if (yon === 'Up' && i > 0) alt[i - 1].focus(); else if (yon === 'Left' || yon === 'Up') L[dik ? 16 : 16 + 3].focus(); return; }
         const n = s + { Left: -sag, Right: sag, Up: -asagi, Down: asagi }[yon];
         if (n < 0) return;
         if (n >= L.length || (!dik && yon === 'Down' && s % 4 === 3)) { el.basla.focus(); return; }

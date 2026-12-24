@@ -219,6 +219,9 @@ function robot(s, P, ek) {
             for (let u = 1; u <= p; u++) if (q.dizi.every((h, j) => j < u || h === q.dizi[j - u])) ok = ok && q.dizi[q.dizi.length - u] === q.dogru;      // daha kısa bir kural başka yanıt vermesin
         } else if (q.tur === 'ayna') {
             const n = q.kilim[0].length; ok = ok && q.kilim.every((r) => r.every((h, x) => h === r[n - 1 - x])) && q.bos.x >= n / 2 && q.kilim[q.bos.y][q.bos.x] === q.dogru && q.kilim[q.es.y][q.es.x] === q.dogru && q.es.x < n / 2;
+        } else if (q.tur === 'yarim') {
+            const ters = (g) => g.map((r) => r.slice().reverse()).join('|'), Y = q.sik.map((s) => q.yarilar[s].join('|'));
+            ok = ok && new Set(Y).size === 3 && Y.filter((y) => y === ters(q.sol)).length === 1 && q.yarilar[q.dogru].join('|') === ters(q.sol);
         } else {
             const B = q.bos.map((c) => c.x + ',' + c.y).sort().join(' '), kose = q.bos.every((c) => c.x > 0 && c.x < q.W - 1 && c.y >= 0 && c.y < q.H);
             const sigan = q.sik.filter((h) => [0, 1, 2, 3].some((y) => { for (let dx = -3; dx < q.W; dx++) for (let dy = -3; dy < q.H; dy++) if (M.HUCRE[h][y].map((c) => (c.x + dx) + ',' + (c.y + dy)).sort().join(' ') === B) return true; return false; }));
@@ -228,8 +231,8 @@ function robot(s, P, ek) {
         }
         if (!ok) { bak(false, s.no + ' bozuk soru ' + JSON.stringify(q)); break; }
     }
-    for (const t in yer) { const n = turler[t]; bak(n >= 1500 && yer[t].every((v) => v / n > 0.28 && v / n < 0.39), `${t}: doğru yanıtın yeri dağılıyor ${yer[t].map((v) => Math.round(100 * v / n))}`); }
-    esit(Object.keys(turler).sort(), ['ayna', 'bosluk', 'oruntu'], 'üç tür de sorulur');
+    for (const t in yer) { const n = turler[t]; bak(n >= 1200 && yer[t].every((v) => v / n > 0.28 && v / n < 0.39), `${t}: doğru yanıtın yeri dağılıyor ${yer[t].map((v) => Math.round(100 * v / n))}`); }
+    esit(Object.keys(turler).sort(), ['ayna', 'bosluk', 'oruntu', 'yarim'], 'dört tür de sorulur');
     for (const h of M.HARF) bak(M.RENK_AD[h], h + ' renk adı');
 }
 

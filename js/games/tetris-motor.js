@@ -306,14 +306,14 @@
 
     // ================================================================ kilim soruları
     const KALIP = { 1: ['AB', 'AAB'], 3: ['ABC', 'AABB'], 5: ['ABCB', 'AABC'] };
-    const BOSLUK = ['1-4', '2-2', '3-2', '4-2', '5-2'], AYNA = ['1-3', '5-3'];
-    const soruTuru = (no) => (BOSLUK.includes(no) ? 'bosluk' : AYNA.includes(no) || [2, 4].includes(rafi(no)) ? 'ayna' : 'oruntu');
+    const BOSLUK = ['1-4', '2-2', '3-2', '4-2', '5-2'], AYNA = ['1-3'], YARIM = ['4-3', '4-4', '5-3'];
+    const soruTuru = (no) => (BOSLUK.includes(no) ? 'bosluk' : YARIM.includes(no) ? 'yarim' : AYNA.includes(no) || [2, 4].includes(rafi(no)) ? 'ayna' : 'oruntu');
     const buyuk = (s) => s[0].toLocaleUpperCase('tr') + s.slice(1);
 
     /** { tur, metin, sik: [3 harf], dogru: harf, neden } + türe göre çizilecek şey */
     function soru(no, R) {
         R = R || rastgele();
-        return { oruntu: soruOruntu, ayna: soruAyna, bosluk: soruBosluk }[soruTuru(no)](rafi(no), R, no);
+        return { oruntu: soruOruntu, ayna: soruAyna, yarim: soruYarim, bosluk: soruBosluk }[soruTuru(no)](rafi(no), R, no);
     }
     function soruOruntu(raf, R) {
         const L = KALIP[raf] || KALIP[1], k = L[Math.floor(R() * L.length)], [a, b, c, d] = kar(HARF, R), H = { A: a, B: b, C: c };
@@ -330,6 +330,16 @@
         const y = Math.floor(R() * boy), x = en + Math.floor(R() * en), dogru = kilim[y][x];
         const oteki = kar(renk.filter((h) => h !== dogru), R).slice(0, 2);
         return { tur: 'ayna', metin: 'Kilimin iki yanı aynadaki gibi eş. Boş yere hangisi gelir?', kilim, bos: { x, y }, es: { x: 2 * en - 1 - x, y }, sik: kar([dogru, ...oteki], R), dogru, neden: 'Karşısındaki eşi ' + RENK_AD[dogru] + '. Buraya da ' + RENK_AD[dogru] + ' gelir.' };
+    }
+    /** Yarım kilim: şıklar 'A' 'B' 'C', yarilar[şık] = öteki yarı. Biri ayna eşi, biri aynı yöne bakan, biri bir yaması farklı. */
+    function soruYarim(raf, R) {
+        const en = 3, boy = 3, renk = kar(HARF, R).slice(0, 3), cevir = (g) => g.map((r) => r.slice().reverse()), ayni = (a, b) => String(a) === String(b);
+        let sol;
+        do sol = Array.from({ length: boy }, () => Array.from({ length: en }, () => renk[Math.floor(R() * 3)])); while (sol.filter((r, y) => !ayni(r, cevir(sol)[y])).length < 2 || new Set(sol.flat()).size < 3);
+        const dogruYari = cevir(sol), y = Math.floor(R() * boy), x = Math.floor(R() * en), h = renk.filter((q) => q !== dogruYari[y][x])[Math.floor(R() * 2)];
+        const farkli = dogruYari.map((r, j) => r.map((q, i) => (i === x && j === y ? h : q))), yarilar = {}, ad = kar(['A', 'B', 'C'], R);
+        [dogruYari, sol, farkli].forEach((g, i) => { yarilar[ad[i]] = g; });
+        return { tur: 'yarim', metin: 'Kilimin iki yanı aynadaki gibi eş. Öteki yarısı hangisi?', sol, yarilar, sik: ['A', 'B', 'C'], dogru: ad[0], neden: 'Kilimi ortadan katlasak iki yarı üst üste tam gelir.' };
     }
     const KARISAN = { S: ['Z', 'T'], Z: ['S', 'T'], J: ['L', 'T'], L: ['J', 'T'], T: ['S', 'Z', 'J', 'L'], I: ['L', 'J'], O: ['S', 'Z'] };
     /** no '1-4' ilk boşluk sorusudur: boşluk, şıktaki yamanın durduğu yönde; sonra döndürülmüş gelir. */

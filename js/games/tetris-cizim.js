@@ -426,7 +426,7 @@ window.TetrisCizim = (function () {
         }
 
         return {
-            kur, olay, adim, ciz, kutla, puskulTak, mesgul, zip: zipYap, oranBul,
+            kur, olay, adim, ciz, kutla, puskulTak, mesgul, zip: zipYap, oranBul, dizi: () => dizi.concat(ucan.map((q) => q.d)),
             ipucu: (i) => { if (i !== ipucu) { ipucu = i; kirli = true; } }, kirlet: () => { kirli = yiginKirli = true; zeminC = null; },
             bak: () => ({ kilimN, ucan: ucan.length, mekik: mekikler.length, gor: { ...gor }, zip: zip.ad, tamam: tamam && tamam.puskul, yanan }),
         };
