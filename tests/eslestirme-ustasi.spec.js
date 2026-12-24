@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
-/* global zipHazir, mZipYer, mZipCiz, yolSec, haritaCiz, masaAc, PUL_SOZ, G, STATS, EslestirmeMotor, EslestirmeDeste, durakAc, menuAc, zaman, dokun, acikBitir, balon, kaldi, RESIM */
+/* global mZipYer, yolSec, haritaCiz, masaAc, PUL_SOZ, G, STATS, EslestirmeMotor, EslestirmeDeste, durakAc, menuAc, zaman, dokun, acikBitir, balon, kaldi, RESIM */
 const KAYIT = 'eslestirme_stats', ADRES = '/games/eslestirme-ustasi/index.html';
 const HEPSI = { yol: { en: [3, 3, 3, 3, 3, 3, 3, 0], mat: [3, 3, 3, 3, 3, 3, 3, 0], fen: [3, 3, 3, 3, 3, 3, 3, 0], acik: 8 }, plays: 21, pairs: 120 };
 
@@ -446,6 +446,7 @@ test('eslestirme-ustasi: İngilizce sözcük yalnız cihazın kendi sesiyle okun
     expect(await page.evaluate(() => window.okunan)).toEqual([s]);
 });
 
+/* global zipHazir, mZipCiz */
 // Hub'daki gerçek oyun çerçeveleri: 640×360, 568×320, 667×375 yatay; sonra öteki boylar (yalnız menü: balonları yukarıdaki ekran testleri ölçer)
 for (const [w, h, balonlu] of [[624, 298, 1], [552, 258, 1], [651, 313, 1], [828, 328], [992, 680], [1334, 680], [756, 946], [378, 702], [378, 586], [363, 589], [348, 482], [308, 490]]) {
     test(`eslestirme-ustasi: ${w}×${h} geniş çizen aygıtta da (.03em) durak adları kartında${balonlu ? ', sözler balonun içinde' : ''}`, async ({ page }) => {
