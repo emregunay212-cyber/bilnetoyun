@@ -7,7 +7,7 @@
    ============================================ */
 'use strict';
 
-/* global SekilBulmaca, GameEngine, Progress */
+/* global SekilBulmaca, SekilMotor, GameEngine, Progress */
 const { test: base, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
@@ -51,8 +51,11 @@ async function ac(page, { seviye = 1, saat = true } = {}) {
     if (seviye > 1) await page.evaluate((s) => GameEngine.startGame(GameEngine.getCurrentGame(), s), seviye);
     if (saat) await gec(page, 1000); else await expect.poll(async () => !!(await bak(page))).toBe(true);
 }
+/** Parça eve CSS geçişiyle, yani GERÇEK zamanda döner (sahte saat onu ilerletmez): basmadan önce parmağın altına gelmesi beklenir. */
+const altinda = (page, h) => expect.poll(() => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), p = e && e.closest('.sb-parca'); return p ? +p.dataset.parca : null; }, [h.x, h.y]), 'parça yerinde').toBe(h.parca);
 /** Gerçek fareyle: gerekiyorsa dokunup çevir, sonra sürükleyip bırak. kay: parmak kaç piksel dışarıda bıraksın. */
 async function surukle(page, h, kay = [0, 0]) {
+    await altinda(page, h);
     for (let k = 0; k < h.cevir; k++) { await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.mouse.up(); await gec(page, 60); }
     await page.mouse.move(h.x, h.y); await page.mouse.down();
     await page.mouse.move((h.x + h.hx) / 2, (h.y + h.hy) / 2); await page.mouse.move(h.hx + kay[0], h.hy + kay[1]); await page.mouse.up();
@@ -61,6 +64,16 @@ async function surukle(page, h, kay = [0, 0]) {
 async function tahtayiBitir(page, koy) { for (let i = 0; i < 8; i++) { const h = await hamle(page); if (!h) break; await koy(h); } expect((await bak(page)).kalan).toBe(0); }
 /** Tahta biter; gösteri geçer, sıradaki tahta ya da bölüm sonu gelir. */
 async function sonrakiTahta(page, no) { for (let i = 0; i < 40; i++) { const d = await bak(page); if (d.no === no && !d.gecis) { await gec(page, 950); return; } await gec(page, 200); } throw new Error(no + '. tahta gelmedi'); }
+
+/** 3. bölümü istenen oyuncaklarla başlatır (her oyunda altı oyuncaktan üçü rastgele çıkar). */
+async function sec3(page, uyar, deger) {
+    await page.evaluate(([f, d]) => {
+        const uygun = new Function('return ' + f)(), asil = SekilMotor.bolum;
+        SekilMotor.bolum = (n) => { for (;;) { const b = asil(n); if (uygun(b, d)) return b; } };
+        GameEngine.startGame(GameEngine.getCurrentGame(), 3); SekilMotor.bolum = asil;
+    }, [uyar.toString(), deger]);
+    await gec(page, 950);
+}
 
 test('altı bölüm baştan sona sürüklenerek biter: pencere yalnız sonda, her bölüm 3 yıldız', async ({ page }) => {
     test.setTimeout(180000);
@@ -117,7 +130,7 @@ test('klavye: Tab ve Enter ile bölüm biter; 5. bölümde Enter parçayı dönd
 test('yanlış oyuk: parça geri döner, aynı yanlış bir kez sayılır, ikinci yanlıştan sonra doğru yer parlar', async ({ page }) => {
     await ac(page, { seviye: 2 });
     const d = await bak(page), [a, b, c] = await Promise.all(d.parcalar.slice(0, 3).map((p) => hamle(page, p.id))), ev = await parca(page, a.parca).boundingBox();
-    const git = async (h) => { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(h.hx - 20, h.hy); await page.mouse.move(h.hx, h.hy); await page.mouse.up(); await gec(page, 1000); };
+    const git = async (h) => { await altinda(page, a); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(h.hx - 20, h.hy); await page.mouse.move(h.hx, h.hy); await page.mouse.up(); await gec(page, 1000); };
     await git(b); await git(b);
     expect((await motor(page)).puan, 'aynı yanlış iki kez sayılmaz').toMatchObject({ correct: 0, wrong: 1 });
     await expect(page.locator('.sb-oyuk.parla')).toHaveCount(0);
@@ -125,7 +138,7 @@ test('yanlış oyuk: parça geri döner, aynı yanlış bir kez sayılır, ikinc
     await git(c);
     expect((await motor(page)).puan.wrong).toBe(2);
     await expect(page.locator('.sb-oyuk.parla')).toHaveAttribute('data-oyuk', String(a.oyuk));
-    await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(5, a.y); await page.mouse.up(); await gec(page, 400);   // tahta dışına bırakmak yanlış değildir
+    await altinda(page, a); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(5, a.y); await page.mouse.up(); await gec(page, 400);   // tahta dışına bırakmak yanlış değildir
     expect((await motor(page)).puan.wrong).toBe(2);
     await surukle(page, await hamle(page, a.parca));
     expect((await motor(page)).puan).toMatchObject({ correct: 1, wrong: 2 });
@@ -168,14 +181,34 @@ test('iki parmak: duran parmak varken öteki çalışır, iki parça aynı anda 
 });
 
 test('uzun basış menü açmaz; kedi kulağının ucuna dokunuş başa değil kulağa gider', async ({ page }) => {
+    test.setTimeout(90000);
     await ac(page, { seviye: 3 });
     expect(await page.evaluate(() => [...document.querySelectorAll('.sb-parca, .sb-tahta, .sb-balon')].map((e) => e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })))), 'menü engellenir').not.toContain(true);
-    for (let i = 0; i < 12 && (await bak(page)).oyuncak !== 'kedi'; i++) { if (i % 3 === 0 && i) { await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 3)); await gec(page, 950); } else if (i) await sonrakiTahta(page, i % 3); if ((await bak(page)).oyuncak !== 'kedi') await tahtayiBitir(page, (h) => surukle(page, h)); }
+    await sec3(page, (b, ad) => b[0].oyuncak === ad, 'kedi');
     const d = await bak(page); expect(d.oyuncak).toBe('kedi');
     const k = d.parcalar.find((p) => p.sekil === 'ucgen'), h = await hamle(page, k.id);
     await page.mouse.click(h.x, h.y); await gec(page, 50); await page.mouse.click(h.hx, h.hy + 6); await gec(page, 260);
     expect((await motor(page)).puan.wrong).toBe(0);
     expect((await bak(page)).parcalar.find((p) => p.id === k.id).yerde).toBe(true);
+});
+
+test('altı oyuncağın altısı da biter bitmez canlanır ve gösterisi izlenecek kadar sürer', async ({ page }) => {
+    test.setTimeout(120000);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await ac(page, { seviye: 3 });
+    const gorulen = new Set();
+    for (const uclu of ['balik ev kedi', 'robot roket tekne']) {
+        await sec3(page, (b, u) => b.map((t) => t.oyuncak).sort().join(' ') === u, uclu);
+        for (let t = 0; t < 3; t++) {
+            await sonrakiTahta(page, t);
+            const { oyuncak: ad, parcalar } = await bak(page);
+            await tahtayiBitir(page, (h) => surukle(page, h));
+            gorulen.add(ad); await gec(page, 1500);
+            expect(await page.evaluate(() => { const d = SekilBulmaca.durum(); return [d.oyuncak, d.gecis, document.querySelectorAll('.sb-tahta.canli .sb-konan').length]; }), ad + ' gösterisi').toEqual([ad, true, parcalar.length]);
+            expect(await page.evaluate(() => document.querySelector('.sb-tahta').getAnimations({ subtree: true }).filter((a) => a.effect.getComputedTiming().iterations === Infinity || a.animationName === 'sbRoket').length), ad + ' canlanır').toBeGreaterThan(0);
+        }
+    }
+    expect([...gorulen].sort()).toEqual(['balik', 'ev', 'kedi', 'robot', 'roket', 'tekne']);
 });
 
 test('sekme gizlenince ve ekran dönünce taşınan parça yerine döner, oyun sürer', async ({ page }) => {

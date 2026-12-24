@@ -131,6 +131,16 @@
 @keyframes sbTekne { 0%, 100% { translate: 0; rotate: -3deg; } 50% { translate: 0 calc(var(--u) * -3.2); rotate: 3deg; } }
 .sb-ek.dalga .sb-ic { animation: sbDalga 1.6s ease-in-out infinite; }
 @keyframes sbDalga { 0%, 100% { translate: calc(var(--u) * -1.6) 0; } 50% { translate: calc(var(--u) * 1.6) calc(var(--u) * -1); } }
+/* balık: yüzer, kuyruğu çırpar, baloncuğu yükselir */
+.o-balik.canli .sb-konan:not([data-i="3"]) { animation: sbYuz 1.9s ease-in-out infinite; }
+.o-balik.canli .sb-konan:not([data-i="3"]) .sb-ic { animation: none; }
+.o-balik.canli .sb-konan[data-i="1"] .sb-ic { animation: sbKuyruk .45s ease-in-out infinite; transform-origin: calc(var(--u) * -14) 0; }
+@keyframes sbYuz { 0%, 100% { translate: 0; rotate: -2deg; } 50% { translate: calc(var(--u) * -4) calc(var(--u) * -2.4); rotate: 2.5deg; } }
+/* robot: başını sallar, tekerlekleri üstünde ileri geri gider */
+.o-robot.canli .sb-konan:not([data-i="4"]) { animation: sbRobot 1.8s ease-in-out infinite; }
+.o-robot.canli .sb-konan:not([data-i="4"]) .sb-ic { animation: none; }
+.o-robot.canli .sb-konan[data-i="0"] .sb-ic { animation: sbSallan .9s ease-in-out infinite; transform-origin: 0 calc(var(--u) * 15); }
+@keyframes sbRobot { 0%, 100% { translate: calc(var(--u) * -4) 0; } 50% { translate: calc(var(--u) * 4) 0; } }
 /* kedi: kuyruğunu sallar */
 .o-kedi.canli .sb-konan[data-i="4"] .sb-ic { animation: sbKuyruk .7s ease-in-out infinite; transform-origin: calc(var(--u) * -6) calc(var(--u) * 16); }
 .o-kedi.canli .sb-konan[data-i="0"] .sb-ic, .o-kedi.canli .sb-konan[data-i="3"] .sb-ic { animation: none; }

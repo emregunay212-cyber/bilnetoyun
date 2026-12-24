@@ -67,7 +67,7 @@ for (let no = 1; no <= 6; no++) for (let t = 0; t < TOHUM; t++) {
             for (let j = i + 1; j < C.length; j++) if (t < 60 || T.oyuncak) { const u = aralik(c, C[j]); bak(u >= 1.8, `${ne} ${T.oyuncak || ''} ${O[i].sekil}/${O[j].sekil}: aralık ${u.toFixed(2)}`); }
         });
         for (const p of P) { const k = kutusu(cok({ ...p, x: 0, y: 0 })); bak(Math.max(k.x1 - k.x0, k.y1 - k.y0) >= ENAZ, `${ne} ${p.sekil}: küçük parça ${p.boy.toFixed(1)}`); bak(/^#[0-9A-F]{6}$/i.test(p.renk), 'renk'); }
-        if (T.tur === 'oyuk') for (const p of P) { const u = O.filter((o) => M.uyuyor(p, o)); bak(u.length === 1, `${ne}: ${p.sekil} tek oyuğa uyar`); }
+        if (T.tur === 'oyuk') for (const p of P) { const u = O.filter((o) => M.uyuyor(p, o)); const es = P.filter((q) => q.sekil === p.sekil && Math.abs(q.boy - p.boy) < 1e-6 && (p.adim || Math.abs(q.don - p.don) < 1e-6)).length; bak(u.length === es && es === (T.oyuncak === 'robot' && p.sekil === 'daire' ? 2 : 1), `${ne}: ${p.sekil} yalnız kendi oyuğuna uyar (robotun iki tekerleği eştir)`); }
         if (T.tur === 'oyuk' && P.length === 3) { const i = P.findIndex((p) => p.id === 0); yerPay[i] = (yerPay[i] || 0) + 1; }
         if (no === 1) bak(!(P.some((p) => p.sekil === 'kare') && P.some((p) => p.sekil === 'dikdortgen')), '1. bölüm: kare ve dikdörtgen birlikte');
         if (no === 5) for (const p of P) {

@@ -122,6 +122,8 @@
         tekne: { ad: 'Tekne', soz: 'Tekneyi yap.', P: [['yarimdaire', 80, 60, 74.5, 180, KIRMIZI], ['dikucgen', 58, 82.5, 31, 225, SARI], ['dikucgen', 41, 43, 37, 135, TURUNCU], ['daire', 24, 103, 16, 0, PEMBE]] },
         kedi: { ad: 'Kedi', soz: 'Kediyi yap.', P: [['daire', 41, 36.5, 44, 0, TURUNCU], ['ucgen', 27, 17.6, 19.4, -40, KIRMIZI], ['ucgen', 27, 55.4, 19.4, 40, KIRMIZI], ['oval', 60, 72, 76, 0, TURUNCU], ['oval', 36, 104, 42, -68, SARI]] },
         roket: { ad: 'Roket', soz: 'Roketi yap.', P: [['ucgen', 32, 60, 18, 0, KIRMIZI], ['dikdortgen', 52, 60, 61, 90, MAVI], ['dikucgen', 34, 87.5, 75, 225, TURUNCU], ['dikucgen', 34, 32.5, 75, 135, TURUNCU], ['yildiz', 27, 101, 26, 0, SARI], ['daire', 27, 19, 33, 0, MOR]] },
+        balik: { ad: 'Balık', soz: 'Balığı yap.', P: [['oval', 76, 47, 62, 0, TURUNCU], ['ucgen', 34, 102, 62, -90, KIRMIZI], ['dikucgen', 38, 52, 25, 0, SARI], ['daire', 26, 17, 21, 0, MAVI]] },
+        robot: { ad: 'Robot', soz: 'Robotu yap.', P: [['kare', 31, 50, 19.5, 0, SARI], ['dikdortgen', 62, 50, 53, 0, MAVI], ['daire', 24, 32, 84, 0, KIRMIZI], ['daire', 24, 68, 84, 0, KIRMIZI], ['kalp', 28, 102, 28, 0, PEMBE]] },
     };
     function oyuncakTahtasi(rnd, k) {
         const t = OYUNCAK[k];

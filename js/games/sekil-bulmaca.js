@@ -25,7 +25,7 @@ const SekilBulmaca = (() => {
     const KENAR = M.KENAR, TW = M.W + 2 * KENAR, TH = M.H + 2 * KENAR;     // tahta resmi: 120 × 100 oyun yüzü + 4 birim çerçeve
     const KIPIR = 8;                                                  // px: bundan az kayan parmak dokunuştur
     const BOSTA = 9000;                                               // ms: dokunmayan çocuğa el yeniden gösterir
-    const GOSTERI = { ev: 2600, tekne: 2600, kedi: 2600, roket: 2900, yok: 1700 };
+    const GOSTERI = { ev: 2600, tekne: 2600, kedi: 2600, roket: 2900, yok: 1700, balik: 2600, robot: 2600 };
 
     let kap = null, cb = null, G = null, el = {}, gozcu = null, dinle = [], zaman = new Set(), oturum = 0;
     let seviye = 1, tahtalar = [], T = null, no = 0, V = [], secili = null, yer = null, gecis = false, yazildi = false, ilkHamle = false, bostaT = 0, elAnim = [], sonYil = 0;
@@ -405,7 +405,9 @@ const SekilBulmaca = (() => {
         if (o === 'ev') { ek('baca', 11, 62.5, 33, 'baca'); ek('ev_ek', 46, 43, 70.5, 'ev'); yuzlu(3); for (let i = 0; i < 3; i++) ek('duman', 13, 62.5, 11, 'duman d' + i); }
         else if (o === 'tekne') { yuzlu(3); yuzlu(0, 'mutlu', 0.8); ek('dalga', 118, 60, 91, 'dalga'); }
         else if (o === 'kedi') { ek('kedi_yuz', 36, 36.5, 46, 'kedi'); }
-        else if (o === 'roket') { ek('alev_0', 17, 60, 88, 'alev'); ek('roket_ek', 17, 60, 51, 'roket'); yuzlu(4, 'mutlu', 0.8); yuzlu(5); } else konan.forEach((v) => yuzKoy(ortaYuz(v.p), v.p.yer, 'mutlu', v.konan.firstChild));
+        else if (o === 'roket') { ek('alev_0', 17, 60, 88, 'alev'); ek('roket_ek', 17, 60, 51, 'roket'); yuzlu(4, 'mutlu', 0.8); yuzlu(5); }
+        else if (o === 'balik' || o === 'robot') { yuzlu(0, 'mutlu', o === 'balik' ? 0.8 : 1); yuzlu(o === 'balik' ? 3 : 4); }
+        else konan.forEach((v) => yuzKoy(ortaYuz(v.p), v.p.yer, 'mutlu', v.konan.firstChild));
         konan.forEach((v, i) => { v.konan.style.setProperty('--sira', i); v.konan.style.transformOrigin = (60 - v.p.yer.x) * yer.u + 'px ' + (82 - v.p.yer.y) * yer.u + 'px'; });      // oyuncak tek parça gibi sallansın
     }
     /** Yüzün yeri: ağırlık merkezi (üçgende kutunun ortası tepede kalırdı). */
@@ -423,7 +425,7 @@ const SekilBulmaca = (() => {
             if (no === tahtalar.length - 1) { cb.onComplete(sonYil); return; }
             el.tahta.classList.add('git');
             sonra(() => { el.tahta.classList.remove('git'); tahtaAc(no + 1); }, sakin() ? 60 : 320);
-        }, GOSTERI[T.oyuncak || 'yok']);
+        }, GOSTERI[T.oyuncak] || GOSTERI.yok);
     }
 
     // ---------------------------------------------------------------- Oyuncakçı Top
