@@ -193,6 +193,7 @@
     const YAZI = [11, 31, 79];                                      // yazilar.js'deki lacivert nişan yazısı
     let gl = null;
     let asama = 0;                 // 1 kar topu yap, 2 üst üste koy, 3 süsle; 0 menü, kutlama ya da okunamadı
+    let menude = false;            // "OYNA!" düğmesi ekranda
     let susleme = false;           // "Temizle" düğmesi ekranda
     function benzer(p, i, renk) {
         return Math.abs(p[i] - renk[0]) + Math.abs(p[i + 1] - renk[1]) + Math.abs(p[i + 2] - renk[2]) < 36;
@@ -220,7 +221,10 @@
         // Adımlar değişirken düğmeler zıplar, bir iki okuma boş çıkar: ipucu göz kırpmasın
         bosOkuma = yeni ? 0 : bosOkuma + 1;
         if (yeni || bosOkuma > 3) asama = yeni;
-        if (dokunmatik) ipucuYaz();
+        menude = !yeni && [-190, 190].every(function (orta) {
+            return benzer(pikseller(k.left + k.width / 2 + orta * b, k.bottom - 110 * b, 1, 1), 0, TURUNCU);
+        });
+        ipucuYaz();
     }
     // Tıklayınca oyun bir şey yapacak mı (top alacak, koyacak, bırakacak), yoksa tık boşa mı gidecek?
     function oyunaGidecek() {
@@ -344,16 +348,21 @@
         window.addEventListener(tip, parmak, { capture: true, passive: true });
     });
 
-    // Dokunmatikte ipucu: oyunun kendi paneli çocuğun, top ölçerin ve düğmelerin üstüne biniyordu (yazilar.js onu kapatır).
+    // Sayfanın yazdığı iki şey (oyundaki yerleri yazilar.js'te boş). Menünün alt başlığı: ağaçların ve karın üstünde hiçbir
+    // renkte okunmuyordu. Dokunmatikte aşamanın ipucu: oyunun paneli çocuğun, top ölçerin ve düğmelerin üstüne biniyordu.
+    const ALT_BASLIK = "Kar topu yuvarla, kardan adamını kur ve süsle!";
     const IPUCU = ["", "KAR TOPU düğmesine basılı tut ve yürü: topun büyüsün!", "Topa yaklaş, AL / KOY düğmesine bas. Topları üst üste koy!"];
     function ipucuYaz() {
-        const metin = IPUCU[asama] || "";
+        const metin = menude ? ALT_BASLIK : dokunmatik ? IPUCU[asama] || "" : "";
         if (ipucu.textContent !== metin) ipucu.textContent = metin;
         ipucu.hidden = !metin;
         if (!metin) return;
         const k = canvas.getBoundingClientRect(), b = birim(k);
-        ipucu.style.top = k.top + 112 * b + "px";
-        ipucu.style.maxWidth = k.width - 2 * 384 * b + "px";        // solda top sayacı, sağda Kamera / Ses
+        const yan = menude ? 612 : 384;         // menüde sağda "Nasıl Oynanır?"; oyunda solda top sayacı, sağda Bakış / Ses
+        ipucu.style.top = k.top + (menude ? 226 : 112) * b + "px";
+        ipucu.style.maxWidth = k.width - 2 * yan * b + "px";
+        // Küçük telefonda alt başlık tek satıra sığmaz, ikinci satır kahramanın başına biner: yükleme ekranında zaten yazıyordu
+        if (menude && ipucu.offsetHeight > 44) ipucu.hidden = true;
     }
 
     // "Temizle" bütün süsleri siliyor ve "Geri Al" onları getirmiyor: önce sorulur.

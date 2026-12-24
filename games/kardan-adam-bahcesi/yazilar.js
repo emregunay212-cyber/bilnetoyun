@@ -17,7 +17,7 @@
 
     // [derlemedeki metin, ekranda görünecek metin]
     const ORTAK = [
-        ["Kar topu yuvarla, kardan adamını kur ve süsle!", renk(LACI, "<b>Kar topu yuvarla, kardan adamını kur ve süsle!</b>")],
+        ["Kar topu yuvarla, kardan adamını kur ve süsle!", ""],          // menünün alt başlığını sayfa yazar (boot.js, #ipucu)
         ["Kar Topları: 0/3", "Kar Topları: 0"],                          // dördüncü topta "4/3" yazıyordu
         ["Kar Topları: {0}/{1}", "Kar Topları: {0}"],
         ["Çok güzel! Şimdi kafa için en küçük topu en üste koy!", "Çok güzel! Şimdi en üste kafasını koy!"]
@@ -43,7 +43,7 @@
         ["WASD: Yürü   |   Fare: Bak   |   Sol Tık (basılı): Kar topu   |   E: Al / Koy   |   V: Kamera   |   Shift: Koş   |   Esc: Fareyi bırak",
             renk(LACI, boy(30, "Oklar: Yürü   |   Fare: Bak   |   Basılı tut: Kar topu   |   Tıkla: Topu al / koy"))]
     ];
-    // Telefonda ekran küçük: yazılar büyür. Boş metin paneli kapatır; o iki ipucunu sayfa kendisi yazar (boot.js, #ipucu),
+    // Telefonda ekran küçük: yazılar büyür. Boş metin paneli kapatır; o ipuçlarını sayfa kendisi yazar (boot.js, #ipucu),
     // çünkü oyunun paneli çocuğun, top ölçerin ve düğmelerin üstüne biniyordu.
     const DOKUNMATIK = [
         ["KAR TOPU düğmesine basılı tut ve yürü. Kar topun büyüsün!", ""],
