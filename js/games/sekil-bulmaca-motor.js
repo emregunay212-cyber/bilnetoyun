@@ -90,7 +90,7 @@
     function tepsiSirasi(rnd, P) { let D; do D = karistir(rnd, P); while (P.length > 2 && D.every((p, i) => p === P[i])); return D; }
     function tahtaKur(rnd, tur, oyuklar, ek) {
         oyuklar.forEach((o, i) => { o.id = i; o.dolu = false; o.ad = o.ad || SEKIL[o.sekil].ad; });
-        const parca = oyuklar.map((o, i) => ({ id: i, sekil: o.sekil, boy: o.boy, don: o.basDon === undefined ? o.don : o.basDon, adim: o.adim || 0, renk: o.renk, ad: o.ad, yanlis: 0, deneme: {}, yer: null }));
+        const parca = oyuklar.map((o, i) => ({ id: i, sekil: o.sekil, boy: o.boy, don: o.basDon === undefined ? o.don : o.basDon, adim: o.adim || 0, renk: o.renk, ad: o.ad, yanlis: 0, takilma: 0, deneme: {}, yer: null }));
         oyuklar.forEach((o) => { delete o.basDon; });
         return { tur, oyuklar, parcalar: tepsiSirasi(rnd, parca), ...ek };
     }
@@ -237,7 +237,7 @@
         const R = karistir(rnd, RENK), parca = [];
         const hedefler = L.map(([tarif, S, cx, cy], i) => {
             const [ad, P] = TARIF[tarif], o = oturt(ad, 0, cx, cy, 0, S), hepsi = dizilisler(ad, S, P.map((p) => [p[0], p[1] * S])), D = sec(rnd, hepsi);
-            D.forEach((y) => parca.push({ id: parca.length, hedef: i, sekil: y.sekil, boy: y.boy, don: y.don, adim: 0, renk: R[parca.length % R.length], ad: SEKIL[y.sekil].ad, yanlis: 0, deneme: {}, yer: null }));
+            D.forEach((y) => parca.push({ id: parca.length, hedef: i, sekil: y.sekil, boy: y.boy, don: y.don, adim: 0, renk: R[parca.length % R.length], ad: SEKIL[y.sekil].ad, yanlis: 0, takilma: 0, deneme: {}, yer: null }));
             // yalnız eldeki parçaların AÇISIYLA kurulabilen dizilişler kalır (bu bölümde parça döndürülmez)
             const tip = (y) => { const b = SEKIL[y.sekil].bakisim; return y.sekil + '|' + y.boy.toFixed(1) + '|' + (b ? Math.round(((y.don % b) + b) % b) : 0); }, imza = (T) => T.map(tip).sort().join('/');
             return { id: i, sekil: ad, ad: SEKIL[ad].ad, boy: S, don: 0, x: o.x, y: o.y, dolu: false, diziler: hepsi.filter((T) => imza(T) === imza(D)).map((T) => T.map((y) => ({ ...y, x: y.x + o.x, y: y.y + o.y, tip: tip(y) }))) };
@@ -254,9 +254,9 @@
 
     const BOLUM = [
         { kur: bolum1, soz: 'Şekilleri yerine koy.' }, { kur: bolum2, soz: 'Her şekli yerine koy.' }, { kur: bolum3, soz: 'Oyuncağı yap.' },
-        { kur: bolum4, soz: 'Büyük mü, küçük mü? Boyuna bak.' }, { kur: bolum5, soz: 'Dokun, döndür, yerine koy.' }, { kur: bolum6, soz: 'Parçaları birleştir.' },
+        { kur: bolum4, soz: 'Büyük mü, küçük mü? Boyuna bak.', boylu: true }, { kur: bolum5, soz: 'Dokun, döndür, yerine koy.' }, { kur: bolum6, soz: 'Parçaları birleştir.' },
     ];
-    const bolum = (no, rnd) => { const b = BOLUM[no - 1]; return b.kur(rnd || Math.random).map((T, i) => Object.assign(T, { bolum: no, no: i, soz: T.soz || b.soz })); };
+    const bolum = (no, rnd) => { const b = BOLUM[no - 1]; return b.kur(rnd || Math.random).map((T, i) => Object.assign(T, { bolum: no, no: i, soz: T.soz || b.soz, boylu: !!b.boylu })); };
 
     // ---------------------------------------------------------------- oynama
     const tipi = (p) => { const b = SEKIL[p.sekil].bakisim; return p.sekil + '|' + p.boy.toFixed(1) + '|' + (b ? Math.round(((p.don % b) + b) % b) : 0); };
@@ -288,9 +288,10 @@
         o.dolu = T.tur !== 'birlesim' || T.parcalar.filter((q) => q.yer && q.yer.oyuk === o.id).length === o.diziler[0].length;
         return { s: 'oturdu', yer: p.yer, oyuk: o, yeni: true, tamam: o.dolu, bitti: bitti(T) };
     }
+    /** yanlis: ayrı yanlışlar (yıldız için; aynısı bir kez sayılır) · takilma: bütün yanlış denemeler (yardım için; aynısı da sayılır). */
     function yanlis(T, p, s, oyuk, anahtar) {
         const yeni = !p.deneme[anahtar];
-        p.deneme[anahtar] = 1;
+        p.deneme[anahtar] = 1; p.takilma++; p.sonYanlis = s;
         if (yeni) p.yanlis++;
         if (p.secimli === undefined) p.secimli = kalan(T) > 1;
         return { s, oyuk, yeni };
@@ -320,6 +321,11 @@
         return (g && g.u <= A[0].u * 1.35 + 4 ? g : A[0]).o;
     }
     function dene(T, p, x, y, pay) { const o = p.yer ? null : hedefBul(T, p, x, y, pay); return o ? deneOyuk(T, p, o.id, x, y, pay) : { s: 'bos' }; }
+    /** İkinci yanlış denemeden sonraki yardım: '' yok · 'yer' doğru oyuk parlar · 'cevir' oyuğu bildi, yönü ters: parlayan oyuk sorunu anlatmaz, el parçayı döndürmeyi gösterir. */
+    function yardim(T, p) {
+        if (p.yer || p.takilma < 2) return '';
+        return p.sonYanlis === 'yon' && !yerler(T, p).some((q) => esAci(p.sekil, p.don, q.don)) ? 'cevir' : 'yer';
+    }
     function dondur(p) { if (p.adim && !p.yer) p.don = (p.don + p.adim) % 360; return p.don; }
 
     function yildiz(ilk, secimli) { const o = secimli ? ilk / secimli : 1; return o >= 0.9 ? 3 : o >= 0.7 ? 2 : 1; }
@@ -341,11 +347,11 @@
     }
     const bolmeler = {};                                 // n öğenin art arda bütün bölünüşleri
     const bolme = (n) => bolmeler[n] || (bolmeler[n] = Array.from({ length: 1 << (n - 1) }, (_, m) => { const L = [[0]]; for (let i = 1; i < n; i++) { if (m >> (i - 1) & 1) L.push([]); L[L.length - 1].push(i); } return L; }));
-    /** Parçaları tepsiye dizer: satır ya da sütun, tepsideki sırayla ya da boya göre; en iri sığan ölçek (en çok 1) kazanır. */
-    function tepsiDiz(K, G, Y, u, enAz, bos) {
+    /** Parçaları tepsiye dizer: satır ya da sütun, tepsideki sırayla ya da boya göre; en iri sığan ölçek (en çok 1, `taban`dan büyük) kazanır. */
+    function tepsiDiz(K, G, Y, u, enAz, bos, taban) {
         const n = K.length, sira = K.map((_, i) => i), boya = (f) => sira.slice().sort((a, b) => f(K[b]) - f(K[a])), ters = K.map((k) => ({ w: k.h, h: k.w }));
         const S = [[sira, 0], [sira, 1], [boya((k) => k.h), 0], [boya((k) => k.w), 1]];
-        for (let s = 1; s > 0.3; s -= 0.03) {
+        for (let s = 1; s > taban; s -= 0.03) {
             let iyi = null;
             for (const [L, sutun] of S) {
                 for (const B of bolme(n)) {
@@ -362,11 +368,14 @@
     }
     /** E × Y: oyun alanı. → { dik, u: tahta biriminin pikseli, s: tepsideki ölçek, k: tepsi çerçevesi, ust, tahta, tepsi: kutular, Y: parçaların ortaları, enAz } */
     function yerlesim(T, E, Y) {
+        return (T.boylu && yerlestir(T, E, Y, 0.99)) || yerlestir(T, E, Y, 0.3);      // boy sorulan bölümde parça tepside de GERÇEK boyundadır: küçültülse büyük parça orta oyuğa benzerdi
+    }
+    function yerlestir(T, E, Y, taban) {
         const dik = E / Y < 1.08, TW = W + 2 * KENAR, TH = H + 2 * KENAR, K = T.parcalar.map(parcaKutusu), kucuk = Math.min(E, Y), g = Math.max(6, Math.min(22, kucuk * 0.022)), enAz = kucuk < 330 ? 56 : 64, enKucuk = Math.min(...T.parcalar.map(capi));
         let en = null;
         const dene = (u, B, pay) => {
             const ic = Math.max(9, 7.4 * B.k), ust = u * pay; if (en && ust <= en.puan) return;
-            const d = tepsiDiz(K, B.tepsi.w - 2 * ic, B.tepsi.h - 2 * ic, u, enAz, Math.max(2, g * 0.35)); if (!d) return;
+            const d = tepsiDiz(K, B.tepsi.w - 2 * ic, B.tepsi.h - 2 * ic, u, enAz, Math.max(2, g * 0.35), taban); if (!d) return;
             const puan = u * Math.pow(d.s, 0.5) * Math.min(1, enKucuk * u * d.s / 58) ** 2 * pay;
             if (!en || puan > en.puan) en = { ...B, u, enAz, puan, s: d.s, Y: d.Y.map((q) => [q[0] + B.tepsi.x + ic, q[1] + B.tepsi.y + ic]) };
         };
@@ -389,5 +398,5 @@
         return en;
     }
 
-    return { W, H, KENAR, SEKIL, RENK, OYUNCAK, BOLUM, TARIF, cevre, cevir, kutu, icinde, alan, esAci, rastgele, bolum, dizilisler, yerler, dene, deneOyuk, hedefBul, dondur, orta, bitti, kalan, yildiz, sonuc, uyuyor, yerlesim, parcaKutusu, capi };
+    return { W, H, KENAR, SEKIL, RENK, OYUNCAK, BOLUM, TARIF, cevre, cevir, kutu, icinde, alan, esAci, rastgele, bolum, dizilisler, yerler, dene, deneOyuk, hedefBul, yardim, dondur, orta, bitti, kalan, yildiz, sonuc, uyuyor, yerlesim, parcaKutusu, capi };
 });

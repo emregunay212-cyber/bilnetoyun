@@ -5,7 +5,7 @@
    Bölümler: 1 temel şekiller · 2 daha çok şekil · 3 oyuncak yap · 4 büyük, orta, küçük · 5 döndür · 6 parçaları birleştir (her biri 3 tahta).
    Kural, şekiller, tahtalar, yıldız: sekil-bulmaca-motor.js (DOM'suz) · görünüş: css/sekil-bulmaca.css · resimler: js/gorsel/sekil-bulmaca.js
    Üç giriş yolu: sürükle (her parmak kendi parçasını taşır), dokun-dokun (parça, sonra oyuk), klavye (Tab + Enter).
-   Süre ve kaybetme yok. Yanlışta parça sallanıp yerine döner; aynı parçada ikinci yanlıştan sonra doğru yer parlar.
+   Süre ve kaybetme yok. Yanlışta parça sallanıp yerine döner; aynı parçada ikinci yanlış denemeden sonra (aynısı da olsa) doğru yer parlar, yönü tersse el döndürmeyi gösterir.
    Yıldız son parça oturduğu ANDA yazılır; canlanma gösterisi bitince motorun kendi akışı (onComplete) sıradaki bölümü açar.
    ============================================ */
 
@@ -24,11 +24,12 @@ const SekilBulmaca = (() => {
     const levels = Array.from({ length: 6 }, () => ({}));
     const KENAR = M.KENAR, TW = M.W + 2 * KENAR, TH = M.H + 2 * KENAR;     // tahta resmi: 120 × 100 oyun yüzü + 4 birim çerçeve
     const KIPIR = 8;                                                  // px: bundan az kayan parmak dokunuştur
+    const CIFT = 350;                                                 // ms: hızlı çift dokunuşun ikincisi seçimi geri almaz
     const BOSTA = 9000;                                               // ms: dokunmayan çocuğa el yeniden gösterir
     const GOSTERI = { ev: 2600, tekne: 2600, kedi: 2600, roket: 2900, yok: 1700, balik: 2600, robot: 2600 };
 
     let kap = null, cb = null, G = null, el = {}, gozcu = null, dinle = [], zaman = new Set(), oturum = 0;
-    let seviye = 1, tahtalar = [], T = null, no = 0, V = [], secili = null, yer = null, gecis = false, yazildi = false, ilkHamle = false, bostaT = 0, elAnim = [], sonYil = 0;
+    let seviye = 1, tahtalar = [], T = null, no = 0, V = [], secili = null, yer = null, gecis = false, yazildi = false, ilkHamle = false, bostaT = 0, elAnim = [], sonYil = 0, adT = 0;
     const parmak = new Map();                                         // pointerId → taşıdığı parça
 
     // ---------------------------------------------------------------- küçük yardımcılar
@@ -172,7 +173,7 @@ const SekilBulmaca = (() => {
 
     // ---------------------------------------------------------------- bir tahta
     function tahtaAc(i) {
-        no = i; T = tahtalar[i]; gecis = false; secili = null; parmak.clear();
+        no = i; T = tahtalar[i]; gecis = false; secili = null; parmak.clear(); adSil();
         el.yazi.textContent = T.soz;
         el.tur.setAttribute('aria-label', `3 tahtadan ${i + 1}.`);
         [...el.tur.children].forEach((e, k) => { e.className = k < i ? 'bitti' : k === i ? 'simdi' : ''; });
@@ -205,7 +206,7 @@ const SekilBulmaca = (() => {
         const E = el.kok.clientWidth, Y = el.kok.clientHeight;
         if (!E || !Y || (yer && yer.E === E && yer.Yk === Y)) return;
         const y = M.yerlesim(T, E, Y); if (!y) return;
-        yer = Object.assign(y, { E, Yk: Y });
+        yer = Object.assign(y, { E, Yk: Y }); adSil();
         parmak.forEach((v) => { v.tut = null; v.el.classList.remove('havada'); }); parmak.clear();
         const koy = (e, q) => Object.assign(e.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' });
         el.kok.classList.toggle('dik', y.dik); el.kok.classList.toggle('yan', !y.dik); el.kok.classList.toggle('basik', !y.dik && Y < 420); el.kok.classList.toggle('dar', E < 350 || Y < 300);
@@ -306,11 +307,14 @@ const SekilBulmaca = (() => {
     function dokun(v, tus) {
         if (v.p.adim) {                                               // 5. bölüm: her dokunuş bir adım çevirir, parça seçili kalır
             M.dondur(v.p); v.don += v.p.adim; ses('flip');
-            if (secili !== v) sec(v); else eve(v);
-            if (M.yerler(T, v.p).some((q) => M.esAci(v.p.sekil, v.p.don, q.don))) { v.el.classList.add('tamam'); el.canli.textContent = v.p.ad + ' döndü, yönü doğru.'; if (!ilkHamle) sonra(() => { if (!ilkHamle && !parmak.size) elGoster(); }, 500); } else { v.el.classList.remove('tamam'); el.canli.textContent = v.p.ad + ' döndü.'; if (!ilkHamle) sonra(() => { if (!ilkHamle && !parmak.size) elGoster(); }, 1500); }
+            if (secili !== v) sec(v); else { eve(v); ipucuCiz(); }
+            const tamam = M.yerler(T, v.p).some((q) => M.esAci(v.p.sekil, v.p.don, q.don)), ogret = () => !ilkHamle || (secili === v && !!M.yardim(T, v.p));
+            v.el.classList.toggle('tamam', tamam); el.canli.textContent = v.p.ad + (tamam ? ' döndü, yönü doğru.' : ' döndü.');
+            if (ogret()) sonra(() => { if (ogret() && !parmak.size) elGoster(); }, tamam ? 500 : 1500);      // ilk hamlede ve takılan parçada el sıradaki işi gösterir
             return;
         }
-        if (secili === v) { secimSil(); eve(v); return; }
+        const simdi = performance.now(), hizli = simdi - (v.dokunma || -CIFT) < CIFT; v.dokunma = simdi;
+        if (secili === v) { if (!hizli) secimSil(); eve(v); return; }
         sec(v);
         if (tus) { const b = el.oyuklar.find((e, i) => !T.oyuklar[i].dolu); if (b) b.focus(); }
     }
@@ -360,15 +364,16 @@ const SekilBulmaca = (() => {
         v.el.classList.add('sigmaz');
         el.canli.textContent = s.s === 'boy' ? 'Bu boy sığmadı.' : s.s === 'yon' ? 'Biraz daha döndür.' : 'Buraya sığmadı.';
         topOyna('dusun');
-        sonra(() => { v.mesgul = false; v.el.classList.remove('sigmaz'); eve(v); if (s.s === 'yon') { v.el.classList.add('cevir'); sonra(() => v.el.classList.remove('cevir'), 1600); } ipucuCiz(); if (tus) v.el.focus(); }, sakin() ? 250 : 620);
+        sonra(() => { v.mesgul = false; v.el.classList.remove('sigmaz'); eve(v); ipucuCiz(); if (tus) v.el.focus(); if (s.s !== 'yon') return; if (M.yardim(T, v.p) === 'cevir' && !parmak.size) elGoster(v); else { v.el.classList.add('cevir'); sonra(() => v.el.classList.remove('cevir'), 1600); } }, sakin() ? 250 : 620);
     }
-    /** İkinci yanlıştan sonra doğru yer parlar (birleştirmede parçanın gölgesi hedefin içinde belirir). */
+    /** Takılan parça parlar; doğru yeri de parlar (birleştirmede parçanın gölgesi hedefin içinde belirir). Kural: M.yardim. */
     function ipucuCiz() {
         if (!T || !el.ipucu || !yer) return;
         el.ipucu.replaceChildren(); el.oyuklar.forEach((e) => e.classList.remove('parla'));
         V.forEach((v) => {
-            v.el.classList.toggle('yardimli', !v.p.yer && v.p.yanlis >= 2);
-            if (v.p.yer || v.p.yanlis < 2) return;
+            const ne = M.yardim(T, v.p);
+            v.el.classList.toggle('yardimli', !!ne);
+            if (ne !== 'yer') return;
             const y = M.yerler(T, v.p)[0]; if (!y) return;
             if (T.tur !== 'birlesim') el.oyuklar[y.id].classList.add('parla');
             else { const s = svg(M.cevir(M.cevre(y.sekil), y.boy, y.don, y.x + KENAR, y.y + KENAR), 'sb-golge', TW, TH); el.ipucu.append(s); }
@@ -376,12 +381,15 @@ const SekilBulmaca = (() => {
     }
     /** Şeklin adı üstünde, yer yoksa altında belirir: şekli örtmez. */
     function adYaz(ad, q) {
+        adSil();
         const e = el.ad, k = M.kutu(q.sekil, q.boy, q.don), x = yer.tahta.x + (q.x + (k.x0 + k.x1) / 2 + KENAR) * yer.u, ust = yer.tahta.y + (q.y + k.y0 + KENAR) * yer.u, alt = yer.tahta.y + (q.y + k.y1 + KENAR) * yer.u;
-        e.textContent = ad; e.classList.remove('acik'); void e.offsetWidth;
+        e.textContent = ad; void e.offsetWidth;
         const w = e.offsetWidth / 2 + 8, t = e.offsetHeight / 2 + 4, y = ust - t * 1.1 > yer.tahta.y ? ust - t * 0.8 : alt + t * 1.5;
         e.style.left = Math.max(w, Math.min(yer.E - w, x)) + 'px'; e.style.top = Math.max(t, Math.min(yer.Yk - t, y)) + 'px';
-        e.classList.add('acik');
+        e.classList.add('acik'); adT = sonra(adSil, 1350);
     }
+    /** Ad kutusunu zamanlayıcı kapatır: "hareketi azalt" açıkken CSS canlandırması yoktur, kutu ekranda kalırdı. */
+    function adSil() { vazgec(adT); if (el.ad) el.ad.classList.remove('acik'); }
 
     // ---------------------------------------------------------------- tahtaya oturmuş parçalar ve canlanma
     const nerede = (e, x, y) => { e.style.left = (x + KENAR) * yer.u + 'px'; e.style.top = (y + KENAR) * yer.u + 'px'; return e; };
@@ -454,10 +462,10 @@ const SekilBulmaca = (() => {
         if (!el.elResim) return;
         const w = Math.max(54, Math.min(96, yer ? yer.u * 17 : 60)), c = oge('el', w, 'sb-el-resim'); el.elResim.replaceChildren(c || h('span', { class: 'sb-el-duz' }));
     }
-    function elGoster() {
+    function elGoster(takilan) {
         elGizle();
         if (gecis || !T || !yer || !el.el) return;
-        const v = secili || V.find((q) => !q.p.yer && q.p.sekil === 'daire') || V.find((q) => !q.p.yer); if (!v || v.tut || v.mesgul) return;
+        const v = takilan || secili || V.find((q) => M.yardim(T, q.p)) || V.find((q) => !q.p.yer && q.p.sekil === 'daire') || V.find((q) => !q.p.yer); if (!v || v.tut || v.mesgul) return;
         const y = M.yerler(T, v.p)[0]; if (!y) return;
         el.elResim = h('span', { class: 'sb-el-ic' }); elCiz();
         const cevir = v.p.adim && !M.esAci(v.p.sekil, v.p.don, y.don);
@@ -492,7 +500,7 @@ const SekilBulmaca = (() => {
         };
         return {
             seviye, no, gecis, tur: T.tur, oyuncak: T.oyuncak || null, u: yer.u, s: yer.s, secili: secili ? secili.p.id : null, kalan: M.kalan(T),
-            parcalar: V.map((v) => ({ id: v.p.id, sekil: v.p.sekil, boy: v.p.boy, don: v.p.don, yanlis: v.p.yanlis, yerde: !!v.p.yer, evde: !v.tut && !v.mesgul, en: M.capi(v.p) * yer.u * yer.s })),
+            parcalar: V.map((v) => ({ id: v.p.id, sekil: v.p.sekil, boy: v.p.boy, don: v.p.don, yanlis: v.p.yanlis, yardim: M.yardim(T, v.p), yerde: !!v.p.yer, evde: !v.tut && !v.mesgul, en: M.capi(v.p) * yer.u * yer.s })),
             hamle: (pid, n) => hamleOf(V.find((v) => v.p.id === pid), n), siradaki: () => hamleOf(V.find((v) => !v.p.yer)),
         };
     }

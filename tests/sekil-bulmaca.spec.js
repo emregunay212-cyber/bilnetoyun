@@ -93,13 +93,16 @@ test('altı bölüm baştan sona sürüklenerek biter: pencere yalnız sonda, he
     expect(await page.evaluate(() => [1, 2, 3, 4, 5, 6].map((s) => Progress.getLevelStars('sekil-bulmaca', s)))).toEqual([3, 3, 3, 3, 3, 3]);
 });
 
-test('dokun-dokun: önce parça, sonra oyuk; ikinci dokunuş seçimi bırakır; geçişte dokunuş sayılmaz', async ({ page }) => {
+test('dokun-dokun: önce parça, sonra oyuk; hızlı çift dokunuş seçili bırakır, yavaş ikinci dokunuş seçimi kaldırır; geçişte dokunuş sayılmaz', async ({ page }) => {
     await ac(page);
     const h = await hamle(page);
     await page.mouse.click(h.x, h.y); await gec(page, 50);
     await expect(parca(page, h.parca)).toHaveAttribute('aria-pressed', 'true');
-    await page.mouse.click(h.x, h.y); await gec(page, 50);
+    for (let i = 0; i < 4; i++) { await gec(page, 60); await page.mouse.click(h.x, h.y); }           // art arda hızlı dokunan çocuk
+    await expect(parca(page, h.parca)).toHaveAttribute('aria-pressed', 'true');
+    await gec(page, 400); await page.mouse.click(h.x, h.y); await gec(page, 50);
     await expect(parca(page, h.parca)).toHaveAttribute('aria-pressed', 'false');
+    await gec(page, 400);
     await tahtayiBitir(page, async (e) => { await page.mouse.click(e.x, e.y); await gec(page, 50); await page.mouse.click(e.hx, e.hy); await gec(page, 240); });
     expect((await motor(page)).puan).toMatchObject({ correct: 3, wrong: 0 });
     expect((await bak(page)).gecis).toBe(true);
@@ -127,13 +130,16 @@ test('klavye: Tab ve Enter ile bölüm biter; 5. bölümde Enter parçayı dönd
     expect((await motor(page)).puan.wrong).toBe(0);
 });
 
-test('yanlış oyuk: parça geri döner, aynı yanlış bir kez sayılır, ikinci yanlıştan sonra doğru yer parlar', async ({ page }) => {
+test('yanlış oyuk: parça geri döner, aynı yanlış yıldızdan bir kez düşer, ikinci denemeden sonra doğru yer parlar', async ({ page }) => {
     await ac(page, { seviye: 2 });
     const d = await bak(page), [a, b, c] = await Promise.all(d.parcalar.slice(0, 3).map((p) => hamle(page, p.id))), ev = await parca(page, a.parca).boundingBox();
     const git = async (h) => { await altinda(page, a); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(h.hx - 20, h.hy); await page.mouse.move(h.hx, h.hy); await page.mouse.up(); await gec(page, 1000); };
-    await git(b); await git(b);
+    await git(b);
+    await expect(page.locator('.sb-oyuk.parla'), 'ilk yanlışta yardım yok').toHaveCount(0);
+    await git(b);
     expect((await motor(page)).puan, 'aynı yanlış iki kez sayılmaz').toMatchObject({ correct: 0, wrong: 1 });
-    await expect(page.locator('.sb-oyuk.parla')).toHaveCount(0);
+    await expect(page.locator('.sb-oyuk.parla'), 'aynı yanlış da olsa ikincisinde yalnız doğru yer parlar').toHaveCount(1);
+    await expect(page.locator('.sb-oyuk.parla')).toHaveAttribute('data-oyuk', String(a.oyuk));
     await expect.poll(async () => Math.round((await parca(page, a.parca).boundingBox()).x), 'parça yerine döndü').toBe(Math.round(ev.x));
     await git(c);
     expect((await motor(page)).puan.wrong).toBe(2);
@@ -143,6 +149,37 @@ test('yanlış oyuk: parça geri döner, aynı yanlış bir kez sayılır, ikinc
     await surukle(page, await hamle(page, a.parca));
     expect((await motor(page)).puan).toMatchObject({ correct: 1, wrong: 2 });
     await expect(page.locator('.sb-oyuk.parla')).toHaveCount(0);
+});
+
+test('5. bölümde ters yönle ısrar eden çocuğa el döndürmeyi gösterir, yönü düzelince oyuk parlar', async ({ page }) => {
+    await ac(page, { seviye: 5 });
+    const el = page.locator('.sb-el'), elNerede = () => page.evaluate(() => { const r = document.querySelector('.sb-el').getBoundingClientRect(); return [r.x, r.y]; });
+    const L = (await bak(page)).parcalar, p = L.at(-1);                 // sıradaki değil, sondaki: el gerçekten O parçayı seçmeli
+    await surukle(page, await hamle(page, L[0].id));                   // ilk hamleden sonra: ilk tahtanın kendi gösterimi bitti
+    const h = await hamle(page, p.id);
+    const ters = async () => { await altinda(page, h); await page.mouse.move(h.x, h.y); await page.mouse.down(); await page.mouse.move(h.hx - 20, h.hy); await page.mouse.move(h.hx, h.hy); await page.mouse.up(); await gec(page, 700); };
+    await ters(); await expect(el, 'ilk seferde el yok').toHaveAttribute('hidden');
+    await ters(); await expect(el, 'ikinci seferde el hemen gelir').not.toHaveAttribute('hidden');
+    const [x, y] = await elNerede(); expect(Math.hypot(x - h.x, y - h.y), 'el o parçanın üstünde').toBeLessThan(6);
+    await expect(page.locator('.sb-oyuk.parla'), 'sorun yönde: oyuk parlamaz').toHaveCount(0);
+    expect((await motor(page)).puan.wrong).toBe(1);
+    for (let k = 0; k < h.cevir; k++) { await altinda(page, h); await page.mouse.click(h.x, h.y); await gec(page, 60); }
+    await expect(page.locator('.sb-oyuk.parla')).toHaveAttribute('data-oyuk', String(h.oyuk));
+    await gec(page, 600); await expect(el, 'el şimdi taşımayı gösterir').not.toHaveAttribute('hidden');
+    await surukle(page, await hamle(page, p.id));
+    expect((await bak(page)).parcalar.find((q) => q.id === p.id).yerde).toBe(true);
+    await expect(page.locator('.sb-oyuk.parla')).toHaveCount(0);
+});
+
+test('hareketi azalt: şeklin adı kendiliğinden kapanır, sıradaki tahtaya geçmez', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await ac(page);
+    const ad = page.locator('.sb-ad');                                 // saydamlık bir kare sonra yerleşir: toHaveCSS bekleyerek ölçer
+    await surukle(page, await hamle(page));
+    await expect(ad, 'ad görünür').toHaveCSS('opacity', '1'); await expect(ad).toHaveText(/!$/);
+    await gec(page, 1400); await expect(ad, 'ad kapandı').toHaveCSS('opacity', '0');
+    await tahtayiBitir(page, (h) => surukle(page, h)); await expect(ad).toHaveCSS('opacity', '1');
+    await sonrakiTahta(page, 1); await expect(ad, 'sıradaki tahta temiz açılır').toHaveCSS('opacity', '0');
 });
 
 test('karalayan çocuk takılmaz ama 1 yıldız alır; yıldız gösteriden önce yazılır, erken çıkışta yitmez', async ({ page }) => {
@@ -291,13 +328,14 @@ for (const [en, boy] of [[1366, 768], [1366, 625], [1920, 945], [2560, 1300], [1
             const o = await page.evaluate(() => {
                 const kap = document.querySelector('.sb-kap').getBoundingClientRect(), q = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height, ad: e.className + (e.dataset.sekil || '') }; }, hepsi = (s_) => [...document.querySelectorAll(s_)].map(q);
                 const a = document.querySelector('#game-area'), d = SekilBulmaca.durum();
-                return { kap: q(document.querySelector('.sb-kap')), P: hepsi('.sb-parca'), O: hepsi('.sb-oyuk'), tahta: q(document.querySelector('.sb-tahta')), tepsi: q(document.querySelector('.sb-tepsi')), balon: q(document.querySelector('.sb-balon')), yazi: q(document.querySelector('.sb-yazi')), kayma: a.scrollHeight - a.clientHeight, yan: document.documentElement.scrollWidth - innerWidth, gorunen: d.parcalar.map((p) => p.en), alan: kap.width * kap.height };
+                return { kap: q(document.querySelector('.sb-kap')), P: hepsi('.sb-parca'), O: hepsi('.sb-oyuk'), tahta: q(document.querySelector('.sb-tahta')), tepsi: q(document.querySelector('.sb-tepsi')), balon: q(document.querySelector('.sb-balon')), yazi: q(document.querySelector('.sb-yazi')), kayma: a.scrollHeight - a.clientHeight, yan: document.documentElement.scrollWidth - innerWidth, gorunen: d.parcalar.map((p) => p.en), alan: kap.width * kap.height, olcek: d.parcalar.map((p) => { const c = document.querySelector(`.sb-parca[data-parca="${p.id}"] canvas`); return c.getBoundingClientRect().width / parseFloat(c.style.width); }) };
             });
             const ic = (a, b, p) => a.x >= b.x - p && a.y >= b.y - p && a.r <= b.r + p && a.b <= b.b + p, bin = (a, b) => Math.min(a.r, b.r) - Math.max(a.x, b.x) > 1 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 1, ne = `${en}x${boy} ${s}. bölüm`;
             for (const p of o.P) { expect(ic(p, o.tepsi, 1), ne + ' parça tepside').toBe(true); expect(Math.min(p.w, p.h), ne + ' dokunma yeri').toBeGreaterThanOrEqual(enAz - 0.5); }
             for (const y of o.O) expect(ic(y, o.tahta, 1), ne + ' oyuk tahtada').toBe(true);
             for (let i = 0; i < o.P.length; i++) for (let j = i + 1; j < o.P.length; j++) expect(bin(o.P[i], o.P[j]), ne + ' parçalar binmez').toBe(false);
             expect(Math.min(...o.gorunen), ne + ' görünen en küçük parça').toBeGreaterThanOrEqual(boy < 350 ? 36 : en < 350 ? 48 : 56);
+            if (s === 4) expect(Math.min(...o.olcek), ne + ' boy sorulur: parça tepside de oyuğunun boyunda').toBeGreaterThanOrEqual(0.96);
             for (const e of [o.tahta, o.tepsi, o.balon]) expect(ic(e, o.kap, 0.5), ne + ' ' + e.ad + ' ekranda').toBe(true);
             expect(bin(o.tahta, o.tepsi) || bin(o.tahta, o.balon) || bin(o.tepsi, o.balon), ne + ' tahta, tepsi, balon ayrı').toBe(false);
             expect(ic(o.yazi, o.balon, 0), ne + ' yazı balonda').toBe(true);

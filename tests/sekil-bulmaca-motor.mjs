@@ -4,6 +4,8 @@
      • 6 bölüm × 3 tahta × 400 tohum: parça sayısı = oyuk sayısı, oyuklar binmez ve tahtadan taşmaz, her parça ≥ 22 birim (320 px'te 56 px)
      • 1. bölümde kare ile dikdörtgen birlikte gelmez, 2. bölümde kare/dikdörtgen ve daire/oval yan yana öğretilir ve on şeklin hepsi görünür
      • 4. bölümde yanlış boy oturmaz · 5. bölümde her parça ters gelir, en çok 3 dokunuşla döner · bakışımlı açı doğru sayılır
+     • 4. bölümde parça tepside de gerçek boyundadır: göze güvenen çocuk her ekranda doğru oyuğu bulur
+     • aynı yanlış yıldız için bir kez, yardım için her seferinde sayılır: ikincisinde doğru yer parlar, yönü tersse el döndürmeyi gösterir
      • 6. bölümde hedefin bütün dizilişleri (elle sayılan sayı), her diziliş alanın ≥ %98'ini örter; hangi sırayla konursa konsun kilitlenmez
      • kusursuz robot hep 3 yıldız; rastgele basan robot her bölümü bitirir ama 1 yıldız alır
    Çalıştırma: node tests/sekil-bulmaca-motor.mjs
@@ -94,6 +96,10 @@ for (const [E, Y, alt] of [[1366, 712, 84], [1366, 569, 80], [1920, 889, 130], [
         for (let i = 0; i < K.length; i++) { bak(K[i].x0 >= y.tepsi.x + 6 && K[i].x1 <= y.tepsi.x + y.tepsi.w - 6 && K[i].y0 >= y.tepsi.y + 6 && K[i].y1 <= y.tepsi.y + y.tepsi.h - 6, ne + ': parça tepside'); for (let j = 0; j < i; j++) bak(Math.min(K[i].x1, K[j].x1) - Math.max(K[i].x0, K[j].x0) < 0.5 || Math.min(K[i].y1, K[j].y1) - Math.max(K[i].y0, K[j].y0) < 0.5, ne + ': parçalar biner'); }
         const c = Math.min(...T.parcalar.map(M.capi)) * y.u * y.s; if (c < enKucuk) enKucuk = c; enAzOran = Math.min(enAzOran, y.s);
         bak(c >= alt, `${ne}: en küçük parça ${c.toFixed(0)} px < ${alt}`);
+        if (no === 4) {                                                    // "Boyuna bak": tepside gördüğü boya en yakın oyuk, parçanın kendi oyuğudur
+            bak(y.s >= 0.97, `${ne}: tepside parça küçültülmüş (${y.s.toFixed(2)})`);
+            for (const p of T.parcalar) { const s = T.oyuklar.filter((o) => o.sekil === p.sekil).reduce((a, b) => (Math.abs(b.boy - p.boy * y.s) < Math.abs(a.boy - p.boy * y.s) ? b : a)); bak(s.id === p.id, `${ne}: ${p.ad} tepside ${s.ad} gibi görünüyor`); }
+        }
     }
     if (process.env.OLCU) console.log(`${E}x${Y}: en küçük parça ${enKucuk.toFixed(0)} px, en küçük tepsi ölçeği ${enAzOran.toFixed(2)}`);
 }
@@ -102,11 +108,26 @@ for (const [E, Y, alt] of [[1366, 712, 84], [1366, 569, 80], [1920, 889, 130], [
 {
     const [T] = M.bolum(4, r), k = T.parcalar.slice().sort((a, b) => a.boy - b.boy), o = (p) => T.oyuklar.find((x) => M.uyuyor(p, x));
     let s = M.deneOyuk(T, k[0], o(k[2]).id); bak(s.s === 'boy' && s.yeni && k[0].yanlis === 1 && !k[0].yer, 'küçük parça büyük oyuğa oturmaz');
+    bak(M.yardim(T, k[0]) === '', 'ilk yanlışta yardım yok');
     s = M.deneOyuk(T, k[0], o(k[2]).id); bak(!s.yeni && k[0].yanlis === 1, 'aynı yanlış ikinci kez sayılmaz');
+    bak(M.yardim(T, k[0]) === 'yer' && M.yardim(T, k[1]) === '', 'aynı yanlış iki kez: o parçanın yeri parlar, ötekilerinki parlamaz');
     bak(M.deneOyuk(T, k[2], o(k[0]).id).s === 'boy', 'büyük parça küçük oyuğa oturmaz');
     bak(M.dene(T, k[1], -30, -30, 5).s === 'bos' && k[1].yanlis === 0, 'tahta dışı bırakış yanlış sayılmaz');
     const [m0, m1] = M.orta(o(k[1])); bak(M.dene(T, k[1], m0 + k[1].boy * 0.45, m1 + k[1].boy * 0.45, 9).s === 'oturdu', 'kıyısına bırakılan parça yerine oturur');
     bak(M.deneOyuk(T, k[1], o(k[1]).id).s === 'bos', 'oturan parça yeniden konmaz');
+}
+
+{
+    const [T] = M.bolum(5, r), p = T.parcalar.find((q) => q.adim), o = T.oyuklar.find((x) => M.uyuyor(p, x)), dis = T.oyuklar.find((x) => x.sekil !== p.sekil);
+    M.deneOyuk(T, p, o.id); const s = M.deneOyuk(T, p, o.id); bak(s.s === 'yon' && p.yanlis === 1 && M.yardim(T, p) === 'cevir', 'ters yönde ikinci deneme: döndürme gösterilir');
+    M.deneOyuk(T, p, dis.id); bak(M.yardim(T, p) === 'yer', 'yanlış oyuk: doğru oyuk parlar');
+    M.deneOyuk(T, p, o.id); bak(M.yardim(T, p) === 'cevir', 'yeniden ters yön: döndürme gösterilir');
+    while (!M.esAci(p.sekil, p.don, o.don)) M.dondur(p);
+    bak(M.yardim(T, p) === 'yer' && M.deneOyuk(T, p, o.id).s === 'oturdu' && M.yardim(T, p) === '', 'yönü düzelince oyuk parlar, oturunca yardım biter');
+}
+{
+    const [T] = M.bolum(6, r), p = T.parcalar[0], o = T.oyuklar.find((x) => !M.yerler(T, p).some((y) => y.oyuk === x.id));
+    M.deneOyuk(T, p, o.id, o.x, o.y, 5); M.deneOyuk(T, p, o.id, o.x, o.y, 5); bak(p.yanlis === 1 && M.yardim(T, p) === 'yer', '6. bölüm: aynı yanlış iki kez, yeri parlar');
 }
 
 // ---- robotlar
