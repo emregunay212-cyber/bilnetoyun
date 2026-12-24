@@ -198,10 +198,11 @@ const HafizaKartlari = (() => {
         el.soz.hidden = !Y.soz;
         if (Y.soz) {
             // --sy: balonun içindekilerin ölçüsü. Yüksek balonda resimler üstte, yazı altta (iki); alçakta hepsi yan yana
+            // Dinle düğmesi 44 px'ten küçülmez: dar balonda iki resim ona göre küçülür, yoksa düğme alt satıra düşüp yazıyı balondan taşırıyordu
             const { w, h: b } = Y.soz, iki = Y.bicim !== 'basik' && b >= 92;
             yer(el.soz, Y.soz);
             el.soz.classList.toggle('iki', iki);
-            el.soz.style.setProperty('--sy', (iki ? Math.min(b, (w - 10) / 1.7) : Y.bicim === 'basik' ? b : Math.min(b, w / 3.9)) + 'px');
+            el.soz.style.setProperty('--sy', (iki ? Math.min(b, (w - 10) / 1.7, (w - 50) / 1.36) : Y.bicim === 'basik' ? b : Math.min(b, w / 3.9)) + 'px');
         }
         // fenerler: taçtan sarkan hafif yay ya da sütunda iki sıra
         const F = Y.fener, kol = F.kol, sat = Math.ceil(O.B.cift / kol), fw = Math.min(F.w / kol, F.h / sat / 1.30), adim = F.w / kol;

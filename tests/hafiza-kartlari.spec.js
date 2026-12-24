@@ -513,4 +513,40 @@ test.describe('boylar', () => {
             await expect.poll(() => page.evaluate(() => window.__okunan.join('|'))).toContain('İkiz komşuları bul');
         });
     }
+
+    test('dinle düğmesi görünürken balonun içi her pencerede sığar: resimler, düğme ve yazı binmez', async ({ page }) => {
+        test.setTimeout(90000);
+        await page.addInitScript(() => {
+            Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [{ lang: 'tr-TR', localService: true, name: 'T' }], speak() { }, cancel() { }, addEventListener() { }, removeEventListener() { } }, configurable: true });
+            window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+        });
+        await ac(page, 6);
+        await page.addStyleTag({ content: '.hk-kap { letter-spacing: .02em; }' });
+        const kusur = [];
+        let gorulen = 0;
+        for (const no of [6, 10]) {
+            await bolumAc(page, no);
+            for (const [w, h] of [[1366, 768], [1366, 625], [1200, 686], [1024, 768], [1024, 576], [960, 540], [900, 616], [900, 540], [853, 533], [800, 500], [800, 486], [800, 486 + 40], [700, 560], [640, 540], [820, 1180], [600, 960], [430, 932], [412, 915], [390, 664], [360, 780], [360, 640], [320, 568]]) {
+                await page.setViewportSize({ width: w, height: h });
+                await page.waitForFunction(() => { const k = document.querySelector('.hk-kap'), c = k.querySelector('.hk-agac'); return +c.dataset.imza.split(',')[0] === Math.round(k.clientWidth * Math.min(2, devicePixelRatio)) && +c.dataset.imza.split(',')[1] === Math.round(k.clientHeight * Math.min(2, devicePixelRatio)); });
+                const S = await page.evaluate(() => {
+                    const q = (e) => e.getBoundingClientRect(), soz = document.querySelector('.hk-soz'), y = document.querySelector('.hk-yazi'), r = document.createRange(), kus = [];
+                    if (soz.hidden) return null;
+                    r.selectNodeContents(y);
+                    const s = q(soz), P = [['yazı', r.getBoundingClientRect()], ...[...soz.querySelectorAll('.hk-mini')].map((e, i) => ['resim ' + i, q(e)]), ...[...soz.querySelectorAll('.hk-dinle')].filter((e) => e.offsetWidth).map((e) => ['düğme', q(e)])];
+                    P.forEach(([ad, a], i) => {
+                        if (a.left < s.left - 1 || a.right > s.right + 1 || a.top < s.top - 1 || a.bottom > s.bottom + 1) kus.push(ad + ' balondan taştı');
+                        P.slice(0, i).forEach(([ad2, b]) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 4 && b.top < a.bottom - 4) kus.push(ad + ' ile ' + ad2 + ' bindi'); });
+                    });
+                    if (parseFloat(getComputedStyle(y).fontSize) < 14) kus.push('yazı küçük');
+                    return { kus, dugme: P.length === 4 };
+                });
+                if (!S) continue;
+                if (S.dugme) gorulen++;
+                S.kus.forEach((k) => kusur.push(`${w}×${h} ${no}. bölüm: ${k}`));
+            }
+        }
+        expect(kusur).toEqual([]);
+        expect(gorulen).toBeGreaterThan(20);
+    });
 });
