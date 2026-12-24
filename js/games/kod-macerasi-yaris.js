@@ -138,12 +138,19 @@
     /* Ağ kuralı: sandığa varan ilk hamle turu bitirir. İkisi de bitirebilsin diye SON hamle elde tutulur; ağda robot sandığın bir kare önünde görünür.
        - arkadaş uzaktaysa beklenir: sandığın önüne gelince ya da `bekle` dolunca hamle gider
        - arkadaş sandığın önüne benden ÖNCE geldiyse açmak onundur: `birak` kadar beklenir, haber gelmezse (sekmesi uyudu, bağı koptu) hamle gider
-       Zamanlayıcıyı çağıran kurar; saat dışarıdan verilir (an: ms). vardim ve rakip: null bekle · 0 hemen gönder · n: n ms sonra gönder. */
+       Kim önce, sunucuya göre: kendi adımım ONAYLANINCA sayılır (adim). Onaydan önce arkadaşın yeri geldiyse o önce varmıştır; bağım kopukken
+       bitirdiğim program, bağ gelince onun önüne geçmez.
+       Zamanlayıcıyı çağıran kurar; saat dışarıdan verilir (an: ms). adim, vardim ve rakip: null bekle · 0 hemen gönder · n: n ms sonra gönder. */
     function varis({ sinir = 1, bekle = 15000, birak = 2500 } = {}) {
         let ben = null, oteki = null, tutan = null, varis_ = 0;
         return {
-            /** Robotum sandığa `kare` uzaklıktaki kareye bastı (hamlesi gönderildi) ya da başa döndü. */
-            adim(kare, an) { if (kare > 1) ben = null; else if (ben === null) ben = an; },
+            /** Robotum sandığın bir kare önünde ve sunucu bunu onayladı (kare 1), ya da oradan ayrıldı. */
+            adim(kare, an) {
+                if (kare > 1) { ben = null; return null; }
+                if (ben !== null) return null;
+                ben = an;
+                return tutan === 'birak' ? birak : null;    // arkadaşım beni ancak şimdi gördü: açması için süre baştan
+            },
             vardim(an) {
                 varis_ = an;
                 if (oteki === null) { tutan = 'arkadas'; return bekle; }
@@ -161,11 +168,14 @@
                 }
                 if (oteki === null) oteki = an;
                 if (tutan !== 'arkadas') return null;
+                if (ben === null) { tutan = 'birak'; return birak; }
                 tutan = null;
                 return 0;
             },
             /** Son hamle elimde mi: 'arkadas' (o gelsin) | 'birak' (o açsın) | null */
             get tutan() { return tutan; },
+            /** Süre doldu. 0: son hamle gitsin · n: arkadaşım önceydi ve bağım kopuk, onay n ms daha beklenir. */
+            doldu(an) { return tutan === 'birak' && ben === null ? Math.max(0, bekle - (an - varis_)) : 0; },
         };
     }
 

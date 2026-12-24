@@ -28,6 +28,7 @@ const KodMacerasiMP = (() => {
     const GECIK = 4000;                     // ms: son hamleden sonra yanıt gelmediyse söylenir
     const KG = 72;                          // sahnedeki bir karenin genişliği (kod-macerasi-cizim.js)
     const ILK = ['Okları diz, Başlat\'a bas!', 'Aynı ok üç kez mi? Tekrarla kutusu kısaltır.', 'Yol kendini tekrarlıyor. Tekrarla kutusunu dene!'];
+    const BEKLIYOR = 'Arkadaşın sandığa vardı, seni bekliyor!';
     const HAL = { diz: 'blok diziyor', yuru: 'yürüyor', bastan: 'baştan deniyor', vardi: 'vardı' };
 
     const { h, ikon, resim, ses } = window.KmTezgah || {};       // eski sekme: sayfa zaten yenileniyor
@@ -41,7 +42,7 @@ const KodMacerasiMP = (() => {
     let turBitti = false, acildi = false, kart = null, oyunBitti = false;
     let D = null;                                                // arkadaşın robotu: { ag: ağdaki yeri, yol: yürüyeceği kareler, is: şimdiki hareketi, hal, sonAn, ayri, taraf, yan }
     let haritalar = [], tek = false, sonKart = null, tekrarBilir = false;       // tek: maç bitti, açılamayan sandık ağsız oynanıyor
-    let gelis = null, sozAn = 0, sozSimdi = '', ziplaAn = 0;
+    let gelis = null, sozAn = 0, sozSimdi = '', haber = false, ziplaAn = 0;       // haber: BEKLIYOR sözü daha okunmadı
 
     const oteki = (r) => (r === 'host' ? 'guest' : 'host');
     const portre = (r) => (r === 'host' ? 'kod-macerasi' : 'kod-macerasi-mp');
@@ -80,7 +81,7 @@ const KodMacerasiMP = (() => {
     function destroy() {
         if (T) { try { Multiplayer.offAll(); } catch (e) { /* ağ kapalı */ } }
         saat.forEach(clearTimeout); saat = new Set();
-        kuyruk = []; kuyrukSaat = eldeSaat = 0; elde = null; kart = null; gelis = null; sozSimdi = '';
+        kuyruk = []; kuyrukSaat = eldeSaat = 0; elde = null; kart = null; gelis = null; sozSimdi = ''; haber = false;
         if (T) T.kapat();
         T = sahne = V = D = O = RO = null;
         el = {};
@@ -104,7 +105,7 @@ const KodMacerasiMP = (() => {
 
     function turKur(d) {
         saat.forEach(clearTimeout); saat = new Set();
-        kuyruk = []; kuyrukSaat = eldeSaat = 0; elde = null; turBitti = acildi = false; gelis = null; D = null;
+        kuyruk = []; kuyrukSaat = eldeSaat = 0; elde = null; turBitti = acildi = haber = false; gelis = null; D = null;
         tur = Number(d.round) || 1;
         puan = { host: Number(d.hostScore) || 0, guest: Number(d.guestScore) || 0 };
         const sandik = Math.min(3, tur);
@@ -141,15 +142,16 @@ const KodMacerasiMP = (() => {
     }
 
     // ---------------------------------------------------------------- giden hamleler
-    function gonder(ad) {
-        kuyruk.push(ad);
+    /** onay: sunucu hamleyi yazınca çağrılır (bağ kopuksa, gelince). */
+    function gonder(ad, onay) {
+        kuyruk.push([ad, onay]);
         if (!kuyrukSaat) kuyrukGonder();
     }
     function kuyrukGonder() {
         kuyrukSaat = 0;
-        const move = kuyruk.shift();
+        const [move, onay] = kuyruk.shift() || [];
         if (!move) return;
-        try { Promise.resolve(Multiplayer.send('SUBMIT_MOVE', { move })).catch(() => {}); } catch (e) { /* ağ kapalı: oyun ekranda sürer */ }
+        try { Promise.resolve(Multiplayer.send('SUBMIT_MOVE', { move })).catch(() => {}).then(onay); } catch (e) { /* ağ kapalı: oyun ekranda sürer */ }
         kuyrukSaat = zaman(kuyrukGonder, ARALIK);
     }
     const uzakta = (y) => O.uzak(y.x, y.y);
@@ -158,10 +160,17 @@ const KodMacerasiMP = (() => {
     function adimAtti(yon, d) {
         if (turBitti || tek) return;
         if (d.bitti) { elde = KmYaris.AD[yon]; return; }
-        gonder(KmYaris.AD[yon]);
         agYer = { x: d.x, y: d.y };
-        V.adim(uzakta(agYer), an());
+        const v = V, onunde = uzakta(agYer) <= 1;
+        if (!onunde) V.adim(uzakta(agYer), an());
+        gonder(KmYaris.AD[yon], onunde ? () => onaylandi(v) : undefined);
         kulvarCiz();
+    }
+    /** Sunucu, sandığın önüne bastığımı yazdı: arkadaşım da artık görüyor. */
+    function onaylandi(v) {
+        if (v !== V || turBitti || tek || uzakta(agYer) > 1) return;
+        const ms = V.adim(1, an());
+        if (ms && elde) bekleyis(ms);
     }
     /** Robotum başa döndü ya da dönüyor: ağdaki yeri de başa alınır. Gönderilmemiş hamlelerin hükmü kalmaz. */
     function basaDondu() {
@@ -185,14 +194,21 @@ const KodMacerasiMP = (() => {
         eldeAn = an();
         kulvarCiz();
         if (ms <= 0) { sonHamle(); T.soyle('Sandığa vardın!', 'iyi'); return; }
-        eldeSaat = zaman(sonHamle, ms);
-        T.soyle(V.tutan === 'arkadas' ? 'Sandığa ilk sen vardın! Arkadaşını bekle, birlikte açın.' : 'Sandığa vardın! Birlikte açıyorsunuz.', 'iyi');
+        bekleyis(ms);
         ses('star');
         ziplaAn = an();
+    }
+    /** Son hamle `ms` sonra gider. */
+    function bekleyis(ms) {
+        eldeSaat = sus(eldeSaat);
+        eldeSaat = zaman(sonHamle, ms);
+        T.soyle(V.tutan === 'arkadas' ? 'Sandığa ilk sen vardın! Arkadaşını bekle, birlikte açın.' : 'Sandığa vardın! Birlikte açıyorsunuz.', 'iyi');
     }
     function sonHamle() {
         eldeSaat = sus(eldeSaat);
         if (!elde || turBitti) return;
+        const ms = V.doldu(an());            // önce arkadaşım varmıştı, bağım kopuk: hamlem onun önüne geçmesin (bkz. onaylandi)
+        if (ms > 0) { eldeSaat = zaman(sonHamle, ms); T.soyle('Bağlantı bekleniyor…', 'uyari'); return; }
         gonder(elde);
         elde = null;
         agYer = { ...O.H.sandik };
@@ -229,6 +245,7 @@ const KodMacerasiMP = (() => {
         const once = D.ag, kare_ = RO.uzak(y.x, y.y);
         if (y.x === once.x && y.y === once.y) return;
         if (kare_ === Infinity) return;                                       // haritada olmayan kare: bozuk veri
+        if (D.hal === 'vardi' && kare_ > 1) haberKoy(false);
         D.ag = y; D.sonAn = an();
         const basta = y.x === RO.H.bas.x && y.y === RO.H.bas.y, uzak = Math.abs(y.x - once.x) + Math.abs(y.y - once.y);
         if (basta) { D.hal = 'bastan'; D.yol = uzak > 1 ? ['basa'] : [y]; } else {
@@ -238,9 +255,14 @@ const KodMacerasiMP = (() => {
         if (kare_ > 0 && !turBitti) {
             const ms = V.rakip(kare_, an());
             if (ms === 0 && elde && T.durum === 'kutla') sonHamle();
-            else if (ms > 0) { eldeSaat = sus(eldeSaat); eldeSaat = zaman(sonHamle, ms); }
+            else if (ms > 0 && elde) bekleyis(ms);
         }
         kulvarCiz();
+    }
+    /** Arkadaş sandıkta bekliyor (ya da vazgeçti, başa döndü): robotum dururken söylenen söz bu olur, blok koyunca da kalır. */
+    function haberKoy(bekliyor) {
+        haber = bekliyor;
+        T.ilkSoz(bekliyor ? BEKLIYOR : ILK[Math.min(3, tur) - 1], bekliyor ? 'haber' : '');
     }
     /** Arkadaşın robotu ekranda: kareler sırayla, 0,30 sn'de bir; geride kalırsa hızlanır. */
     function rakipKare(dt) {
@@ -370,12 +392,17 @@ const KodMacerasiMP = (() => {
             if (hal !== D.hal) {
                 D.hal = hal;
                 kulvarCiz();
-                if (hal === 'vardi' && T.durum !== 'kutla') { const yazi = 'Arkadaşın sandığa vardı, seni bekliyor!'; T.ilkSoz(yazi); if (T.durum === 'bekle') T.soyle(yazi, 'haber'); }
+                if (hal === 'vardi' && T.durum !== 'kutla') haberKoy(true);
             }
         }
-        // kısa telefonda söz kulvarın yerine gelir; 3 sn sonra kulvar geri döner
-        const soz = el.konus.className + el.soz.textContent;
-        if (soz !== sozSimdi) { sozSimdi = soz; sozAn = simdi; el.kok.classList.remove('soz-eski'); } else if (simdi - sozAn > 3000) el.kok.classList.add('soz-eski');
+        // kısa telefonda söz kulvarın yerine gelir; 3 sn sonra kulvar geri döner. Arkadaşın beklediği ise bekleme boyunca yazılı kalır
+        const soz = el.konus.className + el.soz.textContent, K = el.konus.classList;
+        if (soz !== sozSimdi) { sozSimdi = soz; sozAn = simdi; el.kok.classList.remove('soz-eski'); } else if (simdi - sozAn > 3000 && !K.contains('haber')) el.kok.classList.add('soz-eski');
+        // Arkadaş, robotum yürürken ya da hata sözü ekrandayken vardıysa: yürürken hemen, hata okunduktan sonra söylenir
+        if (haber && !turBitti && !tek) {
+            if (K.contains('haber')) haber = simdi - sozAn < 2000;
+            else if (/^(bekle|calis)$/.test(T.durum) && !(K.contains('uyari') && simdi - sozAn < 2500)) T.soyle(BEKLIYOR, 'haber');
+        }
     }
 
     /** Üstteki iki yol: yüz, sandığa ne kadar yaklaşıldığını gösterir. */

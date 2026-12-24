@@ -4,7 +4,7 @@
      const T = KmTezgah.kur(kap, ayar, kanca);      tek açık tezgâh olur; T.kapat() her şeyi söker
      T.bolum({ B, H, hedef, bloklar, dunya, tohum }) B: { yuva, ilk, cozum?, rehber?, hazir? } · bloklar: 'ok' | 'tekrar' | 'paket' | 'hepsi'
      T.bitir()                                      tur dışarıdan bitti (çevrim içi): düzenleme kapanır; sandığa giden program 2 kat hızla yolunu tamamlar (hemen: o da durur)
-     T.el (düğümler) · T.sahne (KmCizim) · T.durum · T.soyle(yazi, tur) · T.ilkSoz(yazi) · T.sonra(f, sn) · T.dur() · T.duzenle() · T.bak()
+     T.el (düğümler) · T.sahne (KmCizim) · T.durum · T.soyle(yazi, tur) · T.ilkSoz(yazi, tur) · T.sonra(f, sn) · T.dur() · T.duzenle() · T.bak()
    ayar:  { adim: Adım ve Hız düğmeleri var mı, hiz, sure: { yuru, surukle, ara, carp, bekle, donus }, sahne: KmCizim.kur seçenekleri }
    kanca: ust(konus) → [sahnenin üst çubuğu, sahneye konacak öteki düğümler…] · vardi(blok, yildiz) sandığa varıldı · yanlis() · adimAtti(yon, d) blok yürümeye başladı
           basaDondu() robot başa döndü ya da dönmeye başladı · donusBitti(deneme) · inci(alinan) · kare(dt) · yerles(telefon) → sahnenin altında kaplanan yer (px)
@@ -172,19 +172,22 @@ window.KmTezgah = (() => {
         }
         function durumKoy(d) { durum = d; el.kok.dataset.durum = d; dugmeler(); }
         function soyle(yazi, tur) {
-            el.konus.className = 'kms-konus' + (tur ? ' ' + tur : '') + (yazi ? '' : ' bos') + (yazi === B.ilk ? ' ilk' : '');     // boşken de yer tutar: harita oynamaz
+            const ilk = !tur && yazi === B.ilk;                         // yol gösteren ilk söz: küçük telefonda ilk blokla çekilir (haber çekilmez)
+            el.konus.className = 'kms-konus' + (tur ? ' ' + tur : '') + (yazi ? '' : ' bos') + (ilk ? ' ilk' : '');     // boşken de yer tutar: harita oynamaz
             el.kok.classList.toggle('sozlu', !!yazi);                   // küçük telefonda söz, dünya adının yerine geçer (haritayı örtmez)
-            el.kok.classList.toggle('ilk-soz', yazi === B.ilk);
+            el.kok.classList.toggle('ilk-soz', ilk);
             if (yazi) el.soz.textContent = yazi;
         }
-        /** Robot dururken söylenen söz değişir (ekranda eskisi duruyorsa hemen). */
-        function ilkSoz(yazi) { const simdi = el.konus.classList.contains('ilk'); B = { ...B, ilk: yazi }; if (simdi) soyle(yazi); }
+        /** Robot dururken söylenen söz: çocuk programını düzenlemeye dönünce hep bu gelir. */
+        const dinlen = () => soyle(B.ilk, B.ilkTur);
+        /** O sözü değiştirir (ekranda eskisi duruyorsa hemen). tur: soyle'deki gibi, 'haber' ise blok koyunca da ekranda kalır. */
+        function ilkSoz(yazi, tur) { const simdi = el.kok.classList.contains('sozlu') && el.soz.textContent === B.ilk; B = { ...B, ilk: yazi, ilkTur: tur }; if (simdi) dinlen(); }
 
         // ------------------------------------------------------------ program düzenleme
         /** Çalıştırma izleri (çerçeve, yarım yol) silinir: robot başa döner, çocuk düzenlemeye devam eder. */
         function duzenle() {
             if (!duzenlenir()) return false;
-            if (durum !== 'bekle') { kos = null; bekleyen = []; basaAl(); durumKoy('bekle'); soyle(B.ilk); } else if (el.konus.classList.contains('uyari')) soyle(B.ilk);
+            if (durum !== 'bekle') { kos = null; bekleyen = []; basaAl(); durumKoy('bekle'); dinlen(); } else if (el.konus.classList.contains('uyari')) dinlen();
             hatali = null; vurgu = null;
             sahne.uyari(null);
             return true;
@@ -247,7 +250,7 @@ window.KmTezgah = (() => {
             ciz();
         }
         /** Kutudan nasıl çıkılırsa çıkılsın "Boşluk tuşuna bas" sözü kalkar. */
-        function cikildi() { if (imlec.yer !== 'tekrar' && el.soz.textContent === CIKIS) soyle(B.ilk); }
+        function cikildi() { if (imlec.yer !== 'tekrar' && el.soz.textContent === CIKIS) dinlen(); }
         function sec(yer, i, j) {
             if (!duzenle()) return;
             delik = 0;

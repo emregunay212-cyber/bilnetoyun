@@ -139,7 +139,7 @@
     .kmy-ikili img { width: 42px; }
     .kmy-yildiz img { width: 22px; height: 22px; }
 }
-/* Kısa telefon: tek satır. Söz gelince kulvarın yerine geçer; 3 sn sonra ya da ilk blokta kulvar geri gelir */
+/* Kısa telefon: tek satır. Söz gelince kulvarın yerine geçer; 3 sn sonra ya da ilk blokta kulvar geri gelir (arkadaşın beklediği haberi kalır) */
 @media (orientation: portrait) and (max-height: 700px) {
     .kmy .kmy-pano { height: 44px; gap: 8px; padding: 0 9px 0 10px; }
     .kmy-kulvar { height: 20px; gap: 6px; font-size: 14px; grid-template-columns: 112px minmax(0, 1fr) auto; }

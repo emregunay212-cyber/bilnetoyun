@@ -76,10 +76,11 @@ try {      // gerçek eski üreteç (git geçmişi varsa)
     vm.runInContext(execFileSync('git', ['show', '66caf25:js/games/kod-macerasi-shared.js'], { cwd: KOK, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) + '\nthis.C = KodMacerasiCore;', b);
     eskiUret = (i) => JSON.parse(JSON.stringify(b.C.generateComplexPuzzle(5 + i % 3)));
 } catch (e) { console.log('(eski üreteç git geçmişinde yok: yalnız benzeri denendi)'); }
-let cozulen = 0, sure = 0;
+let cozulen = 0;
+const sureler = [], olc = (P, s) => { const t = performance.now(), O = Y.oku(P, s); return [performance.now() - t, O]; };
 for (let i = 0; i < 1200; i++) {
-    const P = i < 200 && eskiUret ? eskiUret(i) : i === 200 ? { size: 5, start: { x: 0, y: 4 }, target: { x: 4, y: 0 } } : eskiHarita(zar(i)), t0 = performance.now(), O = Y.oku(P, 1 + i % 3);
-    sure = Math.max(sure, performance.now() - t0);
+    const P = i < 200 && eskiUret ? eskiUret(i) : i === 200 ? { size: 5, start: { x: 0, y: 4 }, target: { x: 4, y: 0 } } : eskiHarita(zar(i)), s = 1 + i % 3, [ms, O] = olc(P, s);
+    sureler.push({ i, P, s, ms });
     if (!O) { bak(i > 200, `eski harita ${i} açılmadı`); continue; }
     cozulen++;
     bak(M.calistir(O.H, M.oku(O.cozum)).basari, `eski harita ${i} çözülür`);
@@ -88,51 +89,71 @@ for (let i = 0; i < 1200; i++) {
     bak(L.length === O.enUzun && L.every((k, n) => { const o = n ? L[n - 1] : b; return Math.abs(k.x - o.x) + Math.abs(k.y - o.y) === 1; }), `eski harita ${i}: yol() kareden kareye`);
 }
 bak(cozulen > 400, `yalnız ${cozulen} eski harita çözüldü`);
-bak(sure < 200, `eski haritanın hesabı ${sure.toFixed(0)} ms`);
+// En yavaş beş harita: dolu makinede tek ölçüm 5 ms yerine 500 ms çıkabilir, bu yüzden her birinin EN İYİ süresine bakılır (gerçekten yavaş harita on denemede de yavaştır)
+for (const q of sureler.sort((a, b) => b.ms - a.ms).slice(0, 5)) {
+    let ms = q.ms;
+    for (let n = 0; n < 10 && ms >= 60; n++) ms = Math.min(ms, olc(q.P, q.s)[0]);
+    bak(ms < 60, `eski harita ${q.i}: hesabı ${ms.toFixed(0)} ms`);
+}
 for (const kotu of [null, undefined, {}, { size: 6 }, { size: 6, start: { x: 0, y: 0 }, target: { x: 9, y: 0 } }, { size: 1e9, start: { x: 0, y: 0 }, target: { x: 1, y: 0 } }, { size: 5, start: { x: '<b>', y: 0 }, target: { x: 1, y: 0 } }, { size: 5, start: { x: 0, y: 0 }, target: { x: 4, y: 4 }, obstacles: [{ x: 1, y: 0 }, { x: 0, y: 1 }] }]) bak(Y.oku(kotu, 1) === null, 'bozuk bulmaca: ' + JSON.stringify(kotu));
 
 // ---------------------------------------------------------------- 4. birlikte açma: gecikmeli, sıra bozmayan iki yönlü hat + sunucuda tek kazanan; iki taraf da gerçek varis() ile
 const ADIM = 340;
-function mac({ on, eskiB = false, gec = { A: 80, B: 80 }, uyuyan = null }) {       // on: sandığın önündeki kareye basılan an (ms); son hamle ondan bir adım sonra
-    const olay = [], son = { kazanan: null, t: null }, ek = (t, f) => olay.push({ t, f, n: olay.length }), oteki = { A: 'B', B: 'A' }, V = { A: Y.varis(), B: Y.varis() }, gitti = { A: false, B: false };
-    let an = 0;
-    const gonder = (k) => { if (gitti[k] || son.kazanan) return; gitti[k] = true; ek(an + gec[k], () => { if (!son.kazanan) Object.assign(son, { kazanan: k, t: an }); }); };
-    const uygula = (k, ms) => { if (ms === 0) gonder(k); else if (ms) ek(an + ms, () => gonder(k)); };
+/* on: sandığın önündeki kareye basılan an (ms); son hamle ondan bir adım sonra. gec: bir yön. kopuk: { k, bas, son } o çocuğun bağı bu arada kesik, iletiler bağ gelince geçer.
+   Son hamle ağda üç yol gider: yer, onayı, kazanan (js/multiplayer.js submitMove). ilk: sandığın önüne SUNUCUYA göre önce gelen. */
+function mac({ on, eskiB = false, gec = { A: 80, B: 80 }, uyuyan = null, kopuk = null }) {
+    const olay = [], son = { kazanan: null, t: null }, ek = (t, f) => olay.push({ t, f, n: olay.length }), oteki = { A: 'B', B: 'A' }, V = { A: Y.varis(), B: Y.varis() }, gitti = { A: false, B: false }, saat = { A: 0, B: 0 }, vardi = { A: false, B: false };
+    let an = 0, ilk = null;
+    const hat = (k, t) => (kopuk && kopuk.k === k && t >= kopuk.bas && t < kopuk.son ? kopuk.son : t) + gec[k];
+    const gonder = (k) => { if (gitti[k] || son.kazanan) return; gitti[k] = true; ek(hat(k, hat(k, hat(k, an))), () => { if (!son.kazanan) Object.assign(son, { kazanan: k, t: an }); }); };
+    const doldu = (k) => { const ms = V[k].doldu(an); if (ms > 0) uygula(k, ms); else gonder(k); };
+    const uygula = (k, ms) => { if (ms === null || !vardi[k]) return; const n = ++saat[k]; if (ms === 0) doldu(k); else ek(an + ms, () => { if (n === saat[k]) doldu(k); }); };
     for (const k of ['A', 'B']) {
         if (on[k] === null) continue;
+        const o = oteki[k], uyanik = (q) => q !== uyuyan && !(q === 'B' && eskiB);
         ek(on[k], () => {
-            V[k].adim(1, an);
-            ek(an + gec[k] + gec[oteki[k]], () => { if (oteki[k] !== uyuyan && !(oteki[k] === 'B' && eskiB)) uygula(oteki[k], V[oteki[k]].rakip(1, an)); });
-            ek(an + ADIM, () => { if (k === uyuyan) return; if (k === 'B' && eskiB) gonder(k); else uygula(k, V[k].vardim(an)); });
+            ek(hat(k, an), () => {                          // sunucu yazdı: haberi arkadaşa, onayı bana
+                ilk = ilk || k;
+                ek(hat(o, an), () => { if (uyanik(o)) uygula(o, V[o].rakip(1, an)); });
+                ek(hat(k, an), () => { if (uyanik(k)) uygula(k, V[k].adim(1, an)); });
+            });
+            ek(an + ADIM, () => { if (k === uyuyan) return; vardi[k] = true; if (uyanik(k)) uygula(k, V[k].vardim(an)); else gonder(k); });
         });
     }
     while (olay.length) { olay.sort((a, b) => a.t - b.t || a.n - b.n); const o = olay.shift(); an = o.t; o.f(); }
-    const ilk = on.B === null || (on.A !== null && on.A < on.B) ? 'A' : 'B';
     return { ...son, ilk, fark: Math.abs((on.A ?? 1e9) - (on.B ?? 1e9)), ikisi: son.t !== null && son.t + 400 >= Math.max(on.A ?? 0, on.B ?? 0) };
 }
 const z = zar(20261224), ara = (a, b) => a + z() * (b - a);
-const say = (N, f) => { const r = { kilit: 0, haksiz: 0, fark: 0, ayri: 0, enGec: 0 }; for (let i = 0; i < N; i++) { const o = f(), s = mac(o); if (!s.kazanan) { r.kilit++; continue; } if (s.kazanan !== s.ilk) { r.haksiz++; r.fark = Math.max(r.fark, s.fark); } if (!s.ikisi && s.fark < 14500) r.ayri++; r.enGec = Math.max(r.enGec, s.t - Math.min(o.on.A ?? 1e9, o.on.B ?? 1e9)); } return r; };
+const say = (N, f) => { const r = { kilit: 0, haksiz: 0, kopukIlk: 0, ayri: 0, enGec: 0 }; for (let i = 0; i < N; i++) { const o = f(), s = mac(o); if (!s.kazanan) { r.kilit++; continue; } if (s.kazanan !== s.ilk) { r.haksiz++; if (o.kopuk && s.kazanan === o.kopuk.k) r.kopukIlk++; } if (!s.ikisi && s.fark < 14500) r.ayri++; r.enGec = Math.max(r.enGec, s.t - Math.min(o.on.A ?? 1e9, o.on.B ?? 1e9)); } return r; };
 {
     let r = say(20000, () => ({ on: { A: ara(1e4, 5e4), B: ara(1e4, 5e4) } }));
     bak(r.kilit === 0 && r.ayri === 0, `kilitlenen ${r.kilit}, ayrı açılan ${r.ayri}`);
-    bak(r.haksiz === 0 || r.fark < 200, `0,08 sn: önce varan ${r.haksiz} kez kazanamadı, en büyük fark ${r.fark.toFixed(0)} ms`);
-    bak(r.enGec <= 15000 + ADIM + 200, `en geç açılış ${r.enGec.toFixed(0)} ms`);
+    bak(r.haksiz === 0, `0,08 sn: önce varan ${r.haksiz} kez kazanamadı`);
+    bak(r.enGec <= 15000 + ADIM + 300, `en geç açılış ${r.enGec.toFixed(0)} ms`);
     r = say(20000, () => ({ on: { A: ara(1e4, 4e4), B: ara(1e4, 4e4) }, gec: { A: 600, B: 600 } }));
-    bak(r.kilit === 0 && r.fark <= 1250, `0,6 sn: kilit ${r.kilit}, fark ${r.fark.toFixed(0)}`);
+    bak(r.kilit === 0 && r.haksiz === 0, `0,6 sn: kilit ${r.kilit}, önce varan ${r.haksiz} kez kazanamadı`);
     r = say(20000, () => ({ on: { A: ara(1e4, 4e4), B: ara(1e4, 4e4) }, gec: { A: ara(50, 1500), B: ara(50, 1500) } }));
     bak(r.kilit === 0, `değişken gecikme: kilit ${r.kilit}`);
     r = say(20000, () => ({ on: { A: ara(1e4, 4e4), B: ara(1e4, 4e4) }, eskiB: true }));
     bak(r.kilit === 0, `eski misafir: kilit ${r.kilit}`);
     r = say(2000, () => ({ on: { A: ara(1e4, 4e4), B: null } }));
-    bak(r.kilit === 0 && r.enGec <= 15000 + ADIM + 200, 'öteki hiç gelmezse tur 15 sn sonra kapanır');
+    bak(r.kilit === 0 && r.enGec <= 15000 + ADIM + 300, 'öteki hiç gelmezse tur 15 sn sonra kapanır');
     // arkadaşı önce geldi ama sekmesi uyudu: 2,5 sn sonra ben açarım
     r = say(2000, () => { const A = ara(1e4, 4e4); return { on: { A: A + ara(500, 9000), B: A }, uyuyan: 'B' }; });
-    bak(r.kilit === 0 && r.enGec <= 9000 + 2500 + ADIM + 200, `uyuyan arkadaş: kilit ${r.kilit}, en geç ${r.enGec.toFixed(0)}`);
+    bak(r.kilit === 0 && r.enGec <= 9000 + 2500 + ADIM + 300, `uyuyan arkadaş: kilit ${r.kilit}, en geç ${r.enGec.toFixed(0)}`);
+    // bağı kopan çocuk (en çok 10 sn: sonrası "Rakip Ayrıldı"): programı kopukken bitse de bağ gelince arkadaşının önüne geçmez, tur kilitlenmez
+    r = say(20000, () => { const A = ara(1e4, 4e4), bas = A + ara(-9000, 5000); return { on: { A, B: A + ara(-4000, 9000) }, kopuk: { k: 'B', bas, son: bas + ara(500, 1e4) } }; });
+    bak(r.kilit === 0 && r.kopukIlk === 0, `kopuk çocuk: kilit ${r.kilit}, sonradan gelip ${r.kopukIlk} kez "önce varan" oldu`);
     // arkadaşı sandığın önünden başa döndü: birak süresi yerine yeniden beklenir
-    const v = Y.varis(); v.rakip(1, 0); v.adim(2, 50); v.adim(1, 100);
+    const v = Y.varis(); v.rakip(1, 0); v.adim(2, 50); bak(v.adim(1, 100) === null, 'sandığa daha varmadım');
     bak(v.vardim(400) === 2500 && v.tutan === 'birak', 'önce gelen açar');
     bak(v.rakip(4, 1000) === 14400 && v.tutan === 'arkadas', 'başa dönen arkadaş yeniden beklenir');
     bak(v.rakip(2, 1500) === null && v.rakip(1, 2000) === 0 && v.tutan === null, 'sandığın önüne gelince açılır');
+    // bağım kopukken vardım: hamle onaya kadar gitmez, onaydan sonra arkadaşa 2,5 sn kalır, 15 sn'de her durumda gider
+    const k = Y.varis(); k.rakip(1, 0);
+    bak(k.vardim(400) === 2500 && k.doldu(2900) === 12500 && k.adim(1, 6000) === 2500 && k.doldu(8500) === 0, 'onay gelince süre baştan');
+    const m = Y.varis();
+    bak(m.vardim(400) === 15000 && m.rakip(1, 6000) === 2500 && m.tutan === 'birak' && m.doldu(15400) === 0, 'yeri benim onayımdan önce gelen arkadaş önce varmıştır');
     const e = Y.varis({ sinir: 2 }); e.adim(1, 0);
     bak(e.vardim(300) === 15000 && e.rakip(3, 400) === null && e.rakip(2, 500) === 0, 'eski kurucuda sınır iki kare');
 }
