@@ -19,7 +19,8 @@ window.KBCizim = (function () {
     V.w = w; V.h = h; V.dpr = Math.min(2, window.devicePixelRatio || 1);
     const pw = Math.round(w * V.dpr), ph = Math.round(h * V.dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
-    V.mod = h <= 430 && w > h ? 'yatik' : w >= h * 1.1 ? 'genis' : 'dik';
+    const kare = w < 540 && h >= 350;                                         // bölünmüş ekran: kareye yakın küçük pencere iki sütuna dar gelir, telefon düzeni sığar
+    V.mod = kare ? 'dik' : h <= 430 && w > h ? 'yatik' : w >= h * 1.1 ? 'genis' : 'dik';
     V.sutun = V.mod === 'dik' ? 7 : 11;
     V.kisa = V.mod === 'dik' && h < 620;                                    // kısa telefon: çarşaf üst çubuğun içinde, damla ve kupa leğenin yanında
     V.yer = h - (V.mod === 'yatik' ? (h < 300 ? 3 : 5) : kis(h * 0.018, 8, 26));

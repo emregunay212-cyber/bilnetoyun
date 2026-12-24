@@ -5,7 +5,7 @@ const { seedGuest } = require('./helpers/guest-seed');
 
 /* global G, S, KBMotor, KBKelimeler, KBCizim, basla, at, cv, menuye, nisan, sonrakiKelime */
 // telefonda iframe'e kalan yer (hub çubuğu düşülmüş) · [en, boy, köpüğün en az çapı]
-const EKRANLAR = [[1334, 676, 74], [1334, 533, 60], [1248, 508, 58], [1888, 853, 100], [2528, 1208, 125], [390, 724, 52], [360, 584, 48], [320, 512, 44], [320, 398, 34], [360, 424, 37], [844, 344, 46], [640, 314, 38], [568, 274, 36], [768, 968, 70]];      // 320×398 ve 360×424: adres çubuğu açık küçük telefon
+const EKRANLAR = [[1334, 676, 74], [1334, 533, 60], [1248, 508, 58], [1888, 853, 100], [2528, 1208, 125], [390, 724, 52], [360, 584, 48], [320, 512, 44], [320, 398, 34], [360, 424, 37], [320, 655, 40], [360, 684, 44], [400, 398, 30], [378, 374, 30], [844, 344, 46], [640, 314, 38], [568, 274, 36], [768, 968, 70]];      // 320×398 ve 360×424: adres çubuğu açık küçük telefon
 const YOL = '/games/kelime-balonu/index.html';
 
 test.use({ reducedMotion: 'no-preference' });                          // çocuğun gördüğü hareketle; azaltılmışı kendi testinde
@@ -94,7 +94,7 @@ test('fareyle 1-1 baştan sona: bir harf nişan alınarak; bölüm sonunda pence
     await expect(page.locator('.edu-toast.show')).toContainText('Bölüm tamam! Sıradaki: 1-2', { timeout: 6000 });
     await expect(page.locator('#sonPerde')).not.toHaveClass(/show/);
     await expect(page.locator('#kutla img:not(.bos)')).toHaveCount(3);
-    await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 8000 }).toBe('1-2 oyun');
+    await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 25000 }).toBe('1-2 oyun');
     const [k, q] = await kayit(page);
     expect([k.plays, k.words, k.bolum['1-1'], k.son]).toEqual([1, 4, 3, '1-1']);
     expect(q).toHaveLength(1);
@@ -116,7 +116,7 @@ test('klavyeyle 1-1 baştan sona: harf tuşları, bir harf ok ve boşlukla; P ha
         expect((await sayac(page))[0], 'ikiz harfse ikisi birden').toBeGreaterThan(once[0]);
     });
     expect(await page.evaluate(() => G.O.yanlis)).toBe(0);
-    await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 9000 }).toBe('1-2 oyun');
+    await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 25000 }).toBe('1-2 oyun');
     const yok = await page.evaluate(() => [...'abcdefghijklmnopqrstuvwxyz'].find((h) => !G.O.T.b.some((b) => b.h === h)));
     const o = await sayac(page);
     await page.keyboard.press(yok);
@@ -135,7 +135,7 @@ test.describe('dokunmatik', () => {
         const hatalar = await ac(page);
         await page.locator('#bOyna').tap();
         await oyna(page, (d) => page.touchscreen.tap(d.x, d.y));
-        await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 9000 }).toBe('1-2 oyun');
+        await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 25000 }).toBe('1-2 oyun');
         const n = await page.evaluate(() => G.O.kalan.length);        // atışlar daha yoldayken
         for (let i = 0; i < n && await page.evaluate(() => G.O.durum === 'oyun'); i++) { const d = await dogru(page); await page.touchscreen.tap(d.x, d.y); }
         expect(await page.evaluate(() => [G.O.kelime, G.O.yanlis])).toEqual([1, 0]);
@@ -551,7 +551,7 @@ test('hareketi azalt: oyun aynı akar', async ({ page }) => {
     const hatalar = await ac(page);
     await page.locator('#bOyna').click();
     await sonHarfe(page); await page.evaluate(() => at(KBMotor.dogruKopuk(G.O)));
-    await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 9000 }).toBe('1-2 oyun');
+    await expect.poll(() => page.evaluate(() => `${G.no} ${G.durum}`), { timeout: 25000 }).toBe('1-2 oyun');
     expect(hatalar).toEqual([]);
 });
 

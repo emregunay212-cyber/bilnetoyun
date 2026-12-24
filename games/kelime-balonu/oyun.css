@@ -171,14 +171,16 @@ button.kelime { cursor: pointer; } button.kelime:active { transform: scale(.96);
 .kisa #bolumCip { position: fixed; top: 6px; right: 6px; }
 .kisa #damlaCip { position: fixed; left: 5px; bottom: 5px; flex-wrap: wrap; justify-content: center; width: 78px; padding: 5px 6px; border-radius: 18px; } .kisa #damlaCip img { width: 21px; height: 23px; }
 .kisa #puanCip { position: fixed; right: 5px; bottom: 7px; }
+.bassiz #menuBas { display: none; }                               /* çok kısa pencere: yer çamaşırlara kalsın, oyunun adı üst çubukta yazılı */
+#menuAlt.icte #bDolap { position: static; } #menuAlt.icte #bOyna { padding-left: 20px; padding-right: 20px; }
 .yanda #menuAlt { align-self: flex-start; } .yanda #bOyna { padding-left: 18px; padding-right: 18px; font-size: 20px; } .yanda #bDolap { position: static; }
 .dar.yanda #bOyna { padding-left: 12px; padding-right: 14px; font-size: 19px; } .dar.yanda #bDolap { padding: 2px 9px 2px 4px; }
 .dar .oy-yuvarlak { width: 44px; height: 44px; }
 /* adres çubuğu açık küçük telefon: menü sıkışır, Oyna ekranda kalır */
 .kisacik #menu { padding: 4px 10px; } .kisacik #menuBas .oy-cip { min-height: 32px; padding: 1px 11px 1px 4px; font-size: 16px; } .kisacik #menuBas .oy-ikon { width: 25px; height: 25px; }
 .kisacik .ip h2 { display: block; width: fit-content; margin-bottom: 1px; } .kisacik #menuAlt .oy-dugme { min-height: 46px; padding-top: 5px; padding-bottom: 5px; } .kisacik #bDolap { min-height: 44px; }
-.dar #ust { padding: 3px 5px; } .dar #ustSol { gap: 5px; }
-.dar .oy-cip { min-height: 38px; } .dar #bolumCip { padding: 2px 10px; } .dar #damlaCip { padding: 2px 7px; } .dar #damlaCip img { width: 19px; } .dar #puanCip { padding: 2px 10px 2px 4px; font-size: 16px; }
+:is(.dar, .ince) #ust { padding: 3px 5px; } :is(.dar, .ince) #ustSol { gap: 5px; }
+:is(.dar, .ince) .oy-cip { min-height: 38px; } :is(.dar, .ince) #bolumCip { padding: 2px 10px; } :is(.dar, .ince) #damlaCip { padding: 2px 7px; } :is(.dar, .ince) #damlaCip img { width: 19px; } :is(.dar, .ince) #puanCip { padding: 2px 10px 2px 4px; font-size: 16px; }
 .genis #ustSol { flex-wrap: wrap; width: 190px; }
 .buyuk .oy-yuvarlak { width: 64px; height: 64px; } .buyuk .oy-yuvarlak .oy-ikon { width: 34px; height: 34px; }
 .buyuk .oy-cip { min-height: 54px; font-size: 24px; } .buyuk #bolumCip { font-size: 28px; } .buyuk #damlaCip img { width: 30px; height: 34px; } .buyuk #ustSol { width: 270px; } .buyuk .oy-cip .oy-ikon { width: 40px; height: 40px; }

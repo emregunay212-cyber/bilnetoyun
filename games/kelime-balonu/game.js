@@ -359,7 +359,7 @@ const kutula = (e, r) => { if (!r) { e.hidden = true; return; } e.hidden = false
 function boyut() {
   const w = innerWidth, h = innerHeight, O = G.O, K = C.yerlesim(cv, w, h, O && O.kel ? O.kel.en.length : 3, G.durum === 'menu'), kok = document.documentElement.style, sin = document.body.classList;
   for (const m of ['dik', 'genis', 'yatik']) sin.toggle(m, V.mod === m);
-  sin.toggle('dar', w < 360); sin.toggle('yanda', V.yanda); sin.toggle('kisa', V.kisa); sin.toggle('kisacik', V.mod === 'dik' && h < 470); sin.toggle('darsol', !!K.sol && K.sol < 190); sin.toggle('buyuk', Math.min(w / 1.2, h) > 880);
+  sin.toggle('dar', w < 360); sin.toggle('ince', V.mod === 'dik' && !V.kisa && w < 375); sin.toggle('bassiz', V.mod === 'dik' && h < 396); sin.toggle('yanda', V.yanda); sin.toggle('kisa', V.kisa); sin.toggle('kisacik', V.mod === 'dik' && h < 470); sin.toggle('darsol', !!K.sol && K.sol < 190); sin.toggle('buyuk', Math.min(w / 1.2, h) > 880);
   for (const [a, v] of [['--mn', K.mn], ['--yw', K.yuva.yw], ['--yh', K.yuva.yh], ['--yb', K.yuva.yb], ['--yf', K.yf]]) kok.setProperty(a, v + 'px');
   kok.setProperty('--ck', K.ck.toFixed(3)); if (K.sol) kok.setProperty('--sol', K.sol + 'px');
   const c = $('carsaf'); kutula(c, K.carsaf); c.classList.toggle('dikey', !!K.carsaf.dikey);
@@ -374,13 +374,14 @@ function boyut() {
 /** Menü: dört ip dikte alt alta, genişte ikişer. Çamaşır boyu kalan yere göre (en az 44 px) */
 function menuBoyut(w, h, kok) {
   const cik = V.mod === 'dik' && h < 470;                                    // telefonda adres çubuğu açıkken kalan yer: başlık ve aralıklar daralır
-  const sut = V.mod === 'dik' ? 1 : 2, sat = 4 / sut, u = Math.max(1, Math.min(2, Math.min(w / (sut === 1 ? 390 : 1100), h / 700))), bas = V.mod === 'yatik' ? (h < 300 ? 26 : 32) : cik ? 23 : Math.round(Math.min((h < 600 ? 32 : 40) * u, sut === 1 ? w * 0.083 : 99));
+  const sut = V.mod === 'dik' ? 1 : 2, sat = 4 / sut, u = Math.max(1, Math.min(2, Math.min(w / (sut === 1 ? 390 : 1100), h / 700))), bas = V.mod === 'yatik' ? (h < 300 ? 26 : 32) : cik ? (h < 396 ? 0 : 23) : Math.round(Math.min((h < 600 ? 32 : 40) * u, sut === 1 ? w * 0.083 : 99));
   const if_ = V.mod === 'yatik' ? 15 : cik ? 14 : Math.round((h < 600 ? 15 : 17) * u), oyna = cik ? 53 : (V.mod === 'yatik' ? 50 : 66 * u) + 12, alt = V.mod === 'yatik' || cik ? 4 : V.yanda ? 14 : Math.max(24, Math.min(h * 0.24, V.kz * 58));
   const bg = Math.round(V.mod === 'yatik' && w < 640 ? 1 : 4 * u), mg = V.mod === 'yatik' ? 4 : cik ? 2 : h < 600 ? 5 : Math.round(10 * u), satir = if_ * 1.15 + 3 + (cik ? 1 : 4) + 9 + mg, ust = cik ? 14 : 26;
   const bz = Math.floor(Math.max(44, Math.min((h - bas - ust - oyna - alt) / sat - satir, (w - 24 - (sut - 1) * 24) / sut / 6.3 - bg, Math.max(112, h * 0.135))));
   const kalan = h - bas - ust - oyna - alt - sat * (bz + satir), aral = V.mod === 'yatik' ? 0 : Math.max(0, Math.min(kalan / (sat + 1), 26 * u)); kok.setProperty('--ma', (w < 600 && sut === 2 ? 12 : Math.round(bz * 0.55)) + 'px');
   for (const [a, v] of [['--bz', bz], ['--bg', bg], ['--mg', Math.round(mg + aral)], ['--hf', bas], ['--if', if_], ['--mu', V.mod === 'yatik' || cik ? 2 : Math.round(8 + aral * 0.4)], ['--ou', V.mod === 'yatik' ? 8 : cik ? 4 : Math.round(14 + aral * 0.6)]]) kok.setProperty(a, v + 'px');
   kok.setProperty('--sut', sut);
+  const m = $('menuAlt').classList; m.remove('icte'); if (!$('bDolap').hidden && $('bDolap').getBoundingClientRect().right > w - 4) m.add('icte');      // dar telefon: kitap düğmesi Oyna'nın yanına, ikisi birlikte ortaya
 }
 addEventListener('resize', boyut);
 
