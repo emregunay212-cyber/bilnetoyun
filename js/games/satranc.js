@@ -60,7 +60,6 @@ const Satranc = (() => {
         return e;
     }
     const ses = (ad) => { try { AudioManager.play(ad); } catch (e) { /* ses yok: oyun sürer */ } };
-    const bildir = (m) => { if (window.HubToast) HubToast.show(m); };
     /** Ekran değişince kendiliğinden iptal olan zamanlayıcı. */
     function sonra(f, ms) { const o = oturum, z = setTimeout(() => { zamanlar.delete(z); if (o === oturum) f(); }, ms); zamanlar.add(z); return z; }
     const bekle = (ms) => new Promise((r) => sonra(r, Math.max(0, ms)));
@@ -294,11 +293,11 @@ const Satranc = (() => {
         T.ekle({ parla: [] });
         if (!macHedefler(k).length) { if (oyun.in_check()) { soyle('Bu taş şahını koruyamaz.'); T.ekle({ parla: kurtaran() }); } T.salla(k); }
     }
-    /** Gidilemeyen kareye basıldı: taş oraya normalde gidebilirdi ama şah açıkta kalıyorsa söyle. */
+    /** Gidilemeyen kareye basıldı: nedeni söylenir, taş sallanır ve seçili kalır (bırakmak için taşa bir daha basılır). */
     function macYasak(a, b) {
-        if (sira !== 'ben' || !oyun.moves({ square: a, verbose: true, legal: false }).some((m) => m.to === b)) return false;
-        const sah = oyun.in_check();
-        soyle(sah ? 'Bu hamle şahını korumuyor.' : 'O taş oynarsa şahın açıkta kalır.');
+        if (sira !== 'ben') return false;
+        const sah = oyun.in_check(), acikta = oyun.moves({ square: a, verbose: true, legal: false }).some((m) => m.to === b);      // oraya normalde gidebilirdi ama şah açıkta kalıyor
+        soyle(!acikta ? K.yasakSozu(oyun, a, b) : sah ? 'Bu hamle şahını korumuyor.' : 'O taş oynarsa şahın açıkta kalır.');
         ses('error');
         T.salla(a);
         if (sah) T.ekle({ parla: kurtaran() });
@@ -467,7 +466,7 @@ const Satranc = (() => {
         if (y > (kayit.rakip[R.id] || 0)) kayit.rakip[R.id] = y;
         kaydet();
         if (y) hubYildizi(no, y);
-        const son = () => { if (o === oturum) macSonu(mat, kazandi, y); };
+        const son = () => { if (o === oturum && sira === 'bitti') macSonu(mat, kazandi, y); };      // hemen geri alındıysa maç sürüyor
         sonra(son, RAKIP_MS + 60);
     }
     /** Yenilen rakipten sonrası: atlanmış kolay rakibe geri dönülmez, bir üsttekine çıkılır. */
@@ -484,15 +483,18 @@ const Satranc = (() => {
         durus(kazandi || mat ? 'mutlu' : 'bekle');
         if (kazandi) {
             ses('complete');
-            soyle(R.id === 'baykus' ? 'Satranç Odası\'nın ustası sensin!' : 'Şah mat! Çok güzel oynadın!');
+            const usta = R.id === 'baykus';
+            soyle('Şah mat! ' + (usta ? R.yendin : 'Çok güzel oynadın!'));
             el.ek.replaceChildren(yildizlar(y, 'kutla'));
-            const S = sonrakiMac(), bitti = R.id === 'baykus' || S.id === R.id, gec = () => { if (bitti) menu(); else git(S); };
+            const S = sonrakiMac(), bitti = usta || S.id === R.id, gec = () => { if (bitti) menu(); else git(S); };
             const devam = dugme('Devam', 'oynat', () => { ses('tap'); gec(); }, 'ana');
             dugmeler([devam, dugme('Menü', 'ev', () => { ses('tap'); menu(); })]);
             devam.focus({ preventScroll: true });
-            if (R.id === 'baykus') try { Particles.celebrate(); } catch (e) { /* süs */ }
-            sonra(() => { bildir(R.yendin); karelerim(oyun, 'w').forEach((k, i) => sonra(() => T.zipla(k), i * 90)); }, 1600);
-            sonra(gec, 5200);
+            if (usta) try { Particles.celebrate(); } catch (e) { /* süs */ }
+            // Bildirim telefonda düğmeleri örter: söz balonda söylenir. Geri tuşuyla maça dönen çocuk (sıra 'ben') burada bırakılır.
+            const hala = (f) => () => { if (sira === 'bitti') f(); };
+            sonra(hala(() => { soyle(usta ? 'Satranç Odası\'nın ustası sensin!' : R.yendin); karelerim(oyun, 'w').forEach((k, i) => sonra(() => T.zipla(k), i * 90)); }), 1600);
+            sonra(hala(gec), 5200);
             return;
         }
         soyle(mat ? R.kazandi : K.berabere(oyun) + (K.tasFarki(oyun.board()) < 0 ? ' Taşım daha çoktu.' : ''));
@@ -517,7 +519,7 @@ const Satranc = (() => {
         el.sira.textContent = g.ad + ' · ' + (B.no + 1) + '/' + g.dizi.length;
         el.ek.replaceChildren(...[yildizlar(3), klasik(g)].filter(Boolean));
         el.ipucuD = dugme('İpucu', 'ampul', ipucuVer);
-        el.gecD = dugme('Sonrakine geç', 'oynat', () => { ses('tap'); dersSonra(); });
+        el.gecD = dugme('Sonraki', 'oynat', () => { ses('tap'); dersSonra(); });
         el.bastanD = dugme('Baştan başla', 'tekrar', () => { if (sira === 'ben') { ses('tap'); dersYenile(); } });
         dugmeler([el.ipucuD, el.bastanD, dugme('Menü', 'ev', () => { ses('tap'); menu(); })]);
         T.tahta.dataset.son = 'ben';
@@ -620,11 +622,13 @@ const Satranc = (() => {
         ses('success');
         if (B.fen) karelerim(oyun, 'w').forEach((k) => T.zipla(k)); else T.zipla(D.k, 2);
         const g = grubu(B), sonGrup = B.no === g.dizi.length - 1;
-        if (sonGrup) {
-            const s = dersSiradaki();
-            bildir(g.bitti + ' ' + (s && s.ders ? 'Sırada ' + grubu(K.bulmaca(s.ders)).ad + ' var.' : s && s.rakip ? 'Şimdi ' + K.rakip(s.rakip).ad + ' ile oyna!' : 'Bütün dersler bitti!'));
-        }
-        sonra(dersSonra, B.fen ? 2000 : sonGrup ? 1900 : 1300);
+        if (sonGrup) sonra(() => soyle(g.bitti + ' ' + siradaSozu(g)), 800);         // bildirimle değil balonda (telefonda düğmeleri örterdi); okunacak kadar durur
+        sonra(dersSonra, sonGrup ? 3000 : B.fen ? 2000 : 1300);
+    }
+    function siradaSozu(g) {
+        const s = dersSiradaki(), d = s && s.ders && grubu(K.bulmaca(s.ders));
+        if (d) return d === g ? 'Atladığın derse dönelim.' : d.id === 'mat' ? 'Şimdi mat etmeyi öğren!' : 'Sırada ' + d.ad + ' var.';
+        return s ? 'Şimdi ' + K.rakip(s.rakip).ad + ' ile oyna!' : 'Bütün dersler bitti!';
     }
     function dersSiradaki() {
         const g = grubu(B), n = K.OKUL.indexOf(g);

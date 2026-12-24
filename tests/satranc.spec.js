@@ -140,6 +140,69 @@ test('yıldız mat anında bir kez yazılır, sonra sıradaki rakibe geçilir', 
     expect(await page.evaluate(() => window.__y)).toEqual(['satranc 1 3']);
 });
 
+/** Alttaki ortak bildirim telefonda düğmeleri örter: satranç söyleyeceğini balonda söyler. */
+const bildirimDinle = (page) => page.evaluate(() => { window.__b = []; const f = window.HubToast.show; window.HubToast.show = (m) => { window.__b.push(m); f(m); }; });
+for (const [r, once, sonra] of [['panda', 'Şah mat! Çok güzel oynadın!', "Panda'yı yendin!"], ['baykus', "Şah mat! Baykuş'u yendin!", "Satranç Odası'nın ustası sensin!"]]) {
+    test(`kazanma sözü rakibin balonunda (${r}): alttaki bildirim Devam ile Menü'yü örtmez`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 });
+        await mac(page, COBAN, r);
+        await bildirimDinle(page);
+        await hamle(page, 'h5', 'f7');
+        await expect(page.locator('.st-balon')).toHaveText(once);
+        await expect(page.locator('.st-balon')).toHaveText(sonra);
+        await expect(dugme(page, 'Devam')).toBeVisible();
+        expect(await page.evaluate(() => window.__b)).toEqual([]);
+    });
+}
+test('kazanınca Geri tuşuyla maça dönen çocuk sıradaki rakibe atılmaz', async ({ page }) => {
+    await mac(page, COBAN);
+    // Kutlama daha başlamadan basılırsa hiç başlamaz
+    await hamle(page, 'h5', 'f7');
+    await sira(page, 'bitti', 2000);
+    await page.keyboard.press('Backspace');
+    await sira(page, 'ben');
+    await page.waitForTimeout(700);
+    await expect(dugme(page, 'Devam')).toHaveCount(0);
+    await expect(page.locator('.st-sira-yazi')).toHaveText('Senin sıran');
+    await hamle(page, 'h5', 'f7');
+    await expect(dugme(page, 'Devam')).toBeVisible();
+    await page.keyboard.press('Backspace');
+    await sira(page, 'ben');
+    await page.waitForTimeout(5600);          // kendiliğinden geçiş süresinden (5,2 sn) fazla
+    expect(await bak(page)).toMatchObject({ rakip: 'panda', sira: 'ben', liste: COBAN.split(' ') });
+    await expect(page.locator('.st-balon')).toHaveText('Tamam, geri aldık.');
+});
+test('maçta gidilemeyen kareye basınca neden söylenir, taş sallanır ve seçili kalır', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await mac(page, 'e2e4 e7e5');
+    const sallaniyor = () => page.evaluate(() => document.querySelector('.st-tas.secili .chess-piece').getAnimations().some((a) => a.effect.getKeyframes().some((k) => /^-7%/.test(k.translate || ''))));
+    await bas(page, 'd2');
+    await bas(page, 'd6');
+    expect(await sallaniyor()).toBe(true);
+    await expect(page.locator('.st-balon')).toHaveText('Piyon bir kare gider, ilk hamlede iki.');
+    await expect(hucre(page, 'd2')).toHaveClass(/selected/);
+    await expect(page.locator('.valid-move')).toHaveCount(2);
+    // Başka taş hemen seçilir; sürükleyip bırakmak ve klavye de aynı sözü söyler
+    await bas(page, 'e4');
+    await bas(page, 'e5');
+    await expect(page.locator('.st-balon')).toHaveText('Piyonun önü kapalı.');
+    const [x, y] = await orta(page, 'a1'), [X, Y] = await orta(page, 'a4');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(X, Y, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.locator('.st-balon')).toHaveText('Yol kapalı. Taşın üstünden atlayamaz.');
+    for (const t of [...'12345'].map(() => 'ArrowRight').concat('Enter', 'ArrowUp', 'ArrowUp', 'Enter')) await page.keyboard.press(t);      // a1'den f1'e, sonra f3'e
+    await expect(page.locator('.st-balon')).toHaveText('Fil çapraz gider.');
+    await expect(hucre(page, 'f1')).toHaveClass(/selected/);
+    // Seçili taşa bir daha basmak bırakır; oyun bozulmadan sürer
+    await bas(page, 'f1');
+    await expect(page.locator('.chess-cell.selected')).toHaveCount(0);
+    expect((await bak(page)).liste.length).toBe(2);
+    await hamle(page, 'd2', 'd4');
+    await expect.poll(async () => (await bak(page)).liste[2]).toBe('d2d4');
+});
+
 test('ileriki rakibi yenen çocuk geriye değil bir üst rakibe geçer; Devam beklemeden götürür', async ({ page }) => {
     await mac(page, COBAN, 'kedi');
     await hamle(page, 'h5', 'f7');
@@ -313,6 +376,18 @@ test('Taş Okulu: kale grubu biter, sıradaki gruba kendiliğinden geçer; yanl�
     await expect.poll(async () => (await bak(page)).bulmaca, { timeout: 6000 }).toBe('fil-1');
 });
 
+test('ders grubu bitince sıradaki ders Baykuş\'un balonunda söylenir, bildirim düğmeleri örtmez', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await ac(page, { okul: { 'vezir-1': 3, 'vezir-2': 3, 'vezir-3': 3 } });
+    await page.locator('.st-grup[data-grup="vezir"]').click();
+    await bildirimDinle(page);
+    for (const k of ['e8', 'b8', 'b1', 'h1']) { await sira(page, 'ben'); await bas(page, k); }
+    await expect(page.locator('.st-balon')).toHaveText('Vezir tamam! Sırada At var.');
+    await expect.poll(async () => (await bak(page)).bulmaca, { timeout: 6000 }).toBe('at-1');
+    await expect(page.locator('.st-balon')).toHaveText('At "L" çizer: iki kare, bir yana.');
+    expect(await page.evaluate(() => window.__b)).toEqual([]);
+});
+
 test('mat bulmacası: mat olmayan hamlede şahın kaçışı gösterilir, sonra düzelir', async ({ page }) => {
     await ac(page);
     await page.locator('.st-grup[data-grup="mat"]').click();
@@ -413,35 +488,43 @@ test('hiçbir resim inmezse ders yıldızı ve düğmeler yine görünür, kır�
     expect(istek, 'inmeyen resim yeniden istenmez').toEqual(once);
 });
 
-for (const [w, h, enAz] of [[1366, 768, 82], [1280, 720, 76], [1366, 625, 64], [2560, 1300, 130], [1024, 768, 62], [768, 1024, 80], [390, 780, 46], [360, 640, 43], [320, 568, 37], [844, 390, 41],
+/** Ekranda taşan, kutusundan çıkan, küçük ya da üstü örtülü ne varsa L'de döner. */
+const yerlesimOlc = (page) => page.evaluate(() => {
+    const L = [], k = document.querySelector('.st-kap'), S = k.getBoundingClientRect(), ad = (e) => e.textContent.trim().slice(0, 30);
+    const tasar = (r) => r.left < S.left - 1 || r.top < S.top - 1 || r.right > S.right + 1 || r.bottom > S.bottom + 1;
+    for (const e of k.querySelectorAll('button:not(.chess-cell)')) { const r = e.getBoundingClientRect(); if (r.width < 44 || r.height < 44) L.push('küçük düğme ' + ad(e)); if (tasar(r)) L.push('taşan düğme ' + ad(e)); for (const [x, y] of [[r.left + 3, r.top + r.height / 2], [r.right - 3, r.top + r.height / 2], [r.left + r.width / 2, r.top + 3], [r.left + r.width / 2, r.bottom - 3]]) if (!e.contains(document.elementFromPoint(x, y))) { L.push('üstü örtülü düğme ' + ad(e)); break; } }
+    for (const e of k.querySelectorAll('p, b, small, span, h2, figcaption')) {
+        if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || e.closest('.st-harf')) continue;
+        const r = e.getBoundingClientRect();
+        if (!r.width) continue;
+        if (parseFloat(getComputedStyle(e).fontSize) < 14) L.push('küçük yazı ' + ad(e));
+        if (tasar(r)) L.push('taşan yazı ' + ad(e));
+        const q = (e.closest('button, .st-kart') || k).getBoundingClientRect();
+        if (r.right > q.right + 2 || r.left < q.left - 2 || r.bottom > q.bottom + 2 || r.top < q.top - 2) L.push('kutudan taşan ' + ad(e));
+    }
+    const c = [...k.querySelectorAll('.chess-cell')].map((e) => e.getBoundingClientRect()), T = k.querySelector('.st-cerceve');
+    if (T) for (const s of ['.st-balon', '.st-ben', '.st-karsi .st-tepsi']) { const a = k.querySelector(s).getBoundingClientRect(), b = T.getBoundingClientRect(); if (a.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) L.push(s + ' tahtanın üstünde'); }
+    return { L, kare: c.length ? c[0].width : 0, gorunen: c.filter((r) => !tasar(r)).length, kay: k.scrollHeight - k.clientHeight };
+});
+/** Aynı yazıyı Linux ve Android birkaç piksel geniş çizer: yazı %2 ve %3 aralıkla da ölçülür. */
+async function aralikli(page, ne) {
+    for (const a of ['.02em', '.03em']) {
+        const e = await page.addStyleTag({ content: `.st-kap *{letter-spacing:${a}}` }), o = await yerlesimOlc(page);
+        await e.evaluate((s) => s.remove());
+        expect(o.L, `${ne}, ${a} aralıklı yazı`).toEqual([]);
+    }
+}
+for (const [w, h, enAz] of [[1366, 768, 82], [1280, 720, 76], [1366, 625, 64], [2560, 1300, 130], [1024, 768, 62], [768, 1024, 80], [390, 780, 46], [390, 664, 46], [360, 640, 43], [360, 560, 37], [320, 568, 37], [844, 390, 41],
     [667, 375, 38], [640, 360, 36], [568, 320, 32], [740, 360, 36], [700, 700, 50], [800, 640, 50]]) {      // küçük telefon yan, bölünmüş ekran
     test(`yerleşim ${w}x${h}: 64 kare ve bütün düğmeler görünür, yazı 14 pikselden küçük değil`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
         await ac(page, { mac: { r: 'kaplumbaga', h: 'e2e4 d7d5 e4d5 d8d5 b1c3 d5e5 f1e2 c8g4 d2d4 g4e2 g1e2 e5a5 c1d2 b8c6 d4d5 e8c8 e1g1 c6e5 d2f4 e5c4 b2b4 a5b4', y: 1 } });
-        const olc = () => page.evaluate(() => {
-            const L = [], k = document.querySelector('.st-kap'), S = k.getBoundingClientRect(), ad = (e) => e.textContent.trim().slice(0, 30);
-            const tasar = (r) => r.left < S.left - 1 || r.top < S.top - 1 || r.right > S.right + 1 || r.bottom > S.bottom + 1;
-            for (const e of k.querySelectorAll('button:not(.chess-cell)')) { const r = e.getBoundingClientRect(); if (r.width < 44 || r.height < 44) L.push('küçük düğme ' + ad(e)); if (tasar(r)) L.push('taşan düğme ' + ad(e)); for (const [x, y] of [[r.left + 3, r.top + r.height / 2], [r.right - 3, r.top + r.height / 2], [r.left + r.width / 2, r.top + 3], [r.left + r.width / 2, r.bottom - 3]]) if (!e.contains(document.elementFromPoint(x, y))) { L.push('üstü örtülü düğme ' + ad(e)); break; } }
-            for (const e of k.querySelectorAll('p, b, small, span, h2, figcaption')) {
-                if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || e.closest('.st-harf')) continue;
-                const r = e.getBoundingClientRect();
-                if (!r.width) continue;
-                if (parseFloat(getComputedStyle(e).fontSize) < 14) L.push('küçük yazı ' + ad(e));
-                if (tasar(r)) L.push('taşan yazı ' + ad(e));
-                const q = (e.closest('button, .st-kart') || k).getBoundingClientRect();
-                if (r.right > q.right + 2 || r.left < q.left - 2 || r.bottom > q.bottom + 2 || r.top < q.top - 2) L.push('kutudan taşan ' + ad(e));
-            }
-            const c = [...k.querySelectorAll('.chess-cell')].map((e) => e.getBoundingClientRect()), T = k.querySelector('.st-cerceve');
-            if (T) for (const s of ['.st-balon', '.st-ben', '.st-karsi .st-tepsi']) { const a = k.querySelector(s).getBoundingClientRect(), b = T.getBoundingClientRect(); if (a.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) L.push(s + ' tahtanın üstünde'); }
-            return { L, kare: c.length ? c[0].width : 0, gorunen: c.filter((r) => !tasar(r)).length, kay: k.scrollHeight - k.clientHeight };
-        });
-        // Aynı yazıyı Linux ve Android birkaç piksel geniş çizer: her ekran bir de %2 aralıklı yazıyla ölçülür
-        const olcAralikli = async (ne) => { const e = await page.addStyleTag({ content: '.st-kap *{letter-spacing:.02em}' }), o = await olc(); await e.evaluate((s) => s.remove()); expect(o.L, ne + ', aralıklı yazı').toEqual([]); };
+        const olc = () => yerlesimOlc(page);
         // Açılış perdesi ve günlük giriş bildirimi menünün üstünden geçer; düğmenin örtülüp örtülmediği onlar gidince ölçülür
         await page.addStyleTag({ content: '#app-toast{display:none!important}' });
         await page.waitForFunction(() => { const e = document.querySelector('.st-basla'), r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
         expect((await olc()).L, 'menü').toEqual([]);
-        await olcAralikli('menü');
+        await aralikli(page, 'menü');
         await page.locator('.st-basla').click();
         await sira(page, 'ben');
         let o = await olc();
@@ -449,14 +532,34 @@ for (const [w, h, enAz] of [[1366, 768, 82], [1280, 720, 76], [1366, 625, 64], [
         expect(o.gorunen).toBe(64);
         expect(o.kare).toBeGreaterThanOrEqual(enAz);
         expect(o.kay).toBe(0);
-        await olcAralikli('maç');
+        await aralikli(page, 'maç');
+        for (const g of ['sah', 'piyon', 'vezir']) {      // piyon ve vezir: en uzun ders satırı ("Piyon · 1/4", yıldızlar, "Tahta takımda")
+            await dugme(page, 'Menü').click();
+            await page.locator(`.st-grup[data-grup="${g}"]`).click();
+            await sira(page, 'ben');
+            o = await olc();
+            expect(o.L, 'ders ' + g).toEqual([]);
+            expect(o.gorunen).toBe(64);
+            await aralikli(page, 'ders ' + g);
+        }
+        // Kutlamada yıldızlar büyür: satır yine karta sığar
+        await page.evaluate(() => document.querySelector('.st-ek .st-yildizlar').classList.add('kutla'));
+        await page.addStyleTag({ content: '.st-kap *{animation:none!important}' });
+        await aralikli(page, 'ders sonu');
+    });
+}
+for (const [w, h] of [[1366, 768], [1024, 768], [768, 1024], [844, 390], [667, 375], [640, 360], [568, 320], [390, 780], [390, 664], [360, 560], [320, 568]]) {
+    test(`balondaki sözler ${w}x${h}: maç sonu, ders sonu ve gidilemeyen karenin nedeni sığar`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await mac(page, 'e2e4 d7d5 e4d5 d8d5 b1c3 d5e5', 'kaplumbaga');
+        const soz = async (L, ne) => { for (const m of L) { await page.evaluate((x) => { const b = document.querySelector('.st-balon'); b.classList.remove('yeni'); b.textContent = x; }, m); expect((await yerlesimOlc(page)).L, `${ne}: ${m}`).toEqual([]); await aralikli(page, `${ne}: ${m}`); } };
+        await soz(['Yol kapalı. Taşın üstünden atlayamaz.', 'Piyon bir kare gider, ilk hamlede iki.', 'At "L" çizer: iki kare, bir yana.', 'O taş oynarsa şahın açıkta kalır.', 'Şah mat! Baykuş\'u yendin!', 'Satranç Odası\'nın ustası sensin!', 'Kaplumbağa\'yı yendin!'], 'maç');
         await dugme(page, 'Menü').click();
-        await page.locator('.st-grup[data-grup="sah"]').click();
+        await page.locator('.st-grup[data-grup="mat"]').click();
         await sira(page, 'ben');
-        o = await olc();
-        expect(o.L, 'ders').toEqual([]);
-        expect(o.gorunen).toBe(64);
-        await olcAralikli('ders');
+        for (let i = 0; i < 2; i++) { await page.keyboard.press('Backspace'); await sira(page, 'ben'); }
+        await expect(dugme(page, 'Sonraki')).toBeVisible();      // iki yanlıştan sonra dört düğme
+        await soz(['Mat etmeyi öğrendin! Şimdi Kaplumbağa ile oyna!', 'Mat etmeyi öğrendin! Atladığın derse dönelim.', 'Mat etmeyi öğrendin! Bütün dersler bitti!', 'Şah tamam! Şimdi mat etmeyi öğren!', 'Piyon tamam! Sırada Şah var.'], 'ders');
     });
 }
 
