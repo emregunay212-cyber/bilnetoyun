@@ -193,7 +193,7 @@ const RenkEslestirme = (() => {
             sp.style.setProperty('--n', b + 'px');
             dizi(nes, m, b + ara, A.h - b - ara, 1, 270 * buyuk);
         } else if (s.tip === 'karistir') {
-            const y = Math.min(A.h * 0.46, A.w * 0.62, 380 * buyuk), w = y * 146 / 120, ks = a.querySelector('.re-kase');
+            const y = Math.min(A.h * (dik && s.kovalar.length > 3 ? 0.36 : 0.46), A.w * 0.62, 380 * buyuk), w = y * 146 / 120, ks = a.querySelector('.re-kase');
             kutu(ks, (A.w - w) / 2, 0, w, y);
             dizi(a.querySelector('.re-kovalar'), s.kovalar.length, y + ara / 2, A.h - y - ara / 2, 1.22, 250 * buyuk);
         } else dizi(nes, s.nesneler.length, 0, A.h, 1, 300 * buyuk);

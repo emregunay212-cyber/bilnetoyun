@@ -69,6 +69,7 @@
 .re-soz { position: absolute; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
 .re-yazi { background: var(--re-krem); border-radius: 999px; padding: 6px 20px 7px; font-weight: 600; font-size: calc(clamp(21px, 2.3vmin + 10px, 34px) * var(--o, 1)); line-height: 1.15; white-space: nowrap; box-shadow: 0 3px 0 #D9CDB6, 0 6px 14px rgba(74, 58, 34, .16); }
 .re-kap.dar .re-soz { gap: 5px; }
+.re-kap.dar .re-ek { gap: 1px; }
 .re-kap.dar .re-yazi { font-size: 20px; padding: 6px 12px 7px; }
 .re-kap[data-bicim="basik"] .re-soz { flex-wrap: wrap; align-content: flex-start; gap: 4px 8px; }
 .re-kap[data-bicim="basik"] .re-yazi { font-size: var(--yz, 20px); padding: 5px 12px 6px; }
