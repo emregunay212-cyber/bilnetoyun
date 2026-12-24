@@ -156,20 +156,20 @@
       "subject": "turkce",
       "age": [5, 8],
       "minutes": 5,
-      "levels": 3,
+      "levels": 6,
       "anlat": ["harf", "kelime"],
       "gorunus": ["birles", "hecele", "parca", "ba be"],
-      "teaches": "Hece bilgisi ve okuma akıcılığı",
-      "short": "Heceleri birleştirip kelime kur, okumayı pekiştir.",
-      "about": "Hece Birleştirme, heceleri bir araya getirerek kelime oluşturduğun bir okuma oyunudur. Hece bilinci ve okuma akıcılığını geliştirir. İlkokul okuma çalışmaları için ücretsiz ve eğlenceli.",
+      "teaches": "Heceleri ayırma, sayma ve birleştirerek okuma",
+      "short": "Heceleri sırala, köprüyü kur, Kirpi karşıya geçsin!",
+      "about": "Hece Birleştirme'de sarı çizmeli Kirpi'ye dereyi geçecek bir köprü kurarsın. Tabeladaki resmin adını hecelersin, her hecenin tahtasını sırayla yerine koyarsın; köprü tamamlanınca Kirpi hecelere basa basa karşıya geçer. Altı bölümde iki heceli sözcüklerden beş heceli denizanasına kadar 90 resimli sözcük, fazladan heceleri ayıklama ve kaç hece olduğunu sayma var. 5-8 yaş için süresiz ve ücretsiz bir okuma oyunu.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-04-01",
       "files": {
-        "js": ["js/games/hece-birlestirme.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/hece-birlestirme.js", "js/games/hece-birlestirme-motor.js", "js/games/hece-birlestirme.js"],
+        "css": ["css/hece-birlestirme.css"]
       }
     },
     {
