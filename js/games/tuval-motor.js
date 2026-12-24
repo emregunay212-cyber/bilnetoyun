@@ -96,6 +96,45 @@
         for (let y = 0; y < r.boy; y++) for (let x = 0; x < r.en; x++) r.px[y * r.en + x] = p.px[Math.floor(y / k) * p.en + Math.floor(x / k)];
         return r;
     }
+    /** İstenen boya getirir. Her yeni kare, altında kalan karelerin en çok yer kaplayan rengini alır (eşitse koyusu: kenar çizgisi kopmasın) */
+    function olcekle(p, en, boy) {
+        if (en === p.en && boy === p.boy) return p;
+        if (en % p.en === 0 && en / p.en === boy / p.boy) return buyut(p, en / p.en);
+        const r = parca(en, boy), a = p.en / en, b = p.boy / boy, isik = (v) => ((v >> 16) & 255) * 3 + ((v >> 8) & 255) * 6 + (v & 255);
+        for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) {
+            const say = new Map(), x0 = x * a, x1 = x0 + a, y0 = y * b, y1 = y0 + b;
+            let var_ = 0, iyi = 0, cok = 0;
+            for (let v = Math.floor(y0); v < p.boy && v < y1 - 1e-9; v++) for (let u = Math.floor(x0); u < p.en && u < x1 - 1e-9; u++) {
+                const renk_ = p.px[v * p.en + u], alan = (Math.min(x1, u + 1) - Math.max(x0, u)) * (Math.min(y1, v + 1) - Math.max(y0, v));
+                if (renk_) { say.set(renk_, (say.get(renk_) || 0) + alan); var_ += alan; }
+            }
+            if (var_ < a * b * 0.45) continue;
+            for (const [q, s] of say) if (s > cok + 1e-6 || (s > cok - 1e-6 && isik(q) < isik(iyi))) { iyi = q; cok = s; }
+            r.px[y * en + x] = iyi;
+        }
+        return r;
+    }
+    /** Kutudaki bir boy: { p, k } tam kat ya da { p, en, boy } serbest */
+    const parcaBoyu = (a) => (a.en ? [a.en, a.boy] : [a.p.en * a.k, a.p.boy * a.k]);
+    const parcaYap = (a) => (a.en ? olcekle(a.p, a.en, a.boy) : buyut(a.p, a.k));
+    /** asil: çizildiği gibi duran boylar [{ p, k }]. Uzun kenarı alt'tan ust'e kadar HER kare boyunu üretir; asıl boy varsa o kullanılır.
+        Ara boy, kendinden büyük en yakın resimden küçültülür; büyüğü yoksa en büyüğünden büyütülür. */
+    function serbestBoylar(asil, alt, ust) {
+        const enb = (a) => Math.max(...parcaBoyu(a)), var_ = new Map(asil.map((a) => [enb(a), Object.assign({ asil: true }, a)])), kok = [...new Set(asil.map((a) => a.p))].sort((a, b) => Math.max(a.en, a.boy) - Math.max(b.en, b.boy)), L = [];
+        for (let s = Math.min(alt, ...var_.keys()); s <= Math.max(ust, Math.min(...var_.keys())); s++) {
+            if (var_.has(s)) { L.push(var_.get(s)); continue; }
+            const p = kok.find((q) => Math.max(q.en, q.boy) > s) || kok[kok.length - 1], u = Math.max(p.en, p.boy);
+            L.push({ p, en: Math.max(1, Math.round(p.en * s / u)), boy: Math.max(1, Math.round(p.boy * s / u)) });
+        }
+        return L;
+    }
+    /** Büyüt / Küçült düğmesi: yaklaşık yedide bir adım; arada asıl (en temiz) boy varsa orada durur. Yer kalmadıysa aynı sıra */
+    function boyAdimi(L, sira, yon) {
+        const enb = (a) => Math.max(...parcaBoyu(a)), s = enb(L[sira]), adim = Math.max(1, Math.round(s / 7));
+        let i = sira;
+        while (L[i + yon] && Math.abs(enb(L[i]) - s) < adim) { i += yon; if (L[i].asil) break; }
+        return i;
+    }
     function kirp(p) {                                    // boş kenarları at; tümü boşsa null
         let a = p.en, c = -1, u = p.boy, d = -1;
         for (let y = 0; y < p.boy; y++) for (let x = 0; x < p.en; x++) if (p.px[y * p.en + x]) { a = Math.min(a, x); c = Math.max(c, x); u = Math.min(u, y); d = Math.max(d, y); }
@@ -711,7 +750,7 @@
     const api = {
         BOYLAR, KAT, EN_COK_KARE, EN_COK, GECMIS, HIZLAR, ANAHTAR, YAN, DIKEY,
         renk, hex, tondan, aydinlat, koyult, yeni, ac, boyamadan,
-        parca, yanCevir, dikeyCevir, dondur, buyut, yarila, kirp, izler, yazi,
+        parca, yanCevir, dikeyCevir, dondur, buyut, yarila, olcekle, parcaBoyu, parcaYap, serbestBoylar, boyAdimi, kirp, izler, yazi,
         lzw, lzwCoz, paketle, coz, duzYaz, duzOku, album, gif,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

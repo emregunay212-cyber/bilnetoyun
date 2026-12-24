@@ -230,7 +230,7 @@ const Tuval = (() => {
             else C.push(uc(D.boy, 'Kalınlık ' + D.boy + '. Değiştir', () => { D.boy = D.boy % 4 + 1; ses('tap'); secenekCiz(); }));
         }
         if (a === 'silgi') C.push(dugme('temizle', 'Hepsini sil', temizle, { yazi: 'Hepsini sil', sinif: 'tv-genis' }));
-        if (IPUCU[a] && en > C.length * 52 + (ayna ? 52 : 0) + (duzen === 'pc' ? 240 : 130)) C.push(h('span', { class: 'tv-ipucu', text: IPUCU[a] }));
+        if (IPUCU[a] && !el.dikey && en > C.length * 52 + (ayna ? 52 : 0) + (duzen === 'pc' ? 240 : 130)) C.push(h('span', { class: 'tv-ipucu', text: IPUCU[a] }));
         if (ayna) C.push(dugme('ayna', 'Ayna: ' + AYNA_AD[D.ayna], () => { D.ayna = (D.ayna + 1) % 4; ses('flip'); secenekCiz(); K.kirlet(); }, { basili: D.ayna > 0, sinif: 'tv-ayna tv-ayna-' + D.ayna }));
         el.secenek.replaceChildren(...C);
     }
@@ -286,7 +286,8 @@ const Tuval = (() => {
                 ses('pop');
                 const enb = Math.max(r.parca.en, r.parca.boy), L = [];
                 for (let k = 1; k === 1 || (k <= 8 && enb * k <= n); k++) L.push({ p: r.parca, k });
-                kutuAc({ tur: 'secim', parcalar: L, x: r.x, y: r.y, aynasiz: true });
+                const B = M.serbestBoylar(L, 2, n);
+                kutuAc({ tur: 'secim', parcalar: B, sira: B.findIndex((q) => q.asil), x: r.x, y: r.y, aynasiz: true });
             },
         };
     }
@@ -297,7 +298,7 @@ const Tuval = (() => {
         if (!D.usta) T.kolayKat();
         K.kutuKoy(k);
         kok.dataset.kutu = k.tur;
-        const secim = k.tur === 'secim', cevir = (f) => () => { ses('flip'); K.kutuDegisti(f); }, boy = (y) => () => { const q = K.kutu; if (q.parcalar[q.sira + y]) { ses('tap'); K.kutuDegisti((p) => { p.sira += y; }); } };
+        const secim = k.tur === 'secim', cevir = (f) => () => { ses('flip'); K.kutuDegisti(f); }, boy = (y) => () => { if (K.boyAdimla(y)) ses('tap'); };
         const kucuk = dugme('kucult', 'Küçült', boy(-1)), buyuk = dugme('buyut', 'Büyüt', boy(1));
         const boyDurum = el.boyDurum = () => { kucuk.disabled = !K.kutu.parcalar[K.kutu.sira - 1]; buyuk.disabled = !K.kutu.parcalar[K.kutu.sira + 1]; };
         el.kutuPanel.replaceChildren(
@@ -398,7 +399,7 @@ const Tuval = (() => {
     const damgaSigar = (d) => damgaEni(d) <= T.b.n;
     /** Sığmayan damga: Zıp büyük kâğıdı önerir. Şimdiki resim önce albüme girer; giremiyorsa kâğıt değişmez */
     function sigmazPenceresi(d) {
-        const b = M.BOYLAR.find((q) => q > damgaEni(d)) || M.BOYLAR[M.BOYLAR.length - 1], kucuk = enb(damgaBoylari(d)[0]) <= T.b.n;
+        const b = M.BOYLAR.find((q) => q > damgaEni(d)) || M.BOYLAR[M.BOYLAR.length - 1], kucuk = enb(damgaBoylari(d).find((q) => q.asil)) <= T.b.n;
         const buyuk = () => {
             if (album.dolu()) { pencereKapat(); bildir('Albümün dolu. Büyük kâğıt için Resimlerim\'den bir resim sil.'); return; }
             yeniBasla(M.yeni(b), () => damgaSec(d));
@@ -410,7 +411,7 @@ const Tuval = (() => {
             kucuk && dugme('kucult', 'Küçüğünü koy', () => { pencereKapat(); damgaSec(d, true); }, { yazi: 'Küçüğünü koy' }))), { sinif: 'tv-kart-dar' });
     }
     /** Aynı boya iki yoldan varılıyorsa ayrıntılı olan (32 × 1, 16 × 2 değil) */
-    const enb = (q) => Math.max(q.p.en, q.p.boy) * q.k;
+    const enb = (q) => Math.max(...M.parcaBoyu(q)), EN_KUCUK = 6;   // EN_KUCUK: bir resim en çok 6 kareye kadar küçülür
     function elleKucuk(id) {
         const q = TuvalVeri.KUCUK[id];
         return q ? M.parca(q.satir[0].length, q.satir.length, Uint32Array.from(q.satir.join(''), (c) => q.renk[c] || 0)) : null;
@@ -421,16 +422,16 @@ const Tuval = (() => {
         // Küçüğü çizilmemiş damganın yarı boyu da olur: Küçült ve "Küçüğünü koy" (bayrak: 48 × 32 → en az 24 × 16)
         const ilk = boylar(d)[0], p = L[ilk].p;
         if (ilk >= 32 && Math.max(p.en, p.boy) > 16) L[ilk / 2] = { p: elleKucuk(d.id) || M.yarila(p), k: 1, b: ilk / 2, boy: ilk / 2, yarim: true };
-        return Object.values(L).sort((a, b) => a.boy - b.boy).filter((q, i) => !i || enb(q) <= T.b.n);
+        return M.serbestBoylar(Object.values(L).sort((a, b) => a.boy - b.boy).filter((q, i) => !i || enb(q) <= T.b.n), EN_KUCUK, T.b.n);
     }
     function damgaSec(d, kucuk) {
         if (K.kutu) { if (K.kutu.tur === 'damga' && !K.kutu.oynadi && K.kutu.x === K.kutu.x0 && K.kutu.y === K.kutu.y0) kutuVazgec(); else kutuYapistir(); }
         oynatDur(); ipucuBitir();
         if (!kucuk && !damgaSigar(d)) { sigmazPenceresi(d); return; }
         const L = damgaBoylari(d);
-        let sira = kucuk ? 0 : L.findIndex((q) => !q.yarim);   // çizildiği boy varken yarı boy kendiliğinden seçilmez
-        if (sira < 0) sira = 0;
-        if (!kucuk) L.forEach((q, i) => { if (!q.yarim && q.boy <= T.b.n * 0.7) sira = i; });
+        let sira = L.findIndex((q) => q.asil && (kucuk || !q.yarim));   // çizildiği boy varken yarı boy kendiliğinden seçilmez
+        if (sira < 0) sira = L.findIndex((q) => q.asil);
+        if (!kucuk) L.forEach((q, i) => { if (q.asil && !q.yarim && q.b * q.k <= T.b.n * 0.7) sira = i; });
         ses('pop');
         D.damga = [d.id].concat(D.damga.filter((q) => q !== d.id)).slice(0, SON_DAMGA); ayarYaz();
         if (damga.grup !== 'son') damgaGrup();              // "son" açıkken sıra elin altında değişmesin
@@ -757,25 +758,30 @@ const Tuval = (() => {
         const W = kok.clientWidth, H = kok.clientHeight;
         if (!W || !H) return;
         const yeniD = W >= 960 && H >= 480 ? 'pc' : W > H * 1.15 ? 'yatay' : 'dik', V = {};
-        let kagit, sutun = 7, satir = 2, yanda = false;
+        let kagit, sutun = 7, satir = 2, yanda = false, yanUst = false;
         el.aracYazili = false;
         if (yeniD === 'pc') {
-            const P = 12, yan = W >= 1700 ? 384 : W >= 1280 ? 356 : 320, d = D.usta ? Math.min(74, Math.floor((H - 2 * P - 16 - 7 * 6) / 8)) : Math.min(104, Math.floor((H - 2 * P - 16 - 3 * 10) / 4));
-            const arac = D.usta ? 2 * Math.max(62, Math.min(74, d)) + 6 + 16 : 112, masa = W - 2 * P - arac - yan - 24, alet = D.usta ? 58 : 0, ikiSira = D.usta && masa < 640 && H - masa > 180;
+            // Site çubuğu saydam, iki yan sütunun üstünde durur (css: .game-container:has(.tv)); sütunlar onun altından başlar, kâğıt en tepeden
+            const P = W >= 1280 ? 12 : 8, cubuk = document.getElementById('game-toolbar'), ustPay = cubuk ? Math.max(0, Math.round(cubuk.getBoundingClientRect().bottom - kok.getBoundingClientRect().top) - P + 2) : 0, HA = H - ustPay;
+            const yan = W >= 1700 ? 384 : W >= 1280 ? 356 : 308, d = D.usta ? Math.min(74, Math.floor((HA - 2 * P - 16 - 7 * 6) / 8)) : Math.min(104, Math.floor((HA - 2 * P - 16 - 3 * 10) / 4));
+            const arac = D.usta ? 2 * Math.max(62, Math.min(74, d)) + 6 + 16 : W >= 1280 ? 112 : 96, masa = W - 4 * P - arac - yan, alet = D.usta ? 58 : 0, ikiSira = D.usta && masa < 640 && H - masa > 180;
             const kare = !D.usta ? 0 : ikiSira ? 146 : H >= 620 ? 96 : 76;
-            kagit = Math.floor(Math.min(masa - alet, H - 2 * P - 56 - 12 - (kare ? kare + 12 : 0)));
+            const masaH = H - 2 * P - (kare ? kare + P : 0), YS = 64, kagitUst = Math.min(masa - alet, masaH - 56 - P), kagitYan = Math.min(masa - 2 * (YS + P), masaH);
+            yanUst = kagitYan > kagitUst && masaH >= (D.usta ? 464 : 330);    // üst sıradaki düğmeler kâğıdın iki yanına iner: hangisi büyük kâğıt veriyorsa
+            kagit = Math.floor(yanUst ? kagitYan : kagitUst);
             kok.classList.toggle('iki-sira', ikiSira);
-            const bos_ = masa - kagit - alet, zipEn = bos_ >= 118 ? Math.min(bos_, 208) : 0;
-            Object.assign(V, { '--grup': yan >= 356 ? 7 : 6, '--yan': yan + 'px', '--arac': arac + 'px', '--d': d + 'px', '--kare': kare + 'px', '--zip': zipEn + 'px' });
+            const bos_ = yanUst ? masa - kagit - YS - 2 * P : masa - kagit - alet, zipEn = bos_ >= 122 && (!yanUst || masaH >= 300 + Math.min(bos_, 208) * 1.6) ? Math.min(bos_, 208) : 0;
+            Object.assign(V, { '--grup': yan >= 356 ? 7 : 6, '--yan': yan + 'px', '--arac': arac + 'px', '--d': d + 'px', '--kare': kare + 'px', '--zip': zipEn + 'px', '--p': P + 'px', '--ustpay': ustPay + 'px', '--sol': (zipEn || YS) + 'px' });
             el.zip.hidden = !zipEn; el.fikirD.hidden = !!zipEn;
             el.damgaBoy = Math.floor((yan - 24 - 3 * 8 - 14) / 4) - 8;
             el.secenekEn = masa - 118 - (zipEn ? 2 : 3) * 58 - 104;   // geri/ileri ile sağdaki düğmelerin arası
-            yanda = el.secenekEn < (D.usta ? 262 : 206);        // en geniş ayar (Silgi: kalınlık, Hepsini sil, ayna) sığmıyorsa sağ sütunun başına
+            if (yanUst) el.secenekEn = zipEn ? 480 : masaH - 116 - P + 78;   // alt alta: "Hepsini sil" 130 değil 52 yer tutar
+            yanda = !yanUst && el.secenekEn < (D.usta ? 262 : 206);        // en geniş ayar (Silgi: kalınlık, Hepsini sil, ayna) sığmıyorsa sağ sütunun başına
             if (yanda) el.secenekEn = yan - 24;
             V['--secen'] = el.secenekEn + 'px';
             if (zipEn) { const boy = Math.min(196, zipEn * 1.12), o = Math.min(2, window.devicePixelRatio || 1); el.zipC.width = Math.round(boy * 0.9 * o); el.zipC.height = Math.round(boy * o); el.zipC.style.width = boy * 0.9 + 'px'; el.zipC.style.height = boy + 'px'; if (zip) { zip.ad = ''; zipAdim(); } }
         } else if (yeniD === 'dik') {
-            const P = 8, A = 6, UST = 48, SEC = 46, tam = W - 2 * P, en = (c) => (tam - (c - 1) * A) / c;
+            const P = 8, A = 6, UST = 48, SEC = 46, tam = W - 2 * P, kagitTam = W - 6, en = (c) => (tam - (c - 1) * A) / c;
             const secenekler = en(13) >= 44 ? [[78, 1, 13], [54, 1, 13]] : en(7) >= 44 ? [[78, 2, 7], [54, 2, 7], [54, 1, 6]] : [[54, 1, 6]];
             let arac, renk;
             for (const [a, s, c] of secenekler) {
@@ -784,8 +790,8 @@ const Tuval = (() => {
                 if (kagit >= tam * 0.95) break;
             }
             el.aracYazili = arac > 60;
-            const fazla = Math.max(0, kagit - tam);
-            kagit = Math.floor(Math.min(tam, kagit));
+            const fazla = Math.max(0, kagit - kagitTam);
+            kagit = Math.floor(Math.min(kagitTam, kagit));   // kâğıt düğmelerden taşar, ekranın iki kenarına kadar gider
             renk = Math.min(64, renk + fazla * 0.35 / satir); arac = Math.min(96, arac + fazla * 0.4);
             if (arac >= 74) el.aracYazili = true;
             Object.assign(V, { '--ust': UST + 'px', '--sec': SEC + 'px', '--r': renk + 'px', '--arac': arac + 'px', '--renkler': satir * renk + (satir - 1) * A + 'px' });   // sabit satır: kutu açılınca kâğıt yerinden oynamaz
@@ -802,6 +808,8 @@ const Tuval = (() => {
             Object.assign(V, { '--d': d + 'px', '--r': d + 'px', '--ust': d + 'px', '--sag': sag + 'px' });
             el.secenekEn = sag; el.zip.hidden = true; el.fikirD.hidden = false; el.damgaBoy = 48;
         }
+        el.dikey = yanUst;
+        kok.classList.toggle('yan-ust', yanUst); kok.classList.toggle('zipli', yanUst && !el.zip.hidden);
         kok.classList.toggle('dar', yeniD === 'dik' && W < 380);
         V['--damga'] = el.damgaBoy + 'px';
         V['--kare-sutun'] = (yeniD === 'yatay' ? W - kagit - 12 : W) - 34 >= 8 * 44 + 7 * 6 ? 8 : 4;   // Canlandır tepsisi: sekiz düğme tek ya da iki sıra
@@ -848,6 +856,7 @@ const Tuval = (() => {
         }
         if (e.repeat) return;
         if (t === 'z') geri(); else if (t === 'x') ileri();
+        else if (K.kutu && (t === '+' || t === '-')) K.boyAdimla(t === '+' ? 1 : -1);
         else if (t === '+') K.yakinlas(1.4); else if (t === '-') K.yakinlas(1 / 1.4); else if (t === '0') K.sigdir();
         else if (/^[1-4]$/.test(t)) { D.boy = +t; secenekCiz(); } else {
             const a = ARACLAR.find((q) => q.tus === t);

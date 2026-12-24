@@ -365,6 +365,21 @@ test.describe('Dokunma', () => {
         expect(await dolu(page)).toBe(n);
     });
 
+    test('emojinin üstünde iki parmak açılınca emoji büyür, kapanınca küçülür; kâğıt yerinde kalır', async ({ page }) => {
+        await ac(page);
+        await dugme(page, 'Damga').tap();
+        await page.locator('.tv-damga').first().tap();
+        const boy = () => page.evaluate(() => { const p = Tuval.durum().K.kutuParca(); return Math.max(p.en, p.boy); }), a = await boy();
+        await parmak(page, [['down', 11, 0.45, 0.45], ['down', 12, 0.55, 0.55], ['move', 11, 0.41, 0.41], ['move', 12, 0.59, 0.59], ['up', 12, 0.59, 0.59], ['up', 11, 0.41, 0.41]]);
+        const b = await boy();
+        expect(b, 'büyür').toBeGreaterThan(a + 4);
+        await parmak(page, [['down', 11, 0.38, 0.5, 450], ['down', 12, 0.62, 0.5], ['move', 11, 0.45, 0.5], ['move', 12, 0.55, 0.5], ['up', 12, 0.55, 0.5], ['up', 11, 0.45, 0.5]]);
+        expect(await boy(), 'küçülür').toBeLessThan(b - 6);
+        await expect(page.locator('.tv-kutu')).toBeVisible();
+        expect(await dolu(page), 'yapıştırmaz').toBe(0);
+        await expect(page.locator('.tv-sigdir')).toBeHidden();
+    });
+
     test('damga kutudayken iki parmak yalnız yakınlaştırır; tek dokunuş yapıştırır', async ({ page }) => {
         await ac(page);
         await dugme(page, 'Damga').tap();
