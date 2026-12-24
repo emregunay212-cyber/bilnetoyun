@@ -205,6 +205,7 @@ const Yapboz = (() => {
         if (seviyeNo !== level) callbacks.onLevelPick(seviyeNo);   // araç çubuğu ve yıldız kaydı seçili yaşı izlesin
         seviyeAyarla();                                            // motor seviye değişince puanı sıfırlar: toplam ondan SONRA yazılır
         container.classList.add('yb-acik');        // renkli zemin (css); destroy'da kalkar
+        document.addEventListener('keydown', galeriTus);
         galeriCiz();
     }
 
@@ -218,6 +219,7 @@ const Yapboz = (() => {
         ustCubuk(0);
         const kok = el('div', 'yb-galeri');
         kok.addEventListener('contextmenu', menuyuEngelle);
+        ikinciParmak(kok);
         const baslik = el('h2', 'yb-galeri-baslik');
         baslik.appendChild(ikon(PARCA_IKON, 'yb-baslik-ikon'));
         baslik.appendChild(el('span', '', 'Hangi resmi yapalım?'));
@@ -367,10 +369,57 @@ const Yapboz = (() => {
     /* Sağ tık ve uzun basma tarayıcının menüsünü açmasın (resmi kaydet, yeni sekme…). */
     function menuyuEngelle(e) { e.preventDefault(); }
 
+    /* Galeride klavye: oyun açılınca odak sayfadadır → Enter sıradaki resmi açar (önce yarım kalan, sonra yapılmamış ilk resim),
+       ok tuşu o karta iner; kartlar arasında oklarla gezilir. Tab ile çiplere ve kartlara ulaşmak da sürer. */
+    function galeriTus(e) {
+        if (durum || !container || e.ctrlKey || e.altKey || e.metaKey) return;
+        const kartlar = [...container.querySelectorAll('.yb-grup:not([hidden]) .yb-kart')];
+        const yon = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        const odak = document.activeElement;
+        const bosta = !odak || odak === document.body;
+        if (!kartlar.length || !(yon ? bosta || kartlar.includes(odak) : bosta && e.key === 'Enter' && !e.repeat)) return;
+        e.preventDefault();
+        if (bosta) {
+            const sirada = kartlar.find((k) => yarimOku(k.dataset.id, seviyeNo)) || kartlar.find((k) => !resimYildizi(k.dataset.id, seviyeNo)) || kartlar[0];
+            if (yon) sirada.focus(); else sirada.click();
+            return;
+        }
+        if (yon[0]) { const k = kartlar[kartlar.indexOf(odak) + yon[0]]; if (k) k.focus(); return; }
+        const orta = (k) => { const b = k.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+        const [x, y] = orta(odak);
+        const uzak = (k) => { const [a, b] = orta(k); const boy = (b - y) * yon[1]; return boy > 20 ? boy * 2 + Math.abs(a - x) : Infinity; };
+        const k = kartlar.reduce((iyi, a) => (uzak(a) < uzak(iyi) ? a : iyi));
+        if (uzak(k) < Infinity) k.focus();
+    }
+
+    /* Tarayıcı `click`i yalnız ekrandaki İLK parmağa üretir: tableti tutan başparmak dururken öteki parmağın düğmeye, karta, çipe
+       dokunuşu boşa gitmesin diye onu biz tıklamaya çeviririz. */
+    function ikinciParmak(kok) {
+        const basan = new Map();                       // pointerId → { dugme, x, y }
+        kok.addEventListener('pointerdown', (e) => {
+            const dugme = !e.isPrimary && e.pointerType === 'touch' && e.target.closest('button');
+            if (dugme) basan.set(e.pointerId, { dugme, x: e.clientX, y: e.clientY });
+        });
+        kok.addEventListener('pointercancel', (e) => basan.delete(e.pointerId));
+        kok.addEventListener('pointerup', (e) => {
+            const b = basan.get(e.pointerId);
+            basan.delete(e.pointerId);
+            if (!b || Math.hypot(e.clientX - b.x, e.clientY - b.y) > SURUKLEME_ESIGI * 2) return;     // kaydırdı: vazgeçti
+            tiklamaYut();
+            b.dugme.click();
+        });
+    }
+    /* Dokunuş işlendi: tarayıcı arkasından bir de gerçek `click` yollarsa (400 ms içinde) yutulur, ekran değiştiği için parmağın altına
+       gelen karta gitmesin. */
+    function tiklamaYut() {
+        const yut = (c) => { if (c.isTrusted) { c.preventDefault(); c.stopPropagation(); } };
+        document.addEventListener('click', yut, true);
+        setTimeout(() => document.removeEventListener('click', yut, true), 400);
+    }
+
     /* Düğme `click`e ek olarak parmak kalkınca da çalışır. Ölçüldü (dokunmatik Chromium benzetimi): parça SAVRULARAK bırakılırsa
        (parmak hareket ederken kalkarsa) ardından gelen ilk dokunuş `click` üretmiyor, yalnız pointerdown/pointerup geliyor — düğme
-       tepkisiz kalmasın. `click` pointerup'ın hemen ardından gelir, önce o beklenir; daha da geç gelirse yutulur: ekran değiştiği için
-       parmağın altına gelen karta gitmesin. */
+       tepkisiz kalmasın. `click` pointerup'ın hemen ardından gelir, önce o beklenir; daha da geç gelirse yutulur (tiklamaYut). */
     function dugmeBagla(dugme, is) {
         let basili = false; let bekleyen = null;
         const vazgecti = () => { basili = false; };
@@ -386,9 +435,7 @@ const Yapboz = (() => {
             bekleyen = later(() => {
                 bekleyen = null;
                 if (!dugme.isConnected) return;
-                const yut = (c) => { c.preventDefault(); c.stopPropagation(); };
-                document.addEventListener('click', yut, { capture: true, once: true });
-                setTimeout(() => document.removeEventListener('click', yut, true), 400);
+                tiklamaYut();
                 is();
             }, 80);
         });
@@ -440,6 +487,7 @@ const Yapboz = (() => {
 
         const kok = el('div', 'yb-oyun');
         kok.addEventListener('contextmenu', menuyuEngelle);
+        ikinciParmak(kok);
         kok.dataset.grup = resim.grup;             // grubun rengi: tahta çerçevesi ve tepsi (css)
         const ust = el('div', 'yb-ust');
         const geriDugme = el('button', 'yb-dugme yb-geri');
@@ -505,7 +553,7 @@ const Yapboz = (() => {
         };
         durum = d;
         hayalAyarla(seviye.hayal);
-        ornek.addEventListener('click', () => { if (!d.bitti) { AudioManager.play('tap'); hayalAyarla(!sahne.classList.contains('yb-hayal-acik')); } });
+        dugmeBagla(ornek, () => { if (!d.bitti) { AudioManager.play('tap'); hayalAyarla(!sahne.classList.contains('yb-hayal-acik')); } });
 
         // Parçalar: her birinin tepsideki yuvası karışık sırada
         const sira = [];
@@ -1195,6 +1243,7 @@ const Yapboz = (() => {
 
     function destroy() {
         temizle();
+        document.removeEventListener('keydown', galeriTus);
         if (container) { container.textContent = ''; container.classList.remove('yb-kilitli', 'yb-acik'); }
     }
 

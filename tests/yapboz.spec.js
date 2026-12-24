@@ -101,20 +101,20 @@ async function surukle(page, x0, y0, x1, y1) {
 /* Birden çok parmak. Chromium'da gerçek dokunma olayları (CDP); öbür motorlarda aynı sıradaki pointer olayları.
    bas / oynat / kaldir(no, x, y): `no` parmağın numarası, öteki parmaklar yerinde durur. */
 async function parmaklar(page) {
-    const basili = new Map();
     const chromium = page.context().browser().browserType().name() === 'chromium';
     const cdp = chromium ? await page.context().newCDPSession(page) : null;
     const gonder = async (tur, no, x, y) => {
         const nokta = { x: Math.round(x), y: Math.round(y) };
-        if (tur === 'touchEnd') basili.delete(no); else basili.set(no, nokta);
-        if (cdp) {
-            await cdp.send('Input.dispatchTouchEvent', { type: tur, touchPoints: [...basili].map(([id, n]) => ({ ...n, id })) });
+        if (cdp) {                                           // yalnız değişen parmak bildirilir: listeye yazılan her nokta basmış / kalkmış sayılır
+            await cdp.send('Input.dispatchTouchEvent', { type: tur, touchPoints: [{ ...nokta, id: no }] });
             return;
         }
         await page.evaluate(([olay, id, n]) => {
             window.__hedef = window.__hedef || {};
-            if (olay === 'pointerdown') window.__hedef[id] = document.elementFromPoint(n.x, n.y);
-            window.__hedef[id].dispatchEvent(new PointerEvent(olay, { pointerId: 100 + id, pointerType: 'touch', isPrimary: id === 1, clientX: n.x, clientY: n.y, button: 0, bubbles: true, cancelable: true }));
+            if (olay === 'pointerdown') { window.__ilk = window.__ilk || id; window.__hedef[id] = document.elementFromPoint(n.x, n.y); }
+            const isPrimary = window.__ilk === id;           // ekrana ilk değen parmak
+            if (olay === 'pointerup' && isPrimary) window.__ilk = 0;
+            window.__hedef[id].dispatchEvent(new PointerEvent(olay, { pointerId: 100 + id, pointerType: 'touch', isPrimary, clientX: n.x, clientY: n.y, button: 0, bubbles: true, cancelable: true }));
         }, [{ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[tur], no, nokta]);
     };
     const el = {
@@ -799,6 +799,42 @@ test.describe('klavye, sağ tık, ağ', () => {
         expect(hatalar).toEqual([]);
     });
 
+    test('galeride klavye: Enter sıradaki resmi açar (önce yarım kalan, sonra yapılmamış), ok tuşu o karta iner ve kartlar arasında gezer', async ({ page, hatalar }) => {
+        await oyunuAc(page);
+        const bosalt = () => page.evaluate(() => { document.activeElement?.blur(); Yapboz.__bekle(60000); });
+        const ilk = SIRALI.slice(0, 4).map((r) => r.id);
+        const odakta = () => page.evaluate(() => document.activeElement.dataset.id);
+        // ilk resim bitmiş → sıradaki ikinci
+        await page.evaluate((id) => { Progress.saveSetting('yapbozBiten', { [id]: '3000' }); GameEngine.startGame(Yapboz, 1); }, ilk[0]);
+        await bosalt();
+        await page.keyboard.press('ArrowRight');
+        await expect(page.locator(`.yb-kart[data-id="${ilk[1]}"]`)).toBeFocused();
+        await page.keyboard.press('ArrowRight');
+        expect(await odakta()).toBe(ilk[2]);
+        await page.keyboard.press('ArrowLeft');
+        await page.keyboard.press('ArrowLeft');
+        expect(await odakta()).toBe(ilk[0]);
+        await page.keyboard.press('ArrowLeft');
+        expect(await odakta(), 'başta kalır').toBe(ilk[0]);
+        await page.keyboard.press('ArrowDown');
+        const alttaki = await odakta();
+        expect(SIRALI.findIndex((r) => r.id === alttaki), 'aşağı ok bir alt sıraya iner').toBeGreaterThan(2);
+        await page.keyboard.press('ArrowUp');
+        expect(await odakta()).toBe(ilk[0]);
+        await bosalt();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.yb-sahne.yb-hazir')).toBeFocused();
+        expect((await durum(page)).resim).toBe(ilk[1]);
+        // yarım kalan öne geçer
+        await page.locator('.yb-geri').click();
+        await page.evaluate((id) => { Progress.saveSetting('yapbozYarim', { [`${id}_1`]: '0.0.2' }); GameEngine.startGame(Yapboz, 1); }, ilk[3]);
+        await bosalt();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
+        expect(await durum(page)).toMatchObject({ resim: ilk[3], yerlesen: 1 });
+        expect(hatalar).toEqual([]);
+    });
+
     test('sağ tık (uzun basma) tarayıcı menüsünü açmaz: galeride ve yapbozda', async ({ page, hatalar }) => {
         await oyunuAc(page);
         await page.evaluate(() => { window.__menu = []; window.addEventListener('contextmenu', (e) => window.__menu.push(e.defaultPrevented)); });
@@ -813,15 +849,16 @@ test.describe('klavye, sağ tık, ağ', () => {
     });
 
     test('yavaş / kopan ağ: büyük resim inmezse küçükle oynanır, inince yerine geçer; hiçbiri inmezse "Bir daha dene", ağ dönünce kendiliğinden', async ({ page }) => {
-        await oyunuAc(page);
-        const kapali = new Set(['kelebek.jpg', 'yildizli-gece.jpg', 'fil.jpg']);
-        let istek = 0; let bekleyen = null;
+        const kapali = new Set(['yildizli-gece.jpg', 'fil.jpg']);
+        let istek = 0; let bekleyen = null; let bekledi = false;
+        // Oyun açılmadan kurulur: galeri küçük resimleri önceden indirip önbelleğe koymasın
         await page.route('**/assets/images/yapboz/**', async (r) => {
             const u = r.request().url();
-            if (/yapboz\/kelebek\.jpg/.test(u) && kapali.has('kelebek.jpg')) { await new Promise((c) => { bekleyen = c; }); kapali.delete('kelebek.jpg'); return r.continue(); }
+            if (/yapboz\/kelebek\.jpg/.test(u) && !bekledi) { bekledi = true; await new Promise((c) => { bekleyen = c; }); return r.continue(); }
             if ([...kapali].some((k) => u.endsWith(k))) { istek++; return r.abort(); }
             return r.continue();
         });
+        await oyunuAc(page);
         // büyüğü yolda: oyun küçük resimle başlar, bir parça konur; büyüğü gelince yerleşen parça yerinde kalır
         let d = await resimSec(page, 'kelebek');
         expect(d.buyukResim).toBe(false);
@@ -838,6 +875,7 @@ test.describe('klavye, sağ tık, ağ', () => {
 
         // hiçbiri inmiyor: ikonlu düğme çıkar, her karede yeniden istek gitmez; ağ dönünce düğmeyle açılır
         await page.locator('.yb-geri').click();
+        istek = 0;                                            // galerinin kendi istekleri sayılmasın
         await page.locator('.yb-kart[data-id="yildizli-gece"]').click();
         const dugme = page.locator('.yb-tekrar');
         await expect(dugme).toBeVisible();
@@ -1135,6 +1173,18 @@ test.describe('tablet ve yatay telefon (dokunmatik)', () => {
         expect((await durum(page)).yerlesen).toBe(5);
         await el.kaldir(2, ...T);
         await expect(secili).toHaveCount(0);
+
+        // başparmak tepside dururken düğmeler ve kartlar da çalışır (tarayıcı `click`i yalnız ilk parmağa üretir)
+        const dokun = async (sec) => { const k = await page.locator(sec).boundingBox(); const [x, y] = [k.x + k.width / 2, k.y + k.height / 2]; await el.bas(1, x, y); await el.kaldir(1, x, y); };
+        await el.bas(2, ...T);
+        await dokun('.yb-ornek');
+        await expect(page.locator('.yb-ornek')).toHaveAttribute('aria-pressed', 'true');
+        await dokun('.yb-geri');
+        await expect(page.locator('.yb-galeri')).toBeVisible();
+        await dokun('.yb-kart[data-id="zebra"]');
+        await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
+        expect(await durum(page)).toMatchObject({ resim: 'zebra', yerlesen: 5 });
+        await el.kaldir(2, ...T);
 
         // iki parmak aynı anda iki ayrı parça taşır, ikisi de oturur
         const a = await uzaktaki(0); const b = await uzaktaki(1);
