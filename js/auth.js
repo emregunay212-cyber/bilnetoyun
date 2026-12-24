@@ -251,6 +251,8 @@ const Auth = (() => {
                 else if (k === KUYRUK && ayniHesap) v = BilnetMeta.kuyrukBirlestir(v, yerelOku(k));
                 // Bulutta yok → yereldeki KORUNUR, aşağıdaki yazım buluta taşır (ilk giriş)
                 if (v == null) continue;
+                // Yereldeki zaten aynı → yazılmaz: o anda öteki sekmede kazanılan jetonun üstüne eskisi binerdi
+                if (v === yerelOku(k)) { if (k === META) kasadanSil(uid); continue; }
                 // Bulutta var → yereli onunla değiştir (kaldığı yerden / başka cihazdan devam)
                 if (!yerelYaz(k, v)) lastGameSave[k] = yerelOku(k);   // depolama dolu: eski yerel, buluta geri yazılmasın
                 else if (k === META) kasadanSil(uid);
