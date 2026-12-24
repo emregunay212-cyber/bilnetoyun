@@ -29,7 +29,7 @@ const SekilBulmaca = (() => {
     const GOSTERI = { ev: 2600, tekne: 2600, kedi: 2600, roket: 2900, yok: 1700, balik: 2600, robot: 2600 };
 
     let kap = null, cb = null, G = null, el = {}, gozcu = null, dinle = [], zaman = new Set(), oturum = 0;
-    let seviye = 1, tahtalar = [], T = null, no = 0, V = [], secili = null, yer = null, gecis = false, yazildi = false, ilkHamle = false, bostaT = 0, elAnim = [], sonYil = 0, adT = 0;
+    let seviye = 1, tahtalar = [], T = null, no = 0, V = [], secili = null, yer = null, gecis = false, yazildi = false, ilkHamle = false, okunacak = false, bostaT = 0, elAnim = [], sonYil = 0, adT = 0;
     const parmak = new Map();                                         // pointerId → taşıdığı parça
 
     // ---------------------------------------------------------------- küçük yardımcılar
@@ -153,7 +153,8 @@ const SekilBulmaca = (() => {
         el.kok.addEventListener('click', tusla);
         dinleyici(document, 'visibilitychange', () => { if (document.hidden) hepsiEve(); else bostaKur(); });
         dinleyici(document, 'keydown', (o) => { if (o.key === 'Tab' && el.kok) el.kok.dataset.giris = 'tus'; }, true);
-        if (window.ResizeObserver) { gozcu = new ResizeObserver(() => boyutla()); gozcu.observe(el.kok); } else dinleyici(window, 'resize', boyutla);
+        // balon ve düğmesi de izlenir: ses listesi geç gelen tarayıcıda düğme sonradan belirir, balon uzar
+        if (window.ResizeObserver) { gozcu = new ResizeObserver(() => { boyutla(); ustKoy(); gecOku(); }); [el.kok, el.balon, el.oku].forEach((e) => gozcu.observe(e)); } else dinleyici(window, 'resize', boyutla);
         resimAc();
         arka(el.tahta, 'tahta'); arka(el.tepsi, 'tepsi');
         topDur();
@@ -173,7 +174,7 @@ const SekilBulmaca = (() => {
 
     // ---------------------------------------------------------------- bir tahta
     function tahtaAc(i) {
-        no = i; T = tahtalar[i]; gecis = false; secili = null; parmak.clear(); adSil();
+        no = i; T = tahtalar[i]; gecis = okunacak = false; secili = null; parmak.clear(); adSil();
         el.yazi.textContent = T.soz;
         el.tur.setAttribute('aria-label', `3 tahtadan ${i + 1}.`);
         [...el.tur.children].forEach((e, k) => { e.className = k < i ? 'bitti' : k === i ? 'simdi' : ''; });
@@ -195,12 +196,15 @@ const SekilBulmaca = (() => {
         sonra(() => el.tahta && el.tahta.classList.remove('gel'), 520);
         V.forEach((v, k) => { v.el.style.setProperty('--sira', k); v.el.classList.add('gel'); });
         sonra(() => V.forEach((v) => v.el.classList.remove('gel')), 900);
-        sonra(() => { OyunOku.soyle(T.soz); if (!ilkHamle) elGoster(); }, 650);
+        sonra(() => { okunacak = !OyunOku.soyle(T.soz); if (!ilkHamle) elGoster(); }, 650);
         bostaKur();
     }
+    /** Ses tahta açıldıktan sonra geldiyse yönerge o zaman bir kez okunur (oyuna başlamış çocuğun sözü kesilmez). */
+    function gecOku() { if (okunacak && !el.oku.hidden) { okunacak = false; if (!ilkHamle) OyunOku.soyle(T.soz); } }
     function donusSimgesi() { const r = h('img', { class: 'sb-donus', alt: '', draggable: 'false' }); r.onerror = () => r.remove(); r.src = OyunGorsel.yol('ortak', 'tekrar'); return r; }
 
     // ---------------------------------------------------------------- yerleşim (hesabı motorda: M.yerlesim)
+    const koy = (e, q) => Object.assign(e.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' });
     function boyutla() {
         if (!kap || !el.kok || !T) return;
         const E = el.kok.clientWidth, Y = el.kok.clientHeight;
@@ -208,15 +212,10 @@ const SekilBulmaca = (() => {
         const y = M.yerlesim(T, E, Y); if (!y) return;
         yer = Object.assign(y, { E, Yk: Y }); adSil();
         parmak.forEach((v) => { v.tut = null; v.el.classList.remove('havada'); }); parmak.clear();
-        const koy = (e, q) => Object.assign(e.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' });
         el.kok.classList.toggle('dik', y.dik); el.kok.classList.toggle('yan', !y.dik); el.kok.classList.toggle('basik', !y.dik && Y < 420); el.kok.classList.toggle('dar', E < 350 || Y < 300);
         el.kok.style.setProperty('--u', y.u + 'px'); el.kok.style.setProperty('--k', y.k + 'px');
         koy(el.tahta, { ...y.tahta, w: TW * y.u, h: TH * y.u }); koy(el.tepsi, y.tepsi);
-        // sol sütun (yatay): balon üstte, Top altta · üst şerit (dik): Top solda, balon yanında
-        const b = y.ust; let tb = y.dik ? Math.min(b.h, b.w * 0.27) : Math.min(b.w * 1.12, b.h * 0.6);
-        Object.assign(el.balon.style, y.dik ? { left: b.x + tb + 6 + 'px', top: b.y + 'px', width: b.w - tb - 6 + 'px', height: b.h - 4 + 'px', maxHeight: '' } : { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: 'auto', maxHeight: '' });
-        if (!y.dik) { const bh = el.balon.offsetHeight; tb = Math.min(tb, b.h - bh - 10); el.balon.style.top = Math.max(b.y, b.y + b.h - tb - bh - 12) + 'px'; }      // basık ekranda Top küçülür, balonu örtmez
-        koy(el.top, { x: y.dik ? b.x : b.x + (b.w - tb) / 2, y: b.y + b.h - tb, w: tb, h: tb });
+        ustKoy();
         odaSec(y.dik);
         oyukCiz();
         T.oyuklar.forEach((q, i) => {
@@ -230,8 +229,17 @@ const SekilBulmaca = (() => {
             parcaCiz(v); if (!v.p.yer) eve(v, true);
         });
         el.oyuncak.replaceChildren(); V.filter((v) => v.p.yer).forEach((v) => konanKoy(v, false)); if (M.bitti(T)) canlandir();
-        topCiz(); ipucuCiz();
+        ipucuCiz();
         if (!el.el.hidden) elGoster();
+    }
+    /** Sol sütun (yatay): balon üstte, Top altta · üst şerit (dik): Top solda, balon yanında. Balonun boyu sonradan değişince de çağrılır. */
+    function ustKoy() {
+        if (!yer) return;
+        const b = yer.ust, B = el.balon.style; let tb = yer.dik ? Math.min(b.h, b.w * 0.27) : Math.min(b.w * 1.12, b.h * 0.6);
+        Object.assign(B, yer.dik ? { left: b.x + tb + 6 + 'px', top: b.y + 'px', width: b.w - tb - 6 + 'px', height: b.h - 4 + 'px' } : { left: b.x + 'px', width: b.w + 'px', height: 'auto' });
+        if (!yer.dik) { const bh = el.balon.offsetHeight; tb = Math.max(0, Math.min(tb, b.h - bh - 10)); B.top = Math.max(b.y, b.y + b.h - tb - bh - 12) + 'px'; }      // basık ekranda Top küçülür, balonu örtmez
+        koy(el.top, { x: yer.dik ? b.x : b.x + (b.w - tb) / 2, y: b.y + b.h - tb, w: tb, h: tb });
+        topCiz();
     }
     function parcaCiz(v) { if (!yer) return; parcaTuvali(v.p, yer.u, v.tuval); if (v.konan) { const c = v.konan.querySelector('canvas'); if (c) parcaTuvali(v.p, yer.u, c); } }
 

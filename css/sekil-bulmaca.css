@@ -25,10 +25,10 @@
 .sb-top.bos { visibility: hidden; }
 .sb-top::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: 9%; border-radius: 50%; background: rgba(23, 50, 58, .22); }
 .sb-balon {
-    position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px;
+    position: absolute; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px;
     border-radius: 20px; background: var(--sb-krem); box-shadow: 0 3px 0 rgba(23, 67, 79, .22), 0 8px 18px rgba(23, 67, 79, .16);
 }
-.sb-balon::after { content: ''; position: absolute; width: 18px; height: 18px; background: var(--sb-krem); transform: rotate(45deg); }
+.sb-balon::after { content: ''; position: absolute; z-index: -1; width: 18px; height: 18px; background: var(--sb-krem); transform: rotate(45deg); }
 .sb-kap.yan .sb-balon { flex-direction: column; padding: 12px 12px 14px; }
 .sb-kap.yan .sb-balon::after { left: 50%; margin-left: -9px; bottom: -8px; }
 .sb-kap.dik .sb-balon::after { left: -7px; top: 58%; margin-top: -9px; }
