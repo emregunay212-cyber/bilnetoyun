@@ -586,21 +586,21 @@
       "cat": "Hafıza",
       "subject": "genel",
       "age": [4, 9],
-      "minutes": 3,
+      "minutes": 5,
       "levels": 10,
       "anlat": ["hafiza", "kart", "sakin", "bulmaca"],
       "gorunus": ["esi", "esini", "esleri", "esle", "ters", "cevir", "ayni resim", "ayni kart", "acip", "acma", "kapali", "ikili", "iki ayni"],
       "teaches": "Görsel hafıza ve dikkat",
-      "short": "Eşleşen kartları bul, 10 seviyede hafızanı güçlendir.",
-      "about": "Hafıza Kartları, kapalı kartları açıp eşlerini bulduğun klasik bir hafıza ve dikkat oyunudur. 10 artan seviyede kart sayısı çoğalır ve görsel hafıza giderek güçlenir. Anaokulu ve ilkokul çocukları için ideal; tamamen ücretsiz.",
+      "short": "Ağaç apartmanının kapılarını aç, ikiz komşuları bul!",
+      "about": "Hafıza Kartları'nda gece ormanındaki kocaman bir ağacın kapılarını açarsın: her kapının ardında bir komşu, her komşunun bir ikizi var. Kapalı kapıları ikişer ikişer aç, aynı resmi bul; odaları aydınlansın, ağacın fenerleri yansın. On bölümde kapılar 4'ten 24'e çıkar, birbirine benzeyen komşular ve gölgeler gelir. Sonraki bölümler ilkokul çocuklarını da zorlar. Süre yok, kaybetmek yok; okuma bilmek gerekmez ve oyun ücretsizdir.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/hafiza-kartlari.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/hafiza-kartlari.js", "js/games/hafiza-kartlari-motor.js", "js/games/hafiza-kartlari.js"],
+        "css": ["css/hafiza-kartlari.css"]
       }
     },
     {
