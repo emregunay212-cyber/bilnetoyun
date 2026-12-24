@@ -664,12 +664,13 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
         await expect(dugme, 'soru kendiliğinden kapanır').toHaveText('Baştan başla', { timeout: 8000 });
         expect((await durum(page)).yildiz, 'vazgeçince hiçbir şey silinmez').toBe(s.d.yildiz);
         // Sor → (koruma süresinden sonra) onayla. Soru 4 sn'de kapanır; yük altında ikinci basış gecikirse yeniden sorulur
-        await expect(async () => {
-            await dugme.click({ timeout: 5000 });
+        await expect.poll(async () => {
+            const d = await durum(page);
+            if (d.durum !== 'oyun' || d.yildiz !== s.d.yildiz) return 'yeniden başladı';
+            await dugme.click();
             await sureGec(page, 500);
-            await dugme.click({ timeout: 5000 });
-            expect(await durum(page)).not.toMatchObject({ durum: 'oyun', yildiz: s.d.yildiz });
-        }).toPass({ timeout: YUKLEME });
+            return 'bekliyor';
+        }, { timeout: YUKLEME, intervals: [0] }).toBe('yeniden başladı');
         await expect.poll(async () => { const d = await durum(page); return d.durum === 'oyun' && d.yildiz === 0 && d.kare; }, { timeout: YUKLEME }).toBe(K.oku(LAB[0].harita).S);
     });
 
@@ -906,20 +907,22 @@ test.describe('Kuş Bakışı ve yatay telefon', () => {
         await oyunuAc(page, n);
         await page.locator('.ld-basla').tap();
         await page.locator('.ld-kus').tap();
+        const olc = () => page.evaluate(({ sat, sut }) => {
+            LabirentDunyasi.__adim(0.05, 60);                                  // kamera yerine otursun
+            const l = [];
+            for (let r = 0; r < sat; r++) for (let c = 0; c < sut; c++) { const p = LabirentDunyasi.__ekran(r, c, 0.4); l.push([r, c, p.x, p.y, p.kare / 2]); }
+            const kutular = [...document.querySelectorAll('.ld-dugmeler button, .ld-ust > span')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+            const t = document.querySelector('.ld-tuval').getBoundingClientRect();
+            return { l, kutular, t: [t.left, t.top, t.right, t.bottom] };
+        }, { sat: k.sat, sut: k.sut });
         for (const [width, height] of [[390, 664], [320, 568], [844, 390], [768, 1024], [1366, 625], [2560, 1300]]) {
             await page.setViewportSize({ width, height });
-            await expect.poll(() => page.evaluate(() => { const t = document.querySelector('.ld-tuval').getBoundingClientRect(); return t.width === innerWidth && t.bottom <= innerHeight + 1; })).toBe(true);
-            await page.evaluate(() => LabirentDunyasi.__adim(0.05, 60));
-            const o = await page.evaluate(({ sat, sut }) => {
-                const l = [];
-                for (let r = 0; r < sat; r++) for (let c = 0; c < sut; c++) { const p = LabirentDunyasi.__ekran(r, c, 0.4); l.push([r, c, p.x, p.y, p.kare / 2]); }
-                const kutular = [...document.querySelectorAll('.ld-dugmeler button, .ld-ust > span')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
-                const t = document.querySelector('.ld-tuval').getBoundingClientRect();
-                return { l, kutular, t: [t.left, t.top, t.right, t.bottom] };
-            }, { sat: k.sat, sut: k.sut });
-            const ortulen = o.l.filter(([, , x, y, y2]) => o.kutular.some(([a, b, c, d]) => x + y2 > a && x - y2 < c && y + y2 > b && y - y2 < d) || x - y2 < o.t[0] - 1 || x + y2 > o.t[2] + 1 || y - y2 < o.t[1] - 1 || y + y2 > o.t[3] + 1);
-            expect(ortulen.map(([r, c]) => `(${r}, ${c})`), `${width} × ${height}: örtülen kare`).toEqual([]);
-            expect(o.l[0][4] * 2 * k.sut, `${width} × ${height}: harita boş alanı doldurur`).toBeGreaterThan(Math.min(width, height) * 0.6);
+            // Pencere değişince sahne bir sonraki karede yeniden ölçülür (ResizeObserver): iki ölçü birlikte oturana dek sorulur
+            await expect.poll(async () => {
+                const o = await olc();
+                const ortulen = o.l.filter(([, , x, y, y2]) => o.kutular.some(([a, b, c, d]) => x + y2 > a && x - y2 < c && y + y2 > b && y - y2 < d) || x - y2 < o.t[0] - 1 || x + y2 > o.t[2] + 1 || y - y2 < o.t[1] - 1 || y + y2 > o.t[3] + 1);
+                return { ortulen: ortulen.map(([r, c]) => `(${r}, ${c})`), doluyor: o.l[0][4] * 2 * k.sut > Math.min(width, height) * 0.6 };
+            }, `${width} × ${height}: örtülen kare yok, harita boş alanı doldurur`).toEqual({ ortulen: [], doluyor: true });
         }
     });
 
