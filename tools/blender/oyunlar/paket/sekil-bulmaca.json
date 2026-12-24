@@ -1,0 +1,10 @@
+{
+  "_aciklama": "bkz. ../paket.json. s_* beyazdır, rengini js/games/sekil-bulmaca.js verir (1 boy = 90 çizim pikseli). el (balon-labirenti) ve alev_0 (lego-macerasi) kitaplıktan hazır alındı: paketle.py sekil-bulmaca <kendi çekim klasörün> <hazir klasörü>",
+  "sayfa": {
+    "parca": ["s_*"],
+    "top": ["top_*"],
+    "ek": ["yuz_*", "kedi_yuz", "ev_ek", "baca", "roket_ek", "dalga", "duman", "el", "alev_0"]
+  },
+  "tek": { "tahta": [84, 1000], "tepsi": [84, 480], "dukkan_yatay": [78, 1536], "dukkan_dik": [78, 900] },
+  "html": {}
+}
