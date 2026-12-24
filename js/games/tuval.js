@@ -687,7 +687,10 @@ const Tuval = (() => {
         if (!window.OYUN_GORSEL || !window.OYUN_GORSEL.tuval) return;
         const g = OyunGorsel.ac('tuval', { once: ['zip'] });
         zip = { g, ad: '', hal: 'bak', t: 0, yok: 0 };      // yok: resim inmedi (en son denendiği an)
-        kok.style.setProperty('--masa', `url("${OyunGorsel.yol('tuval', 'masa')}")`);
+        // Resim inince stile girer: inmeyen bir arka planı tarayıcı her stil hesabında yeniden ister
+        const masa = new Image(), sahne = kok;
+        masa.onload = () => sahne.style.setProperty('--masa', `url("${masa.src}")`);
+        masa.src = OyunGorsel.yol('tuval', 'masa');
         zipBekle(g.hazir);
         zip.z = setInterval(zipAdim, 420);
     }
@@ -762,9 +765,9 @@ const Tuval = (() => {
         el.aracYazili = false;
         if (yeniD === 'pc') {
             // Site çubuğu saydam, iki yan sütunun üstünde durur (css: .game-container:has(.tv)); sütunlar onun altından başlar, kâğıt en tepeden
-            const P = W >= 1280 ? 12 : 8, cubuk = document.getElementById('game-toolbar'), ustPay = cubuk ? Math.max(0, Math.round(cubuk.getBoundingClientRect().bottom - kok.getBoundingClientRect().top) - P + 2) : 0, HA = H - ustPay;
-            const yan = W >= 1700 ? 384 : W >= 1280 ? 356 : 308, d = D.usta ? Math.min(74, Math.floor((HA - 2 * P - 16 - 7 * 6) / 8)) : Math.min(104, Math.floor((HA - 2 * P - 16 - 3 * 10) / 4));
-            const arac = D.usta ? 2 * Math.max(62, Math.min(74, d)) + 6 + 16 : W >= 1280 ? 112 : 96, masa = W - 4 * P - arac - yan, alet = D.usta ? 58 : 0, ikiSira = D.usta && masa < 640 && H - masa > 180;
+            const bol = W >= 1360, P = bol ? 12 : 8, cubuk = document.getElementById('game-toolbar'), ustPay = cubuk ? Math.max(0, Math.round(cubuk.getBoundingClientRect().bottom - kok.getBoundingClientRect().top) - P + 2) : 0, HA = H - ustPay;
+            const yan = W >= 1700 ? 384 : bol ? 356 : 320, d = D.usta ? Math.min(74, Math.floor((HA - 2 * P - 16 - 7 * 6) / 8)) : Math.min(104, Math.floor((HA - 2 * P - 16 - 3 * 10) / 4));
+            const arac = D.usta ? 2 * Math.max(62, Math.min(bol ? 74 : 62, d)) + 6 + 16 : bol ? 112 : 88, masa = W - 4 * P - arac - yan, alet = D.usta ? 58 : 0, ikiSira = D.usta && masa < 640 && H - masa > 180;
             const kare = !D.usta ? 0 : ikiSira ? 146 : H >= 620 ? 96 : 76;
             const masaH = H - 2 * P - (kare ? kare + P : 0), YS = 64, kagitUst = Math.min(masa - alet, masaH - 56 - P), kagitYan = Math.min(masa - 2 * (YS + P), masaH);
             yanUst = kagitYan > kagitUst && masaH >= (D.usta ? 464 : 330);    // üst sıradaki düğmeler kâğıdın iki yanına iner: hangisi büyük kâğıt veriyorsa

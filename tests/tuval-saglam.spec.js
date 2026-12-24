@@ -641,7 +641,7 @@ test.describe('Hızlı ikinci dokunuş, klavye, sağ tık, inmeyen resim', () =>
     test('sağ tık (uzun basış) hiçbir yerde tarayıcı menüsü açmaz', async ({ page }) => {
         await ac(page);
         await page.evaluate(() => { window.__menu = []; window.addEventListener('contextmenu', (e) => window.__menu.push(e.defaultPrevented)); });
-        const yerler = ['.tv-resim', '.tv-arac-d', '.tv-renk-kutu', '.tv-damga', '.tv-balon', '.tv-ust'];
+        const yerler = ['.tv-resim', '.tv-arac-d', '.tv-renk-kutu', '.tv-damga', '.tv-balon', '.tv-usta'];
         for (const y of yerler) await page.locator(y).locator('visible=true').first().click({ button: 'right' });
         await dugme(page, 'Resimlerim').click();
         await pencere(page).locator('.tv-album-izgara').click({ button: 'right' });

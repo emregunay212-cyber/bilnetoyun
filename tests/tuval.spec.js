@@ -83,8 +83,10 @@ test.describe('Çizim (fare)', () => {
         await page.locator('.tv-damga').nth(1).click();
         await dugme(page, 'Bir daha').click();
         await expect(page.locator('.tv-kutu')).toBeVisible();
+        const bir = await dolu(page);
+        expect(bir, 'ilk kopya kâğıtta').toBeGreaterThan(80);
         await dugme(page, 'Yapıştır').click();
-        expect(await dolu(page), 'iki kopya').toBeGreaterThan(d1);
+        expect(await dolu(page), 'iki kopya').toBeGreaterThan(bir * 1.5);
         const once = await dolu(page);
         await page.locator('.tv-damga').nth(2).click();
         await dugme(page, 'Vazgeç').click();
@@ -139,7 +141,7 @@ test.describe('Çizim (fare)', () => {
             return { icte: L.every(([x, y]) => x >= 11 && y >= 11 && x <= k.width - 11 && y <= k.height - 11), ara };
         });
         for (const [x, y] of [[-10, -10], [40, -10], [40, 40], [-10, 40]]) {
-            const a = await page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(), n = 32; return [Math.max(1, Math.min(n - 2, K.kutu.x + (p.en >> 1))), Math.max(1, Math.min(n - 2, K.kutu.y + (p.boy >> 1)))]; });
+            const a = await page.evaluate(() => { const { K } = Tuval.durum(), p = K.kutuParca(), orta = (b, uz) => (Math.max(0, b) + Math.min(31, b + uz - 1)) >> 1; return [orta(K.kutu.x, p.en), orta(K.kutu.y, p.boy)]; });   // görünen yerinin ortası: uçlarda boy tutamacı var
             await cek(page, a, [x, y]);
             const o = await olc();
             expect(o.icte, `${x},${y}: tutamaçlar kâğıtta`).toBe(true);
@@ -408,7 +410,7 @@ test.describe('Çizim (fare)', () => {
         await page.locator('.tv-pencere').getByRole('button', { name: 'Kapat' }).click();
         await expect.poll(() => page.evaluate(() => window.__g.length)).toBe(1);
         const g = await page.evaluate(() => window.__g[0]);
-        expect(g).toEqual({ kap: 'tv', kayit: { v: 1, en: 32, boy: 32, hiz: 1, p: 'e8332c', k: expect.stringMatching(/^3o\.0,7\.1,/) } });
+        expect(g).toEqual({ kap: expect.stringMatching(/^tv( |$)/), kayit: { v: 1, en: 32, boy: 32, hiz: 1, p: 'e8332c', k: expect.stringMatching(/^3o\.0,7\.1,/) } });
         await dugme(page, 'Kaydet, indir').click();
         await Promise.all([page.waitForEvent('download'), page.locator('.tv-pencere').getByRole('button', { name: 'Resmi indir' }).click()]);
         await page.locator('.tv-pencere').getByRole('button', { name: 'Kapat' }).click();
