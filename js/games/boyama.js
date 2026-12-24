@@ -27,8 +27,8 @@ const Boyama = (() => {
     const GOSTERI = 3000, SIRA_BEKLE = 8000;                          // canlanma süresi · kendiliğinden sıradaki resme geçiş
 
     let kap = null, cb = null, el = {}, gozcu = null, dinle = [], zaman = new Set(), oturum = 0, G = null;
-    let kayit = M.kayitCoz(null), ekran = 'galeri', resim = null, R = null, O = null, golge = null, yer = null, kalem = 1, gecis = false, elAnim = [], bostaT = 0, siraT = 0, odak = -1, kare = 0, denendi = false;
-    const parmak = new Map(), yayilan = new Map(), dosya = new Map(); // pointerId → son bölge · bölge → akan boya · resim adı → inen dosya
+    let kayit = M.kayitCoz(null), ekran = 'galeri', resim = null, R = null, O = null, golge = null, yer = null, kalem = 1, gecis = false, elAnim = [], bostaT = 0, siraT = 0, odak = -1, kare = 0, denendi = false, acilis = 0;
+    const parmak = new Map(), tasinan = new Map(), yayilan = new Map(), dosya = new Map(); // pointerId → son bölge · pointerId → sürüklenen kalem · bölge → akan boya · resim adı → inen dosya
 
     // ---------------------------------------------------------------- küçük yardımcılar
     function h(ad, ozellik, ...cocuk) {
@@ -79,9 +79,10 @@ const Boyama = (() => {
     }
     let galeriSoz = null, galeriResim = null;
     function galeriAl() { if (!galeriSoz) galeriSoz = resimYukle(adres('galeri', '.webp')).then((r) => { galeriResim = r; return r; }, () => { galeriSoz = null; return null; }); return galeriSoz; }
+    /** Masa, kalem, silgi… Her açılışta yeniden bağlanır (inen resim bellekten gelir): oyundan çıkıp dönen çocuk düz çizim görmesin. */
     function resimAc() {
-        if (G || !(window.OYUN_GORSEL || {})[id]) return;
-        try { G = OyunGorsel.ac(id, { once: [] }); } catch (e) { G = null; return; }
+        if (!(window.OYUN_GORSEL || {})[id]) return;
+        try { G = G || OyunGorsel.ac(id, { once: [] }); } catch (e) { G = null; return; }
         ['kalem', 'silgi', 'raf', 'masa', 'el'].reduce((s, ad) => s.then(() => G.yukle(ad)).then(() => resimGeldi(ad), () => { /* inmedi: düz çizim kalır */ }), Promise.resolve());
     }
     function resimGeldi(ad) { if (kap && el.kok) { el.kok.style.setProperty('--' + ad, `url("${OyunGorsel.yol(id, ad)}")`); el.kok.classList.add(ad + '-var'); if (ad === 'kalem') imlecYap(); } }
@@ -91,15 +92,16 @@ const Boyama = (() => {
     /** Tek bölge: boya, akan boya, gölge. Boyasız bölgede gölge çok hafiftir (beyaz kâğıt). */
     function bolgeCiz(x, r, b, k, akan, gl) {
         x.save(); x.clip(b.yol, 'evenodd');
+        const q = b.kutu, kx = Math.max(0, q.x0 - 4), ky = Math.max(0, q.y0 - 4), kw = Math.min(M.CW, q.x1 + 4) - kx, kh = Math.min(M.CH, q.y1 + 4) - ky;   // yalnız bölgenin kutusu boyanır (yavaş tablet)
         const boya = (n, renk) => { x.globalCompositeOperation = 'source-over'; x.fillStyle = renk; n(); };
-        const hepsi = () => x.fillRect(0, 0, M.CW, M.CH), renk = (n) => (n ? M.KALEM[n - 1].renk : KAGIT);
+        const hepsi = () => x.fillRect(kx, ky, kw, kh), renk = (n) => (n ? M.KALEM[n - 1].renk : KAGIT);
         boya(hepsi, renk(akan ? akan.eski : k));
         if (akan) boya(() => {                                        // kenarı dalgalı damla
             x.beginPath();
             for (let i = 0; i <= 48; i++) { const a = i / 48 * 2 * Math.PI, u = akan.u * (1 + 0.055 * Math.sin(5 * a + akan.f) + 0.035 * Math.sin(9 * a - akan.f)); x.lineTo(akan.x + u * Math.cos(a), akan.y + u * Math.sin(a)); }
             x.fill();
         }, renk(k));
-        if (gl) { x.globalCompositeOperation = 'multiply'; x.globalAlpha = k || (akan && akan.eski) ? 1 : 0.45; x.drawImage(gl, 0, 0, M.CW, M.CH); }
+        if (gl) { x.globalCompositeOperation = 'multiply'; x.globalAlpha = k || (akan && akan.eski) ? 1 : 0.45; const o = gl.width / M.CW; x.drawImage(gl, kx * o, ky * o, kw * o, kh * o, kx, ky, kw, kh); }
         x.restore();
     }
     /** t: 1 kahramanın dışı, 2 bölge sınırı, 3 iç çizgi, 4 kahramanın iç çizgisi. Küçük ekranda çizgi ekran pikselinden ince olmaz. */
@@ -145,10 +147,11 @@ const Boyama = (() => {
         el.galeri = h('div', { class: 'by-galeri' }); el.boya = h('div', { class: 'by-boya', hidden: '' });
         el.canli = h('p', { class: 'by-gizli', role: 'status', 'aria-live': 'polite' });
         el.el = h('div', { class: 'by-el', 'aria-hidden': 'true', hidden: '' }, h('i'));
-        el.kok = h('div', { class: 'by-kap', tabindex: '-1' }, h('div', { class: 'by-masa', 'aria-hidden': 'true' }), el.galeri, el.boya, el.el, el.canli);
+        el.ucan = h('div', { class: 'by-ucan', 'aria-hidden': 'true', hidden: '' }, h('i'));
+        el.kok = h('div', { class: 'by-kap', tabindex: '-1' }, h('div', { class: 'by-masa', 'aria-hidden': 'true' }), el.galeri, el.boya, el.ucan, el.el, el.canli);
         kap.replaceChildren(el.kok);
         el.kok.addEventListener('contextmenu', (o) => o.preventDefault());
-        dinleyici(document, 'visibilitychange', () => { if (document.hidden) { yayilan.clear(); renkCiz(); vazgec(siraT); parmak.clear(); } else bostaKur(); });
+        dinleyici(document, 'visibilitychange', () => { if (document.hidden) { yayilan.clear(); renkCiz(); vazgec(siraT); parmak.clear(); tasimaBitir(); } else bostaKur(); });
         dinleyici(window, 'pagehide', () => sakla());
         dinleyici(document, 'keydown', (o) => { if (el.kok) el.kok.dataset.giris = 'tus'; if (ekran === 'boya' && (o.ctrlKey || o.metaKey) && !o.shiftKey && o.key.toLowerCase() === 'z') { o.preventDefault(); geriAl(); } }, true);
         dinleyici(el.kok, 'pointerdown', () => { el.kok.dataset.giris = 'parmak'; elGizle(); bostaKur(); }, true);
@@ -163,7 +166,7 @@ const Boyama = (() => {
         dinle.forEach((f) => f()); dinle = [];
         if (gozcu) { gozcu.disconnect(); gozcu = null; }
         if (kare) { cancelAnimationFrame(kare); kare = 0; }
-        elGizle(); parmak.clear(); yayilan.clear();
+        elGizle(); parmak.clear(); tasinan.clear(); yayilan.clear();
         if (window.OyunOku) OyunOku.sus();
         if (kap) kap.replaceChildren();
         kap = null; el = {}; R = O = golge = yer = resim = null; gecis = false;
@@ -187,7 +190,7 @@ const Boyama = (() => {
     }
     function galeriAc() {
         sirayiKapat(); vazgec(bostaT); if (O) sakla();
-        ekran = 'galeri'; resim = R = O = golge = null; gecis = false; yayilan.clear(); parmak.clear(); canliBitir();
+        ekran = 'galeri'; resim = R = O = golge = null; gecis = false; acilis++; yayilan.clear(); parmak.clear(); tasimaBitir(); canliBitir();
         el.boya.hidden = true; el.galeri.hidden = false; el.kok.dataset.ekran = 'galeri';
         galeriYerles(true);
         OyunOku.sus(); sonra(() => { if (ekran === 'galeri') OyunOku.soyle('Boyamak istediğin resmi seç!'); }, 500);
@@ -253,10 +256,28 @@ const Boyama = (() => {
     function kalemYap(no, isim, renk) {
         const b = h('button', { type: 'button', class: 'by-kalem' + (no ? '' : ' by-silgi'), 'data-kalem': no, 'aria-label': isim, 'aria-pressed': 'false' }, h('i'));
         if (renk) b.style.setProperty('--renk', renk);
-        b.addEventListener('pointerdown', (o) => { if (!o.button) kalemSec(no); });
+        b.addEventListener('pointerdown', (o) => {
+            if (o.button) return;
+            kalemSec(no); tasinan.set(o.pointerId, { no, x: o.clientX, y: o.clientY, tasi: false });
+            try { b.setPointerCapture(o.pointerId); } catch (e) { /* yakalama yoksa dokunarak seçilir */ }
+        });
+        b.addEventListener('pointermove', (o) => {                    // kalemi tutup resme sürükleyen çocuk: kalem parmağın ucunda gelir
+            const t = tasinan.get(o.pointerId); if (!t || !O || gecis || (!t.tasi && Math.hypot(o.clientX - t.x, o.clientY - t.y) < 14)) return;
+            t.tasi = true; const k = el.kok.getBoundingClientRect();
+            el.ucan.hidden = false; el.ucan.classList.toggle('by-silgi', !no); if (renk) el.ucan.style.setProperty('--renk', renk); el.ucan.style.transform = `translate(${o.clientX - k.left}px, ${o.clientY - k.top}px) rotate(-24deg)`;
+        });
+        const birak = (o) => {
+            const t = tasinan.get(o.pointerId); if (!t) return;
+            tasinan.delete(o.pointerId); el.ucan.hidden = true;
+            const k = el.kagit.getBoundingClientRect(); if (o.type !== 'pointerup' || !t.tasi || !O || gecis || o.clientX < k.left || o.clientX > k.right || o.clientY < k.top || o.clientY > k.bottom) return;
+            if (kalem !== no) kalemSec(no, true);
+            const [x, y] = nokta(o); M.vurus(O); surBoya(M.sec(R, O.c, x, y, yer.s, kalem), x, y); bostaKur();
+        };
+        b.addEventListener('pointerup', birak); b.addEventListener('pointercancel', birak);
         b.addEventListener('click', (o) => { if (!o.detail) kalemSec(no); });       // klavye ve ekran okuyucu; parmağınki basınca işlendi
         return b;
     }
+    function tasimaBitir() { tasinan.clear(); if (el.ucan) el.ucan.hidden = true; }
     function kalemSec(no, sessiz) {
         kalem = no;
         el.kalemler.forEach((b) => { const s = +b.dataset.kalem === no; b.classList.toggle('secili', s); b.setAttribute('aria-pressed', s ? 'true' : 'false'); });
@@ -297,19 +318,19 @@ const Boyama = (() => {
     // ---------------------------------------------------------------- resim açma
     function resimAcil(r) {
         elGizle(); sirayiKapat(); vazgec(bostaT); if (O) sakla();
-        ekran = 'boya'; resim = r; R = O = golge = null; gecis = false; odak = -1; parmak.clear(); yayilan.clear(); canliBitir();
+        ekran = 'boya'; resim = r; R = O = golge = null; gecis = false; odak = -1; acilis++; parmak.clear(); tasimaBitir(); yayilan.clear(); canliBitir();
         el.galeri.hidden = true; el.boya.hidden = false; el.hata.hidden = true; el.kok.dataset.ekran = 'boya';
         el.kagit.setAttribute('aria-label', r.isim + ' resmi. Ok tuşlarıyla bölge seç, Enter ile boya.');
         el.kagit.classList.remove('gel'); void el.kagit.offsetWidth; el.kagit.classList.add('gel');
         boyaYerles(true); dugmeler();
         cb.onLevelPick(M.bolum(r));
-        const o = oturum, simdiki = () => kap && o === oturum && resim === r;
+        const o = oturum, no = acilis, simdiki = () => kap && o === oturum && no === acilis;
         dosyaAl(r.ad).then((q) => {
             if (!simdiki()) return;
             R = q; O = M.ac(R, kayit.r[r.ad]); el.kagit.classList.remove('bekliyor');
             hepsiniCiz(); dugmeler(); bostaKur();
             if (el.kok.dataset.giris === 'tus') el.kagit.focus({ preventScroll: true });
-            sonra(() => { if (resim === r) { OyunOku.soyle(soz(r)); if (!denendi) elGoster(); } }, 550);
+            sonra(() => { if (simdiki()) { OyunOku.soyle(soz(r)); if (!denendi) elGoster(); } }, 550);
             resimYukle(adres(r.ad, '.webp')).then((g) => { if (simdiki()) { golge = g; if (!gecis) renkCiz(); } }, () => { /* gölgesiz de boyanır */ });
         }, () => { if (simdiki()) { el.kagit.classList.remove('bekliyor'); el.hata.hidden = false; } });
     }
@@ -389,10 +410,10 @@ const Boyama = (() => {
         }
         sakla(); cb.onLevelRepeat(3);
         el.canli.textContent = resim.isim + ' bitti!';
-        const r = resim;
-        sonra(() => { ses('star'); OyunOku.soyle(r.isim + ' çok güzel oldu!'); canlandir(); parilti(); }, sakin() ? 60 : YAYILMA + 60);
-        sonra(() => { ses('complete'); try { Particles.celebrate(); } catch (e) { /* parçacık yok */ } }, 1100);
-        sonra(() => { if (resim === r) { canliBitir(); gecis = false; siraGoster(); } }, GOSTERI + YAYILMA);
+        const r = resim, no = acilis;
+        sonra(() => { if (no !== acilis) return; ses('star'); OyunOku.soyle(r.isim + ' çok güzel oldu!'); canlandir(); parilti(); }, sakin() ? 60 : YAYILMA + 60);
+        sonra(() => { if (no !== acilis) return; ses('complete'); try { Particles.celebrate(); } catch (e) { /* parçacık yok */ } }, 1100);
+        sonra(() => { if (no === acilis) { canliBitir(); gecis = false; siraGoster(); } }, GOSTERI + YAYILMA);
     }
     function parilti() { const q = el.kagit.getBoundingClientRect(); for (let i = 0; i < 5; i++) sonra(() => { try { Particles.sparkle(q.left + q.width * (0.2 + 0.6 * Math.random()), q.top + q.height * (0.2 + 0.6 * Math.random()), 9); } catch (e) { /* parçacık yok */ } }, 170 * i); }
     /** Kahraman kâğıttan ayrılıp oynar: arkada onun boyanmış arka planı, önde (varsa) dalga gibi parçalar durur. */

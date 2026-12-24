@@ -33,6 +33,7 @@ const test = base.extend({
     }, { auto: true }],
 });
 
+test.describe.configure({ timeout: 120000 });                          // ekran kartsız WebKit'te kare 0,1 saniyeyi bulur: süre bol, ölçüm koşula bağlı
 const gec = (page, ms) => page.clock.runFor(ms);
 const bak = (page) => page.evaluate(() => Boyama.durum());
 const motor = (page) => page.evaluate(() => ({ seviye: GameEngine.getCurrentLevel(), durum: GameEngine.getState() }));
@@ -72,7 +73,7 @@ async function hepsiniBoya(page, ilk = 1, birak = 0) {
 async function gosteriyiBekle(page) { await gec(page, 3700); await expect(page.locator('.by-sira')).toBeVisible(); }
 
 for (const grup of [0, 1, 2, 3]) test(`yirmi resim baştan sona boyanır, sıradaki kendiliğinden gelir (${grup * 5 + 1}-${grup * 5 + 5})`, async ({ page }) => {
-    test.setTimeout(120000);
+    test.setTimeout(240000);
     const once = M.RESIM.slice(0, grup * 5).map((r) => r.ad);
     await ac(page, { kayitli: { v: 1, r: {}, b: once } });
     let ad = M.RESIM[grup * 5].ad; await resimAc(page, ad);
@@ -97,7 +98,7 @@ test('kaydırınca geçilen bölgeler boyanır, kenardan taşan parmak komşuyu 
     const d = await bak(page), s = [1, 2, 3, 4, 5].map((n) => d.bolge.find((b) => b.ad === 'serit' + n));
     const kutu = await page.locator('.by-kagit').boundingBox(), x = kutu.x + kutu.width / 2;
     // gökkuşağının tepesinden aşağı: beş şeridin içinden geçer
-    const tepe = await page.evaluate(([cx, y0, y1]) => { const L = []; for (let y = y0; y < y1; y += 2) L.push(y); return L; }, [x, kutu.y + 90, kutu.y + kutu.height * 0.8]);
+    const tepe = await page.evaluate(([cx, y0, y1]) => { const L = []; for (let y = y0; y < y1; y += 9) L.push(y); return L; }, [x, kutu.y + 90, kutu.y + kutu.height * 0.8]);
     await kalem(page, 7);
     const serit = async () => (await bak(page)).bolge.filter((b) => /^serit/.test(b.ad) && b.renk === 7).length;
     await page.mouse.move(x, tepe[0]); await page.mouse.down();
@@ -110,6 +111,18 @@ test('kaydırınca geçilen bölgeler boyanır, kenardan taşan parmak komşuyu 
     // aynı yerde kıpırdayan parmak yalnız bastığı yeri boyar
     await page.mouse.move(s[0].x, s[0].y); await page.mouse.down(); for (let i = 0; i < 8; i++) await page.mouse.move(s[0].x + (i % 2 ? 5 : -5), s[0].y + (i % 3) * 3); await page.mouse.up();
     expect((await bak(page)).bolge.filter((b) => b.renk).map((b) => b.ad)).toEqual(['serit1']);
+});
+
+test('kalem tutulup resme sürüklenince bırakıldığı yer boyanır; masaya bırakılan kalem bir şey boyamaz', async ({ page }) => {
+    await ac(page); await resimAc(page, 'ordek');
+    const b = (await bak(page)).bolge.find((q) => q.ad === 'govde'), k = await page.locator('.by-kalem[data-kalem="3"]').boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + b.x) / 2, (y + b.y) / 2, { steps: 4 });
+    await expect(page.locator('.by-ucan'), 'kalem parmağın ucunda').not.toHaveAttribute('hidden');
+    await page.mouse.move(b.x, b.y, { steps: 4 }); await page.mouse.up();
+    expect((await bak(page)).bolge.filter((q) => q.renk).map((q) => q.ad + q.renk), 'yolda geçtiği yerler boyanmaz').toEqual(['govde3']);
+    await expect(page.locator('.by-ucan')).toHaveAttribute('hidden');
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 40, y + 60, { steps: 3 }); await page.mouse.up();
+    expect((await bak(page)).bolge.filter((q) => q.renk)).toHaveLength(1);
 });
 
 test('küçük parçayı ıskalayan parmak da onu boyar; silgi siler; aynı renge dokunuş bir şey bozmaz', async ({ page }) => {
@@ -153,6 +166,13 @@ test('bitirip hemen çıkan çocuğun yıldızı ve resmi yitmez; bitmiş resmi 
     const b = (await bak(page)).bolge[0]; await kalem(page, 9); await page.mouse.click(b.x, b.y); await gec(page, 12000);
     expect((await bak(page)).resim).toBe('balik'); await expect(page.locator('.by-sira')).toBeVisible();
     expect(await page.evaluate(() => Progress.getLevelStars('boyama', 7))).toBe(3);
+});
+
+test('oyundan çıkıp sayfa yenilenmeden dönünce kalem ve masa resimleri yine yerindedir', async ({ page }) => {
+    await ac(page); await expect(page.locator('.by-kap')).toHaveClass(/kalem-var/);
+    await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 1));
+    await expect(page.locator('.by-kap')).toHaveClass(/kalem-var/); await expect(page.locator('.by-kap')).toHaveClass(/masa-var/);
+    await resimAc(page, 'gunes'); await hepsiniBoya(page); await gosteriyiBekle(page);
 });
 
 test('eski sürümün yıldızları galeride durur, eş resmi bitirmek onları silmez', async ({ page }) => {
@@ -251,7 +271,7 @@ test('hareketi azalt: boya hemen dolar, canlanma yoktur, sıradaki resim yine ge
 
 for (const [en, boy, pay] of [[1366, 768, 0.55], [1366, 625, 0.55], [1920, 945, 0.5], [2560, 1300, 0.45], [1280, 720, 0.55], [768, 1024, 0.5], [390, 780, 0.55], [360, 640, 0.55], [320, 568, 0.55], [844, 390, 0.54], [568, 320, 0.4], [320, 454, 0.35]]) {
     test(`yerleşim ${en}x${boy}: yirmi resim ve on beş kalem görünür, kâğıt büyük, hiçbir şey taşmaz`, async ({ page }) => {
-        test.setTimeout(60000);
+        test.setTimeout(150000);
         await page.setViewportSize({ width: en, height: boy }); await ac(page);
         const olc = () => page.evaluate(() => {
             const q = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height, ad: e.className, ust: (() => { const u = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!u && (u === e || e.contains(u)); })() }; };

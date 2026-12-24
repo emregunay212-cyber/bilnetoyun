@@ -230,12 +230,12 @@
     /** Masa: kâğıt, kalem kutusu, düğmeler. E × Y: oyun alanı. Kalemlerin HEPSİ görünür; kâğıt olabildiğince büyüktür. */
     function yerlesim(E, Y) {
         const ara = Math.round(Math.max(4, Math.min(16, Math.min(E, Y) * 0.018))), g = Math.max(3, Math.min(10, Math.round(ara * 0.6))), pay = Math.max(4, Math.round(ara * 0.8)), KA = 56;
-        const arac = Math.round(Math.max(56, Math.min(110, Math.min(E, Y) * 0.105)));
+        const arac = Math.round(Math.max(Math.min(E, Y) < 350 ? 56 : 64, Math.min(110, Math.min(E, Y) * 0.105)));
         let en = null;
         const dene = (L) => {
             if (L.kalem.w < KA - 0.01 || L.kalem.h < KA - 0.01 || L.kagit.h < 120 || L.kagit.w < L.kagit.h * BOY - 0.5) return;
             const q = L.kagit, P = pencere(q.w, q.h, L.yanArac ? 0 : L.arac.b + 6), a = P.s * ASIL.b;
-            const pu = 1.5 * q.w * q.h / (E * Y) + 0.9 * a * a / (E * Y) + 0.8 * Math.min(1, Math.min(L.kalem.w, L.kalem.h) / (0.125 * Math.min(E, Y))) + (L.yanArac ? 0.02 : 0) - (P.ortulu ? 0.3 : 0) - 0.04 * (L.kalem.sut * L.kalem.sat - N_KALEM) / L.kalem.sut;
+            const pu = 1.5 * q.w * q.h / (E * Y) + 0.9 * a * a / (E * Y) + 0.8 * Math.min(1, Math.min(L.kalem.w, L.kalem.h) / (0.125 * Math.min(E, Y))) + (L.yanArac ? 0.02 : 0) - (P.ortulu ? 0.3 : 0) - (!L.yanArac && 4 * L.arac.b + 28 > q.w * 0.9 ? 0.3 : 0) - 0.04 * (L.kalem.sut * L.kalem.sat - N_KALEM) / L.kalem.sut;
             if (!en || pu > en.pu) en = Object.assign(L, P, { pu });
         };
         for (let sut = 2; sut <= 8; sut++) {
