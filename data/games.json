@@ -636,22 +636,22 @@
       "cat": "Mantık",
       "subject": "matematik",
       "age": [4, 8],
-      "minutes": 3,
-      "levels": 3,
+      "minutes": 5,
+      "levels": 6,
       "anlat": ["bulmaca", "matematik", "sekil", "sakin"],
       "anahtar": ["sirala", "siraya"],
-      "gorunus": ["dizm", "dizi", "diz", "sirayl", "buyuklu", "kucuklu", "buyukten kucuge", "kucukten buyuge", "boy", "uzundan kisaya", "kisa", "uzun", "boyut", "miktar"],
-      "teaches": "Sıralama ve karşılaştırma mantığı",
-      "short": "Nesneleri doğru sıraya diz, mantığını geliştir.",
-      "about": "Sıralama, nesneleri boyut/miktar gibi ölçütlere göre dizmeyi öğreten bir mantık oyunudur. Karşılaştırma ve sıralama becerisini geliştirir. Erken yaş matematik-mantık için ücretsiz.",
+      "gorunus": ["dizm", "dizi", "diz", "sirayl", "buyuklu", "kucuklu", "buyukten kucuge", "kucukten buyuge", "boy", "uzundan kisaya", "kisa", "uzun", "boyut", "miktar", "gecit", "toren", "bando", "once ne oldu"],
+      "teaches": "Sıralama, karşılaştırma ve olayları oluş sırasına koyma",
+      "short": "Geçit alayını doğru sıraya diz, bando yürüsün!",
+      "about": "Sıralama bir bayram geçidinde geçiyor: bando şefi Zıp'ın alayını doğru sıraya dizersin, alay parktan yürüyüp geçer. Altı bölümde küçükten büyüğe, hayvanların gerçek boyu, uzundan kısaya, 1-10 arası sayılar ve önce ne oldu sorusu öğrenilir; son bölüm hepsini ters yönde sorar. Sürükleyerek ya da dokunarak oynanır, okuma gerekmez; süre ve kaybetme yok. Okul öncesi ve ilkokul için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/siralama.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/gorsel/siralama.js", "js/oyun-oku.js", "js/games/siralama-motor.js", "js/games/siralama.js"],
+        "css": ["css/siralama.css"]
       }
     },
     {
