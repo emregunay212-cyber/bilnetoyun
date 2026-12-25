@@ -1,259 +1,57 @@
 /* ============================================
-   OYUN: Emoji Yapıcı (Emoji Builder benzeri)
-   Yüz parçalarını (göz, ağız, kaş, aksesuar) seçip
-   birleştirerek özgün emoji/yüz oluştur. Tüm parçalar
-   SVG ile çizilir (hazır emoji karakteri kullanılmaz).
+   OYUN: Emoji Yapıcı — Keçe Yüzler
+   --------------------------------------------
+   Terzi Koala'nın masasındaki yarım keçe yüz başına geleni anlatır; çocuk ona o duyguyu diker. Doğruysa yüz canlanır ve
+   Duygu Panosu'ndaki cebine zıplar. 1 ağız · 2 kaş · 3 kaş ve ağız · 4 göz de · 5 duygunun adı yazmaz · 6 iki duygu birden · 7 Serbest.
+   Kural, siparişler, yıldız, pano kaydı, Serbest: emoji-yapici-motor.js (DOM'suz) · yüz çizimi: emoji-yapici-cizim.js · görünüş: css/emoji-yapici.css
+   Süre ve kaybetme yok. Yanlışta yalnız uymayan parça sökülür, Koala nereye bakılacağını söyler; ikinci yanlışta doğrusu parlar.
+   Her sipariş dikildiği AN panoya, yıldız beşincide gösteriden ÖNCE yazılır. Bölüm arasında pencere yok; Serbest, pano doluysa oyunun sonudur.
    ============================================ */
 
+// Eski sürümden kalmış sekme bu dosyayı kendi eski listesiyle istediyse yeni parçalar inmemiştir: sayfa bir kez yenilenir (bkz. buz-kulesi.js)
+try {
+    if ((!window.EmojiYapiciMotor || !window.EmojiYapiciCizim) && !sessionStorage.getItem('bo_eski_sekme')) {
+        sessionStorage.setItem('bo_eski_sekme', 'emoji-yapici');
+        location.replace(location.pathname + '?oyun=emoji-yapici');
+    }
+} catch (e) { /* depolama kapalı: yenilemeden devam */ }
+
+/* global OyunGorsel, OyunOku */
+
 const EmojiYapici = (() => {
-    const id = 'emoji-yapici';
-    const levels = [{}];
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const STROKE = '#2b2b2b';
+    const id = 'emoji-yapici', M = window.EmojiYapiciMotor, C = window.EmojiYapiciCizim;
+    const levels = M.BOLUMLER.map(() => ({}));
+    const KAYIT = 'emojiyapici_save';                                 // Kutum; Google girişinde auth.js GAME_SAVE_KEYS ile buluta da yazılır
+    const KAYMA = 26;                                                 // px: basan parmak düğmenin bu kadar dışına kayabilir
+    const YUT = 500;                                                  // ms: pointerup'ta işlenen basışın ardından gelen click sayılmaz
+    const BOSTA = 9000;                                               // ms: bu kadar dokunulmazsa sıradaki iş gösterilir
+    const OKUMA = 3600;                                               // ms: doğru dikilen yüzün nedeni bu kadar durur
+    const CEP_RENK = ['#f2b632', '#e0607c', '#7fb6d6', '#f0905a', '#b59bd8', '#6fbf9b'];
+    const CEP_AD = ['Ağız', 'Kaş', 'Kaş ve ağız', 'Göz de', 'Bil bakalım', 'İki duygu'];
+    const SEKMELER = [['shape', 'Yüz'], ['color', 'Renk'], ['brow', 'Kaş'], ['eyes', 'Göz'], ['mouth', 'Ağız'], ['accessory', 'Aksesuar']];
 
-    // Yüz rengi paleti
-    const COLORS = [
-        '#FFD93D', '#FFB04D', '#FF8FAB', '#B5E48C',
-        '#A0C4FF', '#BDB2FF', '#FF6B6B', '#7BDFF2',
-        '#FF9F1C', '#06D6A0', '#EF476F', '#C77DFF',
-        '#FFADAD', '#48CAE4', '#F15BB5', '#9EE493',
-    ];
-
-    // ---- SVG yardımcı path üreticileri ----
-    function heartPath(cx, cy, s) {
-        return `M${cx},${cy + s * 0.95} C${cx - s * 1.5},${cy - s * 0.5} ${cx - s * 0.55},${cy - s * 1.4} ${cx},${cy - s * 0.45} C${cx + s * 0.55},${cy - s * 1.4} ${cx + s * 1.5},${cy - s * 0.5} ${cx},${cy + s * 0.95} Z`;
-    }
-    function starPath(cx, cy, r) {
-        let p = '';
-        for (let i = 0; i < 10; i++) {
-            const ang = -Math.PI / 2 + i * Math.PI / 5;
-            const rr = i % 2 === 0 ? r : r * 0.45;
-            const x = (cx + Math.cos(ang) * rr).toFixed(1);
-            const y = (cy + Math.sin(ang) * rr).toFixed(1);
-            p += (i === 0 ? 'M' : 'L') + x + ',' + y;
-        }
-        return p + 'Z';
-    }
-
-    // ---- Parça setleri ---- (her parça: draw = [[tag, attrs], ...])
-    const SHAPES = [
-        { name: 'Yuvarlak', draw: [['circle', { cx: 100, cy: 105, r: 78 }]] },
-        { name: 'Oval', draw: [['ellipse', { cx: 100, cy: 104, rx: 66, ry: 82 }]] },
-        { name: 'Geniş', draw: [['ellipse', { cx: 100, cy: 108, rx: 84, ry: 70 }]] },
-        { name: 'Kare', draw: [['rect', { x: 28, y: 36, width: 144, height: 142, rx: 38 }]] },
-        { name: 'Yumurta', draw: [['ellipse', { cx: 100, cy: 108, rx: 60, ry: 84 }]] },
-        { name: 'Kalp', draw: [['path', { d: 'M100,176 C44,134 32,82 58,58 C78,40 100,52 100,74 C100,52 122,40 142,58 C168,82 156,134 100,176 Z' }]] },
-    ];
-
-    const EYES = [
-        { name: 'Nokta', draw: [
-            ['circle', { cx: 72, cy: 92, r: 8, fill: STROKE }],
-            ['circle', { cx: 128, cy: 92, r: 8, fill: STROKE }],
-        ]},
-        { name: 'İri', draw: [
-            ['circle', { cx: 72, cy: 92, r: 15, fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['circle', { cx: 74, cy: 94, r: 8, fill: STROKE }],
-            ['circle', { cx: 70, cy: 89, r: 3, fill: '#fff' }],
-            ['circle', { cx: 128, cy: 92, r: 15, fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['circle', { cx: 130, cy: 94, r: 8, fill: STROKE }],
-            ['circle', { cx: 126, cy: 89, r: 3, fill: '#fff' }],
-        ]},
-        { name: 'Kapalı', draw: [
-            ['path', { d: 'M60,94 Q72,84 84,94', fill: 'none', stroke: STROKE, 'stroke-width': 4, 'stroke-linecap': 'round' }],
-            ['path', { d: 'M116,94 Q128,84 140,94', fill: 'none', stroke: STROKE, 'stroke-width': 4, 'stroke-linecap': 'round' }],
-        ]},
-        { name: 'Kalp', draw: [
-            ['path', { d: heartPath(72, 90, 9), fill: '#FF4D6D' }],
-            ['path', { d: heartPath(128, 90, 9), fill: '#FF4D6D' }],
-        ]},
-        { name: 'Yıldız', draw: [
-            ['path', { d: starPath(72, 92, 12), fill: '#FFD93D', stroke: '#E0A800', 'stroke-width': 1 }],
-            ['path', { d: starPath(128, 92, 12), fill: '#FFD93D', stroke: '#E0A800', 'stroke-width': 1 }],
-        ]},
-        { name: 'Şaşkın', draw: [
-            ['circle', { cx: 72, cy: 92, r: 13, fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['circle', { cx: 72, cy: 92, r: 5, fill: STROKE }],
-            ['circle', { cx: 128, cy: 92, r: 13, fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['circle', { cx: 128, cy: 92, r: 5, fill: STROKE }],
-        ]},
-        { name: 'Göz Kırpma', draw: [
-            ['circle', { cx: 72, cy: 92, r: 8, fill: STROKE }],
-            ['path', { d: 'M116,92 Q128,84 140,92', fill: 'none', stroke: STROKE, 'stroke-width': 4, 'stroke-linecap': 'round' }],
-        ]},
-        { name: 'Uykulu', draw: [
-            ['path', { d: 'M60,90 Q72,86 84,90', fill: 'none', stroke: STROKE, 'stroke-width': 3, 'stroke-linecap': 'round' }],
-            ['circle', { cx: 72, cy: 95, r: 5, fill: STROKE }],
-            ['path', { d: 'M116,90 Q128,86 140,90', fill: 'none', stroke: STROKE, 'stroke-width': 3, 'stroke-linecap': 'round' }],
-            ['circle', { cx: 128, cy: 95, r: 5, fill: STROKE }],
-        ]},
-        { name: 'Çarpı', draw: [
-            ['path', { d: 'M64,85 L80,99 M80,85 L64,99', fill: 'none', stroke: STROKE, 'stroke-width': 4, 'stroke-linecap': 'round' }],
-            ['path', { d: 'M120,85 L136,99 M136,85 L120,99', fill: 'none', stroke: STROKE, 'stroke-width': 4, 'stroke-linecap': 'round' }],
-        ]},
-        { name: 'Ağlamaklı', draw: [
-            ['circle', { cx: 72, cy: 90, r: 13, fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['circle', { cx: 72, cy: 92, r: 7, fill: STROKE }],
-            ['path', { d: 'M70,104 Q67,118 72,119 Q77,118 74,104 Z', fill: '#7BDFF2' }],
-            ['circle', { cx: 128, cy: 90, r: 13, fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['circle', { cx: 128, cy: 92, r: 7, fill: STROKE }],
-            ['path', { d: 'M126,104 Q123,118 128,119 Q133,118 130,104 Z', fill: '#7BDFF2' }],
-        ]},
-        { name: 'Kocaman', draw: [
-            ['circle', { cx: 72, cy: 92, r: 18, fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['circle', { cx: 73, cy: 94, r: 11, fill: STROKE }],
-            ['circle', { cx: 68, cy: 88, r: 4, fill: '#fff' }],
-            ['circle', { cx: 128, cy: 92, r: 18, fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['circle', { cx: 129, cy: 94, r: 11, fill: STROKE }],
-            ['circle', { cx: 124, cy: 88, r: 4, fill: '#fff' }],
-        ]},
-    ];
-
-    const MOUTHS = [
-        { name: 'Gülümseme', draw: [['path', { d: 'M72,132 Q100,154 128,132', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }]] },
-        { name: 'Kahkaha', draw: [
-            ['path', { d: 'M70,128 Q100,136 130,128 Q120,162 100,162 Q80,162 70,128 Z', fill: '#7a2233' }],
-            ['path', { d: 'M80,131 Q100,134 120,131 Q112,141 100,141 Q88,141 80,131 Z', fill: '#fff' }],
-        ]},
-        { name: 'Üzgün', draw: [['path', { d: 'M72,146 Q100,128 128,146', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }]] },
-        { name: 'Şaşkın', draw: [['ellipse', { cx: 100, cy: 142, rx: 13, ry: 17, fill: '#7a2233' }]] },
-        { name: 'Dil', draw: [
-            ['path', { d: 'M74,130 Q100,150 126,130', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }],
-            ['ellipse', { cx: 100, cy: 147, rx: 11, ry: 9, fill: '#FF7A99' }],
-        ]},
-        { name: 'Düz', draw: [['line', { x1: 76, y1: 140, x2: 124, y2: 140, stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }]] },
-        { name: 'Sırıtış', draw: [
-            ['path', { d: 'M68,130 Q100,152 132,130 Q100,150 68,130 Z', fill: '#fff', stroke: STROKE, 'stroke-width': 2 }],
-            ['line', { x1: 84, y1: 134, x2: 84, y2: 145, stroke: STROKE, 'stroke-width': 1.5 }],
-            ['line', { x1: 100, y1: 136, x2: 100, y2: 148, stroke: STROKE, 'stroke-width': 1.5 }],
-            ['line', { x1: 116, y1: 134, x2: 116, y2: 145, stroke: STROKE, 'stroke-width': 1.5 }],
-        ]},
-        { name: 'Öpücük', draw: [['path', { d: 'M90,138 Q100,128 110,138 Q100,148 90,138 Z', fill: '#FF7A99' }]] },
-        { name: 'Büyük Gülüş', draw: [
-            ['path', { d: 'M66,127 Q100,172 134,127 Z', fill: '#7a2233' }],
-            ['path', { d: 'M76,130 Q100,138 124,130 Q112,142 100,142 Q88,142 76,130 Z', fill: '#fff' }],
-        ]},
-        { name: 'Dalgalı', draw: [['path', { d: 'M70,138 Q82,131 94,138 Q106,145 118,138 Q126,133 132,137', fill: 'none', stroke: STROKE, 'stroke-width': 4, 'stroke-linecap': 'round' }]] },
-        { name: 'Küçük O', draw: [['circle', { cx: 100, cy: 140, r: 8, fill: '#7a2233' }]] },
-    ];
-
-    const BROWS = [
-        { name: 'Yok', draw: [] },
-        { name: 'Düz', draw: [
-            ['rect', { x: 60, y: 68, width: 26, height: 5, rx: 2, fill: STROKE }],
-            ['rect', { x: 114, y: 68, width: 26, height: 5, rx: 2, fill: STROKE }],
-        ]},
-        { name: 'Mutlu', draw: [
-            ['path', { d: 'M60,73 Q73,64 86,71', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }],
-            ['path', { d: 'M114,71 Q127,64 140,73', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }],
-        ]},
-        { name: 'Kızgın', draw: [
-            ['path', { d: 'M60,66 L86,75', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }],
-            ['path', { d: 'M140,66 L114,75', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }],
-        ]},
-        { name: 'Kalın', draw: [
-            ['rect', { x: 58, y: 64, width: 30, height: 8, rx: 4, fill: STROKE }],
-            ['rect', { x: 112, y: 64, width: 30, height: 8, rx: 4, fill: STROKE }],
-        ]},
-        { name: 'Endişeli', draw: [
-            ['path', { d: 'M60,70 Q73,77 86,73', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }],
-            ['path', { d: 'M114,73 Q127,77 140,70', fill: 'none', stroke: STROKE, 'stroke-width': 5, 'stroke-linecap': 'round' }],
-        ]},
-        { name: 'İnce', draw: [
-            ['path', { d: 'M62,71 Q73,67 84,70', fill: 'none', stroke: STROKE, 'stroke-width': 3, 'stroke-linecap': 'round' }],
-            ['path', { d: 'M116,70 Q127,67 138,71', fill: 'none', stroke: STROKE, 'stroke-width': 3, 'stroke-linecap': 'round' }],
-        ]},
-    ];
-
-    const ACCESSORIES = [
-        { name: 'Yok', draw: [] },
-        { name: 'Gözlük', draw: [
-            ['circle', { cx: 72, cy: 92, r: 20, fill: 'none', stroke: '#3b3b3b', 'stroke-width': 3 }],
-            ['circle', { cx: 128, cy: 92, r: 20, fill: 'none', stroke: '#3b3b3b', 'stroke-width': 3 }],
-            ['line', { x1: 92, y1: 92, x2: 108, y2: 92, stroke: '#3b3b3b', 'stroke-width': 3 }],
-        ]},
-        { name: 'Güneş Gözlüğü', draw: [
-            ['rect', { x: 52, y: 80, width: 40, height: 24, rx: 8, fill: '#222' }],
-            ['rect', { x: 108, y: 80, width: 40, height: 24, rx: 8, fill: '#222' }],
-            ['line', { x1: 92, y1: 88, x2: 108, y2: 88, stroke: '#222', 'stroke-width': 4 }],
-        ]},
-        { name: 'Şapka', draw: [
-            ['path', { d: 'M42,54 Q100,18 158,54 L158,60 L42,60 Z', fill: '#E63946' }],
-            ['rect', { x: 34, y: 57, width: 132, height: 9, rx: 4, fill: '#C1121F' }],
-        ]},
-        { name: 'Taç', draw: [
-            ['path', { d: 'M55,54 L70,30 L85,48 L100,26 L115,48 L130,30 L145,54 Z', fill: '#FFD93D', stroke: '#E0A800', 'stroke-width': 2 }],
-            ['circle', { cx: 100, cy: 26, r: 4, fill: '#FF6B6B' }],
-        ]},
-        { name: 'Pembe Yanak', draw: [
-            ['circle', { cx: 56, cy: 120, r: 11, fill: '#FF8FAB', opacity: 0.55 }],
-            ['circle', { cx: 144, cy: 120, r: 11, fill: '#FF8FAB', opacity: 0.55 }],
-        ]},
-        { name: 'Fiyonk', draw: [
-            ['path', { d: 'M100,42 L76,31 L79,53 Z', fill: '#FF5D8F' }],
-            ['path', { d: 'M100,42 L124,31 L121,53 Z', fill: '#FF5D8F' }],
-            ['circle', { cx: 100, cy: 42, r: 6, fill: '#E63973' }],
-        ]},
-        { name: 'Gözyaşı', draw: [['path', { d: 'M128,106 Q123,124 130,127 Q137,124 132,106 Z', fill: '#7BDFF2' }]] },
-        { name: 'Ter Damlası', draw: [['path', { d: 'M150,52 Q144,68 152,71 Q160,68 154,52 Z', fill: '#7BDFF2' }]] },
-        { name: 'Kalp Yanak', draw: [['path', { d: heartPath(150, 112, 9), fill: '#FF4D6D' }]] },
-        { name: 'Maske', draw: [
-            ['path', { d: 'M58,116 Q100,106 142,116 L139,150 Q100,164 61,150 Z', fill: '#A0E7E5', stroke: '#5BC0C0', 'stroke-width': 2 }],
-            ['path', { d: 'M58,120 L40,110', fill: 'none', stroke: '#5BC0C0', 'stroke-width': 2 }],
-            ['path', { d: 'M142,120 L160,110', fill: 'none', stroke: '#5BC0C0', 'stroke-width': 2 }],
-        ]},
-    ];
-
-    const CATEGORIES = [
-        { key: 'shape', label: 'Yüz', items: SHAPES },
-        { key: 'color', label: 'Renk', items: COLORS },
-        { key: 'brow', label: 'Kaş', items: BROWS },
-        { key: 'eyes', label: 'Göz', items: EYES },
-        { key: 'mouth', label: 'Ağız', items: MOUTHS },
-        { key: 'accessory', label: 'Aksesuar', items: ACCESSORIES },
-    ];
-
-    // ---- Durum ----
-    let container = null;
-    let callbacks = null;
-    let state = { shape: 0, color: 0, brow: 2, eyes: 1, mouth: 0, accessory: 0 };
-    let activeCat = 'shape';
-    let collection = [];
-    // Oyunun sonu: bu girişte yapılan HEDEF farklı yeni yüz. Eskiden kayıttaki yüz sayısına bakılıyordu: aynı yüzü 4 kez eklemek
-    // yetiyor, kayıtta 4 yüzü olan çocuk da oyunu bir daha hiç bitiremiyordu.
-    const HEDEF = 4;
-    const EMEK = 3;                 // 3 yıldız: her yüzde en az bu kadar parçayı çocuk kendi seçer (Sürpriz sayılmaz)
-    let bilinen = new Set();        // kayıttaki ve bu girişte eklenen yüzler: aynı yüz ikinci kez sayılmaz, silinse de
-    let secilen = new Set();        // ekrandaki yüzde çocuğun seçtiği parça türleri; yüz eklenince durur, Sürpriz ve Sıfırla siler
-    let yeniYuz = 0;
-    let emekliYuz = 0;
-    const CIFT_DOKUNUS_MS = 600;
-    let sonEklenen = { kimlik: '', an: 0 };
-    let yonerge = null;
-    let previewWrap = null;
-    let optionsRow = null;
-    let collectionRow = null;
-
-    // Koleksiyon kalıcı: localStorage (Google girişinde auth.js GAME_SAVE_KEYS ile buluta da yazılır).
-    // Eskiden yalnız bellekteydi — "Tekrar Oyna"/hub'a dönüş/yenileme koleksiyonu siliyordu.
-    const SAVE_KEY = 'emojiyapici_save';
-    const MAX_COLLECTION = 24;
-    const RANGES = { shape: SHAPES.length, color: COLORS.length, brow: BROWS.length, eyes: EYES.length, mouth: MOUTHS.length, accessory: ACCESSORIES.length };
-    function validFace(o) {
-        return !!o && typeof o === 'object' && Object.keys(RANGES).every(k => Number.isInteger(o[k]) && o[k] >= 0 && o[k] < RANGES[k]);
-    }
-    function loadCollection() {
-        try {
-            const raw = localStorage.getItem(SAVE_KEY);
-            const arr = raw ? JSON.parse(raw) : [];
-            return Array.isArray(arr) ? arr.filter(validFace).slice(-MAX_COLLECTION) : [];
-        } catch (e) { return []; }   // bozuk/erişilemez kayıt → boş koleksiyon, çökme yok
-    }
-    function saveCollection() {
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(collection)); } catch (e) { /* kota/gizli mod: bellekte kalır */ }
-    }
-
-    const yuzKimligi = (st) => Object.keys(RANGES).map(k => st[k]).join('-');
+    let O = null;                                                     // açık oyun; destroy'da null
+    let yarim = null;                                                 // dikilmekte olan sipariş: Serbest'e gidip dönünce durur
+    let bekleyen = 0;                                                 // kutlama sürerken seçilen bölüm: sıradaki açılışta uygulanır
     let sonSoz = '';
+
+    // ---------------------------------------------------------------- küçük yardımcılar
+    const ses = (ad) => { try { AudioManager.play(ad); } catch (e) { /* ses yok */ } };
+    const simdi = () => performance.now();
+    const azHareket = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+    function d(tag, sinif, ust, metin) {
+        const b = document.createElement(tag);
+        if (sinif) b.className = sinif;
+        if (metin !== undefined) b.textContent = metin;
+        if (ust) ust.appendChild(b);
+        return b;
+    }
+    function dugme(sinif, metin, ust, is) { const b = d('button', sinif, ust, metin); b.type = 'button'; b.is = is; return b; }
+    function bosalt(k) { while (k.firstChild) k.removeChild(k.firstChild); }
+    function sonra(ms, fn) { const o = O, z = setTimeout(() => { o.zaman.delete(z); if (O === o) fn(); }, ms); o.zaman.add(z); return z; }
+    function iptal(z) { if (z) { clearTimeout(z); O.zaman.delete(z); } return 0; }
+    function oynat(oge, kareler, sure, ayar) { return !azHareket() && oge && oge.animate ? oge.animate(kareler, { duration: sure, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', ...ayar }) : null; }
+
     function soyle(yazi) { sonSoz = yazi; if (window.HubToast) window.HubToast.show(yazi); }
     /** Çıkınca oyunun kendi bildirimi kapanır (ana sayfada "Devam et" kartının üstünde kalmasın); başkasınınkine dokunulmaz */
     function sozuKapat() {
@@ -261,260 +59,575 @@ const EmojiYapici = (() => {
         if (t && sonSoz && t.textContent === sonSoz) t.classList.remove('show');
         sonSoz = '';
     }
+    const oku = (metin) => { try { OyunOku.soyle(metin); } catch (e) { /* ses yok */ } };
+    const sus = () => { try { OyunOku.sus(); } catch (e) { /* ses yok */ } };
 
-    // ---- Yardımcı ----
-    function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
+    function kutuOku() { try { return JSON.parse(localStorage.getItem(KAYIT) || '[]'); } catch (e) { return []; } }   // bozuk kayıt: boş kutu
+    function kutuYaz() { try { localStorage.setItem(KAYIT, JSON.stringify(O.S.koleksiyon)); } catch (e) { /* kota/gizli mod: bellekte kalır */ } }
+    const panoAl = () => M.panoOku(Progress.getSettings().emojiPano);
+    const panoKaydet = () => Progress.saveSetting('emojiPano', M.panoYaz(O.P));
 
-    function el(tag, attrs) {
-        const e = document.createElementNS(svgNS, tag);
-        if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
-        return e;
-    }
-
-    // Bir state'ten katmanlı SVG yüz oluştur
-    function buildFace(st, size) {
-        const svg = el('svg', { viewBox: '0 0 200 200', width: size, height: size });
-        svg.classList.add('ey-face-svg');
-        // Taban (renk + kontur)
-        SHAPES[st.shape].draw.forEach(([tag, attrs]) => {
-            svg.appendChild(el(tag, Object.assign({}, attrs, { fill: COLORS[st.color], stroke: '#3a2e10', 'stroke-width': 3 })));
+    // ---------------------------------------------------------------- giriş: her parmak kendi düğmesine basar
+    function basma(kok) {
+        const basili = new Map();
+        let sonUp = -1e9;
+        const bul = (e) => { const b = e.target && e.target.closest ? e.target.closest('button') : null; return b && b.is ? b : null; };
+        const birak = (e) => { const b = basili.get(e.pointerId); basili.delete(e.pointerId); if (b) b.classList.remove('basili'); return b; };
+        kok.addEventListener('pointerdown', (e) => {
+            dokunuldu();
+            const b = bul(e);
+            if (!b || b.disabled || e.button > 0) return;
+            basili.set(e.pointerId, b); b.classList.add('basili');
         });
-        // Katmanlar (alttan üste): kaş → göz → ağız → aksesuar
-        [BROWS[st.brow], EYES[st.eyes], MOUTHS[st.mouth], ACCESSORIES[st.accessory]].forEach(part => {
-            part.draw.forEach(([tag, attrs]) => svg.appendChild(el(tag, attrs)));
+        kok.addEventListener('pointerup', (e) => {
+            const b = birak(e);
+            if (!b) return;
+            const r = b.getBoundingClientRect();
+            if (e.clientX < r.left - KAYMA || e.clientX > r.right + KAYMA || e.clientY < r.top - KAYMA || e.clientY > r.bottom + KAYMA) return;
+            sonUp = simdi();
+            if (!b.disabled) b.is(b);
         });
-        return svg;
-    }
-
-    function init(gameArea, level, cbs) {
-        container = gameArea;
-        callbacks = cbs || {};
-        state = { shape: 0, color: 0, brow: 2, eyes: 1, mouth: 0, accessory: 0 };
-        activeCat = 'shape';
-        collection = loadCollection();
-        bilinen = new Set(collection.map(yuzKimligi));
-        secilen = new Set();
-        yeniYuz = emekliYuz = 0;
-        sonEklenen = { kimlik: '', an: 0 };
-        try { GameEngine.setTotal(HEDEF); } catch (e) {}
-        render();
-    }
-
-    function render() {
-        clear(container);
-
-        const wrap = document.createElement('div');
-        wrap.className = 'ey-wrap';
-
-        yonerge = document.createElement('div');
-        yonerge.className = 'game-instruction';
-        yonergeYaz();
-        wrap.appendChild(yonerge);
-
-        previewWrap = document.createElement('div');
-        previewWrap.className = 'ey-preview';
-        wrap.appendChild(previewWrap);
-        renderPreview();
-
-        const tabs = document.createElement('div');
-        tabs.className = 'ey-tabs';
-        CATEGORIES.forEach(cat => {
-            const tab = document.createElement('button');
-            tab.className = 'ey-tab' + (cat.key === activeCat ? ' active' : '');
-            tab.textContent = cat.label;
-            tab.addEventListener('click', () => {
-                activeCat = cat.key;
-                try { AudioManager.play('tap'); } catch (e) {}
-                tabs.querySelectorAll('.ey-tab').forEach(t => t.classList.remove('active'));
-                tab.classList.add('active');
-                renderOptions();
-            });
-            tabs.appendChild(tab);
+        kok.addEventListener('pointercancel', birak);
+        kok.addEventListener('click', (e) => {                        // klavye, ekran okuyucu; parmağınki pointerup'ta işlendi
+            const b = bul(e);
+            if (!b || b.disabled || (e.detail && simdi() - sonUp < YUT)) return;
+            dokunuldu();
+            b.is(b);
         });
-        wrap.appendChild(tabs);
-
-        optionsRow = document.createElement('div');
-        optionsRow.className = 'ey-options';
-        wrap.appendChild(optionsRow);
-        renderOptions();
-
-        const actions = document.createElement('div');
-        actions.className = 'ey-actions';
-
-        const surpriseBtn = document.createElement('button');
-        surpriseBtn.className = 'ey-btn ey-btn-surprise';
-        surpriseBtn.textContent = '🎲 Sürpriz';
-        surpriseBtn.addEventListener('click', randomize);
-        actions.appendChild(surpriseBtn);
-
-        const addBtn = document.createElement('button');
-        addBtn.className = 'ey-btn ey-btn-add';
-        addBtn.textContent = '✓ Koleksiyona Ekle';
-        addBtn.addEventListener('click', addToCollection);
-        actions.appendChild(addBtn);
-
-        const resetBtn = document.createElement('button');
-        resetBtn.className = 'ey-btn ey-btn-reset';
-        resetBtn.textContent = '↺ Sıfırla';
-        resetBtn.addEventListener('click', () => {
-            state = { shape: 0, color: 0, brow: 2, eyes: 1, mouth: 0, accessory: 0 };
-            secilen.clear();
-            try { AudioManager.play('tap'); } catch (e) {}
-            renderPreview();
-            renderOptions();
-        });
-        actions.appendChild(resetBtn);
-
-        wrap.appendChild(actions);
-
-        const collTitle = document.createElement('div');
-        collTitle.className = 'ey-coll-title';
-        collTitle.textContent = 'Koleksiyonum';
-        wrap.appendChild(collTitle);
-
-        collectionRow = document.createElement('div');
-        collectionRow.className = 'ey-collection';
-        wrap.appendChild(collectionRow);
-        renderCollection();
-
-        container.appendChild(wrap);
+        kok.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
-    function yonergeYaz() {
-        yonerge.textContent = `${HEDEF} yeni yüz yap (${yeniYuz}/${HEDEF}). Her yüzde ${EMEK} parça seç!`;
+    const tus = (e) => { if (e.key === 'Escape' && O && O.panel) { e.preventDefault(); panelKapat(); } };
+
+    // ---------------------------------------------------------------- kuruluş
+    function init(alan, level, cb) {
+        const P = panoAl(), n = bekleyen || (level === 1 && !cb.otomatik ? M.ilkBolum(P) : level);
+        bekleyen = 0;
+        O = { alan, cb, P, zaman: new Set(), px: 0, panel: '', el: {} };
+        if (n !== level && cb.onLevelPick) cb.onLevelPick(n);
+        C.hazirla(() => { if (O) { O.px = 0; boyla(); hepsiniCiz(); } });
+        document.addEventListener('keydown', tus);
+        ekranKur(n);
     }
-
-    function renderPreview() {
-        if (!previewWrap) return;
-        clear(previewWrap);
-        const face = buildFace(state, 220);
-        face.classList.add('ey-preview-face');
-        previewWrap.appendChild(face);
-    }
-
-    function renderOptions() {
-        if (!optionsRow) return;
-        clear(optionsRow);
-
-        if (activeCat === 'color') {
-            COLORS.forEach((color, idx) => {
-                const btn = document.createElement('button');
-                btn.className = 'ey-color' + (idx === state.color ? ' active' : '');
-                btn.style.background = color;
-                btn.addEventListener('click', () => {
-                    state.color = idx;
-                    secilen.add('color');
-                    try { AudioManager.play('pop'); } catch (e) {}
-                    renderPreview();
-                    renderOptions();
-                });
-                optionsRow.appendChild(btn);
-            });
-            return;
-        }
-
-        const cat = CATEGORIES.find(c => c.key === activeCat);
-        cat.items.forEach((item, idx) => {
-            const btn = document.createElement('button');
-            btn.className = 'ey-option' + (idx === state[activeCat] ? ' active' : '');
-            const previewState = Object.assign({}, state);
-            previewState[activeCat] = idx;
-            btn.appendChild(buildFace(previewState, 54));
-            btn.addEventListener('click', () => {
-                state[activeCat] = idx;
-                secilen.add(activeCat);
-                try { AudioManager.play('pop'); } catch (e) {}
-                renderPreview();
-                renderOptions();
-            });
-            optionsRow.appendChild(btn);
-        });
-    }
-
-    function renderCollection() {
-        if (!collectionRow) return;
-        clear(collectionRow);
-        if (collection.length === 0) {
-            const hint = document.createElement('div');
-            hint.className = 'ey-coll-empty';
-            hint.textContent = 'Henüz yüz eklemedin. Bir yüz yapıp "Koleksiyona Ekle"ye bas!';
-            collectionRow.appendChild(hint);
-            return;
-        }
-        collection.forEach((st, idx) => {
-            const slot = document.createElement('div');
-            slot.className = 'ey-coll-item';
-            slot.appendChild(buildFace(st, 64));
-            const del = document.createElement('button');
-            del.type = 'button';
-            del.className = 'ey-coll-del';
-            del.setAttribute('aria-label', 'Bu yüzü koleksiyondan sil');
-            del.textContent = '✕';
-            del.addEventListener('click', () => {
-                collection.splice(idx, 1);
-                saveCollection();
-                try { AudioManager.play('pop'); } catch (e) {}
-                renderCollection();
-            });
-            slot.appendChild(del);
-            collectionRow.appendChild(slot);
-        });
-    }
-
-    function randomize() {
-        try { AudioManager.play('whoosh'); } catch (e) {}
-        state.shape = Math.floor(Math.random() * SHAPES.length);
-        state.color = Math.floor(Math.random() * COLORS.length);
-        state.brow = Math.floor(Math.random() * BROWS.length);
-        state.eyes = Math.floor(Math.random() * EYES.length);
-        state.mouth = Math.floor(Math.random() * MOUTHS.length);
-        state.accessory = Math.floor(Math.random() * ACCESSORIES.length);
-        secilen.clear();
-        renderPreview();
-        renderOptions();
-    }
-
-    function addToCollection() {
-        const kimlik = yuzKimligi(state);
-        const duruyor = collection.some(st => yuzKimligi(st) === kimlik);
-        // Hızlı çift dokunuş: yüz az önce eklendi, "koleksiyonunda var" demek çocuğa eklenmemiş gibi görünüyordu
-        if (duruyor && kimlik === sonEklenen.kimlik && performance.now() - sonEklenen.an < CIFT_DOKUNUS_MS) return;
-        const engel = duruyor ? 'Bu yüz koleksiyonunda var. Bir parçasını değiştir!'
-            // Eskiden 25. yüz en eskisini habersiz siliyordu
-            : collection.length >= MAX_COLLECTION ? `Koleksiyonun doldu: ${MAX_COLLECTION} yüz. Yenisi için birini sil!` : '';
-        if (engel) {
-            try { AudioManager.play('tap'); } catch (e) {}
-            soyle(engel);
-            return;
-        }
-        collection.push(Object.assign({}, state));
-        saveCollection();
-        try { AudioManager.play('success'); } catch (e) {}
-        renderCollection();
-        sonEklenen = { kimlik, an: performance.now() };
-
-        if (yeniYuz >= HEDEF) return;
-        if (bilinen.has(kimlik)) { soyle('Bu yüzü daha önce yapmıştın, sayı artmadı. Yeni bir yüz yap!'); return; }
-        bilinen.add(kimlik);
-        yeniYuz++;
-        const emekli = secilen.size >= EMEK;
-        if (emekli) emekliYuz++;
-        yonergeYaz();
-        if (yeniYuz < HEDEF) {
-            // Sayı burada da yazar: dar ekranda düğmeye inen çocuk yönergeyi görmüyor
-            soyle(`Yüzün eklendi (${yeniYuz}/${HEDEF}).` + (emekli ? '' : ` Her yüzde en az ${EMEK} parçayı sen seç!`));
-            return;
-        }
-        try { AudioManager.play('levelComplete'); } catch (e) {}
-        try { Particles.celebrate(); } catch (e) {}
-        const yildiz = emekliYuz === HEDEF ? 3 : emekliYuz >= HEDEF / 2 ? 2 : 1;
-        try { if (callbacks.onComplete) callbacks.onComplete(yildiz); } catch (e) {}
-    }
-
     function destroy() {
-        sozuKapat();
-        clear(container);
-        previewWrap = optionsRow = collectionRow = yonerge = null;
+        document.removeEventListener('keydown', tus);
+        if (!O) return;
+        O.zaman.forEach((z) => clearTimeout(z));
+        if (O.ro) O.ro.disconnect();
+        sus(); sozuKapat();
+        bosalt(O.alan);
+        O = null;
+    }
+    /** Bölüm ya da biçim değişir. Kutlama sürüyorsa (motor bölümü kendi değiştirecek) istek saklanır. */
+    function gec(n) {
+        if (O.bitti) { bekleyen = n; return; }
+        if (n === O.no && !(n < M.SERBEST && O.gecis)) { panelKapat(); return; }
+        ses('whoosh');
+        if (O.cb.onLevelPick) O.cb.onLevelPick(n);
+        ekranKur(n);
+    }
+    const siparisBolumu = () => { const n = M.ilkBolum(O.P); return yarim ? yarim.no : n < M.SERBEST ? n : 1; };
+
+    function ekranKur(n) {
+        O.zaman.forEach((z) => clearTimeout(z)); O.zaman.clear();
+        if (O.ro) O.ro.disconnect();
+        sus();
+        bosalt(O.alan);
+        const serbest = n === M.SERBEST, L = O.el = {};
+        Object.assign(O, { no: n, serbest, gecis: false, bitti: false, panel: '', px: 0, sonIs: simdi() });
+        const kok = L.kok = d('div', 'ey-kap', O.alan);
+        kok.dataset.mod = serbest ? 'serbest' : 'siparis';
+        kok.dataset.bolum = n;
+        d('div', 'ey-masa', kok);
+
+        const ust = d('div', 'ey-ust', kok), mod = L.modlar = d('div', 'ey-modlar', ust);
+        mod.setAttribute('role', 'group'); mod.setAttribute('aria-label', 'Oyun biçimi');
+        for (const [ad, s] of [['Sipariş', false], ['Serbest', true]]) {
+            const b = dugme('ey-mod' + (s === serbest ? ' secili' : ''), ad, mod, () => { if (s !== O.serbest) gec(s ? M.SERBEST : siparisBolumu()); });
+            b.setAttribute('aria-pressed', String(s === serbest));
+        }
+        L.panelAc = dugme('ey-panelac', serbest ? 'Kutum' : 'Pano', ust, () => panelAc(serbest ? 'kutu' : 'pano'));
+        panoKur(ust);
+
+        const sol = d('div', 'ey-sol', kok), sahne = d('div', 'ey-sahne', kok), sag = d('div', 'ey-arac', kok);
+        Object.assign(L, { sol, sahne, sag });
+        L.kasnak = d('div', 'ey-kasnak', sahne);
+        const yk = L.yuzkap = d('div', 'ey-yuzkap', sahne);
+        yk.setAttribute('role', 'img');
+        L.katman = {};
+        for (const k of C.KATMANLAR) { L.katman[k] = d('canvas', 'ey-kat ey-kat-' + k, yk); L.katman[k].setAttribute('aria-hidden', 'true'); }
+        L.tebesir = d('canvas', 'ey-kat ey-tebesir', yk); L.tebesir.setAttribute('aria-hidden', 'true');
+        L.sira = d('div', 'ey-sira', sahne);
+        if (serbest) serbestEkran(); else siparisEkran();
+        L.isaret = d('div', 'ey-el', kok); L.isaret.hidden = true; L.isaret.setAttribute('aria-hidden', 'true');
+        L.isaretC = d('canvas', '', L.isaret);
+        basma(kok);
+        boyla();
+        if (typeof ResizeObserver !== 'undefined') { O.ro = new ResizeObserver(() => { const o = O; requestAnimationFrame(() => { if (O && O === o) boyla(); }); }); O.ro.observe(kok); }
+        hepsiniCiz();
+        if (!serbest) siparisYaz(true);
+        bostaKur();
+    }
+
+    // ---------------------------------------------------------------- yerleşim: üç düzen (css sınıfı), yüz sahneyi doldurur
+    function boyla() {
+        const L = O.el, w = L.kok.clientWidth || 1000, h = L.kok.clientHeight || 600;
+        const duzen = h > w * 1.02 ? 'dik' : h < 430 ? 'yatik' : 'genis';
+        if (duzen !== O.duzen || !L.kok.classList.contains('b-' + duzen)) {
+            for (const k of ['dik', 'yatik', 'genis']) L.kok.classList.toggle('b-' + k, k === duzen);
+            O.duzen = duzen;
+            if (O.panel && duzen === 'genis') panelKapat();
+        }
+        const u = duzen === 'genis' ? Math.min(w / 1366, h / 569) : duzen === 'dik' ? Math.min(w / 390, h / 608) : Math.min(w / 844, h / 344);
+        L.kok.style.setProperty('--u', Math.max(duzen === 'genis' ? 0.72 : 0.8, Math.min(2.4, u)).toFixed(3));
+        L.kok.classList.toggle('dar', w < 350);
+        L.kok.classList.toggle('kisa', (duzen === 'dik' && h < 470) || (duzen === 'yatik' && h < 256));
+        const s = Math.floor(Math.min(L.sahne.clientWidth || 300, (L.sahne.clientHeight || 300) * (duzen === 'genis' ? 0.97 : 1)));
+        L.kok.style.setProperty('--s', s + 'px');
+        const px = Math.round(s * 0.985);
+        if (px !== O.px && px > 40) { O.px = px; hepsiniCiz(); }
+    }
+    const suankiYuz = () => (O.serbest ? O.S.yuz : O.T.yuz);
+
+    function yuzCiz() {
+        const L = O.el, y = suankiYuz();
+        for (const k of C.KATMANLAR) C.katman(L.katman[k], y, k, O.px || 300);
+        C.tebesir(L.tebesir, y, O.serbest ? [] : ['brow', 'eyes', 'mouth'].filter((t) => y[t] === null), O.px || 300);
+        L.yuzkap.style.setProperty('--gy', ((C.YER[y.shape].goz[1] + 9) / C.ALAN * 100).toFixed(1) + '%');
+        L.yuzkap.setAttribute('aria-label', yuzAnlat(y));
+    }
+    function yuzAnlat(y) {
+        const p = ['brow', 'eyes', 'mouth'].map((t) => (y[t] === null ? null : M.ADLAR[t][y[t]])).filter(Boolean);
+        for (const i of [y.accessory, y.bas]) if (i) p.push(M.ADLAR.accessory[i]);
+        return `${M.ADLAR.shape[y.shape]} ${M.ADLAR.color[y.color].toLocaleLowerCase('tr')} yüz: ${p.join(', ').toLocaleLowerCase('tr')}`;
+    }
+    function hepsiniCiz() {
+        const L = O.el;
+        if (!L.kok || !(O.serbest ? O.S : O.T)) return;
+        yuzCiz(); seceneklerCiz(); panoCiz(); siraCiz(); koalaCiz();
+        C.isaret(L.isaretC, 66);
+        if (O.serbest) kutuCiz(); else ornekCiz();
+    }
+    function koalaCiz(poz) {
+        if (poz) O.poz = poz;
+        const c = O.el.koala;
+        if (c) C.koala(c, O.poz || 'bekle', (c.parentNode && c.parentNode.clientHeight) || 120);
+    }
+
+    // ---------------------------------------------------------------- Duygu Panosu: altı cep, içinde çocuğun diktikleri
+    function panoKur(ust) {
+        const L = O.el, p = L.pano = d('div', 'ey-pano', ust), ic = d('div', 'ey-pano-ic', p);
+        panelBasi(ic, 'Duygu Panosu');
+        const g = d('div', 'ey-cepler', ic);
+        L.cep = {};
+        for (let no = 1; no < M.SERBEST; no++) {
+            const b = dugme('ey-cep' + (no === O.no ? ' secili' : ''), undefined, g, () => cepAc(no));
+            L.cep[no] = { b, yuzler: d('span', 'ey-cep-yuz', b), c: d('canvas', 'ey-cep-kece', b), ad: d('span', 'ey-cep-ad', b, `${no}. ${CEP_AD[no - 1]}`) };
+        }
+    }
+    function panelBasi(ic, ad) {
+        const b = d('div', 'ey-panel-bas', ic);
+        d('span', 'ey-panel-ad', b, ad);
+        const k = dugme('ey-panel-kapat', undefined, b, panelKapat);
+        k.setAttribute('aria-label', 'Kapat');
+        return b;
+    }
+    function panoCiz(yalniz) {
+        const L = O.el;
+        for (const no in L.cep) {
+            if (yalniz && Number(no) !== yalniz) continue;
+            const c = L.cep[no], v = O.P[no], y = (v.biten.length ? v.biten : v.suren ? v.suren.yuz : []).slice(0, (O.ucuyor && Number(no) === O.no ? O.ucuyor - 1 : 5)), en = c.b.clientWidth || 120, boy = c.b.clientHeight || 90, px = Math.max(26, Math.round(Math.min(boy * 0.52, en * 0.36)));
+            bosalt(c.yuzler);
+            y.forEach((q) => { const t = d('canvas', '', c.yuzler); C.yuz(t, q, px, true); });
+            C.cep(c.c, CEP_RENK[no - 1], en, boy * 0.56);
+            c.b.classList.toggle('dolu', M.dolu(O.P, no));
+            const n = M.dolu(O.P, no) ? 5 : v.suren ? v.suren.yuz.length : 0;
+            c.b.setAttribute('aria-label', `${no}. bölüm, ${CEP_AD[no - 1]}: ${n} yüz dikildi`);
+        }
+    }
+    /** Cebe dokununca o bölüm açılır; dolu cep yeniden oynanır, yeni beşi bitene dek eski yüzler durur */
+    function cepAc(no) {
+        if (O.bitti) { bekleyen = no; panelKapat(); return; }
+        if (no === O.no && !O.serbest) { panelKapat(); return; }
+        if (yarim && yarim.no !== no) yarim = null;
+        ses('whoosh');
+        if (O.cb.onLevelPick) O.cb.onLevelPick(no);
+        ekranKur(no);
+    }
+    function panelAc(ad) {
+        const L = O.el;
+        O.panel = ad; O.panelAcan = document.activeElement;
+        L.kok.dataset.panel = ad;
+        ses('tap');
+        const p = ad === 'pano' ? L.pano : L.kutu;
+        p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-label', ad === 'pano' ? 'Duygu Panosu' : 'Kutum');
+        for (const o of [L.modlar, L.panelAc, L.sahne, L.sag, L.soz, L.yonerge]) if (o) o.inert = true;
+        if (ad === 'pano') panoCiz(); else kutuCiz();
+        const k = p.querySelector('.ey-panel-kapat'); if (k) k.focus();
+    }
+    function panelKapat() {
+        const L = O.el;
+        if (!O.panel) return;
+        const p = O.panel === 'pano' ? L.pano : L.kutu;
+        O.panel = ''; delete L.kok.dataset.panel;
+        p.setAttribute('role', 'group'); p.setAttribute('aria-modal', 'false');
+        for (const o of [L.modlar, L.panelAc, L.sahne, L.sag, L.soz, L.yonerge]) if (o) o.inert = false;
+        if (L.panelAc) L.panelAc.focus();
+    }
+
+    // ---------------------------------------------------------------- Sipariş
+    function siparisEkran() {
+        const L = O.el, no = O.no, c = O.P[no];
+        const durur = yarim && yarim.no === no && (c.suren ? c.suren.tohum === yarim.tohum && c.suren.yuz.length === yarim.sira : yarim.sira === 0);
+        if (!durur) {
+            const tohum = c.suren ? c.suren.tohum : 1 + Math.floor(Math.random() * 2e9), sira = c.suren ? c.suren.yuz.length : 0;
+            yarim = { no, tohum, sira, T: M.tezgah(M.bolumKur(no, tohum)[sira]) };
+        }
+        O.liste = M.bolumKur(no, yarim.tohum); O.sira = yarim.sira; O.T = yarim.T;
+
+        L.soz = d('div', 'ey-soz ey-siparis', L.sol);
+        L.sozResim = d('img', 'ey-olay', L.soz); L.sozResim.alt = ''; L.sozResim.draggable = false;
+        L.sozMetin = d('p', 'ey-metin', L.soz); L.sozMetin.setAttribute('aria-live', 'polite');
+        L.ornek = d('canvas', 'ey-ornek', L.soz);
+        try { L.soz.appendChild(OyunOku.dugme(() => O.okunacak || '', 'ey-oku')); } catch (e) { /* ses yok */ }
+        const k = d('div', 'ey-koala', L.sol); L.koala = d('canvas', '', k); L.koala.setAttribute('aria-hidden', 'true');
+        d('div', 'ey-kutusu', L.sol);
+
+        L.sekmeler = d('div', 'ey-sekmeler', L.sag);
+        L.secenekler = d('div', 'ey-secenekler', L.sag);
+        L.dik = dugme('ey-dik', '', L.sag, dikBas);
+    }
+    function siparisYaz(ilk) {
+        const L = O.el, T = O.T, s = T.s;
+        L.kok.dataset.tohum = yarim.tohum.toString(36); L.kok.dataset.sira = O.sira;
+        O.gecis = false; O.sekme = M.eksik(T) || s.sekmeler[0];
+        koalaCiz(ilk ? 'goster' : 'bekle');
+        bosalt(L.sekmeler);
+        L.sekme = {};
+        for (const t of s.sekmeler) {
+            const b = L.sekme[t] = dugme('ey-sekme', M.SEKME_AD[t], L.sekmeler, () => { ses('tap'); sekmeAc(t); });
+            b.setAttribute('aria-pressed', 'false');
+        }
+        L.sekmeler.classList.toggle('tek', s.sekmeler.length === 1);
+        sekmeAc(O.sekme);
+        yuzCiz(); siraCiz(); panoCiz(O.no); sozYaz(); anaYaz();
+        if (!ilk) oynat(L.yuzkap, [{ transform: 'translateY(18%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320);
+        oku(O.okunacak);
+        const bos = !O.P[O.no].biten.length && !O.P[O.no].suren;
+        if (O.no === 1 && O.sira === 0 && bos && T.yuz.mouth === null && !T.yanlis) ogret();
+    }
+    /** Balon: siparişin sözü ya da Koala'nın sözü (tur: 'dogru' | 'yanlis') */
+    function sozYaz(metin, tur) {
+        const L = O.el, s = O.T.s;
+        L.soz.dataset.tur = tur || 'siparis';
+        bosalt(L.sozMetin);
+        if (metin) { L.sozMetin.textContent = metin; O.okunacak = metin; } else {
+            const [olay, ben] = M.cumle(s, O.T.adli);
+            d('span', '', L.sozMetin, olay + (ben ? ', ' : '. '));
+            d('b', '', L.sozMetin, ben ? ben + '.' : 'Ne hissediyorum?');
+            O.okunacak = olay + (ben ? ', ' + ben + '.' : '. Ne hissediyorum?');
+            if (window.OyunGorsel) L.sozResim.src = OyunGorsel.yol('harf-tanima', 'k_' + s.olay.resim);
+        }
+        ornekCiz();
+    }
+    function ornekCiz() {
+        const L = O.el, T = O.T, var_ = T.ornek && L.soz.dataset.tur !== 'dogru';
+        L.ornek.hidden = !var_;
+        if (var_) { C.yuz(L.ornek, M.ornekYuz(T.s), L.ornek.clientWidth || 48); L.ornek.setAttribute('role', 'img'); L.ornek.setAttribute('aria-label', 'Örnek: ' + M.DUYGU[T.s.duygu].ad.toLocaleLowerCase('tr') + ' yüz'); }
+    }
+    function sekmeAc(t) {
+        const L = O.el, s = O.T.s;
+        O.sekme = t;
+        for (const k in L.sekme) { L.sekme[k].classList.toggle('secili', k === t); L.sekme[k].setAttribute('aria-pressed', String(k === t)); }
+        bosalt(L.secenekler);
+        L.secenekler.classList.toggle('iki', s.secenek[t].length === 2);
+        L.secenek = s.secenek[t].map((i) => {
+            const b = dugme('ey-parca', undefined, L.secenekler, () => parcaSec(t, i, b));
+            b.dataset.parca = `${t}-${i}`;
+            b.style.setProperty('--renk', M.COLORS[s.color]);
+            b.setAttribute('aria-label', i || t !== 'accessory' ? M.ADLAR[t][i] : 'Yanak yok');
+            return { b, i, c: d('canvas', '', b) };
+        });
+        seceneklerCiz(); secenekDurum();
+    }
+    function seceneklerCiz() {
+        const L = O.el;
+        if (!L.secenek) return;
+        const t = O.sekme;
+        for (const { b, c, i } of L.secenek) { const w = (b.clientWidth || 80) * 0.84, h = (b.clientHeight || 80) * 0.84; C.parca(c, t, i, Math.max(20, w), Math.max(20, h), suankiYuz().color); }
+    }
+    function secenekDurum() {
+        const L = O.el, T = O.T, t = O.sekme;
+        for (const { b, i } of L.secenek) {
+            const secili = T.yuz[t] === i;
+            b.classList.toggle('secili', secili); b.setAttribute('aria-pressed', String(secili));
+            b.disabled = T.bitti || T.sonuk[t].has(i);
+            b.classList.toggle('sonuk', T.sonuk[t].has(i)); b.classList.toggle('parlak', !T.bitti && T.parlak[t] === i && !secili);
+        }
+        for (const k in L.sekme) { L.sekme[k].classList.toggle('dolu', T.yuz[k] !== null && (k !== 'accessory' || T.yuz[k] > 0)); L.sekme[k].classList.toggle('eksik', T.yuz[k] === null); }
+    }
+    function anaYaz() {
+        const e = M.eksik(O.T), b = O.el.dik;
+        b.textContent = O.gecis ? 'Sıradaki' : e ? M.SEC[e] : 'Dik';
+        b.classList.toggle('hazir', !e && !O.gecis); b.classList.toggle('sirada', O.gecis);
+        b.disabled = O.bitti;
+    }
+    function parcaSec(t, i, b) {
+        if (!M.sec(O.T, t, i)) return;
+        ses('pop');
+        if (O.el.soz.dataset.tur !== 'siparis') { sozYaz(); koalaCiz('bekle'); }
+        yuzCiz(); secenekDurum(); anaYaz();
+        parcaTak(t, b);
+    }
+    /** Yeni parça yüze oturur: seçildiği düğmeden gelip hafifçe bastırılır */
+    function parcaTak(t, b) {
+        const c = O.el.katman[C.KATMAN[t]], k = c.getBoundingClientRect(), p = b && b.getBoundingClientRect();
+        if (!p || !k.width) return;
+        const x = (p.left + p.width / 2 - k.left - k.width / 2) * 0.35, y = (p.top + p.height / 2 - k.top - k.height / 2) * 0.35;
+        oynat(c, [{ transform: `translate(${x}px, ${y}px) scale(1.12)`, opacity: 0.2 }, { transform: 'translate(0, 0) scale(1.05)', opacity: 1, offset: 0.7 }, { transform: 'none' }], 260);
+    }
+
+    function dikBas() {
+        if (O.bitti) return;
+        if (O.gecis) { siradaki(); return; }
+        const e = M.eksik(O.T);
+        if (e) {
+            ses('tap');
+            if (e !== O.sekme) sekmeAc(e);
+            oynat(O.el.secenekler, [{ transform: 'none' }, { transform: 'scale(1.05)' }, { transform: 'none' }], 260);
+            return;
+        }
+        const once = { ...O.T.yuz }, k = M.dik(O.T);
+        if (!k) return;
+        if (k.dogru) dogru(k); else yanlis(k, once);
+    }
+    function dogru(k) {
+        const r = M.panoIsle(O.P, O.no, yarim.tohum, k.yuz, k.puan);
+        panoKaydet();                                                 // dikildiği an: hemen çıkan çocuk yitirmez
+        O.gecis = true; O.ucuyor = r.yildiz ? 5 : O.P[O.no].suren.yuz.length; O.bitti = !!r.yildiz;
+        yarim = null;
+        try { O.cb.onCorrect(); } catch (e) { /* skor yok */ }
+        koalaCiz('sevin'); sozYaz(k.metin, 'dogru'); oku(k.metin);
+        secenekDurum(); anaYaz(); canlan(k.duygu);
+        if (r.yildiz) { sonra(1150, zipla); try { O.cb.onComplete(r.yildiz); } catch (e) { /* motor yok */ } } else { sonra(1700, zipla); sonra(OKUMA, siradaki); }
+    }
+    /** Yüz canlanır: her duygunun kendi hareketi (css .his-*) */
+    function canlan(duygu) {
+        const L = O.el;
+        L.yuzkap.classList.add('canli', 'his-' + duygu);
+        try { const r = L.yuzkap.getBoundingClientRect(); if (!azHareket() && r.width) Particles.sparkle(r.left + r.width / 2, r.top + r.height * 0.3, 14); } catch (e) { /* süs */ }
+    }
+    /** Biten yüz küçülüp panodaki cebine (dar ekranda yandaki yerine) zıplar */
+    function zipla() {
+        const L = O.el, no = O.no;
+        if (!O.ucuyor) return;
+        const n = O.ucuyor, genis = O.duzen === 'genis', hedef = genis ? L.cep[no].b : L.sira.children[n - 1], bitir = () => { if (!O || O.ucuyor !== n) return; O.ucuyor = 0; panoCiz(no); siraCiz(); ses('pop'); oynat(hedef, [{ transform: 'none' }, { transform: 'scale(1.12)' }, { transform: 'none' }], 240); };
+        const a = L.yuzkap.getBoundingClientRect(), b = hedef && hedef.getBoundingClientRect();
+        if (azHareket() || !b || !b.width || !L.yuzkap.animate) { bitir(); return; }
+        const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height * 0.35 - a.top - a.height / 2, k = Math.max(0.1, (genis ? b.height * 0.5 : b.height) / a.height);
+        ses('whoosh');
+        oynat(L.yuzkap, [{ transform: 'none' }, { transform: `translate(${x * 0.45}px, ${y * 0.45 - a.height * 0.16}px) scale(${(1 + k) / 2}) rotate(${x > 0 ? 8 : -8}deg)`, offset: 0.5 }, { transform: `translate(${x}px, ${y}px) scale(${k})` }], 620, { easing: 'cubic-bezier(0.77, 0, 0.175, 1)', fill: 'forwards' });
+        sonra(620, bitir);
+    }
+    function siradaki() {
+        if (!O.gecis || O.bitti) return;
+        O.zaman.forEach((z) => clearTimeout(z)); O.zaman.clear();
+        O.ucuyor = 0;
+        const L = O.el, i = O.sira + 1;
+        L.yuzkap.className = 'ey-yuzkap';
+        if (L.yuzkap.getAnimations) L.yuzkap.getAnimations().forEach((a) => a.cancel());
+        O.sira = i; O.T = M.tezgah(O.liste[i]);
+        yarim = { no: O.no, tohum: O.P[O.no].suren.tohum, sira: i, T: O.T };
+        siparisYaz(false); bostaKur();
+    }
+    function yanlis(k, once) {
+        const L = O.el;
+        try { O.cb.onWrong(); } catch (e) { /* skor yok */ }
+        koalaCiz('dusun');
+        for (const t of k.uymayan) sok(t, once);
+        yuzCiz(); sozYaz(k.metin, 'yanlis'); oku(k.metin);
+        sekmeAc(k.uymayan[0]); anaYaz();
+        oynat(L.yuzkap, [{ transform: 'none' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'none' }], 300);
+    }
+    /** Uymayan parça sökülüp masaya düşer */
+    function sok(t, once) {
+        const L = O.el;
+        if (azHareket() || !L.yuzkap.animate) return;
+        const c = d('canvas', 'ey-kat ey-soken', L.yuzkap);
+        C.katman(c, once, C.KATMAN[t], O.px || 300);
+        const a = oynat(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-4%) rotate(-5deg)', opacity: 1, offset: 0.25 }, { transform: 'translateY(46%) rotate(14deg)', opacity: 0 }], 560);
+        if (a) a.onfinish = () => c.remove(); else c.remove();
+    }
+    /** Bu bölümde dikilenler (Serbest'te: bu girişte yapılan dört yüz) */
+    function siraCiz() {
+        const L = O.el, n = O.serbest ? M.HEDEF : M.SIPARIS, v = O.serbest ? O.yeniler : O.gecis && !O.P[O.no].suren ? O.P[O.no].biten : O.P[O.no].suren ? O.P[O.no].suren.yuz : [];
+        if (L.sira.children.length !== n) { bosalt(L.sira); for (let i = 0; i < n; i++) d('span', 'ey-yer', L.sira); }
+        for (let i = 0; i < n; i++) {
+            const y = v[i] && !(O.ucuyor && i >= O.ucuyor - 1) ? v[i] : null, k = L.sira.children[i];
+            bosalt(k); k.classList.toggle('dolu', !!y); k.classList.toggle('simdi', !y && i === (O.serbest ? O.yeniler.length : O.sira));
+            if (y) C.yuz(d('canvas', '', k), y, k.clientWidth || 32);
+        }
+    }
+
+    // ---------------------------------------------------------------- öğretme ve boşta ipucu
+    function dokunuldu() {
+        if (!O) return;
+        O.sonIs = simdi();
+        if (O.ogretme) { O.ogretme.forEach(iptal); O.ogretme = null; }
+        isaretGizle();
+        if (O.ipucu) { O.ipucu = false; O.el.kok.classList.remove('ipucu'); }
+    }
+    function isaretGizle() { const e = O.el.isaret; if (e && !e.hidden) { e.hidden = true; e.classList.remove('bas'); } }
+    function isaretKoy(oge, bas) {
+        const L = O.el, e = L.isaret, k = L.kok.getBoundingClientRect(), r = oge.getBoundingClientRect();
+        if (!r.width) return;
+        e.hidden = false; e.classList.toggle('bas', !!bas);
+        e.style.transform = `translate(${r.left - k.left + r.width * 0.56}px, ${r.top - k.top + r.height * 0.5}px)`;
+    }
+    /** İlk sipariş: el doğru ağzı yüze götürür, sonra "Dik"i gösterir; çocuk dokunursa bırakır */
+    function ogret() {
+        const L = O.el, i = M.ornekYuz(O.T.s).mouth, s = L.secenek.find((x) => x.i === i);
+        if (!s) return;
+        O.ogretme = [
+            sonra(1500, () => isaretKoy(s.b, true)),
+            sonra(2500, () => { s.b.classList.add('basili'); isaretKoy(L.yuzkap, false); }),
+            sonra(3200, () => { s.b.classList.remove('basili'); parcaSec('mouth', i, s.b); }),
+            sonra(3700, () => isaretKoy(L.dik, true)),
+        ];
+    }
+    function bostaKur() {
+        sonra(1000, () => {
+            if (!O.gecis && !O.bitti && !O.panel && !O.ogretme && !O.ipucu && simdi() - O.sonIs > BOSTA && !document.hidden) ipucuVer();
+            bostaKur();
+        });
+    }
+    function ipucuVer() {
+        const L = O.el;
+        O.ipucu = true; L.kok.classList.add('ipucu');
+        if (O.serbest) return;
+        const e = M.eksik(O.T);
+        if (!e) isaretKoy(L.dik, true); else if (e !== O.sekme) isaretKoy(L.sekme[e], true);
+    }
+
+    // ---------------------------------------------------------------- Serbest
+    function serbestEkran() {
+        const L = O.el;
+        O.S = O.S || M.serbestKur(kutuOku());
+        O.yeniler = O.yeniler || [];
+        O.sekme = O.sekme && SEKMELER.some(([k]) => k === O.sekme) ? O.sekme : 'shape';
+        O.secili = -1;
+        L.yonerge = d('div', 'game-instruction ey-yonerge', L.kok);
+        L.duygu = d('div', 'ey-duygu', L.sahne); L.duygu.setAttribute('aria-live', 'polite');
+
+        L.kutu = d('div', 'ey-kutu', L.sol);
+        const ic = d('div', 'ey-kutu-ic', L.kutu);
+        L.kutuBas = panelBasi(ic, 'Kutum');
+        L.koleksiyon = d('div', 'ey-collection', ic);
+        L.kutuIs = d('div', 'ey-kutu-is', ic);
+
+        L.sekmeler = d('div', 'ey-tabs', L.sag);
+        L.sekme = {};
+        for (const [k, ad] of SEKMELER) L.sekme[k] = dugme('ey-tab', ad, L.sekmeler, () => { ses('tap'); serbestSekme(k); });
+        L.secenekler = d('div', 'ey-options', L.sag);
+        const is = d('div', 'ey-actions', L.sag);
+        L.ekle = dugme('ey-btn ey-btn-add', 'Koleksiyona Ekle', is, ekle);
+        const yan = (sinif, ad, fn) => { const b = dugme('ey-btn ' + sinif, undefined, is, fn); d('i', '', b); d('span', '', b, ad); return b; };
+        yan('ey-btn-surprise', 'Sürpriz', () => { ses('whoosh'); O.S.surpriz(Math.random); serbestDegisti('hepsi'); });
+        yan('ey-btn-reset', 'Sıfırla', () => { ses('tap'); O.S.sifirla(); serbestDegisti('hepsi'); });
+        L.geri = yan('ey-btn-undo', 'Geri al', geriAl);
+        serbestSekme(O.sekme); yonergeYaz(); duyguYaz(); geriDurum();
+    }
+    function serbestSekme(k) {
+        const L = O.el;
+        O.sekme = k;
+        for (const t in L.sekme) { L.sekme[t].classList.toggle('active', t === k); L.sekme[t].setAttribute('aria-pressed', String(t === k)); }
+        bosalt(L.secenekler);
+        L.secenekler.dataset.tur = k;
+        L.secenek = M.ADLAR[k].map((ad, i) => {
+            const b = dugme('ey-option' + (k === 'color' ? ' ey-color' : ''), undefined, L.secenekler, () => {
+                ses('pop'); O.S.sec(k, i); serbestDegisti(k, b);
+            });
+            b.setAttribute('aria-label', ad);
+            const c = d('canvas', '', b);
+            if (!i && (k === 'brow' || k === 'accessory')) b.classList.add('yok');
+            return { b, i, c };
+        });
+        seceneklerCiz(); serbestDurum();
+    }
+    function serbestDurum() {
+        const y = O.S.yuz, t = O.sekme;
+        for (const { b, i } of O.el.secenek) {
+            const v = t === 'accessory' ? M.takili(y, i) : y[t] === i;
+            b.classList.toggle('active', v); b.setAttribute('aria-pressed', String(v)); b.style.setProperty('--renk', M.COLORS[y.color]);
+        }
+    }
+    function serbestDegisti(tur, b) {
+        const L = O.el;
+        yuzCiz(); serbestDurum(); duyguYaz(); geriDurum();
+        if (tur === 'color' || tur === 'hepsi') seceneklerCiz();
+        if (tur === 'hepsi') oynat(L.yuzkap, [{ transform: 'scale(.94) rotate(-2deg)' }, { transform: 'scale(1.02)', offset: 0.6 }, { transform: 'none' }], 260); else if (C.KATMAN[tur] && C.KATMAN[tur] !== 'govde') parcaTak(tur, b);
+        L.ekle.textContent = O.S.duzelt >= 0 ? 'Düzeltmeyi kaydet' : 'Koleksiyona Ekle';
+    }
+    const geriDurum = () => { O.el.geri.disabled = !O.S.geri.length; };
+    function yonergeYaz() { O.el.yonerge.textContent = O.S.yonerge(); }
+    function duyguYaz() { const o = M.oku(O.S.yuz); O.el.duygu.textContent = o.d ? o.ad : o.metin; O.el.duygu.classList.toggle('karisik', !o.d); }
+    function geriAl() {
+        const t = O.S.geriAl();
+        if (t === 'dolu') { ses('tap'); soyle(`Kutun dolu: ${M.EN_COK} yüz. Önce birini sil!`); return; }
+        ses('whoosh');
+        if (t === 'sil') { kutuYaz(); O.secili = -1; kutuCiz(); }
+        serbestDegisti('hepsi');
+    }
+    function ekle() {
+        const S = O.S, r = S.ekle(simdi());
+        if (r.tur === 'cift') return;
+        if (r.tur === 'engel') { ses('tap'); soyle(r.soz); return; }
+        kutuYaz(); ses('success');
+        if (r.tur === 'eklendi' || r.tur === 'bitti') kutuyaZipla(S.koleksiyon.length - 1);
+        if (r.yeni) O.yeniler.push({ ...S.yuz });
+        O.secili = -1;
+        kutuCiz(); siraCiz(); yonergeYaz(); serbestDegisti('');
+        if (r.soz) soyle(r.soz);
+        if (r.tur !== 'bitti') return;
+        const y = r.yildiz;
+        if (M.panoDolu(O.P)) { O.bitti = true; try { O.cb.onComplete(y); } catch (e) { /* motor yok */ } O.bitti = false; return; }   // pano da doluysa oyun biter; pencere açılana dek oynanabilir
+        try { O.cb.onLevelRepeat(y); } catch (e) { /* motor yok */ }
+        ses('star'); soyle('Dört yeni yüz yaptın! Hepsi kutunda. İstersen dört yüz daha yap.');
+        sonra(1800, () => { S.yeniTur(); O.yeniler = []; yonergeYaz(); siraCiz(); });
+    }
+    function kutuyaZipla() {
+        const L = O.el, a = L.yuzkap.getBoundingClientRect(), hedef = O.duzen === 'genis' ? L.koleksiyon : L.panelAc, b = hedef.getBoundingClientRect();
+        if (azHareket() || !a.width || !b.width || !L.yuzkap.animate) return;
+        const c = d('canvas', 'ey-kat ey-soken', L.yuzkap);
+        C.yuz(c, O.S.yuz, O.px || 300);
+        const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2;
+        const an = oynat(c, [{ transform: 'none', opacity: 1 }, { transform: `translate(${x}px, ${y}px) scale(.12)`, opacity: 0.6 }], 480, { easing: 'cubic-bezier(0.77, 0, 0.175, 1)' });
+        if (an) an.onfinish = () => c.remove(); else c.remove();
+    }
+
+    // Kutum: yüze dokununca Düzelt ve Sil
+    function kutuCiz() {
+        const L = O.el, S = O.S;
+        L.panelAc.textContent = `Kutum (${S.koleksiyon.length})`;
+        L.kutuBas.firstChild.textContent = `Kutum: ${S.koleksiyon.length} / ${M.EN_COK}`;
+        bosalt(L.koleksiyon);
+        if (!S.koleksiyon.length) d('div', 'ey-coll-empty', L.koleksiyon, 'Henüz yüz eklemedin. Bir yüz yapıp "Koleksiyona Ekle"ye bas!');
+        S.koleksiyon.forEach((y, i) => {
+            const b = dugme('ey-coll-item' + (i === O.secili ? ' secili' : ''), undefined, L.koleksiyon, () => { ses('tap'); O.secili = O.secili === i ? -1 : i; kutuSec(); });
+            b.setAttribute('aria-label', `${i + 1}. yüz: ${yuzAnlat(y)}`);
+            C.yuz(d('canvas', '', b), y, Math.max(40, Math.round((b.clientWidth || 56) * 0.96)));
+        });
+        for (let i = S.koleksiyon.length; i < M.EN_COK; i++) d('span', 'ey-coll-bos', L.koleksiyon);
+        kutuSec();
+    }
+    function kutuSec() {
+        const L = O.el, S = O.S, i = O.secili;
+        L.koleksiyon.querySelectorAll('.ey-coll-item').forEach((b, j) => { b.classList.toggle('secili', j === i); b.setAttribute('aria-pressed', String(j === i)); });
+        bosalt(L.kutuIs);
+        if (i < 0 || !S.koleksiyon[i]) { if (S.koleksiyon.length) d('span', 'ey-kutu-soz', L.kutuIs, 'Düzeltmek ya da silmek için yüze dokun.'); return; }
+        dugme('ey-coll-edit', 'Düzelt', L.kutuIs, () => { S.duzeltAc(i); O.secili = -1; panelKapat(); kutuSec(); serbestDegisti('hepsi'); ses('pop'); });
+        const s = dugme('ey-coll-del', 'Sil', L.kutuIs, () => { S.sil(i); kutuYaz(); ses('pop'); O.secili = -1; kutuCiz(); geriDurum(); serbestDegisti(''); const k = L.koleksiyon.querySelectorAll('.ey-coll-item')[Math.max(0, i - 1)] || L.ekle; if (k) k.focus(); });
+        s.setAttribute('aria-label', 'Bu yüzü kutudan sil');
     }
 
     return { id, levels, init, destroy };
