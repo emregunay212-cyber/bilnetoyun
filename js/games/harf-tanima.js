@@ -19,6 +19,7 @@ const HarfTanima = (() => {
     const PAY = 32, TITREME = 24;     // çizerken yoldan sapma payı; bundan az kayan parmak sürükleme değil dokunuştur (px)
     const BASIS = 10;                 // tek dokunuşta (ya da tuşta) çizginin ilerlediği örnek sayısı: harf boyunun beşte biri
     const USTELE = 700;               // yanlıştan sonra bu süre içindeki ikinci dokunuş çift dokunuştur, yardım istemek değil (ms)
+    const DURAN = 400;                // bu kadar kımıldamadan duran parmak tableti tutuyordur; yeni basmış parmak dokunuyordur (ms)
     const HAVLU = 1.24;               // havlunun boyu / eni
     const KABUK = { ust: '#FF8A72', alt: '#4FC3C8' };
 
@@ -494,7 +495,9 @@ const HarfTanima = (() => {
     function bas(e) {
         kap.dataset.giris = 'isaret';
         if (e.button > 0) return;
-        suruk.forEach((x) => { x.durdu = true; });        // başka parmak bastı: öncekiler tableti tutuyor olabilir, kaymadan kalkarlarsa dokunuş sayılmaz
+        // Başka parmak bastı: epeydir duranlar tableti tutuyordur, kaymadan kalkarlarsa dokunuş sayılmaz. Yeni basmış olan dokunuyordur: avucu kuma değen çocuğun dokunuşu yutulmaz
+        const an = performance.now();
+        suruk.forEach((x) => { if (an - x.an > DURAN) x.durdu = true; });
         const b = e.target.closest && e.target.closest('[data-is]');
         if (O.soru.tip === 'ciz' && !(b && b.dataset.is === 't')) { if (!e.target.closest('.ht-soz')) cizBas(e); return; }
         elGizle(); bosSay();
@@ -606,6 +609,7 @@ const HarfTanima = (() => {
             return;
         }
         cb.onCorrect();
+        suruk.forEach((x) => { x.durdu = true; });        // sıradaki büyük kabuk kendiliğinden seçildi: o sırada basılı duran başparmak ya da avuç ona yanıt vermiş sayılmaz
         if (r.turBitti) { kilit = true; sonTur(); }
         [U, K].forEach((b) => b.setAttribute('aria-disabled', 'true'));
         K.classList.remove('parla', 'sonuk');
@@ -633,7 +637,7 @@ const HarfTanima = (() => {
         if (eski) { if (eski[1].kaydi) return; suruk.delete(eski[0]); }
         ses('pop');
         if (b.dataset.is === 'u') { O.sec(b.dataset.no); secGoster(); }
-        suruk.set(e.pointerId, { b, x: e.clientX, y: e.clientY, m: merkez(b), kaydi: false });
+        suruk.set(e.pointerId, { b, x: e.clientX, y: e.clientY, m: merkez(b), an: performance.now(), kaydi: false });
     }
     function esAra(e, t) {                               // parmağa ya da kabuğun ortasına 40 px yakın karşı kabuk
         const k = kap.getBoundingClientRect(), P = [[e.clientX - k.left, e.clientY - k.top], [t.m.x + e.clientX - t.x, t.m.y + e.clientY - t.y]];

@@ -110,6 +110,13 @@ const parmaklar = (page, L) => page.evaluate((adimlar) => adimlar.forEach(([ne, 
     hedef.dispatchEvent(new PointerEvent({ bas: 'pointerdown', git: 'pointermove', kalk: 'pointerup' }[ne], { bubbles: true, cancelable: true, pointerId: no, pointerType: 'touch', isPrimary: no === 31, clientX: x, clientY: y, button: 0, buttons: 1 }));
 }), L);
 
+const sure = (page, ms) => page.evaluate((t) => new Promise((f) => setTimeout(f, t)), ms);      // parmağın basılı kaldığı süre
+const kum = (page) => page.evaluate(() => {              // alt kenardaki boş kum: avucun değdiği yer
+    const r = document.querySelector('.ht-kap').getBoundingClientRect(), n = [r.left + r.width / 2, r.bottom - 5];
+    if (document.elementFromPoint(...n).closest('[data-is]')) throw new Error('burası boş kum değil');
+    return n;
+});
+
 // Bir bölümü ekrandan okuyarak bitirir. bas(seçici): gerçek giriş; g: çizen parmak
 async function oyna(page, bolum, bas, g, titreme) {
     for (let i = 0; i < 40; i++) {
@@ -218,9 +225,31 @@ test.describe('dokunmatik telefon', () => {
         // Sürükleyerek: başparmak öteki parmak yoldayken iner, o bıraktıktan sonra kalkar
         await parmaklar(page, [['bas', 32, ...U2], ['git', 32, (U2[0] + K2[0]) / 2, (U2[1] + K2[1]) / 2], ['bas', 31, ...K3], ['git', 32, ...K2], ['kalk', 32, ...K2], ['kalk', 31, ...K3]]);
         expect(await puan(page)).toMatchObject({ correct: 2, wrong: 0 });
+        // Epeydir duran başparmak, öteki parmak yalnız kuma dokunsa da kalkınca sayılmaz
+        const bos = await kum(page);
+        await parmaklar(page, [['bas', 31, ...K3]]);
+        await sure(page, 450);
+        await parmaklar(page, [['bas', 32, ...bos], ['kalk', 32, ...bos], ['kalk', 31, ...K3]]);
+        expect(await puan(page)).toMatchObject({ correct: 2, wrong: 0 });
         // Tek parmakla dokunuş yine sayılır
         await parmaklar(page, [['bas', 31, ...K3], ['kalk', 31, ...K3]]);
         expect(await puan(page)).toMatchObject({ correct: 3, wrong: 0 });
+    });
+
+    test('5. bölüm: dokunurken avucu ya da ikinci parmağı ekrana değen çocuğun dokunuşu ilk basışta sayılır', async ({ page }) => {
+        await ac(page, 5);
+        const b = await sira(page), o = async (s) => { const q = await orta(page, s); return [q.x, q.y]; }, k = await kum(page);
+        const [K, K2, K3] = [await o(b.dogru[0][1]), await o(b.dogru[1][1]), await o(b.dogru[2][1])];
+        // Avuç başka kabuğa değdi: basılan sayılır, avuç yanlış yazdırmaz
+        await parmaklar(page, [['bas', 31, ...K], ['bas', 32, ...K3], ['kalk', 31, ...K], ['kalk', 32, ...K3]]);
+        expect(await puan(page), 'avuç başka kabukta').toMatchObject({ correct: 1, wrong: 0 });
+        // Avuç boş kumda; ağır basan çocuk parmağını geç kaldırır
+        await parmaklar(page, [['bas', 31, ...K2], ['bas', 32, ...k]]);
+        await sure(page, 500);
+        await parmaklar(page, [['kalk', 32, ...k], ['kalk', 31, ...K2]]);
+        expect(await puan(page), 'avuç kumda, ağır basış').toMatchObject({ correct: 2, wrong: 0 });
+        await parmaklar(page, [['bas', 31, ...K3], ['bas', 32, ...k], ['kalk', 31, ...K3], ['kalk', 32, ...k]]);
+        expect(await puan(page), 'avuç kumda, kısa dokunuş').toMatchObject({ correct: 3, wrong: 0 });
     });
 
     test('okun yanında duran başparmak çizimi tutmaz: öteki parmak çizer, başparmak kalkınca çizgi ilerlemez', async ({ page }) => {
