@@ -1360,7 +1360,7 @@ const LabirentDunyasi = (() => {
     }
     /* Düğmeye dokunuş. Tarayıcı "click"i yalnız ekranda tek parmak varken yollar; bir parmak dururken ya da yürütürken öteki elle basılan
        düğmenin tıkını oyun üretir. Tek parmak, fare ve klavye tarayıcının kendi tıkıyla çalışır. */
-    const DINLENEN = 1500;    // ms: düğmenin üstünde bundan uzun kalan parmak basmıyor, orada dinleniyor (tableti tutan başparmak)
+    const DINLENEN = 3000;    // ms: düğmenin üstünde bundan uzun kalan parmak basmıyor, orada dinleniyor (tableti tutan başparmak)
     const basanlar = new Map();   // pointerId → { d: üstüne bastığı oyun düğmesi, t, cok: o sırada ekranda başka parmak da var }
     let uretilen = null;      // oyunun ürettiği son tıkın yeri ve ânı
     function dugmeParmak(e) {

@@ -252,18 +252,29 @@ async function parmaklar(page, browserName) {
     let ilk = null;                                                         // ekrana önce değen parmak (isPrimary)
     const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
     const yolla = (type, l = [...P]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([id, [x, y]]) => ({ id, x, y })) });
-    const olay = (tur, id) => page.evaluate(({ tur, id, x, y, isPrimary }) => {
+    const olay = (turler, id) => page.evaluate(({ turler, id, x, y, isPrimary }) => {
         const tutulan = (window.__tutulan ||= new Map());                   // dokunmada olaylar parmağın ilk değdiği yere gider
-        if (tur === 'pointerdown') tutulan.set(id, document.elementFromPoint(x, y));
-        const h = tutulan.get(id);
-        (h.isConnected ? h : document.body).dispatchEvent(new PointerEvent(tur, { pointerId: id + 10, pointerType: 'touch', isPrimary, clientX: x, clientY: y, bubbles: true, cancelable: true }));
-    }, { tur, id, x: P.get(id)[0], y: P.get(id)[1], isPrimary: id === ilk });
-    const bas = async (id, x, y) => { if (!P.size) ilk = id; P.set(id, [x, y]); await (cdp ? yolla('touchStart') : olay('pointerdown', id)); };
-    const kay = async (id, x, y) => { P.set(id, [x, y]); await (cdp ? yolla('touchMove') : olay('pointermove', id)); };
+        for (const tur of turler) {
+            if (tur === 'pointerdown') tutulan.set(id, document.elementFromPoint(x, y));
+            const h = tutulan.get(id);
+            (h.isConnected ? h : document.body).dispatchEvent(new PointerEvent(tur, { pointerId: id + 10, pointerType: 'touch', isPrimary, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+        }
+    }, { turler, id, x: P.get(id)[0], y: P.get(id)[1], isPrimary: id === ilk });
+    const bas = async (id, x, y) => { if (!P.size) ilk = id; P.set(id, [x, y]); await (cdp ? yolla('touchStart') : olay(['pointerdown'], id)); };
+    const kay = async (id, x, y) => { P.set(id, [x, y]); await (cdp ? yolla('touchMove') : olay(['pointermove'], id)); };
     // touchEnd listesi KALKAN parmaktır (kalanlar yazılırsa Chromium yanlış parmağı kaldırır); son parmakta liste boştur
-    const kaldir = async (id) => { const q = P.get(id); if (!cdp) await olay('pointerup', id); P.delete(id); if (cdp) await yolla('touchEnd', P.size ? [[id, q]] : []); };
+    const kaldir = async (id) => { const q = P.get(id); if (!cdp) await olay(['pointerup'], id); P.delete(id); if (cdp) await yolla('touchEnd', P.size ? [[id, q]] : []); };
     const orta = async (sec) => { const k = await page.locator(sec).boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; };
-    return { bas, kay, kaldir, orta, dokun: async (id, sec) => { await bas(id, ...(await orta(sec))); await kaldir(id); } };
+    /** Kısa basış. Basış ile kalkış arasında sayfanın yanıtı beklenmez: yük altında uzayan basış "dinlenen parmak" sayılır */
+    const dokun = async (id, sec) => {
+        const [x, y] = await orta(sec);
+        if (cdp) { const b = bas(id, x, y); await Promise.all([b, kaldir(id)]); return; }
+        if (!P.size) ilk = id;
+        P.set(id, [x, y]);
+        await olay(['pointerdown', 'pointerup'], id);
+        P.delete(id);
+    };
+    return { bas, kay, kaldir, orta, dokun };
 }
 
 /* Rotayı sayfanın içinde sürer: gerçek ok tuşu olayları (oyunun document dinleyicisi) + oyun saati elle (__adim, 1/60 sn adım;
@@ -937,7 +948,7 @@ test.describe('ekranda bir parmak varken düğmeler', () => {
     for (const [width, height] of [[390, 664], [844, 390]]) {
         test(`${width} × ${height}: labirent numarası, Başla, İpucu, Kuş Bakışı, Baştan başla ve Menü öteki parmakla çalışır; her basış bir kez sayılır`, async ({ page, browserName, hatalar }) => {
             await page.setViewportSize({ width, height });
-            await page.addInitScript(() => { window.__basis = []; window.addEventListener('click', (e) => { const b = e.composedPath().find((h) => h.tagName === 'BUTTON'); if (b) window.__basis.push([...b.classList].find((s) => /^ld-(?!jole|dugme|basili)/.test(s))); }); });
+            await page.addInitScript(() => { window.__basis = []; window.__coken = []; window.addEventListener('pointerdown', (e) => { const b = e.target.closest('.ld button'); if (b) window.__coken.push(b.classList.contains('ld-basili')); }); window.addEventListener('click', (e) => { const b = e.composedPath().find((h) => h.tagName === 'BUTTON'); if (b) window.__basis.push([...b.classList].find((s) => /^ld-(?!jole|dugme|basili)/.test(s))); }); });
             await oyunuAc(page);
             const D = await parmaklar(page, browserName);
             const basilan = () => page.evaluate(() => window.__basis.splice(0));
@@ -968,11 +979,7 @@ test.describe('ekranda bir parmak varken düğmeler', () => {
             await D.kay(1, 110 + yon[0], 250 + yon[1]);
             const s1 = await yuru(0.3);
             expect(yol(s0, s1), 'yürüyor').toBeGreaterThan(0.6);
-            const [ix, iy] = await D.orta('.ld-ipucu');
-            await D.bas(2, ix, iy);
-            await expect(page.locator('.ld-ipucu'), 'düğme basıldığı anda çöker').toHaveClass(/ld-basili/);
-            await D.kaldir(2);
-            await expect(page.locator('.ld-ipucu')).not.toHaveClass(/ld-basili/);
+            await D.dokun(2, '.ld-ipucu');
             const s2 = await yuru(0.2);
             expect(s2.ipucu).toBeGreaterThan(0);
             expect(yol(s1, s2), 'düğmeye basılırken yürüyüş kesilmez').toBeGreaterThan(0.4);
@@ -987,9 +994,10 @@ test.describe('ekranda bir parmak varken düğmeler', () => {
             const s3 = await yuru(0.1), s4 = await yuru(0.4);
             expect(yol(s3, s4), 'parmak kalkınca durur').toBeLessThan(0.05);
             expect(await basilan()).toEqual(['ld-ipucu', 'ld-kus', 'ld-kus', 'ld-ipucu', 'ld-bastan', 'ld-menu', 'ld-basla']);
+            expect(await page.evaluate(() => [window.__coken.length, window.__coken.every(Boolean), document.querySelectorAll('.ld-basili').length]), 'dokuz basışın hepsinde düğme basıldığı anda çöker, sonra kalkar').toEqual([9, true, 0]);
             // Düğmenin üstünde dinlenen başparmak kalkınca Menü açılmaz; düğmeden kayıp çıkan parmak da basmış sayılmaz
             await D.bas(1, ...(await D.orta('.ld-menu')));
-            await sureGec(page, 1700);
+            await sureGec(page, 3200);
             await D.bas(2, 110, 250);
             await D.kaldir(1);
             const [bx, by] = await D.orta('.ld-ipucu');
