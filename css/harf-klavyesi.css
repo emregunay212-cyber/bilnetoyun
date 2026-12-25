@@ -62,6 +62,7 @@
 .hk-tus[data-unlu] { border-radius: var(--hk-yuvarlak-unlu, var(--hk-yuvarlak, 10px)); }
 .hk-genis, .hk-gir { font-size: 17px; }
 .hk-gir { padding-inline: 10px; }
+.hk-izgara > .hk-genis, .hk-izgara > .hk-gir { white-space: nowrap; }
 @media (hover: hover) and (pointer: fine) {
   .hk-tus:hover:not([aria-disabled=true]) { filter: brightness(.96); }
 }
@@ -144,6 +145,39 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .word-setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 1.1fr); grid-template-rows: repeat(6, auto); align-content: center; align-items: center; justify-items: center; gap: 4px 20px; max-width: 800px; }
   .word-setup > * { grid-column: 1; }
-  .word-setup .word-boxes { justify-self: stretch; margin-inline: 0; }
+  .word-setup .word-boxes { justify-self: stretch; margin: 6px 0 0; }
   .word-setup .word-klavye { grid-column: 2; grid-row: 1 / span 6; justify-self: stretch; margin-inline: 0; }
+}
+/* Alçak ekranda bu ekran sıkışır. [class="word-setup"]: yalnız giysisiz hâli; köke kendi sınıfını ekleyen oyun yerleşimini kendi yapar.
+   Ekrandan kaldırılan söz ekran okuyucuya kalır. */
+@media (max-height: 560px) and (orientation: portrait), (max-height: 500px) and (max-width: 739px) {
+  [class="word-setup"] { display: flex; flex-flow: row wrap; justify-content: center; gap: 8px 14px; max-width: none; padding: 6px 0; }
+  [class="word-setup"] > :is(.word-boxes, .word-klavye, .word-gir, .word-setup-status) { flex: 1 0 100%; margin-inline: 0; }
+  [class="word-setup"] > .word-boxes { margin-top: 4px; }      /* dolu kutu 4 px yukarı büyür */
+  [class="word-setup"] h2 { font-size: 1.15rem; line-height: 1.2; }
+  [class="word-setup"] .word-setup-opponent { max-width: 48%; overflow: hidden; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+  [class="word-setup"] .lobby-submit-btn { min-height: 44px; padding-block: 8px; }
+}
+@media (max-height: 480px) and (max-width: 739px) {
+  [class="word-setup"] { gap: 4px 14px; padding: 0; }
+}
+/* dik: başlık ile rakip tek satırda; harf sayısını kutular söyler */
+@media (max-height: 560px) and (orientation: portrait) {
+  [class="word-setup"] .word-setup-info { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* yan yatık küçük telefon: klavye altta enine yayılır, "Gönder" kutuların yanında */
+@media (max-height: 500px) and (max-width: 739px) and (orientation: landscape) {
+  [class="word-setup"] { column-gap: 10px; padding-inline: 4px; }
+  [class="word-setup"] h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [class="word-setup"] .word-setup-info { line-height: 1.4; }
+  [class="word-setup"] .word-setup-opponent { max-width: 32%; }
+  [class="word-setup"]::after { content: ''; flex: 1 0 100%; order: 1; margin-bottom: -4px; }      /* yazıdan sonra yeni satır */
+  [class="word-setup"] > .word-boxes { flex: 1 1 260px; max-width: 435px; order: 2; margin-bottom: 6px; }
+  [class="word-setup"] .word-box { height: 46px; }
+  [class="word-setup"] > .word-gir { flex: 0 0 140px; order: 3; }
+  [class="word-setup"] > .word-klavye { order: 4; }
+  [class="word-setup"] > .word-setup-status { order: 5; }
+}
+@media (max-height: 300px) and (max-width: 739px), (max-height: 330px) and (max-width: 539px) {
+  [class="word-setup"] > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

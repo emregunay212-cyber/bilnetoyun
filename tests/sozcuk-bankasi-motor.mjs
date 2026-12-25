@@ -17,7 +17,7 @@ const sozler = (y) => kucuk(y).match(/[a-zçğıöşü]+/g) || [];
 // Türemiş ve bileşik sözcüklerin kökleri: ipucunda bunlar da geçmez
 const KOKLER = {
     GÖZLÜK: 'göz', KİTAPLIK: 'kitap', BUZDOLABI: 'buz dola', DENİZALTI: 'deniz alt', DENİZATI: 'deniz at', YANARDAĞ: 'yan dağ', SONBAHAR: 'son bahar', ANAOKULU: 'ana okul ilkokul',
-    ÖĞRETMEN: 'öğre', ÖĞRENCİ: 'öğre', HAVAALANI: 'hava alan', GÖKKUŞAĞI: 'gök kuşa', ZEYTİNYAĞI: 'zeytin yağ', ÇAYDANLIK: 'çay', SİVRİSİNEK: 'sinek sivri', KARTPOSTAL: 'kart',
+    ÖĞRETMEN: 'öğre', ÖĞRENCİ: 'öğre', HAVAALANI: 'hava alan', GÖKKUŞAĞI: 'gök kuşa', ZEYTİNYAĞI: 'zeytin yağ', ÇAYDANLIK: 'çay', SİVRİSİNEK: 'sinek sivri', KARTPOSTAL: 'kart posta', KOLTUK: 'kol',
     KAHVERENGİ: 'kahve reng renk', FOTOĞRAFÇI: 'fotoğraf foto', ELEKTRİKÇİ: 'elektri', DONDURMACI: 'dondur', KALEMTIRAŞ: 'kalem tıraş', ÇARKIFELEK: 'çark', DİKDÖRTGEN: 'dik dört', ÜÇGEN: 'üç',
     İTFAİYECİ: 'itfaiye', VOLEYBOLCU: 'voleybol', YASTIK: 'yasla', SÜPÜRGE: 'süpür', UÇURTMA: 'uçur', UÇAK: 'uçar uçan uçu', YATAK: 'yat', SALINCAK: 'sallan salın', KAYDIRAK: 'kay', KAYAK: 'kay',
     SİLGİ: 'sil', TARAK: 'tara', KIZAK: 'kız', DURAK: 'dur', YAZAR: 'yaz', KAPLUMBAĞA: 'kaplu', DONDURMA: 'don', BİLGİSAYAR: 'bilgi say', BULMACA: 'bul', YARIŞ: 'yarış', TERLİK: 'ter',

@@ -18,7 +18,8 @@
 
    Tuşlarda data-harf ("A", "Sil", "Gir", "Bosluk"), ünlülerde ek data-unlu. Yerleşim kabın enine bakar:
    380'den dar 6 sütun, 540'tan dar 8, geniş 11. 6 sütunda 44 px tuş için kap en az 284 px olmalı.
-   Parmak: harf BASINCA yazılır, her parmak ayrı izlenir (tableti tutan başparmak ötekini durdurmaz).
+   Parmak: harf BASINCA yazılır, her parmak ayrı izlenir (tableti tutan başparmak ötekini durdurmaz). Parmak kalkmadan ekran
+   değişirse kalkışın click'i yeni ekrana düşmez: basışı işleyen klavye onu bir kez yutar, yoket() edilmiş olsa da.
    Renkler: css/harf-klavyesi.css başındaki not.
    ============================================ */
 /* global module */
@@ -35,11 +36,19 @@
     // İngilizce düzendeki noktalama tuşlarının yerinde Türkçe Q klavyede bu harfler durur
     const KONUM = { Semicolon: 'Ş', Quote: 'İ', BracketLeft: 'Ğ', BracketRight: 'Ü', Comma: 'Ö', Period: 'Ç' };
     const NOKTALAMA = ';\'[],.:"{}<>';
-    const CLICK_MS = 700;        // parmak kalktıktan sonra bu süre içinde gelen click o basışındır
+    const CLICK_MS = 400;        // parmak kalktıktan sonra bu süre içinde gelen click o basışındır
     const PARLA_MS = 110;        // gerçek klavyede basılan harfin ekrandaki tuşu bu kadar basılı görünür
 
+    /** Harf, İngilizce düzendeki yerinden mi geldi? false: Türkçe F ya da başka düzen (orada nokta tuşu Ç değildir); null: bu tuştan anlaşılmaz */
+    function ingilizceYer(e) {
+        const h = String(e.key || '').toUpperCase(), yer = /^Key([A-Z])$/.exec(e.code || '');
+        if (yer) return !/^[A-ZÇĞİÖŞÜ]$/.test(h) ? null : yer[1] !== h ? false : /[LP]/.test(h) ? null : true;      // L ve P iki düzende de aynı yerde
+        return e.code && /^[A-HJ-Z]$/.test(h) ? false : null;                                                      // I değil: Türkçe Q'da i, kesme işaretinin yerindedir
+    }
+    let konumdan = true;         // noktalama tuşları yerine göre Türkçe harf sayılsın mı: son yazılan harfin yeri belirler
+
     /** Gerçek klavye olayı → 'A'…'Z' | 'Sil' | 'Gir' | 'Bosluk' | null */
-    function cevir(e, dil) {
+    function cevir(e, dil, yereBak = true) {
         if (e.key === 'Enter') return 'Gir';
         if (e.key === 'Backspace') return 'Sil';
         if (e.key === ' ') return 'Bosluk';
@@ -49,18 +58,27 @@
             const h = /[iıİI]/.test(k) ? 'I' : k.toUpperCase();
             return HARFLER.en.includes(h) ? h : null;
         }
-        if (NOKTALAMA.includes(k)) return KONUM[e.code] || null;
+        if (NOKTALAMA.includes(k)) return (yereBak && KONUM[e.code]) || null;
         const b = k.toLocaleUpperCase('tr'), h = SAPKA[b] || b;
         return HARFLER.tr.includes(h) ? h : null;
     }
 
-    /** Harflerden sonra gelen tuşların (Sil, Boşluk, Gir) kaplayacağı göz sayısı. Döner: { sira, ek: [göz…] } */
-    function dagit(harfSay, sutun, ekSay) {
-        const tam = Math.ceil(harfSay / sutun), bos = tam * sutun - harfSay;
-        const pay = (goz, n) => Array.from({ length: n }, (_, i) => Math.floor(goz / n) + (i >= n - goz % n ? 1 : 0));
-        if (!ekSay) return { sira: tam, ek: [] };
-        if (bos >= ekSay) return { sira: tam, ek: pay(bos, ekSay) };
-        return { sira: tam + 1, ek: [...Array(bos).fill(1), ...pay(sutun, ekSay - bos)] };
+    /** Harflerden sonra gelen tuşların (Sil, Boşluk, Gir) kaplayacağı göz sayısı. enAz: her tuşun yazısının istediği göz ya da yalnız tuş sayısı.
+        Son harf sırasına sığmayan tuş yeni sıra açar; sıralar boşluksuz dolar. Döner: { sira, ek: [göz…] } */
+    function dagit(harfSay, sutun, enAz) {
+        let kalan = (Array.isArray(enAz) ? enAz : Array(enAz || 0).fill(1)).map((g) => Math.min(g, sutun));
+        let sira = Math.ceil(harfSay / sutun), bos = sira * sutun - harfSay;
+        const ek = [];
+        while (kalan.length) {
+            const goz = [];
+            let dolu = 0;
+            while (kalan.length > goz.length && dolu + kalan[goz.length] <= bos) { dolu += kalan[goz.length]; goz.push(kalan[goz.length]); }
+            if (goz.length) for (; dolu < bos; dolu++) goz[goz.lastIndexOf(Math.min(...goz))]++;      // artan göz en dar tuşa, eşitse sondakine
+            ek.push(...goz);
+            kalan = kalan.slice(goz.length);
+            if (kalan.length) { sira++; bos = sutun; }
+        }
+        return { sira, ek };
     }
     const sutunSay = (en) => (en >= 540 ? 11 : en >= 380 ? 8 : 6);
 
@@ -74,16 +92,48 @@
     }
     const pencereAcik = (govde) => Array.from(document.querySelectorAll(PENCERE)).some((el) => !el.contains(govde) && gorunur(el));
 
+    /* ---- basışın ardından gelen click ----
+       Harf basınca yazılır, ekran da basınca değişebilir ("Gönder"). Parmak kalkınca tarayıcı click'i o anda altta ne varsa ona yollar:
+       yeni ekranın düğmesine ya da tuşuna basılmış sayılırdı. Klavyede başlayan basışın click'i klavyenin dışına düşerse yutulur. */
+    const basislar = new Map();             // pointerId → { yer: [klavyenin öğeleri], tus, kalkti: saat | 0, eski: araya başka basış girdi mi }
+    let izleniyor = false;
+    const eskiyi = () => basislar.forEach((x, no) => { if (x.kalkti && Date.now() - x.kalkti > CLICK_MS) basislar.delete(no); });
+    function basisIzle(no, yer, tus) {
+        eskiyi();
+        basislar.set(no, { yer, tus, kalkti: 0, eski: false });
+        if (izleniyor) return;
+        izleniyor = true;
+        window.addEventListener('pointerdown', (e) => { basislar.delete(e.pointerId); basislar.forEach((x) => { x.eski = true; }); }, true);
+        window.addEventListener('pointerup', (e) => { const x = basislar.get(e.pointerId); if (x) x.kalkti = Date.now(); }, true);
+        window.addEventListener('pointercancel', (e) => { basislar.delete(e.pointerId); }, true);       // iptal edilen basıştan click gelmez
+        for (const t of ['mousedown', 'mouseup', 'click']) window.addEventListener(t, basisYut, true);
+    }
+    function basisYut(e) {
+        if (!basislar.size) return;
+        eskiyi();
+        // Fare olaylarında parmak numarası yoktur, WebKit'in dokunuş click'inde başkadır (1): araya başka basış girmemişse son basışındır
+        const no = basislar.has(e.pointerId) ? e.pointerId : Array.from(basislar.keys()).find((k) => !basislar.get(k).eski), x = basislar.get(no);
+        if (!x) return;
+        if (e.type === 'click') {
+            // detail 0: ekran okuyucu ya da klavye bastı, geçer. Basış ile click'i bir arada üreten okuyucuda harf basışta yazılmıştır
+            if (!e.detail && !(x.kalkti && Date.now() - x.kalkti < 50 && x.tus.contains(e.target))) return;
+            basislar.delete(no);
+            if (!e.detail) { e.stopImmediatePropagation(); return; }
+        }
+        if (x.yer.some((y) => y.isConnected && y.contains(e.target))) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }
+
     function kur(kap, ayar) {
         const A = ayar || {}, P3 = () => kok.HarfIpucu;
         let dil = A.dil === 'en' ? 'en' : 'tr';
-        let durum = {}, okunus = {}, kilitli = new Set(), kapali = false, girAcikMi = true, bitti = false, sutun = 0;
+        let durum = {}, okunus = {}, kilitli = new Set(), kapali = false, girAcikMi = true, bitti = false, sutun = 0, yerlesim = '';
         let tuslar = [];                    // ekrandaki sırasıyla düğmeler (girKabi'ndaki dahil değil)
         let durak = null;                   // Tab ile girilince odak alan tuş
         let sekmeyle = false;               // son odak Tab ile mi geldi (öyleyse Enter o düğmenindir)
         let bagliydi = false;               // belgeye takıldı mı: takılıp çıkarılan klavye kendini kapatır
         const inen = new Map();             // pointerId → basılı parmak
-        let biten = [];                     // kalkan parmaklar: ardından gelecek click yazmasın
         const parlayan = new Map();         // düğme → saat
 
         const govde = document.createElement('div'), izgara = document.createElement('div');
@@ -104,6 +154,7 @@
         }
         const girDugme = A.gir && A.onGir ? dugme('Gir', A.gir) : null;
         if (girDugme) girDugme.classList.add('hk-gir');
+        const yer = girDugme && A.girKabi ? [izgara, girDugme] : [izgara];       // tuşların durduğu öğeler
 
         /* ---- görünüş ---- */
         function acikMi(ad) {
@@ -132,19 +183,28 @@
             durak = tuslar[0];
             durak.tabIndex = 0;
             izgara.append(...tuslar);
-            sutun = 0;
+            yerlesim = '';
             boyla();
             yenile();
         }
+        /** Yazı kaç göze sığar: iki yanında 4'er px kalır, tuş komşusuna taşmaz */
+        function gozSay(b, s, ara) {
+            const goz = (govde.clientWidth - (s - 1) * ara) / s;
+            if (!(goz > 0) || !document.createRange) return 1;
+            const r = document.createRange();
+            r.selectNodeContents(b);
+            return Math.max(1, Math.ceil((r.getBoundingClientRect().width + 8 + ara) / (goz + ara)));
+        }
         /** Yalnız sütun sayısı ve tuşların kapladığı göz değişir; düğmeler yerinde kalır (basılı parmak düşmesin) */
         function boyla() {
-            const s = sutunSay(govde.clientWidth);
-            if (s === sutun) return;
+            const s = sutunSay(govde.clientWidth), ara = s === 11 ? 5 : 4, n = HARFLER[dil].length, ekler = tuslar.slice(n);
+            const D = dagit(n, s, ekler.map((b) => gozSay(b, s, ara))), yeni = s + ' ' + D.ek;
+            if (yeni === yerlesim) return;
+            yerlesim = yeni;
             sutun = s;
-            const n = HARFLER[dil].length, ekler = tuslar.slice(n), D = dagit(n, s, ekler.length);
             izgara.style.setProperty('--hk-sutun', String(s));
             izgara.style.setProperty('--hk-sira', String(D.sira));
-            izgara.style.setProperty('--hk-ara', s === 11 ? '5px' : '4px');
+            izgara.style.setProperty('--hk-ara', ara + 'px');
             ekler.forEach((b, i) => { b.style.gridColumn = 'span ' + D.ek[i]; });
         }
 
@@ -177,6 +237,7 @@
             if (document.hasFocus && !document.hasFocus()) try { window.focus(); } catch (x) { /* çerçeve odak alamıyorsa ekran klavyesi yine yazar */ }
             kalkti(e);                       // aynı numaralı parmağın "kalktı" bilgisi yitmişse
             inen.set(e.pointerId, b);
+            basisIzle(e.pointerId, yer, b);
             if (acikMi(b.dataset.harf)) b.classList.add('hk-basili');
             yaz(b.dataset.harf, 'ekran');
         }
@@ -185,17 +246,11 @@
             if (!b) return;
             inen.delete(e.pointerId);
             if (!Array.from(inen.values()).includes(b)) b.classList.remove('hk-basili');
-            if (e.type === 'pointerup') biten.push({ b, t: Date.now() });
         }
-        // Parmağın click'i zaten yazıldı. Ekran okuyucunun ve klavyenin click'i basışsız gelir (detail 0): o yazar
+        // Click yazmaz: bu klavyede başlayan basışın harfi basınca yazıldı, başka ekranda başlamış basış ise bu klavyenin değildir.
+        // Yalnız basışsız click (detail 0) yazar: ekran okuyucu, odaktaki tuşta Enter ve boşluk
         function tiklandi(e) {
-            const b = e.target.closest && e.target.closest('[data-harf]'), simdi = Date.now();
-            biten = biten.filter((x) => simdi - x.t < CLICK_MS);
-            if (e.detail !== 0) {
-                const i = biten.findIndex((x) => !b || x.b === b);
-                if (i >= 0) { biten.splice(i, 1); return; }
-                if (Array.from(inen.values()).includes(b)) return;
-            }
+            const b = !e.detail && e.target.closest && e.target.closest('[data-harf]');
             if (b) yaz(b.dataset.harf, 'ekran');
         }
         function parla(ad) {
@@ -224,9 +279,11 @@
             else { if (bagliydi) yoket(); return; }
             if (e.key === 'Tab') { sekmeyle = true; return; }
             if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+            const duzen = ingilizceYer(e);
+            if (duzen !== null) konumdan = duzen;
             const odak = document.activeElement;
             if (odak && odak.matches && odak.matches(YAZI)) return;
-            const ad = cevir(e, dil);
+            const ad = cevir(e, dil, konumdan);
             if (!ad && !/^Arrow/.test(e.key)) return;
             if (pencereAcik(govde)) return;
             if (kapali) { if (ad === 'Sil') e.preventDefault(); return; }      // sıra rakipteyken de Backspace sayfayı geri götürmesin
@@ -245,7 +302,7 @@
         /* ---- dinleyiciler ---- */
         const D = [];
         const dinle = (el, tur, f, sec) => { el.addEventListener(tur, f, sec); D.push(() => el.removeEventListener(tur, f, sec)); };
-        for (const el of girDugme && A.girKabi ? [izgara, girDugme] : [izgara]) {
+        for (const el of yer) {
             dinle(el, 'pointerdown', indi);
             dinle(el, 'click', tiklandi);
             dinle(el, 'mousedown', engelle);         // odak oyunda kalsın
@@ -275,6 +332,7 @@
 
         if (girDugme && A.girKabi) A.girKabi.append(girDugme);
         harfleriKur();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!bitti) boyla(); });      // yazı tipi inince yazıların eni değişir
 
         return {
             girDugme,
@@ -292,5 +350,5 @@
         };
     }
 
-    return { kur, cevir, dagit, sutunSay, HARFLER, UNLU };
+    return { kur, cevir, ingilizceYer, dagit, sutunSay, HARFLER, UNLU };
 });
