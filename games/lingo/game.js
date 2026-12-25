@@ -1,519 +1,418 @@
-"use strict";
-/* ================= LINGO — 9 bölümlük seri: 2 harften 10 harfe =================
-   Bağımsız iframe oyunu (games/lingo/index.html); hub modülü js/games/lingo.js gömer.
-   Seri (bölüm): 9 tur, tur başına kelime uzunluğu 2,3,…,10. Her turda ilk harf verilir, 5 deneme hakkı
-   (2 takımda bilemeyen takımın rakibine bir harf daha + tek hak). 10 harf bitince özet (toplam puan,
-   bulunan/9, en iyi puan) sunulur, "Yeni seri" 2 harften başlar.
-   2 takımda seri 3 harften başlar (8 bölüm) ve sıra A B B A A B B A gider: iki takım da 26 harf, en çok 260 puan.
-   Puan: tur = (6 − deneme) × harf × 2 (10 harfi ilk denemede bulan 100, 2 harfi 10); çalma turu = harf × 2.
-   Kelimeler: kelimeler.js (LINGO_KELIMELER[uzunluk]); kullanılanlar cihazda tutulur (lingo_used), kova
-   bitince o kova sıfırlanır → art arda aynı kelime çıkmaz. En iyi puan / seri sayısı: lingo_stats
-   (rekor kelime bilinince, seri sayısı son bölüm bitince hemen yazılır; özet beklenmez).
-   EduKit: ses (tek AudioContext), gizlenince süre durur, storage köprüsü (js/auth.js GAME_SAVE_KEYS). */
+'use strict';
+/* Lingo — Büyüyen Tırtıl: akış. İpucu → boğumlara harf → Gir: harfler tek tek açılır, tahmin yaprağa yazılır → bilince dut, anlam panosu (6 sn çizgi)
+   → tırtıl bir boğum uzar. Dokuzuncu kelimeden sonra koza ve kelebek. Kural ve kayıt js/motor.js, resimler js/sahne.js.
+   Yıldız ana sayfadaki karta window.parent.LingoKopru ile yazılır (js/games/lingo.js); jeton her 100 puanda bilnet_score_queue'ya. */
+/* global LingoMotor, LingoSahne, HarfKlavyesi, HarfIpucu, SozcukBankasi */
 (function () {
-  const WORDS = window.LINGO_KELIMELER || {};
-  const MIN_LEN = 2, MAX_LEN = 10, ROUNDS = MAX_LEN - MIN_LEN + 1;   // 9 bölüm
-  const TRIES = 5, TIME = 20, REVEAL = 220;
-  const TAKIM_SIRA = [0, 1, 1, 0, 0, 1, 1, 0];       // 3…10 harf: 3+6+7+10 = 4+5+8+9 = 26 harf
-  const up = s => s.toLocaleUpperCase('tr-TR');
-  const LETTERS = new Set(Array.from('ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'));
-  const DICT = window.TDK5 || null;               // { KELİME: "ilk anlamı" } — isteğe bağlı
-  const EASY = new Set(Object.values(WORDS).flat());
-  let pool = 'easy', dictCheck = !!DICT;
-  const isWord = w => EASY.has(w) || (DICT && w in DICT);
-  function meaningEl(w) {
-    if (!(DICT && DICT[w])) return null;
-    const d = document.createElement('div'); d.className = 'mean'; d.textContent = '📖 ' + DICT[w];
-    return d;
-  }
+    const $ = (id) => document.getElementById(id), B = document.body, DURGUN = LingoSahne.DURGUN;
+    const USED = 'lingo_used', STATS = 'lingo_stats', KILIT = 700, ANLAM_SN = 6;
+    const TAKIM = [{ ad: 'Kaplanlar', tur: 'kaplan' }, { ad: 'Yunuslar', tur: 'yunus' }];
+    const S = LingoSahne.kur({ zemin: $('zemin'), tuval: $('tuval') });
+    let M = null, klavye = null, darMi = null;
+    // yaz: harf bekler · ac: tahmin açılıyor · kutla · anlam: pano · koza · ozet
+    let faz = 'bos', kutular = [], satirlar = [], yer = null, sure = 0, sureAcik = false, sesli = true, bosta = 0, panoSn = 0, bekletildi = false, panoT = 0, iletiSn = 0, acemi = false, sorulan = null;
 
-  // ---------- Kayıt (EduKit.storage: Promise API, localStorage köprüsü) ----------
-  const USED_KEY = 'lingo_used', STATS_KEY = 'lingo_stats';
-  let usedByLen = {};                              // { "5": ["KALEM", …] }
-  let stats = { best: 0, episodes: 0 };
-  const store = (window.EduKit && EduKit.storage) || null;
-  async function load(key, fallback) {
-    try { const r = store && await store.get(key); if (r && r.value) return JSON.parse(r.value); } catch (e) {}
-    return fallback;
-  }
-  function save(key, value) { try { if (store) store.set(key, JSON.stringify(value)); } catch (e) {} }
-
-  // ---------- Durum ----------
-  let mode = 'solo', timerOn = false;
-  let level = 0, L = MIN_LEN;                       // bölüm (0..8), kelime uzunluğu
-  let results = [];                                 // bölüm sonuçları: 'ok' | 'no'
-  let scores = [0, 0], soloScore = 0, streak = 0, active = 0, rekor = false;
-  let target = [], hist = [], cur = [], known = [];
-  let steal = false, over = false, busy = false, episodeDone = false;
-  let timeLeft = TIME, timerId = null;
-  const keyState = {};
-
-  const ilkBolum = () => mode === 'team' ? 1 : 0;   // takımda 2 harfli bölüm yok
-  const bolumSay = () => ROUNDS - ilkBolum();
-
-  // ---------- DOM ----------
-  const $ = id => document.getElementById(id);
-  const boardEl = $('board'), msgEl = $('msg'), kbEl = $('kb'), nextBtn = $('nextBtn'), kin = $('kinput');
-  const levelsEl = $('levels'), summaryEl = $('summary'), soruEl = $('soru');
-  const rows = [];
-  for (let r = 0; r < TRIES + 1; r++) {
-    const row = document.createElement('div'); row.className = 'row';
-    boardEl.appendChild(row); rows.push(row);
-  }
-  function buildBoard(n) {
-    boardEl.style.setProperty('--n', n);
-    boardEl.classList.toggle('dar', n > 7);
-    rows.forEach(row => {
-      row.textContent = '';
-      for (let i = 0; i < n; i++) { const t = document.createElement('div'); t.className = 'tile'; row.appendChild(t); }
-    });
-  }
-  // Bölüm şeridi: 9 hap (harf sayısı); geçmiş turlar yeşil/gri, aktif tur vurgulu
-  const levelEls = [];
-  for (let i = 0; i < ROUNDS; i++) {
-    const s = document.createElement('span'); s.className = 'lv'; s.textContent = String(MIN_LEN + i);
-    s.title = (MIN_LEN + i) + ' harf'; levelsEl.appendChild(s); levelEls.push(s);
-  }
-  function renderLevels() {
-    levelEls.forEach((s, i) => {
-      s.className = 'lv' + (results[i] ? ' ' + results[i] : '') + (i === level && !episodeDone ? ' cur' : '');
-      s.style.display = i < ilkBolum() ? 'none' : '';
-    });
-  }
-
-  const KB = [
-    ['E','R','T','Y','U','I','O','P','Ğ','Ü'],
-    ['A','S','D','F','G','H','J','K','L','Ş','İ'],
-    ['ENTER','Z','C','V','B','N','M','Ö','Ç','SİL']
-  ];
-  const keyEls = {};
-  KB.forEach(line => {
-    const kr = document.createElement('div'); kr.className = 'kr';
-    line.forEach(k => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'k'; b.textContent = k === 'ENTER' ? 'GİR' : k;
-      if (k === 'ENTER' || k === 'SİL') b.classList.add('wide');
-      b.addEventListener('mousedown', e => e.preventDefault()); // telefon klavyesi açıksa kapanmasın
-      b.addEventListener('click', () => press(k));
-      kr.appendChild(b); keyEls[k] = b;
-    });
-    kbEl.appendChild(kr);
-  });
-
-  // ---------- Yardımcılar ----------
-  const teamName = t => t === 0 ? '🐯 Kaplanlar' : '🐬 Yunuslar';
-  const mascot = $('mascot');
-  // msg(parçalar, ruh hali): parçalar dize ya da düğüm; dize metin olarak eklenir (innerHTML yok)
-  function msg(parts, mood) {
-    msgEl.textContent = '';
-    const list = Array.isArray(parts) ? parts : [parts];
-    list.forEach(p => { if (p == null) return; msgEl.appendChild(typeof p === 'string' ? document.createTextNode(p) : p); });
-    if (!msgEl.childNodes.length) msgEl.appendChild(document.createTextNode(' '));
-    mascot.className = 'mascot';
-    if (mood) { void mascot.offsetWidth; mascot.classList.add(mood); }
-    mascot.textContent = mood === 'happy' ? '🤩' : mood === 'sad' ? '🥺' : '🦉';
-  }
-  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  const bold = text => el('b', null, text);
-  const CHEERS = ['Neredeyse! 💪', 'Devam et! 🌟', 'Bir daha dene! 🍀', 'Yaklaşıyorsun! ✨', 'Sen yaparsın! 🚀'];
-  const cheer = () => CHEERS[Math.floor(Math.random() * CHEERS.length)];
-  const roundLabel = () => `Bölüm ${level + 1 - ilkBolum()}/${bolumSay()} · ${L} harf`;
-
-  // ---- Sesler (EduKit: tek AudioContext, dosya gerekmez) ----
-  let sndOn = true;
-  function tone(f, d = .08, type = 'sine', delay = 0, vol = .15) {
-    if (!sndOn) return;
-    try { EduKit.tone(f, d, type, vol, delay); } catch (e) {}
-  }
-  const sWin = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', i * .12));
-  const sLose = () => [392, 330, 262].forEach((f, i) => tone(f, .22, 'triangle', i * .15));
-  const sFinal = () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', i * .14));
-  ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
-    document.addEventListener(ev, () => { try { EduKit.audio.init(); } catch (e) {} }, { capture: true, passive: true }));
-
-  // ---- Konfeti ----
-  function confetti(n = 70) {
-    const colors = ['#ff5d73', '#ff9f43', '#ffd23f', '#3ccf6e', '#8f6bff', '#ff7eb6', '#4fc3f7'];
-    for (let i = 0; i < n; i++) {
-      const c = document.createElement('div'); c.className = 'confetti';
-      c.style.left = Math.random() * 100 + 'vw';
-      c.style.background = colors[i % colors.length];
-      c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
-      c.style.animationDelay = Math.random() * .4 + 's';
-      document.body.appendChild(c);
-      setTimeout(() => c.remove(), 4000);
+    /* ---------- kayıt ---------- */
+    const depo = window.storage;
+    const oku = async (k, yoksa) => { try { const r = await depo.get(k); return r && r.value ? JSON.parse(r.value) : yoksa; } catch { return yoksa; } };
+    const yazK = (k, v) => { try { depo.set(k, JSON.stringify(v)); } catch { /* kayıt kapalıysa oyun yine oynanır */ } };
+    const BilnetBridge = {
+        KUYRUK: 'bilnet_score_queue', sira: Promise.resolve(),
+        submitScore(p) {
+            this.sira = this.sira.then(async () => {
+                const q = await oku(this.KUYRUK, []), L = Array.isArray(q) ? q : [];
+                L.push({ ...p, ts: Date.now() });
+                yazK(this.KUYRUK, L.slice(-50));
+            });
+        },
+    };
+    /** Kart yıldızı: ana sayfa yazdığını söylerse true (oyun tek başına açıldıysa köprü yoktur) */
+    function yildizVer(n) {
+        try { const k = window.parent !== window && window.parent.LingoKopru; return !!k && k.yildiz(n) === true; } catch { return false; }
     }
-  }
 
-  // ---- Kelime seçimi: kullanılmayanlardan rastgele; kova bitince sıfırlanır (aynı kelime art arda gelmez) ----
-  function pickWord(n) {
-    let list = WORDS[n] || [];
-    if (pool === 'tdk' && DICT) { const t = Object.keys(DICT).filter(w => Array.from(w).length === n); if (t.length) list = t; }
-    if (!list.length) list = [Array(n).fill('A').join('')];   // veri eksikse oyun kilitlenmesin
-    const key = String(n);
-    let used = new Set(usedByLen[key] || []);
-    let fresh = list.filter(w => !used.has(w));
-    if (!fresh.length) { used = new Set(); fresh = list.slice(); }
-    const w = fresh[Math.floor(Math.random() * fresh.length)];
-    used.add(w);
-    usedByLen[key] = [...used];
-    save(USED_KEY, usedByLen);
-    return Array.from(w);
-  }
+    /* ---------- ses ---------- */
+    const ses = (f, d = 0.09, tur = 'triangle', g = 0, v = 0.1) => { if (sesli) EduKit.tone(f, d, tur, v, g); };
+    const SES = {
+        harf: () => ses(520 + 26 * (M.yazilan.length % 8), 0.06, 'sine', 0, 0.09), sil: () => ses(300, 0.06, 'sine', 0, 0.07), dolu: () => ses(190, 0.12, 'sine', 0, 0.09),
+        ac: (d, i) => ses(d === 'yerinde' ? 660 + i * 40 : d === 'baska' ? 480 : 250, 0.12, 'triangle', 0, 0.09),
+        bil: () => [523, 659, 784, 1047].forEach((f, i) => ses(f, 0.2, 'triangle', i * 0.1)), ye: () => [220, 180, 240].forEach((f, i) => ses(f, 0.06, 'square', i * 0.09, 0.04)),
+        olmadi: () => [392, 349, 330].forEach((f, i) => ses(f, 0.2, 'sine', i * 0.14, 0.09)), uza: () => [330, 440, 587].forEach((f, i) => ses(f, 0.1, 'sine', i * 0.06)),
+        koza: () => ses(262, 0.5, 'sine', 0, 0.07), kelebek: () => [523, 659, 784, 1047, 1319].forEach((f, i) => ses(f, 0.28, 'triangle', i * 0.12)),
+    };
+    for (const t of ['pointerdown', 'keydown', 'touchstart']) document.addEventListener(t, () => EduKit.audio.init(), { capture: true, passive: true });
 
-  // Bilinen (yeşil) harfler kilitli; kullanıcı yalnızca boş kutuları doldurur
-  const freeSlots = () => Array.from({ length: L }, (_, i) => i).filter(i => !known[i]);
-  function guessArr() {
-    const g = []; let k = 0;
-    for (let i = 0; i < L; i++) g.push(known[i] || cur[k++] || '');
-    return g;
-  }
-
-  function evaluate(g, t) {
-    const res = Array(L).fill('no'), cnt = {};
-    for (let i = 0; i < L; i++) { if (g[i] === t[i]) res[i] = 'ok'; else cnt[t[i]] = (cnt[t[i]] || 0) + 1; }
-    for (let i = 0; i < L; i++) { if (res[i] !== 'ok' && cnt[g[i]] > 0) { res[i] = 'near'; cnt[g[i]]--; } }
-    return res;
-  }
-
-  // ---------- Çizim ----------
-  function scoreBox(label, value, on) {
-    const d = el('div', 'sc' + (on ? ' on' : ''));
-    d.appendChild(el('small', null, label)); d.appendChild(el('b', null, String(value)));
-    return d;
-  }
-  function renderScores() {
-    const s = $('scores');
-    s.textContent = '';
-    if (mode === 'team') {
-      [0, 1].forEach(t => s.appendChild(scoreBox(teamName(t), scores[t], t === active && !over)));
-    } else {
-      s.appendChild(scoreBox('Puan', soloScore));
-      s.appendChild(scoreBox('Seri', streak));
-      s.appendChild(scoreBox('En iyi', stats.best));
+    /* ---------- küçük araçlar ---------- */
+    function el(tag, sinif, yazi) { const e = document.createElement(tag); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
+    function resim(src, sinif) { const r = el('img', sinif); r.alt = ''; r.draggable = false; r.src = src; return r; }
+    const ikon = (ad, sinif) => resim(window.OyunGorsel.yol('ortak', ad), sinif), gorsel = (ad) => resim(window.OyunGorsel.yol('lingo', ad));
+    let isler = [], yutma = 0;
+    /** Oyun saatiyle gecikme: sekme gizliyken durur, hizlandir() ile hemen biter */
+    const sonra = (sn, f) => { isler.push({ t: sn, f }); };
+    function hizlandir() { let n = 0; while (isler.length && n++ < 200) { const j = isler.sort((a, b) => a.t - b.t).shift(); j.f(true); } }
+    function soz(parcalar, sinif) {
+        const m = $('msg'); m.textContent = ''; m.className = sinif || '';
+        (Array.isArray(parcalar) ? parcalar : [parcalar]).forEach((p) => { if (p) m.append(typeof p === 'string' ? el('span', '', p) : p); });
+        iletiSn = 2.6; B.classList.toggle('iletide', !!m.textContent);
     }
-  }
+    /** "✓ 2 harf yerinde": yaprak ve tuşlardaki işaretin aynısı, anlamı yanında yazar */
+    function isaretli(durum, yazi) { const s = el('span', 'is'), o = el('i', 'ornek'); HarfIpucu.isle(o, durum); s.append(o, yazi); return s; }
+    /** Düğme: parmak KALKINCA çalışır (başka parmak dururken de), klavye ve ekran okuyucunun tıklaması da geçer */
+    function dugme(b, f) {
+        let no = null;
+        b.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button === 0) no = e.pointerId; });
+        b.addEventListener('pointerup', (e) => {
+            if (e.pointerId !== no) return;
+            no = null; const r = b.getBoundingClientRect();
+            if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) { yutma = performance.now(); b.blur(); f(e); }
+        });
+        b.addEventListener('pointercancel', () => { no = null; });
+        b.addEventListener('click', (e) => { if (e.detail === 0) { b.blur(); f(e); } });
+    }
+    // Düğme parmak kalkınca iş gördü; ardından gelen click altından çıkan tuşa yazmasın
+    document.addEventListener('click', (e) => { if (e.detail !== 0 && performance.now() - yutma < 450 && !(e.target.closest && e.target.closest('label'))) { e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    const pencere = () => !$('ayar').hidden || !$('soru').hidden || !$('summary').hidden;
 
-  function render() {
-    const shown = steal ? TRIES + 1 : TRIES, free = freeSlots();
-    if (kin.value !== cur.join('')) kin.value = cur.join('');
-    rows.forEach((row, r) => {
-      row.style.display = r < shown ? '' : 'none';
-      row.classList.toggle('steal', r === TRIES);
-      for (let i = 0; i < L; i++) {
-        const t = row.children[i];
-        let ch = '', cls = 'tile';
-        if (r < hist.length) { ch = hist[r].g[i]; cls += ' ' + hist[r].res[i]; }
-        else if (r === hist.length && !over) {
-          if (known[i]) { ch = known[i]; cls += ' lock'; }
-          else {
-            const k = free.indexOf(i);
-            if (cur[k]) { ch = cur[k]; cls += ' filled'; }
-            else if (k === cur.length) cls += ' cursor';
-          }
+    /* ---------- yerleşim ---------- */
+    function olc() {
+        const w = innerWidth, h = innerHeight, yatik = w > h && h < 430, mini = yatik ? h < 250 : h < 470;
+        const enli = yatik && mini && w < 780, sinif = { dik: !yatik && !(w >= 1000 && h >= 430), genis: !yatik && w >= 1000 && h >= 430, yatay: yatik && !enli, mini, enli, basik: yatik && !enli && h < 300, dar: w < 380 };
+        if (sinif.yatay) sinif.mini = false;
+        for (const [k, v] of Object.entries(sinif)) B.classList.toggle(k, v);
+        if (sinif.dar !== darMi) { darMi = sinif.dar; klavyeKur(); }
+        S.boyut(w, h);
+        if (M) turCiz(false);
+    }
+    function klavyeKur() {
+        if (klavye) klavye.yoket();
+        klavye = HarfKlavyesi.kur($('kb'), { dil: 'tr', gir: 'Gir', girKabi: darMi ? $('girKabi') : null, ad: 'Harf klavyesi', onHarf: harfGeldi, onSil: silGeldi, onGir: gonder });
+        if (M) klavyeCiz();
+    }
+    function klavyeCiz() {
+        klavye.durumlar(HarfIpucu.klavye([{ tahmin: M.harfler.map((h, i) => (M.acik[i] ? h : ' ')).join(''), sonuc: M.harfler.map(() => 'yerinde') }, ...M.gecmis.filter((g) => g.h.length).map((g) => ({ tahmin: g.h.join(''), sonuc: g.s }))].map(bosluksuz)));
+        klavye.kapat(!!M.bitti || faz === 'koza' || faz === 'ozet');
+    }
+    const bosluksuz = (x) => { const T = Array.from(x.tahmin), L = T.map((h, i) => [h, x.sonuc[i]]).filter((c) => c[0] !== ' '); return { tahmin: L.map((c) => c[0]).join(''), sonuc: L.map((c) => c[1]) }; };
+
+    /** Boğumları, yaprakları ve yazıları baştan kurar (yeni kelime, ölçü değişimi). buyu: uzayarak gelir */
+    function turCiz(buyu) {
+        const kap = $('board'), a = $('sahne').getBoundingClientRect(), n = M.boy;
+        S.tur(M.kip === 'team' ? TAKIM[M.sira].tur : 'yesil');
+        yer = S.yerles({ x: a.left, y: a.top, w: a.width, h: a.height }, n, buyu);
+        kap.textContent = '';
+        const govde = el('div', 'tirtil'); kutular = yer.bogum.map((b) => {
+            const t = el('div', 'tile'), d = b.d;
+            Object.assign(t.style, { left: b.x - a.left - d / 2 + 'px', top: b.y - a.top - d / 2 + 'px', width: d + 'px', height: d + 'px', fontSize: Math.max(16, d * 0.54) + 'px' });
+            govde.append(t); return t;
+        });
+        kap.append(govde);
+        satirlar = yer.satir.map((s) => {
+            const r = el('div', 'row');
+            Object.assign(r.style, { left: s.x - a.left + 'px', top: s.y - a.top + 'px', width: s.w + 'px', height: s.h + 'px', gap: '1px', paddingRight: s.q * 0.35 + 'px', '--q': s.q + 'px' });
+            kap.append(r); return r;
+        });
+        kap.style.setProperty('--n', n);
+        S.kutular(kutular);
+        govdeCiz(); yapraklar(); ustCiz(); ipucuCiz(); klavyeCiz();
+    }
+    /** Boğumların yazısı ve rengi: açık harf mor + tik, yazılan harf gövde renginde */
+    function govdeCiz() {
+        if (faz === 'ac') return;
+        const acik = M.acik, yaz = M.yazilan, bos = M.bos, bitti = M.bitti;
+        kutular.forEach((t, i) => {
+            const k = bos.indexOf(i), h = acik[i] || (k >= 0 && yaz[k]) || (bitti ? M.harfler[i] : '');
+            t.textContent = h; t.className = 'tile' + (acik[i] ? ' lock' : h ? ' filled' : k === yaz.length && !bitti ? ' cursor' : '');
+            HarfIpucu.isle(t, acik[i] ? 'yerinde' : null);
+            S.bogum(i, acik[i] ? 'yerinde' : h ? 'dolu' : 'acik');
+        });
+        S.imlec(bitti ? -1 : (bos[yaz.length] === undefined ? -1 : bos[yaz.length]));
+        B.classList.toggle('hazir', !bitti && bos.length === yaz.length);
+    }
+    function yapraklar(yeni) {
+        const g = M.gecmis, R = satirlar.length, bas = Math.max(0, g.length - R), kal = Math.max(0, LingoMotor.HAK - g.length);
+        satirlar.forEach((r, i) => {
+            const t = g[bas + i], q = yer.satir[i].q; r.textContent = ''; r.removeAttribute('aria-label');
+            S.yaprak(i, !!t, yeni && bas + i === g.length - 1);
+            if (!t) return;
+            if (!t.h.length) { r.append(ikon('saat')); r.setAttribute('aria-label', 'Süre doldu'); return; }
+            t.h.forEach((h, j) => { const c = el('span', 'tile', h); Object.assign(c.style, { width: q + 'px', height: q + 'px', fontSize: Math.max(14, q * 0.62) + 'px' }); HarfIpucu.isle(c, t.s[j]); r.append(c); });
+        });
+        const hak = $('hak'); hak.hidden = R >= LingoMotor.HAK || M.calma; hak.textContent = String(kal); hak.setAttribute('aria-label', kal + ' hak kaldı');
+    }
+
+    /* ---------- üst şerit ---------- */
+    let lvEl = [], scTur = '';
+    function ustCiz(yeniDut) {
+        const takim = M.kip === 'team', L = $('levels'), say = M.bolumSay;
+        if (lvEl.length !== say) { L.textContent = ''; lvEl = Array.from({ length: say }, () => { const s = el('span', 'lv'); L.append(s); return s; }); }
+        const s = M.sonuclar, bit = s.length;
+        lvEl.forEach((e, i) => { const r = s[i] && !(yeniDut === false && i === bit - 1) ? (s[i].r ? 'ok' : 'no') : '', cur = i === M.bolum - 1 && !r; e.className = 'lv' + (r ? ' ' + r : '') + (cur ? ' cur' : ''); });
+        L.setAttribute('aria-label', `Kelime ${M.bolum} / ${say}, ${s.filter((x) => x.r).length} dut toplandı`);
+        B.classList.toggle('takim', takim);
+        if (scTur !== M.kip) {
+            scTur = M.kip; const sc = $('scores'); sc.textContent = '';
+            const ek = (r, ad, sinif) => { const d = el('div', 'sc' + (sinif || '')); d.append(r, el('small', '', ad), el('b', '', '0')); sc.append(d); };
+            if (takim) TAKIM.forEach((t) => ek(gorsel(`bas_${t.tur}_bekle`), t.ad)); else { ek(ikon('kupa'), 'Puan'); ek(ikon('yildiz'), 'En iyi', ' enIyi'); }
         }
-        t.textContent = ch; t.className = cls;
-      }
+        const sc = $('scores').children, deger = takim ? M.puan : [M.toplam, M.stats.best];
+        deger.forEach((v, i) => { sc[i].querySelector('b').textContent = String(v); sc[i].classList.toggle('on', takim && i === M.sira && !M.bitti); sc[i].setAttribute('aria-label', (takim ? TAKIM[i].ad : ['Puan', 'En iyi'][i]) + ' ' + v); });
+        document.querySelectorAll('.kipSec button').forEach((b) => { const on = b.dataset.mode === M.kip; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+        $('pesBtn').disabled = !!M.bitti; $('pesBtn').style.visibility = M.bitti ? 'hidden' : '';
+    }
+    function ipucuCiz() {
+        $('konu').textContent = [M.kelime.konu, M.boy + ' harf'].filter(Boolean).join(' · ');
+        $('ipucuYazi').textContent = M.kelime.ipucu;
+        $('timer').hidden = !sureAcik; $('sureYazi').textContent = `Süre (${M.sure} sn)`;
+    }
+    const sureCiz = () => { const b = $('timerBar'); b.style.transform = `scaleX(${Math.max(0, sure / M.sure).toFixed(3)})`; b.classList.toggle('low', sure <= 5); };
+
+    /* ---------- tur ---------- */
+    function turBasla(buyu) {
+        isler = []; faz = 'yaz'; bosta = 0; sure = M.sure;
+        $('alt').classList.remove('panoda'); $('anlam').hidden = true;
+        turCiz(buyu); sureCiz();
+        const takim = M.kip === 'team';
+        if (takim && !M.calma) soz(`Sıra: ${TAKIM[M.sira].ad}`); else if (M.calma) soz(`${TAKIM[M.sira].ad}: tek hakkınız var!`);
+        else soz(M.gecmis.length ? 'Kaldığın yerden devam' : M.bolum === 1 ? 'Kelimeyi bul, tırtıl büyüsün' : `${M.boy} boğum oldun!`);
+        if (buyu) { S.ifade('sevin', 0.9); S.basZipla(170); SES.uza(); }
+    }
+
+    function harfGeldi(h) {
+        bosta = 0; $('el').hidden = true;
+        if (faz === 'ac' && !M.bitti) hizlandir();
+        if (faz !== 'yaz' || pencere()) return;
+        const r = M.harfYaz(h);
+        if (!r) { SES.dolu(); return; }
+        if (r.atla !== undefined) { S.zipla(r.atla, 150); SES.harf(); return; }
+        govdeCiz(); S.zipla(r.i, 200); SES.harf();
+    }
+    function silGeldi() {
+        bosta = 0;
+        if (faz === 'ac' && !M.bitti) hizlandir();
+        if (faz !== 'yaz' || pencere()) return;
+        if (M.sil() >= 0) { govdeCiz(); SES.sil(); }
+    }
+    function gonder() {
+        bosta = 0; $('el').hidden = true;
+        if (faz === 'ac' && !M.bitti) hizlandir();
+        if (faz !== 'yaz' || pencere()) return;
+        const once = M.acik, r = M.tahmin();
+        if (!r) return;
+        if (r.tur === 'eksik') { soz(r.eksik === 1 ? 'Bir boğum boş kaldı' : `${r.eksik} boğum boş kaldı`, 'sars'); SES.dolu(); return; }
+        if (r.tur === 'gecersiz') { soz('Harflerine bir daha bak', 'sars'); S.ifade('dusun', 1.6); SES.dolu(); return; }
+        acilis(r, once);
+    }
+    /** Harfler soldan sağa döner, işaretini gösterir; sonra yaprağa yazılır. Çocuk yazmaya başlarsa hemen biter (hizlandir) */
+    function acilis(r, once) {
+        faz = 'ac'; S.imlec(-1); B.classList.remove('hazir');
+        const adim = DURGUN ? 0 : Math.min(0.13, 0.85 / r.yazilan.length);
+        r.yazilan.forEach((i, k) => sonra(k * adim, (hemen) => {
+            const isle = () => { if (kutular[i]) { kutular[i].textContent = r.h[i]; HarfIpucu.isle(kutular[i], r.s[i]); } };
+            if (hemen || DURGUN) { S.bogum(i, r.s[i]); isle(); } else S.cevir(i, r.s[i], isle);
+            if (!hemen) SES.ac(r.s[i], k);
+        }));
+        void once;
+        sonra(r.yazilan.length * adim + (r.dogru ? 0.22 : 0.85), () => acildi(r));
+    }
+    function acildi(r) {
+        yapraklar(true);
+        if (r.bitti) { bitis(r); return; }
+        const harf = [], yok = !r.yerinde && !r.baska;
+        if (r.tur === 'sure') harf.push('Süre doldu'); else if (r.tur !== 'pes') {
+            if (yok) harf.push(isaretli('yok', 'Bu harfler yok'));
+            if (r.yerinde) harf.push(isaretli('yerinde', `${r.yerinde} harf yerinde`));
+            if (r.baska) harf.push(isaretli('baska', `${r.baska} harf başka yerde`));
+        }
+        faz = 'yaz'; sure = M.sure;
+        if (r.calma) {
+            S.tur(TAKIM[M.sira].tur); S.ifade('sevin', 1); S.basZipla(220);
+            soz([`${TAKIM[M.sira].ad}: tek hakkınız var!`, r.acilan >= 0 ? 'Bir harf hediye' : '']);
+        } else {
+            if (r.acilan >= 0) harf.push('Bir harf açıldı');
+            soz(harf); S.ifade(yok ? 'hmm' : 'dusun', 1.8);
+        }
+        govdeCiz(); ustCiz(); klavyeCiz(); sureCiz();
+        if (r.acilan >= 0) S.zipla(r.acilan, 280);
+    }
+    function sureDoldu() {
+        const r = M.sureDoldu(); if (!r) return;
+        faz = 'ac'; SES.olmadi(); acildi(r);
+    }
+    function pes() {
+        if (faz === 'ac' && !M.bitti) hizlandir();
+        if (faz !== 'yaz' || pencere()) return;
+        const r = M.pes(); if (!r) return;
+        faz = 'ac'; acildi(r);
+    }
+
+    function bitis(r) {
+        faz = 'kutla'; klavyeCiz(); $('el').hidden = true;
+        govdeCizBitti(r);
+        const takim = M.kip === 'team', dut = lvEl[M.bolum - 1].getBoundingClientRect();
+        if (r.bitti === 'ok') {
+            ustCiz(false);
+            soz(takim ? `${TAKIM[M.sira].ad} bildi! +${r.kazanc} puan` : `Bildin! +${r.kazanc} puan`);
+            SES.bil(); S.ifade('ye', 1.2);
+            kutular.forEach((_, i) => sonra(i * 0.05, (h) => { if (!h) S.zipla(i, 230); }));
+            const x = dut.width ? dut.left + dut.width / 2 : innerWidth / 2, y = dut.width ? dut.top + dut.height / 2 : 0;
+            S.dutUcur(x, y, 'dut', () => { S.ifade('cigne', 0.75); SES.ye(); S.sac(16); ustCiz(); sonra(0.75, () => { S.ifade('sevin', 2.5); S.basZipla(260); }); });
+            sonra(DURGUN ? 0.5 : 1.25, panoAc);
+        } else {
+            ustCiz(); SES.olmadi(); S.ifade('sasir', 1.4);
+            soz(r.tur === 'sure' ? 'Süre doldu, kelime buydu' : 'Kelime buydu');
+            sonra(DURGUN ? 0.4 : 0.9, panoAc);
+        }
+        panoDoldur(r);
+    }
+    function govdeCizBitti(r) {
+        const acik = M.acik;
+        kutular.forEach((t, i) => {
+            t.textContent = M.harfler[i]; const d = r.bitti === 'ok' || acik[i] ? 'yerinde' : null; HarfIpucu.isle(t, d); t.className = t.className.replace(/ (lock|filled|cursor)/g, '') + (d ? ' lock' : ' filled');
+            if (d || DURGUN) S.bogum(i, d || 'dolu'); else S.cevir(i, 'dolu', () => { /* harf zaten yazılı */ });
+        });
+    }
+
+    /* ---------- anlam panosu: klavyenin yerinde; çizgi dolunca kendiliğinden geçer, dokunan bekletir ---------- */
+    function panoDoldur(r) {
+        const k = M.kelime;
+        $('kelimeYazi').textContent = k.s; $('kazanc').textContent = r.bitti === 'ok' ? `+${r.kazanc} puan` : '';
+        $('anlamYazi').textContent = k.anlam || ''; $('cumleYazi').textContent = k.cumle || '';
+        $('nextYazi').textContent = !M.son ? 'Sonraki kelime' : M.kip === 'team' ? 'Sonucu gör' : 'Koza zamanı';
+    }
+    function panoAc() {
+        faz = 'anlam'; panoSn = 0; bekletildi = false; panoT = performance.now();
+        $('alt').classList.add('panoda'); const p = $('anlam'); p.hidden = false; p.classList.remove('bekler');
+        if (!DURGUN && p.animate) p.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    }
+    const kilitli = () => performance.now() - panoT < KILIT;          // son harfi yazan parmak ya da ikinci Enter anlamı okutmadan geçmesin
+    function ilerle() {
+        if (faz !== 'anlam' || kilitli() || pencere()) return;
+        if (M.son) { seriSonu(); return; }
+        M.ileri(); turBasla(true);
+    }
+    document.addEventListener('pointerdown', (e) => {
+        if (faz === 'koza') { if (performance.now() - panoT > KILIT) { yutma = performance.now(); S.kozaGec(); } return; }
+        if (faz !== 'anlam' || pencere() || kilitli() || (e.target.closest && e.target.closest('button'))) return;
+        if (!bekletildi) { bekletildi = true; $('anlam').classList.add('bekler'); } else { yutma = performance.now(); ilerle(); }
     });
-    for (const k in keyEls) {
-      keyEls[k].classList.remove('ok', 'near', 'no');
-      if (keyState[k]) keyEls[k].classList.add(keyState[k]);
+
+    /* ---------- seri sonu: koza → kelebek → özet ---------- */
+    function seriSonu() {
+        const o = M.ozet();
+        $('anlam').hidden = true; panoT = performance.now();
+        if (o.kip === 'team' || !LingoSahne.GORSEL.resim('koza')) { ozetAc(o); return; }
+        faz = 'koza'; B.classList.add('kozada'); S.temizle();
+        S.koza(o.bulunan, (ad) => { if (ad === 'koza_acik') SES.kelebek(); else SES.koza(); }, () => { B.classList.remove('kozada'); ozetAc(o); });
     }
-    nextBtn.textContent = !over ? 'Pes et' : (level < ROUNDS - 1 ? 'Sonraki kelime ▶' : 'Sonucu gör 🏁');
-    nextBtn.classList.toggle('giveup', !over);
-    renderScores(); renderLevels();
-  }
-
-  // ---------- Süre ----------
-  function stopTimer() { clearInterval(timerId); timerId = null; }
-  function drawTimer() {
-    const bar = $('timerBar');
-    bar.style.width = (timeLeft / TIME * 100) + '%';
-    bar.classList.toggle('low', timeLeft <= 5);
-  }
-  function tick() {
-    timerId = setInterval(() => {
-      timeLeft--; drawTimer();
-      if (timeLeft <= 0) { stopTimer(); timeout(); }
-    }, 1000);
-  }
-  function startTimer() {
-    stopTimer();
-    $('timer').classList.toggle('show', timerOn);
-    if (!timerOn || over) return;
-    timeLeft = TIME; drawTimer();
-    tick();
-  }
-  function timeout() {
-    if (busy || over) return;
-    hist.push({ g: Array(L).fill(''), res: Array(L).fill('no') });
-    cur = [];
-    msg('⏰ Süre doldu!');
-    afterMiss();
-  }
-  let pausedByHide = false;
-  try {
-    EduKit.onHidden(
-      () => { if (timerId) { stopTimer(); pausedByHide = true; } },
-      () => { if (pausedByHide) { pausedByHide = false; if (timerOn && !over && !busy) tick(); } }
-    );
-  } catch (e) {}
-
-  // ---------- Seri / tur akışı ----------
-  function startEpisode() {
-    level = ilkBolum(); results = []; episodeDone = false;
-    soloScore = 0; scores = [0, 0]; rekor = false;
-    summaryEl.hidden = true;
-    newRound();
-  }
-
-  function newRound() {
-    L = MIN_LEN + level;
-    target = pickWord(L);
-    buildBoard(L);
-    hist = []; cur = []; steal = false; over = false; busy = false;
-    known = Array(L).fill(null); known[0] = target[0];
-    for (const k in keyState) delete keyState[k];
-    if (mode === 'team') active = TAKIM_SIRA[level - 1];
-    msg(mode === 'team' ? [bold(roundLabel()), ' · Sıra sizde: ', bold(teamName(active))]
-                        : [bold(roundLabel()), level === 0 ? ' · Hadi başlayalım! 🔍' : ' · Devam! 🔍']);
-    render(); startTimer();
-  }
-
-  function press(k) {
-    if (busy || over) return;
-    if (k === 'ENTER') return submit();
-    if (k === 'SİL') { cur.pop(); return render(); }
-    if (cur.length < freeSlots().length && LETTERS.has(k)) { cur.push(k); tone(700, .05); render(); }
-  }
-  function next() {
-    if (busy) return;
-    if (!over) return submit();
-    if (level < ROUNDS - 1) { level++; newRound(); if (isTouch && !kbOn) kin.focus(); }
-    else showSummary();
-  }
-  // Enter: tur sürüyorsa tahmini gönderir; tur bittiyse sonraki kelimeye geçer — ama tur bittikten hemen
-  // sonraki ENTER_LOCK_MS içinde değil (son tahmini gönderen ikinci Enter sonucu okutmadan atlamasın).
-  const ENTER_LOCK_MS = 700;
-  let overAt = 0;
-  function enter() {
-    if (busy) return;
-    if (!over) return submit();
-    if (Date.now() - overAt < ENTER_LOCK_MS) return;
-    next();
-  }
-
-  function shake() {
-    const row = rows[hist.length];
-    row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); tone(160, .2, 'square', 0, .08);
-  }
-
-  function submit() {
-    if (cur.length < freeSlots().length) { shake(); msg('Boş kutuları doldur'); return; }
-    const g = guessArr();
-    if (dictCheck && !isWord(g.join(''))) { shake(); msg('Bu kelime sözlükte yok, başka dene'); return; }
-    busy = true; stopTimer();
-    const res = evaluate(g, target);
-    if (res.every(x => x === 'ok')) kaydet(turPuani(hist.length + 1));   // kutular dönerken çıkan da rekorunu yitirmez
-    const row = rows[hist.length];
-    const step = Math.min(REVEAL, Math.round(1300 / L));     // uzun kelimede açılış hızlanır
-    for (let i = 0; i < L; i++) {
-      setTimeout(() => {
-        const t = row.children[i];
-        t.classList.add('flip');
-        setTimeout(() => { t.className = 'tile flip ' + res[i]; tone(res[i] === 'ok' ? 880 : res[i] === 'near' ? 620 : 300, .1, 'triangle'); }, 180);
-      }, i * step);
+    let kelebekT = null;
+    function ozetAc(o) {
+        faz = 'ozet'; panoT = performance.now(); M.ozetGoruldu(); B.classList.add('ozette');
+        const p = $('summary'), k = el('div', 'kart'), ekle = (...x) => k.append(...x), dug = el('div', 'dugmeler'), yeni = el('button', 'ana'); p.textContent = ''; kelebekT = null;
+        const bas = el('h2', '', o.kip === 'team' ? (o.puan[0] === o.puan[1] ? 'Berabere!' : `${TAKIM[o.puan[0] > o.puan[1] ? 0 : 1].ad} kazandı!`) : o.rekor ? 'Yeni rekor, kelebek oldun!' : 'Kelebek oldun!'); bas.id = 'ozetBas';
+        if (o.kip === 'team') {
+            const t = el('div', 'sumTeams');
+            TAKIM.forEach((x, i) => { const w = o.puan[i] >= o.puan[1 - i], d = el('div', 'sumTeam' + (w ? ' win' : '')); d.append(gorsel(`bas_${x.tur}_${w ? 'sevin' : 'bekle'}`), el('small', '', x.ad), el('b', '', String(o.puan[i]))); t.append(d); });
+            ekle(bas, t);
+        } else {
+            const c = el('canvas'); c.id = 'kelebekCv'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Kanadında ${o.bulunan} benek olan kelebek`); kelebekT = { c, n: o.bulunan };
+            const y = el('div', 'yildizlar'); y.setAttribute('role', 'img'); y.setAttribute('aria-label', o.yildiz + ' yıldız'); for (let i = 0; i < 3; i++) y.append(ikon('yildiz', i < o.yildiz ? 'var' : ''));
+            const s = el('div', 'sumScore', String(o.toplam)); s.append(' ', el('small', '', 'puan')); ekle(bas, c, y, s);
+        }
+        const st = el('div', 'sumStats');
+        [[`${o.bulunan} / ${o.bolum}`, 'kelime bulundu'], ...(o.kip === 'solo' ? [[o.best, 'en iyi']] : []), [o.episodes, 'seri bitti']].forEach(([v, ad]) => { const d = el('span', 'sumStat'); d.append(el('b', '', String(v)), ' ' + ad); st.append(d); });
+        ekle(st);
+        const bil = o.kelimeler.filter((x) => !x.r && x.k);
+        if (bil.length) { const u = el('ul', 'bilinmeyen'); bil.forEach((x) => { const li = el('li'); li.append(el('b', '', x.k.s), x.k.anlam || x.k.ipucu); u.append(li); }); ekle(u); }
+        yeni.type = 'button'; yeni.id = 'againBtn'; yeni.append(ikon('tekrar'), 'Yeni seri');
+        dugme(yeni, () => { if (!kilitli()) yeniSeri(M.kip); }); dug.append(yeni); ekle(dug);
+        p.append(k); p.hidden = false; S.bahce(o.episodes); yeni.focus({ preventScroll: true }); SES.bil();
     }
-    setTimeout(() => {
-      hist.push({ g, res }); cur = [];
-      const rank = { no: 1, near: 2, ok: 3 };
-      g.forEach((ch, i) => {
-        if (res[i] === 'ok') known[i] = target[i];
-        if (!keyState[ch] || rank[res[i]] > rank[keyState[ch]]) keyState[ch] = res[i];
-      });
-      busy = false;
-      if (res.every(x => x === 'ok')) win();
-      else { msg(cheer()); afterMiss(); }
-    }, L * step + 250);
-  }
-
-  function afterMiss() {
-    const limit = steal ? TRIES + 1 : TRIES;
-    if (hist.length >= limit) {
-      if (mode === 'team' && !steal) {
-        const unk = Array.from({ length: L }, (_, i) => i).filter(i => !known[i]);
-        if (unk.length > 1) { const p = unk[Math.floor(Math.random() * unk.length)]; known[p] = target[p]; }
-        steal = true; active = 1 - active;
-        msg([bold(teamName(active)), ': size bir harf hediye! 🎁 Tek hakkınız var!']);
-      } else return endRound(false);
+    function yeniSeri(kip) {
+        $('summary').hidden = true; kelebekT = null; S.bahce(0); B.classList.remove('kozada', 'ozette'); S.temizle();
+        M.yeniSeri(kip); turBasla(false);
     }
-    render(); startTimer();
-  }
 
-  const turPuani = deneme => steal ? L * 2 : (TRIES + 1 - deneme) * L * 2;
-  // Tur başına bir kez, sonuç belli olduğu ANDA: rekor (tek oyuncu) ve biten seri sayısı
-  function kaydet(kazanc) {
-    const toplam = soloScore + kazanc, yeni = mode === 'solo' && toplam > stats.best, bitti = level === ROUNDS - 1;
-    if (yeni) { stats.best = toplam; rekor = true; }
-    if (bitti) stats.episodes += 1;
-    if (yeni || bitti) save(STATS_KEY, stats);
-  }
-
-  function finishRound(result) {
-    results[level] = result;
-    over = true; overAt = Date.now(); stopTimer();
-  }
-
-  function win() {
-    const pts = turPuani(hist.length);
-    const m = meaningEl(target.join(''));
-    const last = level === ROUNDS - 1 ? ' Seri tamam, sonucu gör! 🏁' : '';
-    if (mode === 'team') { scores[active] += pts; msg(['🎉 ', bold(teamName(active)), ` bildi! +${pts} puan.${last}`, m], 'happy'); }
-    else { soloScore += pts; streak++; msg([`Süpersin! 🎉 +${pts} puan.${last}`, m], 'happy'); }
-    confetti(); sWin();
-    finishRound('ok'); render();
-    const row = rows[hist.length - 1];
-    [...row.children].forEach((t, i) => setTimeout(() => t.classList.add('win'), i * 90));
-  }
-
-  function endRound(gaveUp) {
-    finishRound('no'); kaydet(0);
-    if (mode === 'solo') streak = 0;
-    sLose();
-    const ans = el('span', 'ans', target.join(''));
-    const last = level === ROUNDS - 1 ? ' Seri tamam, sonucu gör! 🏁' : '';
-    msg([gaveUp ? 'Kelime: ' : 'Bu sefer olmadı 🙈 Kelime: ', ans, last, meaningEl(target.join(''))], 'sad');
-    render();
-  }
-
-  // ---------- Seri özeti ----------
-  function showSummary() {
-    episodeDone = true; stopTimer();
-    const solved = results.filter(r => r === 'ok').length;
-    const total = mode === 'team' ? Math.max(scores[0], scores[1]) : soloScore;
-    summaryEl.textContent = '';
-    const card = el('div', 'sumCard');
-    card.appendChild(el('div', 'sumTitle', rekor ? '🏆 Yeni rekor!' : '🏁 Seri tamamlandı!'));
-    if (mode === 'team') {
-      const row = el('div', 'sumTeams');
-      [0, 1].forEach(t => { const b = el('div', 'sumTeam' + (scores[t] >= scores[1 - t] ? ' win' : '')); b.appendChild(el('small', null, teamName(t))); b.appendChild(el('b', null, String(scores[t]))); row.appendChild(b); });
-      card.appendChild(row);
-      card.appendChild(el('div', 'sumLine', scores[0] === scores[1] ? 'Berabere! 🤝' : `${teamName(scores[0] > scores[1] ? 0 : 1)} kazandı! 🎉`));
-    } else {
-      card.appendChild(el('div', 'sumScore', String(soloScore)));
-      card.appendChild(el('div', 'sumLine', 'toplam puan'));
+    /* ---------- mola, kip değişimi ---------- */
+    function ayarAc() { if (faz === 'koza' || pencere()) return; $('ayar').hidden = false; $('devamBtn').focus({ preventScroll: true }); arka(true); }
+    function ayarKapat() { $('ayar').hidden = true; arka(false); }
+    const arka = (evet) => { $('oyun').inert = evet; };           // Tab tuşu arkadaki düğmelere geçmesin
+    /** Oynanmış seri sormadan silinmez; biten seride silinecek bir şey yoktur */
+    function kipIste(kip, bastan) {
+        if (!bastan && kip === M.kip) return;
+        if (faz === 'ac' && !M.bitti) hizlandir();
+        $('ayar').hidden = true;
+        if (M.oynandi && !M.seriBitti) {
+            sorulan = kip;
+            $('soruMetin').textContent = `${kip === 'team' ? '2 Takım' : 'Tek kişi'} oyunu en baştan başlar, bu serideki puan silinir.`;
+            $('soru').hidden = false; arka(true); $('soruDevam').focus({ preventScroll: true });
+        } else { arka(false); yeniSeri(kip); }
     }
-    const grid = el('div', 'sumGrid');
-    [[`${solved} / ${bolumSay()}`, 'kelime bulundu'], [String(stats.best), 'en iyi puan'], [String(stats.episodes), 'tamamlanan seri']]
-      .forEach(([v, l]) => { const b = el('div', 'sumStat'); b.appendChild(el('b', null, v)); b.appendChild(el('small', null, l)); grid.appendChild(b); });
-    card.appendChild(grid);
-    const strip = el('div', 'sumStrip');
-    results.forEach((r, i) => strip.appendChild(el('span', 'lv ' + (r || 'no'), String(MIN_LEN + i))));
-    card.appendChild(strip);
-    const btn = el('button', 'next', 'Yeni seri ▶'); btn.type = 'button'; btn.id = 'againBtn';
-    btn.addEventListener('click', () => { startEpisode(); if (isTouch && !kbOn) kin.focus(); });
-    card.appendChild(btn);
-    summaryEl.appendChild(card);
-    summaryEl.hidden = false;
-    btn.focus();
-    confetti(solved >= bolumSay() - 2 ? 120 : 50); sFinal();
-    msg(['Seri bitti! Toplam ', bold(String(total)), ` puan. Yeni seri ${MIN_LEN + ilkBolum()} harften başlar.`], 'happy');
-    nextBtn.textContent = 'Yeni seri ▶';
-    renderScores(); renderLevels();          // "En iyi" kutusu rekor sonrası hemen güncellensin
-  }
+    const soruKapat = () => { $('soru').hidden = true; sorulan = null; arka(false); };
+    dugme($('ayarBtn'), ayarAc); dugme($('devamBtn'), ayarKapat); dugme($('bastanBtn'), () => kipIste(M.kip, true));
+    dugme($('soruDevam'), soruKapat); dugme($('soruBastan'), () => { const k = sorulan; soruKapat(); yeniSeri(k); });
+    dugme($('pesBtn'), pes); dugme($('nextBtn'), ilerle);
+    document.querySelectorAll('.kipSec button').forEach((b) => dugme(b, () => { if (faz !== 'koza') kipIste(b.dataset.mode); }));
+    $('timerChk').addEventListener('change', (e) => { sureAcik = e.target.checked; M.ayar('sure', sureAcik); sure = M.sure; ipucuCiz(); olc(); sureCiz(); });
+    $('sesChk').addEventListener('change', (e) => { sesli = e.target.checked; M.ayar('sessiz', !sesli); if (sesli) SES.harf(); });
 
-  // ---------- Kontroller ----------
-  // Düğme tıklandıktan sonra odak düğmede KALMAZ: kalırsa klavyeden yazılan tahminin Enter'ı düğmeye
-  // "tık" sayılır ve oyuncu istemeden pes eder / sonraki kelimeye geçer (sahip bildirimi, 5 Kas 2026).
-  nextBtn.addEventListener('click', () => {
-    nextBtn.blur();
-    if (busy) return;
-    if (episodeDone) { startEpisode(); return; }
-    if (over) next(); else endRound(true);
-  });
+    document.addEventListener('keydown', (e) => {
+        bosta = 0;
+        if (e.key === 'Escape') { if (!$('soru').hidden) soruKapat(); else if (!$('ayar').hidden) ayarKapat(); return; }
+        if (e.ctrlKey || e.altKey || e.metaKey || (e.key !== 'Enter' && e.key !== ' ')) return;
+        if (faz === 'koza') { e.preventDefault(); if (!e.repeat && !kilitli()) S.kozaGec(); return; }
+        if (faz === 'ozet' && kilitli()) { e.preventDefault(); return; }
+        if (pencere()) return;
+        if (e.key === ' ' || M.bitti) e.preventDefault();                   // boşluk odaktaki düğmeye tık olmasın
+        if (e.key === 'Enter' && !e.repeat) ilerle();
+    });
 
-  // ---- Telefon / bilgisayar klavyesi (gizli input) ----
-  kin.addEventListener('input', () => {
-    if (busy || over) { render(); return; }
-    cur = Array.from(up(kin.value)).filter(c => LETTERS.has(c)).slice(0, freeSlots().length);
-    tone(700, .05); render();
-  });
-  kin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enter(); } });
-  $('kform').addEventListener('submit', e => { e.preventDefault(); enter(); });
-  boardEl.addEventListener('click', () => kin.focus());
+    /* ---------- döngü: süre, gecikmeler, çizgi ve sahne aynı saatten; sekme gizliyken hepsi durur ---------- */
+    let son = 0;
+    function dongu(t) {
+        requestAnimationFrame(dongu);
+        const dt = Math.min(0.25, Math.max(0, (t - son) / 1000)); son = t;
+        if (!M || document.hidden) return;
+        const durdu = pencere();
+        if (!durdu) {
+            for (const j of isler.slice()) { j.t -= dt; if (j.t <= 0 && isler.includes(j)) { isler = isler.filter((x) => x !== j); j.f(false); } }
+            if (faz === 'yaz') {
+                bosta += dt;
+                if (sureAcik) { sure -= dt; sureCiz(); if (sure <= 0) sureDoldu(); }
+                elGoster();
+            }
+            if (faz === 'anlam' && !bekletildi) { panoSn += dt; $('cizgi').style.transform = `scaleX(${Math.min(1, panoSn / ANLAM_SN).toFixed(3)})`; if (panoSn >= ANLAM_SN) ilerle(); }
+        }
+        if (iletiSn > 0 && (iletiSn -= dt) <= 0) B.classList.remove('iletide');
+        if (faz !== 'ozet' || $('summary').hidden === false) S.ciz(Math.min(dt, 0.05));
+        if (kelebekT) S.kelebekKart(kelebekT.c, kelebekT.n, t / 1000);
+    }
+    /** 4 sn duran acemiye el klavyeyi, harfleri dizip bekleyene Gir tuşunu gösterir */
+    function elGoster() {
+        const e = $('el'), hepsi = M.bos.length === M.yazilan.length, goster = (hepsi && bosta > 3) || (acemi && bosta > 4 && !M.yazilan.length && !M.gecmis.length);
+        if (goster === !e.hidden) return;
+        e.hidden = !goster; if (!goster) return;
+        const h = document.querySelector(hepsi ? '[data-harf="Gir"]' : '#kb [data-harf="K"]'), r = h && h.getBoundingClientRect(); if (!r) { e.hidden = true; return; }
+        e.style.left = Math.min(innerWidth - 50, r.left + r.width / 2 - 14) + 'px'; e.style.top = Math.min(innerHeight - 56, r.top + r.height * 0.45) + 'px';
+    }
+    document.addEventListener('pointerdown', () => { bosta = 0; }, { capture: true, passive: true });
 
-  // ---- Ekran klavyesi aç/kapa ----
-  const isTouch = matchMedia('(pointer:coarse)').matches;
-  let kbOn = !isTouch;
-  const kbChk = $('kbChk');
-  function updKb() {
-    kbEl.classList.toggle('hide', !kbOn);
-    $('tapHint').classList.toggle('show', !kbOn && document.activeElement !== kin);
-  }
-  kbChk.checked = kbOn;
-  kbChk.addEventListener('change', () => { kbOn = kbChk.checked; updKb(); });
-  kin.addEventListener('focus', updKb);
-  kin.addEventListener('blur', updKb);
-
-  $('modeSeg').addEventListener('click', e => {
-    const m = e.target.dataset.mode; if (!m || m === mode || busy) return;
-    const seriBitti = over && level >= ROUNDS - 1;        // son kelime oynandı: rekor ve seri sayısı yazıldı, silinecek bir şey yok
-    if (!seriBitti && (results.length || hist.length)) return sor(m);     // oynanmış seri sormadan silinmez
-    kipGec(m);
-  });
-  function kipGec(m) {
-    mode = m; streak = 0;
-    [...$('modeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-    startEpisode();
-  }
-  // ---- "Bu seri bitsin mi?" sorusu: açıkken süre durur, yazılan harf oyuna gitmez ----
-  let sorulan = null, sureDurdu = false;
-  const arkaKapali = (evet) => document.querySelectorAll('.wrap').forEach((e) => { e.inert = evet; });   // Tab tuşu arkadaki düğmelere geçmesin
-  function sor(m) {
-    sorulan = m; sureDurdu = !!timerId; stopTimer();
-    $('soruMetin').textContent = `${m === 'team' ? '2 Takım' : 'Tek oyuncu'} oyunu en baştan başlar, bu serideki puan silinir.`;
-    soruEl.hidden = false; arkaKapali(true); $('soruDevam').focus();
-  }
-  function soruKapat() {
-    soruEl.hidden = true; arkaKapali(false); sorulan = null;
-    if (sureDurdu) tick();
-  }
-  $('soruDevam').addEventListener('click', soruKapat);
-  $('soruBastan').addEventListener('click', () => { const m = sorulan; sureDurdu = false; soruKapat(); kipGec(m); });
-
-  $('timerChk').addEventListener('change', e => { timerOn = e.target.checked; if (!over && !busy) startTimer(); });
-
-  // Fiziksel klavye. Enter HER ZAMAN oyun akışına gider (tahmin gönder / sonraki kelime); yalnız ayarlar
-  // paneli (details.settings) ve seri özeti düğmesi kendi Enter'ını alır. Odaktaki "Pes et" düğmesine
-  // tarayıcının Enter → tık çevirisi yapılmaz (preventDefault): yazılan tahmin pes etmeye dönüşmez.
-  const inSettings = t => !!(t && t.closest && t.closest('.settings, #summary'));
-  document.addEventListener('keydown', e => {
-    if (!soruEl.hidden) { if (e.key === 'Escape') soruKapat(); return; }
-    if (e.target === kin || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (inSettings(e.target)) return;
-    if (episodeDone) { if (e.key === 'Enter') { e.preventDefault(); startEpisode(); } return; }
-    if (e.key === 'Enter') { e.preventDefault(); enter(); return; }
-    if (e.key === ' ' && e.target && e.target.tagName === 'BUTTON') { e.preventDefault(); return; }   // Boşluk da düğmeye tık olmasın
-    if (e.key === 'Backspace') { e.preventDefault(); press('SİL'); return; }
-    if (e.key.length === 1) press(up(e.key));
-  });
-
-  // ---- Kelime havuzu & sözlük kontrolü ----
-  if (!DICT) $('dictControls').style.display = 'none';
-  $('poolSeg').addEventListener('click', e => {
-    const p = e.target.dataset.pool; if (!p || p === pool || busy) return;
-    pool = p;
-    [...$('poolSeg').children].forEach(b => b.classList.toggle('on', b.dataset.pool === pool));
-    startEpisode();
-  });
-  $('dictChk').addEventListener('change', e => { dictCheck = e.target.checked; });
-
-  $('sndBtn').addEventListener('click', () => { $('sndBtn').blur(); sndOn = !sndOn; $('sndBtn').textContent = sndOn ? '🔊' : '🔇'; });
-
-  updKb();
-  (async () => {
-    usedByLen = await load(USED_KEY, {});
-    const s = await load(STATS_KEY, null);
-    if (s && typeof s === 'object') stats = { best: s.best | 0, episodes: s.episodes | 0 };
-    startEpisode();
-  })();
-})();
+    /* ---------- açılış ---------- */
+    let olcZaman = 0;
+    addEventListener('resize', () => { cancelAnimationFrame(olcZaman); olcZaman = requestAnimationFrame(olc); });
+    (async () => {
+        if (typeof SozcukBankasi === 'undefined' || !SozcukBankasi.liste({ dil: 'tr', harf: 2 }).length) { soz('Kelimeler gelmedi. Sayfayı yenile.'); return; }
+        const used = await oku(USED, {}), st = await oku(STATS, null);
+        acemi = !st && !Object.keys(used || {}).length;
+        M = LingoMotor.kur({ banka: SozcukBankasi, degerlendir: HarfIpucu.degerlendir, kullanilan: used, stats: st || {},
+            yaz: { used: (v) => yazK(USED, v), stats: (v) => yazK(STATS, v), jeton: (p) => BilnetBridge.submitScore({ gameId: 'lingo', score: p, tier: 1, stats: {} }), yildiz: (n) => yildizVer(n) } });
+        SozcukBankasi.hazirla().catch(() => { /* geniş liste yoksa her tahmin kabul edilir */ });
+        M.eskiKayit(yildizVer);
+        sureAcik = M.ayar('sure'); sesli = !M.ayar('sessiz'); $('timerChk').checked = sureAcik; $('sesChk').checked = sesli;
+        HarfIpucu.anahtar($('anahtar'));
+        const nasil = M.basla();
+        olc();
+        if (nasil === 'ozet') { faz = 'anlam'; turCiz(false); ozetAc(M.ozet()); } else turBasla(false);
+        requestAnimationFrame(dongu);
+    })();
+}());
