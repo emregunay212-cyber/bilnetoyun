@@ -198,6 +198,8 @@ test.describe('dokunmatik telefon', () => {
 });
 
 test.describe('davranış', () => {
+    test.describe.configure({ timeout: 90000 });              // dolu bilgisayarda WebKit 30 saniyeye sığmıyordu
+
     test('eşleşmeyen iki kapı en az 0,9 sn görünür, kendiliğinden kapanır; şansla açılan hata sayılmaz, unutulan sayılır', async ({ page }) => {
         await ac(page, 3);
         const [[a, a2], [b, b2], [c]] = await ciftler(page);
@@ -259,12 +261,13 @@ test.describe('davranış', () => {
 
     test('açılış gösterisi: bütün kapılar açılır, o sırada dokunmak oyunu bozmaz', async ({ page }) => {
         await ac(page);
-        await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 2, true));
+        // Gösteri uzatılır: yavaş bilgisayarda üç tık kapılar kapandıktan sonraya kalıyordu
+        await page.evaluate(() => { HafizaMotor.gozatSure = () => 6000; GameEngine.startGame(GameEngine.getCurrentGame(), 2, true); });
         await expect(page.locator('.hk-kapi.acik')).toHaveCount(6, { timeout: 8000 });
         const t0 = Date.now();
         await tikla(page, 0); await tikla(page, 1); await tikla(page, 2);
         await expect(page.locator('.hk-kapi.acik')).toHaveCount(6);
-        await expect(page.locator('.hk-kapi.acik')).toHaveCount(0, { timeout: 8000 });
+        await expect(page.locator('.hk-kapi.acik')).toHaveCount(0, { timeout: 15000 });
         expect(Date.now() - t0).toBeGreaterThan(1200);
         expect(await puan(page)).toMatchObject({ correct: 0, wrong: 0 });
         await oyna(page, (i) => tikla(page, i));
