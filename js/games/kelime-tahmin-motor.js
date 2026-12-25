@@ -29,8 +29,8 @@
     /* ---- kelime seçimi ---- */
     /** Örnek tahmin: üç işareti de gösteren bir kelime (ilk kelimede Zıp eker). Yoksa null */
     function ornekTahmin(gizli, rast) {
-        const L = Banka.liste({ harf: gizli.length }).filter((r) => r.duz !== gizli && new Set(Ipucu.degerlendir(r.duz, gizli)).size === 3);
-        // Üç işaretten biri yeter: yarısını açan örnek kelimeyi bitirir
+        const L = Banka.liste({ harf: gizli.length }).filter((r) => r.duz !== gizli && new Set(r.duz).size === gizli.length && new Set(Ipucu.degerlendir(r.duz, gizli)).size === 3);
+        // Harfler ayrı: aynı harfin biri çiçek, öteki boş kalınca "bu harf yok" sözü kafa karıştırır. Üç işaretten biri yeter: yarısını açan örnek kelimeyi bitirir
         const az = L.filter((r) => Ipucu.degerlendir(r.duz, gizli).filter((d) => d !== 'yok').length === 2);
         return L.length ? sec(az.length ? az : L, rast || Math.random).duz : null;
     }

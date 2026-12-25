@@ -51,14 +51,42 @@ function kap(yazilanlar) {
     return c;
 }
 
+/** Yeni Kelime Tahmin ekranı öğeleri tek tek kurar (innerHTML yok): onun istediği kadar DOM. Klavye ve resim yoktur, sözler toplanır */
+function agac(yazilanlar) {
+    const oge = () => {
+        const sinif = new Set(), o = {
+            dataset: {}, style: { setProperty() {} }, children: [], hidden: false, disabled: false, clientWidth: 0, clientHeight: 0, offsetWidth: 0,
+            classList: { add: (...a) => a.forEach((x) => sinif.add(x)), remove: (...a) => a.forEach((x) => sinif.delete(x)), contains: (x) => sinif.has(x), toggle: (x, e) => { if (e === undefined ? !sinif.has(x) : e) sinif.add(x); else sinif.delete(x); } },
+            append(...L) { L.forEach((x) => { if (typeof x === 'string') yazilanlar.push(x); else { x.ust = o; o.children.push(x); } }); }, prepend(x) { x.ust = o; o.children.unshift(x); },
+            replaceChildren(...L) { o.children = []; o.append(...L); }, replaceWith(x) { x.ust = o.ust; o.ust.children[o.ust.children.indexOf(o)] = x; },
+            remove() { if (o.ust) o.ust.children = o.ust.children.filter((x) => x !== o); }, setAttribute(a, v) { yazilanlar.push(String(v)); }, removeAttribute() {}, addEventListener() {}, removeEventListener() {}, focus() {},
+            querySelector: () => oge(), querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+            get firstChild() { return o.children[0]; }, get lastChild() { return o.children.at(-1); },
+        };
+        for (const a of ['innerHTML', 'textContent']) { let v = ''; Object.defineProperty(o, a, { get: () => v, set(y) { v = String(y); yazilanlar.push(v); } }); }
+        return o;
+    };
+    const c = oge();
+    c.oge = oge;
+    return c;
+}
+const YENI_EKRAN = yeniKaynakMi();
+function yeniKaynakMi() { try { return fs.readFileSync(path.join(KOK, 'js/games/kelime-tahmin.js'), 'utf8').includes('KelimeTahminMotor'); } catch (e) { return false; } }
+
 const DOSYA = { Multiplayer: 'js/multiplayer.js', KelimeTahmin: 'js/games/kelime-tahmin.js', HarfTahmin: 'js/games/harf-tahmin.js' };
 const yeniKaynak = (p) => fs.readFileSync(path.join(KOK, p), 'utf8');
 /** genis: geniş sözcük listesi indi mi · banka: false → sözcük bankası hiç yok */
 function cihaz(ad, kaynak = yeniKaynak, { genis = true, banka = true } = {}) {
     const c = { ad, olaylar: [], yazilanlar: [], saatler: [], hub: 0, kapi: null };
-    const pencere = { addEventListener() {} };
+    const pencere = { addEventListener() {}, removeEventListener() {} };
     if (banka) sahteBanka({ window: pencere, genis });
     c.pencere = pencere;
+    if (YENI_EKRAN && kaynak === yeniKaynak) {
+        pencere.HarfIpucu = { ...require(path.join(KOK, 'js/harf-ipucu.js')), isle: (o, d) => { o.dataset.durum = d; }, anahtar() {} };
+        pencere.KelimeTahminMotor = require(path.join(KOK, 'js/games/kelime-tahmin-motor.js'));
+        pencere.HarfKlavyesi = { kur: () => ({ girDugme: c.kap.oge(), durumlar() {}, kilitle() {}, kapat() {}, girAcik() {}, yoket() {} }) };
+        c.yeniEkran = true;
+    }
     // Yavaş cihaz: c.kapi doluysa once() yanıtı o söz çözülünce gelir (değer istendiği anki değerdir)
     const sar = (ref) => ({ ...ref, child: (p) => sar(ref.child(p)), once: async (...a) => { const s = await ref.once(...a), v = s.val(); if (c.kapi) await c.kapi; return { ...s, val: () => v }; } });
     const g = {
@@ -88,7 +116,7 @@ async function mac(A, B, oyun, kA, kB, { harf = [...(kA || kB)].length, tur = 10
     const dinle = (c) => TUR.forEach((t) => c.M.on(t, (d) => c.olaylar.push({ tur: t, d })));
     for (const c of [A, B]) {
         dinle(c);
-        if (ekran) c.M.on('GAME_START', (d) => { c.M.offAll(); c.kap = kap(c.yazilanlar); c.oyun = c.g[oyun === 'kelime-tahmin' ? 'KelimeTahmin' : 'HarfTahmin']; c.oyun.init(c.kap, d); dinle(c); });
+        if (ekran) c.M.on('GAME_START', (d) => { c.M.offAll(); c.kap = (c.yeniEkran && oyun === 'kelime-tahmin' ? agac : kap)(c.yazilanlar); c.oyun = c.g[oyun === 'kelime-tahmin' ? 'KelimeTahmin' : 'HarfTahmin']; c.oyun.init(c.kap, d); dinle(c); });
     }
     A.M.on('LOBBY_CREATED', (d) => { oda = d.lobbyId; });
     await A.M.send('CREATE_LOBBY', { gameType: oyun, wordLength: harf, maxTurns: tur }); await tik();
@@ -215,7 +243,7 @@ denet('kopma, kelime-tahmin: birlikte gelen iki tahminin ikisi de bildirilir', a
     const [A, B] = ikili(), m = await mac(A, B, 'kelime-tahmin', 'KALEM', 'KİTAP', { ekran: true });
     rtdb.set('lobbies/' + m.oda, { ...m.oku(), guestGuesses: ['BALIK', 'ZXQWV'].map((guess) => ({ guess, results: [...guess].map((letter) => ({ letter, status: 'red' })) })) }); await tik();
     assert.deepEqual(olay(A, 'GUESS_RESULT').map((d) => d.guess), ['BALIK', '•••••'], 'listesiz tahmin noktalı gelir');
-    assert.match(A.kap.parca['.opponent-progress'].textContent, /2$/);
+    if (A.yeniEkran) assert.ok(A.yazilanlar.includes('Bora 2. tahminini yaptı.')); else assert.match(A.kap.parca['.opponent-progress'].textContent, /2$/);
     // Odaya elle yazılmış aşırı uzun tahmin: en uzun kelime 8 harf, harfsiz kutu çıkmaz
     rtdb.set('lobbies/' + m.oda + '/guestGuesses/2', { guess: 'Z'.repeat(40) }); await tik();
     const uzun = sonuncu(A, 'GUESS_RESULT');

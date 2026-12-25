@@ -217,7 +217,7 @@ for (const [slug, bitir, kart, sozler, tekrar] of [
         await harfler(A.p, 'BAL'); await A.p.locator('#mp-guess-btn').click();
         await sonHak(A, B);
         await harfler(B.p, 'GÜL'); await B.p.locator('#mp-guess-btn').click();
-    }, '.mp-game-over', ['Kazandın', 'Kaybettin'], '#mp-play-again'],
+    }, '.mp-game-over', ['Kazandın', 'İyi oyundu'], '#mp-play-again'],
     ['harf-tahmin', async (A, B) => {
         for (const h of 'BAL') { await harfler(A.p, h); await expect(A.p.locator('#my-reveal')).toContainText(h); }
         await sonHak(A, B);

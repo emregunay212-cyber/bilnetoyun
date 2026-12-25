@@ -25,6 +25,8 @@ const Lobby = (() => {
   };
   const OZET = { 'penalti-mp': '5 atış', 'ates-buz': '20 bölüm', 'hava-hokeyi': 'İlk 7 gol', 'zipla-topla-coop': '12 bölüm, birlikte', satranc: 'Satranç' };
   const BAGLANTI_YOK = 'Bağlanılamadı. İnternetini kontrol edip tekrar dene.';
+  // Oyunun kendi menüsü ve "kelimeni yaz" ekranı (isteğe bağlı): oyun dosyası window.LobiEk[slug] = { menu, yazma } yazar
+  const ek = () => (window.LobiEk || {})[currentGameType] || {};
   const LISTE_MS = 4000;          // oda listesi bu aralıkla kendiliğinden yenilenir
 
   // Her ekran bir numara alır: bekleyen iş (bağlantı, liste yenileme, gecikmeli dönüş) bittiğinde çocuk
@@ -109,6 +111,8 @@ const Lobby = (() => {
     container.querySelector('[data-action="join"]').onclick = () => connectAndDo(renderLobbyList);
     container.querySelector('[data-action="quick"]').onclick = () => connectAndDo(doQuickPlay);
     container.querySelector('[data-action="back"]').onclick = () => { hide(); App.showHub(); };
+    // Oyun, hazır menüyü (düğmeleri bağlı) kendi sahnesine yerleştirir; basla() ağsız bir oyun açar
+    if (ek().menu) ek().menu(container.querySelector('.lobby-main'), { basla: (veri) => { ekranNo++; if (onGameStart) onGameStart(veri); } });
   }
 
   /** Süren her işi ve odayı bırakıp menüye döner; neden varsa söyler. Çocuk hiçbir bekleme ekranında takılı kalmaz */
@@ -387,26 +391,52 @@ const Lobby = (() => {
     // Güvenlik (XSS): wordLength Firebase'deki lobiden gelir, kuralda doğrulanmıyor → tam sayıya zorla
     // ve lobi seçeneği aralığına (3-8 harf) sıkıştır: Array(1e9) / negatif uzunluk DOM'u kilitlemesin
     const wordLength = Math.min(Math.max(parseInt(rawWordLength, 10) || 5, 3), 8);
-    let currentWord = '';
+    const no = ekran(`<div class="word-setup" data-oyun="${escapeHTML(currentGameType)}"></div>`);
+    // Ekranı çizen: oyunun kendisi (LobiEk) ya da aşağıdaki sade ekran. Döner: { hata, kabul, soz, yoket }
+    const yazma = (ek().yazma || sadeYazma)(container.querySelector('.word-setup'), {
+      harf: wordLength,
+      ad: opponentName || '?',
+      gonder: (word) => Multiplayer.send('SET_WORD', { word })
+    });
 
-    const no = ekran(`
-      <div class="word-setup" data-oyun="${escapeHTML(currentGameType)}">
+    Multiplayer.on('WORD_ACCEPTED', () => yazma.kabul(TR.mp.wordAccepted));
+
+    Multiplayer.on('OPPONENT_READY', () => yazma.soz(TR.mp.opponentReady));
+
+    Multiplayer.on('GAME_START', (data) => {
+      Multiplayer.offAll();
+      yazma.yoket();
+      if (onGameStart) onGameStart(data);
+    });
+
+    Multiplayer.on('ERROR', (data) => yazma.hata(data.message));
+
+    Multiplayer.on('OPPONENT_LEFT', () => {
+      showError(TR.mp.opponentLeft);
+      // Bu iki saniyede ana sayfaya dönüp başka oyun açan çocuğun ekranına menü çizilmesin
+      setTimeout(() => { if (no === ekranNo && container.querySelector('.word-setup')) menuyeDon(); }, 2000);
+    });
+  }
+
+  /** Oyunun kendi ekranı yoksa: kutular, klavye, "Gönder". kok: .word-setup */
+  function sadeYazma(kok, { harf: wordLength, ad, gonder: yolla }) {
+    let currentWord = '';
+    kok.innerHTML = `
         <h2>${TR.mp.writeWord}</h2>
         <p class="word-setup-info">${TR.mp.writeWordDesc.replace('{n}', wordLength)}</p>
-        <p class="word-setup-opponent">${TR.mp.opponent}: <strong>${escapeHTML(opponentName || '?')}</strong></p>
+        <p class="word-setup-opponent">${TR.mp.opponent}: <strong>${escapeHTML(ad)}</strong></p>
         <div class="word-boxes">${Array(wordLength).fill('<div class="word-box"></div>').join('')}</div>
         <div class="word-klavye"></div>
         <div class="word-gir"></div>
-        <div class="word-setup-status" role="status"></div>
-      </div>`);
+        <div class="word-setup-status" role="status"></div>`;
 
-    const boxes = container.querySelectorAll('.word-box');
-    const statusEl = container.querySelector('.word-setup-status');
+    const boxes = kok.querySelectorAll('.word-box');
+    const statusEl = kok.querySelector('.word-setup-status');
 
     // Harf klavyesi (js/harf-klavyesi.js, games.json `files`): ekran değişince kendini kapatır
-    const klavye = window.HarfKlavyesi.kur(container.querySelector('.word-klavye'), {
+    const klavye = window.HarfKlavyesi.kur(kok.querySelector('.word-klavye'), {
       gir: TR.mp.send,
-      girKabi: container.querySelector('.word-gir'),
+      girKabi: kok.querySelector('.word-gir'),
       onHarf: (h) => { if (currentWord.length < wordLength) { currentWord += h; updateBoxes(); } },
       onSil: () => { currentWord = currentWord.slice(0, -1); updateBoxes(); },
       onGir: gonder
@@ -428,36 +458,15 @@ const Lobby = (() => {
       if (currentWord.length !== wordLength) return;
       klavye.kapat(true);
       submitBtn.textContent = TR.mp.waiting;
-      Multiplayer.send('SET_WORD', { word: currentWord });
+      yolla(currentWord);
     }
-
-    Multiplayer.on('WORD_ACCEPTED', () => {
-      statusEl.textContent = TR.mp.wordAccepted;
-      statusEl.className = 'word-setup-status accepted';
-    });
-
-    Multiplayer.on('OPPONENT_READY', () => {
-      statusEl.textContent = TR.mp.opponentReady;
-    });
-
-    Multiplayer.on('GAME_START', (data) => {
-      Multiplayer.offAll();
-      klavye.yoket();
-      if (onGameStart) onGameStart(data);
-    });
-
-    Multiplayer.on('ERROR', (data) => {
-      statusEl.textContent = data.message;
-      statusEl.className = 'word-setup-status error';
-      klavye.kapat(false);
-      submitBtn.textContent = TR.mp.send;
-    });
-
-    Multiplayer.on('OPPONENT_LEFT', () => {
-      showError(TR.mp.opponentLeft);
-      // Bu iki saniyede ana sayfaya dönüp başka oyun açan çocuğun ekranına menü çizilmesin
-      setTimeout(() => { if (no === ekranNo && container.querySelector('.word-setup')) menuyeDon(); }, 2000);
-    });
+    const durum = (metin, sinif) => { statusEl.textContent = metin; if (sinif) statusEl.className = 'word-setup-status ' + sinif; };
+    return {
+      kabul: (metin) => durum(metin, 'accepted'),
+      soz: (metin) => durum(metin),
+      hata: (metin) => { durum(metin, 'error'); klavye.kapat(false); submitBtn.textContent = TR.mp.send; },
+      yoket: () => klavye.yoket()
+    };
   }
 
   // ── Helpers ──

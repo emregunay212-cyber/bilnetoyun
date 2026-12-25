@@ -84,7 +84,7 @@ denet('rastgele harf: 0 üç yıldız; hiçbir robot takılmaz', () => { assert.
 denet('ilk kelime hayvandır; 1000 örnek tahminin hepsinde üç işaret de çıkar, örnek kelimeyi bulmaz', () => {
     for (let i = 0; i < 1000; i++) {
         const g = M.kelimeSec(0, { ilk: true, rast }), t = M.ornekTahmin(g.duz, rast);
-        assert.equal(g.konu, 'Hayvan'); assert.notEqual(t, g.duz);
+        assert.equal(g.konu, 'Hayvan'); assert.notEqual(t, g.duz); assert.equal(new Set(t).size, 4, 'örnekte yinelenen harf: ' + t);
         assert.equal(new Set(P.degerlendir(t, g.duz)).size, 3, g.duz + ' / ' + t);
         assert.ok(P.degerlendir(t, g.duz).filter((d) => d === 'yerinde').length <= 2);
     }
