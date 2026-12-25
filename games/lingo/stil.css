@@ -56,11 +56,11 @@ button { font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 600; color: 
 .sc.enIyi { display: none; }
 #ayarBtn, #pesBtn { height: 44px; min-width: 44px; border-radius: 22px; background: var(--kagit); box-shadow: 0 2px 0 var(--cizgi); }
 #ayarBtn { padding: 0; background: var(--yesil-k); box-shadow: 0 2px 0 #1b4a19; } #ayarBtn.resimsiz::after { content: 'II'; font: 700 20px 'Fredoka', sans-serif; color: #fff; } #ayarBtn img { display: block; width: 26px; height: 26px; margin: auto; }
-#pesBtn { padding: 0 12px; font-size: 15px; color: var(--ink2); white-space: nowrap; }
+#pesBtn { margin-right: 8px; padding: 0 12px; font-size: 15px; color: var(--ink2); white-space: nowrap; }      /* mola isteyen parmak kelimeyi bitirmesin: iki düğmenin arası en az 12 px */
 #pesBtn:active, #ayarBtn:active, .kipSec button:active, .sessiz:active { transform: scale(0.97); }
 .dik .sc small, .yatay .sc small, .mini .sc small { display: none; }
-.dar #sag { gap: 3px; } .dar .sc { padding: 0 7px; gap: 3px; } .dar .sc img { width: 20px; height: 20px; } .dar .sc b { font-size: 16px; } .dar #pesBtn { padding: 0 8px; font-size: 14px; }
-.dar.takim #levels { gap: 0; }
+.dar #sag { gap: 3px; } .dar .sc { padding: 0 7px; gap: 3px; } .dar .sc img { width: 20px; height: 20px; } .dar .sc b { font-size: 16px; } .dar #pesBtn { margin-right: 9px; padding: 0 8px; font-size: 14px; }
+.dik.takim .sc { padding: 0 7px; } .dar.takim .sc { padding: 0 5px; } .dar.takim #levels { gap: 0; padding: 3px 4px; } .takim .lv.ok::after { width: clamp(9px, 58%, 18px); }
 @media (min-width: 1560px) { .genis .sc.enIyi { display: flex; } }
 @media (max-width: 1559px) { .genis.takim .sc small { display: none; } .genis.takim .sc { padding: 0 6px; gap: 2px; } .genis.takim .sc b { font-size: 17px; } .genis.takim #sag { gap: 4px; } .genis.takim #modeSeg button { padding: 0 7px; font-size: 14px; } .genis.takim #pesBtn { padding: 0 8px; font-size: 14px; } }
 
@@ -94,8 +94,10 @@ body:is(.yatay, .mini) #ipucu::after { display: none; }
 .tirtil .tile.hi { background: none !important; box-shadow: none; }
 .tirtil .tile.hi-yerinde { color: #fff; } .tirtil .tile.hi-baska { color: var(--hi-baska-yazi); } .tirtil .tile.hi-yok { color: #3f4a37; }
 .tirtil .tile.hi-baska::before { inset: 4%; }
-.tirtil .tile.hi-yerinde::after, .tirtil .tile.hi-baska::after { right: 50%; bottom: 5%; transform: translateX(50%); width: max(11px, 0.34em); height: max(11px, 0.34em); }
-.tirtil .tile.hi-yerinde, .tirtil .tile.hi-baska { padding-bottom: 0.22em; }
+.tirtil .tile.hi-yerinde::after, .tirtil .tile.hi-baska::after { right: 50%; bottom: 5%; transform: translateX(50%); width: 0.36em; height: 0.36em; }
+.tirtil .tile.hi-yerinde, .tirtil .tile.hi-baska { padding-bottom: 0.34em; }
+/* 46 px'ten küçük boğumda tik S'nin altına değip Ş gibi okunurdu: orada koyu mor (ya da kesik çerçeve) yeter, tik yaprakta ve tuşta durur */
+.tirtil.ufak .tile { padding-bottom: 0; } .tirtil.ufak .tile::after { content: none; }
 .row { position: absolute; display: flex; align-items: center; justify-content: center; }
 .row .tile { position: relative; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 26%; font-family: 'Fredoka', sans-serif; font-weight: 700; line-height: 1; box-shadow: 0 1px 2px rgba(44, 58, 18, 0.25); }
 .row .tile.hi-yok { box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.12); }

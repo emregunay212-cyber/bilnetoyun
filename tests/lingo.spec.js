@@ -6,6 +6,7 @@
    • ekran klavyesiyle yanlış tahmin: işaretler, yaprak, ileti; dayanan parmak varken de yazılır
    • sayfa kapanıp açılınca kaldığı tahminden sürer; biten kelimede sıradaki gelir
    • anlam panosu: 700 ms kilit, kendiliğinden geçiş, dokununca bekleme
+   • ilk kelimede duran çocuğa el doğru harfi gösterir; çift dokunuş alttaki tuşa, panoya, geri bildirime ve "Pes et"e ikinci kez geçmez
    • "2 Takım" sorusu; süre gizli sekmede başlamaz; bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür
    Kuralların tamamı tarayıcısız: node tests/lingo-motor.mjs · İkisi birden: npm run test:lingo (PORT=8775 ile başka port)
    ============================================ */
@@ -125,8 +126,11 @@ test('ekran klavyesi: yanlış tahmin yaprağa yazılır, işaretler ve ileti do
     await bas('Gir');
     await expect(page.locator('#msg')).toContainText('Bir boğum boş kaldı');
     await expect(page.locator('#board .row .tile')).toHaveCount(0);
-    await bas('N'); await bas('Gir');
+    await bas('N'); await bas('Gir'); await bas('Gir');                             // Gir'e çift basış: söz de işaretler de kalır
     await expect(page.locator('#msg')).toContainText('3 harf başka yerde');      // KALEM ↔ KEMAN
+    await bas('Gir');
+    await expect(page.locator('#msg')).toContainText('3 harf başka yerde');
+    await expect(page.locator('#board .row .tile')).toHaveCount(5);
     const satir = page.locator('#board .row').first().locator('.tile');
     await expect(satir).toHaveText(['K', 'E', 'M', 'A', 'N']);
     expect(await satir.evaluateAll((L) => L.map((e) => (e.className.match(/hi-(\w+)/) || [])[1]))).toEqual(['yerinde', 'baska', 'baska', 'baska', 'yok']);
@@ -190,6 +194,58 @@ test('anlam panosu: ikinci Enter atlatmaz (700 ms), sonra Enter geçirir; çizgi
     await boy(page, 4);
     await page.mouse.click(20, 300);
     await boy(page, 5);
+});
+
+test('ilk kelimede duran çocuğa el doğru harfin tuşunu gösterir; dediği yapılınca kelime bilinir, sonra harf göstermez', async ({ page }) => {
+    await page.goto('/games/lingo/');
+    await boy(page, 2);
+    /** Parmak ucunun değdiği tuş */
+    const uc = () => page.evaluate(() => { const e = document.querySelector('#el'); if (!e || /** @type {HTMLElement} */ (e).hidden) return ''; const r = e.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width * 0.28, r.top + 8).map((x) => x.closest('[data-harf]')).filter(Boolean).map((x) => x && x.getAttribute('data-harf'))[0] || 'boş'; });
+    const w = await eksik(page);
+    await expect.poll(uc, { timeout: 12_000 }).toBe(w);
+    await page.locator(`#kb [data-harf="${w}"]`).click();
+    await expect.poll(uc, { timeout: 12_000 }).toBe('Gir');
+    await page.locator('[data-harf="Gir"]').click();
+    await expect(page.locator('#kazanc')).toHaveText('+20 puan');
+    await sonraki(page);
+    await boy(page, 3);
+    await page.waitForTimeout(5200);
+    expect(await uc(), 'harf yazmayı bilen çocuğa cevabı söylemez').toBe('');
+});
+
+test('çift dokunuş tek dokunuştur: "Sonraki", "Devam et", pano ve takımda "Pes et"', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 608 });
+    await kayitla(page, seri(5));
+    await page.goto('/games/lingo/');
+    await boy(page, 5);
+    /** Aynı noktaya arada bekleme olmadan iki dokunuş: ikincisi o anda altta ne varsa ona gider. nokta: seçici ya da [x, y] */
+    const cift = (nokta) => page.evaluate((n) => {
+        const e = typeof n === 'string' ? document.querySelector(n) : null, r = e && e.getBoundingClientRect(), x = r ? r.left + r.width / 2 : +n[0], y = r ? r.top + r.height / 2 : +n[1];
+        for (const no of [11, 12]) for (const tur of ['pointerdown', 'pointerup']) (document.elementFromPoint(x, y) || document.body).dispatchEvent(new PointerEvent(tur, { bubbles: true, cancelable: true, pointerId: no, pointerType: 'touch', clientX: x, clientY: y }));
+    }, nokta);
+    const dolu = () => page.locator('.tirtil .tile.filled').count();
+    await page.locator('#ayarBtn').click();
+    await cift('#devamBtn');
+    await expect(page.locator('#ayar')).toBeHidden();
+    expect(await dolu(), '"Devam et"in altındaki tuş').toBe(0);
+    await yaz(page, page, 'ALEM'); await page.keyboard.press('Enter');
+    await expect(page.locator('#nextBtn')).toBeVisible(); await page.waitForTimeout(760);
+    await cift([60, 500]);
+    await expect(page.locator('#anlam'), 'çift dokunan da bekletir').toHaveClass(/bekler/);
+    await page.waitForTimeout(600);
+    await cift('#nextBtn');
+    await boy(page, 6);
+    expect(await dolu(), '"Sonraki"nin altındaki tuş').toBe(0);
+    await page.waitForTimeout(600);                           // sonra aynı yerdeki tuş yine yazar
+    await page.locator('#kb [data-harf="Z"]').click();
+    await expect(page.locator('.tirtil .tile.filled')).toHaveText(['Z']);
+    // Takımda pes edenin ikinci dokunuşu rakibin tek hakkını da bitirmez
+    await page.evaluate((u) => { localStorage.lingo_used = JSON.stringify(u); }, seri(5, { m: 'team', s: [{ w: 'KUŞ', r: 1, t: 0 }, { w: 'KEDİ', r: 0, t: 1 }] }));
+    await page.reload(); await boy(page, 5);
+    await cift('#pesBtn');
+    await expect(page.locator('#msg')).toContainText('tek hakkınız var!');
+    await page.waitForTimeout(1200);
+    await expect(page.locator('#nextBtn')).toBeHidden();
 });
 
 test('"2 Takım" oynanan seriyi sormadan silmez; takımda 3 harften başlar, 8 kelime; soru küçük ekrana sığar', async ({ page }) => {
@@ -282,6 +338,7 @@ test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; har
         await page.goto('/games/lingo/');
         await page.evaluate((u) => { localStorage.lingo_used = JSON.stringify(u); }, seri(n, n === 10 ? { h: ['KAPLANLARA'] } : {}));
         await page.reload();
+        await page.evaluate(() => document.fonts.load('700 20px Fredoka', 'SŞ'));
         for (const [width, height, enAz] of BOY) {
             await page.setViewportSize({ width, height });
             await page.waitForTimeout(250);
@@ -292,6 +349,13 @@ test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; har
                 icinde('ipucu', ip); icinde('klavye', kb); icinde('ileti', il); T.forEach((r, i) => icinde('boğum ' + i, r)); K.forEach((r, i) => icinde('tuş ' + i, r)); P.forEach((r, i) => icinde('yaprak ' + i, r));
                 const sahne = k('#sahne'), alan = `${Math.round(sahne.top)} ${Math.round(sahne.height)}`, tahta = document.getElementById('board'); if (!tahta || tahta.dataset.alan !== alan) o.push('harfler boğumlardan kaymış');
                 if (T[0].width < enAzBogum) o.push('boğum ' + T[0].width.toFixed(1));
+                if (k('#ayarBtn').left - k('#pesBtn').right < 10) o.push('"Pes et" duraklat düğmesine yapışık');
+                // Boğumdaki tik harfe değmez (S altındaki tikle Ş, C Ç gibi okunurdu): harfin gerçek alt ucu ile tikin üstü arası
+                const t = document.querySelector('.tirtil .tile.lock'), s = t && getComputedStyle(t), a = t && getComputedStyle(t, '::after'), c = document.createElement('canvas').getContext('2d');
+                if (t && s && a && c && a.content !== 'none') {
+                    const r = t.getBoundingClientRect(); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+                    for (const h of 'SCŞÇ') { const m = c.measureText(h), alt = r.top + (r.height - parseFloat(s.paddingBottom)) / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.actualBoundingBoxDescent, bosluk = r.bottom - parseFloat(a.bottom) - parseFloat(a.height) - alt; if (bosluk < 2) o.push(`${h} ile tik arası ${bosluk.toFixed(1)} px (boğum ${r.width.toFixed(0)})`); }
+                }
                 K.forEach((r) => { if (r.width < 43.9 || r.height < 43.9) o.push(`tuş ${r.width.toFixed(1)}x${r.height.toFixed(1)}`); });
                 const kes = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
                 T.forEach((r) => { if (kes(r, ip) || kes(r, kb) || (!mini && kes(r, il))) o.push('boğumun üstüne biniyor'); });

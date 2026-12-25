@@ -5,12 +5,12 @@
 /* global LingoMotor, LingoSahne, HarfKlavyesi, HarfIpucu, SozcukBankasi */
 (function () {
     const $ = (id) => document.getElementById(id), B = document.body, DURGUN = LingoSahne.DURGUN;
-    const USED = 'lingo_used', STATS = 'lingo_stats', KILIT = 700, ANLAM_SN = 6;
+    const USED = 'lingo_used', STATS = 'lingo_stats', KILIT = 700, CIFT = 500, ANLAM_SN = 6;      // CIFT: çift dokunuşun ikincisi bu süre içinde gelir (ms)
     const TAKIM = [{ ad: 'Kaplanlar', tur: 'kaplan' }, { ad: 'Yunuslar', tur: 'yunus' }];
     const S = LingoSahne.kur({ zemin: $('zemin'), tuval: $('tuval') });
     let M = null, klavye = null, darMi = null;
     // yaz: harf bekler · ac: tahmin açılıyor · kutla · anlam: pano · koza · ozet
-    let faz = 'bos', kutular = [], satirlar = [], yer = null, sure = 0, sureAcik = false, sesli = true, bosta = 0, panoSn = 0, bekletildi = false, panoT = 0, iletiSn = 0, acemi = false, sorulan = null;
+    let faz = 'bos', kutular = [], satirlar = [], yer = null, sure = 0, sureAcik = false, sesli = true, bosta = 0, panoSn = 0, bekletildi = 0, panoT = 0, iletiSn = 0, acemi = false, sorulan = null;
 
     /* ---------- kayıt ---------- */
     const depo = window.storage;
@@ -46,7 +46,7 @@
     function el(tag, sinif, yazi) { const e = document.createElement(tag); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
     function resim(src, sinif) { const r = el('img', sinif); r.alt = ''; r.draggable = false; r.src = src; return r; }
     const ikon = (ad, sinif) => resim(window.OyunGorsel.yol('ortak', ad), sinif), gorsel = (ad) => resim(window.OyunGorsel.yol('lingo', ad));
-    let isler = [], yutma = 0;
+    let isler = [], yutma = { t: -1e4, x: 0, y: 0 };
     /** Oyun saatiyle gecikme: sekme gizliyken durur, hizlandir() ile hemen biter */
     const sonra = (sn, f) => { isler.push({ t: sn, f }); };
     function hizlandir() { let n = 0; while (isler.length && n++ < 200) { const j = isler.sort((a, b) => a.t - b.t).shift(); j.f(true); } }
@@ -64,13 +64,15 @@
         b.addEventListener('pointerup', (e) => {
             if (e.pointerId !== no) return;
             no = null; const r = b.getBoundingClientRect();
-            if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) { yutma = performance.now(); b.blur(); f(e); }
+            if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) { yut(e); b.blur(); f(e); }
         });
         b.addEventListener('pointercancel', () => { no = null; });
         b.addEventListener('click', (e) => { if (e.detail === 0) { b.blur(); f(e); } });
     }
-    // Düğme parmak kalkınca iş gördü; ardından gelen click altından çıkan tuşa yazmasın
-    document.addEventListener('click', (e) => { if (e.detail !== 0 && performance.now() - yutma < 450 && !(e.target.closest && e.target.closest('label'))) { e.stopPropagation(); e.preventDefault(); } }, true);
+    // Düğme parmak kalkınca iş gördü ve ekran değişti. Aynı parmağın click'i de, çift dokunan çocuğun aynı yere gelen ikinci dokunuşu da altından çıkan tuşa ya da düğmeye geçmez
+    const yut = (e) => { yutma = { t: performance.now(), x: e.clientX, y: e.clientY }; };
+    document.addEventListener('pointerdown', (e) => { if (performance.now() - yutma.t < CIFT && Math.hypot(e.clientX - yutma.x, e.clientY - yutma.y) < 40) e.stopPropagation(); }, true);
+    document.addEventListener('click', (e) => { if (e.detail !== 0 && performance.now() - yutma.t < CIFT && !(e.target.closest && e.target.closest('label'))) { e.stopPropagation(); e.preventDefault(); } }, true);
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     const pencere = () => !$('ayar').hidden || !$('soru').hidden || !$('summary').hidden;
 
@@ -104,7 +106,7 @@
         S.tur(M.kip === 'team' ? TAKIM[M.sira].tur : 'yesil');
         yer = S.yerles({ x: a.left, y: a.top, w: a.width, h: a.height }, n, buyu);
         kap.textContent = '';
-        const govde = el('div', 'tirtil'); kutular = yer.bogum.map((b) => {
+        const govde = el('div', 'tirtil' + (yer.yer.d < 46 ? ' ufak' : '')); kutular = yer.bogum.map((b) => {
             const t = el('div', 'tile'), d = b.d;
             Object.assign(t.style, { left: b.x - a.left - d / 2 + 'px', top: b.y - a.top - d / 2 + 'px', width: d + 'px', height: d + 'px', fontSize: Math.max(16, d * 0.54) + 'px' });
             govde.append(t); return t;
@@ -188,6 +190,7 @@
         if (faz === 'ac' && !M.bitti) hizlandir();
         if (faz !== 'yaz' || pencere()) return;
         const r = M.harfYaz(h);
+        acemi = false;
         if (!r) { SES.dolu(); return; }
         if (r.atla !== undefined) { S.zipla(r.atla, 150); SES.harf(); return; }
         govdeCiz(); S.zipla(r.i, 200); SES.harf();
@@ -200,8 +203,8 @@
     }
     function gonder() {
         bosta = 0; $('el').hidden = true;
-        if (faz === 'ac' && !M.bitti) hizlandir();
         if (faz !== 'yaz' || pencere()) return;
+        if (!M.yazilan.length && M.gecmis.length) { S.zipla(M.bos[0], 130); return; }      // Gir'e çift basan "2 harf yerinde" sözünü yitirmesin: yalnız yazılacak boğum kıpırdar
         const once = M.acik, r = M.tahmin();
         if (!r) return;
         if (r.tur === 'eksik') { soz(r.eksik === 1 ? 'Bir boğum boş kaldı' : `${r.eksik} boğum boş kaldı`, 'sars'); SES.dolu(); return; }
@@ -286,7 +289,7 @@
         $('nextYazi').textContent = !M.son ? 'Sonraki kelime' : M.kip === 'team' ? 'Sonucu gör' : 'Koza zamanı';
     }
     function panoAc() {
-        faz = 'anlam'; panoSn = 0; bekletildi = false; panoT = performance.now();
+        faz = 'anlam'; panoSn = 0; bekletildi = 0; panoT = performance.now();
         $('alt').classList.add('panoda'); const p = $('anlam'); p.hidden = false; p.classList.remove('bekler');
         if (!DURGUN && p.animate) p.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     }
@@ -297,9 +300,9 @@
         M.ileri(); turBasla(true);
     }
     document.addEventListener('pointerdown', (e) => {
-        if (faz === 'koza') { if (performance.now() - panoT > KILIT) { yutma = performance.now(); S.kozaGec(); } return; }
+        if (faz === 'koza') { if (performance.now() - panoT > KILIT) { yut(e); S.kozaGec(); } return; }
         if (faz !== 'anlam' || pencere() || kilitli() || (e.target.closest && e.target.closest('button'))) return;
-        if (!bekletildi) { bekletildi = true; $('anlam').classList.add('bekler'); } else { yutma = performance.now(); ilerle(); }
+        if (!bekletildi) { bekletildi = performance.now(); $('anlam').classList.add('bekler'); } else if (performance.now() - bekletildi > CIFT) { yut(e); ilerle(); }
     });
 
     /* ---------- seri sonu: koza → kelebek → özet ---------- */
@@ -366,7 +369,7 @@
     $('sesChk').addEventListener('change', (e) => { sesli = e.target.checked; M.ayar('sessiz', !sesli); if (sesli) SES.harf(); });
 
     document.addEventListener('keydown', (e) => {
-        bosta = 0;
+        bosta = 0; yutma.t = -1e4;                            // araya tuş girdiyse çift dokunuş değildir
         if (e.key === 'Escape') { if (!$('soru').hidden) soruKapat(); else if (!$('ayar').hidden) ayarKapat(); return; }
         if (e.ctrlKey || e.altKey || e.metaKey || (e.key !== 'Enter' && e.key !== ' ')) return;
         if (faz === 'koza') { e.preventDefault(); if (!e.repeat && !kilitli()) S.kozaGec(); return; }
@@ -398,13 +401,13 @@
         if (faz !== 'ozet' || $('summary').hidden === false) S.ciz(dt);
         if (kelebekT) S.kelebekKart(kelebekT.c, kelebekT.n, t / 1000);
     }
-    /** 4 sn duran acemiye el klavyeyi, harfleri dizip bekleyene Gir tuşunu gösterir */
+    /** İlk harfini yazana dek 4 sn duran acemiye el DOĞRU harfin tuşunu gösterir (öğretme turu); harfleri dizip bekleyene Gir tuşunu */
     function elGoster() {
         const e = $('el'), hepsi = M.bos.length === M.yazilan.length, goster = (hepsi && bosta > 3) || (acemi && bosta > 4 && !M.yazilan.length && !M.gecmis.length);
         if (goster === !e.hidden) return;
         e.hidden = !goster; if (!goster) return;
-        const h = document.querySelector(hepsi ? '[data-harf="Gir"]' : '#kb [data-harf="K"]'), r = h && h.getBoundingClientRect(); if (!r) { e.hidden = true; return; }
-        e.style.left = Math.min(innerWidth - 50, r.left + r.width / 2 - 14) + 'px'; e.style.top = Math.min(innerHeight - 56, r.top + r.height * 0.45) + 'px';
+        const h = document.querySelector(hepsi ? '[data-harf="Gir"]' : `#kb [data-harf="${M.harfler[M.bos[0]]}"]`), r = h && h.getBoundingClientRect(); if (!r) { e.hidden = true; return; }
+        e.style.left = Math.min(innerWidth - 50, r.left + r.width / 2 - 14) + 'px'; e.style.top = Math.min(innerHeight - 46, r.top + r.height * 0.45) + 'px';
     }
     document.addEventListener('pointerdown', () => { bosta = 0; }, { capture: true, passive: true });
 
@@ -420,7 +423,7 @@
     (async () => {
         if (typeof SozcukBankasi === 'undefined' || !SozcukBankasi.liste({ dil: 'tr', harf: 2 }).length) { soz('Kelimeler gelmedi. Sayfayı yenile.'); return; }
         const used = await oku(USED, {}), st = await oku(STATS, null);
-        acemi = !st && !Object.keys(used || {}).length;
+        acemi = !st && Object.values(used || {}).flatMap((v) => (Array.isArray(v) ? v : [])).length <= 1;      // hiç oynamamış; yalnız açıp kapatan da sayılır
         M = LingoMotor.kur({ banka: SozcukBankasi, degerlendir: HarfIpucu.degerlendir, kullanilan: used, stats: st || {},
             yaz: { used: (v) => yazK(USED, v), stats: (v) => yazK(STATS, v), jeton: (p) => BilnetBridge.submitScore({ gameId: 'lingo', score: p, tier: 1, stats: {} }), yildiz: (n) => yildizVer(n) } });
         SozcukBankasi.hazirla().catch(() => { /* geniş liste yoksa her tahmin kabul edilir */ });
@@ -428,6 +431,7 @@
         sureAcik = M.ayar('sure'); sesli = !M.ayar('sessiz'); $('timerChk').checked = sureAcik; $('sesChk').checked = sesli;
         HarfIpucu.anahtar($('anahtar'));
         const nasil = M.basla();
+        if (M.oynandi) acemi = false;
         olc();
         if (nasil === 'ozet') { faz = 'anlam'; turCiz(false); ozetAc(M.ozet()); } else turBasla(false);
         requestAnimationFrame(dongu);
