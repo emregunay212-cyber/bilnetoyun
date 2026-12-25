@@ -158,32 +158,35 @@ test.describe('uçuş', () => {
 });
 
 test.describe('tuval', () => {
-    test('her pencerede çerçeve kadardır, ekran dönünce de; ilk basış uçurur, bölümü yeniden kurdurmaz', async ({ page }) => {
-        let kurulan = 0;
-        page.on('console', (m) => { if (/Seviye \d hazır/.test(m.text())) kurulan += 1; });
-        // Bir an doğru görünüp sonra büyümesin: birkaç kare beklenir
-        const boy = () => page.evaluate(async () => {
-            for (let i = 0; i < 5; i++) await new Promise((r) => requestAnimationFrame(r));
-            const k = document.getElementById('unity-canvas').getBoundingClientRect();
-            return [Math.round(k.top), Math.round(k.width) - innerWidth, Math.round(k.height) - innerHeight];
-        });
-        for (const [w, h] of [[1334, 540], [828, 328], [2400, 1130], [358, 518]]) {
+    // Bir an doğru görünüp sonra büyümesin: birkaç kare beklenir
+    const boy = (page) => page.evaluate(async () => {
+        for (let i = 0; i < 5; i++) await new Promise((r) => requestAnimationFrame(r));
+        const k = document.getElementById('unity-canvas').getBoundingClientRect();
+        return [Math.round(k.top), Math.round(k.width) - innerWidth, Math.round(k.height) - innerHeight];
+    });
+    for (const [w, h] of [[1334, 540], [828, 328], [2400, 1130], [358, 518]]) {
+        test(`${w}x${h} penceresinde çerçeve kadardır; ilk basış uçurur, bölümü yeniden kurdurmaz`, async ({ page }) => {
+            let kurulan = 0;
+            page.on('console', (m) => { if (/Seviye \d hazır/.test(m.text())) kurulan += 1; });
             await page.setViewportSize({ width: w, height: h });
             await ac(page);
             await durum(page).toBe('hazir 1');
-            expect(await boy(), `açılış ${w}x${h}`).toEqual([0, 0, 0]);
+            expect(await boy(page), 'açılış').toEqual([0, 0, 0]);
             const once = kurulan;
             await page.keyboard.press('ArrowRight');
             await durum(page).toBe('oyun 1');
-            expect(await boy(), `uçuş ${w}x${h}`).toEqual([0, 0, 0]);
+            expect(await boy(page), 'uçuş').toEqual([0, 0, 0]);
             await durum(page).toBe('oyun 1');
-            expect(kurulan, `ilk basış bölümü yeniden kurdurmaz ${w}x${h}`).toBe(once);
-        }
-        await page.keyboard.press('r');                                 // "Hadi uçalım!" ekranında telefon yan çevrilir
+            expect(kurulan, 'ilk basış bölümü yeniden kurdurmaz').toBe(once);
+        });
+    }
+    test('ekran dönünce de çerçeve kadardır: açılış ekranında, kazandıktan sonra', async ({ page }) => {
+        await page.setViewportSize({ width: 358, height: 518 });
+        await ac(page);
         await durum(page).toBe('hazir 1');
-        await page.setViewportSize({ width: 828, height: 328 });
+        await page.setViewportSize({ width: 828, height: 328 });        // "Hadi uçalım!" ekranında telefon yan çevrilir
         await otursun(page, 828, 328);
-        expect(await boy()).toEqual([0, 0, 0]);
+        expect(await boy(page)).toEqual([0, 0, 0]);
         await page.keyboard.press('Enter');
         await durum(page).toBe('oyun 1');
         await page.setViewportSize({ width: 358, height: 518 });        // uçarken döndü: kendi oranında sürer, sonraki bölüm ekranı doldurur
@@ -196,7 +199,7 @@ test.describe('tuval', () => {
         await page.keyboard.press('Enter');
         await durum(page).toBe('hazir 2');
         await otursun(page, 358, 518);
-        expect(await boy()).toEqual([0, 0, 0]);
+        expect(await boy(page)).toEqual([0, 0, 0]);
     });
 });
 
