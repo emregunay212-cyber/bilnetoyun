@@ -328,6 +328,17 @@ denet('harf-tahmin: ilk harfini son hakkında bulan, sayısıyla kazanır (3 har
     await son(A, B, m);
 });
 
+denet('Hızlı Oyun: kelime 5 harf 10 hak, harf 5 harf 15 hak (10 hakta sık harfleri söyleyen iki çocuğun maçlarının %80\'i tabela yanmadan bitiyordu)', async () => {
+    for (const [oyun, hak, kural] of [['kelime-tahmin', 10, undefined], ['harf-tahmin', 15, 2]]) {
+        const A = cihaz('Ada'); let oda;
+        await A.M.connect(); A.M.on('LOBBY_CREATED', (d) => { oda = d.lobbyId; });
+        await A.M.send('QUICK_PLAY', { gameType: oyun }); await tik();
+        const o = rtdb.get('lobbies/' + oda);
+        assert.deepEqual([o.wordLength, o.maxTurns, o.hostKural], [5, hak, kural], oyun);
+        await A.M.send('LEAVE_LOBBY'); await tik();
+    }
+});
+
 // ---------------------------------------------------------------- robotlar
 const HARF = [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'];
 const havuz = (n) => { const w = {}; sahteBanka({ window: w }); return w.SozcukBankasi.BANKA.filter((k) => k.length === n); };

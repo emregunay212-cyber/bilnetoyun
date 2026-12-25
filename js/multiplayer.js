@@ -444,7 +444,8 @@ const Multiplayer = (() => {
     const ayar = { gameType };
     if (gameType === 'kod-macerasi') ayar.gridSize = 6;
     else if (gameType === 'satranc') ayar.hostColor = Math.random() < 0.5 ? 'white' : 'black';
-    else if (KELIME_OYUNU.includes(gameType)) { ayar.wordLength = 5; ayar.maxTurns = 10; }
+    // Harf Tahmin'de 15: 10 hakta küçük çocukların maçlarının çoğu kelime açılmadan bitiyordu
+    else if (KELIME_OYUNU.includes(gameType)) { ayar.wordLength = 5; ayar.maxTurns = gameType === 'harf-tahmin' ? 15 : 10; }
     if (await createLobby(ayar, no, { quickPlay: true })) odalariKolla(gameType, no, currentLobbyId);
   }
 
@@ -1019,8 +1020,7 @@ const Multiplayer = (() => {
             yeniKural: yeniHarfKurali(lobby),
             ...durumBilgisi(lobby)
           });
-          if (lobby.currentTurn === currentRole) emit('YOUR_TURN', {});
-          else emit('WAIT_TURN', {});
+          emit(lobby.currentTurn === currentRole ? 'YOUR_TURN' : 'WAIT_TURN', durumBilgisi(lobby));
         }
 
         if (KELIME_OYUNU.includes(lobby.gameType)) {
