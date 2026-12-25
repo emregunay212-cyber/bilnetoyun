@@ -356,20 +356,20 @@
       "subject": "matematik",
       "age": [5, 9],
       "minutes": 3,
-      "levels": 3,
+      "levels": 8,
       "anlat": ["matematik", "sayi", "soru", "hizli"],
       "gorunus": ["kac eder", "sonucu", "cevabi", "yildiz"],
-      "teaches": "Toplama, çıkarma ve hızlı işlem",
-      "short": "Toplama-çıkarma alıştırmalarıyla dört işlemi eğlenerek öğren.",
-      "about": "Matematik oyunu, çocuklara toplama ve çıkarma başta olmak üzere temel işlemleri oyunlaştırarak öğretir. Doğru cevaplarla yıldız toplar, hız ve doğruluğunu artırırsın. İlkokul matematik pratiği için ücretsiz ve eğlenceli bir kaynak.",
+      "teaches": "20'ye kadar toplama ve çıkarma, 10'a tamamlama, eksik sayıyı bulma",
+      "short": "Topla, çıkar, çiçekler arasından doğru sayıyı bul; Arı Vız'ın kavanozu bal dolsun!",
+      "about": "Matematik oyununda Arı Vız'ın peteği işlemi gösterir: 3 + 5 sorusunda önce 3 sarı, sonra 5 turuncu göz dolar. Çocuk gözlere dokunup sayar, yanıtı çiçekler arasından seçer; her doğruda bal kavanoza akar, altı doğruda kavanoz dolar. Sekiz bölümde 5'e ve 10'a kadar toplama, çıkarma, 10'a tamamlama, eksik sayı ve 20'ye kadar onluğu geçen işlemler var. Yanlışta petek işlemi adım adım yapar, soru yeniden sorulur; süre ve can yoktur. Anaokulu ve ilkokul için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-04-01",
       "files": {
-        "js": ["js/games/matematik.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/oyun-oku.js", "js/gorsel/matematik.js", "js/games/matematik-motor.js", "js/games/matematik.js"],
+        "css": ["css/matematik.css"]
       }
     },
     {

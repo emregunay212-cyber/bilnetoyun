@@ -1,0 +1,12 @@
+{
+  "_aciklama": "bkz. ../paket.json; kovan, canli ve cicek ilk ekranda, ek (panjur, bölüm sonu kapağı, ön lavanta) ardından iner. El ve bulutlar kitaplıktan.",
+  "sayfa": {
+    "kovan": ["kat*", "cati*", "ayak*", "kapak"],
+    "canli": ["viz_*", "kanat", "bal_*", "damla", "kavanoz_*", "el", "bulut_*", "kapak_bez", "lavanta_*"],
+    "cicek": ["cicek_*", "sap"]
+  },
+  "kontur": {
+    "viz_*": [1.2, "#4a2a10"], "cicek_0": [1.0, "#8e1f52"], "cicek_1": [1.0, "#174a82"], "cicek_2": [1.0, "#7d1c14"], "cicek_3": [1.0, "#0f5a4d"], "el": [1.0, "#2b4257"], "damla": [1.0, "#a85c00"]
+  },
+  "tek": { "tarla": [78, 1600], "on": [82, 1600] }
+}
