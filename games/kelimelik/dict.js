@@ -20,7 +20,7 @@ const KelimelikDict = (() => {
     'SÜT','BAL','YAĞ','TUZ','BUZ','YOL','TOP','NAR','KEDİ','OKUL','MASA','KAPI','ELMA','ÇİÇEK','AĞAÇ',
     'ORMAN','DENİZ','GÜNEŞ','KALEM','KİTAP','OYUN','ARABA','EKMEK','ŞEKER','KUŞ','BALIK','ANNE','BABA',
     'ÇOCUK','MAVİ','SARI','YEŞİL','BÜYÜK','KÜÇÜK','GÜZEL','YENİ','ESKİ','MUTLU','DİL'];
-  const SURUM = '2';
+  const SURUM = '3';
   const kume = (yazi) => new Set(yazi.trim().split(/\s+/));
 
   let SET = new Set(YEDEK), YAYGIN = new Set(YEDEK), FIIL = new Set();
@@ -96,7 +96,13 @@ const KelimelikDict = (() => {
     ÇAP ÇAT ÇAV ÇAĞ ÇEK ÇEKİŞ ÇIKAR ÇIKIŞ ÇİLE ÇİM ÇİSE ÇİT ÖLÇER ÖYKÜN ÖZE ÖZEN ÖĞÜR ÖĞÜT ÜSTEN ÜVEY İL İN İT İÇ ŞİŞ PARMAK
     KAYNA ÖKSE KANIK KAKIŞ SALKI AKIT TAVLA TABAN YABAN BELİT GÜLÜŞ OTURUŞ VURUŞ GELİŞ GİDİŞ BİTİŞ`);
   // …MAK/…MEK listede başka sözcük olduğu için fiil sanılanlar (PAR-MAK, IR-MAK, DA-MAK)
-  const FIIL_DEGIL = kume(`DA PAR IR SU ÇO TOK YA HA RA SO PO TE MA SI SÜ Çİ TO TA ALTIPAR BEŞPAR BAŞPAR BAŞYE MO KEP KOK`);
+  const FIIL_DEGIL = kume(`DA PAR IR SU ÇO TOK YA HA RA SO PO TE MA SI SÜ Çİ TO TA ALTIPAR BEŞPAR BAŞPAR BAŞYE MO KEP KOK
+    KAÇA MERCİ YAŞ BAŞ EL`);
+  // Mastar gibi görünen ama ad olarak her eki alanlar (öbür mastarlar yalnız GELMEKTE, GELMEKLE gibi çekilir)
+  const AD_MASTAR = kume('EKMEK YEMEK ÇAKMAK KAYMAK İLMEK OYMAK');
+  // -LA fiilinin geniş zaman çoğulu, adın iki kez çoğul yapılmış hâliyle aynı yazılanlar: ÇOCUKLARLAR yanlış sayılır
+  const COGUL_SANILAN = kume(`ÇOCUKLA KÖPEKLE BİZLE ARILA YOLCULA YABANCILA KONUKLA YILDIZLA YILLA AYLA KABAKLA BURUNLA OĞLAKLA
+    BUZAĞILA TÜRKÜLE EVETLE FISTIKLA PALAMUTLA LİMONLA`);
   // Ek alınca T'si yumuşayan fiiller (GİDİYOR, EDER) ve tek heceli olup -IR alanlar (GELİR)
   const FIIL_YUMUSAR = kume(`GİT ET GÜT TAT DİT AFFET ADDET AHDET AHZET AKDET AKSET ATFET AZLET AZMET BAHSET BAHŞET BUĞZET CEBRET CEHDET CELBET
     CEMET CEVRET CEZBET DAHLET DARBET DEFET DEFNET DEHLET DERCET DERKET DEVRET EMRET FARKET FASLET FEHMET FESHET FETHET
@@ -107,7 +113,7 @@ const KelimelikDict = (() => {
     TERKET VADET VAKFET VAZET VEHMET ZAMMET ZANNET ZEHRET ZEMMET ZULMET ZİKRET ŞAKKET ŞÜKRET`);
   const GENIS_IR = kume('AL BİL BUL DUR GEL GÖR KAL OL ÖL VAR VER VUR SAN');
   // Kurala uymayan zamir ve belirteç biçimleri
-  const KURALSIZ = kume(`O ONU ONA ONDA ONDAN ONUN ONLAR ONLARI ONLARA ONLARDA ONLARDAN ONLARIN ONUNLA ONLARLA ONCA ONSUZ
+  const KURALSIZ = kume(`O ONU ONA ONDA ONDAN ONUN ONLAR ONLARI ONLARA ONLARDA ONLARDAN ONLARIN ONUNLA ONLARLA ONCA ONSUZ ONLARSIZ BUNLARSIZ
     BU BUNU BUNA BUNDA BUNDAN BUNUN BUNLAR BUNLARI BUNLARA BUNLARDA BUNLARDAN BUNLARIN BUNUNLA BUNLARLA BUNCA
     ŞU ŞUNU ŞUNA ŞUNDA ŞUNDAN ŞUNUN ŞUNLAR ŞUNLARI ŞUNLARA ŞUNLARDA ŞUNLARDAN ŞUNLARIN ŞUNUNLA ŞUNCA
     BEN BENİ BANA BENDE BENDEN BENİM BENİMLE BENİMKİ BENCE BENSİZ SEN SENİ SANA SENDE SENDEN SENİN SENİNLE SENİNKİ SENCE SENSİZ
@@ -163,13 +169,21 @@ const KelimelikDict = (() => {
   const HAL = 'yi>SON ya>YON da>DA daN>YON niN>KI_ yLa>YON';
   const IYELIK = '~iM>IYE ~iN>IYE si>IYE3 ~iMiZ>IYE ~iNiZ>IYE';
   const AD = `LaR>COG ca>YON ${IYELIK} ${HAL} ${BILDIRME}`;
-  const ORTAK = `di>GEC MiŞ>MIS_O yaCaK>ORT:C yaCaĞ>ORT:V yaN>ORT diK>ORT:C diĞ>ORT:V MaK>ORT:C yiŞ>ORT yici>ORT SiN>SON SiNLaR>SON
+  const ORTAK = `di>GEC MiŞ>MIS_O yaCaK>ORT:C yaCaĞ>ORT:V yaN>ORT diK>ORT:C diĞ>ORT:V MaK>MST yiŞ>ORT yici>ORT SiN>SON SiNLaR>SON
     yiN>SON yiNiZ>SON ya>IST Sa>GEC MaLi>GER yiP>SON yaRaK>SON yiNCa>SON yiNCaYa>SON yaLi>SON MadaN>SON MaKSiZiN>SON`;
   const GENIS = 'iM>SON SiN>SON iZ>SON SiNiZ>SON LaR>COGF di>GEC MiŞ>MIS Sa>GEC KEN>SON diR>SON';
   const FIILE = `Ma>OLZ MiYOR>YOR yaMa>OLZ yaMiYOR>YOR yaBİL>FI ${ORTAK}`;
+  const KUCUK = 'ciK>TURS:C ciĞ>TURS:V';
   const DURUM = {
-    SON: '', ADK: `Li>TUR SiZ>TUR ci>TUR LiK>TURS:C LiĞ>TURS:V ciK>TURS:C ciĞ>TURS:V ${AD}`,
+    SON: '',
+    // Yalın addan başlangıç. ADG: genel. -LİK burada yok; -LİK'li sözcükler listededir (KİTAPLIK), RENKLİK ise sözcük değil
+    ADG: `Li>TUR SiZ>TUR ci>TUR ${KUCUK} ${AD}`,
+    ADCI: `Li>TUR SiZ>TUR ${KUCUK} ${AD}`, // kök zaten -ci'li (YAZICI): ikinci -ci yok
+    ADLI: `${KUCUK} ${AD}`,               // kök zaten -li/-siz'li (RENKLİ): ikinci -li, -siz, -ci yok
+    MST: 'da>DA daN>YON yLa>YON ydi>SON yMiŞ>SON ySa>SON diR>SON', // mastar: GELMEKTE, GELMEKLE, GELMEKTİR
+    ADK: `Li>TUR SiZ>TUR ci>TUR LiK>TURS:C LiĞ>TURS:V ${KUCUK} ${AD}`, // en geniş hâl: yalnız süzgeç araması kullanır
     ADC: `LaR>COG ${IYELIK} ${HAL} ${BILDIRME}`, // yalnız çekim: yapım eki (-li, -siz, -ci) yok
+    ADCE: `LaR>COG ${IYELIK} ${HAL}`,            // eylemle karışmasın diye doğrudan -di, -miş, -se de yok
     TUR: `LiK>TURS:C LiĞ>TURS:V ${AD}`, TURS: AD, ORT: AD,
     COG: `iM>IYE iN>IYE i>IYE3 iMiZ>IYE iNiZ>IYE ca>YON ${HAL} ${BILDIRME}`,
     IYE: `${HAL} ca>YON ${BILDIRME}`, IYE3: `Ni>SON Na>YON Nda>DA NdaN>YON NiN>KI_ Nca>YON yLa>YON ${BILDIRME}`,
@@ -225,6 +239,17 @@ const KelimelikDict = (() => {
   // ── Kök arama ──────────────────────────────────────────────
   const fiilMi = (k) => FIIL.has(k);
   const adMi = (k) => SET.has(k) && (!FIIL.has(k) || HEM_AD.has(k));
+  // Kök hangi durumdan başlar: bir eki zaten almış kök aynı eki ikinci kez almaz
+  const EKSIZ = kume('AVLU HAVLU AHALİ HAVALİ ELLİ TATLI İNCİ KEÇİ FIÇI'); // ekli gibi görünen yalın adlar: HAVLUSUZ, İNCİCİ olur
+  function baslangic(kok) {
+    if (EKSIZ.has(kok)) return 'ADG';
+    const govde = (n) => SET.has(kok.slice(0, -n)) && (kok.length > n + 2 || !unluMu(kok[1])); // ÇALI, DELİ, KİLER ekli değil
+    if (/..S[IİUÜ]Z$/.test(kok) && SET.has(kok.slice(0, -3))) return 'ADLI'; // RENKSİZ
+    if (/M[AE]K$/.test(kok)) return FIIL.has(kok.slice(0, -3)) && !AD_MASTAR.has(kok) ? 'MST' : 'ADG';
+    if (/L[AE]R$/.test(kok) && govde(3)) return 'COG';                       // BÖCEKLER
+    if (/L[IİUÜ]$/.test(kok) && govde(2)) return 'ADLI';                     // RENKLİ
+    return /..[CÇ][IİUÜ]$/.test(kok) ? 'ADCI' : 'ADG';                       // YAZICI
+  }
   function unluler(kok) { // kökün ek uyumunda kullanılacak son ünlüsü (iki söyleyişli köklerde iki tane)
     const v = sonUnlu(kok), ince = INCELT[v] || v;
     return INCE.has(kok) ? [ince] : IKILI.has(kok) ? [v, ince] : [v];
@@ -262,11 +287,12 @@ const KelimelikDict = (() => {
   }
 
   // W'nin bütün çözümlemeleri için bak(kok, fiilMi) çağrılır; bak true dönerse arama biter.
-  // ad(k)/fiil(k): k kökü aranan kümede mi. gevsek: ünsüz değişimi kuralına bakma (süzgeç araması)
+  // ad(k)/fiil(k): k kökü aranan kümede mi. gevsek: ünsüz değişimi kuralına bakma (süzgeç araması).
+  // adDurumu: ad kökünün başlangıç durumu; verilmezse köke göre seçilir (süzgeç aramasında hep en geniş hâl)
   function cozumle(W, ad, fiil, gevsek, bak, adDurumu) {
     for (let p = 2; p < W.length; p++) {
       const S = W.slice(0, p);
-      const dene = (kok, kosul, uu) => uu.some(v => yuru(W, p, adDurumu || 'ADK', kosul, v)) && bak(kok, false);
+      const dene = (kok, kosul, uu) => uu.some(v => yuru(W, p, adDurumu || (gevsek ? 'ADK' : baslangic(kok)), kosul, v)) && bak(kok, false);
       if (ad(S) && dene(S, !gevsek && degisir(S) ? 'C' : '', gevsek ? iki(S) : unluler(S))) return true;
       for (const k of yumusakKokler(S)) if (ad(k) && (yumusar(k) || gevsek && !/[^İ]T$/.test(k)) && dene(k, 'V', gevsek ? iki(k) : unluler(k))) return true;
       if (!gevsek) {
@@ -277,7 +303,7 @@ const KelimelikDict = (() => {
       }
       // Fiiller
       const fdene = (kok, durum, kosul) => yuru(W, p, durum, kosul, sonUnlu(S)) && bak(kok, true);
-      if (fiil(S)) {
+      if (fiil(S) && !(!gevsek && COGUL_SANILAN.has(S) && /^RL[AE]R$/.test(W.slice(p)))) {
         const son = S[S.length - 1];
         const durum = !unluMu(son) ? (tekHece(S) && !GENIS_IR.has(S) || FIIL_YUMUSAR.has(S) || /GEÇ$/.test(S) ? 'FA' : 'FI')
           : 'AE'.includes(son) ? 'FAE' : 'FU';
@@ -296,6 +322,8 @@ const KelimelikDict = (() => {
   const yasakAd = (k) => YASAK_AD.has(ozet(k));
   const yasakFiil = (k) => YASAK_FIIL.has(ozet(k));
   const gizliMi = (k) => GIZLI.has(ozet(k));
+  // Fiil kökü: kendisi ya da mastarı gizliyse gizlidir. DÜZ sıfatı serbest, DÜZMEK fiilinin DÜZDÜ, DÜZÜYOR çekimi gizli.
+  const gizliFiil = (k) => gizliMi(k) || gizliMi(k + ('AIOU'.includes(sonUnlu(k)) ? 'MAK' : 'MEK'));
   /** W kendisi ya da kökü süzgeçte mi (çekimli biçimler dahil) */
   function yasakMi(W) {
     if (yasakAd(W) || yasakFiil(W)) return true;
@@ -332,13 +360,17 @@ const KelimelikDict = (() => {
     return parcalar.every(parca => {
       const W = normalize(parca);
       if (W.length !== parca.normalize('NFC').length || !isValid(W)) return false; // rakam, emoji, noktalı yazım geçmez
-      if (SET.has(W)) return !gizliMi(W);
-      if (KURALSIZ.has(W)) return true;
-      let boy = 0;
-      cozumle(W, adMi, fiilMi, false, kok => { if (gizliMi(kok)) boy = Math.max(boy, kok.length); return false; });
-      // DAĞLAR hem "dağla-" hem "dağ" sözcüğünden çıkar: yaygın bir adın yalın çekimiyse gösterilir
+      if (gizliMi(W)) return false;
+      if (SET.has(W) || KURALSIZ.has(W)) return true;
+      let boy = 0, eylemde = false;
+      cozumle(W, adMi, fiilMi, false, (kok, eylem) => {
+        if ((eylem ? gizliFiil : gizliMi)(kok)) { boy = Math.max(boy, kok.length); eylemde = eylemde || eylem; }
+        return false;
+      }, 'ADK');
+      // DAĞLAR hem "dağla-" hem "dağ" sözcüğünden çıkar: yaygın bir ADIN yalın çekimiyse gösterilir
+      // (gizli bir eylemin çekimi de olabilen DÜZDÜ, AZDI bu istisnadan yararlanamaz; HOŞTU yararlanır)
       const yaygin = (k) => YAYGIN.has(k);
-      return !boy || cozumle(W, k => yaygin(k) && adMi(k), () => false, false, () => true, 'ADC')
+      return !boy || cozumle(W, k => yaygin(k) && adMi(k), () => false, false, () => true, eylemde ? 'ADCE' : 'ADC')
         || cozumle(W, k => yaygin(k) && adMi(k), k => yaygin(k) && fiilMi(k), false, kok => kok.length > boy);
     });
   }
