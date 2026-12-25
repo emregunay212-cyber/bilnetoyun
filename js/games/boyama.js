@@ -25,9 +25,11 @@ const Boyama = (() => {
     const MUREKKEP = '#1B2440', KAGIT = '#FFFEFA', YAYILMA = 420;     // ms: boya dokunulan yerden bölgenin ucuna bu sürede varır
     const BOSTA = 8000;                                               // ms: dokunmayan çocuğa ne yapacağı yeniden gösterilir
     const GOSTERI = 3000, SIRA_BEKLE = 8000;                          // canlanma süresi · kendiliğinden sıradaki resme geçiş
+    const PERDE = 500, PERDE_PAY = 40, TAZE = 400;                    // ms, px: çift dokunuş payı (bkz. fazla) · ms: yeni çıkan "sıradaki" düğmesine yanlışlıkla basılmaz
 
     let kap = null, cb = null, el = {}, gozcu = null, dinle = [], zaman = new Set(), oturum = 0, G = null;
     let kayit = M.kayitCoz(null), ekran = 'galeri', resim = null, R = null, O = null, golge = null, yer = null, kalem = 1, gecis = false, elAnim = [], bostaT = 0, siraT = 0, odak = -1, kare = 0, denendi = false, acilis = 0;
+    let tiklanan = null, perde = null, yutuldu = false, siraTaze = 0;  // ekranı değiştiren dokunuşun yeri · değişen ekranın kapısı
     const parmak = new Map(), tasinan = new Map(), yayilan = new Map(), dosya = new Map(); // pointerId → son bölge · pointerId → sürüklenen kalem · bölge → akan boya · resim adı → inen dosya
 
     // ---------------------------------------------------------------- küçük yardımcılar
@@ -139,6 +141,21 @@ const Boyama = (() => {
         if (!kare) kare = requestAnimationFrame(akit);
     }
 
+    // ---------------------------------------------------------------- çift dokunan çocuk: ekran değişirken gelen ikinci basış yeni ekrana sayılmaz
+    const yeri = (e, o) => { const k = e.getBoundingClientRect(); return { k, x: o ? o.clientX : k.left + k.width / 2, y: o ? o.clientY : k.top + k.height / 2 }; };
+    /** Ekran şimdi değişti (ya da resmi yeni geldi). y: değiştiren dokunuşun yeri; klavyeyle değiştiyse yoktur, yalnız tuşlar beklenir. */
+    function perdeKur(y) { const t = performance.now(); perde = { yer: y, son: t + PERDE, en: t + 2.4 * PERDE }; }
+    /** Yeni ekranı görmeden gelen basış mı? Yalnız az önceki düğmenin yeri ve parmağın 40 px çevresi kapalıdır: başka yere hızla dokunan çocuk beklemez. Durmadan dokunana süre biraz uzar. */
+    function fazla(o) {
+        const t = o.timeStamp, x = o.clientX, y = o.clientY, q = perde && perde.yer;                  // olayın kendi saati: yavaş tablette geç işlense de doğru ölçülür
+        if (o.repeat || (t < siraTaze && el.sira.contains(o.target))) return true;
+        if (!perde || t >= perde.son) return false;
+        if (o.type !== 'keydown' && !(q && ((x >= q.k.left && x <= q.k.right && y >= q.k.top && y <= q.k.bottom) || Math.hypot(x - q.x, y - q.y) <= PERDE_PAY))) return false;
+        perde.son = Math.min(perde.en, t + PERDE);
+        return true;
+    }
+    const yut = (o) => { o.preventDefault(); o.stopPropagation(); };
+
     // ---------------------------------------------------------------- kuruluş
     function init(alan, seviye, geriler) {
         destroy();
@@ -153,9 +170,18 @@ const Boyama = (() => {
         el.kok.addEventListener('contextmenu', (o) => o.preventDefault());
         dinleyici(document, 'visibilitychange', () => { if (document.hidden) { yayilan.clear(); renkCiz(); sayimDur(); parmak.clear(); tasimaBitir(); } else bostaKur(); });
         dinleyici(window, 'pagehide', () => sakla());
-        dinleyici(document, 'keydown', (o) => { if (el.kok) el.kok.dataset.giris = 'tus'; if (ekran === 'boya' && (o.ctrlKey || o.metaKey) && !o.shiftKey && o.key.toLowerCase() === 'z') { o.preventDefault(); geriAl(); } }, true);
-        dinleyici(el.kok, 'pointerdown', () => { el.kok.dataset.giris = 'parmak'; elGizle(); bostaKur(); }, true);
+        dinleyici(document, 'keydown', (o) => {
+            el.kok.dataset.giris = 'tus';
+            if ((o.key === 'Enter' || o.key === ' ') && el.kok.contains(o.target) && fazla(o)) { yut(o); return; }
+            if (ekran === 'boya' && (o.ctrlKey || o.metaKey) && !o.shiftKey && o.key.toLowerCase() === 'z') { o.preventDefault(); geriAl(); }
+        }, true);
+        dinleyici(el.kok, 'pointerdown', (o) => { el.kok.dataset.giris = 'parmak'; elGizle(); bostaKur(); yutuldu = fazla(o); if (yutuldu) yut(o); }, true);
+        dinleyici(el.kok, 'click', (o) => {                           // bütün düğmeler tıklamayla çalışır: tek kapı burasıdır (detail 0: klavye, ekran okuyucu)
+            if (yutuldu && o.detail) { yutuldu = false; yut(o); return; }
+            const b = o.target.closest('button'); tiklanan = o.detail && b ? yeri(b, o) : null;
+        }, true);
         if (window.ResizeObserver) { gozcu = new ResizeObserver(() => boyutla()); gozcu.observe(el.kok); } else dinleyici(window, 'resize', boyutla);
+        tiklanan = yeri(el.kok);                                      // sitedeki oyun kartına çift dokunan çocuk galeriyi görmeden resim açmasın: ilk anda her yer kapalı
         resimAc(); galeriKur(); boyaKur(); galeriAc();
         el.kok.focus({ preventScroll: true });
     }
@@ -169,7 +195,7 @@ const Boyama = (() => {
         elGizle(); parmak.clear(); tasinan.clear(); yayilan.clear();
         if (window.OyunOku) OyunOku.sus();
         if (kap) kap.replaceChildren();
-        kap = null; el = {}; R = O = golge = yer = resim = null; gecis = false;
+        kap = null; el = {}; R = O = golge = yer = resim = perde = tiklanan = null; gecis = yutuldu = false; siraTaze = 0;
     }
     function boyutla() {
         if (!kap || !el.kok || !el.kok.clientWidth || !el.kok.clientHeight) return;
@@ -190,7 +216,7 @@ const Boyama = (() => {
     }
     function galeriAc() {
         sirayiKapat(); vazgec(bostaT); if (O) sakla();
-        ekran = 'galeri'; resim = R = O = golge = null; gecis = false; acilis++; yayilan.clear(); parmak.clear(); tasimaBitir(); canliBitir();
+        ekran = 'galeri'; resim = R = O = golge = null; gecis = false; acilis++; yayilan.clear(); parmak.clear(); tasimaBitir(); canliBitir(); perdeKur(tiklanan);
         el.boya.hidden = true; el.galeri.hidden = false; el.kok.dataset.ekran = 'galeri';
         galeriYerles(true);
         OyunOku.sus(); sonra(() => { if (ekran === 'galeri') OyunOku.soyle('Boyamak istediğin resmi seç!'); }, 500);
@@ -321,14 +347,14 @@ const Boyama = (() => {
         ekran = 'boya'; resim = r; R = O = golge = null; gecis = false; odak = -1; acilis++; parmak.clear(); tasimaBitir(); yayilan.clear(); canliBitir();
         el.galeri.hidden = true; el.boya.hidden = false; el.hata.hidden = true; el.kok.dataset.ekran = 'boya';
         el.kagit.setAttribute('aria-label', r.isim + ' resmi. Ok tuşlarıyla bölge seç, Enter ile boya.');
-        el.kagit.classList.remove('gel'); void el.kagit.offsetWidth; el.kagit.classList.add('gel');
+        el.kagit.classList.remove('gel'); void el.kagit.offsetWidth; el.kagit.classList.add('gel'); perdeKur(tiklanan);
         boyaYerles(true); dugmeler();
         cb.onLevelPick(M.bolum(r));
         const o = oturum, no = acilis, simdiki = () => kap && o === oturum && no === acilis;
         if (!galeriResim) galeriAl().then(() => { if (simdiki() && !O && el.hata.hidden) bekleyen(); });
         dosyaAl(r.ad).then((q) => {
             if (!simdiki()) return;
-            R = q; O = M.ac(R, kayit.r[r.ad]); el.kagit.classList.remove('bekliyor');
+            R = q; O = M.ac(R, kayit.r[r.ad]); el.kagit.classList.remove('bekliyor'); perdeKur(perde.yer);
             hepsiniCiz(); dugmeler(); sirayiCek(); bostaKur();
             if (el.kok.dataset.giris === 'tus') el.kagit.focus({ preventScroll: true });
             sonra(() => { if (simdiki()) { OyunOku.soyle(soz(r)); if (!denendi) elGoster(); } }, 550);
@@ -462,7 +488,7 @@ const Boyama = (() => {
     function siraGoster(cekik) {
         const s = M.siradaki(resim.ad, bitenler()), k = M.siraYeri(R, yer, cekik), q = yer.kagit;
         if (!k) { sirayiKapat(); return; }
-        sayimDur(); el.sira.replaceChildren(); el.sira.classList.toggle('kucuk', !!k.kare); koy(el.sira, { x: q.x + k.x, y: q.y + k.y, w: k.w, h: k.h }); el.sira.hidden = false;
+        sayimDur(); el.sira.replaceChildren(); el.sira.classList.toggle('kucuk', !!k.kare); koy(el.sira, { x: q.x + k.x, y: q.y + k.y, w: k.w, h: k.h }); el.sira.hidden = false; siraTaze = performance.now() + TAZE;
         if (s) {
             if (!k.kare) {
                 const c = h('canvas', { 'aria-hidden': 'true' }), i = M.RESIM.indexOf(s), ic = Math.round(k.w * 0.62 * kat()); c.width = c.height = ic;
@@ -474,7 +500,7 @@ const Boyama = (() => {
         el.sira.siradaki = s; if (cekik) return;
         if (el.kok.dataset.giris === 'tus') el.sira.focus({ preventScroll: true });
         void el.sira.offsetWidth; el.sira.classList.add('sayar');
-        siraT = sonra(() => { if (!parmak.size && !document.hidden) siradakineGec(); }, SIRA_BEKLE);
+        siraT = sonra(() => { if (!parmak.size && !document.hidden) { tiklanan = yeri(el.sira); siradakineGec(); } }, SIRA_BEKLE);
     }
     function sayimDur() { vazgec(siraT); if (el.sira) el.sira.classList.remove('sayar'); }
     function sirayiKapat() { sayimDur(); if (el.sira) el.sira.hidden = true; }
@@ -538,11 +564,11 @@ const Boyama = (() => {
     /** Yalnız denemeler okur (tests/boyama.spec.js): bölgelerin sayfadaki yeri ve boyası. Oyunu değiştirmez. */
     function durum() {
         if (!kap) return null;
-        const r = el.kagit && el.kagit.getBoundingClientRect(), hazir = ekran === 'boya' && !!O && !!yer;
+        const r = el.kagit && el.kagit.getBoundingClientRect(), acik = ekran === 'boya' && !!O && !!yer, hazir = acik && !(perde && performance.now() < perde.son);   // hazir: nereye dokunulsa sayılır
         return {
             ekran, resim: resim && resim.ad, hazir, golge: !!golge, gecis, kalem, akan: yayilan.size, sirada: el.sira && !el.sira.hidden ? (el.sira.siradaki ? el.sira.siradaki.ad : 'galeri') : null,
-            bolge: hazir ? R.bolge.map((b) => ({ ad: b.ad, renk: O.c[b.i], on: b.on, x: r.left + yer.ox + b.orta.x * yer.s, y: r.top + yer.oy + b.orta.y * yer.s, r: b.orta.r * yer.s })) : [],
-            geri: hazir && M.geriVar(O), oran: yer ? yer.kagit.w * yer.kagit.h / (yer.E * yer.Y) : 0,
+            bolge: acik ? R.bolge.map((b) => ({ ad: b.ad, renk: O.c[b.i], on: b.on, x: r.left + yer.ox + b.orta.x * yer.s, y: r.top + yer.oy + b.orta.y * yer.s, r: b.orta.r * yer.s })) : [],
+            geri: acik && M.geriVar(O), oran: yer ? yer.kagit.w * yer.kagit.h / (yer.E * yer.Y) : 0,
         };
     }
 

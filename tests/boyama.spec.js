@@ -1,7 +1,7 @@
 /* ============================================
    Boyama — boya masası (js/games/boyama*.js)
    Yirmi resim baştan sona fareyle; kaydırarak boyama, küçük parça, aynı yere art arda dokunuş, "sıradaki" düğmesi açıkken boyama, geri al, baştan, kayıt; yıldızın son bölgede bir kez yazılması ve erken çıkış;
-   iki parmak, klavye, uzun basış; gösteren el ve boyasız yerin parlaması; dosya inmezse ya da geç inerse; sesli yönerge; on iki ekranda yerleşim.
+   iki parmak, klavye, uzun basış; gösteren el ve boyasız yerin parlaması; ekran değişirken gelen ikinci dokunuş; dosya inmezse ya da geç inerse; sesli yönerge; on iki ekranda yerleşim.
    Kural, bölge haritaları, robotlar: tests/boyama-motor.mjs. Canlı veritabanına hiç gidilmez.
    Zamana bağlı testler sahte saatle ilerler (gec): yavaş bilgisayarda da aynı sonucu ölçer.
    ============================================ */
@@ -58,8 +58,9 @@ async function ac(page, { kayitli = null, yildiz = null, sakin = false, yukle = 
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1500)));
     await gec(page, 600);
 }
-/** Resmin dosyası gerçek ağdan iner: hazır olana dek beklenir, sonra açılış kayması geçirilir. */
-async function hazir(page, ad) { await expect.poll(async () => { const d = await bak(page); return d.resim === ad && d.hazir; }, ad + ' açıldı').toBe(true); await gec(page, 700); await expect.poll(() => page.evaluate(() => document.querySelector('.by-kagit').getAnimations().length), 'kâğıt yerinde').toBe(0); }
+/** Resmin dosyası gerçek ağdan iner: açılana dek beklenir, sonra çift dokunuş payı ve açılış kayması geçirilir. */
+async function acildi(page, ad) { await expect.poll(async () => { const d = await bak(page); return d.resim === ad && d.bolge.length > 0; }, ad + ' açıldı').toBe(true); }
+async function hazir(page, ad) { await acildi(page, ad); await gec(page, 700); expect((await bak(page)).hazir, ad + ' dokunuşa hazır').toBe(true); await expect.poll(() => page.evaluate(() => document.querySelector('.by-kagit').getAnimations().length), 'kâğıt yerinde').toBe(0); }
 async function resimAc(page, ad) { await page.locator(`.by-kart[data-ad="${ad}"]`).click(); await hazir(page, ad); }
 const kalem = (page, no) => page.locator(`.by-kalem[data-kalem="${no}"]`).click();
 /** Boyasız bölgelerin hepsini boyar; her bölgeye ORTASINDAN gerçek fareyle dokunur. */
@@ -71,7 +72,7 @@ async function hepsiniBoya(page, ilk = 1, birak = 0) {
     }
     return L.length;
 }
-async function gosteriyiBekle(page) { await gec(page, 3700); await expect(page.locator('.by-sira')).toBeVisible(); }
+async function gosteriyiBekle(page) { await gec(page, 4000); await expect(page.locator('.by-sira')).toBeVisible(); }
 
 for (const grup of [0, 1, 2, 3]) test(`yirmi resim baştan sona boyanır, sıradaki kendiliğinden gelir (${grup * 5 + 1}-${grup * 5 + 5})`, async ({ page }) => {
     test.setTimeout(240000);
@@ -153,8 +154,62 @@ test.describe('parmakla', () => {
                 expect((await bak(page)).bolge.filter((q) => q.renk).map((q) => q.ad), `${ad}: ${b.ad} bölgesine üç dokunuş`).toEqual([b.ad]);
                 await page.locator('.by-geri').click(); expect((await bak(page)).bolge.every((q) => !q.renk), 'geri al').toBe(true);
             }
-            await page.locator('.by-resimler').click(); await gec(page, 100);
+            await page.locator('.by-resimler').click(); await gec(page, 700);
         }
+    });
+
+    // Ekran değişirken gelen ikinci basış yeni ekrana sayılmaz (tarayıcının dokunma ekranı ve fare: gerçek girdi)
+    const orta = async (page, s) => { const k = await page.locator(s).boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; };
+    const KEDI = { duvar: 6, zemin: 11, hali: 8, govde: 2, karin: 10, kuyruk: 2, kulak: 9, tasma: 7, can: 3, agizlik: 10, burun: 1, yumak: 9 };
+    const boyali = async (page) => (await bak(page)).bolge.filter((b) => b.renk).map((b) => b.ad);
+    for (const [en, boy, tur] of [[390, 664, 'parmak'], [768, 1024, 'parmak'], [1366, 768, 'fare']]) test(`resme çift dokunan çocuk onu istemeden boyamaz (${en}x${boy}, ${tur})`, async ({ page }) => {
+        await page.setViewportSize({ width: en, height: boy }); await ac(page, { kayitli: { v: 1, r: { kedi: KEDI }, b: ['kedi'] } });
+        const bas = (q) => (tur === 'fare' ? page.mouse.click(q[0], q[1]) : dokun(page, q[0], q[1])), kart = (ad) => orta(page, `.by-kart[data-ad="${ad}"]`);
+        const q = await kart('kedi'); await bas(q); await acildi(page, 'kedi');
+        for (const ara of [130, 250, 400]) { await gec(page, ara); await bas(q); expect((await kayit(page)).r.kedi, 'bitmiş resim bozulmadı').toEqual(KEDI); }
+        await expect(page.locator('.by-geri'), 'geri alınacak bir şey yok').toBeDisabled();
+        for (const [ad, ara] of [['ordek', 120], ['kardan', 300], ['ev', 450]]) {
+            await gec(page, 700); await page.locator('.by-resimler').click(); await gec(page, 700);
+            const k = await kart(ad); await bas(k); await acildi(page, ad); await gec(page, ara); await bas(k); await gec(page, 100);
+            expect(await boyali(page), `${ad}: ${ara} ms sonra gelen ikinci dokunuş`).toEqual([]); expect((await bak(page)).kalem, 'eldeki kalem değişmedi').toBe(1);
+        }
+        // başka yere hızla dokunan beklemez; aynı yer de az sonra açılır
+        await gec(page, 700); await page.locator('.by-resimler').click(); await gec(page, 700);
+        const g = await kart('gunes'); await bas(g); await acildi(page, 'gunes');
+        const uzak = (await bak(page)).bolge.map((b) => ({ ...b, u: Math.hypot(b.x - g[0], b.y - g[1]) })).sort((a, b) => b.u - a.u)[0]; expect(uzak.u, 'kartın dışında').toBeGreaterThan(150);
+        await bas([uzak.x, uzak.y]); expect(await boyali(page), 'başka yere hemen dokunuş').toEqual([uzak.ad]);
+        await gec(page, 700); await page.locator('.by-resimler').click(); await gec(page, 700); await bas(q); await hazir(page, 'kedi'); await bas(q); await gec(page, 100);
+        expect((await kayit(page)).r.kedi, 'az sonra aynı yer de çalışır').not.toEqual(KEDI);
+    });
+
+    test('"resimler" düğmesine üst üste dokunan çocuk galeride kalır (yatay telefon)', async ({ page }) => {
+        await page.setViewportSize({ width: 844, height: 390 }); await ac(page); await resimAc(page, 'ordek');
+        const q = await orta(page, '.by-resimler'); await dokun(page, ...q);
+        const alttaki = await page.evaluate(([x, y]) => { const k = document.elementFromPoint(x, y).closest('.by-kart'); return k && k.dataset.ad; }, q); expect(alttaki, 'düğmenin yerinde artık bir kart var').toBeTruthy();
+        for (const ara of [120, 180, 250, 300]) { await gec(page, ara); await dokun(page, ...q); expect((await bak(page)).ekran, 'galeride kaldı').toBe('galeri'); }
+        await gec(page, 700); await dokun(page, ...q); await hazir(page, alttaki);
+    });
+
+    test('sitedeki oyun kartına çift dokunan çocuk galeriyi görür, resim kendiliğinden açılmaz', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 }); await ac(page); await page.locator('#game-home').click(); await gec(page, 700);
+        const kart = page.locator('#hub-grid .game-card[data-game="boyama"]').filter({ visible: true }).first(); await kart.scrollIntoViewIfNeeded(); await gec(page, 700);
+        const k = await kart.boundingBox(); await dokun(page, k.x + k.width / 2, k.y + k.height / 2); await expect(page.locator('.by-kart')).toHaveCount(20);
+        const q = await orta(page, '.by-kart[data-ad="kedi"]');           // ikinci dokunuşun altına hangi resim gelirse gelsin: ilk anda galerinin tümü kapalıdır
+        for (const ara of [130, 250]) { await gec(page, ara); await dokun(page, ...q); expect((await bak(page)).ekran, 'galeride kaldı').toBe('galeri'); }
+        await gec(page, 700); await dokun(page, ...q); await hazir(page, 'kedi');
+    });
+
+    test('"sıradaki" düğmesi: çift dokunuş yeni resmi boyamaz; düğme parmağın altında birden çıkarsa basılmış sayılmaz', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 }); await ac(page); await resimAc(page, 'gunes'); await hepsiniBoya(page);
+        const sira = page.locator('.by-sira');
+        for (let k = 0; k < 60 && !(await sira.isVisible()); k++) await gec(page, 100);
+        const q = await orta(page, '.by-sira'); await dokun(page, ...q); await gec(page, 50); expect((await bak(page)).resim, 'düğme şimdi çıktı: dokunuş resmeydi').toBe('gunes');
+        await gec(page, 500); let s = (await bak(page)).sirada; await dokun(page, ...q); await acildi(page, s); await gec(page, 200); await dokun(page, ...q); await gec(page, 100);
+        expect(await boyali(page), 'çift dokunuş').toEqual([]); await hazir(page, s);
+        // kendiliğinden geçerken düğmeye uzanan parmak
+        await hepsiniBoya(page); await gosteriyiBekle(page); s = (await bak(page)).sirada; const b = await orta(page, '.by-sira');
+        for (let k = 0; k < 100 && (await bak(page)).resim !== s; k++) await gec(page, 100);
+        await acildi(page, s); await dokun(page, ...b); await gec(page, 100); expect((await bak(page)).resim).toBe(s); expect(await boyali(page), 'kendiliğinden geçiş').toEqual([]);
     });
 
     for (const [en, boy, ad] of [[390, 664, 'gunes'], [768, 1024, 'zip'], [320, 568, 'deniz'], [844, 390, 'tren']]) test(`bitmiş resmi boyamayı sürdüren çocuk her yere ulaşır; yeni kâğıtta "sıradaki" düğmesi yoktur (${ad} ${en}x${boy})`, async ({ page }) => {
@@ -207,7 +262,7 @@ test('bitirip hemen çıkan çocuğun yıldızı ve resmi yitmez; bitmiş resmi 
 test('oyundan çıkıp sayfa yenilenmeden dönünce kalem ve masa resimleri yine yerindedir', async ({ page }) => {
     await ac(page); await expect(page.locator('.by-kap')).toHaveClass(/kalem-var/);
     await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 1));
-    await expect(page.locator('.by-kap')).toHaveClass(/kalem-var/); await expect(page.locator('.by-kap')).toHaveClass(/masa-var/);
+    await expect(page.locator('.by-kap')).toHaveClass(/kalem-var/); await expect(page.locator('.by-kap')).toHaveClass(/masa-var/); await gec(page, 700);
     await resimAc(page, 'gunes'); await hepsiniBoya(page); await gosteriyiBekle(page);
 });
 
@@ -248,6 +303,19 @@ test('klavye: resim seçilir, oklarla bölge gezilir, Enter boyar, Ctrl+Z geri a
     await page.locator('.by-kalem[data-kalem="6"]').focus(); await page.keyboard.press('Enter'); await expect(page.locator('.by-kalem[data-kalem="6"]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('.by-kagit').focus(); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Space');
     await expect(canli).toHaveText(/: açık mavi\.$|bitti!$/);
+});
+
+test('klavye: iki kez ya da uzun basılan Enter yeni açılan ekranı boyamaz, galeriye dönen çocuğu geri atmaz', async ({ page }) => {
+    await ac(page);
+    for (const tus of ['Enter', 'Space']) {
+        await page.locator('.by-kart[data-ad="ev"]').focus(); await page.keyboard.press(tus); await acildi(page, 'ev'); await expect(page.locator('.by-kagit')).toBeFocused();
+        await gec(page, 150); await page.keyboard.press(tus); await gec(page, 100); expect((await bak(page)).bolge.every((b) => !b.renk), tus + ' iki kez').toBe(true);
+        await gec(page, 700); await page.locator('.by-resimler').focus(); await page.keyboard.press(tus); await expect(page.locator('.by-kart[data-ad="ev"]'), 'odak çıkılan resimde').toBeFocused();
+        await gec(page, 150); await page.keyboard.press(tus); await gec(page, 100); expect((await bak(page)).ekran, tus + ' iki kez, galeri').toBe('galeri'); await gec(page, 700);
+    }
+    await page.locator('.by-kart[data-ad="ev"]').focus(); for (let k = 0; k < 12; k++) { await page.keyboard.down('Enter'); await gec(page, 100); if (!k) await acildi(page, 'ev'); } await page.keyboard.up('Enter');
+    expect((await bak(page)).bolge.every((b) => !b.renk), 'uzun basılan Enter').toBe(true);
+    await page.keyboard.press('Enter'); expect((await bak(page)).bolge.filter((b) => b.renk), 'yeni basış boyar').toHaveLength(1);
 });
 
 test('gösteren el: galeride ve ilk resimde çıkar, dokununca kaybolur; boşta kalınca boyasız yerler parlar', async ({ page }) => {
@@ -344,7 +412,7 @@ for (const [en, boy, pay] of [[1366, 768, 0.55], [1366, 625, 0.55], [1920, 945, 
             // gökyüzü dışında her bölgenin ortası düğmelerin altında kalmıyor
             for (const b of d.bolge.filter((q) => q.ad !== 'gok')) expect(o.dugme.some((k) => b.x > k.x && b.x < k.r && b.y > k.y && b.y < k.b), `${ad}/${b.ad} düğmenin altında değil`).toBe(false);
             expect(Math.max(o.kayma, o.yan), 'kaydırma yok').toBeLessThanOrEqual(0);
-            await page.locator('.by-resimler').click(); await gec(page, 100);
+            await page.locator('.by-resimler').click(); await gec(page, 700);
         }
     });
 }
