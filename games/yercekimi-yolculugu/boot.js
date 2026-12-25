@@ -12,6 +12,9 @@
 
     let oyun = null;               // Unity örneği
     const RESIM = "../../assets/images/oyun/yercekimi-yolculugu/";
+    for (const [olay, gor] of [["error", "hidden"], ["load", ""]]) {   // inmeyen resim kırık çerçeve göstermesin, yeri boş kalsın
+        document.addEventListener(olay, (e) => { if (e.target instanceof HTMLImageElement) e.target.style.visibility = gor; }, true);
+    }
     const onden = {};              // resimler baştan iner: ad değişince eski gezegenin resmi görünüp durmasın
     K.GEZEGENLER.forEach((g) => { (onden[g.resim] = new Image()).src = RESIM + g.resim + ".webp"; });
     let kopru = null;              // eski derlemede gelen gezegeni okuyan köprü (kopru.js)
@@ -362,7 +365,7 @@
             if (l.offsetHeight <= boyu * 0.8) break;
         }
         const yuk = l.offsetHeight;
-        let g = Math.min(en, l.offsetWidth);
+        let g = Math.min(en, l.offsetWidth + 1);   // offsetWidth aşağı yuvarlar: 1 px pay olmazsa tek satıra sığan listenin son adı alta düşer
         do { g -= 8; l.style.maxWidth = g + "px"; } while (g > 80 && l.offsetHeight === yuk);
         l.style.maxWidth = g + 8 + "px";
     }

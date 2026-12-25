@@ -190,7 +190,8 @@ const ModulAdi = (() => {
   6 seviye oyunun İÇİNDE (1-6 tuşları, M ses); hub'a `levels: 1` (modülün `levels` uzunluğu). Seviye değerleri basit oto-pilot simülasyonuyla dengelendi.
 - Görünüm (6 Kas 2026, sahibin isteği "çocuk oyunu ama gerçekçi"): gezegenler gerçek dokulu ve ışıklandırılmış Güneş Sistemi cisimleri
   (Solar System Scope dokuları, CC BY 4.0 — oyunun kaynak satırında yazılı; Unity projesi `Tools/make_real_planets.py`), roket ve ISS benzeri üs
-  Blender'da modellenip Cycles ile render edildi (`Tools/uzay_araclari.blend`), gerçekçi yıldız alanı + soluk bulutsu (`Tools/make_real_space.py`). Çarpma: gerçekçi ateş topu dizisi + ateş/duman/metal kıymık parçacıkları (`Tools/make_explosion.py`).
+  Blender'da modellenip Cycles ile render edildi (`Tools/uzay_araclari.blend`), gerçekçi yıldız alanı + soluk bulutsu (`Tools/make_real_space.py`).
+  **Çarpmada kimse incinmez** (24 Ara 2026): ateş topu yok; roket seker, yıldızlar döner, toz kalkar.
   Arka plan müziği "Yıldız Ninnisi": kodla bestelenmiş sakin pentatonik müzik kutusu + pad döngüsü (50 sn, `Tools/make_music.py`); hoparlör düğmesi müziği de kapatır, bilgi kartı okunurken müzik kısılır.
   Arayüz kokpit göstergesi tarzında (sahibin isteği: "çok çocuksu" bulundu): koyu cam paneller, ince camgöbeği çerçeve, rütbe şeridi seviye
   simgeleri, dilimli enerji çubuğu, cam daire yön düğmeleri (`Tools/make_hud.py` → `HUD_*.png`); yazısız düzen ve büyük düğmeler korunur. Gezegene çarpınca bilgi kartı (resim, ad, iki kısa bilgi) açılır ve
@@ -205,6 +206,15 @@ const ModulAdi = (() => {
   roket alt düğme bandının üstünde durur (`UiScale`/`ButtonSize` OnGUI ile ortak), kaynak satırı en altta tam genişlik, bilgi kartı açıkken yön düğmeleri gizli.
   Doğrulama: Unity'de oto-pilot testi (`Tools/test/pilot.cs`, Unity projesinde) — dokunmayan 0/8, pilot 8/8 (seviye 1, 3, 6; oran 0.56 ve 0.46).
   Liste: Unity projesinde `Assets/Game/CREDITS.md`.
+- **Sayfa katmanı** (24 Ara 2026): kart, mola, seviye seçme, kayıt (`yercekimi_ilerleme`), ses ve bütün yön girişi Unity'de değil sayfadadır. `kural.js` DOM'suz kurallar, `boot.js` bağlar.
+  Dokunuş ve fare tuvale gitmez; hakem (son basan parmak kazanır) oyuna yalnız ok tuşu yollar. Üstteki kırmızı ok gezegenin GELDİĞİ yanı gösterir.
+  **Olaylar** Unity'nin "[Yerçekimi] …" konsol satırlarından okunur (`console.log` sarılır; `ayar.print`'e DÜŞMEZLER): satır metni değişirse `kural.js` `olayCoz` ve motor testi birlikte değişir.
+  **`kopru.js` geçicidir:** eski derlemede (Yapı 1) gelen gezegeni wasm belleğinden okur, ters dönen oku gizler; tanıyamazsa kurulmaz. Yeni derleme "[Yerçekimi] Yapı 2" yazar, köprü o zaman
+  çalışmaz; `kopru.js` ile `boot.js`'teki `yapi < 2` dalları birlikte silinir. (Yeni derleme için Unity Hub oturumu gerekir; sahibi 25 Ara 2026'da "şimdilik kalsın" dedi.)
+  Mola boyunca `performance.now` ve `Date.now` donar (yalnız bu iframe'de): yoksa dönüşte Unity geçen süreyi tek karede ekler. Tuvalin kabı grid'dir, satırı AÇIKÇA %100'dür: `auto` kalırsa
+  tuval kendi çizim oranından büyür, geniş pencerede roket ekranın altında kalır. Safari: ses bağlamı ve okuma yalnız giriş olayının içinde açılır (`agiz`); `window.chrome` boş nesnesi
+  silinmez, yoksa müzik Safari'de hiç çalmaz.
+  Test: `npm run test:yercekimi-yolculugu`; yeni `Build/` gelince ayrıca `GERCEK=1 npx playwright test tests/yercekimi-yolculugu.spec.js -g "gerçek derleme"`.
 
 ### Ritim Koşusu (tek tuşlu müzikli engel koşusu — `games/ritim-kosusu/`, 12 Kas 2026)
 
