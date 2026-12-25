@@ -5,12 +5,14 @@
      const o = GunlukMotor.kur({ banka, isaretle, gecerliMi, simdi, yaz(anahtar, metin), gonder(puanKaydi) });
      o.yukle(saveMetni, statsMetni);
      o.bas('tr', 'DENİZ') → { tur }      kisa · bilinmiyor · unlusuz · ayni · kilitli (kâğıt gitmez) | yanlis · dogru · bilemedi | izBasildi
+                                         yanlis: `ilk` = çocuğun ilk kez gördüğü işaretler [[durum, harf], …] (bir kez döner)
      o.ipucuAc('tr') · o.ipuclari('tr') · o.gunBak() · o.raf() · o.hatirla() · o.hatirYanit(i)
    Sonuç (puan, seri, arşiv) son basışın içinde BİR kez yazılır; ekran ne yaparsa yapsın yitmez, ikilenmez.
 
    Kayıt (eski sürüm açınca da bozulmaz)
      gunlukkelime_save   { day, tr:{ rows:[{guess,marks:[g|y|x]} | {guess:'',marks:[],ip:1}], done, win, w, iz }, en:{…} }
-     gunlukkelime_stats  { plays, wins, streak, lastWinDay, best, dist[6], arsiv:{ tr:{ '2026-12-25':[sözcük, baskı (0: bilemedi), sonradan] }, en }, hatir }
+     gunlukkelime_stats  { plays, wins, streak, lastWinDay, best, dist[6], arsiv:{ tr:{ '2026-12-25':[sözcük, baskı (0: bilemedi), sonradan, basıldığı gün (gazetenin gününden başkaysa)] }, en }, hatir,
+                           isaret:['yerinde', …] (anlatılmış işaretler) }
    ============================================ */
 /* global module */
 (function (kok, kur) { if (typeof module === 'object' && module.exports) module.exports = kur(); else kok.GunlukMotor = kur(); })(typeof self !== 'undefined' ? self : this, function () {
@@ -128,11 +130,11 @@
         /* ---------------- basmak ---------------- */
         const kagit = (t) => KAGIT - t.rows.length;
         function sonuclan(t, kazandi) {
-            const ad = gunAdi(t.gun), raf = ist.arsiv[t.dil], onceki = raf[ad], baski = t.rows.length;
+            const ad = gunAdi(t.gun), raf = ist.arsiv[t.dil], onceki = raf[ad], baski = t.rows.length, gun = bugun();
             t.bitti = true; t.kazandi = kazandi; t.iz = !kazandi;
             const p = kazandi && !t.sonradan && !onceki ? puan(baski) : 0;
             if (!onceki) {
-                raf[ad] = [t.hedef, kazandi ? baski : 0, t.sonradan ? 1 : 0];
+                raf[ad] = [t.hedef, kazandi ? baski : 0, t.sonradan ? 1 : 0, ...(gun === t.gun ? [] : [gunAdi(gun)])];
                 if (!t.sonradan) {
                     ist.plays++;
                     if (kazandi) {
@@ -148,6 +150,15 @@
             return p;
         }
         const kaydet = (t) => { if (!t.sonradan) yazTahta(); };
+        /** Her işaret ilk çıktığında bir kez anlatılır; "yok" sona kalır ve sözcükte hiç geçmeyen bir harfle gösterilir (çift yazılan harfin fazlası da "yok"tur) */
+        function ilkIsaretler(t, yazi, isaret) {
+            const H = [...yazi], bilinen = Array.isArray(ist.isaret) ? ist.isaret : [];
+            const yer = (d) => isaret.findIndex((x, i) => x === d && (d !== 'yok' || !t.hedef.includes(H[i]))), yeni = (d) => !bilinen.includes(d) && yer(d) >= 0;
+            const y = ['yerinde', 'baska'].filter(yeni);
+            if (!y.length && yeni('yok')) y.push('yok');
+            if (y.length) { ist.isaret = [...bilinen, ...y]; yazIst(); }
+            return y.map((d) => [d, H[yer(d)]]);
+        }
 
         /** t: tahta ya da 'tr' | 'en' (bugünün tahtası) */
         const tahtaAl = (t) => (typeof t === 'string' ? T[t] : t);
@@ -166,7 +177,7 @@
             const baski = t.rows.length, dogru = yazi === t.hedef;
             if (dogru || baski >= KAGIT) { const p = sonuclan(t, dogru); kaydet(t); return { tur: dogru ? 'dogru' : 'bilemedi', isaret, baski, puan: p, muhur: dogru ? muhur(baski) : 0 }; }
             kaydet(t);
-            return { tur: 'yanlis', isaret, baski, kalan: kagit(t), acilan: ipuclari(t).acilan[baski - 1] };
+            return { tur: 'yanlis', isaret, baski, kalan: kagit(t), acilan: ipuclari(t).acilan[baski - 1], ilk: ilkIsaretler(t, yazi, isaret) };
         }
         function ipucuAc(hangi) {
             const t = tahtaAl(hangi);
@@ -190,7 +201,7 @@
         /* ---------------- raf ve Hatırla köşesi ---------------- */
         function sayfa(dil, gun) {
             const k = ist.arsiv[dil][gunAdi(gun)];
-            return k ? { dil, gun, sozcuk: k[0], baski: k[1], sonradan: !!k[2], muhur: k[2] ? 0 : muhur(k[1]), satir: satirBul(dil, k[0]) || ciplak(k[0]) } : null;
+            return k ? { dil, gun, sozcuk: k[0], baski: k[1], sonradan: !!k[2], basildi: gunOku(k[3]) ?? gun, muhur: k[2] ? 0 : muhur(k[1]), satir: satirBul(dil, k[0]) || ciplak(k[0]) } : null;
         }
         function raf() {                                            // eskiden yeniye; aynı günde Türkçe önce
             const o = [];
@@ -202,11 +213,11 @@
         const eskiTahta = (dil, gun) => (eksikler(dil).includes(gun) ? Object.assign(bos(dil, gun), { sonradan: true }) : null);
 
         const anlami = (s, dil) => (dil === 'tr' ? s.anlam || s.ipucu : s.tr) || '';
-        /** Günde bir soru: en az iki gün önce basılan bir sözcüğün anlamı. Soru yoksa null; yanıtlanmışsa { yapildi } */
+        /** Günde bir soru: en az iki gün önce BASILAN bir sözcüğün anlamı (eski sayıyı bugün basan çocuğa ekrandaki sayfası sorulmaz). Soru yoksa null; yanıtlanmışsa { yapildi } */
         function hatirla() {
             const g = bugun(), h = ist.hatir || {};
             if (h.gun === gunAdi(g)) return { yapildi: true };
-            const aday = raf().filter((x) => g - x.gun >= 2 && anlami(x.satir, x.dil));
+            const aday = raf().filter((x) => g - x.basildi >= 2 && anlami(x.satir, x.dil));
             if (!aday.length) return null;
             const r = zar(g * 7919 + 13), x = aday[Math.floor(r() * aday.length)], dogru = anlami(x.satir, x.dil), S = [dogru];
             const oteki = bankaDil(x.dil).hepsi.filter((s) => hedefi(s, x.dil) !== x.sozcuk && s.konu !== x.satir.konu && anlami(s, x.dil));

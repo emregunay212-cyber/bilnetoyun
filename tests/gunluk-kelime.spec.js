@@ -6,7 +6,7 @@
    ============================================ */
 'use strict';
 
-/* global o, tahta, harf, bas, ciz, dilSec, ui, GunlukMotor, SozcukBankasi */
+/* global o, tahta, harf, bas, ciz, dilSec, ui, manset, GunlukMotor, SozcukBankasi */
 const { test: temel, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
@@ -102,6 +102,8 @@ test('300 günlük sözcüğün cümlesi, ipucu ve anlamı yedi boyda gazeteye s
         await page.setViewportSize({ width, height });
         sorun.push(...await page.evaluate((boy) => {
             const k = [], g = document.getElementById('gazete'), m = document.getElementById('manset'), gun = o.bugun();
+            const tas = () => g.scrollHeight > g.clientHeight + 1 || m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1;
+            const yer = () => { const L = [], w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT); while (w.nextNode()) { if (w.currentNode.parentNode.closest('.bosluk')) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); for (const c of r.getClientRects()) L.push(Math.round(c.left), Math.round(c.top)); } return L.join(); };
             for (const [dil, n] of [['tr', 180], ['en', 120]]) for (let i = 0; i < n; i++) {
                 const satir = o.gununSozcugu(dil, gun + i), hedef = GunlukMotor.buyut(satir.duz || satir.s, dil);
                 const yanlis = [...hedef].map(() => 'yok');
@@ -111,6 +113,10 @@ test('300 günlük sözcüğün cümlesi, ipucu ve anlamı yedi boyda gazeteye s
                 if (g.scrollHeight > g.clientHeight + 1 || m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1) k.push(`${boy} ${satir.s}: cümle sığmıyor`);
                 for (let x = 0; cift && x < 3; x++) { dugme.click(); if (g.dataset.yuz === 'manset') break; if (g.scrollHeight > g.clientHeight + 1 || m.offsetHeight) k.push(`${boy} ${satir.s}: ipucu yüzü ${x} sığmıyor`); }
                 if (g.dataset.yuz !== 'manset') k.push(`${boy} ${satir.s}: cümleye dönmüyor`);
+                // Harf dizilince satır düzeni değişmez: cevap ve en geniş harf
+                const once = yer();
+                for (const w of [hedef, 'M'.repeat(hedef.length)]) { ui.cur = [...w]; manset(); if (tas()) k.push(`${boy} ${satir.s}: ${w} dizilince taşıyor`); if (yer() !== once) k.push(`${boy} ${satir.s}: ${w} dizilince cümle oynuyor`); }
+                ui.cur = [];
             }
             ui.eski = null; ciz(); return k;
         }, `${width}x${height}`));
@@ -242,6 +248,83 @@ test('raf: basılan sayfa okunur, kaçırılan gün puansız oynanır, hatırla 
     await expect(page.locator('#gazete')).toBeVisible();
     k = await kayit(page);
     expect(k.kuyruk).toEqual([]);
+});
+
+test('ilk kez oynayan: el ilk baskıdan sonra çekilir; her işaret ilk çıktığında harfiyle anlatılır; çift dokunuş ne sözü siler ne ikinci kâğıdı götürür', async ({ page }) => {
+    await ac(page);
+    const balon = page.locator('#balon'), el = page.locator('#el'), w = await cevap(page, 'tr');
+    const [bir, iki, uc] = await page.evaluate(() => {           // yalnız "yerinde" · yalnız "başka yerde" · hiçbiri yeni değil ama "yok" var
+        const H = [...tahta().hedef], B = [...'KLMNPRSTYZBCDFGHV'].filter((h) => !H.includes(h)), U = [...'AEIİOÖUÜ'].filter((h) => !H.includes(h));
+        return [[H[0], U[0], B[0], U[1], B[1]], [B[2], U[1], B[3], U[2], H[0]], [H[0], U[2], B[4], U[0], B[5]]].map((x) => x.join(''));
+    });
+    await expect(el).toHaveClass(/var/);
+    for (const h of bir) await page.locator(`#kasa [data-harf="${h}"]`).click();
+    await expect(el).toHaveClass(/var/);                          // BAS'ı gösterir
+    await page.locator('.yuva').last().click();
+    await expect(el, 'eksik sözcükte BAS gösterilmez').not.toHaveClass(/var/);
+    await page.locator(`#kasa [data-harf="${bir[4]}"]`).click();
+    const cift = (q) => page.evaluate((s) => { const e = document.querySelector(s), b = e.getBoundingClientRect(); for (let i = 0; i < 2; i++) for (const ad of ['pointerdown', 'pointerup']) e.dispatchEvent(new PointerEvent(ad, { pointerId: 21, pointerType: 'touch', bubbles: true, cancelable: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 })); }, q);
+    await cift('#bBas');
+    await expect(balon).toHaveText(`${w[0]} yerinde!`);
+    await expect(balon.locator('.hi-yerinde')).toHaveText(w[0]);
+    await expect(el, 'el yanlıştan sonra BAS\'ı göstermez').not.toHaveClass(/var/);
+    await expect(balon, 'ardından açılan ipucu söylenir').toHaveText('Gazetede yeni ipucu var!', { timeout: 8000 });
+    await yaz(page, iki);
+    await expect(balon).toHaveText(`${w[0]} var, yeri başka.`);
+    await expect(balon.locator('.hi-baska')).toHaveText(w[0]);
+    await page.reload();                                          // anlatılan işaret yeniden anlatılmaz
+    await expect(page.locator('body')).toHaveClass(/hazir/);
+    await yaz(page, uc);
+    await expect(balon).toContainText('sözcükte yok.');
+    await expect(balon.locator('.hi-yok')).toHaveCount(1);
+    await expect(page.locator('#kagitSay')).toHaveText('3');
+    await expect(page.locator('#bIpucu small')).toBeVisible();    // telefonda da "−1"
+    await cift('#bIpucu');
+    await expect(page.locator('#kagitSay')).toHaveText('2');
+    await expect(balon).toContainText('Bir kâğıt gitti');
+});
+
+test('klavyeyle oynayan çocuk basılan sayfadan Enter ile öteki dile geçer; sözcüğü basan Enter\'ın çifti sayfayı atlatmaz', async ({ page }) => {
+    await ac(page, { width: 1334, height: 533 });
+    await page.locator('.dil[data-m="en"]').click();              // odak farenin bıraktığı düğmede
+    await page.keyboard.type((await cevap(page, 'en')).toLowerCase());
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#bitti .sayfa')).toBeVisible();
+    await page.keyboard.press('Enter');                           // çift basışın ikincisi
+    await page.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true })));
+    await expect(page.locator('#bitti')).toBeVisible();
+    await page.evaluate(() => { ui.bittiAn -= 1000; });
+    await page.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true })));
+    await expect(page.locator('#bitti')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.yuva')).toHaveCount(5);
+    await expect(page.locator('.dil[data-m="tr"]')).toHaveAttribute('aria-pressed', 'true');
+    expect((await kayit(page)).kuyruk).toEqual([['gunluk-kelime', 300, 'en']]);
+});
+
+test('küçük telefonda Hatırla köşesi açıkken de 300 sayfanın sözcüğü ve anlamı tam okunur, ekran kaymaz', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.addInitScript(() => localStorage.setItem('gunlukkelime_stats', JSON.stringify({ plays: 1, wins: 1, streak: 1, lastWinDay: '2026-1-5', best: 300, dist: [1, 0, 0, 0, 0, 0], arsiv: { tr: { '2026-1-5': ['HAVUÇ', 1, 0] }, en: {} } })));
+    await ac(page);
+    const sorun = [];
+    for (const [width, height] of [[320, 512], [360, 584], [568, 274]]) {
+        await page.setViewportSize({ width, height });
+        sorun.push(...await page.evaluate((boy) => {
+            const k = [], gun = o.bugun(), A = o.istatistik().arsiv, ad = GunlukMotor.gunAdi(gun), a = document.getElementById('hatirla');
+            for (const [dil, n] of [['tr', 180], ['en', 120]]) for (let i = 0; i < n; i++) {
+                const satir = o.gununSozcugu(dil, gun + i), hedef = GunlukMotor.buyut(satir.duz || satir.s, dil);
+                A[dil][ad] = [hedef, 1, 0];
+                ui.eski = { dil, gun, satir, hedef, bitti: true, kazandi: true, iz: false, sonradan: false, rows: [{ guess: hedef, marks: [...hedef].map(() => 'g') }] };
+                ciz(); delete A[dil][ad];
+                const s = document.querySelector('#sayfaYeri .sayfa'), alt = s.getBoundingClientRect().bottom;
+                if (a.hidden) k.push(`${boy} ${satir.s}: Hatırla köşesi yok`);
+                if ([...s.querySelectorAll('.sManset, .sAnlam > *, .sAlt')].some((e) => e.getBoundingClientRect().bottom > alt - 3)) k.push(`${boy} ${satir.s}: sayfa kesik`);
+                if (document.documentElement.scrollHeight > innerHeight + 1) k.push(`${boy} ${satir.s}: ${document.documentElement.scrollHeight - innerHeight} px kayıyor`);
+            }
+            ui.eski = null; ciz(); return k;
+        }, `${width}x${height}`));
+    }
+    expect(sorun.slice(0, 12), `${sorun.length} sorun`).toEqual([]);
 });
 
 test('resimler inmese de oynanır', async ({ page }) => {

@@ -7,6 +7,8 @@ const al = createRequire(import.meta.url);
 const M = al('../games/gunluk-kelime/js/motor.js'), P3 = al('../js/harf-ipucu.js'), BANKA = al('../js/sozcuk-bankasi.js');
 const D = (ad) => { const [y, a, g] = ad.split('-').map(Number); return new Date(y, a - 1, g, 12).getTime(); };
 const BUGUN = '2026-12-25', TR = [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'], EN = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+/** Sabit tohumlu rastgele: robot her koşuda aynı harfleri basar, test şansa düşmez */
+const tohumlu = (t) => () => { t = (t * 1664525 + 1013904223) >>> 0; return t / 4294967296; };
 const kopya = (o) => JSON.parse(JSON.stringify(o));
 // Bankanın bütün alanları dolu biçimi: ipucu sırası, anlam ve cümle gelmeden de ölçülür
 let gecen = 0, kalan = 0;
@@ -154,7 +156,7 @@ dene('Eski game.js yeni kaydı okuyabilir: satır biçimi, renkler ve ek alanlar
 dene('Gece yarısı: yarım tahta kendi gününe sayılır, sonra yeni gazete gelir; boş tahta hemen yenilenir', () => {
   const saat = { t: new Date(2026, 11, 25, 23, 59, 59).getTime() }, o = ac({ saat }), w = o.hedef('tr'), en = o.hedef('en'); o.yanlis('tr');
   saat.t += 5000; assert.deepEqual(o.gunBak(), ['en']); assert.equal(o.hedef('tr'), w); assert.notEqual(o.hedef('en'), en);
-  assert.equal(o.bas('tr', w).puan, 250); assert.equal(o.ist().lastWinDay, BUGUN); assert.deepEqual(o.ist().arsiv.tr, { [BUGUN]: [w, 2, 0] });
+  assert.equal(o.bas('tr', w).puan, 250); assert.equal(o.ist().lastWinDay, BUGUN); assert.deepEqual(o.ist().arsiv.tr, { [BUGUN]: [w, 2, 0, '2026-12-26'] });
   assert.ok(o.yeniGunVar('tr')); assert.equal(o.hedef('tr'), w, 'okuyan çocuğun önünden sayfa kaçmaz'); assert.deepEqual(o.gunBak(), ['tr']); assert.notEqual(o.hedef('tr'), w); assert.equal(o.save().day, '2026-12-26');
   o.bas('tr', o.hedef('tr')); assert.equal(o.ist().streak, 2); assert.equal(o.kuyruk.length, 2);
   const c = ac({ store: o.store, saat }); assert.equal(c.tahta('tr').bitti, true); assert.equal(c.kagit('en'), 6);
@@ -189,17 +191,35 @@ dene('Hatırla köşesi: günde bir, en az iki gün öncesi, üç ayrı anlam, t
   assert.ok(yer.every((n) => n > 8), yer.join()); assert.equal(o.kuyruk.length, 60); assert.equal(o.ist().hatir.sorulan, soru);
 });
 
+dene('Hatırla köşesi basıldığı güne bakar: bugün basılan eski sayı sorulmaz, iki gün sonra sorulur; yıl dönümünde de', () => {
+  const s = { t: D('2026-12-31') }, o = ac({ saat: s }), g = o.bugun(), t = o.eskiTahta('tr', g - 4); o.bas(t, t.hedef);
+  assert.equal(o.hatirla(), null, 'ekrandaki sayfa sorulmaz'); assert.deepEqual(o.ist().arsiv.tr['2026-12-27'], [t.hedef, 1, 1, '2026-12-31']);
+  s.t += 864e5; assert.equal(o.hatirla(), null); s.t += 864e5; assert.equal(M.buyut(o.hatirla().sozcuk, 'tr'), M.buyut(t.satir.s, 'tr'));
+  o.gunBak(); o.bas('en', o.hedef('en')); assert.equal(o.ist().arsiv.en['2027-1-2'].length, 3, 'günü gününe basılana tarih eklenmez');
+  const e = ac({ store: { [M.STATS]: JSON.stringify({ plays: 1, arsiv: { tr: { '2026-12-20': ['HAVUÇ', 1, 1] }, en: {} } }) } }); assert.equal(e.hatirla().sozcuk, 'HAVUÇ', 'tarihsiz eski kayıt da okunur');
+});
+
+/* ================= işaretlerin anlatılması ================= */
+dene('Her işaret ilk çıktığında bir kez söylenir; "yok" sona kalır ve sözcükte geçmeyen harfle; yenileyince yinelenmez', () => {
+  const store = { [M.SAVE]: JSON.stringify({ day: BUGUN, tr: { rows: [], done: false, win: false, w: 'BALIK' }, en: {} }) }, o = ac({ store });
+  assert.deepEqual(o.bas('tr', 'SERÇE').ilk, [['yok', 'S']]);
+  assert.deepEqual(o.bas('tr', 'KAKAO').ilk, [['yerinde', 'A'], ['baska', 'K']]);
+  assert.deepEqual(ac({ store }).bas('tr', 'KALEM').ilk, []);
+  const q = ac({ store: { [M.SAVE]: JSON.stringify({ day: BUGUN, tr: { rows: [], done: false, win: false, w: 'BALIK' }, en: {} }), [M.STATS]: JSON.stringify({ plays: 3, isaret: ['yerinde', 'baska'] }) } });
+  assert.deepEqual(q.bas('tr', 'KALAK').ilk, [], 'fazladan yazılan K için "sözcükte yok" denmez'); assert.deepEqual(q.bas('tr', 'KALEM').ilk, [['yok', 'E']]);
+});
+
 /* ================= robotlar ================= */
 dene('Rastgele harf robotu: 1000 günde mühür yok, hiç takılmaz; kusursuz çocuk hep 300 ve 3 mühür', () => {
-  const s = { t: D('2027-1-1') }, o = ac({ saat: s }), k = ac({ saat: s }); let muhur = 0, basis = 0;
+  const s = { t: D('2027-1-1') }, o = ac({ saat: s }), k = ac({ saat: s }), rastgele = tohumlu(7); let muhur = 0, basis = 0;
   for (let i = 0; i < 1000; i++) {
     s.t = D('2027-1-1') + i * 864e5; o.gunBak(); k.gunBak();
     for (const [d, A] of [['tr', TR], ['en', EN]]) {
-      while (!o.tahta(d).bitti) { assert.ok(++basis < 40000, 'takıldı'); if (Math.random() < 0.1) o.ipucuAc(d); const r = o.bas(d, Array.from({ length: M.BOY[d] }, () => A[Math.floor(Math.random() * A.length)]).join('')); muhur += r.muhur || 0; }
+      while (!o.tahta(d).bitti) { assert.ok(++basis < 40000, 'takıldı'); if (rastgele() < 0.1) o.ipucuAc(d); const r = o.bas(d, Array.from({ length: M.BOY[d] }, () => A[Math.floor(rastgele() * A.length)]).join('')); muhur += r.muhur || 0; }
       const r = k.bas(d, k.hedef(d)); assert.deepEqual([r.puan, r.muhur], [300, 3]);
     }
   }
-  assert.ok(muhur <= 1, `${muhur} mühür`); assert.equal(k.ist().streak, 1000);
+  assert.equal(muhur, 0, `${muhur} mühür`); assert.equal(k.ist().streak, 1000);
   return `${basis} basış, arşiv ${Math.round(k.store[M.STATS].length / 1024)} KB`;
 });
 
