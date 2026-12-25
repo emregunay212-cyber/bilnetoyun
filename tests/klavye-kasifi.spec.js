@@ -540,7 +540,8 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
             const l = await page.locator('.kk-picker__ac').first().boundingBox();
             for (let i = 0; i < 2; i++) { await page.mouse.click(l.x + l.width / 2, l.y + l.height / 2); await page.waitForTimeout(60); }
             await expect(page.locator('.kk-picker__bolum:visible')).toHaveCount(6);
-            await page.locator('.kk-picker__kapa:visible').click();
+            await page.keyboard.press('Escape');       // Safari düğmeye tıklayınca odağı ona vermez; tuş yine listeye gitmeli
+            await expect(page.locator('.kk-picker__bolum:visible')).toHaveCount(0);
             // Liman durağı klavyenin üstüne gelir: ikinci dokunuş altından çıkan tuşa yazmaz
             const d = await page.locator('.kk-picker__kart[data-kisim="noktalama"] .kk-picker__kisim').boundingBox();
             if (browserName === 'chromium') await cift(d.x + d.width / 2, d.y + d.height / 2, 60);

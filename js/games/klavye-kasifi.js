@@ -307,6 +307,7 @@ const KlavyeKasifi = (() => {
             // Numaralar baştan sayfadadır, "Bölüm"e basınca açılır
             const sayfa = el('div', 'kk-picker__bolumler');
             sayfa.hidden = true;
+            sayfa.tabIndex = -1;                        // Safari düğmeye tıklayınca odağı ona vermez: liste alır, Escape yine çalışır
             sayfa.setAttribute('role', 'group');
             sayfa.setAttribute('aria-label', sec.name + ' bölümleri');
             const kagit = el('div', 'kk-picker__kagit');
