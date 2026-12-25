@@ -1,0 +1,281 @@
+/* Kelimelik sözlüğü, çocuk güvenliği süzgeci ve robot; tarayıcısız (bir dakikadan kısa):
+     node tests/kelimelik-motor.mjs
+   Çocuğa uygun olmayan sözcükler burada da düz yazı DURMAZ: denetim games/kelimelik/suzgec.txt'deki
+   özetlerle yapılır, hata iletisi sözcüğü değil özetini yazar.
+   Başka bir sürümü sınamak için: KELIMELIK_KOK=<dict.js, engine.js, ai.js, words.txt klasörü>
+   Tam liste elinde olan için: KELIMELIK_LISTE=<satır başına bir sözcük> (yoksa o adım atlanır) */
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+
+const DEPO = fileURLToPath(new URL('../games/kelimelik/', import.meta.url));
+const KOK = process.env.KELIMELIK_KOK ? process.env.KELIMELIK_KOK.replace(/[\\/]*$/, '/') : DEPO;
+const oku = (y) => fs.existsSync(y) ? fs.readFileSync(y, 'utf8') : '';
+const satirlar = (t) => t.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+// Ölçüt hep depodaki süzgeçtir (eski sürüm sınanırken de)
+const { ozet } = createRequire(import.meta.url)('../games/kelimelik/dict.js');
+const suzgec = Object.fromEntries(satirlar(oku(DEPO + 'suzgec.txt')).map((s) => { const [ad, d] = s.split(' '); return [ad, new Set(d.match(/.{5}/g))]; }));
+const yasak = (w) => suzgec.A.has(ozet(w)) || suzgec.F.has(ozet(w));
+const gizli = (w) => suzgec.B.has(ozet(w));
+const ALFABE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const ortu = (liste) => liste.slice(0, 8).map((w) => `[${ozet(w)}, ${w.length} harf]`).join(' ');
+
+// Sınanan sürüm: betikler sayfadaki gibi ardı ardına çalışır, dosyalar diskten "iner"
+function kur(kok, { src, durum = () => 200, fetchKaydi = [] } = {}) {
+  let t = 20261225;
+  const M = Object.create(null);
+  for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k];
+  M.random = () => { t = (t + 0x6D2B79F5) | 0; let a = Math.imul(t ^ (t >>> 15), 1 | t); a = (a + Math.imul(a ^ (a >>> 7), 61 | a)) ^ a; return ((a ^ (a >>> 14)) >>> 0) / 4294967296; };
+  const fetch = async (u) => {
+    fetchKaydi.push(String(u));
+    const ad = String(u).replace(/[?#].*/, '').replace(/.*\//, ''), s = durum(ad);
+    return { ok: s === 200, status: s, text: async () => oku(kok + ad) };
+  };
+  const betik = (f) => oku(kok + f).replace(/^if \(typeof module.*$/m, '');
+  const o = new Function('fetch', 'document', 'Math', ['dict.js', 'engine.js', 'ai.js'].map(betik).join('\n')
+    + '\n;return { D: KelimelikDict, E: KelimelikEngine, AI: KelimelikAI };')(fetch, src ? { currentScript: { src } } : undefined, M);
+  // Aynı oyun aklını başka bir sözlükle çalıştırır (benzetimdeki çocuk için)
+  o.yeniAI = (D) => new Function('KelimelikEngine', 'KelimelikDict', 'Math', betik('ai.js') + '\n;return KelimelikAI;')(o.E, D, M);
+  o.Math = M;
+  return o;
+}
+const { D, E, AI, yeniAI, Math: R } = await (async () => { const o = kur(KOK); await o.D.load(); return o; })();
+const sozcukler = satirlar(oku(KOK + 'words.txt')), S = new Set(sozcukler), yaygin = satirlar(oku(KOK + 'yaygin.txt'));
+
+// Robot maçları (her zorluk kendi iş parçacığında): karşıdaki "çocuk" bütün sözlükten (gizli sözcükler dahil) rastgele bir dağarcıkla oynar
+const MAC = 70;
+function mac(zorluk) {
+  const dag = new Set(); while (dag.size < 260) dag.add(sozcukler[(R.random() * sozcukler.length) | 0]);
+  const CD = { isLoaded: () => true, words: () => dag, yaygin: () => dag, isExact: (w) => S.has(w), isYaygin: (w) => S.has(w) };
+  for (let k = 0; k < 90; k++) dag.add(yaygin.length ? yaygin[(R.random() * yaygin.length) | 0] : sozcukler[(R.random() * sozcukler.length) | 0]);
+  const cocuk = yeniAI(CD), b = E.newBoard(), bag = E.newBag(), el = [E.draw(bag, 7), E.draw(bag, 7)], s = { puan: 0, hamle: 0, pas: 0, sozler: [] };
+  for (let t = 0, pas = 0; t < 160 && pas < 4; t++) {
+    const robot = t % 2 === 1, a = el[+robot].length ? (robot ? AI.findBestMove(b, el[1], zorluk) : cocuk.findBestMove(b, el[0], 'kolay')) : null;
+    if (a) {
+      pas = 0; const deger = E.evaluateMove(b, a.placed); assert.ok(deger.ok);
+      for (const p of a.placed) b[p.r][p.c] = { letter: p.letter };
+      el[+robot] = AI.removeFromRack(el[+robot], a.placed.map((p) => p.letter)); el[+robot] = el[+robot].concat(E.draw(bag, 7 - el[+robot].length));
+      if (robot) { s.puan += a.score; s.hamle++; for (const w of deger.words) s.sozler.push(w.word); }
+    } else {
+      pas++; if (robot && bag.length >= 7) s.pas++;
+      if (bag.length >= 7) { for (const l of el[+robot]) bag.push(l); E.shuffle(bag); el[+robot] = E.draw(bag, 7); }
+    }
+  }
+  return s;
+}
+if (!isMainThread) {
+  parentPort.postMessage(Array.from({ length: MAC }, () => mac(workerData)));
+} else {
+  await denetle();
+}
+
+async function denetle() {
+const robotMaclari = Object.fromEntries(['kolay', 'orta', 'zor'].map((z) => [z, new Promise((tamam, hata) => {
+  new Worker(new URL(import.meta.url), { workerData: z }).once('message', tamam).once('error', hata);
+})]));
+const ozetler = {};
+let gecen = 0, kalan = 0;
+const bas = Date.now();
+async function dene(ad, is) {
+  const t = Date.now();
+  try { const not = await is(); gecen++; console.log(`  ✓ ${ad}${not ? ' — ' + not : ''} (${((Date.now() - t) / 1000).toFixed(1)} sn)`); }
+  catch (e) { kalan++; console.log(`  ✗ ${ad}\n      ${String(e.message).split('\n')[0].slice(0, 400)}`); }
+}
+const bosOlmali = (liste, ne) => assert.equal(liste.length, 0, `${liste.length} ${ne}: ${ortu(liste)}`);
+
+await dene('words.txt biçimi: satır başına bir büyük harfli sözcük, yineleme yok, ünlüsüz satır yok', () => {
+  assert.ok(sozcukler.length > 60000, 'liste kısa: ' + sozcukler.length);
+  assert.equal(S.size, sozcukler.length, 'yinelenen satır var');
+  assert.deepEqual(sozcukler.filter((w) => !/^[ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]{2,}$/.test(w)), []);
+  assert.deepEqual(sozcukler.filter((w) => !/[AEIİOÖUÜ]/.test(w)).slice(0, 10), []);
+  return sozcukler.length + ' sözcük';
+});
+
+await dene('listede çocuğa uygun olmayan sözcük yok; süzgeç gerçekten dolu', () => {
+  assert.ok(suzgec.A.size > 1200 && suzgec.F.size > 100 && suzgec.B.size > 4000);
+  bosOlmali(sozcukler.filter(yasak), 'uygunsuz sözcük listede');
+  bosOlmali(sozcukler.filter((w) => D.isValid(w) !== true), 'listedeki sözcük geçersiz sayılıyor');
+});
+
+await dene('yaygın liste: hepsi sözlükte, 2-8 harf, süzgeçte olan yok, gösterilebilir', () => {
+  assert.ok(yaygin.length > 3000, 'yaygın liste yok ya da kısa: ' + yaygin.length);
+  assert.deepEqual(yaygin.filter((w) => !S.has(w) || w.length < 2 || w.length > 8), []);
+  bosOlmali(yaygin.filter((w) => yasak(w) || gizli(w)), 'süzgeçteki sözcük yaygın listede');
+  assert.deepEqual(yaygin.filter((w) => !D.gosterilebilir(w)), []);
+  return yaygin.length + ' sözcük';
+});
+
+await dene('uygunsuz sözcükler depoda düz yazı olarak durmuyor', () => {
+  const kotu = [];
+  for (const y of [...fs.readdirSync(DEPO).map((f) => DEPO + f), fileURLToPath(import.meta.url)]) {
+    for (const p of oku(y).match(/[A-ZÇĞİÖŞÜ]{3,}|[a-zçğıöşü]{4,}/g) || []) {
+      const w = p.replace(/i/g, 'İ').replace(/ı/g, 'I').toUpperCase();
+      if (yasak(w)) kotu.push(w);
+    }
+  }
+  bosOlmali(kotu, 'uygunsuz sözcük kaynakta');
+});
+
+// 5 harfe kadar YAZILABİLECEK HER ŞEY denenir: 29 harfin bütün dizilişleri (yaklaşık 21 milyon)
+await dene('2-5 harfli bütün dizilişlerde: süzgeçteki hiçbir sözcük ve çekimi geçerli değil', () => {
+  const H = [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'], bulunan = [];
+  const sayi = new Set([...suzgec.A, ...suzgec.F].map((c) => [...c].reduceRight((a, h) => a * 64 + ALFABE.indexOf(h), 0)));
+  const kodlar = H.map((h) => h.charCodeAt(0));
+  const tara = (w, h, n) => {
+    for (let i = 0; i < 29; i++) {
+      const g = Math.imul(h ^ kodlar[i], 0x01000193);
+      if (w.length) { // iki harf ve üstü
+        let x = g ^ (g >>> 15); x = Math.imul(x, 0x2c1b3c6d); x ^= x >>> 12; x = Math.imul(x, 0x297a2d39); x ^= x >>> 15;
+        if (sayi.has(x >>> 2)) bulunan.push(w + H[i]);
+      }
+      if (n > 1) tara(w + H[i], g, n - 1);
+    }
+  };
+  let ilk = 0x811c9dc5;
+  for (const h of 'bilnet:') ilk = Math.imul(ilk ^ h.charCodeAt(0), 0x01000193);
+  tara('', ilk, 5);
+  assert.ok(bulunan.length > 90 && bulunan.every(yasak), 'tarama süzgeci bulamıyor: ' + bulunan.length);
+  cekimDene(bulunan);
+  return bulunan.length + ' sözcük ve çekimleri';
+});
+
+const LISTE = process.env.KELIMELIK_LISTE || '';
+if (LISTE) await dene('tam liste: hiçbir sözcük ve çekimi geçerli değil', () => {
+  const hepsi = satirlar(oku(LISTE)); assert.ok(hepsi.length > 1000); assert.ok(hepsi.every(yasak), 'özeti süzgeçte olmayan var');
+  cekimDene(hepsi); return hepsi.length + ' sözcük';
+});
+
+function cekimDene(kokler) {
+  const kotu = kokler.filter((w) => D.isValid(w) || D.isValid(w.toLocaleLowerCase('tr')) || D.gosterilebilir?.(w));
+  let say = 0;
+  for (const k of kokler) {
+    const v = [...k].reverse().find((h) => 'AEIİOÖUÜ'.includes(h)) || 'E', unluyle = 'AEIİOÖUÜ'.includes(k.at(-1));
+    const a = 'AIOU'.includes(v) ? 'A' : 'E', i = { A: 'I', I: 'I', O: 'U', U: 'U', E: 'İ', İ: 'İ', Ö: 'Ü', Ü: 'Ü' }[v], d = 'FSTKÇŞHP'.includes(k.at(-1)) ? 'T' : 'D';
+    const i2 = a === 'A' ? 'I' : 'İ', y = unluyle ? 'Y' : '';
+    const ekler = [`L${a}R`, `L${a}R${i2}`, `L${a}R${a}`, `${y}${i}`, `${y}${a}`, `${d}${a}`, `${d}${a}N`, `L${i}`, `S${i}Z`, `L${i}K`, `L${i}Ğ${i}`, unluyle ? 'M' : `${i}M`, unluyle ? `S${i}` : `${i}N${a}`, `${y}${d}${i}`, `S${i}N`, `${d}${i}R`];
+    const yumusak = { P: 'B', Ç: 'C', K: 'Ğ' }[k.at(-1)];
+    const cekim = ekler.map((e) => k + e).concat(yumusak ? [`${i}`, `${a}`, `${i}M`].map((e) => k.slice(0, -1) + yumusak + e) : []);
+    for (const w of cekim) {
+      if (S.has(w)) continue; // listede başka bir sözcük olarak duruyor (listedekiler yukarıda sınandı)
+      let uzun = false; // AMCASI: daha uzun, masum bir listelik sözcüğün çekimi
+      for (let n = k.length + 1; n < w.length; n++) if (S.has(w.slice(0, n))) uzun = true;
+      if (uzun) continue;
+      say++;
+      if (D.isValid(w) || D.gosterilebilir?.(w)) kotu.push(w);
+    }
+  }
+  assert.ok(say > kokler.length * 10);
+  bosOlmali(kotu, 'uygunsuz biçim geçerli');
+}
+
+const DOGRU = `
+  evler evi evde evden evim evin evimiz eviniz evlerimiz evlere evlerde evlerden evimde evimden evine evimize eve evdeki evdekiler evindeki kedim kedin
+  kedisi kedimiz kediler kedileri kedilere kediye kediyi kedinin kedide kediden kediyle kedimle kedilerin kedici kedili kedisiz okula okulda okuldan
+  okulun okulum okulumuz okullar okulumda okuldaki okulla okullu okulumuza kitabı kitaba kitabın kitabım kitabımız kitapta kitaptan kitaplar kitapları
+  kitaplık kitabımda kitapçı kitabını kitapla ağacı ağaca ağacın ağaçta ağaçtan ağaçlar ağaçlı ağacım ağaçların suyu suya suyun suyum suda sudan suyla
+  sular suları susuz sulu suyumuz arabamız arabam arabası arabaya arabayı arabanın arabada arabadan arabayla arabalar arabaları arabacı arabalı arabanız
+  çocuğu çocuğa çocuğun çocuğum çocuklar çocukları çocukla çocukta çocuktan çocuklara çocukların çocukça köpeği köpeğe köpeğim köpeğin köpekler köpekle
+  köpeğimiz rengi renge renkler renkli renksiz renklerin renkte gözü göze gözüm gözün gözler gözleri gözlük gözlerim gözde gözden gözümüz gözlü burnu
+  burnum burnun burnunu burunlar şehri şehre şehrin şehirler şehirde ağzı ağzım ağzın ağızlar oğlu oğlum oğullar ismi ismim isimler ismin resmi resme
+  resmin resimler resimli aklı aklım akıllı karnı karnım boynu boynum omzu omzum göğsü saatler saati saate saatin saatim hayaller hayali hayalim goller
+  golü rolü roller kalbi kalbim kalbin kalpler alkollü harfler harfi harfin dikkati dikkatli dikkatle hakkı hakkım haklar hissi hisler sırrı sırrım
+  sanatı sanata sanatçı hayatı hayata hayatım hayatta saçı saçım saçlar topu topa toplar topum süte sütü sütlü ata atı atlar atın atım eti ete otu ota
+  otlar ipi ipe ipler annem annen annesi anneme anneye anneler annemin annemiz babam baban babası babama babamla babalar dedem ninem ablam abim abi abla
+  ağabeyim kardeşim kardeşi kardeşler kardeşin teyzem halam dayım amcam elma elmayı elmalar elmadan elmanın elmalı armudu armuda armutlar muzu muzlar
+  portakalı kirazlar üzümü üzümler karpuzu gözlüğü gözlüğüm sokağa sokağı sokakta sokaklar yatağa yatağım yatakta ekmeği ekmeğe ekmekler yemeği yemekler
+  yemekte çiçeği çiçekler çiçeğe çiçekli bulutlar bulutu buluta bulutlu kanadı kanatlar kanatlı kağıdı kağıda kağıtlar kağıttan kağıt rüzgarı rüzgarlı
+  rüzgarda hikayeler hikayesi hikayem hikayeyi dükkana dükkanı dükkanda dükkanlar yurdu yurdum yurtta yurttan dördü dörde dörtlü gücü güce güçlü güçler
+  ucu uca uçlar borcu genci gençler geldim geldin geldi geldik geldiniz geldiler geliyor geliyorum geliyorsun geliyoruz geliyorlar gelecek geleceğim
+  geleceksin geleceğiz gelecekler gelir gelirim gelirsin gelmiş gelmişim gelmişler gelme gelmem gelmez gelmedi gelmedim gelmiyor gelmiyorum gelmeyecek
+  gelsin gelsinler gelin geliniz gelelim geleyim gelse gelsem gelirse gelen gelenler gelince gelip gelerek gelmeden geldikçe gelmeli gelmeliyim gelmek
+  gelmesi gelişi gelebilir gelemez gelemem gelemedi gelecekti geliyordu gelirdi gelmişti gelseydi gelirken gittim gitti gittik gidiyor gidiyorum gidecek
+  gideceğim gider giderim gitmiş gitmez gidelim gideyim gitsin gidip giden gidince gitmiyor gitmem gitmedi yaptım yaptı yaptık yapıyor yapıyorum yapacak
+  yapacağım yapar yaparım yapmış yapma yapmaz yapmadı yapalım yapayım yapsın yapıp yapan yaparak yapamam yapabilir yapamıyor yapıldı okudum okudu okuyor
+  okuyorum okuyacak okur okurum okumuş okumaz okuyalım okuyan okuyup okuyunca okuyucu okuma okumayı okumadı okuyayım okumak okumayan yazdım yazdı
+  yazıyor yazıyorum yazacak yazar yazarım yazmış yazmadı yazalım yazan yazılar yazısı yazıyı başladı başladım başlıyor başlıyoruz başlayacak başlar
+  başlasın başlayalım başlayan başlayınca başlamış bekledi bekliyor bekliyorum bekler bekleyin bekleyen bekleyecek oynadım oynadı oynuyor oynuyorum
+  oynuyoruz oynayacak oynar oynarım oynayalım oynayan oynamak oynamış yedi yedim yiyor yiyorum yiyecek yiyelim yiyen yer yemiş yemedi yiyeceğim yiyin
+  yiyip dedi dedim diyor diyorum diyecek diyen der dermiş demedi demiş deyince içtim içti içiyor içecek içer içelim aldım aldı alıyor alacak alır alırım
+  alalım alan almadı verdi verdim veriyor verecek verir verelim veren koştu koştum koşuyor koşar koşalım koşan uçtu uçuyor uçar uçan uçacak uçaklar
+  uçağı uçağa uçakta güldü gülüyor güler gülen güldüm açtı açıyor açar açtım açılır kapattı kapatıyor kapatır baktı bakıyor bakar bakalım baktım gördü
+  gördüm görüyor görür görmek gören görmedi sevdi sevdim seviyor seviyorum sever severim sevgili sevimli sevmek oturdu oturuyor oturur kalktı kalkıyor
+  kalkar uyudu uyuyor uyur uyuyan uyumuş uyudum yürüdü yürüyor yürür yürüyen büyüdü büyüyor büyür söyledi söylüyor söyler söyledim istedi istiyor
+  istiyorum ister istedim etti ettim ediyor eder edecek eden edelim affetti affediyor affeder kaybetti kaybediyor kaybeder kaybettim seyrettim
+  seyrediyor tattı tadıyor tadar öğretti öğretiyor öğretir öğretmenim öğretmeni öğretmenler öğretmene öğrendi öğreniyor güzeldi güzeldir güzelmiş
+  güzelim büyüktü küçüktü sıcaktı soğuktu iyiydi iyiyim hastayım hastaydı kötüydü mutluyum mutlular öğrenciyim öğrenciler öğrencisi doktorum bizim benim
+  senin onun bana sana ona beni seni onu bize size bunu buna bunlar şunu onlar onlara kendim kendisi hepsi biri burada orada nerede buraya yarınki
+  bugünkü sabahki masada masadan masaya masayı masalar masam masanın kapıyı kapıya kapıdan kapılar kapım pencereden pencereyi denize denizde denizi
+  denizler dağa dağlar dağın dağda gökte göğe göğü yıldızlar yıldızı güneşi güneşin güneşte ayı aya ayda kuşlar kuşu kuşun kuşa balığı balıklar balığa
+  balıkçı kaplumbağalar tavşanı tavşanlar aslanı aslanın aslanlar fili filler filin ayılar parkta parka parkı parklar bankta tankı topağı müziği
+  müzikler müzikte mutfakta mutfağa mutfağı merakı meraklı hukuku ahlakı psikoloğu diyaloğu kulübü kulüpte mikrobu mikroplar şurubu dolabı dolaba
+  dolapta çorabı çoraplar çorabım sekizi dokuzu yediyi beşi beşinci altıncı yirmisi otuzu çalışkan çalıştı çalışıyor çalışır çalışalım çalıştım yaşadı
+  yaşıyor yaşar anladı anladım anlıyor anlar arıyor aradı arar arayan yıkadı yıkıyor yıkar temizledi temizliyor boyadı boyuyor boyar taşıdı taşıyor
+  taşır korudu koruyor korur eridi eriyor erir üşüdüm üşüyor üşür kızım kızı kızlar kızın oğlan adı adım adın adlar odam odası odaya odada odadan odalar
+  oyunu oyuna oyunlar oyunda oyuncu oyuncağı oyuncaklar oyuncağım sınıfım sınıfı sınıfta sınıflar kalemi kalemim kalemler kaleminiz defterim defteri
+  defterler çantam çantası çantada silgim silgisi ışığı ışıklar ışıkta balonu balonlar pastayı pastalar dondurmam dondurması şekeri şekerler çikolatalı
+  çikolatam`.trim().split(/\s+/);
+await dene('çocuğun yazacağı doğru biçimler kabul ediliyor', () => {
+  assert.ok(new Set(DOGRU).size > 800);
+  assert.deepEqual(DOGRU.filter((w) => !D.isValid(w)), []);
+  return DOGRU.length + ' sözcük';
+});
+
+const YANLIS = `kedilar okuller masaden evlar arabeler köpeklar kuşler topler çiçeklar okulde evdan güneşlar defterlar kalemlar tavşanler adamlor
+  kitab ağac kitapı ağaçı çocukı köpeki renkı kanatı yurtu dörtü gözı balıkı arabayi okulı bulutı elmaı
+  sınıfde ağaçda kitapda sokakda çocukdan yapdı gelti gitiyor gidti baktu yaptu gördı sevdü geldım gelıyor okuyur başlayor beklayor oynıyor gelar gelmeyor yapmeyor
+  saatlar gollar rollar harflar şehiri ağızı suu sua suı elmee sumaz kapımak ybaa lrun nrüi tb kr nr hl np mn ggg aaa`.trim().split(/\s+/);
+await dene('uyumsuz ek, yalın yumuşamış kök ve anlamsız dizi reddediliyor', () => {
+  assert.deepEqual(YANLIS.filter((w) => D.isValid(w)), []);
+  return YANLIS.length + ' örnek';
+});
+
+await dene('şapkalı yazım: Â=A, Î=İ, Û=U; eksik yaygın sözcükler listede', () => {
+  for (const [a, b] of [['KÂĞIT', 'KAĞIT'], ['rüzgâr', 'RÜZGAR'], ['hikâye', 'HİKAYE'], ['RESMÎ', 'RESMİ'], ['sükût', 'SÜKUT'], ['dükkânı', 'DÜKKANI'], ['kâğıdı', 'KAĞIDI'], ['ka\u0302g\u0306ıt', 'KAĞIT']]) {
+    assert.equal(D.normalize(a), b); assert.ok(D.isValid(a), b + ' kabul edilmeli');
+  }
+  const eksik = 'RÜZGAR KAĞIT HİKAYE DÜKKAN MEKAN İMKAN TEZGAH YADİGAR KATİP HALBUKİ HERHALDE HÜKÜMET İNTERNET ABİ ZEKA KASE KAŞİF ŞİKAYET HAYALİ RESMİ';
+  assert.deepEqual(eksik.split(' ').filter((w) => !D.isValid(w) || !D.isExact(w)), []);
+});
+
+await dene('gosterilebilir: temiz sözcük ve çekimi geçer; bilinmeyen, süslü ve yetişkin konusu geçmez', () => {
+  for (const w of ['KEDİ', 'kedi', 'Kediler', 'kâğıt', 'dağlar', 'köpeği', 'mavi balina', 'geldim', 'bana']) assert.equal(D.gosterilebilir(w), true, w);
+  for (const w of ['', '  ', null, undefined, 'qwer', 'asdf', 'KEDİ5', 'KE Dİ X', 'K.E.D.İ', 'KEDİ💥', 'KİTAB', 'şarap', 'tabanca', 'silahlar', 'kedi tabanca']) assert.equal(D.gosterilebilir(w), false, String(w));
+  const b = sozcukler.filter(gizli); assert.ok(b.length > 4000);
+  bosOlmali(b.filter((w) => D.gosterilebilir(w)), 'gizli sözcük gösteriliyor');
+  assert.equal(b.filter((w) => !D.isValid(w)).length, 0, 'çocuk bunları yazarsa geçerli kalmalı');
+});
+
+await dene('yükleme: dosyalar betiğin yanından iner; biri inmezse sözlük kapalı kalır, sonraki çağrı yeniden dener', async () => {
+  const kayit = []; let kapali = true;
+  const o = kur(KOK, { src: 'https://ornek.test/games/kelimelik/dict.js?h=abc123', fetchKaydi: kayit, durum: (ad) => kapali && ad === 'suzgec.txt' ? 404 : 200 });
+  assert.equal(await o.D.load(), false); assert.equal(o.D.isLoaded(), false);
+  assert.ok(kayit.length === 3 && kayit.every((u) => u.startsWith('https://ornek.test/games/kelimelik/')), kayit.join(' '));
+  assert.equal(o.D.isValid('KEDİ'), true); assert.equal(o.D.isValid('KEDİLER'), false); assert.equal(o.D.gosterilebilir('PENCERE'), false);
+  assert.equal(o.AI.findBestMove(o.E.newBoard(), [...'KALEMİT'], 'kolay'), null);
+  kapali = false; assert.equal(await o.D.load(), true); assert.equal(o.D.isValid('KEDİLER'), true);
+});
+
+for (const zorluk of ['kolay', 'orta', 'zor']) {
+  await dene(`robot (${zorluk}): ${MAC} maçta yalnız yaygın sözcük; süzgeçten sıfır; takılmıyor`, async () => {
+    const t = { puan: 0, hamle: 0, pas: 0 }, kotu = [], yabanci = []; const Y = new Set(yaygin);
+    for (const m of await robotMaclari[zorluk]) {
+      t.puan += m.puan; t.hamle += m.hamle; t.pas += m.pas;
+      for (const w of m.sozler) { if (yasak(w) || gizli(w)) kotu.push(w); if (!Y.has(w)) yabanci.push(w); }
+    }
+    ozetler[zorluk] = t.puan / t.hamle;
+    bosOlmali(kotu, 'süzgeçteki sözcüğü robot oynadı');
+    assert.equal(yabanci.length, 0, yabanci.length + ' yaygın olmayan sözcük');
+    assert.ok(t.pas / (t.hamle + t.pas) < 0.12, `çok pas geçiyor: ${t.pas} / ${t.hamle}`);
+    return `${(t.hamle / MAC).toFixed(1)} hamle, ${(t.pas / MAC).toFixed(2)} pas, hamle başına ${ozetler[zorluk].toFixed(1)} puan`;
+  });
+}
+await dene('üç zorluk arasındaki fark korunuyor', () => {
+  assert.ok(ozetler.orta > ozetler.kolay * 1.15 && ozetler.zor > ozetler.orta * 1.1, JSON.stringify(ozetler));
+});
+
+console.log(`\n${gecen} geçti, ${kalan} kaldı (${((Date.now() - bas) / 1000).toFixed(0)} sn)`);
+process.exitCode = kalan ? 1 : 0;
+}
