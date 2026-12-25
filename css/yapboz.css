@@ -387,6 +387,7 @@
     transition: transform var(--sure-bas) var(--egri-out);
 }
 .yb-dugme:active { transform: scale(0.95); }
+.yb-dugme > .yb-ikon[style*="hidden"] { display: none; }    /* ikon inmedi (js resimTak): yazı düğmenin ortasında kalsın */
 /* Sayaç: grubun rengiyle dolan hap (yerleşen parça oranı) */
 .yb-sayac {
     position: relative;
@@ -708,8 +709,7 @@
 @media (max-width: 340px) {
     .yb-geri { padding: 0 var(--ara-3); }
     .yb-geri span { display: none; }
-    .yb-geri img[style*="hidden"] { display: none; }            /* ok inmediyse (js resimTak) düğme boş kalmasın: yerine adı görünür */
-    .yb-geri img[style*="hidden"] + span { display: inline; }
+    .yb-geri .yb-ikon[style*="hidden"] + span { display: inline; }   /* ok inmediyse düğme boş kalmasın: yerine adı görünür */
 }
 
 @media (prefers-reduced-motion: reduce) {

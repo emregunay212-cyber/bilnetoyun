@@ -97,9 +97,8 @@ const Yapboz = (() => {
     /* Okuyamayan çocuk düğmeyi ikonundan anlar: ikon tam ağ kopunca gerekir ("Bir daha dene"). Bu yüzden inmiş öğenin KENDİSİ saklanıp
        düğmeye takılır, dosya yeniden istenmez. Aynı ikon ekranda bir kez bulunur (öğe eski yerinden taşınır). */
     function dugmeIkonu(yol, sinif) {
-        const i = hazirIkon.get(yol) || ikon(yol);
-        if (i.style.visibility) i.src = yol;       // geçen sefer inmemişti: yeniden iste
-        hazirIkon.set(yol, i);
+        let i = hazirIkon.get(yol);
+        if (!i || i.style.visibility) { i = ikon(yol); hazirIkon.set(yol, i); }   // ilk istek ya da geçen sefer inmemişti: yeni öğeyle iste
         i.className = sinif || 'yb-ikon';
         return i;
     }
