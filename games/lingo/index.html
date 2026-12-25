@@ -126,6 +126,8 @@
   .sumStrip{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
   .sumStrip .lv{min-width:26px;height:26px;font-size:.8rem}
   .sumCard .next{margin-top:6px}
+  #soru .btnRow{flex-wrap:wrap;justify-content:center}
+  #soru .next{min-height:44px}
   .tile.filled{border-color:var(--purple);box-shadow:0 5px 0 #6a49d6;transform:scale(1.04)}
   .tile.cursor{border-color:var(--pink);box-shadow:0 5px 0 #e35d99;animation:pulse 1s ease-in-out infinite}
   @keyframes pulse{50%{transform:scale(1.06)}}
@@ -221,10 +223,20 @@
     İlk harf verilir, kelimeyi 5 denemede bul. Bulunan harfler kendiliğinden yerleşir, sadece boş kutuları doldur.<br>
     <span class="dot r"></span>Doğru yer &nbsp; <span class="dot y"></span>Kelimede var, yeri yanlış<br>
     Az denemede bulan ve uzun kelime bilen daha çok puan alır; 10 harf bitince toplam puanın sunulur.<br>
-    <b>2 Takım:</b> Takım bilemezse diğer takıma 1 harf daha açılır ve tek hak verilir.
+    <b>2 Takım:</b> 3 harften 10 harfe 8 bölüm, iki takıma eşit harf düşer. Takım bilemezse diğer takıma 1 harf daha açılır ve tek hak verilir.
   </p>
 </div>
 <div class="overlay" id="summary" role="dialog" aria-label="Seri sonucu" hidden></div>
+<div class="overlay" id="soru" role="dialog" aria-modal="true" aria-labelledby="soruBaslik" aria-describedby="soruMetin" hidden>
+  <div class="sumCard">
+    <div class="sumTitle" id="soruBaslik">Bu seri bitsin mi?</div>
+    <div class="sumLine" id="soruMetin"></div>
+    <div class="btnRow">
+      <button type="button" class="next" id="soruDevam">Devam et</button>
+      <button type="button" class="next giveup" id="soruBastan">Baştan başla</button>
+    </div>
+  </div>
+</div>
 
 <!-- Eğitsel kit (B5): tek AudioContext, gizlenince duraklatma, storage köprüsü; satır içi script yok (CSP).
      kelimeler.js: 2–10 harf kelime havuzu (window.LINGO_KELIMELER). Oyun kodu: game.js.

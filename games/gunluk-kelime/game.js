@@ -116,12 +116,20 @@ const upTr = s => s.toLocaleUpperCase('tr-TR');
 function wordLen(){ return mode==='tr' ? 5 : 4; }
 function target(){ return todaysWord(mode)[0]; }
 
+/* Kutu boyu hem ene hem boya bakar: tahta düğmelerin ve klavyenin üstüne binmez. En küçük kutu 24 px;
+   ona da yer yoksa (yan tutulan telefon) sayfa kayar (index.html: #gridWrap en az boyu). */
+const GAP = 6, MIN_CS = 24, MAX_CS = 58;
+function fitGrid(){
+  const L = wordLen(), g = $('grid');
+  const en = Math.floor((Math.min(innerWidth,480) - 40) / L) - GAP;
+  const boy = Math.floor(($('gridWrap').clientHeight - (CONFIG.TRIES-1)*GAP) / CONFIG.TRIES);
+  const cs = Math.max(MIN_CS, Math.min(MAX_CS, en, boy));
+  g.style.setProperty('--cs', cs+'px');
+  g.style.gridTemplateColumns = `repeat(${L}, ${cs}px)`;
+}
 function buildGrid(){
   const L = wordLen();
   const g = $('grid');
-  const cs = Math.min(58, Math.floor((Math.min(innerWidth,480) - 40) / L) - 6);
-  g.style.setProperty('--cs', cs+'px');
-  g.style.gridTemplateColumns = `repeat(${L}, ${cs}px)`;
   g.innerHTML = '';
   for (let r=0;r<CONFIG.TRIES;r++) for (let c=0;c<L;c++){
     const el = document.createElement('div');
@@ -137,6 +145,7 @@ function buildGrid(){
     ? (st.win ? 'Bugünü çözdün! Yarın yeni kelime 🎉' : 'Bugünlük bitti — yarın yeni şans!')
     : 'Bugünün kelimesini 6 denemede bul!';
   buildKb();
+  fitGrid();   // klavye ve ileti yerleştikten sonra: kalan boy ancak şimdi belli
 }
 function buildKb(){
   const rows = mode==='tr' ? TR_KB : EN_KB;
@@ -227,16 +236,19 @@ function submit(){
     S[mode].done = true; S[mode].win = win;
     locked = true;
     persist();
-    setTimeout(() => finish(win), wordLen()*150 + 350);
+    const sonuc = kaydet(win);   // kazanılan ANINDA yazılır; pencere kutular açılınca gelir
+    setTimeout(() => finish(sonuc), wordLen()*150 + 350);
   } else {
     persist();
     $('msg').textContent = `${CONFIG.TRIES - S[mode].rows.length} deneme hakkın kaldı`;
   }
   setTimeout(buildKb, wordLen()*150 + 100);
 }
-function finish(win){
-  const tries = S[mode].rows.length;
-  const w = todaysWord(mode);
+/* Sonucu bir kez yazar (istatistik, seri, puan) ve pencerenin göstereceğini döner. Kip ve kelime burada sabitlenir:
+   çocuk pencere açılmadan öteki dile geçse de kendi kelimesinin sonucunu görür, öteki bulmacanın cevabını değil. */
+function kaydet(win){
+  const kip = mode, tries = S[kip].rows.length;
+  const w = todaysWord(kip);
   const pts = win ? CONFIG.POINT(tries) : 0;
   STATS.plays++;
   if (win){
@@ -248,16 +260,19 @@ function finish(win){
     STATS.streak = STATS.lastWinDay === yd ? STATS.streak+1 : (STATS.lastWinDay === t ? STATS.streak : 1);
     STATS.lastWinDay = t;
     if (pts > STATS.best) STATS.best = pts;
-    Audio2.win();
-  } else Audio2.lose();
+  }
   saveStats();
-  refreshStreak();
   if (pts > 0) BilnetBridge.submitScore({ gameId:'gunluk-kelime', score:pts, tier:1,
-    stats:{ tries, mode, word:w[0] } });
+    stats:{ tries, mode:kip, word:w[0] } });
+  return { win, kip, tries, w, pts };
+}
+function finish({ win, kip, tries, w, pts }){
+  if (win) Audio2.win(); else Audio2.lose();
+  refreshStreak();
   $('endEmoji').textContent = win ? (tries<=2 ? '🤩' : '🎉') : '🌙';
   $('endTitle').textContent = win ? `${tries}. denemede buldun!` : 'Bugünlük bu kadar!';
   $('endSub').textContent = win ? `+${pts} puan · 🔥 Seri: ${STATS.streak} gün` : 'Cevabı birlikte öğrenelim:';
-  $('meaningBox').innerHTML = mode==='tr'
+  $('meaningBox').innerHTML = kip==='tr'
     ? `<b>${w[0]}</b>: ${w[1]}<br><i>"${w[2]}"</i>`
     : `<b>${w[0]}</b> = ${w[1]}<br><i>"${w[2]}"</i>`;
   // deneme dağılımı
@@ -273,6 +288,7 @@ document.querySelectorAll('.modeBtn').forEach(b => b.addEventListener('click', (
   mode = b.dataset.m;
   buildGrid();
 }));
+addEventListener('resize', fitGrid);   // telefon dönünce ve tam ekranda kutu boyu yenilenir
 addEventListener('keydown', e => {
   if (e.key === 'Enter') return submit();
   if (e.key === 'Backspace'){ cur = cur.slice(0,-1); renderCur(); return; }

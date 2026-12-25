@@ -16,8 +16,9 @@
   --gold:#ffd23f; --hot:#ff7a59; --green:#4f9e5f; --yellow:#c2a23a; --gray:#4a5664;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);
+html,body{height:100%;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);
   font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;user-select:none;touch-action:manipulation}
+body{overflow:hidden auto}   /* sığdığı sürece kaymaz; yan tutulan telefonda tahta düğmelere bineceğine sayfa kayar */
 button{font-family:inherit;cursor:pointer;border:none;border-radius:10px}
 #app{height:100%;display:flex;flex-direction:column;align-items:center;max-width:520px;margin:0 auto;padding:8px}
 #top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 2px}
@@ -26,10 +27,10 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:10px}
 #modeRow{display:flex;gap:8px;margin:6px 0}
 .modeBtn{background:var(--panel);color:var(--ink-dim);padding:8px 18px;font-weight:800;font-size:14px;border:2px solid transparent}
 .modeBtn.on{color:var(--ink);border-color:var(--gold)}
-#gridWrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+#gridWrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:174px}   /* 6 x 24 px kutu + 5 aralık (game.js MIN_CS, GAP) */
 #grid{display:grid;gap:6px}
 .cell{width:var(--cs);height:var(--cs);border:2.5px solid var(--gray);border-radius:8px;display:flex;align-items:center;justify-content:center;
-  font-weight:900;font-size:calc(var(--cs)*0.5);text-transform:uppercase;transition:transform .12s}
+  font-weight:900;font-size:max(14px,calc(var(--cs)*0.5));text-transform:uppercase;transition:transform .12s}
 .cell.fill{border-color:#7a8a9a;animation:cellPop .12s}
 @keyframes cellPop{50%{transform:scale(1.1)}}
 .cell.g{background:var(--green);border-color:var(--green)}

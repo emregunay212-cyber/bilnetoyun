@@ -4,14 +4,17 @@
    Seri (bölüm): 9 tur, tur başına kelime uzunluğu 2,3,…,10. Her turda ilk harf verilir, 5 deneme hakkı
    (2 takımda bilemeyen takımın rakibine bir harf daha + tek hak). 10 harf bitince özet (toplam puan,
    bulunan/9, en iyi puan) sunulur, "Yeni seri" 2 harften başlar.
+   2 takımda seri 3 harften başlar (8 bölüm) ve sıra A B B A A B B A gider: iki takım da 26 harf, en çok 260 puan.
    Puan: tur = (6 − deneme) × harf × 2 (10 harfi ilk denemede bulan 100, 2 harfi 10); çalma turu = harf × 2.
    Kelimeler: kelimeler.js (LINGO_KELIMELER[uzunluk]); kullanılanlar cihazda tutulur (lingo_used), kova
-   bitince o kova sıfırlanır → art arda aynı kelime çıkmaz. En iyi puan / seri sayısı: lingo_stats.
+   bitince o kova sıfırlanır → art arda aynı kelime çıkmaz. En iyi puan / seri sayısı: lingo_stats
+   (rekor kelime bilinince, seri sayısı son bölüm bitince hemen yazılır; özet beklenmez).
    EduKit: ses (tek AudioContext), gizlenince süre durur, storage köprüsü (js/auth.js GAME_SAVE_KEYS). */
 (function () {
   const WORDS = window.LINGO_KELIMELER || {};
   const MIN_LEN = 2, MAX_LEN = 10, ROUNDS = MAX_LEN - MIN_LEN + 1;   // 9 bölüm
   const TRIES = 5, TIME = 20, REVEAL = 220;
+  const TAKIM_SIRA = [0, 1, 1, 0, 0, 1, 1, 0];       // 3…10 harf: 3+6+7+10 = 4+5+8+9 = 26 harf
   const up = s => s.toLocaleUpperCase('tr-TR');
   const LETTERS = new Set(Array.from('ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'));
   const DICT = window.TDK5 || null;               // { KELİME: "ilk anlamı" } — isteğe bağlı
@@ -39,16 +42,19 @@
   let mode = 'solo', timerOn = false;
   let level = 0, L = MIN_LEN;                       // bölüm (0..8), kelime uzunluğu
   let results = [];                                 // bölüm sonuçları: 'ok' | 'no'
-  let scores = [0, 0], soloScore = 0, streak = 0, startTeam = 0, active = 0;
+  let scores = [0, 0], soloScore = 0, streak = 0, active = 0, rekor = false;
   let target = [], hist = [], cur = [], known = [];
   let steal = false, over = false, busy = false, episodeDone = false;
   let timeLeft = TIME, timerId = null;
   const keyState = {};
 
+  const ilkBolum = () => mode === 'team' ? 1 : 0;   // takımda 2 harfli bölüm yok
+  const bolumSay = () => ROUNDS - ilkBolum();
+
   // ---------- DOM ----------
   const $ = id => document.getElementById(id);
   const boardEl = $('board'), msgEl = $('msg'), kbEl = $('kb'), nextBtn = $('nextBtn'), kin = $('kinput');
-  const levelsEl = $('levels'), summaryEl = $('summary');
+  const levelsEl = $('levels'), summaryEl = $('summary'), soruEl = $('soru');
   const rows = [];
   for (let r = 0; r < TRIES + 1; r++) {
     const row = document.createElement('div'); row.className = 'row';
@@ -71,6 +77,7 @@
   function renderLevels() {
     levelEls.forEach((s, i) => {
       s.className = 'lv' + (results[i] ? ' ' + results[i] : '') + (i === level && !episodeDone ? ' cur' : '');
+      s.style.display = i < ilkBolum() ? 'none' : '';
     });
   }
 
@@ -109,7 +116,7 @@
   const bold = text => el('b', null, text);
   const CHEERS = ['Neredeyse! 💪', 'Devam et! 🌟', 'Bir daha dene! 🍀', 'Yaklaşıyorsun! ✨', 'Sen yaparsın! 🚀'];
   const cheer = () => CHEERS[Math.floor(Math.random() * CHEERS.length)];
-  const roundLabel = () => `Bölüm ${level + 1}/${ROUNDS} · ${L} harf`;
+  const roundLabel = () => `Bölüm ${level + 1 - ilkBolum()}/${bolumSay()} · ${L} harf`;
 
   // ---- Sesler (EduKit: tek AudioContext, dosya gerekmez) ----
   let sndOn = true;
@@ -253,8 +260,8 @@
 
   // ---------- Seri / tur akışı ----------
   function startEpisode() {
-    level = 0; results = []; episodeDone = false;
-    soloScore = 0; scores = [0, 0]; startTeam = 0;
+    level = ilkBolum(); results = []; episodeDone = false;
+    soloScore = 0; scores = [0, 0]; rekor = false;
     summaryEl.hidden = true;
     newRound();
   }
@@ -266,7 +273,7 @@
     hist = []; cur = []; steal = false; over = false; busy = false;
     known = Array(L).fill(null); known[0] = target[0];
     for (const k in keyState) delete keyState[k];
-    if (mode === 'team') { active = startTeam; startTeam = 1 - startTeam; }
+    if (mode === 'team') active = TAKIM_SIRA[level - 1];
     msg(mode === 'team' ? [bold(roundLabel()), ' · Sıra sizde: ', bold(teamName(active))]
                         : [bold(roundLabel()), level === 0 ? ' · Hadi başlayalım! 🔍' : ' · Devam! 🔍']);
     render(); startTimer();
@@ -306,6 +313,7 @@
     if (dictCheck && !isWord(g.join(''))) { shake(); msg('Bu kelime sözlükte yok, başka dene'); return; }
     busy = true; stopTimer();
     const res = evaluate(g, target);
+    if (res.every(x => x === 'ok')) kaydet(turPuani(hist.length + 1));   // kutular dönerken çıkan da rekorunu yitirmez
     const row = rows[hist.length];
     const step = Math.min(REVEAL, Math.round(1300 / L));     // uzun kelimede açılış hızlanır
     for (let i = 0; i < L; i++) {
@@ -341,13 +349,22 @@
     render(); startTimer();
   }
 
+  const turPuani = deneme => steal ? L * 2 : (TRIES + 1 - deneme) * L * 2;
+  // Tur başına bir kez, sonuç belli olduğu ANDA: rekor (tek oyuncu) ve biten seri sayısı
+  function kaydet(kazanc) {
+    const toplam = soloScore + kazanc, yeni = mode === 'solo' && toplam > stats.best, bitti = level === ROUNDS - 1;
+    if (yeni) { stats.best = toplam; rekor = true; }
+    if (bitti) stats.episodes += 1;
+    if (yeni || bitti) save(STATS_KEY, stats);
+  }
+
   function finishRound(result) {
     results[level] = result;
     over = true; overAt = Date.now(); stopTimer();
   }
 
   function win() {
-    const pts = steal ? L * 2 : (TRIES + 1 - hist.length) * L * 2;
+    const pts = turPuani(hist.length);
     const m = meaningEl(target.join(''));
     const last = level === ROUNDS - 1 ? ' Seri tamam, sonucu gör! 🏁' : '';
     if (mode === 'team') { scores[active] += pts; msg(['🎉 ', bold(teamName(active)), ` bildi! +${pts} puan.${last}`, m], 'happy'); }
@@ -359,7 +376,7 @@
   }
 
   function endRound(gaveUp) {
-    finishRound('no');
+    finishRound('no'); kaydet(0);
     if (mode === 'solo') streak = 0;
     sLose();
     const ans = el('span', 'ans', target.join(''));
@@ -373,14 +390,9 @@
     episodeDone = true; stopTimer();
     const solved = results.filter(r => r === 'ok').length;
     const total = mode === 'team' ? Math.max(scores[0], scores[1]) : soloScore;
-    stats.episodes += 1;
-    const record = mode === 'solo' && soloScore > stats.best;
-    if (record) stats.best = soloScore;
-    save(STATS_KEY, stats);
-
     summaryEl.textContent = '';
     const card = el('div', 'sumCard');
-    card.appendChild(el('div', 'sumTitle', record ? '🏆 Yeni rekor!' : '🏁 Seri tamamlandı!'));
+    card.appendChild(el('div', 'sumTitle', rekor ? '🏆 Yeni rekor!' : '🏁 Seri tamamlandı!'));
     if (mode === 'team') {
       const row = el('div', 'sumTeams');
       [0, 1].forEach(t => { const b = el('div', 'sumTeam' + (scores[t] >= scores[1 - t] ? ' win' : '')); b.appendChild(el('small', null, teamName(t))); b.appendChild(el('b', null, String(scores[t]))); row.appendChild(b); });
@@ -391,7 +403,7 @@
       card.appendChild(el('div', 'sumLine', 'toplam puan'));
     }
     const grid = el('div', 'sumGrid');
-    [[`${solved} / ${ROUNDS}`, 'kelime bulundu'], [String(stats.best), 'en iyi puan'], [String(stats.episodes), 'tamamlanan seri']]
+    [[`${solved} / ${bolumSay()}`, 'kelime bulundu'], [String(stats.best), 'en iyi puan'], [String(stats.episodes), 'tamamlanan seri']]
       .forEach(([v, l]) => { const b = el('div', 'sumStat'); b.appendChild(el('b', null, v)); b.appendChild(el('small', null, l)); grid.appendChild(b); });
     card.appendChild(grid);
     const strip = el('div', 'sumStrip');
@@ -403,8 +415,8 @@
     summaryEl.appendChild(card);
     summaryEl.hidden = false;
     btn.focus();
-    confetti(solved >= ROUNDS - 2 ? 120 : 50); sFinal();
-    msg(['Seri bitti! Toplam ', bold(String(total)), ' puan. Yeni seri 2 harften başlar.'], 'happy');
+    confetti(solved >= bolumSay() - 2 ? 120 : 50); sFinal();
+    msg(['Seri bitti! Toplam ', bold(String(total)), ` puan. Yeni seri ${MIN_LEN + ilkBolum()} harften başlar.`], 'happy');
     nextBtn.textContent = 'Yeni seri ▶';
     renderScores(); renderLevels();          // "En iyi" kutusu rekor sonrası hemen güncellensin
   }
@@ -444,10 +456,27 @@
 
   $('modeSeg').addEventListener('click', e => {
     const m = e.target.dataset.mode; if (!m || m === mode || busy) return;
+    if (results.length || hist.length) return sor(m);     // oynanmış seri sormadan silinmez
+    kipGec(m);
+  });
+  function kipGec(m) {
     mode = m; streak = 0;
     [...$('modeSeg').children].forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     startEpisode();
-  });
+  }
+  // ---- "Bu seri bitsin mi?" sorusu: açıkken süre durur, yazılan harf oyuna gitmez ----
+  let sorulan = null, sureDurdu = false;
+  function sor(m) {
+    sorulan = m; sureDurdu = !!timerId; stopTimer();
+    $('soruMetin').textContent = `${m === 'team' ? '2 Takım' : 'Tek oyuncu'} oyunu en baştan başlar, bu serideki puan silinir.`;
+    soruEl.hidden = false; $('soruDevam').focus();
+  }
+  function soruKapat() {
+    soruEl.hidden = true; sorulan = null;
+    if (sureDurdu) tick();
+  }
+  $('soruDevam').addEventListener('click', soruKapat);
+  $('soruBastan').addEventListener('click', () => { const m = sorulan; sureDurdu = false; soruKapat(); kipGec(m); });
 
   $('timerChk').addEventListener('change', e => { timerOn = e.target.checked; if (!over && !busy) startTimer(); });
 
@@ -456,6 +485,7 @@
   // tarayıcının Enter → tık çevirisi yapılmaz (preventDefault): yazılan tahmin pes etmeye dönüşmez.
   const inSettings = t => !!(t && t.closest && t.closest('.settings, #summary'));
   document.addEventListener('keydown', e => {
+    if (!soruEl.hidden) { if (e.key === 'Escape') soruKapat(); return; }
     if (e.target === kin || e.ctrlKey || e.metaKey || e.altKey) return;
     if (inSettings(e.target)) return;
     if (episodeDone) { if (e.key === 'Enter') { e.preventDefault(); startEpisode(); } return; }
