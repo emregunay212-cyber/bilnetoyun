@@ -330,7 +330,7 @@
         if (!k.width) return;
         const s = K.hoparlor(k.width, k.height, yapi > 1 ? 1 : DPR), koy = (el, x, y) => { el.style.left = Math.min(k.left + x, w - 24) + "px"; el.style.top = Math.max(24, k.top + y) + "px"; };
         koy($("yy-ses"), s.x, s.y);
-        koy($("yy-duraklat"), s.x, s.alt + 32);
+        koy($("yy-duraklat"), s.x, Math.max(s.alt + 32, Math.max(24, s.y) + 50));          // basık ekranda hoparlörle üst üste binmesin
         const dik = k.width < k.height * 1.1, gelen = $("yy-gelen"), yari = gelen.offsetWidth / 2;
         gelen.style.top = k.top + (dik ? s.alt + 8 : Math.max(6, s.y - 23)) + "px";
         gelen.style.left = Math.max(yari + 4, dik ? Math.min(k.left + k.width / 2, k.left + s.x - 30 - yari) : k.left + k.width / 2) + "px";   // dikte duraklat düğmesinin solunda biter

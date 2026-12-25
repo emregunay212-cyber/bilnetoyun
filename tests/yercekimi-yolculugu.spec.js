@@ -233,7 +233,7 @@ test.describe('gelen gezegen (eski derleme)', () => {
     test('yön yazısı üst göstergeye, düğmelere ve ekrana sığar', async ({ page }) => {
         await ac(page);
         await oyun(page, () => window.__oyun.gelen(5, -1, -6, 0));
-        for (const [w, h] of [[1334, 675], [812, 342], [536, 240], [390, 660], [288, 442], [288, 354]]) {
+        for (const [w, h] of [[1334, 675], [812, 342], [536, 240], [552, 212], [390, 660], [288, 442], [288, 354]]) {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
             await durum(page).toBe('hazir 1');
@@ -244,8 +244,8 @@ test.describe('gelen gezegen (eski derleme)', () => {
             await expect(page.locator('#yy-gelen')).toHaveText('Jüpiter');
             const olc = () => page.evaluate(() => {
                 const r = (i) => document.getElementById(i).getBoundingClientRect(), g = r('yy-gelen'), dik = innerWidth < innerHeight * 1.1, ui = Math.min(1.6, dik ? innerWidth / 560 : innerHeight / 720);
-                const biner = (a) => g.left < a.right && g.right > a.left && g.top < a.bottom && g.bottom > a.top;
-                return { ekranda: g.left >= 0 && g.right <= innerWidth && g.top >= 0, dugme: biner(r('yy-duraklat')) || biner(r('yy-ses')),
+                const biner = (a, b = g) => b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top;
+                return { ekranda: g.left >= 0 && g.right <= innerWidth && g.top >= 0, dugme: biner(r('yy-duraklat')) || biner(r('yy-ses')) || biner(r('yy-duraklat'), r('yy-ses')),
                     gosterge: dik ? g.top < 110 * ui : g.left < 346 * ui || g.right > innerWidth - 330 * ui };
             });
             await expect.poll(olc, { message: `${w}x${h}` }).toEqual({ ekranda: true, dugme: false, gosterge: false });
