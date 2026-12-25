@@ -609,7 +609,7 @@ const HarfTanima = (() => {
             return;
         }
         cb.onCorrect();
-        suruk.forEach((x) => { x.durdu = true; });        // sıradaki büyük kabuk kendiliğinden seçildi: o sırada basılı duran başparmak ya da avuç ona yanıt vermiş sayılmaz
+        otekiDursun();                                    // sıradaki büyük kabuk kendiliğinden seçildi: o sırada basılı duran başparmak ya da avuç ona yanıt vermiş sayılmaz
         if (r.turBitti) { kilit = true; sonTur(); }
         [U, K].forEach((b) => b.setAttribute('aria-disabled', 'true'));
         K.classList.remove('parla', 'sonuk');
@@ -631,13 +631,14 @@ const HarfTanima = (() => {
         okunan = 'Büyük harfin küçüğünü bul. ' + HARF_SOYLE(s.secili) + '.';
         odakKaydir();
     }
+    const otekiDursun = (t) => suruk.forEach((x) => { if (x !== t) x.durdu = true; });       // t iş görürken basılı duran öteki parmaklar kalkınca dokunuş sayılmaz
     function tut(b, e) {
         if (kilit || kapali(b)) return;
         const eski = [...suruk].find(([, x]) => x.b === b);        // tableti tutan başparmak kabuğun kenarına değiyor olabilir: kımıldamadıysa kabuk yeni parmağa geçer
         if (eski) { if (eski[1].kaydi) return; suruk.delete(eski[0]); }
         ses('pop');
         if (b.dataset.is === 'u') { O.sec(b.dataset.no); secGoster(); }
-        suruk.set(e.pointerId, { b, x: e.clientX, y: e.clientY, m: merkez(b), an: performance.now(), kaydi: false });
+        suruk.set(e.pointerId, { b, x: e.clientX, y: e.clientY, X: e.clientX, Y: e.clientY, m: merkez(b), an: performance.now(), kaydi: false });
     }
     function esAra(e, t) {                               // parmağa ya da kabuğun ortasına 40 px yakın karşı kabuk
         const k = kap.getBoundingClientRect(), P = [[e.clientX - k.left, e.clientY - k.top], [t.m.x + e.clientX - t.x, t.m.y + e.clientY - t.y]];
@@ -654,6 +655,7 @@ const HarfTanima = (() => {
         const t = suruk.get(e.pointerId);
         if (!t) return;
         const dx = e.clientX - t.x, dy = e.clientY - t.y;
+        if (Math.hypot(e.clientX - t.X, e.clientY - t.Y) >= TITREME) { t.X = e.clientX; t.Y = e.clientY; otekiDursun(t); }      // kabuk taşınırken avucu başka kabuğa değen çocuk
         if (!t.kaydi && Math.hypot(dx, dy) < 9) return;
         t.kaydi = true;
         t.b.classList.add('surukle');
@@ -673,7 +675,7 @@ const HarfTanima = (() => {
         if (e.type !== 'pointerup' || kilit || kapali(t.b)) return;
         const surdu = t.kaydi && Math.hypot(e.clientX - t.x, e.clientY - t.y) >= TITREME;
         if (surdu) {
-            suruk.forEach((x) => { x.durdu = true; });    // bu parmak sürüklerken basılı duran da
+            otekiDursun();
             const y = esAra(e, t);
             if (y) esle(...(t.b.dataset.is === 'u' ? [t.b.dataset.no, y.dataset.no] : [y.dataset.no, t.b.dataset.no]));
         } else if (t.durdu) return;

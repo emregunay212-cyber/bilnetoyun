@@ -236,20 +236,30 @@ test.describe('dokunmatik telefon', () => {
         expect(await puan(page)).toMatchObject({ correct: 3, wrong: 0 });
     });
 
-    test('5. bölüm: dokunurken avucu ya da ikinci parmağı ekrana değen çocuğun dokunuşu ilk basışta sayılır', async ({ page }) => {
+    test('5. bölüm: dokunurken ya da sürüklerken avucu, ikinci parmağı ekrana değen çocuk: eşi ilk basışta sayılır, avucu yanlış yazdırmaz', async ({ page }) => {
+        test.setTimeout(60000);
         await ac(page, 5);
-        const b = await sira(page), o = async (s) => { const q = await orta(page, s); return [q.x, q.y]; }, k = await kum(page);
-        const [K, K2, K3] = [await o(b.dogru[0][1]), await o(b.dogru[1][1]), await o(b.dogru[2][1])];
-        // Avuç başka kabuğa değdi: basılan sayılır, avuç yanlış yazdırmaz
-        await parmaklar(page, [['bas', 31, ...K], ['bas', 32, ...K3], ['kalk', 31, ...K], ['kalk', 32, ...K3]]);
-        expect(await puan(page), 'avuç başka kabukta').toMatchObject({ correct: 1, wrong: 0 });
-        // Avuç boş kumda; ağır basan çocuk parmağını geç kaldırır
-        await parmaklar(page, [['bas', 31, ...K2], ['bas', 32, ...k]]);
+        const k = await kum(page), yerler = async () => {
+            const L = [];
+            for (const [u, a] of (await sira(page)).dogru) { const x = await orta(page, u), y = await orta(page, a); L.push([[x.x, x.y], [y.x, y.y]]); }
+            return L;
+        };
+        let [[, K], [U2, K2], [, K3]] = await yerler();
+        // Avuç boş kumda
+        await parmaklar(page, [['bas', 31, ...K], ['bas', 32, ...k], ['kalk', 31, ...K], ['kalk', 32, ...k]]);
+        expect(await puan(page), 'kısa dokunuş, avuç kumda').toMatchObject({ correct: 1, wrong: 0 });
+        // Sürüklerken avuç başka kabuğa değip kalktı
+        await parmaklar(page, [['bas', 31, ...K2], ['bas', 32, ...K3], ['git', 31, (U2[0] + K2[0]) / 2, (U2[1] + K2[1]) / 2], ['kalk', 32, ...K3], ['git', 31, ...U2], ['kalk', 31, ...U2]]);
+        expect(await puan(page), 'sürüklerken, avuç başka kabukta').toMatchObject({ correct: 2, wrong: 0 });
+        // Ağır basan çocuk parmağını geç kaldırır
+        await parmaklar(page, [['bas', 31, ...K3], ['bas', 32, ...k]]);
         await sure(page, 500);
-        await parmaklar(page, [['kalk', 32, ...k], ['kalk', 31, ...K2]]);
-        expect(await puan(page), 'avuç kumda, ağır basış').toMatchObject({ correct: 2, wrong: 0 });
-        await parmaklar(page, [['bas', 31, ...K3], ['bas', 32, ...k], ['kalk', 31, ...K3], ['kalk', 32, ...k]]);
-        expect(await puan(page), 'avuç kumda, kısa dokunuş').toMatchObject({ correct: 3, wrong: 0 });
+        await parmaklar(page, [['kalk', 32, ...k], ['kalk', 31, ...K3]]);
+        expect(await puan(page), 'ağır basış, avuç kumda').toMatchObject({ correct: 3, wrong: 0 });
+        // Sıradaki tur: avuç başka küçük kabukta
+        [[, K], , [, K3]] = await yerler();
+        await parmaklar(page, [['bas', 31, ...K], ['bas', 32, ...K3], ['kalk', 31, ...K], ['kalk', 32, ...K3]]);
+        expect(await puan(page), 'kısa dokunuş, avuç başka kabukta').toMatchObject({ correct: 4, wrong: 0 });
     });
 
     test('okun yanında duran başparmak çizimi tutmaz: öteki parmak çizer, başparmak kalkınca çizgi ilerlemez', async ({ page }) => {
