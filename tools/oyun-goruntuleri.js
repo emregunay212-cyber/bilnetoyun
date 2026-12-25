@@ -300,6 +300,21 @@ const ADIMLAR = {
             })()`,
     },
     'siralama': { once: 3500, kur: "(async () => { const B = (ms) => new Promise((r) => setTimeout(r, ms)); let s = 8; const r = Math.random; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; GameEngine.startGame(GameEngine.getCurrentGame(), 2); Math.random = r; await B(1100); for (const o of Siralama.durum().ogeler.filter((q) => q.sira < 3)) { document.querySelector('.si-oge[data-oge=\"' + o.i + '\"]').click(); await B(60); document.querySelector('.si-yer[data-yer=\"' + o.sira + '\"]').click(); await B(300); } await B(1500); })()" },   // fare, kedi, kuzu yolda; fil sırada
+    'harf-tanima': {                                           // 1. bölümün beşinci turu: kale büyümüş, harf yazılmış; her çekimde aynı harf ve resimler
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), S = (q) => document.querySelector(q), r = Math.random;
+              const hazir = async () => { while (!S('.ht-alan .ht-havlu') || S('.ht-kap.gecis') || S('.ht-kap.oldu')) await B(50); };
+              let t = 266; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              GameEngine.startGame(GameEngine.getCurrentGame(), 1, true); Math.random = r;
+              for (let i = 0; i < 4; i++) {
+                await hazir();
+                const h = S('.ht-yazi').textContent[0];
+                [...document.querySelectorAll('.ht-alan .ht-havlu')].find((b) => HarfMotor.ILK[b.dataset.no] === h).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+                await B(300);
+              }
+              await hazir(); await B(2600);
+            })()`,
+    },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));

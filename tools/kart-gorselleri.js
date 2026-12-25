@@ -71,7 +71,7 @@ const ODAK = {
     'sekil-bulmaca': { x: 0.36, y: 0.6, olcek: 0.68 },        // gülen tekne
     'siralama': { x: 0.53, y: 0.15, olcek: 0.81 },
     // Açık zeminli arayüzlerde içerik küçük kalıyordu: yakınlaştır
-    'harf-tanima': { x: 0.34, y: 0, olcek: 0.7 },             // resim kartları
+    'harf-tanima': { x: 0.15, y: 1, olcek: 0.8 },             // kuma oyulmuş harf
     'on-parmak': { x: 0.5, y: 0.37, olcek: 0.6 },             // basılacak tuş
     'hece-birlestirme': { x: 0.26, y: 1, olcek: 0.7 },       // Kirpi, "ke" ve sudaki "bek"
     'desen': { x: 0.44, y: 0, olcek: 0.7 },   // sevinen Panda + boncuk dizisi

@@ -83,7 +83,7 @@ const TR = {
         'hafiza-kartlari': 'Kapıları aç, ikiz komşuları bul!',
         'renk-eslestirme': 'Bulutun istediği rengi bul, gökkuşağını boya!',
         'sayi-sayma': 'Yolcuları say, doğru bileti seç!',
-        'harf-tanima': '"{letter}" harfi ile başlayan resmi bul!',
+        'harf-tanima': 'Harfi kumda bul, parmağınla çiz, kaleyi yap!',
         'klavye-kasifi': 'Ekrandaki harfi, kelimeyi ya da cümleyi klavyede yaz; takılırsan yanan tuşa bak!',
         'on-parmak': 'Parmaklarını orta sıraya koy, yanan tuşa yanan parmakla bas!',
         'donanim-dagi': 'Parçanın adını klavyede yaz; tavşan bir üst basamağa zıplasın!',

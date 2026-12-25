@@ -498,6 +498,14 @@ const ModulAdi = (() => {
 - "Hareketi azalt"ta geçiş süresi kısaltılmaz, `transition: none` olur: süre sıfıra yakınken `clientHeight` eski değeri okur, kart yanlış ölçülür.
 - Yıldız son öğe oturduğu anda yazılır (`yildizYaz`), geçit sonra gelir. Testte sürüklemeden önce `altinda()` bekle: öğe eve gerçek zamanda döner.
 
+### Harf Tanıma (`js/games/harf-tanima.js`, 24 Ara 2026 baştan yazıldı: "Kum Harfler", 6 bölüm)
+- Kural, 88 sözcük, 58 harfin yazılış yolu ve parmakla çizme DOM'suz `harf-tanima-motor.js`'te (`HarfMotor`). Harfler resim değildir: gördüğü, çizdiği ve kabuktaki harf aynı `YOL`'dan oyulur; harfi değiştirmek için yalnız `YOL` düzenlenir.
+- `SOZCUK`: `[yazılışı, başka adları…]`. Çocuğun resme verebileceği başka adları yaz: o harfin sorusunda yanlış seçenek olmaz. Yeni sözcüğün resmi `k_<anahtar>.webp`; her sorulan harfe en az üç resim (motor testi denetler).
+- Bütün yerler `yerlestir()` içinde hesaplanır (yan / dik / basık); CSS'te sabit konum yok. Çizimde sapma payı 32 px, dört sapmada çizgi yeniden gösterilir, üçüncü gösterimden sonra Top kendisi çizer. Kaydırmadan dokunmak çizgiyi bir adım (`BASIS`) ilerletir; motorun `dokun`/`kay`/`ilerlet` sonucu ('cizgi', 'harf') HER yolda `cizSonuc`'a verilir, yoksa oyun kilitlenir. Kımıldamayan parmak (tableti tutan) ne çizimi tutar ne kalkınca dokunuş sayılır; ama yeni basmış parmak (`DURAN`, 400 ms) dokunuyordur: avucu kuma değen çocuğun dokunuşu yutulmamalı.
+- Yıldız son doğruda, kale gösterisinden ÖNCE yazılır (`sonTur`). Seviye 1 ile açılınca ilk yıldızsız bölüme geçer; testte `GameEngine.startGame(oyun, n, true)` kullan.
+- Dalga geçerken (`.gecis`) dokunuş sayılmaz; testler `.gecis` ve `.oldu` kalkana dek bekler.
+- Değişince: `node tests/harf-tanima-motor.mjs` ve `playwright test tests/harf-tanima.spec.js`.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

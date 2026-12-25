@@ -77,6 +77,7 @@
     "test:hafiza-kartlari": "node tests/hafiza-kartlari-motor.mjs && playwright test tests/hafiza-kartlari.spec.js",
     "test:hece": "node tests/hece-birlestirme-motor.mjs && playwright test tests/hece-birlestirme.spec.js",
     "test:siralama": "node tests/siralama-motor.mjs && playwright test tests/siralama.spec.js",
+    "test:harf": "node tests/harf-tanima-motor.mjs && playwright test tests/harf-tanima.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"
