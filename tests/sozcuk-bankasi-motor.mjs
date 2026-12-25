@@ -27,7 +27,7 @@ const KOKLER = {
 function kokuGecen(r, metin) {
     const w = kucuk(r.duz), S = sozler(metin), yumusak = { k: 'ğ', p: 'b', ç: 'c', t: 'd' }[w.at(-1)];
     const govde = [w, ...(yumusak ? [w.slice(0, -1) + yumusak] : [])];
-    const EK = '(?:[lnd]?[aeıiuü]r?|[ıiuü][nm]|[nyms]?[ıiuüae]|[dt][ae]n?|l[ae]r.*|l[ıiuü]k?|s[ıiuü]z|[ıiuü]?m[ıiuü]z.*|[ıiuü]n[ıiuüae]?|[csyç][ıiuüae])';
+    const EK = '(?:[lnd]?[aeıiuü]r?|[ıiuü][nm]|[nyms]?[ıiuüae]|[dt][ae]n?|l[ae]r.*|l[ıiuü]k?|s[ıiuü]z|[ıiuü]?m[ıiuü]z.*|[ıiuü]n[ıiuüae]?|[csyç][ıiuüae]|[sy]?[ıiuü]nd[ae]n?)';
     const kendi = w.length >= 4 ? (s) => govde.some((g) => s.startsWith(g)) || (w.length >= 6 && s.startsWith(w.slice(0, -1))) : (s) => govde.some((g) => s === g || new RegExp(`^${g}${EK}$`).test(s));
     const kokler = (KOKLER[r.duz] || '').split(' ').filter(Boolean);
     return S.filter((s) => kendi(s) || kokler.some((k) => (k.length <= 3 ? s === k || new RegExp(`^${k}${EK}$`).test(s) : s.startsWith(k))));
@@ -65,6 +65,17 @@ await test('ipucu: dolu, en çok 45 harf, sözcüğün kökü geçmez; İngilizc
     bos(HEPSI.filter((r) => !r.ipucu || r.ipucu.length > 45 || r.ipucu !== r.ipucu.trim()).map((r) => `${r.s} ${r.ipucu.length}`));
     bos(TR.flatMap((r) => kokuGecen(r, r.ipucu).map((s) => `${r.s}: ${s}`)));
     bos(EN.flatMap((r) => r.tr.split(', ').flatMap((t) => kokuGecen({ duz: B.duz(t.split(' ')[0]) }, r.ipucu)).map((s) => `${r.s}: ${s}`)));
+});
+
+await test('anlam ve cümle: dolu ve boyunda; anlamda kök geçmez, cümlede sözcük eksiz ve bir kez geçer', () => {
+    bos(HEPSI.filter((r) => !r.cumle || (r.dil === 'tr' ? !r.anlam : !r.tr || !r.cumleTr || r.anlam)).map((r) => r.s), 'boş alan');
+    bos(HEPSI.filter((r) => r.cumle.length > 60 || r.anlam.length > 80 || (r.cumleTr || '').length > 60).map((r) => `${r.s} ${r.anlam.length} ${r.cumle.length}`), 'uzun');
+    bos(HEPSI.flatMap((r) => kokuGecen(r, r.anlam).map((s) => `${r.s}: ${s}`)), 'anlamda kök');
+    const say = (r) => (r.dil === 'en' ? r.cumle.toUpperCase().match(/[A-Zİ]+/g) : r.cumle.toLocaleUpperCase('tr').match(/[A-ZÇĞİÖŞÜÂÎÛ]+/g)).filter((s) => s === r.s).length;
+    bos(HEPSI.filter((r) => say(r) !== 1).map((r) => `${r.s}: ${r.cumle}`), 'cümlede eksiz ve bir kez');
+    bos(TR.filter((r) => sozler(r.cumle).filter((s) => s === kucuk(r.duz) || (r.duz.length > 3 && s.startsWith(kucuk(r.duz)))).length !== 1).map((r) => `${r.s}: ${r.cumle}`), 'cümlede ekli hâli de var');
+    bos(HEPSI.filter((r) => r.cumle.includes(`${r.s[0]}${kucuk(r.s).slice(1)}'`) || !/[.!?]$/.test(r.cumle) || (r.cumleTr && !/[.!?]$/.test(r.cumleTr))).map((r) => r.s), 'ek ya da eksik nokta');
+    assert.equal(new Set(HEPSI.map((r) => r.cumle)).size, HEPSI.length, 'aynı cümle iki sözcükte');
 });
 
 await test('yazılar düzgün: çift boşluk, sonda nokta, küçük harfle başlama yok', () => {
