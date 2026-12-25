@@ -446,15 +446,18 @@
         s.olaylar.push({ tur: 'biber', delik: d, biber: b, hedef: enIyi });
         return true;
     }
-    // Gidiş yönünün ±~35° içinde, menzildeki en yakın delik
+    /** o deliği, d'nin gidiş yönünün ±~35° içinde mi (uzaklığa bakmaz) */
+    function onunde(d, o) {
+        const fark = Math.atan2(o.y - d.y, o.x - d.x) - d.yon;
+        return Math.abs(Math.atan2(Math.sin(fark), Math.cos(fark))) < BIBER.nisanAci;
+    }
+    // Önündeki, menzildeki en yakın delik
     function biberHedef(s, d, menzil) {
         let enIyi = null, enIyiM = menzil;
         for (const o of s.delikler) {
             if (o === d) continue;
             const dx = o.x - d.x, dy = o.y - d.y, m = Math.sqrt(dx * dx + dy * dy);
-            let fark = Math.atan2(dy, dx) - d.yon;
-            fark = Math.atan2(Math.sin(fark), Math.cos(fark));
-            if (Math.abs(fark) < BIBER.nisanAci && m < enIyiM) { enIyiM = m; enIyi = o; }
+            if (m < enIyiM && onunde(d, o)) { enIyiM = m; enIyi = o; }
         }
         return enIyi;
     }
@@ -524,7 +527,7 @@
     }
 
     const api = { rng, TIPLER, BOLUMLER, RAKIPLER, KADEMELER, BLOK, YOL, DUSME_SN, YUTMA_ORAN, ATIL, BIBER, SACILAN,
-        delikR, yutabilir, hiz, haritaKur, oyunKur, adim, botYon, sonuc, birinciMi, atil, biberAt, biberDurum, biberMenzil, biberHedef,
+        delikR, yutabilir, hiz, haritaKur, oyunKur, adim, botYon, sonuc, birinciMi, atil, biberAt, biberDurum, biberMenzil, biberHedef, onunde,
         ADLAR, LOKMA, kayitCoz, acikMi, kayitIsle, siradaki };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.ObCore = api;

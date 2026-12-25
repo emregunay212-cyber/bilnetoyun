@@ -34,6 +34,9 @@ function kurallar() {
     bekle(C.biberDurum(s, ben) === 'hedefsiz' && !C.biberAt(s, ben), 'arkadaki rakibe biber atıldı');
     rk.x = ben.x + 2000;
     bekle(C.biberDurum(s, ben) === 'hedefsiz', 'ekranın çok dışındaki rakip hedef sayıldı');
+    bekle(C.onunde(ben, rk), 'uzaktaki rakip önde sayılmadı ("Rakip uzakta" yazısı buna bakar)');
+    rk.x = ben.x - 2000;
+    bekle(!C.onunde(ben, rk), 'arkadaki rakip önde sayıldı');
     rk.x = ben.x + 250;
     bekle(C.biberDurum(s, ben) === 'hazir' && C.biberAt(s, ben), 'öndeki rakibe biber atılamadı');
     bekle(ben.puan === 400, 'biber puan sildi');
