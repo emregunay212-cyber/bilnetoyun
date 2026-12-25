@@ -428,7 +428,7 @@ KURABİYE|Y|Fırından çıkan, çayın yanındaki lokma|Un, yağ ve şekerle ya
 SALINCAK|S|Zincirle asılı, ileri geri gider|İki iple ya da zincirle asılan eğlence oturağı|Ağacın dalına bir salıncak kurduk.
 SANDALYE|E|Arkalıklı, masanın yanında durur|Bir kişinin oturduğu, sırt dayanan hafif eşya|Misafir için bir sandalye daha getirdim.
 LAHMACUN|Y|İnce hamur, üstü kıymalı; dürülür|Harç sürülüp fırında pişirilen ince hamur yemeği|Bol limonlu lahmacun yedik.
-LABİRENT|S|Yolları karışık, çıkışı zor bulunur|Çıkmaz geçitlerle dolu, içinde yön bulması güç yer|Mısır tarlasında kocaman bir labirent vardı.
+LABİRENT|S|Yolları karışık, çıkışı zor bulunur|Çıkmaz geçitlerle dolu, insanı şaşırtan yer|Mısır tarlasında kocaman bir labirent vardı.
 FLAMİNGO|H|Tek ayak üstünde duran pembe kuş|Uzun bacaklı, eğri gagalı su kuşu|Tuz Gölü'nde binlerce flamingo gördük.
 ÖĞRETMEN|İ|Sınıfta dersi anlatan kişi|Bir bilgiyi ya da beceriyi başkasına kazandıran kimse|Yeni öğretmen bize bir oyun anlattı.
 SONBAHAR|D|Okullar açılır, yapraklar dökülür|Yazdan sonra, kıştan önce gelen mevsim|En sevdiğim mevsim sonbahar, her yer turuncu.
