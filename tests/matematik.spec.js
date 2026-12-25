@@ -259,6 +259,11 @@ test('panjurlu 20: panjur açılınca peteğe dokunmak kartı küçültür ve sa
     expect(await yanlisSay(page)).toBe(0);
     await page.setViewportSize({ width: 390, height: 780 }); await page.clock.runFor(300);
     await expect(yardim, 'ekran dönünce yardım kalır').toHaveCount(2);
+    await yardim.first().click();
+    await page.clock.runFor(150);
+    await cicek(page, 14).click();                                                  // sayılar daha çıkarken yanıt: petek boşalır, geç kalan sayı yazılmaz
+    await page.clock.runFor(900);
+    await expect(rakam).toHaveCount(0);
     expect(hatalar).toEqual([]);
 });
 
@@ -491,7 +496,7 @@ test('her ekranda sığar: göz ve çiçek yeterince büyük, hiçbir şey taşm
             });
             const dokunulur = b < 7;
             expect(o.kusur, `${w}x${h} bölüm ${b}`).toEqual([]);
-            expect(o.goz, `${w}x${h} bölüm ${b} göz`).toBeGreaterThanOrEqual(!dokunulur ? 24 : h > 470 && w > 340 ? 60 : h > 300 ? 50 : 42);
+            expect(o.goz, `${w}x${h} bölüm ${b} göz`).toBeGreaterThanOrEqual(!dokunulur ? 24 : h > 470 && w > 340 ? 60 : 55);
             expect(o.cicek, `${w}x${h} bölüm ${b} çiçek`).toBeGreaterThanOrEqual(w > 340 && h > 340 ? 80 : 68);
             expect(o.islem, `${w}x${h} bölüm ${b} işlem`).toBeGreaterThanOrEqual(24);
         }

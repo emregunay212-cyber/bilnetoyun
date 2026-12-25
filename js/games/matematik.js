@@ -219,11 +219,11 @@ const Matematik = (() => {
             R.ufuk = H * 0.34; R.cimY = cy0 + 6;
         } else {
             const u = R.u = sinirla(H / 344, 0.7, 1.35), genis = E > 700;
-            const cw = sinirla(E * 0.36, 236, 380), orta_ = genis ? 96 * u : 0, kh = sinirla(H * 0.29, 74, 118);
+            const dar = E < 600 && S.goz === 10;                                       // küçük telefonda gözler parmağa yetsin: kart biraz daralır, kovanın yan çıtaları (petek değil) kenarda kalır
+            const cw = sinirla(E * 0.36, dar ? 226 : 236, 380), orta_ = genis ? 96 * u : 0, kh = sinirla(H * 0.29, 74, 118);
             const solW = E - cw - 10 - orta_, gor = kat * KAT + CATI + 14;            // ayaklar ekranın altında kalabilir
-            // küçük telefonda gözler parmağa yetsin: kovanın yan çıtaları biraz dışarıda kalır (petek değil)
-            const k = R.k = Math.min((H - 6) / gor, (solW - 4) / (tip === 10 && E < 600 ? 592 : K.en + 8), 1.5);
-            R.cx = Math.max((K.cati * k) / 2 + 2, Math.min(solW / 2, (K.en * k) / 2 + 40)); if (K.cati * k > solW) R.cx = solW / 2;
+            const k = R.k = Math.min((H - 6) / gor, (solW - 4) / (dar ? 584 : K.en + 8), 1.5);
+            R.cx = Math.max((K.cati * k) / 2 + 2, Math.min(solW / 2, (K.en * k) / 2 + 40)); if (K.cati * k > solW) R.cx = solW / 2 - (dar ? 6 : 0);
             R.yerY = Math.min(H - 6 * u + (AYAK - 14) * k, H - (H - gor * k) / 2 + (AYAK - 14) * k);
             const x0 = E - cw - 6;
             if (!genis && x0 - K.cati * k - 8 >= 58) R.cx = (K.cati * k) / 2 + 2;
@@ -563,7 +563,7 @@ const Matematik = (() => {
         const S = T.soru, O = M.onlukla(S), H = M.gozler(S), dolu = H.filter((x) => x === 'a' || x === 'b').length;
         ses('pop');
         if (O) { yaziDegis(O.metin); soyle(O.soz); }
-        H.forEach((x, i) => { if ((x === 'a' || x === 'b') && i >= (dolu > 10 ? 10 : 0)) soruda(() => { rakam[i] = i % 10 + 1; gozBoya(i); oynat(gozler[i].ic, [{ transform: 'none' }, { transform: 'scale(1.14)' }, { transform: 'none' }], 260); }, 120 + (i % 10) * 110); });
+        H.forEach((x, i) => { if ((x === 'a' || x === 'b') && i >= (dolu > 10 ? 10 : 0)) soruda(() => { if (kilit) return; rakam[i] = i % 10 + 1; gozBoya(i); oynat(gozler[i].ic, [{ transform: 'none' }, { transform: 'scale(1.14)' }, { transform: 'none' }], 260); }, 120 + (i % 10) * 110); });
         bosta();
     }
 
