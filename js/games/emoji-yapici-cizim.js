@@ -204,17 +204,19 @@ window.EmojiYapiciCizim = (function () {
     /** Parçanın keçeye düşürdüğü yumuşak gölge */
     function golge(ctx, s, acik) { ctx.shadowColor = acik ? 'rgba(74,38,30,.42)' : 'transparent'; ctx.shadowBlur = acik ? 3.2 * s : 0; ctx.shadowOffsetY = acik ? 2 * s : 0; }
 
-    function katmanCiz(ctx, y, ad, s) {
+    function altGolge(ctx, s, dy, blur, renk) { ctx.shadowColor = renk; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = dy * s; ctx.shadowBlur = blur * s; }
+    function katmanCiz(ctx, y, ad, s, buyuk) {
         if (!resimli()) { duzKatman(ctx, y, ad); return; }
         for (const p of parcalar(y)) {
             if (p.katman !== ad) continue;
-            if (ad === 'govde') { golge(ctx, 0, false); boyaliCiz(ctx, p.ad, M.COLORS[y.color], p.x, p.y, p.k, s); } else { golge(ctx, s, true); G.ciz(ctx, p.ad, p.x, p.y, p.k, p.a || undefined); }
+            if (ad === 'govde') { golge(ctx, 0, false); if (buyuk) altGolge(ctx, s, 2.6, 3.4, 'rgba(80,44,20,.38)'); boyaliCiz(ctx, p.ad, M.COLORS[y.color], p.x, p.y, p.k, s); } else { golge(ctx, s, true); G.ciz(ctx, p.ad, p.x, p.y, p.k, p.a || undefined); }
         }
         golge(ctx, 0, false);
     }
     function yuzAc(c, px, stil) { const ctx = ac(c, px, px, stil), s = c.width / ALAN; ctx.setTransform(s, 0, 0, s, SOL * s, UST * s); return [ctx, s]; }
     function yuz(c, y, px, stil) { const [ctx, s] = yuzAc(c, px, stil); for (const ad of KATMANLAR) katmanCiz(ctx, y, ad, s); return c; }
-    function katman(c, y, ad, px) { const [ctx, s] = yuzAc(c, px); katmanCiz(ctx, y, ad, s); return c; }
+    /** Sahnedeki büyük yüzün katı. Gövdenin gölgesi tuvale bir kez çizilir: css süzgeci her karede yeniden hesaplanıyordu */
+    function katman(c, y, ad, px) { const [ctx, s] = yuzAc(c, px); katmanCiz(ctx, y, ad, s, ad === 'govde'); return c; }
 
     /** Tebeşir çizgileri: dikilecek parçanın yeri */
     function tebesir(c, y, turler, px) {
@@ -265,7 +267,7 @@ window.EmojiYapiciCizim = (function () {
     function cep(c, renk, en, boy) {
         const ctx = ac(c, en, boy), s = c.width / 124;
         ctx.setTransform(s, 0, 0, c.height / 68, 0, 0);               // en-boy serbest: panoda cep basıktır, yüzlere yer kalır
-        if (var_('parca')) { boyaliCiz(ctx, 'cep', renk, 62, 6, 1, s); return; }
+        if (var_('parca')) { altGolge(ctx, s, 1.6, 2.6, 'rgba(50,40,20,.4)'); boyaliCiz(ctx, 'cep', renk, 62, 6, 1, s); return; }
         if (typeof Path2D === 'undefined') return;
         ctx.fillStyle = renk; ctx.fill(new Path2D('M4,3 h116 v16 h-3 v20 a26,26 0 0 1 -26,26 h-58 a26,26 0 0 1 -26,-26 v-20 h-3 Z'));
     }

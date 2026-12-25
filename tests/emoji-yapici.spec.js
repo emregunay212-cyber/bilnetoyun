@@ -147,6 +147,7 @@ test('emoji-yapici: üçüncü siparişin hemen ardından çıkan ya da sayfayı
 });
 
 test('emoji-yapici: aynı yüz sayılmaz; 4 farklı yüz bitirir, "Tekrar Oyna" sonrası yine bitirir', async ({ page }) => {
+    test.setTimeout(90000);                                            // 60'tan çok gerçek tık; grafik kartsız WebKit'te biri 0,4 sn
     await serbestAc(page);
     const pencere = page.locator('#level-complete'), yonerge = page.locator('.game-instruction');
     await expect(yonerge).toContainText('(0/4)');
@@ -204,7 +205,8 @@ test('emoji-yapici: dört boyda ana düğme kaydırmadan görünür, yüz ve se�
         for (const [width, height] of BOYLAR) {
             const boy = `${width}x${height}${serbest ? ' Serbest' : ''}`;
             await page.setViewportSize({ width, height });
-            await expect.poll(async () => (await kap(page).boundingBox()).width).toBe(width);
+            // Yeni boy bir kare sonra uygulanır; oyun ölçtüğü yüksekliği --h'ye yazar
+            await expect.poll(() => kap(page).evaluate((e) => [e.clientWidth, e.style.getPropertyValue('--h') === e.clientHeight + 'px'])).toEqual([width, true]);
             const ana = serbest ? page.locator('.ey-btn-add') : dik(page), sekmeler = page.locator(serbest ? '.ey-tab' : '.ey-sekme');
             const yuz = await page.locator('.ey-yuzkap').boundingBox();
             expect(Math.min(yuz.width, yuz.height), boy + ' yüz').toBeGreaterThanOrEqual(YUZ[`${width}x${height}`]);

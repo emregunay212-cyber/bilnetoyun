@@ -181,11 +181,23 @@ const EmojiYapici = (() => {
         const u = duzen === 'genis' ? Math.min(w / 1366, h / 569) : duzen === 'dik' ? Math.min(w / 390, h / 608) : Math.min(w / 844, h / 344);
         L.kok.style.setProperty('--u', Math.max(duzen === 'genis' ? 0.72 : 0.8, Math.min(2.4, u)).toFixed(3));
         L.kok.classList.toggle('dar', w < 350);
+        L.kok.classList.toggle('uzun', duzen === 'genis' && w < h * 1.7);   // 4:3 tablet
         L.kok.classList.toggle('kisa', (duzen === 'dik' && h < 470) || (duzen === 'yatik' && h < 256));
-        const s = Math.floor(Math.min(L.sahne.clientWidth || 300, (L.sahne.clientHeight || 300) * (duzen === 'genis' ? 0.97 : 1)));
+        L.kok.style.setProperty('--h', h + 'px');
+        const sh = L.sahne.clientHeight || 300, birim = Math.max(0.72, Math.min(2.4, u));
+        // genişte kasnağın vidası panonun ceplerine değmesin (büyük ekranda boşluk aynı kalır, kasnak büyür)
+        const sw = L.sahne.clientWidth || 300, s = Math.floor(duzen === 'genis' ? Math.min((sw - 54 * birim) / 1.04, sh * 0.97, (sh * 0.515 + 14 * birim) / 0.585) : Math.min(sw, sh));
+        if (duzen === 'genis') kutuDuzen(birim);
         L.kok.style.setProperty('--s', s + 'px');
         const px = Math.round(s * 0.985);
         if (px !== O.px && px > 40) { O.px = px; hepsiniCiz(); }
+    }
+    /** Kutum'un 24 yeri: 6x4 ya da 4x6, hangisinde yüzler büyük kalıyorsa */
+    function kutuDuzen(u) {
+        const L = O.el, w = (L.sol.clientWidth || 378) - 24 * u, h = (L.sol.clientHeight || 430) - 100 * u - 14;
+        const alti = Math.min((w - 20) / 6, (h - 12) / 4), dort = Math.min((w - 12) / 4, (h - 20) / 6);
+        L.kok.style.setProperty('--kk', dort > alti ? '4' : '6');
+        L.kok.style.setProperty('--kg', Math.floor(Math.max(40, alti, dort)) + 'px');
     }
     const suankiYuz = () => (O.serbest ? O.S.yuz : O.T.yuz);
 
@@ -313,9 +325,12 @@ const EmojiYapici = (() => {
         yuzCiz(); siraCiz(); panoCiz(O.no); sozYaz(); anaYaz();
         if (!ilk) oynat(L.yuzkap, [{ transform: 'translateY(18%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320);
         oku(O.okunacak);
+        cagir();
         const bos = !O.P[O.no].biten.length && !O.P[O.no].suren;
         if (O.no === 1 && O.sira === 0 && bos && T.yuz.mouth === null && !T.yanlis) ogret();
     }
+    /** Boş yerlerin tebeşir çizgisi üç kez yanıp söner, sonra sabit kalır */
+    function cagir() { oynat(O.el.tebesir, [{ opacity: 1 }, { opacity: 0.5 }, { opacity: 1 }], 1300, { easing: 'ease-in-out', iterations: 3 }); }
     /** Balon: siparişin sözü ya da Koala'nın sözü (tur: 'dogru' | 'yanlis') */
     function sozYaz(metin, tur) {
         const L = O.el, s = O.T.s;
@@ -498,13 +513,22 @@ const EmojiYapici = (() => {
     function bostaKur() {
         sonra(1000, () => {
             if (!O.gecis && !O.bitti && !O.panel && !O.ogretme && !O.ipucu && simdi() - O.sonIs > BOSTA && !document.hidden) ipucuVer();
+            yasat();
             bostaKur();
         });
+    }
+    /** Duran ekran da canlı: yüz ara ara göz kırpar, Koala ara ara nefes alır. Sürekli dönen hareket yok: her karede bütün sahneyi boyatıp pili yiyordu */
+    function yasat() {
+        if (azHareket() || document.hidden) return;
+        const L = O.el, n = O.nabiz = (O.nabiz || 0) + 1;
+        if (n % 4 === 1 && !O.gecis) oynat(L.katman.goz, [{ transform: 'none' }, { transform: 'scaleY(.12)' }, { transform: 'none' }], 190);
+        if (n % 6 === 3 && !O.serbest) oynat(L.koala, [{ transform: 'none' }, { transform: 'scale(1.014, .98)' }, { transform: 'none' }], 1500, { easing: 'ease-in-out' });
     }
     function ipucuVer() {
         const L = O.el;
         O.ipucu = true; L.kok.classList.add('ipucu');
         if (O.serbest) return;
+        cagir();
         const e = M.eksik(O.T);
         if (!e) isaretKoy(L.dik, true); else if (e !== O.sekme) isaretKoy(L.sekme[e], true);
     }
@@ -531,7 +555,7 @@ const EmojiYapici = (() => {
         L.secenekler = d('div', 'ey-options', L.sag);
         const is = d('div', 'ey-actions', L.sag);
         L.ekle = dugme('ey-btn ey-btn-add', 'Koleksiyona Ekle', is, ekle);
-        const yan = (sinif, ad, fn) => { const b = dugme('ey-btn ' + sinif, undefined, is, fn); d('i', '', b); d('span', '', b, ad); return b; };
+        const yan = (sinif, ad, fn) => { const b = dugme('ey-btn ' + sinif, undefined, is, fn); b.setAttribute('aria-label', ad); d('i', '', b); d('span', '', b, ad); return b; };
         yan('ey-btn-surprise', 'Sürpriz', () => { ses('whoosh'); O.S.surpriz(Math.random); serbestDegisti('hepsi'); });
         yan('ey-btn-reset', 'Sıfırla', () => { ses('tap'); O.S.sifirla(); serbestDegisti('hepsi'); });
         L.geri = yan('ey-btn-undo', 'Geri al', geriAl);
@@ -570,7 +594,12 @@ const EmojiYapici = (() => {
     }
     const geriDurum = () => { O.el.geri.disabled = !O.S.geri.length; };
     function yonergeYaz() { O.el.yonerge.textContent = O.S.yonerge(); }
-    function duyguYaz() { const o = M.oku(O.S.yuz); O.el.duygu.textContent = o.d ? o.ad : o.metin; O.el.duygu.classList.toggle('karisik', !o.d); }
+    function duyguYaz() {
+        const o = M.oku(O.S.yuz), e = O.el.duygu, k = o.d ? -1 : o.metin.indexOf(':');
+        e.textContent = o.d ? o.ad : k > 0 ? o.metin.slice(0, k) : o.metin;
+        if (k > 0) d('span', '', e, o.metin.slice(k));   // basık telefonda yalnız "Karışık" kalır, yüzü örtmez
+        e.classList.toggle('karisik', !o.d);
+    }
     function geriAl() {
         const t = O.S.geriAl();
         if (t === 'dolu') { ses('tap'); soyle(`Kutun dolu: ${M.EN_COK} yüz. Önce birini sil!`); return; }
