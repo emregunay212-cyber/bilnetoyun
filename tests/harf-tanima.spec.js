@@ -260,7 +260,8 @@ test.describe('dokunmatik telefon', () => {
         await expect(page.locator('.ht-el')).toBeVisible();
         expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
         await dokun(...nokta);
-        await expect.poll(async () => { const u = await uc(); return Math.hypot(u.x - u0.x, u.y - u0.y); }, { message: 'Top çizgiyi çizdi, ok sıradakinin başında' }).toBeGreaterThan(20);
+        await expect.poll(async () => { const u = await uc().catch(() => null); return u ? Math.hypot(u.x - u0.x, u.y - u0.y) : 0; },          // Top çizerken ok görünmez
+            { message: 'Top çizgiyi çizdi, ok sıradakinin başında' }).toBeGreaterThan(20);
         expect(await puan(page)).toMatchObject({ correct: 1, wrong: 1 });
     });
 
