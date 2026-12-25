@@ -67,6 +67,17 @@ await test('ipucu: dolu, en çok 45 harf, sözcüğün kökü geçmez; İngilizc
     bos(EN.flatMap((r) => r.tr.split(', ').flatMap((t) => kokuGecen({ duz: B.duz(t.split(' ')[0]) }, r.ipucu)).map((s) => `${r.s}: ${s}`)));
 });
 
+await test('anlam ve cümle: dolu ve boyunda; anlamda kök geçmez, cümlede sözcük eksiz ve bir kez geçer', () => {
+    const DOLU = HEPSI.filter((r) => r.cumle), GUNLUK = [...B.liste({ harf: 5 }), ...EN];
+    bos(GUNLUK.filter((r) => !r.cumle || (r.dil === 'tr' ? !r.anlam : !r.tr || !r.cumleTr || r.anlam)).map((r) => r.s), 'günün sözcüklerinde boş alan');
+    bos(DOLU.filter((r) => r.cumle.length > 60 || r.anlam.length > 80 || (r.cumleTr || '').length > 60).map((r) => `${r.s} ${r.anlam.length} ${r.cumle.length}`), 'uzun');
+    bos(DOLU.flatMap((r) => kokuGecen(r, r.anlam).map((s) => `${r.s}: ${s}`)), 'anlamda kök');
+    const say = (r) => (r.dil === 'en' ? r.cumle.toUpperCase().match(/[A-Zİ]+/g) : r.cumle.toLocaleUpperCase('tr').match(/[A-ZÇĞİÖŞÜÂÎÛ]+/g)).filter((s, i, D) => s === r.s && r.cumle).length;
+    bos(DOLU.filter((r) => say(r) !== 1).map((r) => `${r.s}: ${r.cumle}`), 'cümlede eksiz ve bir kez');
+    bos(DOLU.filter((r) => r.cumle.includes(`${r.s[0]}${kucuk(r.s).slice(1)}'`) || !/[.!?]$/.test(r.cumle) || (r.cumleTr && !/[.!?]$/.test(r.cumleTr))).map((r) => r.s), 'ek ya da eksik nokta');
+    assert.equal(new Set(DOLU.map((r) => r.cumle)).size, DOLU.length, 'aynı cümle iki sözcükte');
+});
+
 await test('yazılar düzgün: çift boşluk, sonda nokta, küçük harfle başlama yok', () => {
     bos(HEPSI.flatMap((r) => [r.ipucu, r.anlam, r.cumle, r.cumleTr].filter((y) => y && (/ {2}|\s[,.;?]|^\s|\s$/.test(y) || /^[a-zçğıöşü]/.test(y))).map((y) => `${r.s}: ${y}`)));
     bos(HEPSI.filter((r) => /\.$/.test(r.ipucu)).map((r) => r.s), 'ipucu noktayla bitmez');
