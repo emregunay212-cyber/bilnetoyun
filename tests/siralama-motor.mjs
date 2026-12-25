@@ -3,7 +3,7 @@
    --------------------------------------------
      • her bölümden 2000 tur: tek doğru sıra, eşit değer yok, yön doğru, tepside sıralı durmaz, yönerge en çok altı sözcük
      • boy ve uzunluk: komşu ikisi arasında belirgin fark · hayvan: komşu oran ≥ 2 · sayı: 1-10, ilk iki tur ardışık, sonrası atlamalı
-     • olaylar: en az 10, her biri 3-4 farklı resim, tek sıra; liste aşağıda satır satır yazılıdır (değişirse yeniden düşünülsün)
+     • olaylar: en az 10, her biri 3-4 farklı resim, tek sıra (yumurta-tavuk olayında yumurta yerinde gelir); liste aşağıda satır satır yazılıdır (değişirse yeniden düşünülsün)
      • kusursuz robot 3 yıldız · rastgele robot takılmadan biter, 1 yıldız · sekizde bir yanılan 3, dörtte bir yanılan en az 2
      • yerleşim: 19 boyda hiçbir şey taşmaz, binmez; dokunma yeri ≥ 64 px (dar ekranda ≥ 56); boy soran turlarda tepsi ile yer aynı ölçekte
    Çalıştırma: node tests/siralama-motor.mjs
@@ -48,7 +48,12 @@ for (let b = 1; b <= 6; b++) {
             if (T.tur === 'uzun') bak(oran >= 1.2, ad + ': uzunluk farkı, ' + oran);
             if (T.tur === 'hayvan') bak(oran >= 2, ad + ': komşu oran ≥ 2, ' + oran);
             if (T.tur === 'sayi') { const ard = U.every((x, i) => !i || x === U[i - 1] + 1); bak(U[0] >= 1 && U[4] <= 10, ad + ': 1-10'); if (b === 4) bak(no < 2 ? ard : !ard, ad + ': önce ardışık, sonra atlamalı'); }
-            if (T.tur === 'olay') bak(no < 2 ? T.n === 3 : T.n === 4, ad + ': önce üç, sonra dört resim');
+            if (T.tur === 'olay') {
+                bak(no < 2 ? T.n === 3 : T.n === 4, ad + ': önce üç, sonra dört resim');
+                const hazir = T.ogeler.filter((o) => o.hazir), bekle = !no || T.alt === 'civciv';      // yumurta mı tavuk mu: başı tartışılan olayda ilk resim yerinde gelir
+                bak(bekle ? hazir.length === 1 && hazir[0].sira === 0 && T.yuva[0] === T.ogeler.indexOf(hazir[0]) && M.bosYer(T) === T.n - 1 : !hazir.length && M.bosYer(T) === T.n, ad + ': ilk resim ' + (bekle ? 'yerinde' : 'tepside'));
+                if (T.n === 4) bak(!T.ogeler.filter((o) => !o.hazir).every((o, i, K) => !i || o.sira > K[i - 1].sira), ad + ': tepsidekiler sıralı durmasın');
+            }
             if (no) bak(T.alt + D !== L[no - 1].alt + [...L[no - 1].ogeler].sort((x, y) => x.sira - y.sira).map((o) => o.deger), ad + ': aynı soru arka arkaya');
             const i0 = T.ogeler.findIndex((o) => o.sira === 0); (ilkYer[T.n] = ilkYer[T.n] || Array(T.n).fill(0))[i0]++;
         });
@@ -112,6 +117,8 @@ for (const [E, Y] of ALAN) for (let b = 1; b <= 6; b++) for (let k = 0; k < 6; k
     enKucuk = Math.min(enKucuk, ...tep.map((q) => q.bh));
     for (const [i, q] of L.yuvalar.entries()) { const h = M.hedefBul(T, L, q.x, q.y, 24); bak(h === i || T.yuva[i] !== null, `${ad}: ${i}. yerin ortası`); }
 }
+// en dar durum: aynı nesnenin dört boyu yan yana (en genişi davul); en küçüğü telefonda da görünür kalır
+for (const [E, Y] of ALAN.filter((a) => a[0] >= 350 && a[1] >= 300)) for (let k = 0; k < 60; k++) { const T = M.bolum(6, R)[0], b = Math.min(...M.yerlesim(T, E, Y).tepsi.map((q) => q.bh)); bak(b >= 44, `${E}x${Y} ${T.alt}: en küçük boy ${b.toFixed(1)} px`); }
 
 console.log(`Rastgele robot 1 yıldız: ${dagil.join(' · ')} · tepside en kısa öğe ${enKucuk.toFixed(0)} px`);
 if (hata) { console.error(`✗ ${hata} hata, ${gecen} geçti`); process.exit(1); }

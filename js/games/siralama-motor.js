@@ -46,9 +46,9 @@
         kurdele: { ad: 'kurdele', cogul: 'Kurdeleleri', en: 38 },
         aycicegi: { ad: 'ayçiçeği', cogul: 'Ayçiçeklerini', en: 35 },
     };
-    // Geri dönmeyen olaylar: her adım bir öncekinin izini taşır, ters sırası olamaz
+    // Geri dönmeyen olaylar: her adım bir öncekinin izini taşır, ters sırası olamaz. dongu: başı tartışılır (yumurtayı da tavuk yumurtlar), ilk resmi hep yerinde gelir
     const OLAY = {
-        civciv: { adim: [['yumurta', 'Yumurta'], ['yumurta_catlak', 'Çatlayan yumurta'], ['civciv', 'Civciv'], ['tavuk', 'Tavuk']], soz: 'Yumurta çatladı, civciv çıktı, büyüdü, tavuk oldu.' },
+        civciv: { dongu: true, adim: [['yumurta', 'Yumurta'], ['yumurta_catlak', 'Çatlayan yumurta'], ['civciv', 'Civciv'], ['tavuk', 'Tavuk']], soz: 'Yumurta çatladı, civciv çıktı, büyüdü, tavuk oldu.' },
         cicek: { adim: [['cicek_1', 'Tohum'], ['cicek_2', 'Filiz'], ['cicek_3', 'Tomurcuk'], ['cicek_4', 'Çiçek']], soz: 'Tohum filizlendi, tomurcuk verdi, çiçek açtı.' },
         kardan: { adim: [['kar_1', 'Bir kartopu'], ['kar_2', 'İki kartopu'], ['kar_3', 'Üç kartopu'], ['kar_4', 'Kardan adam']], soz: 'Kartopları üst üste kondu, kardan adam oldu.' },
         pasta: { adim: [['pasta_1', 'Hamur'], ['pasta_2', 'Pişmiş kek'], ['pasta_3', 'Süslü pasta'], ['pasta_4', 'Son dilim']], soz: 'Hamur pişti, pasta süslendi, bir dilim kaldı.' },
@@ -60,7 +60,7 @@
         agac: { adim: [['agac_1', 'Fidan'], ['agac_2', 'Çiçekli ağaç'], ['agac_3', 'Elmalı ağaç']], soz: 'Fidan büyüdü, çiçek açtı, elma verdi.' },
     };
     const BOLUMLER = ['Küçükten büyüğe', 'Hayvanlar', 'Uzundan kısaya', 'Sayılar', 'Önce ne oldu?', 'Karışık'];
-    const ORAN = { 3: [1, 0.66, 0.42], 4: [1, 0.76, 0.57, 0.42] };    // aynı nesnenin boyları: komşu ikisi arasında en az 1,3 kat
+    const ORAN = { 3: [1, 0.66, 0.42], 4: [1, 0.76, 0.57, 0.43] };    // aynı nesnenin boyları: komşu ikisi arasında en az 1,3 kat
     const BOYLAR = [[1, 0.77, 0.6, 0.46], [1, 0.77, 0.6, 0.46], [1, 0.8, 0.63, 0.48], [1, 0.82, 0.66, 0.52]];     // uzunluklar: her turda biraz daha yakın
     const RAKAM = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on'];
 
@@ -109,8 +109,10 @@
         return turKur('sayi', yon, yon > 0 ? K : K.reverse(), { alt: 'sayi', oku: yon > 0 ? 'Sayıları küçükten büyüğe diz.' : 'Sayıları büyükten küçüğe diz. Geriye doğru say.' }, R);
     }
     function olayTuru(ad, R, hazirIlk) {
-        const T = turKur('olay', 1, OLAY[ad].adim.map(([resim, isim], i) => ({ resim, deger: i, f: 1, ad: isim })), { alt: ad, hikaye: OLAY[ad].soz, oku: 'Önce ne oldu, sonra ne oldu? Resimleri sırala.' }, R);
-        if (hazirIlk) { const i = T.ogeler.findIndex((o) => o.sira === 0); T.ogeler[i].yer = 0; T.ogeler[i].hazir = true; T.yuva[0] = i; }      // ilk olayın ilk resmi yerinde gelir: ne yapılacağı görünür
+        const hazir = hazirIlk || OLAY[ad].dongu;
+        let T; do T = turKur('olay', 1, OLAY[ad].adim.map(([resim, isim], i) => ({ resim, deger: i, f: 1, ad: isim })), { alt: ad, hikaye: OLAY[ad].soz, oku: 'Önce ne oldu, sonra ne oldu? Resimleri sırala.' }, R);
+        while (hazir && T.n > 3 && T.ogeler.filter((o) => o.sira).every((o, i) => o.sira === i + 1));      // tepside kalan üç resim de sıralı durmaz
+        if (hazir) { const i = T.ogeler.findIndex((o) => o.sira === 0); T.ogeler[i].yer = 0; T.ogeler[i].hazir = true; T.yuva[0] = i; }      // bölümün ilk olayında da ilk resim yerinde gelir: ne yapılacağı görünür
         return T;
     }
 

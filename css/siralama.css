@@ -139,6 +139,7 @@
 .si-kap.buyuk .si-arka { transform-origin: 50% 0; transition: transform .7s ease-in-out; }
 .si-alay { position: absolute; left: 0; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 14px; width: max-content; translate: 0 -100%; pointer-events: none; animation: siAlay 5s linear both; }
 .si-al { position: relative; flex: none; transform-origin: 50% 100%; animation: siAdim .4s ease-in-out infinite alternate; }
+.si-al.bas { margin-left: clamp(30px, 8vmin, 80px); }                    /* her turun başı: alayda sıralar birbirinden ayrı okunur */
 .si-al::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: -5px; height: 9px; border-radius: 50%; background: rgba(60, 40, 20, .2); z-index: -1; }
 .si-al-zip { position: relative; flex: none; width: calc(var(--zw, 90px) * 1.05); height: 10px; margin-left: 16px; }
 @keyframes siAlay { from { transform: translateX(-100%); } to { transform: translateX(var(--E)); } }
@@ -159,7 +160,7 @@
 .si-el-ic { filter: drop-shadow(0 3px 4px rgba(40, 20, 70, .4)); }
 .si-el-duz { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .92); box-shadow: 0 0 0 4px var(--si-mor); }
 
-@media (hover: hover) { .si-oge:not(.havada):not(.oturdu):hover .si-ic { scale: 1.04; } }
+@media (hover: hover) and (pointer: fine) { .si-oge:not(.havada):not(.oturdu):hover .si-ic { scale: 1.04; } }
 @media (prefers-reduced-motion: reduce) {
     .si-kap *, .si-kap *::before { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }      /* süreyi kısaltmak yetmez: geçiş sürerken ölçü eski kalıyor, kart yanlış ölçülüyordu */
     .si-ad.acik { animation: none !important; opacity: 1; }

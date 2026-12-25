@@ -30,12 +30,13 @@ const Siralama = (() => {
     const ZEMIN = ['yol', 'cimen', 'park', 'flama'];
     const DILIM = { kalem: [0.21, 0.14], bayrak: [0.33, 0.07], kurdele: [0.23, 0.09], aycicegi: [0.32, 0.12] };      // uzayan resmin değişmeyen başı ve dibi
     const BOYA = ['#EF5A49', '#2FA58F', '#8B63D6', '#3B8FE0'];        // beyaz çekilen kalem, bayrak, kurdele bu renklere boyanır (renk boyu ele vermez)
+    const BANT = { kalem: [0.199, 0.875, 0.221], bayrak: [0.0715, 0.94, 0], kurdele: [0, 1, 0] };      // boyanan satırlar (karenin payı): altın top, kaide, bilezik, ahşap uç dışında kalır
     const SAYIRENK = ['#E8563A', '#2F9F8D', '#8B63D6', '#3B80D6', '#E0559A'];
 
     let kap = null, cb = null, G = null, el = {}, gozcu = null, dinle = [], zaman = new Set(), oturum = 0;
     let seviye = 1, turlar = [], T = null, no = 0, V = [], secili = null, L = null, gecis = false, yazildi = false, ilkHamle = false, sonYil = 0;
     let bostaT = 0, adT = 0, zipT = 0, zipHal = 'zip_dur_0', elAnim = [], alaySon = null;
-    const parmak = new Map();                                         // pointerId → taşıdığı öğe
+    const parmak = new Map(), boyalar = new Map();                    // pointerId → taşıdığı öğe · öğe + renk → boyanmış kare
 
     // ---------------------------------------------------------------- küçük yardımcılar
     function h(ad, ozellik, ...cocuk) {
@@ -78,15 +79,22 @@ const Siralama = (() => {
     const hazirOlcu = (ad) => { const q = G && G.var(ad) && window.OYUN_GORSEL[id].kare[ad]; return q && resimVar(q[0]) ? G.olcu(ad) : null; };
     const adOf = (T_, i) => (T_.tur === 'sayi' ? 'sayi_' + i % 5 : T_.ogeler[i].resim);
 
-    /** Beyaz çekilmiş resmin yalnız beyaz yerini boyar; altın, ahşap, pembe kendi renginde kalır. */
-    function boyaVur(x, w, y, renk) {
-        const n = parseInt(renk.slice(1), 16), r = [n >> 16, (n >> 8) & 255, n & 255], d = x.getImageData(0, 0, w, y), a = d.data;
-        for (let i = 0; i < a.length; i += 4) {
-            if (!a[i + 3]) continue;
-            const b = Math.max(a[i], a[i + 1], a[i + 2]), s = b - Math.min(a[i], a[i + 1], a[i + 2]), k = Math.max(0, Math.min(1, (34 - s) / 12)) * Math.min(1, b / 110);
-            if (k > 0) for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - k + k * Math.min(1, r[j] / 255 * 1.04));
-        }
-        x.putImageData(d, 0, 0);
+    /** Beyaz çekilmiş kareyi boyar (BANT: boyanan satırlar) → tuval; her renk bir kez boyanır, olmazsa null (beyaz kalır).
+        Boyanacak yer renginden değil YÜKSEKLİĞİNDEN bulunur: gölgeli yüz ile sıkıştırma kiri yüzünden doygunluk ayırmaz, leke bırakır. */
+    function boyali(ad, renk) {
+        const no_ = ad + renk; if (boyalar.has(no_)) return boyalar.get(no_);
+        const [, sx, sy, w, y] = window.OYUN_GORSEL[id].kare[ad], [bas, son, kivrim] = BANT[ad], n = parseInt(renk.slice(1), 16), r = [n >> 16, (n >> 8) & 255, n & 255];
+        let c = h('canvas'); c.width = w; c.height = y;
+        try {
+            const x = c.getContext('2d'); x.drawImage(G.resim('uzun'), sx, sy, w, y, 0, 0, w, y);
+            const ilk = Math.ceil(bas * y), d = x.getImageData(0, ilk, w, Math.floor(son * y) - ilk), a = d.data;
+            for (let i = 0; i < a.length; i += 4) {
+                const k = ilk + i / 4 / w < kivrim * y ? Math.max(0, Math.min(1, (34 - a[i] + a[i + 2]) / 12)) : 1, isik = (a[i] + a[i + 1] + a[i + 2]) / 3;      // kalemin ucu gövdeye kıvrımla biner: orada sarı olan ahşaptır
+                for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * (1 - k) + k * isik * Math.min(1, r[j] / 255 * 1.04);
+            }
+            x.putImageData(d, 0, ilk);
+        } catch (e) { c = null; }
+        boyalar.set(no_, c); return c;
     }
     /** Öğeyi w × y (css px) kutuya, tabanı alta gelecek biçimde çizer; resim yoksa düz şekil. Çizilen eni (css px) döndürür: gölge ona uyar. */
     function resimCiz(c, T_, i, w, y, q) {
@@ -96,14 +104,13 @@ const Siralama = (() => {
         c.classList.toggle('duz', !p);
         if (!p) { duzCiz(x, T_, i, W, H); return w; }
         if (T_.tur === 'uzun') {
-            const s = G.resim('uzun'), t = window.OYUN_GORSEL[id].kare[ad], [bas, dip] = DILIM[ad], k = W / t[3], hb = Math.min(H * 0.6, t[4] * bas * k), hd = Math.min(H * 0.3, t[4] * dip * k), sb = t[4] * bas, sd = t[4] * dip;
+            const b = BANT[ad] ? boyali(ad, BOYA[i % 4]) : null, s = b || G.resim('uzun'), q0 = window.OYUN_GORSEL[id].kare[ad], t = b ? [0, 0, 0, q0[3], q0[4]] : q0, [bas, dip] = DILIM[ad], k = W / t[3], hb = Math.min(H * 0.6, t[4] * bas * k), hd = Math.min(H * 0.3, t[4] * dip * k), sb = t[4] * bas, sd = t[4] * dip;
             x.drawImage(s, t[1], t[2] + sb, t[3], t[4] - sb - sd, 0, hb - 0.6, W, H - hb - hd + 1.2);
             x.drawImage(s, t[1], t[2], t[3], sb, 0, 0, W, hb);
             x.drawImage(s, t[1], t[2] + t[4] - sd, t[3], sd, 0, H - hd, W, hd);
-            if (ad !== 'aycicegi') try { boyaVur(x, W, H, BOYA[i % 4]); } catch (e) { /* boyanamadı: beyaz kalır */ }
             return w * 0.8;
         }
-        const k = T_.tur === 'olay' ? W / 100 * ({ civciv: 0.76, dondurma_2: 0.72 }[ad] || 1) : Math.min(W / p.w, H / p.h);      // olay resimleri aynı ölçekte: büyüyen büyür (civciv tavuktan küçük), yenen küçülür
+        const k = T_.tur === 'olay' ? W / 100 * ({ civciv: 0.76, dondurma_2: 0.72, cicek_1: 0.72, cicek_2: 0.76, cicek_3: 0.92 }[ad] || 1) : Math.min(W / p.w, H / p.h);      // olay resimleri aynı ölçekte: büyüyen büyür (civciv tavuktan küçük), yenen küçülür, saksı aynı kalır
         G.ciz(x, ad, W / 2 - (p.x + p.w / 2) * k, H - (p.y + p.h) * k, k);
         return p.w * k / o;
     }
@@ -206,9 +213,11 @@ const Siralama = (() => {
         L = null; boyutla();
         V.forEach((v) => v.el.classList.add('gel'));
         sonra(() => V.forEach((v) => v.el.classList.remove('gel')), 1000);
-        sonra(() => { OyunOku.soyle(T.oku); if (!ilkHamle) elGoster(); }, 700);
+        sonra(() => { yonergeOku(); if (!ilkHamle) elGoster(); }, 700);
         bostaKur();
     }
+    /** Yönergeyi okur. İlk açılışta tarayıcının ses listesi geç gelebilir: ilk öğe yerine oturana dek yeniden denenir. */
+    function yonergeOku() { if (!OyunOku.soyle(T.oku) && !ilkHamle) sonra(yonergeOku, 500); }
     /** Yerin önündeki levha: sıranın yönünü yazısız anlatır (büyüyen yuvarlak, kısalan çubuk, 1-2-3). */
     function isaret(y) {
         if (T.tur === 'olay') return h('b', { text: String(y + 1) });
@@ -305,17 +314,22 @@ const Siralama = (() => {
     // ---------------------------------------------------------------- giriş: parmak, fare, klavye
     const vOf = (e) => { const b = e.closest && e.closest('.si-oge'); return b ? V.find((v) => v.el === b) : null; };
     const nokta = (o) => { const r = el.kok.getBoundingClientRect(); return [o.clientX - r.left, o.clientY - r.top]; };
+    /** Tableti tutan başparmak: öğenin üstünde kıpırdamadan durur. Taşımıyordur; ötekiler oynarken kalkması da dokunuş sayılmaz. */
+    const durgun = (t) => !t.oynadi && performance.now() - t.an > CIFT;
+    const tasiyan = () => [...parmak.values()].some((v) => v.tut && !durgun(v.tut));
     function bas(o) {
         if (o.button) return;
         el.kok.dataset.giris = 'parmak';
         if (alaySon) { alaySon(); return; }
         if (gecis || !T || !L) return;
         const v = vOf(o.target), [x, y] = nokta(o);
+        parmak.forEach((q) => { if (q.tut) q.tut.arada = true; });
         if (v) {
             o.preventDefault();
+            if (v.tut && durgun(v.tut)) { parmak.forEach((q, n) => { if (q === v) parmak.delete(n); }); v.tut = null; }      // başparmağın durduğu öğeyi öteki parmak alır
             if (v.o.yer !== null || v.tut || v.mesgul || parmak.has(o.pointerId)) return;
             hamle();
-            v.tut = { x0: x, y0: y, dx: v.x - x, dy: v.y - y - (o.pointerType === 'touch' ? 14 : 0), oynadi: false, uzak: 0 };
+            v.tut = { x0: x, y0: y, dx: v.x - x, dy: v.y - y - (o.pointerType === 'touch' ? 14 : 0), oynadi: false, uzak: 0, an: performance.now(), arada: false };
             parmak.set(o.pointerId, v);
             try { v.el.setPointerCapture(o.pointerId); } catch (e) { /* yakalama yoksa kap olayları yeter */ }
             v.el.classList.add('havada'); tasi(v, v.x, v.y, 1.06);
@@ -343,7 +357,7 @@ const Siralama = (() => {
         const t = v.tut; v.tut = null; v.yakin = -1; yakinSil();
         if (!t || gecis) return;
         if (iptal) { dur(v); return; }
-        if (!t.oynadi) { v.el.classList.remove('havada'); dokun(v, false); return; }
+        if (!t.oynadi) { if (t.arada && durgun(t)) { dur(v); return; } v.el.classList.remove('havada'); dokun(v, false); return; }
         const b = hedef(v);
         if (b >= 0) { dene(v, b); return; }
         if (t.uzak < DOKUN) { v.el.classList.remove('havada'); dokun(v, false); return; }
@@ -413,11 +427,11 @@ const Siralama = (() => {
     function olmadi(v, y, s, tus) {
         if (s.yeni) cb.onWrong(); else ses('whoosh');
         secimSil(); v.mesgul = true; v.el.classList.remove('havada');
-        const q = L.yuvalar[y]; tasi(v, q.x, q.y, T.tur === 'hayvan' ? q.bh / v.bh : v.ky);
+        const q = L.yuvalar[y], k = T.tur === 'hayvan' ? q.bh / v.bh : v.ky; tasi(v, Math.min(q.x, L.E - v.bw * k / 2 - 4), q.y, k);      // büyük öğe kenardaki küçük yerde ekrandan taşmaz
         v.el.classList.add('olmaz'); el.yer[y].classList.add('hayir');
         el.canli.textContent = T.tur === 'olay' ? 'Burası onun sırası değil.' : s.yon === 'buyuk' ? 'Buraya büyük geldi.' : 'Buraya küçük geldi.';
         zipOyna('dusun');
-        sonra(() => { v.mesgul = false; el.yer[y].classList.remove('hayir'); dur(v); ipucuCiz(); if (tus) v.el.focus(); if (M.yardim(T, v.i) >= 0 && !parmak.size) sonra(() => { if (!parmak.size && !secili && !gecis) elGoster(v); }, 700); }, sakin() ? 350 : 720);
+        sonra(() => { v.mesgul = false; el.yer[y].classList.remove('hayir'); dur(v); ipucuCiz(); if (tus) v.el.focus(); if (M.yardim(T, v.i) >= 0 && !tasiyan()) sonra(() => { if (!tasiyan() && !secili && !gecis) elGoster(v); }, 700); }, sakin() ? 350 : 720);
     }
     /** Takılan öğe ile doğru yeri birlikte parlar. Kural: M.yardim. */
     function ipucuCiz() {
@@ -429,7 +443,7 @@ const Siralama = (() => {
         adSil();
         const e = el.ad; e.textContent = ad; void e.offsetWidth;
         const w = e.offsetWidth / 2 + 8, t = e.offsetHeight / 2 + 4;
-        e.style.left = Math.max(w, Math.min(L.E - w, q.x)) + 'px'; e.style.top = Math.max(t, q.y - q.bh - t * 0.4) + 'px';
+        e.style.left = Math.max(w, Math.min(L.E - w, q.x)) + 'px'; e.style.top = Math.max(L.dik ? L.kart.y + L.kart.h + t : t, q.y - q.bh - t * 0.4) + 'px';      // dik ve kısa ekranda yönergeyi örtmez
         e.classList.add('acik'); adT = sonra(adSil, 1250);
     }
     /** Ad kutusunu zamanlayıcı kapatır: "hareketi azalt" açıkken CSS canlandırması yoktur, kutu ekranda kalırdı. */
@@ -475,12 +489,12 @@ const Siralama = (() => {
     /** Geçit sırasını kurar ya da ekran dönünce yeniden boylar → süresi (ms). */
     function alayKoy() {
         if (!el.alay || !L) return 0;
-        const yak = Math.max(1, Math.min(1.75, L.Y * 0.76 / L.yol.alt)), boy = yak * Math.max(58, Math.min(L.Hs * 0.8, L.E < 620 ? 92 : 150)), O = turlar.flatMap((q) => sirali(q).map((o) => [q, q.ogeler.indexOf(o)]));
+        const yak = Math.max(1, Math.min(1.75, L.Y * 0.76 / L.yol.alt)), boy = yak * Math.max(58, Math.min(L.Hs * 0.8, L.E < 620 ? 92 : 150)), O = turlar.flatMap((q) => sirali(q).map((o, y) => [q, q.ogeler.indexOf(o), y]).reverse());      // alay sağa yürür, ilk çizilen en sağdadır: her tur ters eklenir ki soldan sağa çocuğun dizdiği sıra okunsun
         el.arka.style.transform = `scale(${yak.toFixed(3)})`;          // boşalan çimen kadraja girmesin: geçide yaklaşılır
         el.alayBoy = boy; el.alayZip = h('span', { class: 'si-al-zip' }); zipKare(el.alayZip, 'zip_yuru_0', boy * 1.5);
-        el.alay.replaceChildren(el.alayZip, ...O.map(([q, i], n) => {
+        el.alay.replaceChildren(el.alayZip, ...O.map(([q, i, y], n) => {
             const k = M.kutu(q, q.ogeler[i], true), s = boy / 100, c = h('canvas', { 'aria-hidden': 'true' }), o = q.ogeler[i]; resimCiz(c, q, i, k.w * s, k.h * s);
-            const e = h('span', { class: 'si-al' }, c, o.metin ? h('b', { class: 'si-rakam' + (o.metin.length > 1 ? ' iki' : ''), text: o.metin }) : null);
+            const e = h('span', { class: 'si-al' + (y ? '' : ' bas') }, c, o.metin ? h('b', { class: 'si-rakam' + (o.metin.length > 1 ? ' iki' : ''), text: o.metin }) : null);
             e.style.cssText = `width:${k.w * s}px;height:${k.h * s}px;--bh:${k.h * s}px;animation-delay:${-(n % 4) * 130}ms`; return e;
         }));
         el.alay.style.top = (L.yuvalar[0].y + L.levha * 0.6) * yak + 'px';
@@ -509,7 +523,7 @@ const Siralama = (() => {
 
     // ---------------------------------------------------------------- gösteren el: ne yapılacağını yazısız anlatır
     const BOSTA = () => (seviye === 6 ? 6500 : 9000);                 // karışık bölümde yön değişir: el daha erken gelir
-    function bostaKur() { vazgec(bostaT); bostaT = sonra(() => { if (!gecis && !document.hidden && !parmak.size && T && !M.bitti(T)) elGoster(); bostaKur(); }, BOSTA()); }
+    function bostaKur() { vazgec(bostaT); bostaT = sonra(() => { if (!gecis && !document.hidden && !tasiyan() && T && !M.bitti(T)) elGoster(); bostaKur(); }, BOSTA()); }
     function hamle() { elGizle(); bostaKur(); }
     function elGizle() { elAnim.forEach((a) => { try { a.cancel(); } catch (e) { /* bitti */ } }); elAnim = []; if (el.el) el.el.hidden = true; if (el.yer) el.yer.forEach((e) => e.classList.remove('goster')); }
     function elGoster(takilan) {
