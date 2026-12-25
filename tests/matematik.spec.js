@@ -193,7 +193,9 @@ test('yanlış: petek işlemi adım adım yapar, çiçek solar, aynı yanlış i
 });
 
 test('panjurlu bölüm: açmak yanlış saymaz, yanlışta kendi açılır, sonraki soruda yine kapalıdır', async ({ page, hatalar }) => {
-    await ac(page, { bolum: 5 });
+    await ac(page);
+    await bolumAc(page, 5, { op: '-', a: 6, b: 2 });                                   // 6 − 6 gibi soruda sayılacak göz yoktur
+    await hazir(page, 1);
     const kapali = page.locator('.mt-panjur:not(.acik)');
     const goz = page.locator('.mt-goz:not(:disabled)');
     await expect(kapali).toHaveCount(1);
@@ -287,7 +289,7 @@ test('klavye: iki basamaklı sayı yazılır, oklarla gezilip Enter ile seçilir
     await expect(cicek(page, yanit)).toBeFocused();
     await page.keyboard.press('Enter');
     await hazir(page, 3);
-    await bolumAc(page, 5);
+    await bolumAc(page, 5, { op: '-', a: 6, b: 2 });                                   // 6 − 6 gibi soruda sayılacak göz yoktur
     await hazir(page, 1);
     await page.keyboard.press('Space');
     await expect(page.locator('.mt-panjur:not(.acik)')).toHaveCount(0);
