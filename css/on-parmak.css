@@ -251,7 +251,8 @@
 }
 
 .op-etiket.is-hedef .op-etiket__ust,
-.op-etiket.is-hedef .op-etiket__kucuk {
+.op-etiket.is-hedef .op-etiket__kucuk,
+.op-etiket.is-tutulu .op-etiket__kucuk {
     fill: var(--murekkep);
 }
 
