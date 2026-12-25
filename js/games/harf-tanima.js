@@ -17,6 +17,7 @@ const HarfTanima = (() => {
     const RESIMSIZ_BEKLE = 8000;      // inmeyen resim sayfası en çok 8 saniyede bir yeniden istenir
     const GECIS = 1700, GOSTERI = 2300, DALGA = 560, ACILIS = 520;   // ACILIS: dalga çekilirken sahnenin yeniden basılır olduğu an
     const PAY = 32, TITREME = 24;     // çizerken yoldan sapma payı; bundan az kayan parmak sürükleme değil dokunuştur (px)
+    const BASIS = 10;                 // tek dokunuşta (ya da tuşta) çizginin ilerlediği örnek sayısı: harf boyunun beşte biri
     const USTELE = 700;               // yanlıştan sonra bu süre içindeki ikinci dokunuş çift dokunuştur, yardım istemek değil (ms)
     const HAVLU = 1.24;               // havlunun boyu / eni
     const KABUK = { ust: '#FF8A72', alt: '#4FC3C8' };
@@ -154,13 +155,13 @@ const HarfTanima = (() => {
         kap.classList.toggle('dar', dar);
         kap.classList.toggle('kisa', dik && H < 470);
         kap.style.setProperty('--o', olc.toFixed(2));
-        const x0 = sol, w0 = W - sol - sag, tip = s.tip, cizer = tip === 'ciz', esler = tip === 'es';
+        const senlik = kap.classList.contains('senlik'), x0 = sol, w0 = W - sol - sag, tip = s.tip, cizer = tip === 'ciz' && !senlik, esler = tip === 'es';
         let kiyi, T, Kl, Z, A, S, Kv = null;                        // kıyı çizgisi, Top, kale, kum levhası, seçenek alanı, yönerge
         if (basik) {
             kiyi = H * 0.20;
             const t = Math.min(w0 * 0.15, H * 0.46);
             T = [x0 + 2, H - t - 2, t]; Kl = [x0 + 2, H - t - 6 - Math.min(t * 0.98, H * 0.42), Math.min(t, H * 0.42)];
-            S = cizer || esler ? { x: x0 + t, y: 6, w: w0 * 0.70, h: 42 } : { x: x0 + 4, y: 6, w: t + w0 * 0.27, h: 42 };
+            S = senlik ? { x: x0, y: 6, w: w0, h: 42 } : cizer || esler ? { x: x0 + t, y: 6, w: w0 * 0.70, h: 42 } : { x: x0 + 4, y: 6, w: t + w0 * 0.27, h: 42 };
             Z = { x: x0 + t + 6, y: 52, w: w0 * (cizer ? 0.52 : 0.27), h: H - 60 };
             const ax = cizer || !esler ? Z.x + Z.w + 10 : x0 + t + 6;
             A = { x: ax, y: esler ? 52 : 6, w: x0 + w0 - ax - 8, h: H - (esler ? 58 : 12) };
@@ -211,10 +212,12 @@ const HarfTanima = (() => {
         el.kova.hidden = !Kv;
         if (Kv) yer(el.kova, Kv[0], Kv[1], Kv[2], Kv[2]);
         yer(el.soz, S.x, S.y, S.w, S.h);
-        kap.style.setProperty('--yz', Math.max(14, Math.min(basik ? 21 : dik ? 25 : 32 * olc, (S.w - (basik || dik ? basik ? 56 : 74 : 76 * olc)) / ({ bul: 11.6, ciz: 7.4, es: 5, harf: 7 }[tip] + 1.7))).toFixed(1) + 'px');
+        // Yazı boyu: satır (em) + kutu payı + ses düğmesi alana sığar. Bölüm sonunda düğme yok, söz 1,22 büyür
+        const sigan = senlik ? (S.w - 16) / 1.22 / 14.3 : (S.w - (basik || dik ? basik ? 56 : 74 : 76 * olc)) / ({ bul: 11.6, ciz: 7.4, es: 5, harf: 7 }[tip] + 1.7);
+        kap.style.setProperty('--yz', Math.max(14, Math.min(basik ? 21 : dik ? 25 : 32 * olc, sigan)).toFixed(1) + 'px');
         yer(el.alan, A.x, A.y, A.w, A.h);
         kaleYeri = Kl;
-        if (kap.classList.contains('senlik')) { senlikYeri(); return; }
+        if (senlik) { senlikYeri(); return; }
         const kumVar = tip === 'bul' || cizer;
         el.islak.hidden = el.kum.hidden = !kumVar;
         if (kumVar) kumYeri(Z);
@@ -491,8 +494,9 @@ const HarfTanima = (() => {
     function bas(e) {
         kap.dataset.giris = 'isaret';
         if (e.button > 0) return;
+        suruk.forEach((x) => { x.durdu = true; });        // başka parmak bastı: öncekiler tableti tutuyor olabilir, kaymadan kalkarlarsa dokunuş sayılmaz
         const b = e.target.closest && e.target.closest('[data-is]');
-        if (O.soru.tip === 'ciz' && !(b && b.dataset.is === 't')) { cizBas(e); return; }
+        if (O.soru.tip === 'ciz' && !(b && b.dataset.is === 't')) { if (!e.target.closest('.ht-soz')) cizBas(e); return; }
         elGizle(); bosSay();
         if (!b || !kap.contains(b)) return;
         basilan = { b, p: e.pointerId };
@@ -524,7 +528,7 @@ const HarfTanima = (() => {
         if (e.key === 'Tab' || y || gir) { kap.dataset.giris = 'tus'; bosSay(); }
         if (O.soru.tip === 'ciz' && (y || (gir && !(simdi && simdi.closest('.ht-soz, .ht-top'))))) {      // her basış çizgiyi biraz ilerletir
             e.preventDefault(); elGizle();
-            if (!kilit) { const C = O.soru.cizim, z = harfYolu(kum.harf).cizgiler[C.i]; const r = z.nokta || C.s + 8 >= z.n.length - 2 ? C.tamamla() : (C.s += 8, 'ilerle'); C.yardim = 0; cizSonuc(r); }
+            if (!kilit) cizSonuc(O.soru.cizim.ilerlet(BASIS));
             return;
         }
         if (gir && simdi === kap) { e.preventDefault(); ilkOdak(); return; }
@@ -655,7 +659,7 @@ const HarfTanima = (() => {
     }
     function birak(e) {
         if (!suruk) return;
-        if (basili.has(e.pointerId)) { basili.delete(e.pointerId); if (cizen === e.pointerId) { cizen = null; if (O.soru.cizim) O.soru.cizim.birak(); bosSay(3500); } return; }
+        if (basili.has(e.pointerId)) { cizBirak(e); return; }
         const t = suruk.get(e.pointerId);
         if (!t) return;
         suruk.delete(e.pointerId);
@@ -665,36 +669,72 @@ const HarfTanima = (() => {
         if (e.type !== 'pointerup' || kilit || kapali(t.b)) return;
         const surdu = t.kaydi && Math.hypot(e.clientX - t.x, e.clientY - t.y) >= TITREME;
         if (surdu) {
+            suruk.forEach((x) => { x.durdu = true; });    // bu parmak sürüklerken basılı duran da
             const y = esAra(e, t);
             if (y) esle(...(t.b.dataset.is === 'u' ? [t.b.dataset.no, y.dataset.no] : [y.dataset.no, t.b.dataset.no]));
-        } else if (t.b.dataset.is === 'a') esle(O.soru.secili, t.b.dataset.no);
+        } else if (t.durdu) return;
+        else if (t.b.dataset.is === 'a') esle(O.soru.secili, t.b.dataset.no);
         else say(HARF_SOYLE(t.b.dataset.no));
     }
 
     // ------------------------------------------------------------ 3. ve 6. bölüm: parmakla kuma çizme
+    // basili: parmak → { x, y, t: en son nerede ve ne zaman kımıldadı, X, Y: indiği yer, i, s: oka indiyse çizginin o anki yeri }
+    const duruyor = (no) => performance.now() - basili.get(no).t > 500;
     function cizBas(e) {
-        if (kilit || !O.soru.cizim) return;
-        gosterNo++;                                      // çocuk başladı: gösterme durur
-        basili.set(e.pointerId, 1);
-        if (cizen !== null) return;                      // öteki parmak çiziyor: bu parmak yalnız duruyor
-        const p = birim(konum(e)), r = O.soru.cizim.dokun(p.x, p.y, pay());
-        if (r === 'uzak') { ziplat(el.uc, 'cagir'); if (++uzakSay >= 3) { uzakSay = 0; goster(); } else if (!elYolu) bosSay(2500); return; }
+        const C = O.soru.cizim, B = { x: e.clientX, y: e.clientY, t: -1e4, X: e.clientX, Y: e.clientY, i: -1, s: 0 };
+        if (!C) return;
+        basili.set(e.pointerId, B);
+        if (kilit) return;
+        const oteki = cizen !== null && cizen !== e.pointerId;
+        if (oteki && !duruyor(cizen)) return;            // öteki parmak çiziyor: bu parmak yalnız duruyor. Öteki duruyorsa (tableti tutan başparmak) çizimi bu devralır
+        const p = birim(konum(e)), r = C.dokun(p.x, p.y, pay());
+        if (r === 'uzak') {
+            if (oteki) return;
+            ziplat(el.uc, 'cagir');
+            if (++uzakSay === 9) cizSonuc('yardim');     // hep başka yere basan çocuk: üçüncüde ve altıncıda el gösterir, dokuzuncuda Top çizer
+            else if (uzakSay % 3 === 0) goster();
+            else if (!elYolu) bosSay(2500);
+            return;
+        }
         elGizle();
-        if (r === 'tuttu') cizen = e.pointerId;
+        uzakSay = 0;
+        cizen = e.pointerId;
+        if (r === 'tuttu') { B.i = C.i; B.s = C.s; }
         cizSonuc(r);
     }
     function cizKay(e) {
-        const C = O.soru.cizim;
+        const C = O.soru.cizim, B = basili.get(e.pointerId);
+        if (Math.hypot(e.clientX - B.x, e.clientY - B.y) >= 9) { B.x = e.clientX; B.y = e.clientY; B.t = performance.now(); }
+        if (Math.hypot(e.clientX - B.X, e.clientY - B.Y) >= TITREME) B.i = -1;      // dokunuş değil, kaydırma
         if (kilit || !C) return;
         const p = birim(konum(e));
-        if (cizen === null) {                            // uzağa basan parmak yola kayarsa oradan başlar
-            if (C.dokun(p.x, p.y, pay() * 0.8) !== 'tuttu') return;
+        let r = '';
+        const s = cizen === null ? -1 : C.s;
+        if (cizen === null) {                            // uzağa basan parmak yola ya da noktaya kayarsa oradan başlar
+            r = C.dokun(p.x, p.y, pay() * 0.8);
+            if (!r || r === 'uzak') return;
             cizen = e.pointerId; elGizle();
         }
         if (cizen !== e.pointerId) return;
-        const r = C.kay(p.x, p.y, pay());
-        if (r && r !== 'sapma') taneSac(ekranda(p));
+        if (r !== 'cizgi' && r !== 'harf') r = C.kay(p.x, p.y, pay());
+        if (r === 'ilerle' && C.s === s) return;         // basılı duran parmağın titremesi
+        if (r && r !== 'sapma') { taneSac(ekranda(p)); if (elYolu) elGizle(); }
         cizSonuc(r);
+    }
+    function cizBirak(e) {
+        const C = O.soru.cizim, B = basili.get(e.pointerId);
+        basili.delete(e.pointerId);
+        if (cizen !== e.pointerId) return;
+        cizen = null; C.birak();
+        kap.classList.remove('ciziyor');
+        bosSay(3500);
+        // Oka dokunup kaldıran çocuk: çizgi bir adım ilerler; ardından el parmağın nasıl kaydırılacağını gösterir
+        const n = B.s + BASIS - C.s;
+        if (e.type !== 'pointerup' || kilit || C.bitti || B.i !== C.i || n <= 0) return;
+        const r = C.ilerlet(n);
+        if (r === 'ilerle') { ses('pop'); taneSac(ekranda(C.uc())); }
+        cizSonuc(r);
+        if (!C.bitti) bosSay(1500);
     }
     function cizSonuc(r) {
         const s = O.soru;
@@ -703,7 +743,7 @@ const HarfTanima = (() => {
         kap.classList.toggle('ciziyor', s.cizim.tut);
         if (r === 'cizgi' || r === 'harf') { ses('pop'); uzakSay = 0; }
         if (r === 'goster' || r === 'yardim') {          // yoldan dört kez çıktı: çizgi baştan gösterilir; üçüncüde Top çizer
-            cizen = null; s.cizim.birak();
+            cizen = null; s.cizim.birak(); uzakSay = 0;
             if (yanlisSay++ < 2) cb.onWrong(); else ses('pop');
             poz('dusun', 1200);
             ziplat(el.kum, 'salla');
@@ -736,7 +776,7 @@ const HarfTanima = (() => {
     }
     // Top'un yardımı: takılan çizgiyi kürekle kendisi tamamlar
     function topCizsin() {
-        const C = O.soru.cizim, n = harfYolu(kum.harf).cizgiler[C.i].n, no = ++yazNo;
+        const C = O.soru.cizim, n = harfYolu(kum.harf).cizgiler[C.i].n, no = ++yazNo, ilk = C.s;
         kilit = true; elGizle();
         el.uc.hidden = true;
         const t0 = performance.now(), sure = AZ() ? 1 : 500 + n.length * 12, tamam = () => { el.kurek.hidden = true; kilit = false; const r = C.tamamla(); cizSonuc(r); bosSay(1600); };
@@ -744,7 +784,7 @@ const HarfTanima = (() => {
         const kare = () => {
             if (!kap || no !== yazNo) return;
             const u = Math.min(1, (performance.now() - t0) / sure);
-            C.s = Math.floor((n.length - 1) * u);
+            C.s = ilk + Math.floor((n.length - 1 - ilk) * u);
             const p = ekranda(n[C.s]);
             el.kurek.style.left = p.x + 'px'; el.kurek.style.top = p.y + 'px';
             kumCiz();
@@ -778,7 +818,7 @@ const HarfTanima = (() => {
         const kare = () => {
             if (!kap || no !== gosterNo || !elYolu || !elYolu.ciz || kilit) return;
             const t = ((performance.now() - t0) % (sure + 1100)) - 450, u = Math.max(0, Math.min(1, t / sure));
-            if (performance.now() - t0 > (sure + 1100) * 3) { elGizle(); return; }
+            if (performance.now() - t0 > (sure + 1100) * 3) { elGizle(); bosSay(4000); return; }
             koy(z.nokta ? 0 : Math.round(bas_ + (z.n.length - 1 - bas_) * u), z.nokta ? 1 - 0.2 * Math.abs(Math.sin(u * 6.28)) : u > 0 && u < 1 ? 0.86 : 1);
             requestAnimationFrame(kare);
         };
@@ -830,7 +870,7 @@ const HarfTanima = (() => {
         dalgada = false; kilit = true;
         kap.classList.remove('gecis');
         kap.classList.add('senlik');
-        senlikYeri();
+        yerlestir();
         soz(bolum === levels.length ? 'Bütün harfler bulundu!' : 'Kale bitti!');
         say(el.yazi.textContent);
         el.soz.classList.add('oldu');
@@ -866,7 +906,7 @@ const HarfTanima = (() => {
     function bosSay(ms) { vazgec(bosta); bosta = later(ipucu, ms || (O && O.i === 0 ? 4500 : 9000)); }
     function ipucu() {
         const s = O.soru;
-        if (!s || kilit || s.bitti || document.hidden || cizen !== null) { bosSay(); return; }
+        if (!s || kilit || s.bitti || document.hidden || (cizen !== null && !duruyor(cizen))) { bosSay(); return; }
         // Sonraki turlarda önce yönerge yinelenir, çocuk yine beklerse el gösterir (çizerken hemen gösterir)
         if (O.i > 0 && s.tip !== 'ciz' && ipucuNo !== O.i) { ipucuNo = O.i; ziplat(el.top, 'gidik'); say(okunan); bosSay(5000); return; }
         if (s.tip === 'ciz') { goster(); return; }

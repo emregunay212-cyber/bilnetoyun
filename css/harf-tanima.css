@@ -150,6 +150,7 @@
 /* ---- bölüm sonu ---- */
 .ht-kap.senlik .ht-kale { z-index: 5; }
 .ht-kap.senlik .ht-soz { z-index: 6; }
+.ht-kap.senlik .ht-dinle { display: none; }          /* yinelenecek yönerge yok, son söz bütün eni kullanır */
 
 @media (hover: hover) and (pointer: fine) {
     .ht-havlu:hover:not(.sonuk):not(.tamam):not(.parla) .ht-hv, .ht-harf:hover:not(.sonuk):not(.tamam):not(.parla) .ht-hic { transform: scale(1.04); }

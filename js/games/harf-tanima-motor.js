@@ -24,23 +24,23 @@
         civciv: ['Civciv', 'tavuk', 'kuş'], cetvel: ['Cetvel'], ceviz: ['Ceviz'],
         cicek: ['Çiçek', 'papatya'], cilek: ['Çilek'], cadir: ['Çadır'],
         dondurma: ['Dondurma', 'külah'], domates: ['Domates'], dis: ['Diş'], dunya: ['Dünya', 'küre', 'gezegen'],
-        elma: ['Elma'], ekmek: ['Ekmek'], erik: ['Erik', 'üzüm'],
+        elma: ['Elma'], ekmek: ['Ekmek', 'tost ekmeği'], erik: ['Erik', 'üzüm'],
         fil: ['Fil'], fare: ['Fare', 'sıçan'], fener: ['Fener', 'lamba', 'gaz lambası'],
         gunes: ['Güneş'], gazete: ['Gazete', 'kağıt'], gokkusagi: ['Gökkuşağı'],
         havuc: ['Havuç'], hediye: ['Hediye', 'kutu', 'paket'], hamburger: ['Hamburger', 'burger', 'köfte', 'ekmek'],
         ispanak: ['Ispanak', 'yaprak', 'sebze', 'marul', 'maydanoz', 'pazı'], istakoz: ['Istakoz', 'yengeç', 'karides'], irmak: ['Irmak', 'dere', 'nehir', 'şelale', 'su', 'akarsu'],
         inek: ['İnek', 'dana', 'boğa'], incir: ['İncir'], ip: ['İp', 'atlama ipi', 'halat'],
         kedi: ['Kedi'], kopek: ['Köpek'], kelebek: ['Kelebek'], kaplumbaga: ['Kaplumbağa', 'tosbağa'],
-        limon: ['Limon'], lamba: ['Lamba', 'ışık', 'abajur'], lolipop: ['Lolipop', 'şeker'],
+        limon: ['Limon'], lamba: ['Lamba', 'ışık', 'abajur', 'masa lambası'], lolipop: ['Lolipop', 'şeker'],
         muz: ['Muz'], mantar: ['Mantar'], mum: ['Mum', 'ateş'],
-        nar: ['Nar'], nota: ['Nota', 'müzik', 'şarkı'], nal: ['Nal', 'mıknatıs'],
+        nar: ['Nar'], nota: ['Nota', 'müzik', 'şarkı'], nal: ['Nal', 'at nalı', 'mıknatıs'],
         otobus: ['Otobüs', 'araba', 'servis', 'minibüs'], ok: ['Ok'], odun: ['Odun', 'kütük', 'tahta', 'ağaç'],
-        ordek: ['Ördek', 'kuş', 'civciv'], orumcek: ['Örümcek', 'böcek'], onluk: ['Önlük', 'elbise'],
+        ordek: ['Ördek', 'kuş', 'civciv'], orumcek: ['Örümcek', 'böcek'], onluk: ['Önlük', 'elbise', 'mutfak önlüğü'],
         penguen: ['Penguen', 'kuş'], panda: ['Panda', 'ayı'], pizza: ['Pizza'], portakal: ['Portakal', 'mandalina'],
-        roket: ['Roket', 'uzay aracı'], robot: ['Robot'], rakun: ['Rakun', 'kedi'],
-        sut: ['Süt', 'şişe'], salyangoz: ['Salyangoz', 'sümüklü böcek'], simit: ['Simit', 'çörek', 'donut', 'halka'], sepet: ['Sepet'],
-        semsiye: ['Şemsiye'], sapka: ['Şapka', 'hasır'], sise: ['Şişe', 'su'],
-        tavsan: ['Tavşan'], tilki: ['Tilki'], tren: ['Tren', 'lokomotif'], top: ['Top'],
+        roket: ['Roket', 'füze', 'uzay aracı'], robot: ['Robot'], rakun: ['Rakun', 'kedi'],
+        sut: ['Süt', 'şişe'], salyangoz: ['Salyangoz', 'sümüklü böcek'], simit: ['Simit', 'çörek', 'donut', 'halka'], sepet: ['Sepet', 'piknik sepeti'],
+        semsiye: ['Şemsiye'], sapka: ['Şapka', 'hasır'], sise: ['Şişe', 'su', 'pet şişe'],
+        tavsan: ['Tavşan'], tilki: ['Tilki'], tren: ['Tren', 'lokomotif'], top: ['Top', 'deniz topu', 'plaj topu'],
         ucurtma: ['Uçurtma'], ucak: ['Uçak'], ugurbocegi: ['Uğur böceği', 'böcek'],
         uzum: ['Üzüm'], utu: ['Ütü'], ucgen: ['Üçgen'],
         vazo: ['Vazo', 'saksı', 'çiçek'], vagon: ['Vagon', 'tren'], vantilator: ['Vantilatör', 'pervane'],
@@ -160,7 +160,7 @@
     /* ------------------------------------------------------------ parmakla çizme
        Parmak yoldan en çok `pay` birim (ekranda 32 px) uzaklaşabilir. Kaldırıp kaldığı yerden sürdürebilir.
        Yoldan SAPMA_SINIRI kez çıkan çizgi baştan gösterilir (hata); GOSTER_SINIRI gösterimden sonra Top o çizgiyi kendisi çizer: takılmaz. */
-    const SAPMA_SINIRI = 4, GOSTER_SINIRI = 3, PENCERE = 7;
+    const SAPMA_SINIRI = 4, GOSTER_SINIRI = 3, PENCERE = 7, NOKTA = 14;
     function cizim(harf) {
         const yol = harfYolu(harf);
         const c = { harf, yol, i: 0, s: 0, tut: false, sapma: 0, gosterim: 0, hata: 0, yardim: 0, bitti: false, son: null };
@@ -185,6 +185,7 @@
             return c.gosterim >= GOSTER_SINIRI ? 'yardim' : 'goster';
         }
         function adim(x, y, pay) {
+            if (cizgi().nokta) return uzak(cizgi().n[0], x, y) <= Math.min(pay, NOKTA) ? cizgiBitti() : '';     // kaldırmadan noktaya kayan parmak: nokta, üstüne gelince olur
             const n = cizgi().n, k = ileri(x, y, pay);
             if (k < 0) {
                 if (!c.tut) return '';
@@ -210,7 +211,6 @@
             const a = c.son, b = Math.hypot(x - a.x, y - a.y), m = Math.max(1, Math.ceil(b / 4));
             let sonuc = '';
             c.son = { x, y };
-            if (cizgi().nokta) return '';
             for (let i = 1; i <= m; i++) {
                 const r = adim(a.x + (x - a.x) * i / m, a.y + (y - a.y) * i / m, pay);
                 if (r && r !== 'ilerle' && r !== 'sapma') return r;    // çizgi bitti ya da yeniden gösterilecek: hareketin kalanı sayılmaz
@@ -219,6 +219,13 @@
             return sonuc;
         };
         c.birak = () => { c.tut = false; c.son = null; };
+        // Kaydırmadan ilerletme (klavye, yalnız dokunan çocuk): n örnek öteye
+        c.ilerlet = (n) => {
+            if (c.bitti) return '';
+            if (cizgi().nokta || c.s + n >= cizgi().n.length - 2) return cizgiBitti();
+            c.s += n;
+            return 'ilerle';
+        };
         c.tamamla = () => { c.yardim++; return cizgiBitti(); };        // Top çizdi
         c.uc = () => (c.bitti ? null : cizgi().n[c.s]);
         return c;

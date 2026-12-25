@@ -89,6 +89,41 @@ HARFLER.flatMap((h) => [h, kucuk(h)]).forEach((h) => [1.4, 2.1, 4].forEach((o) =
 }));
 assert.equal(titrekHata, 0, 'titrek parmak hata almaz');
 
+// Nokta: üstüne basmak da olur, kayarak gelmek de. Çizgi ya da harf bittiyse o çağrı bunu MUTLAKA söyler (sahne öğrenmezse oyun kilitlenir)
+[...HARFLER, ...HARFLER.map(kucuk)].filter((h) => M.harfYolu(h).cizgiler.some((z) => z.nokta)).forEach((h) => [1.1, 1.4, 2.1, 4].forEach((o) => {
+    for (const yol of ['uzaktan', 'gövdeden', 'savurarak']) {
+        const c = M.cizim(h), pay = PAY / o, G = c.yol.cizgiler.filter((z) => !z.nokta), N = c.yol.cizgiler.filter((z) => z.nokta).map((z) => z.n[0]);
+        G.forEach((z, i) => {
+            c.dokun(z.n[0].x, z.n[0].y, pay);
+            for (let k = 0; k < z.n.length && c.i === i; k += 4) c.kay(z.n[k].x, z.n[k].y, pay);
+            if (c.i === i) c.kay(z.n[z.n.length - 1].x, z.n[z.n.length - 1].y, pay);
+            if (yol !== 'gövdeden' || i < G.length - 1) c.birak();
+        });
+        assert.equal(c.i, G.length, h + ' gövdesi biter, nokta kendiliğinden konmaz');
+        if (yol === 'uzaktan') assert.equal(c.dokun(N[0].x + pay * 3, N[0].y, pay), 'uzak');
+        if (yol === 'savurarak') { c.dokun(N[0].x - 60, N[0].y, pay); if (c.i === G.length) c.kay(N[0].x + 5, N[0].y, pay); }
+        for (let d = 0; d < N.length; d++) if (c.i === G.length + d) assert.equal(c.kay(N[d].x + 3, N[d].y - 2, pay), d === N.length - 1 ? 'harf' : 'cizgi', `${h} ${yol} noktaya kayan parmak (ölçek ${o})`);
+        assert.ok(c.bitti, `${h} ${yol} biter (ölçek ${o})`);
+    }
+}));
+for (let d = 0; d < 3000; d++) {
+    const c = M.cizim('İÖÜiöüjÇ'[d % 8]), pay = 8 + rnd() * 20, { kutu } = c.yol;
+    for (let k = 0; k < 60 && !c.bitti; k++) {
+        const u = c.uc(), i = c.i, yakin = rnd() < 0.7, x = yakin ? u.x + (rnd() - 0.5) * 40 : kutu.x + rnd() * kutu.w, y = yakin ? u.y + (rnd() - 0.5) * 40 : kutu.y + rnd() * kutu.h;
+        const r = rnd() < 0.35 ? c.dokun(x, y, pay) : rnd() < 0.1 ? (c.birak(), '') : c.kay(x, y, pay);
+        assert.equal(r === 'cizgi' || r === 'harf', c.i !== i, 'biten çizgi söylenir');
+        assert.equal(r === 'harf', c.bitti);
+    }
+}
+// Kaydırmadan ilerletme (klavye ve yalnız dokunan çocuk): adım adım, hatasız biter
+[...HARFLER, ...HARFLER.map(kucuk)].forEach((h) => {
+    const c = M.cizim(h);
+    let n = 0, r = '';
+    while (!c.bitti && n++ < 60) { const s = c.s, i = c.i; r = c.ilerlet(10); assert.ok(c.i > i || c.s === s + 10); }
+    assert.ok(r === 'harf' && !c.hata && n <= 26, `${h}: ${n} dokunuş`);
+    assert.equal(c.ilerlet(10), '');
+});
+
 // Çizgiyi yarıda bırakıp kaldığı yerden sürdüren çocuk
 HARFLER.forEach((h) => {
     const c = M.cizim(h), pay = 12;
@@ -129,6 +164,9 @@ HARFLER.filter((h) => !'Iİ'.includes(h)).forEach((h) => {
     c.kay(kutu.x + kutu.w * 1.3, kutu.y - 40, 13);
     assert.ok(!c.bitti, h + ' tek savurmayla bitmez');
 });
+
+// Çok kullanılan öteki adlar: o harfin sorusunda yanlış seçenek olmaz
+[['nal', 'A'], ['roket', 'F'], ['lamba', 'M'], ['top', 'D'], ['sise', 'P'], ['sepet', 'P'], ['ekmek', 'T'], ['onluk', 'M']].forEach(([s, h]) => assert.ok(M.harfleri(s).includes(h), `${s}: başka adı ${h} ile başlar`));
 
 // ---- 4) sorular
 const uret = {};
