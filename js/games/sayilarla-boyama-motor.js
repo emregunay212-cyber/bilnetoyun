@@ -137,6 +137,7 @@
     /** Kâseye dokunuldu. Görünen parçada boş yuvası kalmamış numara seçilmez. */
     function sec(O, n) {
         if (!O.C.numara.includes(n) || !bos(O, n)) return false;
+        if (n !== O.secili) O.cizgi.forEach((c) => { c.bitti = true; });   // öteki el kâse değiştirdi: süren çizgi yeni numarayla yanlış saydırmaz
         O.secili = n;
         return true;
     }
@@ -197,6 +198,14 @@
         if (c && !c.bitti && !iptal && c.yanlisBas >= 0 && !O.konan[c.yanlisBas] && t - c.t < KISA_BASIS) yanlisYaz(O, c.yanlisBas, olay);
         return olay;
     }
+    /** Oklar: d yönündeki en yakın aday (aynı sıradaki öne geçer). L: [{ x, y }], o: durulan yer */
+    function yakin(L, o, d) {
+        let en = null, eu = 1e9;
+        L.forEach((a) => { const dx = a.x - o.x, dy = a.y - o.y, ileri = dx * d[0] + dy * d[1], yan = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (ileri > 0.5 && ileri + yan * 2.2 < eu) { eu = ileri + yan * 2.2; en = a; } });
+        return en;
+    }
+    /** Görünen parçanın numaralı yuvaları: { i, x: sütun, y: satır } */
+    const gorunen = (O) => O.C.n.map((n, i) => (n && icinde(O, i) ? { i, x: i % O.C.en, y: Math.floor(i / O.C.en) } : null)).filter(Boolean);
     const sinir = (tas) => { const uc = Math.max(2, Math.floor(tas * 0.05)); return [uc, Math.max(uc + 1, Math.floor(tas * 0.15))]; };
     function yildiz(O) { const [uc, iki] = sinir(O.C.tas); return O.yanlis <= uc ? 3 : O.yanlis <= iki ? 2 : 1; }
 
@@ -286,10 +295,10 @@
             const alanY = Y - ust - alt, bos = Math.max(0, alanY - P.tas * (P.h + 2 * cer));
             pano(q, C, P, E / 2, ust + alanY / 2);
             q.serit = { x: 0, y: 0, w: E, h: ust };
-            q.sarmal = { x: 4, y: 2, w: ust, h: ust - 2, bas: true };
+            q.sarmal = E > 350 ? { x: 4, y: 3, w: ust * 1.2, h: ust - 4, bas: false } : { x: 4, y: 2, w: ust - 4, h: ust - 4, bas: true };
             q.dugme = { x: E - Math.max(44, ust - 8) - 6, y: (ust - Math.max(44, ust - 8)) / 2, w: Math.max(44, ust - 8), h: Math.max(44, ust - 8) };
             if (P.sut * P.sat > 1) q.mini = { x: q.dugme.x - ust - 2, y: 3, w: ust - 4, h: ust - 6 };
-            const bx = q.sarmal.x + q.sarmal.w + 2; q.balon = { x: bx, y: 4, w: (q.mini ? q.mini.x : q.dugme.x) - bx - 6, h: ust - 8 };
+            const bx = q.sarmal.x + q.sarmal.w + 8; q.balon = { x: bx, y: 4, w: (q.mini ? q.mini.x : q.dugme.x) - bx - 6, h: ust - 8 };
             const x0 = (E - k * kb - (k - 1) * ara) / 2, y0 = Y - kb - 4 - Math.min(bos * 0.25, 24);
             q.kb = kb; q.kase = C.numara.map((_, i) => ({ x: x0 + i * (kb + ara), y: y0, w: kb, h: kb }));
             q.seki = { x: Math.max(0, x0 - 10), y: y0 + kb * 0.45, w: k * kb + (k - 1) * ara + Math.min(20, 2 * x0), h: kb * 0.55 + 4 };
@@ -303,7 +312,7 @@
         P = P || Object.assign(panoSec(C, E - 228, Y, 1, cer), { sol: 104, sag: 124 });
         const pw = P.tas * (P.w + 2 * cer), artan = E - pw, sol = Math.max(P.sol, Math.min(artan * 0.5, artan - P.sag)), sag = artan - sol, kenar = altY ? 4 : 14;
         pano(q, C, P, sol + pw / 2, Y / 2);
-        const ara = altY ? 4 : Math.min(22, sag * 0.04), K = kaseSec(k, sag - 2 * kenar + (altY ? 4 : 0), Y - 2 * kenar - (altY ? 0 : 16), ara, 150), kb = Math.floor(K.b);
+        const ara = altY ? 4 : Math.min(22, sag * 0.04), K = kaseSec(k, sag - 2 * kenar + (altY ? 4 : 0), Y - 2 * kenar - (altY ? 0 : 16), ara, Math.max(150, Math.min(190, Y * 0.19))), kb = Math.floor(K.b);
         const gw = K.sut * kb + (K.sut - 1) * ara, gh = K.sat * kb + (K.sat - 1) * ara, gx = sol + pw + (sag - gw) / 2, gy = (Y - gh) / 2;
         q.kb = kb;
         q.kase = C.numara.map((_, i) => { const s = Math.floor(i / K.sut), son = s === K.sat - 1 ? (K.sat * K.sut - k) * (kb + ara) / 2 : 0; return { x: gx + (i % K.sut) * (kb + ara) + son, y: gy + s * (kb + ara), w: kb, h: kb }; });
@@ -311,9 +320,9 @@
         const db = Math.max(44, Math.min(72, sol * 0.3)), ic = sol - 2 * kenar;
         q.dugme = { x: kenar, y: kenar, w: db, h: db };
         if (P.sut * P.sat > 1) { const m = Math.min(ic - db - 4, 96, altY ? 60 : 96); q.mini = { x: sol - kenar - m, y: kenar, w: m, h: m }; }
-        const ustY = kenar + Math.max(db, q.mini ? q.mini.h : 0) + (altY ? 4 : 10), sb = Math.min(ic, (Y - ustY - kenar) * 0.62, 330), by = Math.max(44, Math.min(130, Y - ustY - sb - kenar - 6));
+        const ustY = kenar + Math.max(db, q.mini ? q.mini.h : 0) + (altY ? 4 : 10), sb = Math.min(ic, (Y - ustY - kenar) * 0.62, Math.max(330, Y * 0.46)), by = Math.max(44, Math.min(130, Y - ustY - sb - kenar - 6));
         q.sarmal = { x: kenar + (ic - sb) / 2, y: Y - kenar - sb, w: sb, h: sb, bas: sb < 84 };
-        q.balon = { x: kenar, y: Y - kenar - sb - by - 4 - Math.max(0, Math.min(40, (Y - ustY - sb - by - kenar) * 0.25)), w: ic, h: by };
+        const bw = Math.min(ic, 400); q.balon = { x: kenar + (ic - bw) / 2, y: Y - kenar - sb - by - 4 - Math.max(0, Math.min(40, (Y - ustY - sb - by - kenar) * 0.25)), w: bw, h: by };
         return q;
     }
     /** Panonun yeri: q.tas taş boyu, q.pano çerçeveli kutu, q.ic taşların başladığı yer */
@@ -325,7 +334,7 @@
     /** Avlu: dört bölüm (havuz, çeşme, duvar, yol), her birinde üç yer. */
     function avlu(E, Y) {
         const genis = E > Y * 1.15, sut = genis ? 2 : 1, sat = genis ? 2 : 4, kisa = Math.min(E, Y), ara = Math.max(4, Math.min(16, kisa * 0.014)), bw = (E - (sut + 1) * ara) / sut, bh = (Y - (sat + 1) * ara) / sat;
-        const bant = bh < 130 ? 20 : bh < 220 ? 24 : 32, ic = Math.max(3, Math.min(16, bh * 0.05)), b = Math.floor(Math.min(bh - 2 * ic - bant, (bw - 4 * ic) / 3.15)), bolum = [], yer = [];
+        const bant = bh < 130 ? 20 : bh < 220 ? 24 : bh < 380 ? 32 : 42, ic = Math.max(3, Math.min(16, bh * 0.05)), b = Math.floor(Math.min(bh - 2 * ic - bant, (bw - 4 * ic) / 3.15)), bolum = [], yer = [];
         for (let z = 0; z < 4; z++) {
             const x = ara + (z % sut) * (bw + ara), y = ara + Math.floor(z / sut) * (bh + ara); bolum.push({ x, y, w: bw, h: bh });
             const bosluk = Math.min((bw - 3 * b) / 4, b * 0.34), x0 = x + (bw - 3 * b - 2 * bosluk) / 2, y0 = y + (bh - b - bant) / 2;
@@ -334,5 +343,5 @@
         return { bolum, yer, b, bant, genis };
     }
 
-    return { RESIM, KISA_BASIS, YABANCI, DURMA, OKU, coz, renk, tohumlu, yazilar, deger, ac, kalan, bos, parcaBos, siradaki, icinde, bol, sec, bas, kay, kalk, sinir, yildiz, kayit, kayitCoz, tasYaz, tasCoz, bitmis, acilis, sonraki, soz, eki, yerlesim, avlu };
+    return { RESIM, KISA_BASIS, YABANCI, DURMA, OKU, coz, renk, tohumlu, yazilar, deger, ac, kalan, bos, parcaBos, siradaki, icinde, bol, sec, bas, kay, kalk, yakin, gorunen, sinir, yildiz, kayit, kayitCoz, tasYaz, tasCoz, bitmis, acilis, sonraki, soz, eki, yerlesim, avlu };
 });

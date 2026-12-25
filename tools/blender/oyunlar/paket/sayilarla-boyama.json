@@ -1,0 +1,16 @@
+{
+  "kalite": 91,
+  "sayfa": {
+    "taslar": ["tas_*", "krem_*", "kum_*", "el", "parilti_*"],
+    "kaseler": ["kase*"],
+    "sarmal": ["sarmal_*"],
+    "yerler": ["yer_*"],
+    "sus": ["sus_*"]
+  },
+  "tek": {
+    "cerceve": [90, 480],
+    "zemin": [80, 1400],
+    "seki": [90, 640],
+    "bolum_*": [82, 1000]
+  }
+}

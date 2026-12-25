@@ -111,6 +111,26 @@ bolum('taşma: iki yuva bağışlanır, üçüncüde çizgi durur ve bir yanlı�
     // krem taştan başlayan çizgi ilk doğru bölgeyi alır
     const O2 = M.ac(1, null, 1), k = O2.C.bolge[0]; L = cizgi(O2, [0, ...k.yuva]); assert.equal(olan(L, 'tas').length, k.yuva.length);
 });
+bolum('kâse değişince süren çizgi biter: öteki elin seçimi yanlış saydırmaz', () => {
+    const O = M.ac(1, null, 1), bir = O.C.bolge.find((b) => b.n === 1 && b.yuva.length >= 4), iki = O.C.bolge.filter((b) => b.n === 2).flatMap((b) => b.yuva);
+    M.bas(O, 1, bir.yuva[0], 0); assert.equal(M.sec(O, 2), true);
+    bir.yuva.slice(1).concat(iki).forEach((i) => assert.deepEqual(M.kay(O, 1, i), []));
+    assert.equal(O.yanlis, 0); assert.equal(O.konan.filter(Boolean).length, 1);
+});
+
+bolum('oklar: görünen her yuvaya her yuvadan varılır (bütün resimler, bütün parçalar)', () => {
+    M.RESIM.forEach((R) => [[1, 1], [2, 2], [1, 2]].forEach(([sut, sat]) => {
+        const O = M.ac(R.no, null, 5); M.bol(O, sut, sat);
+        O.parca.forEach((_, p) => {
+            O.p = p; const L = M.gorunen(O), gelen = new Map(L.map((k) => [k.i, []])), YON = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            L.forEach((k) => YON.forEach((d) => { const g = M.yakin(L, k, d); if (g) gelen.get(g.i).push(k.i); }));
+            const dolas = (kom) => { const gor = new Set([L[0].i]), s = [L[0].i]; while (s.length) kom(s.pop()).forEach((i) => { if (!gor.has(i)) { gor.add(i); s.push(i); } }); return gor.size; };
+            const kom = new Map(L.map((k) => [k.i, YON.map((d) => M.yakin(L, k, d)).filter(Boolean).map((g) => g.i)]));
+            assert.equal(dolas((i) => kom.get(i)), L.length, `${R.ad} ${sut}x${sat} parça ${p}: ileri`); assert.equal(dolas((i) => gelen.get(i)), L.length, `${R.ad} ${sut}x${sat} parça ${p}: geri`);
+        });
+    }));
+});
+
 bolum('yanlış: taş konmaz, kısa basışta bir kez, art arda ikincide yardım', () => {
     const O = M.ac(1, null, 1), iki = yuvalar(O, 2), bir = yuvalar(O, 1);
     assert.deepEqual(M.bas(O, 1, iki[0], 0), [], 'basınca değil');
