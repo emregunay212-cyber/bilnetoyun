@@ -53,6 +53,16 @@
         sesBekler = b;
         baglamlar.forEach((x) => { const s = b ? x.suspend() : x.resume(); if (s && s.catch) s.catch(() => {}); });
     }
+    // Safari sesi ve okumayı yalnız dokunuşun ya da tuşun İÇİNDE açtırır (Unity'nin kendi dinleyicisi aşağıda kesilir). Hangi olayın sayıldığı
+    // sürüme göre değişir: hepsinde denenir, okuma için boş söz her olay türünde bir kez söylenir.
+    const agiz = new Set();
+    ["pointerdown", "pointerup", "mousedown", "touchstart", "touchend", "click", "keydown"].forEach((t) => window.addEventListener(t, () => {
+        if (sesBekler || gonderiyor) return;
+        sesBeklet(false);
+        if (sessiz || agiz.has(t) || !okunur()) return;
+        agiz.add(t);
+        try { ses.speak(new SpeechSynthesisUtterance("")); } catch (e) { /* isteğe bağlı */ }
+    }, true));
     function sesUygula() {
         if (oyun && oyunSessiz !== sessiz) { oyunSessiz = sessiz; tus("keydown", "m"); tus("keyup", "m"); }
         $("yy-ses").setAttribute("aria-label", sessiz ? "Sesi aç" : "Sesi kapat");
@@ -112,7 +122,7 @@
         $("yy-say").hidden = d !== "say";
         $("yy-duraklat").hidden = d !== "oyun";
         $("yy-ses").hidden = d === "yukleniyor" || d === "kart" || d === "mola";
-        $("yy-ozet").hidden = d !== "kazandi";
+        $("yy-ozet").hidden = d !== "kazandi" && d !== "bitti";
         $("yy-gelen").hidden = d !== "oyun" || !gelenVar;
         (d === "mola" ? $("yy-mola-secim") : $("yy-kap")).appendChild(secim);
         secim.hidden = !(d === "hazir" || d === "mola" || d === "bitti");
@@ -324,7 +334,16 @@
         const dik = k.width < k.height * 1.1, gelen = $("yy-gelen"), yari = gelen.offsetWidth / 2;
         gelen.style.top = k.top + (dik ? s.alt + 8 : Math.max(6, s.y - 23)) + "px";
         gelen.style.left = Math.max(yari + 4, dik ? Math.min(k.left + k.width / 2, k.left + s.x - 30 - yari) : k.left + k.width / 2) + "px";   // dikte duraklat düğmesinin solunda biter
-        secim.style.top = durum === "mola" ? "" : k.top + s.alt + 8 + "px";
+        // Oyun bitince seviye düğmeleri boş kalan yere geçer: dikte yön düğmelerinin yerine, yatayda sol göstergenin altına.
+        // Ekran döndüyse tuvalin üstünde ve altında boş şerit vardır: düğmeler üsttekinde, gezegen listesi alttakinde durur.
+        const serit = k.top >= 56, son = durum === "bitti", yan = son && !dik && !serit, ozet = $("yy-ozet");
+        secim.className = yan ? "yan" : "";
+        secim.style.left = yan ? k.left + 14 * s.ui + "px" : "";
+        secim.style.top = durum === "mola" ? "" : (son && serit ? k.top - 50 : son && dik ? k.bottom - 100 * s.ui - 22 : k.top + (yan ? 112 * s.ui : s.alt) + 8) + "px";
+        const gosterge = Math.max(330, yapi > 1 ? 36 + gezegenSayi * 34 : 0) + 24;                   // yatayda iki yandaki göstergenin eni
+        ozet.style.fontSize = Math.min(24, Math.max(14, 20 * s.ui)) + "px";
+        ozet.style.maxWidth = (dik || serit ? w - 8 : k.width - 2 * gosterge * s.ui) + "px";
+        ozet.style.top = (serit ? k.bottom + 8 : k.top + (dik ? s.alt + 3 : 6)) + "px";
     }
     window.addEventListener("resize", () => {
         yerlestir();
@@ -360,7 +379,10 @@
         const t = e.key, y = YON_TUS[t], kucuk = String(t).toLowerCase(), basla = BASLAT.indexOf(t) >= 0;
         if (!y && !basla && !/^[pmr1-6]$/.test(kucuk)) return;
         e.stopImmediatePropagation();
-        if (basla && t !== "ArrowUp" && e.target instanceof Element && e.target.closest("button")) return;   // düğmenin kendi basışı
+        if (basla && t !== "ArrowUp" && e.target instanceof Element && e.target.closest("button")) {          // düğmenin kendi basışı
+            if (e.repeat) e.preventDefault();          // basılı unutulan tuş, odağın geçtiği düğmeye basmasın (kart okunmadan kapanıyordu)
+            return;
+        }
         e.preventDefault();
         if (e.type === "keyup") { if (y) { yon.birak(e.code); yolla(); } return; }
         if (e.type !== "keydown" || e.repeat) return;
@@ -407,6 +429,9 @@
         mesaj.textContent = "Oyun yüklenemedi. Sayfayı yenileyip tekrar dene.";
         return;
     }
+    // Unity uzun sesi (müziği) yalnız Chrome'da belleğe açar, öbür tarayıcılarda <audio> ile çalar; Safari onu dokunuşun dışında başlatmaz ve
+    // Unity bir daha denemez. Her tarayıcıda belleğe açılsın (18 MB): müzik de öbür sesler gibi ilk dokunuşta başlar.
+    if (!window.chrome) window.chrome = {};
     createUnityInstance(canvas, {
         dataUrl: build + ".data.unityweb",
         frameworkUrl: build + ".framework.js.unityweb",

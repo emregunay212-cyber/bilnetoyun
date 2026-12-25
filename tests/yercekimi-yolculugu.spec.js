@@ -29,9 +29,19 @@ function createUnityInstance(canvas, ayar, ilerle) {
     o.gelen = (no, yan, cekim, gecen) => { B[1003] = no < 0 ? 0 : 1; F[1203] = F[1305] = 0.9; B[1204] = no; F[1306] = yan; F[611] = cekim; B[610] = gecen; };
     o.okUzak = () => F[641];
     const u = { Module: { HEAPU32: B, pauseMainLoop() { o.dongu = false; }, resumeMainLoop() { o.dongu = true; } },
-        SendMessage(ad, is, n) { o.baslat.push([ad, is, n]); o.seviye = n + 1; o.yaz('Seviye ' + (n + 1) + ' hazır: ' + (3 + 2 * n) + ' gezegen'); } };
+        SendMessage(ad, is, n) { o.baslat.push([ad, is, n]); kur(n + 1); } };
+    // Gerçeği gibi: tuvalin çizim boyu her karede ekrandaki boyuna eşitlenir; oran değişirse Unity bölümü baştan kurar ("hazır" satırı yeniden gelir)
+    let oran = 0;
+    const kur = (n) => { o.seviye = n; oran = canvas.width / canvas.height; o.yaz('Seviye ' + n + ' hazır: ' + (1 + 2 * n) + ' gezegen'); };
+    (function kare() {
+        requestAnimationFrame(kare);
+        if (!o.dongu) return;
+        if (canvas.width !== canvas.clientWidth) canvas.width = canvas.clientWidth;
+        if (canvas.height !== canvas.clientHeight) canvas.height = canvas.clientHeight;
+        if (o.seviye && Math.abs(canvas.width / canvas.height - oran) > 0.02) kur(o.seviye);
+    })();
     // Sahne kimi zaman örnek verildikten sonra, açılış logosu bitince başlar (gecSahne: test başlatır)
-    const sahne = o.sahne = () => { o.seviye = 1; o.yaz('Seviye 1 hazır: 3 gezegen'); };
+    const sahne = o.sahne = () => kur(1);
     return new Promise((r) => setTimeout(() => { if (!window.__gecSahne) sahne(); r(u); }, 50));
 }`;
 
@@ -47,7 +57,8 @@ const test = base.extend({
             window.__soz = [];
             const ses = [{ lang: 'tr-TR', name: 'Türkçe' }];
             window.__sesler = (v) => { ses.length = 0; ses.push(...v); };
-            Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => ses.slice(), speak: (s) => window.__soz.push(s.text), cancel() {} } });
+            Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => ses.slice(), cancel() {},
+                speak: (s) => { if (window.__okumaIzni && !window.__okumaIzni()) return; if (s.text) window.__soz.push(s.text); } } });      // boş söz yalnız izin açar
             window.SpeechSynthesisUtterance = function (m) { this.text = m; };
             // Windows'taki Playwright WebKit'inde Web Audio yok (gerçek Safari'de var): durumunu taşıyan bir taklit
             if (!window.AudioContext) window.AudioContext = class { constructor() { this.state = 'running'; } async suspend() { this.state = 'suspended'; } async resume() { this.state = 'running'; } };
@@ -74,6 +85,8 @@ async function ac(page, kayit) {
     await expect(page.locator('#yy-yukleme')).toBeHidden();
     return page;
 }
+/** Pencere değiştikten sonra oyun yeni boya oturur (oran değişirse bölüm yeniden kurulur) */
+const otursun = (p, w, h) => expect.poll(() => p.evaluate(() => { const c = document.getElementById('unity-canvas'); return [innerWidth, c.width, innerHeight, c.height]; }), { message: `${w}x${h}` }).toEqual([w, w, h, h]);
 /** Gerçek parmak olayları (CDP yok: WebKit'te de çalışsın) — hedef noktadaki öğeye gider */
 const parmak = (p, tur, id, x, y) => p.evaluate(([tur, id, x, y]) => {
     const h = tur === 'pointerdown' ? document.elementFromPoint(x, y) : window.__hedef && window.__hedef[id] || document.body;
@@ -143,6 +156,49 @@ test.describe('uçuş', () => {
     });
 });
 
+test.describe('tuval', () => {
+    test('her pencerede çerçeve kadardır, ekran dönünce de; ilk basış uçurur, bölümü yeniden kurdurmaz', async ({ page }) => {
+        let kurulan = 0;
+        page.on('console', (m) => { if (/Seviye \d hazır/.test(m.text())) kurulan += 1; });
+        // Bir an doğru görünüp sonra büyümesin: birkaç kare beklenir
+        const boy = () => page.evaluate(async () => {
+            for (let i = 0; i < 5; i++) await new Promise((r) => requestAnimationFrame(r));
+            const k = document.getElementById('unity-canvas').getBoundingClientRect();
+            return [Math.round(k.top), Math.round(k.width) - innerWidth, Math.round(k.height) - innerHeight];
+        });
+        for (const [w, h] of [[1334, 540], [828, 328], [2400, 1130], [358, 518]]) {
+            await page.setViewportSize({ width: w, height: h });
+            await ac(page);
+            await durum(page).toBe('hazir 1');
+            expect(await boy(), `açılış ${w}x${h}`).toEqual([0, 0, 0]);
+            const once = kurulan;
+            await page.keyboard.press('ArrowRight');
+            await durum(page).toBe('oyun 1');
+            expect(await boy(), `uçuş ${w}x${h}`).toEqual([0, 0, 0]);
+            await durum(page).toBe('oyun 1');
+            expect(kurulan, `ilk basış bölümü yeniden kurdurmaz ${w}x${h}`).toBe(once);
+        }
+        await page.keyboard.press('r');                                 // "Hadi uçalım!" ekranında telefon yan çevrilir
+        await durum(page).toBe('hazir 1');
+        await page.setViewportSize({ width: 828, height: 328 });
+        await otursun(page, 828, 328);
+        expect(await boy()).toEqual([0, 0, 0]);
+        await page.keyboard.press('Enter');
+        await durum(page).toBe('oyun 1');
+        await page.setViewportSize({ width: 358, height: 518 });        // uçarken döndü: kendi oranında sürer, sonraki bölüm ekranı doldurur
+        await durum(page).toBe('mola 1');
+        await page.keyboard.press('Enter');
+        await durum(page).toBe('oyun 1');
+        await oyun(page, () => window.__oyun.kazan());
+        await durum(page).toBe('kazandi 1');
+        await page.waitForTimeout(950);
+        await page.keyboard.press('Enter');
+        await durum(page).toBe('hazir 2');
+        await otursun(page, 358, 518);
+        expect(await boy()).toEqual([0, 0, 0]);
+    });
+});
+
 test.describe('gelen gezegen (eski derleme)', () => {
     test('adı ve geldiği yan görünür, okunur; oyunun ters dönen oku gizlenir; geçince adı listeye girer', async ({ page }) => {
         await ac(page);
@@ -171,10 +227,6 @@ test.describe('gelen gezegen (eski derleme)', () => {
         await expect(gelen).toBeHidden();
         await oyun(page, () => window.__oyun.kazan());
         await expect(page.locator('#yy-ozet li')).toHaveText(['Mars', 'Satürn']);
-        const alt = () => page.evaluate(() => innerHeight - document.getElementById('yy-ozet').getBoundingClientRect().bottom);
-        expect(await alt(), 'liste oyunun alt satırına binmez').toBeGreaterThan(28);
-        await page.setViewportSize({ width: 358, height: 518 });
-        expect(await alt(), 'dikte yön düğmelerinin üstünde').toBeGreaterThan(130);
     });
 
     test('yön yazısı üst göstergeye, düğmelere ve ekrana sığar', async ({ page }) => {
@@ -184,6 +236,7 @@ test.describe('gelen gezegen (eski derleme)', () => {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
             await durum(page).toBe('hazir 1');
+            await otursun(page, w, h);
             await page.keyboard.press('Enter');
             await durum(page).toBe('oyun 1');
             await expect(page.locator('#yy-gelen')).toBeVisible();
@@ -271,6 +324,24 @@ test.describe('gezegen kartı', () => {
         await expect(page.locator('#yy-tekrar'), 'parmakla oynayan çerçeve görmez').toHaveCSS('outline-style', 'none');
     });
 
+    test('basılı unutulan Enter ya da boşluk kartı kapatmaz; bırakıp yeniden basınca kapanır', async ({ page }) => {
+        await ac(page);
+        for (const t of ['Enter', ' ']) {
+            await durum(page).toBe('hazir 1');
+            await page.keyboard.down(t);
+            await durum(page).toBe('oyun 1');
+            await oyun(page, () => window.__oyun.carp('Mars'));
+            await durum(page).toBe('kart 1');
+            await expect(page.locator('#yy-tekrar')).toBeFocused();
+            for (let i = 0; i < 30; i++) { await page.keyboard.down(t); await page.waitForTimeout(35); }     // tuş yinelemesi, 1 sn'den uzun
+            await page.keyboard.up(t);
+            await page.waitForTimeout(100);
+            await durum(page).toBe('kart 1');
+            await page.keyboard.press(t);
+        }
+        await durum(page).toBe('hazir 1');
+    });
+
     test('Türkçe ses yoksa Oku düğmesi görünmez, yabancı ses okumaz', async ({ page }) => {
         await ac(page);
         await oyun(page, () => window.__sesler([{ lang: 'en-US', name: 'English' }]));
@@ -288,6 +359,7 @@ test.describe('gezegen kartı', () => {
             await page.setViewportSize({ width: w, height: h });
             await page.keyboard.press('1');
             await durum(page).toBe('hazir 1');
+            await otursun(page, w, h);
             // Aynı yazıyı Linux ve Android biraz geniş çizer: ikinci ölçüm .02em aralıkla
             const olc = (kok) => page.evaluate((kok) => {
               const r = [];
@@ -369,6 +441,7 @@ test.describe('mola', () => {
         expect(await oyun(page, () => window.__oyun.baslat.length)).toBe(0);
         await page.keyboard.press('r');                                 // yeni uçuş yeni ekranı doldurur
         await durum(page).toBe('hazir 1');
+        await otursun(page, 390, 700);
         const y = await page.locator('#unity-canvas').boundingBox();
         expect([Math.round(y.width), Math.round(y.height)]).toEqual([390, 700]);
 
@@ -400,6 +473,55 @@ test.describe('mola', () => {
         await page.waitForTimeout(200);
         await durum(page).toBe('oyun 1');
     });
+});
+
+test('geçilen gezegenlerin listesi her ekranda boş yerdedir: göstergeye, yazıya, rokete, düğmelere binmez; oyun bitince de görünür', async ({ page }) => {
+    test.setTimeout(90000);
+    const AD = ['Merkür', 'Venüs', 'Dünya', 'Ay', 'Mars', 'Jüpiter', 'Satürn', 'Uranüs', 'Neptün'];
+    const kusur = [];
+    await ac(page, { acik: 6, son: 1 });
+    // Tuvaldekilerin yeri GameManager.OnGUI'den (ui: gösterge ölçeği); aynı yazıyı Linux ve Android geniş çizer: ikinci ölçüm .02em aralıkla
+    const olc = (seviye) => page.evaluate((seviye) => {
+        const r = [], W = innerWidth, H = innerHeight, dik = W < H * 1.1, ui = Math.min(1.6, dik ? W / 560 : H / 720), c = H * 0.42, son = seviye === 6;
+        const bolge = dik ? { gosterge: [12 * ui, 10 * ui, W - 12 * ui, 110 * ui], roket: [0, c + 88 * ui, W, H - 179 * ui] }
+            : { 'sol gösterge': [14 * ui, 12 * ui, 344 * ui, 112 * ui], 'sağ gösterge': [W - 330 * ui, 12 * ui, W - 14 * ui, 96 * ui], roket: [0, H * 0.585, W, H] };
+        const en = Math.max(130, son ? 198 : (seviye + 1) * 31) * ui;
+        bolge['kutlama yazısı'] = [W / 2 - en, c - (son ? 50 : 40) * ui, W / 2 + en, c + 88 * ui];
+        bolge['kaynak satırı'] = [0, H - 22 * ui, W, H];
+        if (!son) { const b = (dik ? 150 : 132) * ui, y = H - 52 * ui - b; bolge['sol düğme'] = [30 * ui, y, 30 * ui + b, y + b]; bolge['sağ düğme'] = [W - 30 * ui - b, y, W - 30 * ui, y + b]; }
+        const kutu = (e) => { const k = e.getBoundingClientRect(); return [k.left, k.top, k.right, k.bottom]; };
+        const biner = (a, b) => a[0] < b[2] - 0.5 && a[2] > b[0] + 0.5 && a[1] < b[3] - 0.5 && a[3] > b[1] + 0.5;
+        const liste = document.getElementById('yy-ozet');
+        for (const aralik of ['0', '.02em']) {
+            liste.style.letterSpacing = aralik;
+            const parca = { liste: kutu(liste) };
+            if (son) document.querySelectorAll('#yy-secim button').forEach((b) => { parca['seviye ' + b.textContent] = kutu(b); });
+            for (const [ad, k] of Object.entries(parca)) {
+                if (k[2] - k[0] < 40 || k[0] < 0 || k[1] < 0 || k[2] > W || k[3] > H) r.push(ad + ' görünmüyor ya da taştı ' + k.map(Math.round));
+                Object.entries(bolge).forEach(([b, v]) => { if (biner(k, v)) r.push(ad + ' ' + k.map(Math.round) + ' üstünde: ' + b + ' ' + v.map(Math.round)); });
+                if (ad !== 'liste' && biner(k, parca.liste)) r.push(ad + ' listenin üstünde');
+            }
+            liste.querySelectorAll('li').forEach((e) => { const a = kutu(e), k = kutu(liste); if (a[0] < k[0] || a[2] > k[2] || a[1] < k[1] || a[3] > k[3]) r.push('listeden taştı ' + e.textContent); });
+        }
+        if (parseFloat(getComputedStyle(liste).fontSize) < 14) r.push('küçük yazı');
+        return r;
+    }, seviye);
+    for (const [w, h] of [[2400, 1130], [1334, 675], [1334, 540], [828, 328], [784, 438], [536, 240], [736, 860], [358, 518], [288, 442], [288, 354]]) {
+        await page.setViewportSize({ width: w, height: h });
+        for (const seviye of [4, 6]) for (const n of [3, 9]) {
+            await page.keyboard.press(String(seviye));
+            await durum(page).toBe('hazir ' + seviye);
+            await otursun(page, w, h);
+            await page.keyboard.press('Enter');
+            await durum(page).toBe('oyun ' + seviye);
+            await page.evaluate((a) => { a.forEach((g) => window.__oyun.yaz('Geçti: ' + g)); window.__oyun.kazan(); }, AD.slice(0, n));
+            await durum(page).toBe((seviye === 6 ? 'bitti ' : 'kazandi ') + seviye);
+            await expect(page.locator('#yy-ozet')).toBeVisible();
+            await expect(page.locator('#yy-ozet li')).toHaveText(AD.slice(0, n));
+            (await olc(seviye)).forEach((x) => kusur.push(`${w}x${h}, ${seviye}. seviye, ${n} gezegen: ${x}`));
+        }
+    }
+    expect(kusur).toEqual([]);
 });
 
 test.describe('seviye ve kayıt', () => {
@@ -455,6 +577,39 @@ test.describe('seviye ve kayıt', () => {
 });
 
 test.describe('ses', () => {
+    // Safari'nin kuralı: ses ve okuma ancak bir girişin İÇİNDE açılır, bir kez açılınca sonra da çalışır. Unity'nin 400 ms'lik kendi denemesi sayılmaz.
+    const safari = (page) => page.addInitScript(() => {
+        let giris = '', izin = false;
+        ['touchend', 'pointerup', 'click', 'mousedown', 'keydown'].forEach((t) => window.addEventListener(t, (e) => { if (e.isTrusted) { giris = t; setTimeout(() => { giris = ''; }); } }, true));
+        window.__okumaIzni = () => { if (giris) izin = true; return izin; };
+        delete window.chrome;
+        window.AudioContext = class {
+            constructor() { this.state = 'suspended'; this.acildi = false; setInterval(() => { if (this.state === 'suspended') this.resume(); }, 100); }
+            resume() { if (giris) this.acildi = true; if (!this.acildi) return new Promise(() => {}); this.state = 'running'; return Promise.resolve(); }
+            suspend() { this.state = 'suspended'; return Promise.resolve(); }
+        };
+    });
+    for (const [ad, bas] of [['dokunuş', (p) => p.mouse.click(700, 400)], ['tuş', (p) => p.keyboard.press('Enter')]]) test(`Safari kuralında ses ve okuma ilk girişte açılır, molada kapalı kalır: ${ad}`, async ({ page }) => {
+        await safari(page);
+        await ac(page);
+        await durum(page).toBe('hazir 1');
+        await oyun(page, () => window.__oyun.gelen(4, 1, 6, 0));
+        await page.waitForTimeout(500);
+        expect(await oyun(page, () => window.__oyun.ses.state), 'giriş olmadan açılmaz').toBe('suspended');
+        expect(await oyun(page, () => typeof window.chrome), 'Unity müziği <audio> yerine belleğe açar').toBe('object');
+        await bas(page);
+        expect(await oyun(page, () => window.__oyun.ses.state)).toBe('running');
+        await durum(page).toBe('oyun 1');
+        await expect.poll(() => oyun(page, () => window.__soz), { message: 'gezegenin adı okunur' }).toEqual(['Mars!']);
+        await page.keyboard.press('p');
+        await durum(page).toBe('mola 1');
+        await page.mouse.click(5, 5);                                   // panelin dışına dokunmak molada sesi açmaz
+        expect(await oyun(page, () => window.__oyun.ses.state)).toBe('suspended');
+        await page.locator('#yy-devam').click();
+        await durum(page).toBe('oyun 1');
+        await expect.poll(() => oyun(page, () => window.__oyun.ses.state)).toBe('running');
+    });
+
     test('sitenin sesi kapalıysa oyun susar ve okumaz; site açınca açılır', async ({ page }) => {
         await page.addInitScript((k) => {
             const p = JSON.parse(localStorage.getItem(k)); p.settings.soundEnabled = false; localStorage.setItem(k, JSON.stringify(p));
@@ -500,17 +655,24 @@ test.describe('gerçek derleme', () => {
     test('gelen gezegen okunur, çarpınca kart açılır, Bir daha dene bölümü başlatır', async ({ playwright, baseURL }) => {
         test.setTimeout(240000);
         const AD = /Merkür|Venüs|Dünya|Ay|Mars|Jüpiter|Satürn|Uranüs|Neptün/;
+        let kurulan = 0;
         const b = await playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
         try {
-            const c = await b.newContext({ baseURL, viewport: { width: 1000, height: 560 } });
+            const c = await b.newContext({ baseURL, viewport: { width: 1000, height: 440 } });      // eni boyunun iki katından geniş
             await c.route(/^https?:\/\/(?!(127\.0\.0\.1|localhost)[:/])/, (r) => r.abort());
             await c.routeWebSocket(/.*/, (w) => w.close());
             const p = await c.newPage();
+            p.on('console', (m) => { if (/Seviye \d hazır/.test(m.text())) kurulan += 1; });
             await p.goto(`/games/${SLUG}/index.html`);
             const d = (t) => expect.poll(() => p.evaluate(() => document.body.dataset.durum + ' ' + document.body.dataset.seviye), { timeout: t });
             await d(120000).toBe('hazir 1');
+            await p.waitForTimeout(1500);
+            expect(await p.evaluate(() => { const k = document.getElementById('unity-canvas').getBoundingClientRect(); return [k.width, k.height]; }), 'tuval çerçeve kadar').toEqual([1000, 440]);
+            const once = kurulan;
             await p.keyboard.press('Enter');
             await d(10000).toBe('oyun 1');
+            await p.waitForTimeout(500);
+            expect(kurulan, 'ilk basış uçurur, bölümü yeniden kurdurmaz').toBe(once);
             await expect(p.locator('#yy-gelen')).toBeVisible({ timeout: 10000 });
             await expect(p.locator('#yy-gelen-ad')).toHaveText(AD);
             const tus = await p.locator('#yy-gelen').getAttribute('class') === 'sol' ? 'ArrowLeft' : 'ArrowRight';

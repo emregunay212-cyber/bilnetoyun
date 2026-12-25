@@ -119,6 +119,7 @@ esit([K.yerYon(100, -40, 390, 180), K.yerYon(300, -40, 390, 180), K.yerYon(300, 
 for (const [w, h, d] of [[1366, 768, 1], [844, 390, 2], [390, 700, 2], [360, 560, 2], [768, 900, 2]]) {
     const s = K.hoparlor(w, h, d);
     esit(s.x > w * 0.5 && s.x < w && s.y > 0 && s.y < s.alt && s.alt < h * 0.25, true, `hoparlör üst şeritte ${w}x${h}@${d}`);
+    esit([s.ui > 0.4 && s.ui <= 1.6 / d, Math.round(s.alt / s.ui)], [true, w < h ? 110 : 96], `gösterge ölçeği ${w}x${h}@${d}`);
 }
 for (const [w, h, o] of [[390, 844, 2.16], [844, 390, 0.46], [1000, 500, 2]]) {
     const s = K.sigdir(w, h, o);

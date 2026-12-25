@@ -95,10 +95,10 @@
         return y;
     }
 
-    /** Oyunun hoparlör simgesinin tuvaldeki yeri (CSS px): GameManager.UiScale + OnGUI ile aynı hesap */
+    /** Oyunun hoparlör simgesinin tuvaldeki yeri, üst göstergenin altı ve gösterge ölçeği (CSS px): GameManager.UiScale + OnGUI ile aynı hesap */
     function hoparlor(w, h, dpr) {
         const dikey = w < h * 1.1, ui = Math.min(1.6, Math.max(0.3, (dikey ? w / 560 : h / 720) * dpr)) / dpr;
-        return dikey ? { x: w - 47 * ui, y: 60 * ui, alt: 110 * ui } : { x: w - 52 * ui, y: 54 * ui, alt: 96 * ui };
+        return dikey ? { x: w - 47 * ui, y: 60 * ui, alt: 110 * ui, ui } : { x: w - 52 * ui, y: 54 * ui, alt: 96 * ui, ui };
     }
 
     /** Oranı koruyarak kutuya sığdır (ekran dönünce uçuş aynı alanda sürer) */
