@@ -77,7 +77,7 @@
     /* ---------- yerleşim ---------- */
     function olc() {
         const w = innerWidth, h = innerHeight, yatik = w > h && h < 430;
-        const enli = yatik && (w < 700 || (h < 250 && w < 780)), mini = enli || (!yatik && h < 470), sinif = { dik: !yatik && !(w >= 1000 && h >= 430), genis: !yatik && w >= 1000 && h >= 430, yatay: yatik && !enli, mini, enli, basik: yatik && !enli && h < 300, dar: w < 380 };
+        const enli = yatik && (w < 700 || (h < 250 && w < 780)), mini = enli || (!yatik && h < 470), sinif = { dik: !yatik && w < 1230, genis: !yatik && w >= 1230, yatay: yatik && !enli, mini, enli, basik: yatik && !enli && h < 300, dar: w < 380 };
         for (const [k, v] of Object.entries(sinif)) B.classList.toggle(k, v);
         if (sinif.dar !== darMi) { darMi = sinif.dar; klavyeKur(); }
         S.boyut(w, h);
@@ -228,9 +228,9 @@
         faz = 'yaz'; sure = M.sure;
         if (r.calma) {
             S.tur(TAKIM[M.sira].tur); S.ifade('sevin', 1); S.basZipla(220);
-            soz([`${TAKIM[M.sira].ad}: tek hakkınız var!`, r.acilan >= 0 ? 'Bir harf hediye' : '']);
+            soz([`${TAKIM[M.sira].ad}: tek hakkınız var!`, r.acilan >= 0 && !B.classList.contains('mini') ? 'Bir harf hediye' : '']);
         } else {
-            if (r.acilan >= 0) harf.push('Bir harf açıldı');
+            if (r.acilan >= 0 && (harf.length < 2 || B.classList.contains('genis'))) harf.push('Bir harf açıldı');      // dar satıra üç söz sığmaz; açılan boğum zaten zıplar
             soz(harf); S.ifade(yok ? 'hmm' : 'dusun', 1.8);
         }
         govdeCiz(); ustCiz(); klavyeCiz(); sureCiz();
@@ -309,7 +309,7 @@
     let kelebekT = null;
     function ozetAc(o) {
         faz = 'ozet'; panoT = performance.now(); M.ozetGoruldu(); B.classList.add('ozette');
-        const p = $('summary'), k = el('div', 'kart'), ekle = (...x) => k.append(...x), dug = el('div', 'dugmeler'), yeni = el('button', 'ana'); p.textContent = ''; kelebekT = null;
+        const p = $('summary'), k = el('div', 'kart'), sol = el('div', 'sol'), ekle = (...x) => sol.append(...x), dug = el('div', 'dugmeler'), yeni = el('button', 'ana'); p.textContent = ''; kelebekT = null;
         const bas = el('h2', '', o.kip === 'team' ? (o.puan[0] === o.puan[1] ? 'Berabere!' : `${TAKIM[o.puan[0] > o.puan[1] ? 0 : 1].ad} kazandı!`) : o.rekor ? 'Yeni rekor, kelebek oldun!' : 'Kelebek oldun!'); bas.id = 'ozetBas';
         if (o.kip === 'team') {
             const t = el('div', 'sumTeams');
@@ -317,16 +317,20 @@
             ekle(bas, t);
         } else {
             const c = el('canvas'); c.id = 'kelebekCv'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Kanadında ${o.bulunan} benek olan kelebek`); kelebekT = { c, n: o.bulunan };
-            const y = el('div', 'yildizlar'); y.setAttribute('role', 'img'); y.setAttribute('aria-label', o.yildiz + ' yıldız'); for (let i = 0; i < 3; i++) y.append(ikon('yildiz', i < o.yildiz ? 'var' : ''));
-            const s = el('div', 'sumScore', String(o.toplam)); s.append(' ', el('small', '', 'puan')); ekle(bas, c, y, s);
+            const sr = el('div', 'sonuc'), y = el('div', 'yildizlar'); y.setAttribute('role', 'img'); y.setAttribute('aria-label', o.yildiz + ' yıldız'); for (let i = 0; i < 3; i++) y.append(ikon('yildiz', i < o.yildiz ? 'var' : ''));
+            const s = el('div', 'sumScore', String(o.toplam)); s.append(' ', el('small', '', 'puan')); sr.append(y, s); ekle(bas, c, sr);
         }
         const st = el('div', 'sumStats');
         [[`${o.bulunan} / ${o.bolum}`, 'kelime bulundu'], ...(o.kip === 'solo' ? [[o.best, 'en iyi']] : []), [o.episodes, 'seri bitti']].forEach(([v, ad]) => { const d = el('span', 'sumStat'); d.append(el('b', '', String(v)), ' ' + ad); st.append(d); });
         ekle(st);
         const bil = o.kelimeler.filter((x) => !x.r && x.k);
-        if (bil.length) { const u = el('ul', 'bilinmeyen'); bil.forEach((x) => { const li = el('li'); li.append(el('b', '', x.k.s), x.k.anlam || x.k.ipucu); u.append(li); }); ekle(u); }
-        yeni.type = 'button'; yeni.id = 'againBtn'; yeni.append(ikon('tekrar'), 'Yeni seri');
-        dugme(yeni, () => { if (!kilitli()) yeniSeri(M.kip); }); dug.append(yeni); ekle(dug);
+                yeni.type = 'button'; yeni.id = 'againBtn'; yeni.append(ikon('tekrar'), 'Yeni seri');
+        dugme(yeni, () => { if (!kilitli()) yeniSeri(M.kip); }); dug.append(yeni); ekle(dug); k.append(sol);
+        if (bil.length) {
+            const d = el('div', 'yeniler'), u = el('ul', 'bilinmeyen'); k.classList.add('iki');
+            bil.forEach((x) => { const li = el('li'); li.append(el('b', '', x.k.s), ' ', x.k.anlam || x.k.ipucu); u.append(li); });
+            d.append(el('h3', '', 'Bir daha oku'), u); k.append(d);
+        }
         p.append(k); p.hidden = false; S.bahce(o.episodes); yeni.focus({ preventScroll: true }); SES.bil();
     }
     function yeniSeri(kip) {
