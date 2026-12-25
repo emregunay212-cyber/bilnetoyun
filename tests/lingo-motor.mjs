@@ -149,5 +149,21 @@ if (gercek && gercek.liste) dene('Gerçek banka: 2-10 harfin her birinde yeter k
     for (let t = 0; t < 40; t++) assert.equal(bilHepsi(oyun({ b: gercek, tohum: t + 1 })), 9);
     return sayi.join(' ');
 });
+if (gercek && gercek.liste) dene('Yazma, gerçek bankanın her kelimesi ve olabilecek her açık harfiyle: yalnız boşları yazanın harfi yitmez (MUM, EKMEK, KUKLA), baştan yazanınki kaymaz', () => {
+    let durum = 0; const kacan = [];
+    for (const k of gercek.liste({ dil: 'tr' })) {
+        const G = [...k.duz], n = G.length;
+        for (let m = 1; m < 2 ** n - 1; m += 2) {          // ilk harf hep açık
+            const acik = G.map((_, i) => i).filter((i) => (m >> i) & 1), seri = { v: 1, m: 'solo', b: n - 2, w: k.duz, k: acik, h: [], p: [0, 0], s: Array.from({ length: n - 2 }, () => ({ w: 'AY', r: 0, t: 0 })), r: 0, c: 0, a: 0, j: 0, x: 0, o: null };
+            const kur = () => oyun({ b: gercek, used: { yildiz: 1, seri } }).m, bos = kur(), bas = kur(), w = eksik(bos);
+            [...w].forEach((h) => bos.harfYaz(h)); G.forEach((h) => bas.harfYaz(h)); durum++;
+            assert.equal(bas.yazilan.join(''), w, `${k.duz} ${acik}: baştan yazan`);
+            if (bos.yazilan.join('') !== w) kacan.push(k.duz);
+        }
+    }
+    // PAPATYA'da PA açık, PATYA eksik: P, A yazan çocuk baştan mı yazıyor belli değil; harfler geçilir, yeniden yazınca girer
+    assert.ok(kacan.length <= 20, `${kacan.length} durumda harf yitti: ${[...new Set(kacan)].join(' ')}`);
+    return `${durum} durum, belirsiz ${kacan.length}: ${[...new Set(kacan)].join(' ')}`;
+});
 console.log(`\nlingo-motor: ${gecen} tamam, ${hata} düştü`);
 process.exit(hata ? 1 : 0);

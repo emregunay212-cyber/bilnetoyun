@@ -122,6 +122,10 @@
         function harfYaz(h) {
             if (S.o) return null;
             const bos = bosYer(), i = C.length < bos.length ? bos[C.length] : G.length, j = S.k.find((x) => x < i && !gecti.has(x));
+            // MUM'un son M'sini, EKMEK'in son EK'ini yazan çocuk: kelime de aynı harflerle başlar. Boğuma girer; baştan yazana da doğru kelime çıkar
+            if (i < G.length && G[i] === h && bos.every((x, n) => G[x] === G[n])) { C.push(h); return { i }; }
+            // KUKLA'da K, L, A yazan çocuk: K geçilmişti ama ardından U gelmedi, demek boşları dolduruyor: K de boğuma girer
+            if (!C.length && gecti.size && j !== undefined && G[j] !== h) { C = [...gecti].map((x) => G[x]).slice(0, bos.length - 1); gecti = new Set(); C.push(h); return { i: bos[C.length - 1] }; }
             if (j !== undefined && j > (C.length ? bos[C.length - 1] : -1) && G[j] === h) { gecti.add(j); return { atla: j }; }
             if (i === G.length) return null;
             C.push(h);
