@@ -646,7 +646,7 @@ const Multiplayer = (() => {
         const letter = String(L[i].letter || '').slice(0, 1), positions = yerler(letter, gizli), acik = acikYerler(L.slice(0, i + 1), gizli);
         emit('LETTER_RESULT', { letter, hit: positions.length > 0, positions, revealed: [...gizli].map((h, j) => (acik.includes(j) ? (gizliAcik ? h : '•') : null)), ...ortak });
       } else {
-        const ham = String(L[i].guess || ''), guess = benim || gosterilir(ham) ? ham : ortu(ham), sonuc = harfDurumu(ham, gizli);
+        const ham = String(L[i].guess || '').slice(0, 8), guess = benim || gosterilir(ham) ? ham : ortu(ham), sonuc = harfDurumu(ham, gizli);
         emit('GUESS_RESULT', {
           guess, results: sonuc.map((r, j) => ({ letter: guess[j], status: r.status })),
           isaret: window.HarfIpucu ? window.HarfIpucu.degerlendir(ham, gizli) : null,

@@ -216,6 +216,10 @@ denet('kopma, kelime-tahmin: birlikte gelen iki tahminin ikisi de bildirilir', a
     rtdb.set('lobbies/' + m.oda, { ...m.oku(), guestGuesses: ['BALIK', 'ZXQWV'].map((guess) => ({ guess, results: [...guess].map((letter) => ({ letter, status: 'red' })) })) }); await tik();
     assert.deepEqual(olay(A, 'GUESS_RESULT').map((d) => d.guess), ['BALIK', '•••••'], 'listesiz tahmin noktalı gelir');
     assert.match(A.kap.parca['.opponent-progress'].textContent, /2$/);
+    // Odaya elle yazılmış aşırı uzun tahmin: en uzun kelime 8 harf, harfsiz kutu çıkmaz
+    rtdb.set('lobbies/' + m.oda + '/guestGuesses/2', { guess: 'Z'.repeat(40) }); await tik();
+    const uzun = sonuncu(A, 'GUESS_RESULT');
+    assert.deepEqual([uzun.guess, uzun.results.length, uzun.results.every((r) => r.letter === '•')], ['••••••••', 8, true]);
     await son(A, B, m);
 });
 
