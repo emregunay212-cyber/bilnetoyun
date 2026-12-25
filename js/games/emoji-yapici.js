@@ -218,7 +218,14 @@ const EmojiYapici = (() => {
     let state = { shape: 0, color: 0, brow: 2, eyes: 1, mouth: 0, accessory: 0 };
     let activeCat = 'shape';
     let collection = [];
-    let celebrated = false;
+    // Oyunun sonu: bu girişte yapılan HEDEF farklı yeni yüz. Eskiden kayıttaki yüz sayısına bakılıyordu: aynı yüzü 4 kez eklemek
+    // yetiyor, kayıtta 4 yüzü olan çocuk da oyunu bir daha hiç bitiremiyordu.
+    const HEDEF = 4;
+    const EMEK = 3;                 // 3 yıldız: her yüzde en az bu kadar parçayı çocuk kendi seçer (Sürpriz sayılmaz)
+    let bilinen = new Set();        // kayıttaki ve bu girişte eklenen yüzler: aynı yüz ikinci kez sayılmaz, silinse de
+    let secilen = new Set();        // yapılan yüzde çocuğun seçtiği parça türleri
+    let yeniYuz = 0;
+    let emekliYuz = 0;
     let previewWrap = null;
     let optionsRow = null;
     let collectionRow = null;
@@ -241,6 +248,9 @@ const EmojiYapici = (() => {
     function saveCollection() {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(collection)); } catch (e) { /* kota/gizli mod: bellekte kalır */ }
     }
+
+    const yuzKimligi = (st) => Object.keys(RANGES).map(k => st[k]).join('-');
+    function soyle(yazi) { if (window.HubToast) window.HubToast.show(yazi); }
 
     // ---- Yardımcı ----
     function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
@@ -272,8 +282,10 @@ const EmojiYapici = (() => {
         state = { shape: 0, color: 0, brow: 2, eyes: 1, mouth: 0, accessory: 0 };
         activeCat = 'shape';
         collection = loadCollection();
-        celebrated = collection.length >= 4;
-        try { GameEngine.setTotal(4); } catch (e) {}
+        bilinen = new Set(collection.map(yuzKimligi));
+        secilen = new Set();
+        yeniYuz = emekliYuz = 0;
+        try { GameEngine.setTotal(HEDEF); } catch (e) {}
         render();
     }
 
@@ -285,7 +297,7 @@ const EmojiYapici = (() => {
 
         const title = document.createElement('div');
         title.className = 'game-instruction';
-        title.textContent = 'Parçaları seç, kendi emoji yüzünü yarat!';
+        title.textContent = `${HEDEF} farklı yüz yap! Her yüzde en az ${EMEK} parçayı kendin seç.`;
         wrap.appendChild(title);
 
         previewWrap = document.createElement('div');
@@ -335,6 +347,7 @@ const EmojiYapici = (() => {
         resetBtn.textContent = '↺ Sıfırla';
         resetBtn.addEventListener('click', () => {
             state = { shape: 0, color: 0, brow: 2, eyes: 1, mouth: 0, accessory: 0 };
+            secilen.clear();
             try { AudioManager.play('tap'); } catch (e) {}
             renderPreview();
             renderOptions();
@@ -375,6 +388,7 @@ const EmojiYapici = (() => {
                 btn.style.background = color;
                 btn.addEventListener('click', () => {
                     state.color = idx;
+                    secilen.add('color');
                     try { AudioManager.play('pop'); } catch (e) {}
                     renderPreview();
                     renderOptions();
@@ -393,6 +407,7 @@ const EmojiYapici = (() => {
             btn.appendChild(buildFace(previewState, 54));
             btn.addEventListener('click', () => {
                 state[activeCat] = idx;
+                secilen.add(activeCat);
                 try { AudioManager.play('pop'); } catch (e) {}
                 renderPreview();
                 renderOptions();
@@ -439,22 +454,40 @@ const EmojiYapici = (() => {
         state.eyes = Math.floor(Math.random() * EYES.length);
         state.mouth = Math.floor(Math.random() * MOUTHS.length);
         state.accessory = Math.floor(Math.random() * ACCESSORIES.length);
+        secilen.clear();
         renderPreview();
         renderOptions();
     }
 
     function addToCollection() {
+        const kimlik = yuzKimligi(state);
+        const engel = collection.some(st => yuzKimligi(st) === kimlik) ? 'Bu yüz koleksiyonunda var. Bir parçasını değiştir, yeni yüz olsun!'
+            // Eskiden 25. yüz en eskisini habersiz siliyordu
+            : collection.length >= MAX_COLLECTION ? `Koleksiyonun doldu: ${MAX_COLLECTION} yüz. Yenisi için birini sil!` : '';
+        if (engel) {
+            try { AudioManager.play('tap'); } catch (e) {}
+            soyle(engel);
+            return;
+        }
         collection.push(Object.assign({}, state));
-        while (collection.length > MAX_COLLECTION) collection.shift();
         saveCollection();
         try { AudioManager.play('success'); } catch (e) {}
         renderCollection();
-        if (collection.length >= 4 && !celebrated) {
-            celebrated = true;
-            try { AudioManager.play('levelComplete'); } catch (e) {}
-            try { Particles.celebrate(); } catch (e) {}
-            try { if (callbacks.onComplete) callbacks.onComplete(3); } catch (e) {}
+
+        const emekli = secilen.size >= EMEK;
+        secilen.clear();
+        if (yeniYuz >= HEDEF || bilinen.has(kimlik)) return;
+        bilinen.add(kimlik);
+        yeniYuz++;
+        if (emekli) emekliYuz++;
+        if (yeniYuz < HEDEF) {
+            if (!emekli) soyle(`Yüzün eklendi! 3 yıldız için en az ${EMEK} parçayı kendin seç.`);
+            return;
         }
+        try { AudioManager.play('levelComplete'); } catch (e) {}
+        try { Particles.celebrate(); } catch (e) {}
+        const yildiz = emekliYuz === HEDEF ? 3 : emekliYuz >= HEDEF / 2 ? 2 : 1;
+        try { if (callbacks.onComplete) callbacks.onComplete(yildiz); } catch (e) {}
     }
 
     function destroy() {

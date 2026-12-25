@@ -114,6 +114,7 @@ const SayilarlaBoyama = (() => {
     let coloredCells = 0;
     let wrongTaps = 0;
     let isPainting = false;
+    let yeniNumara = false; // seçim kendiliğinden değişti, çocuk o numaranın kutusuna henüz basmadı
     let counts = {};        // numara → kalan boyanmamış hücre sayısı
     let done = false;
 
@@ -127,6 +128,7 @@ const SayilarlaBoyama = (() => {
         coloredCells = 0;
         wrongTaps = 0;
         isPainting = false;
+        yeniNumara = false;
         done = false;
 
         counts = {};
@@ -179,7 +181,8 @@ const SayilarlaBoyama = (() => {
 
                     cell.addEventListener('pointerdown', (e) => {
                         e.preventDefault();
-                        isPainting = true;
+                        // Kendiliğinden gelen numarada çizgi ancak o numaranın kutusundan başlar: sayıya bakmadan karalayan kazanmasın
+                        isPainting = !yeniNumara || n === selectedNum;
                         tryPaint(r, c, false);
                     });
                 }
@@ -224,6 +227,7 @@ const SayilarlaBoyama = (() => {
 
             swatch.addEventListener('click', () => {
                 selectedNum = num;
+                yeniNumara = false;
                 AudioManager.play('tap');
                 updateSwatches(paletteDiv);
                 updateHints();
@@ -242,6 +246,18 @@ const SayilarlaBoyama = (() => {
             s.classList.toggle('active', num === selectedNum);
             s.classList.toggle('completed', counts[num] === 0);
         });
+    }
+
+    // Numara bitti: sıradaki boyanmamış numarayı seç (en büyükten sonra başa sarar). Çizgi burada durur, tek çizgi iki numarayı boyamaz.
+    // Eskiden seçim biten numarada kalıyordu: 2'lere dokunan çocuğa hepsi "yanlış" sayılıyordu.
+    function siradakiNumara() {
+        const kalan = Object.keys(counts).map(Number).filter(n => counts[n] > 0).sort((a, b) => a - b);
+        if (!kalan.length) return;
+        selectedNum = kalan.find(n => n > selectedNum) || kalan[0];
+        yeniNumara = true;
+        isPainting = false;
+        updateSwatches(container.querySelector('.sbn-palette'));
+        updateHints();
     }
 
     // Seçili numaranın boyanmamış hücrelerini hafifçe vurgula (çocuk dostu ipucu)
@@ -271,12 +287,14 @@ const SayilarlaBoyama = (() => {
             cell.textContent = '';
             coloredCells++;
             counts[target]--;
+            yeniNumara = false;
             callbacks.onCorrect();
             AudioManager.play('pop');
 
             if (counts[target] === 0) {
                 const sw = container.querySelector(`.sbn-swatch[data-num="${target}"]`);
                 if (sw) sw.classList.add('completed');
+                siradakiNumara();
             }
 
             if (coloredCells >= totalCells) finish();
