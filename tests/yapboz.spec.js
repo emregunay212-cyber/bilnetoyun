@@ -24,6 +24,7 @@
    - telefonda PARMAKLA sürükleme (CDP dokunma olayları): sayfa kaymaz, parça oturur;
    - kayıt: yarım yapboz saklanır ve kaldığı yerden sürer, biten resim kartta yıldızla görünür, sıradaki önce yapılmamış; üst çubuk panoyla aynı;
    - klavyeyle baştan sona oynanır; sağ tık menüsü açılmaz; yavaş / kopan ağda küçük resimle oynanır, "Bir daha dene";
+     ağ menü açıldıktan sonra kopsa da düğme ikonları görünür, inmeyen ikonun yerinde kırık resim çıkmaz;
    - tablette parmak doğru gözdeyken parça oturur; tepside duran başparmak ötekini engellemez, iki parmak iki parça taşır;
    - telefonda çip satırı yatay kayar (sayfa yana taşmaz), çipler ve kartlar parmakla basılacak boyda.
    Kural denetimi (kayıt metni, bırakma kararı, klavyede tepsi) tarayıcısız: node tests/yapboz-motor.mjs.
@@ -904,6 +905,59 @@ test.describe('klavye, sağ tık, ağ', () => {
         expect(await page.evaluate(() => { window.dispatchEvent(new Event('online')); return document.querySelector('.yb-sahne:not(.yb-hazir) .yb-yukleniyor')?.textContent; }), 'hemen yeniden ister').toBe('Resim geliyor…');
         await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
         expect((await durum(page)).resim).toBe('fil');
+    });
+
+    /* Düğme ikonlarının hâli: indi mi (naturalWidth), görünüyor mu. `kirik`: ekranda kırık resim simgesi gösterecek resim sayısı. */
+    const ikonHali = (page, secici) => page.evaluate((liste) => ({
+        ikon: liste.map((s) => { const i = document.querySelector(s); return !!i && i.naturalWidth > 0 && i.checkVisibility({ visibilityProperty: true }) && i.getBoundingClientRect().width >= 20; }),
+        kirik: [...document.querySelectorAll('.yb-oyun img[src]')].filter((i) => i.complete && !i.naturalWidth && getComputedStyle(i).visibility !== 'hidden').length,
+    }), secici);
+    const UC_DUGME = ['.yb-geri img', '.yb-ornek-goz', '.yb-tekrar img'];
+
+    test('menü açıldıktan sonra ağ koparsa düğme ikonları yine görünür: "Resimler" oku, göz, "Bir daha dene", sıradaki resmin oku', async ({ page, context }) => {
+        const inen = new Set();
+        page.on('requestfinished', (r) => { const m = /\/(geri|goz|ileri|tekrar)\.(?:svg|webp)$/.exec(r.url()); if (m) inen.add(m[1]); });
+        let kapali = true;                                    // bu iki kartın resmi menüde inmemiş olsun
+        await page.route(/yapboz\/(?:kucuk\/)?(?:yildizli-gece|fil)\.jpg$/, (r) => (kapali ? r.abort() : r.continue()));
+        await oyunuAc(page);
+        await expect.poll(() => [...inen].sort(), 'dördü de menü açılınca iner').toEqual(['geri', 'goz', 'ileri', 'tekrar']);
+        await context.setOffline(true);
+        for (const kart of ['yildizli-gece', 'fil']) {        // ikinci kart: ikonlar yeniden kullanılınca da duruyor
+            await page.locator(`.yb-kart[data-id="${kart}"]`).click();
+            await expect(page.locator('.yb-tekrar')).toBeVisible();
+            expect(await ikonHali(page, UC_DUGME), kart).toEqual({ ikon: [true, true, true], kirik: 0 });
+            if (kart !== 'fil') await page.locator('.yb-geri').click();
+        }
+        kapali = false;
+        await context.setOffline(false);                      // ağ döndü: resim kendiliğinden gelir
+        await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
+        await context.setOffline(true);                       // yapboz sürerken koparsa bitiş panosundaki ok da görünür
+        await page.evaluate(() => Yapboz.__bekle(60000));
+        await hepsiniYerlestir(page);
+        await expect(page.locator('.yb-bitti .yb-sonraki')).toBeVisible();
+        expect(await ikonHali(page, ['.yb-geri img', '.yb-ornek-goz', '.yb-sonraki .yb-ikon'])).toEqual({ ikon: [true, true, true], kirik: 0 });
+        await context.setOffline(false);
+    });
+
+    test('düğme ikonları hiç inmediyse kırık resim görünmez, 320 px telefonda ok yerine "Resimler" yazar; ağ dönünce ikonlar gelir', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        let kapali = true;
+        await page.route(/\/(?:geri|goz|ileri|tekrar)\.(?:svg|webp)$|yapboz\/(?:kucuk\/)?yildizli-gece\.jpg$/, (r) => (kapali ? r.abort() : r.continue()));
+        await oyunuAc(page);
+        await page.locator('.yb-kart[data-id="yildizli-gece"]').click();
+        await expect(page.locator('.yb-tekrar')).toBeVisible();
+        await expect(page.locator('.yb-geri span')).toBeVisible();
+        await expect.poll(() => ikonHali(page, UC_DUGME)).toEqual({ ikon: [false, false, false], kirik: 0 });
+        const kutu = await page.evaluate(() => ['.yb-geri', '.yb-sayac', '.yb-ornek'].map((s) => { const k = document.querySelector(s).getBoundingClientRect(); return [k.left, k.right]; }));
+        expect(kutu[0][0], 'yazılı düğme üst şeride sığar').toBeGreaterThanOrEqual(0);
+        expect(kutu[1][0]).toBeGreaterThanOrEqual(kutu[0][1]);
+        expect(kutu[2][0]).toBeGreaterThanOrEqual(kutu[1][1]);
+        expect(kutu[2][1]).toBeLessThanOrEqual(320);
+        kapali = false;
+        await page.evaluate(() => { window.dispatchEvent(new Event('online')); });
+        await expect(page.locator('.yb-sahne.yb-hazir')).toBeVisible();
+        await expect.poll(() => ikonHali(page, ['.yb-geri img', '.yb-ornek-goz'])).toEqual({ ikon: [true, true], kirik: 0 });
+        await expect(page.locator('.yb-geri span'), 'yine yalnız ok').toBeHidden();
     });
 });
 

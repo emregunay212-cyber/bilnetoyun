@@ -708,6 +708,8 @@
 @media (max-width: 340px) {
     .yb-geri { padding: 0 var(--ara-3); }
     .yb-geri span { display: none; }
+    .yb-geri img[style*="hidden"] { display: none; }            /* ok inmediyse (js resimTak) düğme boş kalmasın: yerine adı görünür */
+    .yb-geri img[style*="hidden"] + span { display: inline; }
 }
 
 @media (prefers-reduced-motion: reduce) {

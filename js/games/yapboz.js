@@ -55,7 +55,11 @@ const Yapboz = (() => {
     const IKON_KOK = 'assets/images/oyun/yapboz/';
     const PARCA_IKON = 'assets/images/categories/puzzles.svg';
     const YILDIZ_IKON = 'assets/images/ui/yildiz.svg';
+    const GERI_IKON = `${IKON_KOK}geri.svg`;
+    const GOZ_IKON = `${IKON_KOK}goz.svg`;
+    const ILERI_IKON = `${IKON_KOK}ileri.svg`;
     const TEKRAR_IKON = 'assets/images/oyun/ortak/tekrar.webp';
+    const hazirIkon = new Map();   // yol → inmiş <img>: düğme ikonları menü açılınca iner, ağ kopsa da düğmede görünür (dugmeIkonu)
 
     let container, callbacks, seviye;   // seviye: açılacak yapbozun { uzun, kisa, hayal } değerleri (seviyeAyarla)
     let seviyeNo = 1;           // 1..levels.length: seçili YAŞ seviyesi; motorun seviyesiyle aynı tutulur (onLevelPick)
@@ -83,10 +87,20 @@ const Yapboz = (() => {
 
     function ikon(yol, sinif) {
         const i = el('img', sinif || 'yb-ikon');
-        i.src = yol;
         i.alt = '';                                // süs: adı yanındaki metin söylüyor
         i.draggable = false;
         i.decoding = 'async';
+        resimTak(i, yol);
+        return i;
+    }
+
+    /* Okuyamayan çocuk düğmeyi ikonundan anlar: ikon tam ağ kopunca gerekir ("Bir daha dene"). Bu yüzden inmiş öğenin KENDİSİ saklanıp
+       düğmeye takılır, dosya yeniden istenmez. Aynı ikon ekranda bir kez bulunur (öğe eski yerinden taşınır). */
+    function dugmeIkonu(yol, sinif) {
+        const i = hazirIkon.get(yol) || ikon(yol);
+        if (i.style.visibility) i.src = yol;       // geçen sefer inmemişti: yeniden iste
+        hazirIkon.set(yol, i);
+        i.className = sinif || 'yb-ikon';
         return i;
     }
 
@@ -95,7 +109,7 @@ const Yapboz = (() => {
         img.addEventListener('load', () => { img.style.visibility = ''; });
         img.addEventListener('error', () => {
             img.style.visibility = 'hidden';
-            window.addEventListener('online', () => { if (img.isConnected) img.src = yol; }, { once: true });
+            window.addEventListener('online', () => { if (img.isConnected || hazirIkon.get(yol) === img) img.src = yol; }, { once: true });
         });
         img.src = yol;
     }
@@ -220,6 +234,7 @@ const Yapboz = (() => {
         document.addEventListener('keydown', girdiTuru, true);
         document.addEventListener('pointerdown', girdiTuru, true);
         document.addEventListener('keydown', galeriTus);
+        [GERI_IKON, GOZ_IKON, ILERI_IKON, TEKRAR_IKON].forEach((yol) => dugmeIkonu(yol));   // küçük resimlerden önce insin
         galeriCiz();
     }
 
@@ -508,7 +523,7 @@ const Yapboz = (() => {
         const ust = el('div', 'yb-ust');
         const geriDugme = el('button', 'yb-dugme yb-geri');
         geriDugme.type = 'button';
-        geriDugme.appendChild(ikon(`${IKON_KOK}geri.svg`));
+        geriDugme.appendChild(dugmeIkonu(GERI_IKON));
         geriDugme.appendChild(el('span', '', 'Resimler'));
         geriDugme.setAttribute('aria-label', 'Resimlere dön');   // en dar telefonda yazı gizlenir (css), ad kalır
         dugmeBagla(geriDugme, () => { AudioManager.play('tap'); galeriCiz(resim.id); });
@@ -526,7 +541,7 @@ const Yapboz = (() => {
         ornekImg.alt = '';
         ornekImg.draggable = false;
         ornek.appendChild(ornekImg);
-        ornek.appendChild(ikon(`${IKON_KOK}goz.svg`, 'yb-ornek-goz'));
+        ornek.appendChild(dugmeIkonu(GOZ_IKON, 'yb-ornek-goz'));
         ust.appendChild(geriDugme); ust.appendChild(sayac); ust.appendChild(ornek);
 
         const sahne = el('div', 'yb-sahne');
@@ -645,7 +660,7 @@ const Yapboz = (() => {
         d.yukleniyor.appendChild(el('span', '', 'Resim gelmedi. İnternet kopmuş olabilir.'));
         const dugme = el('button', 'yb-dugme yb-tekrar');      // okuyamayan çocuk ikonundan anlar
         dugme.type = 'button';
-        dugme.appendChild(ikon(TEKRAR_IKON));
+        dugme.appendChild(dugmeIkonu(TEKRAR_IKON));
         dugme.appendChild(el('span', '', 'Bir daha dene'));
         dugmeBagla(dugme, () => { AudioManager.play('tap'); d.yukleme.agGeldi(); });
         d.yukleniyor.appendChild(dugme);
@@ -1230,7 +1245,7 @@ const Yapboz = (() => {
         kucuk.draggable = false;
         dugme.appendChild(kucuk);
         dugme.appendChild(el('span', 'yb-sonraki-yazi', 'Sıradaki resim'));
-        dugme.appendChild(ikon(`${IKON_KOK}ileri.svg`));
+        dugme.appendChild(dugmeIkonu(ILERI_IKON));
         dugmeBagla(dugme, () => { if (d.geciyor) return; AudioManager.play('tap'); sonrakineGec(d); });
         d.altyazi.appendChild(yildizlar);
         d.altyazi.appendChild(dugme);
