@@ -58,6 +58,7 @@
     background: var(--krem); color: var(--kahve); box-shadow: 0 2px 5px rgba(74, 48, 24, 0.4), inset 0 0 0 2px #C9A96A; line-height: 1;
 }
 .sbn-etiket b { font-size: max(20px, calc(var(--kb) * 0.29)); font-weight: 900; }
+.sbn-etiket.genis b { font-size: max(17px, calc(var(--kb) * 0.255)); letter-spacing: -0.04em; }
 .sbn-swatch.active { transform: scale(1.045); z-index: 3; }
 .dik .sbn-swatch.active { transform: translateY(-5%) scale(1.07); }
 .sbn-swatch.active .sbn-etiket { background: var(--kahve); color: var(--krem); box-shadow: 0 3px 8px rgba(74, 48, 24, 0.5), inset 0 0 0 3px var(--altin); }

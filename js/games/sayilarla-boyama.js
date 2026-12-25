@@ -169,7 +169,7 @@ const SayilarlaBoyama = (() => {
         el.cell.forEach((c, i) => { if (c) hucre(i); });
         el.kase = O.C.numara.map((num) => {
             const c = h('canvas', { class: 'sbn-kase', 'aria-hidden': 'true' }), nk = h('canvas', { class: 'sbn-nokta', 'aria-hidden': 'true' });
-            const b = h('button', { type: 'button', class: 'sbn-swatch', 'data-num': num, 'aria-label': num + ' numaralı taşlar' }, c, h('span', { class: 'sbn-etiket' }, h('b', { text: num }), nk));
+            const b = h('button', { type: 'button', class: 'sbn-swatch', 'data-num': num, 'aria-label': num + ' numaralı taşlar' }, c, h('span', { class: 'sbn-etiket' + (num > 9 ? ' genis' : '') }, h('b', { text: num }), nk));
             b.addEventListener('pointerdown', () => kaseSec(num, true));
             b.addEventListener('click', (o) => { if (o.detail === 0) kaseSec(num, true); });
             return { n: num, b, c, nk, dolu: -1 };
