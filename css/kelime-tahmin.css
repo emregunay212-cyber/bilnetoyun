@@ -101,7 +101,7 @@ span.kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
 .kt .mp-turn-badge.your-turn { background: var(--yesil); color: #fff; animation: none; }
 .kt .mp-turn-badge.wait-turn { background: #efe2c9; color: #5a4a38; }
 .kt-hak { gap: 5px; font-size: 18px; }
-.kt-hak img { width: 20px; height: 20px; object-fit: contain; }
+.kt-hak img { pointer-events: none; width: 20px; height: 20px; object-fit: contain; }
 .kt-hak.kt-az { background: #ffdf9e; }
 .kt-ust i { font-style: normal; white-space: pre; }
 .kt-konu { background: #ffe9a8; animation: kt-gel .24s var(--cik); }
