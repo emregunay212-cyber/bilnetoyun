@@ -1098,3 +1098,59 @@ test.describe('küçük telefon (320 × 568)', () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 });
+
+// 25 Ara 2026: WebKit koşusunda bir kez 3B bağlam açılamadı; "Tekrar dene" çizeri yeniden açmıyor, çizimsiz sürüp "internet bağlantını
+// kontrol et" diyordu. Belleği dolu telefonda da olur: ilk `n` tuvale WebGL verilmez.
+test.describe('3B çizim o an açılamazsa', () => {
+    const reddet = (page, n) => page.addInitScript((adet) => {
+        const asil = HTMLCanvasElement.prototype.getContext, red = new WeakSet(), gorulen = new WeakSet();
+        window.__glRed = adet;
+        HTMLCanvasElement.prototype.getContext = function (tur, ...a) {
+            if (/webgl/.test(tur)) {
+                if (!gorulen.has(this)) { gorulen.add(this); if (window.__glRed > 0) { window.__glRed--; red.add(this); } }
+                if (red.has(this)) return null;
+            }
+            return asil.call(this, tur, ...a);
+        };
+    }, n);
+
+    test('ilk iki istek reddedilince oyun kendiliğinden açılır, hata ekranı görünmez', async ({ page }) => {
+        test.setTimeout(180000);
+        await page.setViewportSize({ width: 640, height: 400 });                    // yazılımla çizimde süre piksel sayısıyla büyür
+        await reddet(page, 2);
+        await oyunuAc(page);
+        await expect(page.locator('.ld-tuval')).toHaveCount(1);
+        await baslat(page);
+        await expect(ld(page)).toHaveAttribute('data-durum', 'oyun');
+    });
+
+    test('hiç açılmazsa ne yapılacağı yazar; "Tekrar dene" ve labirent seçimi çizimi yeniden açar', async ({ page }) => {
+        test.setTimeout(180000);
+        await page.setViewportSize({ width: 640, height: 400 });                    // yazılımla çizimde süre piksel sayısıyla büyür
+        await reddet(page, 99);
+        await page.goto(`/?oyun=${SLUG}`);
+        const hata = page.locator('.ld-kart', { hasText: 'Bir sorun oldu' });
+        await expect(hata).toBeVisible({ timeout: 20000 });
+        await expect(hata).toContainText('3B çizim şu an açılamadı');
+        const tekrar = hata.getByRole('button', { name: 'Tekrar dene' });
+        await tekrar.click();                                                       // hâlâ açılmıyor: aynı söz, "internet" demez
+        await expect(page.locator('.ld-yukleniyor')).toBeVisible();
+        await expect(hata).toContainText('3B çizim şu an açılamadı', { timeout: 20000 });
+        await expect(page.locator('.ld-tuval')).toHaveCount(0);
+        await page.evaluate(() => { window.__glRed = 0; });
+        await tekrar.click();
+        await expect(ld(page)).toHaveAttribute('data-durum', 'tanitim', { timeout: YUKLEME * 2 });
+        await expect(page.locator('.ld-tuval')).toHaveCount(1);
+        await baslat(page);
+    });
+
+    test('beklerken çıkılırsa arkada çizer açılmaz', async ({ page }) => {
+        await reddet(page, 99);
+        await page.goto(`/?oyun=${SLUG}`);
+        await expect(page.locator('.ld-kart', { hasText: 'Bir sorun oldu' })).toBeVisible({ timeout: 20000 });
+        // Aynı anda aç ve kapat: ilk istek reddedildi, ikincisi 400 ms sonra gelecekti
+        const once = await page.evaluate(() => { GameEngine.startGame(LabirentDunyasi, 1); LabirentDunyasi.destroy(); return window.__glRed; });
+        await page.waitForTimeout(2000);                                            // 400 + 1200 ms'lik denemelerin ötesi
+        expect(await page.evaluate(() => ({ tuval: document.querySelectorAll('.ld-tuval').length, kalan: window.__glRed }))).toEqual({ tuval: 0, kalan: once });
+    });
+});

@@ -1111,7 +1111,6 @@ const LabirentDunyasi = (() => {
         kok.appendChild(bilgiKutu);
         pano = el('div', 'ld-pano');
         kok.appendChild(pano);
-        return sahneKutu;
     }
     function hudYaz() {
         if (!hud || !lab) return;
@@ -1454,6 +1453,7 @@ const LabirentDunyasi = (() => {
         delete kok.dataset.bitti;
         panoYukleniyor();
         ipucuTemizle();
+        if (!renderer && !(await cizerAc(benim))) return;
         try {
             if (typeof GameEngine !== 'undefined' && GameEngine.setTotal) GameEngine.setTotal(3);
             await sahneKur(n, benim);
@@ -1517,17 +1517,33 @@ const LabirentDunyasi = (() => {
         azHareket = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         kok = el('div', 'ld');
         gameArea.appendChild(kok);
-        const sahneKutu = arayuzKur();
+        arayuzKur();
         let kayitli = null;
         try { kayitli = Progress.getSettings()[AYAR_KARAKTER]; } catch (_) { /* yok */ }
         karakterId = KARAKTERLER.some((x) => x.id === kayitli) ? kayitli : KARAKTERLER[0].id;
-        try {
-            renderer = new THREE_.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        } catch (e) {
-            console.error('[LabirentDunyasi] WebGL', e);
-            panoHata('Bu cihazda 3B çizim açılamadı. Başka bir tarayıcıyla deneyebilirsin.');
-            return;
+        seviyeAc(seviye);
+    }
+
+    /* 3B çizim o an açılamayabilir (belleği dolu telefon, arka arkaya açılan sekmeler). İlk denemeden sonra iki kez daha,
+       biraz bekleyip daha hafif istekle denenir; "Tekrar dene" de aynı yoldan geçer: seviyeAc çizer yoksa önce onu açar. */
+    const CIZER_DENEME = [
+        [0, { antialias: true, powerPreference: 'high-performance' }],
+        [400, { antialias: false }],
+        [1200, { antialias: false }],
+    ];
+    async function cizerAc(benim) {
+        let hata = null;
+        for (const [bekle, ayar] of CIZER_DENEME) {
+            if (bekle) await new Promise((r) => setTimeout(r, bekle));
+            if (benim !== nesil) return false;            // bu arada çıkıldı ya da başka labirent seçildi
+            try { renderer = new THREE_.WebGLRenderer(ayar); break; } catch (e) { hata = e; }
         }
+        if (!renderer) {
+            console.error('[LabirentDunyasi] WebGL', hata);
+            panoHata('3B çizim şu an açılamadı. Açık başka oyun ya da sekme varsa kapatıp yeniden dene.');
+            return false;
+        }
+        const sahneKutu = kok.querySelector('.ld-sahne');
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
         renderer.outputEncoding = THREE_.sRGBEncoding;
         renderer.shadowMap.enabled = true;
@@ -1550,7 +1566,7 @@ const LabirentDunyasi = (() => {
         document.addEventListener('visibilitychange', gorunurlukDinleyici);
         sonZaman = 0;
         rafNo = requestAnimationFrame(dongu);
-        seviyeAc(seviye);
+        return true;
     }
 
     function destroy() {

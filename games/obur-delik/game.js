@@ -10,20 +10,30 @@
     const C = window.ObCore;
     const THREE = window.THREE;
     const $ = (id) => document.getElementById(id);
-    const cv = $('oyun');
+    let cv = $('oyun');
     const DOKUN = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     const AZ_HAREKET = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const DT = 1 / 60;
     const PI = Math.PI;
 
-    if (!THREE) { hataGoster('3D kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); return; }
-    let renderer;
-    try {
-        renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !DOKUN, stencil: true, powerPreference: 'high-performance' });
-    } catch (e) { hataGoster('Bu cihaz 3D çizimi (WebGL) desteklemiyor.'); return; }
+    if (!THREE) { hataGoster('3B çizim dosyası inmedi. İnternet bağlantını kontrol edip yeniden dene.'); return; }
+    let renderer = null;
+    // Belleği dolu telefonda çizim ilk istekte açılmayabilir: bir de daha hafif istekle denenir, olmazsa "Tekrar dene" oyunu baştan açar
+    for (const ayar of [{ antialias: !DOKUN, powerPreference: 'high-performance' }, { antialias: false }]) {
+        try { renderer = new THREE.WebGLRenderer(Object.assign({ canvas: cv, stencil: true }, ayar)); break; } catch (e) {
+            console.warn('[OburDelik] WebGL', e);
+            const taze = cv.cloneNode(false);      // reddedilen tuval bağlamı kalıpsız (stencil) açılmış olabilir: delik onsuz çizilmez
+            cv.replaceWith(taze); cv = taze;
+        }
+    }
+    if (!renderer) { hataGoster('3B çizim şu an açılamadı. Açık başka oyun ya da sekme varsa kapatıp yeniden dene.'); return; }
     function hataGoster(msg) {
         const k = document.querySelector('#menu .kart');
-        if (k) { const p = document.createElement('p'); p.className = 'alt hata'; p.textContent = msg; k.appendChild(p); }
+        if (!k) return;
+        const p = document.createElement('p'); p.className = 'alt hata'; p.setAttribute('role', 'alert'); p.textContent = msg;
+        const b = document.createElement('button'); b.type = 'button'; b.id = 'btn-tekrar-ac'; b.className = 'dugme dugme-ana'; b.textContent = 'Tekrar dene';
+        b.addEventListener('click', () => location.reload());
+        k.append(p, b);
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DOKUN ? 1.5 : 2));

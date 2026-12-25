@@ -433,3 +433,42 @@ for (const [ad, w, h] of [['küçük telefon', 288, 420], ['telefon', 358, 491],
         expect(hatalar).toEqual([]);
     });
 }
+
+test.describe('3B çizim o an açılamazsa', () => {
+    // İlk `n` tuvale WebGL verilmez; sessionStorage'da 'glAc' varsa hep verilir (oyun kendini yeniden açtıktan sonra)
+    const reddet = (page, n) => page.addInitScript((adet) => {
+        const asil = HTMLCanvasElement.prototype.getContext, red = new WeakSet(), gorulen = new WeakSet();
+        let kalan = sessionStorage.getItem('glAc') ? 0 : adet;
+        HTMLCanvasElement.prototype.getContext = function (tur, ...a) {
+            if (/webgl/.test(tur)) {
+                if (!gorulen.has(this)) { gorulen.add(this); if (kalan > 0) { kalan--; red.add(this); } }
+                if (red.has(this)) return null;
+            }
+            return asil.call(this, tur, ...a);
+        };
+    }, n);
+
+    test('ilk istek reddedilince daha hafif istekle açılır; delik kalıbı (stencil) yine var, bölüm oynanır', async ({ page }) => {
+        await cizimsiz(page);
+        await reddet(page, 1);
+        await page.goto('/games/obur-delik/index.html');
+        await expect(page.locator('.bolum-kart')).toHaveCount(6, { timeout: 60000 });
+        await expect(page.locator('#btn-tekrar-ac')).toHaveCount(0);
+        expect(await page.evaluate(() => { const t = document.getElementById('oyun'), g = t.getContext('webgl2') || t.getContext('webgl'); return g.getContextAttributes().stencil; })).toBe(true);
+        await oyna(page, 0);
+        expect((await durum(page)).durum).toBe('oyun');
+    });
+
+    test('hiç açılmazsa söz ve "Tekrar dene" görünür; düğme oyunu yeniden açar', async ({ page }) => {
+        await cizimsiz(page);
+        await reddet(page, 99);
+        await page.goto('/games/obur-delik/index.html');
+        await expect(page.getByRole('alert')).toContainText('3B çizim şu an açılamadı');
+        const tekrar = page.locator('#btn-tekrar-ac');
+        await expect(tekrar).toBeInViewport();
+        await page.evaluate(() => sessionStorage.setItem('glAc', '1'));
+        await tekrar.click();
+        await expect(page.locator('.bolum-kart')).toHaveCount(6, { timeout: 60000 });
+        await expect(page.locator('#btn-tekrar-ac')).toHaveCount(0);
+    });
+});
