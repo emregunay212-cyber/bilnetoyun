@@ -10,6 +10,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
     // Oyunun yazıları yalnız <color>, <size>, <b> etiketlerini tanır; boy, 1080 satırlık ekrana göredir.
     const LACI = "#0B1F4F", YESIL = "#0B4F26", TURUNCU = "#7A2E00";      // karda en az 4,5 karşıtlık
+    const MOR = "#4B1470";         // tıkın işi olmayan nişan yazısı: boot.js ikisini renginden ayırır (oyunaGidecek)
     function renk(kod, metin) { return "<color=" + kod + ">" + metin + "</color>"; }
     function boy(n, metin) { return "<size=" + n + ">" + metin + "</size>"; }
     // Nişan yazısı ortalıdır ve çocuğun başına biniyordu: baştaki boşluklar onu noktanın sağına iter.
@@ -18,12 +19,12 @@
     // [derlemedeki metin, ekranda görünecek metin]
     const ORTAK = [
         ["Kar topu yuvarla, kardan adamını kur ve süsle!", ""],          // menünün alt başlığını sayfa yazar (boot.js, #ipucu)
-        ["Kar Topları: 0/3", "Kar Topları: 0"],                          // dördüncü topta "4/3" yazıyordu
-        ["Kar Topları: {0}/{1}", "Kar Topları: {0}"],
         ["Hazır Gülümseme", "Gülümseme"],                                // iki satıra bölünüp alttaki ipucuna biniyordu
         ["Çok güzel! Şimdi kafa için en küçük topu en üste koy!", "Çok güzel! Şimdi en üste kafasını koy!"]
     ];
     const FARE = [
+        ["Kar Topları: 0/3", "Kar Topları: 0"],                          // dördüncü topta "4/3" yazıyordu
+        ["Kar Topları: {0}/{1}", "Kar Topları: {0}"],
         ["WASD", "Oklar"],
         ["Yürü", "Yürü (ya da WASD)"],
         ["Topu al / koy", "Al / koy (ya da tıkla)"],
@@ -36,11 +37,11 @@
         ["Tıkla: Yere bırak", sag(30, renk(LACI, "Tıkla: Yere bırak"))],
         ["Tıkla: Üstüne koy!", sag(32, renk(YESIL, "Tıkla: Üstüne koy!"))],
         ["Tıkla: Sihirle küçült ve koy!", sag(36, renk(TURUNCU, "Tıkla: Küçült ve koy!"))],
-        ["Bir topun üstüne bak", sag(36, renk(LACI, "Bir topun üstüne bak"))],
-        ["Büyük topa yaklaş", sag(32, renk(LACI, "Büyük topa yaklaş"))],
+        ["Bir topun üstüne bak", sag(36, renk(MOR, "Bir topun üstüne bak"))],
+        ["Büyük topa yaklaş", sag(32, renk(MOR, "Büyük topa yaklaş"))],
         ["Yere bak ve SOL TIK'a basılı tutarak yürü. Kar topun büyüsün!", "Yere bak. Farenin sol düğmesini basılı tut ve yürü: topun büyüsün!"],
         ["Önce yere bak, sonra sol tıka basılı tut!", "Önce yere bak, sonra farenin sol düğmesini basılı tut!"],
-        ["Harika! Bir topa bakıp E'ye bas, sonra büyük topun üstüne koy!", "Bir topa tıkla, eline al. Sonra büyük topa tıkla: üstüne koy!"],
+        ["Harika! Bir topa bakıp E'ye bas, sonra büyük topun üstüne koy!", "Topa yaklaş ve tıkla: eline al. Sonra büyük topa tıkla: üstüne koy!"],
         ["Şimdi daha büyük bir topa bak ve üstüne koy!", "Şimdi büyük topa yaklaş ve tıkla: üstüne koy!"],
         ["Vay! Kocaman oldu! Bırakmak için tıkı bırak.", "Vay! Kocaman oldu! Parmağını fareden çek, top hazır."],
         ["WASD: Yürü   |   Fare: Bak   |   Sol Tık (basılı): Kar topu   |   E: Al / Koy   |   V: Kamera   |   Shift: Koş   |   Esc: Fareyi bırak",
@@ -49,6 +50,13 @@
     // Telefonda ekran küçük: yazılar büyür. Boş metin paneli kapatır; o ipuçlarını sayfa kendisi yazar (boot.js, #ipucu),
     // çünkü oyunun paneli çocuğun, top ölçerin ve düğmelerin üstüne biniyordu.
     const DOKUNMATIK = [
+        ["Kar Topları: 0/3", boy(38, "Kar Topları: 0")],
+        ["Kar Topları: {0}/{1}", boy(38, "Kar Topları: {0}")],
+        ["Kar Topu Yap", boy(38, "Kar Topu Yap")],
+        ["Kardan Adamı Kur", boy(38, "Üst Üste Koy")],                   // uzunu büyüyünce düğmesine sığmıyor
+        ["Süsle!", boy(38, "Süsle!")],
+        ["Karakterini Seç", boy(38, "Karakterini Seç")],
+        ["Küçük top", boy(38, "Küçük top")], ["Orta top", boy(38, "Orta top")], ["BÜYÜK TOP!", boy(38, "BÜYÜK TOP!")],
         ["KAR TOPU düğmesine basılı tut ve yürü. Kar topun büyüsün!", ""],
         ["Harika! Bir topa yaklaşıp AL / KOY'a bas, sonra büyük topun yanına götür!", ""],
         ["Vay! Kocaman oldu! Bırakmak için tıkı bırak.", ""],

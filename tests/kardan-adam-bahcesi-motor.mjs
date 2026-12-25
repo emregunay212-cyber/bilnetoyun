@@ -74,7 +74,24 @@ for (const dokunmatik of [false, true]) {
         bak(!/TPS|FPS|Esc|kamera|tıkı/i.test(yalin), `${nerede}: çocuk dili: ${yalin.trim()}`);
         if (dokunmatik) bak(!/WASD|tıkla|Sol Tık|\([A-Z]\)|fare/i.test(yalin), `dokunmatikte tuş ve fare sözü yok: ${yalin.trim()}`);
     }
-    bak(yeni.includes('Kar Topları: {0}') && !yeni.some((m) => /^Kar Topları: .*\//.test(m)), `${nerede}: dördüncü topta "4/3" yazmaz`);
+    const yalin = yeni.map((m) => m.replace(/<[^>]+>/g, ''));
+    bak(yalin.includes('Kar Topları: {0}') && !yalin.some((m) => /^Kar Topları: .*\//.test(m)), `${nerede}: dördüncü topta "4/3" yazmaz`);
+}
+
+// Oyun uzaktaki topu almıyor: kurma yönergesi önce yaklaşmayı söyler
+const fare = new Map(Y.liste(false)), dokun = new Map(Y.liste(true));
+bak(/^Topa yaklaş ve tıkla/.test(fare.get("Harika! Bir topa bakıp E'ye bas, sonra büyük topun üstüne koy!")), 'farede kurma yönergesi "yaklaş" diye başlar');
+// Tık oyunda bir işe yaramıyorsa Ses / Bakış düğmesi basılabilir olmalı. boot.js bunu nişan yazısının renginden bilir:
+// "Yere bırak" boot.js'teki YAZI rengindedir, tıkın işe yaramadığı iki yazı ondan (eşik 36'dan) belirgin ayrıdır.
+const boot = fs.readFileSync(new URL('../games/kardan-adam-bahcesi/boot.js', import.meta.url), 'utf8');
+const YAZI = boot.match(/const YAZI = \[(\d+), (\d+), (\d+)\]/).slice(1).map(Number);
+const uzak = (m) => /<color=#(..)(..)(..)>/.exec(fare.get(m)).slice(1).reduce((t, h, i) => t + Math.abs(parseInt(h, 16) - YAZI[i]), 0);
+bak(uzak('Tıkla: Yere bırak') === 0, '"Yere bırak" boot.js\'in aradığı renkte');
+for (const m of ['Bir topun üstüne bak', 'Büyük topa yaklaş']) bak(uzak(m) > 72, `"${m}" başka renkte (${uzak(m)})`);
+// 844x390 telefonda 38 boy = 14 px: oyun içinde küçük kalmış yazı yok
+for (const m of ['Kar Topları: 0/3', 'Kar Topları: {0}/{1}', 'Kar Topu Yap', 'Kardan Adamı Kur', 'Süsle!', 'Karakterini Seç', 'Küçük top', 'Orta top', 'BÜYÜK TOP!',
+    'Ses: Açık', 'Ses: Kapalı', 'Kamera: TPS (V)', 'Kamera: FPS (V)', 'KAMERA', 'ZIPLA', 'Geri Al (Z)', 'Temizle']) {
+    bak(Number(/<size=(\d+)>/.exec(dokun.get(m) || '')?.[1]) >= 38, `dokunmatikte "${m}" en az 38 boy`);
 }
 
 // Tanınmayan tablo (yeni Unity sürümü) ve metni değişmiş derleme: oyun kendi yazısıyla açılır

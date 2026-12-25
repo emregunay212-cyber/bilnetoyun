@@ -1,8 +1,8 @@
 /* ============================================
    Kardan Adam Bahçesi — sayfanın oyuna eklediği katman (games/kardan-adam-bahcesi/boot.js, index.html, style.css).
    Denenen: "OYNA!"nın fareyle açılması, iPad'de dokunmatik düğmeler, yükleme kartının her ekrana sığması, imlecin gösterdiği
-   topun alınması (nişan yardımı), bakarken tıkın Ses düğmesine gitmemesi, telefonda küçük düğmelerin 44 px'lik dokunma yeri,
-   "Temizle"nin sorması, aşama ipuçları.
+   topun alınması (nişan yardımı), uzaktaki topta "yaklaş" denmesi, bakarken tıkın Ses düğmesine gitmemesi, menüde Enter,
+   telefonda küçük düğmelerin 44 px'lik dokunma yeri ve oynanış kartı, "Temizle"nin sorması, aşama ipuçları.
    Unity derlemesi (10 MB + WebGL) CI'da açılmaz: loader yerine oyunun yalnız ekranının ve girişinin taklidi konur. Taklidin
    düğme yerleri ve renkleri gerçek oyunun ekranından ölçüldü. Fare bakışı: kardan-adam-fare.spec.js, yazılar: …-motor.mjs.
    Çalıştırma: npx playwright test tests/kardan-adam-bahcesi.spec.js
@@ -16,15 +16,16 @@ const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.
 
 const CANLI = /firebaseio\.com|firebasedatabase\.app/;
 
-// Oyunun taklidi. __oyun.ekran: 'menu' | 1 | 2 | 3 | 'kutlama'; nokta: ortadaki nişan; yazi: nokta altında lacivert söz var mı.
+// Oyunun taklidi. __oyun.ekran: 'menu' | 1 | 2 | 3 | 'kutlama'; nokta: ortadaki nişan; yazi: nokta altındaki sözün rengi
+// ('lacivert' = "Yere bırak", 'eflatun' = "Bir topun üstüne bak"; rengi yazilar.js verir).
 // Oyun imleci yalnız kendine gelen olaydan bilir: tik = basıldığı an altında kalan düğme, tamam = aynı düğmede bırakılan tık,
 // dokun = her parmağın düştüğü düğme, sahne = sahneye basıldığı an noktanın rengi. Gerçek oyunda görülen iki huy da var:
 // fareyi "OYNA!"ya daha basılırken ister ama oyun bırakınca başlar; odak oyuna döndükten sonraki bir iki karede girişi saymaz.
 const TAKLIT = `
 function createUnityInstance(canvas, ayar, ilerle) {
     const RENK = { turuncu: [211, 115, 42], yesil: [47, 160, 80], kirmizi: [196, 61, 77], mor: [122, 77, 196], kar: [226, 235, 255],
-        sari: [255, 209, 50], beyaz: [255, 255, 255], topVar: [64, 199, 102], lacivert: [11, 31, 79] };
-    const o = window.__oyun = { ekran: 'menu', nokta: 'sari', yazi: false, tik: [], tamam: [], dokun: [], sahne: [], top: null, yon: 0, egim: 0, kimlik: navigator.appVersion };
+        sari: [255, 209, 50], beyaz: [255, 255, 255], topVar: [64, 199, 102], lacivert: [11, 31, 79], eflatun: [75, 20, 112] };
+    const o = window.__oyun = { ekran: 'menu', nokta: 'sari', yazi: '', tik: [], tamam: [], dokun: [], sahne: [], top: null, yon: 0, egim: 0, kimlik: navigator.appVersion };
     ilerle(0.42);
     if (window.__beklet) return new Promise(() => {});
     const s = window.KardanAdamLock = { want: false, locked: false, dx: 0, dy: 0 };
@@ -50,7 +51,7 @@ function createUnityInstance(canvas, ayar, ilerle) {
     o.renk = (x, y) => {
         const r = k(), b = birim(), d = bul(x, y), ox = x - r.width / 2, oy = y - r.height / 2;
         if ([1, 2].includes(o.ekran) && Math.hypot(ox, oy) < 10 * b) return RENK[o.nokta];
-        if (o.yazi && ox > 20 * b && ox < 120 * b && oy > 50 * b && oy < 70 * b) return RENK.lacivert;
+        if (o.yazi && ox > 20 * b && ox < 120 * b && oy > 50 * b && oy < 70 * b) return RENK[o.yazi];
         return !d ? RENK.kar : typeof d[6] === 'number' ? (d[6] === o.ekran ? RENK.turuncu : RENK.yesil) : RENK[d[6]];
     };
     canvas.width = Math.round(k().width * ayar.devicePixelRatio); canvas.height = Math.round(k().height * ayar.devicePixelRatio);
@@ -223,11 +224,66 @@ test.describe('bilgisayar', () => {
         await expect.poll(() => oyunda(page, 'tamam'), 'oyun imleci ortada görür').toEqual(['sahne']);
         expect(await oyunda(page, 'dokun')).toEqual([]);
         // Elinde top varken (beyaz nokta + "Yere bırak") de tık oyunundur
-        await git(page, 2, { nokta: 'beyaz', yazi: true });
+        await git(page, 2, { nokta: 'beyaz', yazi: 'lacivert' });
         await page.waitForTimeout(500);
         await page.mouse.down();
         await page.mouse.up();
         await expect.poll(() => oyunda(page, 'tamam')).toEqual(['sahne', 'sahne']);
+    });
+
+    test('uzaktaki topa tıklayınca "yaklaş" denir, yeni top çıkmaz; top alınınca söz kalkar', async ({ page }) => {
+        await ac(page);
+        const k = await page.locator('#unity-canvas').boundingBox(), soz = page.locator('#yaklas');
+        // Nokta topu hiç görmez: yere bakıyor (sarı) ya da ileriye (beyaz, yazısız)
+        for (const [nokta, x, y] of [['sari', 0.45, 0.6], ['beyaz', 0.02, 0.05]]) {
+            await git(page, 2, { nokta, yazi: '' });
+            await expect(page.locator('#ipucu')).toBeHidden();
+            const px = k.x + k.width * x, py = k.y + k.height * y;
+            await page.mouse.move(px, py, { steps: 5 });
+            await expect(soz).toBeHidden();
+            await page.mouse.down();
+            await page.mouse.up();
+            await expect(soz, nokta).toBeVisible();
+            await expect(soz).toHaveText('Topa biraz yaklaş, sonra tıkla!');
+            const s = await soz.boundingBox();
+            expect(s.x >= k.x && s.x + s.width <= k.x + k.width && s.y >= k.y, `${nokta}: söz ekranda ${JSON.stringify(s)}`).toBe(true);
+            if (nokta === 'sari') expect(s.y + s.height, 'söz imlecin üstünde, topu örtmez').toBeLessThan(py - 10);
+            expect(await oyunda(page, 'tik'), `${nokta}: tık oyuna gitmez`).toEqual([]);
+            await expect(soz, 'kendiliğinden kalkar').toBeHidden();
+        }
+        // Eldeki topu yere bırakan tık uzak top sayılmaz
+        await git(page, 2, { nokta: 'beyaz', yazi: 'lacivert' });
+        await page.mouse.move(k.x + k.width * 0.5, k.y + k.height * 0.6, { steps: 5 });
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect.poll(() => oyunda(page, 'tamam')).toEqual(['sahne']);
+        await expect(soz).toBeHidden();
+    });
+
+    test('elde top varken Ses düğmesi: tıkın oyunda işi yoksa ("Bir topun üstüne bak") basılır', async ({ page }) => {
+        await ac(page);
+        await git(page, 2, { nokta: 'beyaz', yazi: 'eflatun' });
+        const ses = await yer(page, 'SES');
+        await page.mouse.move(ses.ox, ses.oy, { steps: 5 });
+        await expect.poll(() => page.evaluate(() => document.getElementById('unity-canvas').style.cursor)).toBe('pointer');
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect.poll(() => oyunda(page, 'dokun')).toEqual(['start SES', 'end SES']);
+        expect(await oyunda(page, 'tik'), 'eldeki top düşmez').toEqual([]);
+    });
+
+    test('menüde Enter "OYNA!"ya basar: site içinde, hiç tıklamadan; oyunda bir şey yapmaz', async ({ page }) => {
+        await page.goto('/?oyun=kardan-adam-bahcesi');
+        const f = await (await page.waitForSelector('#game-area iframe')).contentFrame();
+        await f.waitForFunction(() => window.unityInstance);
+        await expect(f.locator('#ipucu'), 'menü okundu').toBeVisible();
+        await page.keyboard.press('Enter');
+        await expect.poll(() => oyunda(f, 'ekran')).toBe(1);
+        expect(await oyunda(f, 'tamam')).toEqual(['OYNA']);
+        await expect(f.locator('#ipucu')).toBeHidden();
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(400);
+        expect(await oyunda(f, 'tik')).toEqual(['OYNA']);
     });
 
     test('tıkın oyunda işi yoksa Ses düğmesi çalışır: imleç el olur; yürürken basılmaz', async ({ page }) => {
@@ -332,6 +388,43 @@ test.describe('telefon', () => {
         await bosalt(page);
         await page.touchscreen.tap(422, 250);
         await expect.poll(() => oyunda(page, 'dokun')).toEqual(['start sahne', 'end sahne']);
+    });
+
+    test('menüde oynanış kartı: oyununkini örter, yazısı en az 14 px, hiçbir şeye binmez', async ({ page }) => {
+        // Oyunun kartı 844x390, 568x320 ve 1024x768'lik ekran resimlerinden ölçüldü (tuvalin içinde: sol, üst, sağ, alt)
+        for (const [w, h, kart] of [[828, 328, [608, 85, 810, 272]], [552, 258, [392, 72, 539, 207]], [992, 558, [677, 166, 966, 434]], [651, 313, null], [724, 298, null]]) {
+            await page.setViewportSize({ width: w, height: h });
+            await ac(page);
+            const nasil = page.locator('#nasil');
+            await expect(nasil).toBeVisible();
+            await expect.poll(async () => { const r = await nasil.boundingBox(); return r.y + r.height <= h; }).toBe(true);
+            for (const aralik of ['normal', '0.02em']) {
+                await page.evaluate((a) => { document.body.style.letterSpacing = a; }, aralik);
+                await page.waitForTimeout(600);
+                const r = await nasil.boundingBox(), ad = `${w}x${h} ${aralik}`, oyna = await yer(page, 'OYNA');
+                if (kart) expect(r.x <= kart[0] && r.y <= kart[1] && r.x + r.width >= kart[2] && r.y + r.height >= kart[3], `${ad}: oyunun kartı görünmez ${JSON.stringify(r)}`).toBe(true);
+                expect(r.x + r.width, `${ad} sağ`).toBeLessThanOrEqual(w);
+                expect(r.y, `${ad} üst`).toBeGreaterThanOrEqual(0);
+                expect(r.x >= oyna.x + oyna.en || r.y + r.height <= oyna.y, `${ad}: OYNA! açıkta`).toBe(true);
+                const alt = page.locator('#ipucu');
+                if (await alt.isVisible()) { const a = await alt.boundingBox(); expect(a.x + a.width <= r.x || a.y + a.height <= r.y, `${ad}: alt başlık açıkta`).toBe(true); }
+                const kotu = await nasil.evaluate((n) => {
+                    const K = n.getBoundingClientRect(), L = [];
+                    for (const e of n.querySelectorAll('h2, p, b')) {
+                        if (!e.offsetHeight) continue;
+                        const c = document.createRange();
+                        c.selectNodeContents(e);
+                        const t = c.getBoundingClientRect();
+                        if (parseFloat(getComputedStyle(e).fontSize) < 14) L.push('küçük: ' + e.textContent);
+                        if (t.left < K.left + 4 || t.right > K.right - 4 || t.top < K.top || t.bottom > K.bottom) L.push('taşıyor: ' + e.textContent);
+                    }
+                    return L;
+                });
+                expect(kotu, ad).toEqual([]);
+            }
+            await git(page, 1);
+            await expect(nasil, 'oyunda kalkar').toBeHidden();
+        }
     });
 
     test('Temizle telefonda da sorar; soruyu açan parmak yanıta basmaz', async ({ page }) => {

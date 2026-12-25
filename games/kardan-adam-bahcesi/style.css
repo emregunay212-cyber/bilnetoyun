@@ -212,7 +212,7 @@ html, body {
 
 /* ---------- ipucu ve "Temizle" sorusu ---------- */
 
-#ipucu {
+#ipucu, #yaklas {
   position: fixed;
   left: 50%;
   z-index: 5;
@@ -232,6 +232,65 @@ html, body {
   pointer-events: none;
 }
 
+/* Tıklanan yerin üstünde durur */
+#yaklas {
+  z-index: 6;
+  transform: translate(-50%, calc(-100% - 22px));
+  background: #ffd84a;
+  white-space: nowrap;
+}
+
+/* Yeri ve yazı boyu boot.js'ten (nasilYaz): oyunun kartını tam örter, yazı 14 pikselin altına inmez */
+#nasil {
+  position: fixed;
+  z-index: 4;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #2a3464;
+  color: #fff;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#nasil h2 {
+  margin: 0;
+  color: #ffd132;
+  font-size: 1.15em;
+  font-weight: 600;
+  text-align: center;
+}
+
+#nasil p {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+
+#nasil b {
+  box-sizing: border-box;
+  min-width: 5.8em;
+  padding: 1px 6px;
+  border-radius: 1em;
+  background: #e6f3ff;
+  color: #0b1f4f;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Alçak telefon: son iki düğmenin adı zaten ne yaptığını söylüyor */
+@media (max-height: 300px) {
+  #nasil p:nth-of-type(n + 5) {
+    display: none;
+  }
+}
+
 #temizle-sor {
   position: fixed;
   inset: 0;
@@ -243,7 +302,7 @@ html, body {
   background: rgba(13, 31, 77, 0.55);
 }
 
-#ipucu[hidden], #temizle-sor[hidden] {
+#ipucu[hidden], #yaklas[hidden], #nasil[hidden], #temizle-sor[hidden] {
   display: none;
 }
 

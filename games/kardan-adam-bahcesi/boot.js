@@ -11,6 +11,8 @@
     const text = document.getElementById("progress-text");
     const errorBox = document.getElementById("error-box");
     const ipucu = document.getElementById("ipucu");
+    const yaklas = document.getElementById("yaklas");
+    const nasil = document.getElementById("nasil");
     const soru = document.getElementById("temizle-sor");
     const build = "Build/kardan-adam-bahcesi";
 
@@ -136,6 +138,7 @@
     // ── Oyunun kendi düğmeleri ──
     // Oyunun arayüzü bizde değil, yalnız resmi var: düğmelerin yeri ekrandan ölçüldü (1920x1080'lik tasarım birimi; oyun
     // arayüzünü √(en × boy) ile ölçekler, üç boyda aynı çıktı). sag / orta / ust / alt: o dayanağa uzaklık.
+    const OYNA = { orta: -223, en: 446, alt: 77, boy: 144 };
     const KAMERA = { sag: 30, en: 280, ust: 138, boy: 64 };
     const SES = { sag: 30, en: 280, ust: 218, boy: 64 };
     const TEMIZLE = { sag: 26, en: 250, alt: 173, boy: 75 };
@@ -211,6 +214,12 @@
         dokunus("touchstart", [p], [p]);
         kareSonra(3, function () { dokunus("touchend", [p], []); });
     }
+    // Menüde Enter "OYNA!"ya basar
+    window.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || e.repeat || !menude || basiliyor) return;
+        menude = false;                                   // düğme hâlâ duruyorsa birazdan yeniden okunur (asamaOku)
+        dugmeyeBas(OYNA);
+    });
 
     // ── Oyunun ekranını okumak ──
     // Oyun hangi aşamada olduğunu söylemez; ama arayüzünün renkleri sabittir ve sahnenin ışığından etkilenmez. Birkaç piksel,
@@ -218,7 +227,7 @@
     const TURUNCU = [211, 115, 42], KIRMIZI = [196, 61, 77];        // üstteki sıradaki adım, "Temizle" düğmesi
     const SARI = [255, 209, 50], BEYAZ = [255, 255, 255];           // ortadaki nokta: yere bakıyor, boş
     const TOP_VAR = [[64, 199, 102], [255, 140, 38]];               // ortadaki nokta: top alınır / konur, küçültülüp konur
-    const YAZI = [11, 31, 79];                                      // yazilar.js'deki lacivert nişan yazısı
+    const YAZI = [11, 31, 79];                                      // yazilar.js'deki lacivert nişan yazısı: "Yere bırak"
     let gl = null;
     let asama = 0;                 // 1 kar topu yap, 2 üst üste koy, 3 süsle; 0 menü, kutlama ya da okunamadı
     let menude = false;            // "OYNA!" düğmesi ekranda
@@ -253,6 +262,7 @@
             return benzer(pikseller(k.left + k.width / 2 + orta * b, k.bottom - 110 * b, 1, 1), 0, TURUNCU);
         });
         ipucuYaz();
+        nasilYaz();
     }
     // Tıklayınca oyun bir şey yapacak mı (top alacak, koyacak, bırakacak), yoksa tık boşa mı gidecek?
     function oyunaGidecek() {
@@ -260,7 +270,8 @@
         const nokta = pikseller(x, y, 1, 1);
         if (benzer(nokta, 0, SARI)) return false;           // yere bakıyor: kar topu başlatmak yerine düğmeye basılır
         if (!benzer(nokta, 0, BEYAZ)) return true;          // yeşil / turuncu: top alınır ya da konur
-        const p = pikseller(x, y + 48 * b, 130 * b, 24 * b);        // beyaz: ya boş ya "Tıkla: Yere bırak"
+        // Beyaz: ya boş, ya "Tıkla: Yere bırak" (lacivert), ya "Bir topun üstüne bak" (mor; o zaman da tıkın oyunda işi yok)
+        const p = pikseller(x, y + 48 * b, 130 * b, 24 * b);
         let n = 0;
         for (let i = 0; i < p.length; i += 4) if (benzer(p, i, YAZI)) n++;
         return n > 6;
@@ -351,7 +362,8 @@
         yol.push(d.yakin);                                // "Yakın" bakışta kamera olduğu yerde döner
         cevre(d.yakin, 36, 6);
         yol.push([d.yakin[0] / 2, d.yakin[1] / 2]);
-        nisan = { yol: yol, i: 0, x: 0, y: 0, aday: null, kare: 0, basili: true };
+        nisan = { yol: yol, i: 0, x: 0, y: 0, aday: null, kare: 0, basili: true, tik: [e.clientX, e.clientY] };
+        yaklas.hidden = true;
     }
     // Bakışı aramanın başladığı yere göre (x, y) kadar çevirir
     function nisanCevir(yer) {
@@ -372,6 +384,18 @@
         tikla("mousedown");
         if (birak) kareSonra(3, function () { tikla("mouseup"); });
     }
+    // Oyun topu ancak bir adım öteden alır; daha uzaktaki topa tıklayan çocuk hiçbir şey olmadığını görüyordu.
+    let yaklasSaat = 0;
+    function yaklasSoyle(tik) {
+        const k = canvas.getBoundingClientRect();
+        yaklas.textContent = "Topa biraz yaklaş, sonra tıkla!";
+        yaklas.hidden = false;
+        const pay = yaklas.offsetWidth / 2 + 8;
+        yaklas.style.left = Math.min(k.right - pay, Math.max(k.left + pay, tik[0])) + "px";
+        yaklas.style.top = Math.max(k.top + yaklas.offsetHeight + 30, tik[1]) + "px";
+        clearTimeout(yaklasSaat);
+        yaklasSaat = setTimeout(function () { yaklas.hidden = true; }, 3000);
+    }
     // Her karede bir adım; okunan nokta GECIKME kare önceki bakışındır
     function nisanla() {
         const s = nisan, yesil = nokta(TOP_VAR);
@@ -382,8 +406,11 @@
             s.kare = 0;
             if (s.aday.length) return nisanCevir(s.aday.shift());
             if (s.basili) nisanBitir(false);              // basılı tutuyor: yeni kar topu
-            else if (nokta([SARI])) nisan = null;         // boş yere kısa tık: minik bir top daha çıkmasın
-            else nisanBitir(true);                        // eldeki topu yere bırakır
+            else if (oyunaGidecek()) nisanBitir(true);    // eldeki topu yere bırakır
+            else {                                        // kısa tık: minik bir top daha çıkmasın, top uzaksa çocuk bilsin
+                nisan = null;
+                yaklasSoyle(s.tik);
+            }
             return;
         }
         if (s.i === 0 && yesil) return nisanBitir(true);
@@ -487,6 +514,20 @@
     ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (tip) {
         window.addEventListener(tip, parmak, { capture: true, passive: false });
     });
+
+    // Menünün "Nasıl Oynanır?" kartı, yalnız dokunmatikte: telefonda oyununkinin düğme adları 9 px. Bizimki aynı yerde durur;
+    // yazısı 14 px'ten küçülmez, sığmazsa kart sola büyür.
+    const NASIL = { sag: 50, en: 560, boy: 520, asagi: 40 };        // oyunun kartı; asagi: ortasının tuval ortasına uzaklığı
+    function nasilYaz() {
+        nasil.hidden = !(dokunmatik && menude);
+        if (nasil.hidden) return;
+        const k = canvas.getBoundingClientRect(), b = birim(k), s = nasil.style;
+        s.fontSize = Math.max(14, 38 * b) + "px";
+        s.minWidth = NASIL.en * b + 2 + "px";
+        s.minHeight = NASIL.boy * b + 2 + "px";
+        s.right = innerWidth - k.right + NASIL.sag * b - 1 + "px";
+        s.top = k.top + k.height / 2 + NASIL.asagi * b - nasil.offsetHeight / 2 + "px";
+    }
 
     // Sayfanın yazdığı iki şey (oyundaki yerleri yazilar.js'te boş). Menünün alt başlığı: ağaçların ve karın üstünde hiçbir
     // renkte okunmuyordu. Dokunmatikte aşamanın ipucu: oyunun paneli çocuğun, top ölçerin ve düğmelerin üstüne biniyordu.
