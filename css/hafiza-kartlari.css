@@ -77,6 +77,9 @@
 .hk-kanat.dolu::before, .hk-kapi.dolu::before { display: none; }
 /* kapalı kapı üzerinde fare: kanat aralanır */
 @media (hover: hover) and (pointer: fine) { .hk-kap[data-giris="isaret"] .hk-kapi:not(.acik):hover .hk-kanat { transform: rotateY(-9deg); } }
+/* gösteri başlamadan dokunulan kapalı kapı: kanat bir an aralanır, dokunuş karşılıksız kalmaz */
+.hk-kapi.tikir:not(.acik) .hk-kanat { animation: hkTikir .32s var(--hk-out); }
+@keyframes hkTikir { 40% { transform: rotateY(-11deg); } }
 .hk-kapi.baska .hk-komsu { animation: hkBaska .5s ease-in-out; }
 @keyframes hkBaska { 20% { transform: rotate(-5deg); } 45% { transform: rotate(5deg); } 70% { transform: rotate(-3deg); } }
 .hk-kapi.selam .hk-komsu { animation: hkSelam .5s var(--hk-out); }

@@ -3,7 +3,8 @@
    --------------------------------------------
    1) On bölüm gerçek girişle baştan sona (fare / dokunma / klavye): kusursuz oynayış 3 yıldız, bölüm arasında pencere yok.
    2) Eşleşmeyen kapı kendiliğinden kapanır, üçüncü kapı boşa gitmez, unutulan sayılır, yardım parlar, çift dokunuş, iki parmak,
-      gösteren el, erken çıkış, kaldığı bölümden sürdürme, rastgele oynayan 1 yıldız.
+      gösteren el, erken çıkış, kaldığı bölümden sürdürme, rastgele oynayan 1 yıldız. Kapılar sitenin "N. seviye geliyor"
+      yazısı kalkmadan açılmaz (o yazı alttaki komşuları örtüyordu).
    3) Resimler: her komşu tabloda, benzerler birbirinden, gölgeler gölgelerden ayırt edilir; resim inmezse de oynanır.
    4) On dört boyda sığma, dokunma yeri, geniş yazı, geç gelen ses düğmesi, dönen ekran.
    Kapının ardındaki komşu ekrandan okunur: resmin data-kim'i.
@@ -65,6 +66,11 @@ const yildiz = (page, n) => page.evaluate((b) => Progress.getLevelStars('hafiza-
 const orta = async (page, i) => { const k = await kapi(page, i).boundingBox(); return { x: k.x + k.width / 2, y: k.y + k.height / 2, k }; };
 const tikla = async (page, i) => { const o = await orta(page, i); await page.mouse.click(o.x, o.y); };
 const dokun = async (page, i) => { const o = await orta(page, i); await page.touchscreen.tap(o.x, o.y); };
+// Gösteren elin parmak ucu hangi kapının içinde (el gizliyse -1)
+const elKapi = (page) => page.evaluate(() => {
+    const e = document.querySelector('.hk-el'), k = document.querySelector('.hk-kap').getBoundingClientRect(), x = parseFloat(e.style.left) + k.left, y = parseFloat(e.style.top) + k.top;
+    return e.hidden ? -1 : [...document.querySelectorAll('.hk-kapi')].findIndex((b) => { const r = b.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; });
+});
 const bulunan = (page) => page.locator('.hk-kapi.bulundu').count();
 
 // Kapıların yerini açılışta ezberleyen çocuk
@@ -131,6 +137,38 @@ test.describe('dokunmatik telefon', () => {
         await izle(page); await hazir(page);
         await oyna(page, (i) => dokun(page, i));
         expect([await yildiz(page, 1), await yildiz(page, 2)]).toEqual([3, 3]);
+    });
+
+    test('bölüm kendiliğinden geçince kapılar sitenin yazısı kalkınca açılır; beklerken dokunulan kapı aralanır', async ({ page }) => {
+        test.setTimeout(90000);
+        await page.setViewportSize({ width: 390, height: 664 });
+        await ac(page);
+        await oyna(page, (i) => dokun(page, i));
+        await page.evaluate(() => {
+            const S = window.__bildirim = { yazi: 0, ortulu: 0, acildi: 0, aralandi: null };
+            setInterval(() => {
+                if (GameEngine.getCurrentLevel() !== 2) return;
+                if (S.aralandi === null) {                                  // yeni bölüm gelir gelmez kapalı kapıya basan çocuk
+                    const b = document.querySelectorAll('.hk-kapi')[4];
+                    b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9, pointerType: 'touch', button: 0 }));
+                    S.aralandi = b.className;
+                }
+                const t = document.getElementById('app-toast'), yazi = !!t && +getComputedStyle(t).opacity > 0.05, acik = document.querySelectorAll('.hk-kapi.acik').length;
+                if (yazi) S.yazi++;
+                if (acik) S.acildi = Math.max(S.acildi, acik);
+                if (yazi && acik) S.ortulu++;
+            }, 20);
+        });
+        await expect.poll(async () => (await puan(page)).seviye, { timeout: 12000 }).toBe(2);
+        await expect.poll(() => page.evaluate(() => window.__bildirim.acildi), { timeout: 8000 }).toBe(6);
+        await expect(page.locator('.hk-kapi.acik')).toHaveCount(0, { timeout: 8000 });
+        const S = await page.evaluate(() => window.__bildirim);
+        expect(S.yazi, 'yazı yeni bölümde de görünüyor (yoksa bu test bir şey ölçmez)').toBeGreaterThan(5);
+        expect(S.ortulu, 'yazı dururken açık kapı').toBe(0);
+        expect(S.aralandi).toMatch(/tikir/);
+        await expect(page.locator('.hk-kapi.tikir')).toHaveCount(0);
+        await oyna(page, (i) => dokun(page, i));
+        expect(await yildiz(page, 2)).toBe(3);
     });
 
     test('her kapıya çift dokunan çocuk 3. bölümü kusursuz bitirir', async ({ page }) => {
@@ -233,6 +271,33 @@ test.describe('davranış', () => {
         expect(await yildiz(page, 2)).toBe(3);
     });
 
+    test('sekme gizlenip dönünce: gösteri sürüyorsa kapılar baştan gösterilir, daha başlamadıysa erken açılmaz', async ({ page }) => {
+        await ac(page);
+        const S = await page.evaluate(async () => {
+            const uyu = (ms) => new Promise((r) => setTimeout(r, ms)), acik = () => document.querySelectorAll('.hk-kapi.acik').length;
+            let gizli = false;
+            Object.defineProperty(document, 'hidden', { configurable: true, get: () => gizli });
+            const gizleDon = () => [true, false].forEach((g) => { gizli = g; document.dispatchEvent(new Event('visibilitychange')); });
+            window.HubToast.show('Mükemmel! 2. seviye geliyor');
+            GameEngine.startGame(GameEngine.getCurrentGame(), 2, true);
+            await uyu(300);
+            gizleDon();
+            await uyu(300);
+            const erken = acik();
+            while (acik() < 6) await uyu(20);
+            await uyu(1200);
+            gizleDon();
+            const t = performance.now();
+            while (acik() === 6) await uyu(20);
+            return { erken, sure: performance.now() - t, normal: HafizaMotor.gozatSure(3) };
+        });
+        expect(S.erken, 'yazı dururken').toBe(0);
+        expect(S.sure, 'dönünce baştan').toBeGreaterThan(S.normal);
+        await expect(page.locator('.hk-kapi.acik')).toHaveCount(0, { timeout: 5000 });
+        await oyna(page, (i) => tikla(page, i));
+        expect(await yildiz(page, 2)).toBe(3);
+    });
+
     test('iki parmak: duran başparmak varken öteki çalışır; iki kapıya birlikte basılınca ikisi de açılır', async ({ page }) => {
         await ac(page, 2);
         const [[a, a2], [b, b2]] = await ciftler(page);
@@ -306,9 +371,8 @@ test.describe('davranış', () => {
 
     test('gösteren el: ilk bölümde bir kapıyı, açılınca onun ikizini gösterir; gölge bölümünde de öğretir', async ({ page }) => {
         const ustunde = async (i) => {
-            // El kapının üstünde durur: parmak ucu (sol üst) kapının içinde
             await expect(page.locator('.hk-el')).toBeVisible({ timeout: 6000 });
-            await expect.poll(async () => page.evaluate((n) => { const e = document.querySelector('.hk-el'), r = document.querySelectorAll('.hk-kapi')[n].getBoundingClientRect(), k = document.querySelector('.hk-kap').getBoundingClientRect(), x = parseFloat(e.style.left) + k.left, y = parseFloat(e.style.top) + k.top; return !e.hidden && x > r.left && x < r.right && y > r.top && y < r.bottom; }, i), { timeout: 5000 }).toBe(true);
+            await expect.poll(() => elKapi(page), { timeout: 5000 }).toBe(i);
         };
         for (const no of [1, 8]) {
             await (no === 1 ? ac(page, 1) : bolumAc(page, 8));
@@ -322,6 +386,29 @@ test.describe('davranış', () => {
             await expect.poll(() => bulunan(page)).toBe(2);
         }
         await expect(page.locator('.hk-kapi.golge')).toHaveCount(8);
+    });
+
+    test('açık kapıyla bekleyen çocuk: el yalnız ikizi gösterir; 4. bölümde ikizi hiç açılmadıysa baykuş işaret eder, el çıkmaz', async ({ page }) => {
+        test.setTimeout(120000);
+        const isaret = () => expect(page.locator('.hk-baykus')).toHaveAttribute('data-poz', 'isaret', { timeout: 15000 });
+        await ac(page, 2);
+        const [[a, a2]] = await ciftler(page);
+        await tikla(page, a);
+        await isaret();
+        expect(await elKapi(page), '2. bölüm: ikizi').toBe(a2);
+
+        await bolumAc(page, 4);
+        const [[c, c2], [d]] = await ciftler(page);
+        await tikla(page, c);
+        await isaret();
+        expect(await elKapi(page), '4. bölüm, ikizi görülmedi').toBe(-1);
+        await tikla(page, d);
+        await expect(page.locator('.hk-kapi.acik')).toHaveCount(0, { timeout: 5000 });
+        await tikla(page, c2);
+        await expect(page.locator('.hk-baykus')).toHaveAttribute('data-poz', 'bekle', { timeout: 5000 });
+        await isaret();
+        expect(await elKapi(page), '4. bölüm, ikizi görüldü').toBe(c);
+        expect(await puan(page)).toMatchObject({ correct: 0, wrong: 0 });
     });
 
     test('hareket azaltılmışken el doğru kapının üstünde durur, bölüm yine biter', async ({ page }) => {

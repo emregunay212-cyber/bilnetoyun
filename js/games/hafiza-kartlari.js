@@ -16,7 +16,7 @@ const HafizaKartlari = (() => {
     const RESIMSIZ_BEKLE = 8000;      // inmeyen resim sayfası en çok 8 saniyede bir yeniden istenir
     const FARKLI = 1350;              // eşleşmeyen iki kapı bu kadar açık kalır (açılması 0,25 sn)
     const ES = 330;                   // ikinci kapı açılsın, sonra ışık yansın
-    const GOSTERI = 2300;
+    const GOSTERI = 1700, SON_GOSTERI = 2300;      // bölüm arasında kapıların sevinç dalgası biter bitmez geçilir; onuncu bölümde şenlik uzun
     const YAKIN = 26;                 // kapının bu kadar dışına değen parmak da o kapıya sayılır (px)
     const RENK = ['kirmizi', 'turkuaz', 'sari', 'mor', 'yesil'];
 
@@ -24,7 +24,7 @@ const HafizaKartlari = (() => {
 
     let G = null, sayfaHata = {};
     let kap, el, O, cb, bolum, Y, zaman = [], dinleyen = [], gozcu = null;
-    let bosta = 0, pozNo = 0, kapanT = 0, sozT = 0, gozat = false, bitti = false, dokundu = false, basilan = null, elAnim = null, elHedef = null, yonerge = '', ornekKim = null;
+    let bosta = 0, pozNo = 0, kapanT = 0, sozT = 0, gozat = false, basladi = false, bitti = false, dokundu = false, basilan = null, elAnim = null, elHedef = null, yonerge = '', ornekKim = null;
 
     const later = (f, ms) => { const t = setTimeout(() => { zaman = zaman.filter((x) => x !== t); f(); }, ms); zaman.push(t); return t; };
     const vazgec = (t) => { clearTimeout(t); zaman = zaman.filter((x) => x !== t); };
@@ -178,7 +178,7 @@ const HafizaKartlari = (() => {
         // Türkçe ses listesi geç gelirse dinle düğmesi sonradan görünür: yazı kalan yere yeniden sığar
         if (window.speechSynthesis && speechSynthesis.addEventListener) dinle(speechSynthesis, 'voiceschanged', () => later(() => { if (kap) sigdir(); }, 60));
         // Açılışta kapılara bakarken sekme gizlendiyse, dönünce kapılar yeniden açılıp gösterilir
-        dinle(document, 'visibilitychange', () => { if (!document.hidden && O && !dokundu && !bitti) goster(); });
+        dinle(document, 'visibilitychange', () => { if (!document.hidden && O && basladi && !dokundu && !bitti) goster(); });
         if (window.ResizeObserver) { gozcu = new ResizeObserver(yerlestir); gozcu.observe(kap); }
     }
 
@@ -312,7 +312,7 @@ const HafizaKartlari = (() => {
         vazgec(kapanT);
         elGizle();
         const L = [...el.kapilar.children], ara = AZ() ? 0 : Math.min(55, 420 / L.length), sure = HafizaMotor.gozatSure(O.B.cift);
-        L.forEach((b, i) => later(() => b.classList.add('acik'), 60 + i * ara));
+        L.forEach((b, i) => later(() => { b.classList.remove('tikir'); b.classList.add('acik'); }, 60 + i * ara));
         later(() => ses('flip'), 60);
         kapanT = later(() => {
             // Kapılar kapanmaya başladığı anda dokunuş geçerlidir: acele eden çocuğun ilk dokunuşu boşa gitmez
@@ -381,7 +381,7 @@ const HafizaKartlari = (() => {
 
     function ac(i) {
         const b = kapi(i);
-        if (gozat || bitti) { if (gozat && b.classList.contains('acik')) ziplat(b, 'selam'); return; }
+        if (gozat || bitti) { if (gozat) ziplat(b, b.classList.contains('acik') ? 'selam' : 'tikir'); return; }
         dokundu = true;
         const r = O.ac(i);
         if (r.sonuc === 'yok') { ziplat(b, 'selam'); bosSay(); return; }
@@ -443,7 +443,7 @@ const HafizaKartlari = (() => {
         L.forEach((b, i) => later(() => ziplat(b, 'selam'), 150 + (i % 6) * 120 + Math.floor(i / 6) * 60));
         // Fenerlerden ışıklar saçılır, ağacın çevresine dağılır
         if (!AZ()) [...el.fener.children].forEach((f, i) => { for (let j = 0; j < Math.ceil(24 / O.B.cift); j++) later(() => isikSac(f, i + j), 60 * i + 190 * j); });
-        later(() => cb.onComplete(yildizlar), GOSTERI);
+        later(() => cb.onComplete(yildizlar), bolum < levels.length ? GOSTERI : SON_GOSTERI);
     }
 
     // ------------------------------------------------------------ uçan ışık, gösteren el
@@ -480,7 +480,8 @@ const HafizaKartlari = (() => {
         const B = merkez(el.baykus), x = Math.max(-150, Math.min(150, B.x - q.x)), y = Math.max(-90, Math.min(90, B.y - q.y));
         elAnim = e.animate([{ transform: `translate(${x}px, ${y}px)`, opacity: 0, offset: 0 }, { transform: `translate(${x * 0.7}px, ${y * 0.7}px)`, opacity: 1, offset: 0.14 }, { transform: 'none', opacity: 1, offset: 0.46 }, { transform: 'scale(.80)', opacity: 1, offset: 0.56 }, { transform: 'none', opacity: 1, offset: 0.68 }, { transform: 'none', opacity: 1, offset: 0.88 }, { transform: 'none', opacity: 0, offset: 1 }], { duration: 2200, iterations: Infinity, easing: 'ease-in-out' });
     }
-    // Çocuk bekleyince el bir kapıyı gösterir: öğreten bölümde hemen, açık kapının görülmüş ikizi varsa onu
+    // Çocuk bekleyince el bir kapıyı gösterir (öğreten bölümde hemen). Bir kapı açıkken el hep "ikizi burada" demektir:
+    // ikizi daha hiç açılmamışsa 4. bölümden sonra el çıkmaz, yalnız baykuş kapıları işaret eder
     function bosSay(ms) {
         vazgec(bosta);
         if (!bitti) bosta = later(ipucu, ms || (O.B.ogret && !O.bulunan ? 3200 : 9000));
@@ -490,10 +491,10 @@ const HafizaKartlari = (() => {
         if (gozat || document.hidden || O.acik.length === 2) { bosSay(1500); return; }
         const L = O.kapilar.map((_, i) => i).filter((i) => !O.bulunduMu(i) && !O.acik.includes(i)), acik = O.acik[0];
         let hedef;
-        if (acik !== undefined) { const e = O.ikiz(acik); hedef = O.goruldu(e) || (O.B.ogret && !O.bulunan) ? e : L.find((i) => !O.goruldu(i)); if (hedef === undefined) hedef = e; }
+        if (acik !== undefined) { const e = O.ikiz(acik); if (O.goruldu(e) || bolum < 4 || (O.B.ogret && !O.bulunan)) hedef = e; }
         else hedef = L.find((i) => !O.goruldu(i)) !== undefined && bolum > 1 ? L.find((i) => !O.goruldu(i)) : L[0];
         poz('isaret', 2600);
-        elGoster(hedef);
+        if (hedef !== undefined) elGoster(hedef); else { ziplat(el.baykus, 'gidik'); bosSay(); }
     }
 
     // ------------------------------------------------------------ giriş ve çıkış
@@ -505,7 +506,7 @@ const HafizaKartlari = (() => {
             if (n > 1) { geri.onLevelPick(n); seviye = n; }
         }
         cb = geri; bolum = seviye; sayfaHata = {};
-        gozat = true; bitti = false; dokundu = false; basilan = null; Y = null;
+        gozat = true; basladi = false; bitti = false; dokundu = false; basilan = null; Y = null;
         O = HafizaMotor.baslat(seviye);
         GameEngine.setTotal(O.B.cift);
         G = tablo() ? OyunGorsel.ac(id, { once: [] }) : null;
@@ -521,14 +522,15 @@ const HafizaKartlari = (() => {
         later(() => say(yonerge), 350);
         // Kapılar açılmadan komşuların resmi insin (en çok 2,5 sn beklenir, sonra düz şekillerle başlar)
         const bu = O, basla = () => { if (O === bu && kap && !basladi) { basladi = true; goster(); } };
-        let basladi = false;
+        // Kendiliğinden gelen bölümde sitenin "N. seviye geliyor" yazısı altta 1,4 sn daha durur, açılan kapıları örterdi: o kalkınca açılır
+        const hazir = () => { const t = document.getElementById('app-toast'); if (t && t.classList.contains('show')) later(hazir, 100); else later(basla, 260); };
         if (G) {
             const S = [...new Set(O.kapilar.map((k) => sayfasi(k.kim, false)))].filter(Boolean);
-            Promise.all(S.map(sayfa)).then(() => later(basla, 260), () => later(basla, 260));
-            later(basla, 2500);
+            Promise.all(S.map(sayfa)).then(hazir, hazir);
             // Sevinen yüzler ve sıradaki bölümün resimleri çocuk oynarken iner
             later(() => tablo().sayfalar.forEach((s) => sayfa(s).catch(() => {})), 900);
-        } else later(basla, 260);
+        } else hazir();
+        later(basla, 2500);
     }
     function temizle() {
         zaman.forEach(clearTimeout); zaman = [];
