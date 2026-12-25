@@ -5,7 +5,7 @@
    20 resim, üç zorluk (4-6, 7-12, 13+ bölge). Doğru-yanlış, süre, kaybetme yok. Serbest çizim Tuval'dedir.
    Kural, bölge bulma, yerleşim, kayıt: boyama-motor.js (DOM'suz) · görünüş: css/boyama.css · resimler: assets/images/oyun/boyama/r/<ad>.json (Blender'dan: tools/blender/oyunlar/boyama*.py)
    Kâğıt üst üste tuvaldir: renk (boya × gölge), çizgi, ön (canlanan kahraman), üst (onun önünde duran), ipucu. Yalnız açılan resmin dosyası iner.
-   Boyananlar kendiliğinden saklanır (localStorage 'boyama_resimler', yalnız bu cihaz). Yıldız son bölge dolduğu ANDA yazılır: araç çubuğundaki on nokta
+   Boyananlar kendiliğinden saklanır (localStorage 'boyama_resimler'; js/auth.js GAME_SAVE_KEYS'te: Google hesabıyla taşınır, çocuk değişince silinir). Yıldız son bölge dolduğu ANDA yazılır: araç çubuğundaki on nokta
    eski on resmin yeridir, yeni on resim aynı noktaları paylaşır (BoyamaMotor.bolum); motorun seviye penceresi hiç açılmaz.
    ============================================ */
 

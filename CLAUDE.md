@@ -506,6 +506,13 @@ const ModulAdi = (() => {
 - Dalga geçerken (`.gecis`) dokunuş sayılmaz; testler `.gecis` ve `.oldu` kalkana dek bekler.
 - Değişince: `node tests/harf-tanima-motor.mjs` ve `playwright test tests/harf-tanima.spec.js`.
 
+### Boyama (`js/games/boyama*.js`, 24 Ara 2026: Boya Masası, 20 resim)
+- `boyama-motor.js` DOM'suz: resim listesi, bölge bulma ve küçük parça payı (`sec`), geri al, kayıt, yerleşim (`yerlesim`, `pencere`), galeri. Testi `tests/boyama-motor.mjs` (bölgeler kapalı mı, en küçük bölge, paket boyu).
+- Resimler vektördür: `tools/blender/oyunlar/boyama.py` çeker, `boyama-harita.py` `r/<ad>.json` + gölge webp + galeri + `js/gorsel/boyama-resim.js` (sürüm) üretir. JSON elle düzeltilmez. Yeni resim: `s_<ad>` sahnesi, `RESIM` satırı, yeni bölge adı varsa `BOLGE_AD`.
+- `levels` 10 kalır: `BoyamaMotor.bolum(resim)` yirmi resmi on yıldız yerine eşler; eski on resmin sırası değişmez.
+- Ekran değişince ikinci dokunuş sayılmaz: `resimAcil`, `galeriAc` ve init `perdeKur(yer)` çağırır, `fazla(o)` kök öğede süzer. Yeni ekran değiştiren düğme `click` ile çalışmalı (yer oradan okunur).
+- Yıldız son bölge dolunca, gösteriden ÖNCE yazılır (`onLevelRepeat`). Boyalar `boyama_resimler` anahtarında, bölge ADIYLA saklanır: bölge adı değişirse eski boya düşer.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

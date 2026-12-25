@@ -82,7 +82,6 @@ const ADIMLAR = {
     'bilgi-savunmasi': { tam: true,                            // iki dostla başlar; canavarcıklar bahçeye girsin
         tikla: ['#bPlay', '.shopBtn[data-k="fistikci"]', '.cellF[data-r="1"][data-c="1"]', '.cellF[data-r="3"][data-c="0"]'], ara: 350, sonra: 11000,
     },
-    'boyama': { tikla: ['.boyama-gallery-card >> nth=2'] },
     'klavye-kasifi': { tikla: ['.kk-picker__bolum'] },
     'labirent-dunyasi': { bekle: '.ld[data-durum="tanitim"]', tikla: ['.ld-basla'], sonra: 2500 },   // 3B sahne yazılım WebGL'de yavaş yüklenir
     'lego-world': { kartli: true, bekle: '.lw-hud',            // iki bina tamirli, Zıp okulun önünde
@@ -313,6 +312,16 @@ const ADIMLAR = {
                 await B(300);
               }
               await hazir(); await B(2600);
+            })()`,
+    },
+    'boyama': {                                                 // kuyruğu boyanmamış kedi; her çekimde aynı
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), D = () => Boyama.durum();
+              localStorage.setItem('boyama_resimler', JSON.stringify({ v: 1, r: { kedi: { duvar: 6, zemin: 11, hali: 8, govde: 2, karin: 10, kulak: 9, tasma: 7, can: 3, agizlik: 10, burun: 1 } }, b: [] }));
+              GameEngine.startGame(GameEngine.getCurrentGame(), 1);
+              document.querySelector('.by-kart[data-ad="kedi"]').click(); while (!D() || !D().golge) await B(50);
+              const k = D().bolge.find((b) => b.ad === 'yumak'), t = document.querySelector('.by-kagit'), o = { clientX: k.x, clientY: k.y, pointerId: 7, isPrimary: true, bubbles: true, cancelable: true };
+              document.querySelector('.by-kalem[data-kalem="9"]').click(); t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', o));
             })()`,
     },
     'satranc': { bekle: '.st-basla',

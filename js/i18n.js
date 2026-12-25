@@ -89,7 +89,7 @@ const TR = {
         'donanim-dagi': 'Parçanın adını klavyede yaz; tavşan bir üst basamağa zıplasın!',
         'labirent-dunyasi': 'Ok tuşlarıyla ya da parmağınla yürü; yıldızları topla, bayrağa ulaş!',
         'sekil-bulmaca': 'Tahta parçayı yerine oturt, oyuncak canlansın!',
-        'boyama': 'Bir renk seç ve resmi boya!',
+        'boyama': 'Kalemini seç, resme dokun, boya!',
         'siralama': 'Geçit alayını doğru sıraya diz, bando yürüsün!',
         'kod-macerasi': 'Köpük\'ü sandığa götür!',
         'satranc': 'Taşları öğren, rakibini mat et!',

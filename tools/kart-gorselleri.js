@@ -64,6 +64,7 @@ const ODAK = {
     'bilgi-takimi': { x: 0.04, y: 0.72, olcek: 0.62 },       // çadır, tahta taşıyan Burak, Zıp
     'kelime-balonu': { x: 0.648, y: 1, olcek: 0.4 },           // leğendeki Zıp ve halkası
     'hafiza-kartlari': { x: 0.395, y: 0.92, olcek: 0.88 },   // üç sıra kapı: papatya, kaplumbağa, top
+    'boyama': { x: 0.24 },
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'hava-hokeyi': { x: 0.05, y: 0.6, olcek: 0.9 },          // Zıp + masa + uçan disk
     'son-kart': { x: 0.62, y: 0.9, olcek: 0.92 },       // deste, sonbahar 9, levha ve uyan kartlar

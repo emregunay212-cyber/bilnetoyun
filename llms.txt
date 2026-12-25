@@ -39,7 +39,7 @@
 - [Labirent Avcısı](https://bilnetoyun.com/oyunlar/labirent-avcisi/): Resme bak, kelimenin harflerini labirentte sırayla topla. Unutkanlık Bulutu değerse son harfin uçar!
 - [Labirent Dünyası](https://bilnetoyun.com/oyunlar/labirent-dunyasi/): Çimenden, mısırdan, kardan ve aydan yapılmış 3B labirentlerde yolunu bul; yıldızları topla, bayrağa ulaş.
 - [Renk Eşleştirme](https://bilnetoyun.com/oyunlar/renk-eslestirme/): Bulutun istediği rengi bul, gökkuşağını tamamla!
-- [Boyama](https://bilnetoyun.com/oyunlar/boyama/): Resimleri istediğin gibi boya, 10 resim.
+- [Boyama](https://bilnetoyun.com/oyunlar/boyama/): Kalemini seç, dokun, boya! 20 resim, bitince canlanıyor.
 - [Tuval](https://bilnetoyun.com/oyunlar/tuval/): Kendi piksel resmini çiz, damgala, canlandır.
 - [Sayılarla Boyama](https://bilnetoyun.com/oyunlar/sayilarla-boyama/): Numarayı seç, aynı numaralı kutuları boya, resmi ortaya çıkar.
 - [Emoji Yapıcı](https://bilnetoyun.com/oyunlar/emoji-yapici/): Parçaları seç, kendi emoji yüzünü yarat.
