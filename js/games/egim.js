@@ -187,6 +187,8 @@ const Egim = (() => {
     // ---- Input ----
     function bindInput() {
         keyDownHandler = (e) => {
+            // Sonuç kartındaki tuş oyunun değil yazınındır: ad kutusunda A, D ve boşluk yutuluyordu ("Ada Aydın Demir" → "yınemir")
+            if (e.target && e.target.closest && e.target.closest('.eg-modal')) return;
             if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
             else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
             else if (e.key === ' ' || e.code === 'Space' || e.key === 'ArrowUp') { keys.jump = true; e.preventDefault(); }
