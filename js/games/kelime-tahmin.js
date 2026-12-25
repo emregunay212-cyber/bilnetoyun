@@ -131,11 +131,7 @@ const KelimeTahmin = (() => {
         hakKutu.append(damla, hakSayi);
         konu.hidden = true;
         ust.append(rozet, hakKutu, konu);
-        if (A.yalniz) {
-            const m = el('button', 'kt-menu', 'Menü');
-            m.onclick = () => { cal('tap'); menuyeDon(); };
-            ust.append(m);
-        }
+        if (A.yalniz) ust.append(menuDugmesi());
 
         /* onun balkonu: söz balonu ve sincap */
         const o = el('div', 'kt-o'), oKisi = kisi(A.o, A.o === 'top'), soz = el('p', 'kt-soz'), cik = el('button', 'kt-cik', 'Çık');
@@ -281,11 +277,18 @@ const KelimeTahmin = (() => {
         if (k.tagName === 'CANVAS') kok.prepend(k);
     }
     function boyaGozcusu(kok, f) {
+        // uzun basınca menü açılmaz (ad ve oda kodu kutusu dışında: orada yapıştırılır)
+        kok.addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
         if (typeof ResizeObserver !== 'function') { window.addEventListener('resize', f); birak.push(() => window.removeEventListener('resize', f)); return; }
         let kare = 0;
         const g = new ResizeObserver(() => { cancelAnimationFrame(kare); kare = requestAnimationFrame(() => { if (kok.isConnected) f(); }); });
         g.observe(kok);
         birak.push(() => { g.disconnect(); cancelAnimationFrame(kare); });
+    }
+    function menuDugmesi() {
+        const m = el('button', 'kt-menu', 'Menü');
+        m.onclick = () => { cal('tap'); menuyeDon(); };
+        return m;
     }
     function yerlesim(kok) {
         const W = kok.clientWidth, H = kok.clientHeight, y = W >= 900 && H >= 430 ? 'kt-genis' : W > H && H < 430 ? 'kt-yatik' : 'kt-dik';
@@ -314,7 +317,7 @@ const KelimeTahmin = (() => {
         const pay = s.kok.querySelector('.kt-ornek') ? 62 : 0, rw = raf.clientWidth - pay, rh = raf.clientHeight, hak = s.A.hak >= 999 ? 12 : s.A.hak;
         // az tahmin varken büyük dururlar; sıra çoğalınca bir kez küçülürler
         const say = s.kok.querySelectorAll('.kt-sira').length, en1 = dar ? (rh < 60 ? 1 : rh < 95 ? 2 : rh < 130 ? 3 : 4) : 8, hedef = Math.min(hak, say <= (dar ? en1 - 2 : 4) ? (dar ? Math.max(en1 - 1, 1) : 4) : en1);
-        const enAz = s.kok.classList.contains('kt-kisa') ? 26 : 30, sira = (w) => w * (w < DUZ ? 1.04 : 1.22) + 7;
+        const enAz = s.kok.classList.contains('kt-kisa') ? 26 : 30, sira = (w) => (w < DUZ ? w * 1.04 + 7 : w * 1.22 + 12);
         let secilen = { w: enAz, c: 1 };
         for (const c of dar && rw < 700 ? [1] : [1, 2]) for (let w = (dar ? 60 : 76) * b; w >= enAz; w -= 1) {
             if (n * (w + 3) + 14 > rw / c - 10 || Math.floor((rh - 4) / sira(w)) * c < hedef) continue;
@@ -782,6 +785,7 @@ const KelimeTahmin = (() => {
         z.kok.classList.add('kt-solda');
         t.kok.classList.add('kt-sagda');
         kok.replaceChildren(bas, rakip, kutular, oneriler, gir, durum, klv, z.kok, t.kok);
+        if (A.yalniz) kok.append(menuDugmesi());
         let yazi = '', kapali = false;
         const klavye = window.HarfKlavyesi.kur(klv, {
             gir: 'Sakla', girKabi: gir,
@@ -813,7 +817,7 @@ const KelimeTahmin = (() => {
         function kilit(evet) { kapali = evet; klavye.kapat(evet); klavye.girDugme.textContent = evet ? 'Saklandı' : 'Sakla'; oneriler.hidden = evet; }
         function durumYaz(m, sinif) { durum.textContent = m; durum.className = 'word-setup-status' + (sinif ? ' ' + sinif : ''); }
         const boy = () => {
-            const { H, y, b } = yerlesim(kok), W = kutular.clientWidth;
+            const { H, y, b } = yerlesim(kok), W = kutular.clientWidth - parseFloat(getComputedStyle(kutular).paddingRight);
             kok.style.setProperty('--y', Math.floor(Math.max(Math.min(W / n - 5, (y === 'kt-genis' ? 84 : 62) * Math.max(b, 1), H * (y === 'kt-yatik' ? 0.16 : 0.13)), 26)) + 'px');
         };
         boyaGozcusu(kok, boy);

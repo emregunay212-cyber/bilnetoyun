@@ -128,6 +128,12 @@ span.kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
 .kt-sira::after {
     content: ''; position: absolute; left: 0; right: 0; bottom: 1px; height: 6px; border-radius: 3px; background: linear-gradient(#d59a5f, #a9683a); box-shadow: 0 2px 2px rgba(90, 50, 20, .25);
 }
+/* Büyük sıralarda ayaklı, çizilmiş raf; resim inmezse altındaki düz tahta görünür */
+.kt-raf:not(.kt-duz) .kt-sira { padding-bottom: 12px; }
+.kt-raf:not(.kt-duz) .kt-sira::after {
+    bottom: 0; height: 12px; border-radius: 0; box-shadow: none;
+    background: var(--kt-rafi, none) 50% -2px / 102.8% 17px no-repeat, linear-gradient(#e0a266, #b97a44) 0 0 / 100% 7px no-repeat;
+}
 .kt-raf-ic:has(.kt-ornek) { padding-left: 62px; }
 .kt-etiket { position: absolute; right: calc(100% + 4px); bottom: 10px; padding: 3px 8px; border-radius: 9px; background: var(--yaz); color: #fff; font-size: 14px; line-height: 1.1; }
 .kt-goster .kt-harf { outline: 3px solid var(--yaz); outline-offset: 1px; }
@@ -141,7 +147,7 @@ span.kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
 .kt-saksilar .kt-saksi { margin-top: 0; }
 .kt-saksilar .kt-bitki { display: none; }
 .kt-dolu .kt-harf { box-shadow: 0 0 0 2px var(--yaz) inset; }
-.kt-iz .kt-harf { background: #cfe6d6; color: #4d7863; }
+.kt-iz .kt-harf { background: #cfe6d6; color: #3d6853; }
 .kt-soluk .kt-harf { background: #d8ccb6; color: #5a4a38; box-shadow: none; }
 .kt-salla { animation: kt-salla .26s ease-in-out; }
 @keyframes kt-salla { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -469,10 +475,17 @@ span.kt-kasa { height: 40%; border-radius: 6px; background: var(--tahta); }
     .kt-serit .kt-tus { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
     .kt-serit .kt-tus .hi-anahtar { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 }
-.kt.kt-serit.kt-sakla { grid-template: "bas kutu" minmax(36px, auto) "oneri gir" "klv klv" / minmax(0, auto) minmax(0, 1fr); gap: 0 6px; }
+.kt.kt-serit.kt-sakla { grid-template: "bas kutu" minmax(36px, auto) "oneri gir" "klv klv" / minmax(0, auto) minmax(0, 1fr); align-content: end; gap: 0 6px; }
 .kt.kt-serit.kt-sakla h2 { align-self: center; padding: 3px 10px; font-size: 15px; }
-.kt.kt-serit.kt-sakla > .word-setup-status { line-height: 1.15; }
+.kt.kt-serit.kt-sakla > .word-setup-status { width: 0; min-width: 100%; line-height: 1.15; }
+.kt.kt-dar.kt-sakla > .word-setup-status { justify-self: start; margin-left: 6px; max-width: calc(100% - 96px); }
 .kt.kt-serit.kt-sakla .word-klavye { border-radius: 0; }
+/* Tek kişilikte "Menü" burada da sağ üsttedir */
+.kt.kt-sakla .kt-menu { position: absolute; z-index: 3; right: 10px; top: 8px; margin: 0; }
+.kt.kt-serit.kt-sakla .kt-menu { right: 5px; top: 3px; }
+.kt-serit.kt-sakla:has(.kt-menu) .word-boxes, .kt-serit.kt-sakla:has(.kt-menu) .word-gir { padding-right: 78px; }
+.kt.kt-dik.kt-kisa.kt-sakla:has(.kt-menu) h2 { justify-self: start; margin-left: 6px; max-width: calc(100% - 96px); font-size: 17px; }
+.kt.kt-dik.kt-kisa.kt-sakla .kt-menu { top: 4px; }
 .kt-serit .kt-oneriler { flex-wrap: nowrap; gap: 5px; padding-left: 6px; }
 .kt-serit.kt-bitti .kt-son { padding: 6px 10px 8px; }
 .kt-serit .kt-son-ic { grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; min-height: 0; }

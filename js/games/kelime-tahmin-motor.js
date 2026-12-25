@@ -7,7 +7,7 @@
    ============================================ */
 /* global module, require */
 (function (kok, kur) {
-    if (typeof module === 'object' && module.exports) module.exports = kur(require('../sozcuk-bankasi.js'), require('../harf-ipucu.js'));
+    if (typeof module === 'object' && module.exports) module.exports = kur(require('../sozcuk-bankasi'), require('../harf-ipucu'));
     else kok.KelimeTahminMotor = kur(kok.SozcukBankasi, kok.HarfIpucu);
 })(typeof self !== 'undefined' ? self : this, function (Banka, Ipucu) {
     'use strict';

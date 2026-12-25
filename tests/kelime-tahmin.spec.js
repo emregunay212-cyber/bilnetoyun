@@ -195,6 +195,17 @@ test.describe('Zıp’la oyna', () => {
     });
 });
 
+test('kelime saklarken Menü lobiye döner, seçili bölüm odakta; uzun basınca menü açılmaz', async ({ context }) => {
+    const { p, hatalar } = await lobiyeGir(context, { boy: [390, 664], kayit: { yildiz: { b1: 3 }, enAz: {}, mac: 0, gosterildi: 1 } });
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('.kt-sakla');
+    const engellendi = await p.evaluate(() => ['.kt-sakla', '.kt-saksi', '.kt-oneri', '.word-klavye'].map((q) => !document.querySelector(q).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))));
+    expect(engellendi).toEqual([true, true, true, true]);
+    await p.getByRole('button', { name: 'Menü' }).click();
+    await expect(p.locator('.kt-lobi .kt-ziple')).toBeFocused();
+    expect(hatalar).toEqual([]);
+});
+
 test.describe('dokunma', () => {
     test.use({ hasTouch: true, viewport: { width: 390, height: 664 } });
     test('bir parmak ekranda dururken öteki yazar; her dokunuş bir harf', async ({ context, browserName }) => {
@@ -282,10 +293,11 @@ test.describe('ekran', () => {
                     return {
                         kucukDugme: D.filter(([, r]) => r.width < 43.99 || r.height < 43.99).map(([m, r]) => `${m} ${Math.round(r.width)}x${Math.round(r.height)}`),
                         disari: D.filter(([, r]) => r.left < alan.left - 1 || r.right > alan.right + 1 || r.bottom > innerHeight + 1 || r.top < alan.top - 1).map(([m]) => m),
+                        binen: D.flatMap(([m, r], i) => D.slice(i + 1).filter(([, q]) => Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1).map(([n]) => `${m} / ${n}`)),
                         kucuk, emoji: (kok.innerText.match(/\p{Extended_Pictographic}/gu) || []).filter((c) => !'↔✓'.includes(c)),
                     };
                 });
-                expect(o, ad).toEqual({ kucukDugme: [], disari: [], kucuk: [], emoji: [] });
+                expect(o, ad).toEqual({ kucukDugme: [], disari: [], binen: [], kucuk: [], emoji: [] });
                 expect((await kaydirma(p)).yan, ad).toBeLessThanOrEqual(0);
                 expect((await kaydirma(p)).alan, ad).toBeLessThanOrEqual(0);
             };
