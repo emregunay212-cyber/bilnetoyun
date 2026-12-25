@@ -1,0 +1,13 @@
+{
+  "sayfa": {
+    "ilk": ["top_*", "havlu_*", "el", "kurek", "kova"],
+    "kale": ["kale_*"],
+    "kabuk": ["kabuk_n", "inci_n"]
+  },
+  "tek": {
+    "kumsal_yatay": [80, 1536],
+    "kumsal_dik": [80, 780],
+    "dalga": [72, 1500],
+    "k_*": [74, 184]
+  }
+}

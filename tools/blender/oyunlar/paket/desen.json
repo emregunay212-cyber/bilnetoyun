@@ -1,0 +1,9 @@
+{
+  "sayfa": {
+    "ilk": ["boncuk_*", "goz", "toka", "el", "panda_bekle"],
+    "atolye": ["panda_dusun", "panda_mutlu", "raf", "aski", "makara", "dokuk"]
+  },
+  "tek": {
+    "tepsi": [86, 480]
+  }
+}

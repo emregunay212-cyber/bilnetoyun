@@ -82,7 +82,6 @@ const ADIMLAR = {
     'bilgi-savunmasi': { tam: true,                            // iki dostla başlar; canavarcıklar bahçeye girsin
         tikla: ['#bPlay', '.shopBtn[data-k="fistikci"]', '.cellF[data-r="1"][data-c="1"]', '.cellF[data-r="3"][data-c="0"]'], ara: 350, sonra: 11000,
     },
-    'boyama': { tikla: ['.boyama-gallery-card >> nth=2'] },
     'klavye-kasifi': { tikla: ['.kk-picker__bolum'] },
     'labirent-dunyasi': { bekle: '.ld[data-durum="tanitim"]', tikla: ['.ld-basla'], sonra: 2500 },   // 3B sahne yazılım WebGL'de yavaş yüklenir
     'lego-world': { kartli: true, bekle: '.lw-hud',            // iki bina tamirli, Zıp okulun önünde
@@ -275,6 +274,56 @@ const ADIMLAR = {
               for (let i = 0; i < 60; i++) { basla('4-1'); if (G.O.kel.en === 'rabbit') break; }
               const B = (ms) => new Promise((r) => setTimeout(r, ms)); await B(1200);
               for (let i = 0; i < 2; i++) { at(KBMotor.dogruKopuk(G.O)); await B(900); } })()` },
+    'desen': { once: 3500, kur: `(async () => { let O, t = 7; const r = Math.random, b = DesenMotor.baslat; Math.random = () => (t = (t * 16807) % 2147483647) / 2147483647; DesenMotor.baslat = (...a) => (O = b(...a)); GameEngine.startGame(GameEngine.getCurrentGame(), 6, true); Math.random = r; DesenMotor.baslat = b; for (let i = 0; i < 5; i++) { while (O.i < i) await new Promise((q) => setTimeout(q, 100)); await new Promise((q) => setTimeout(q, 500)); for (const n of O.soru.dogru.slice()) document.querySelector('.ds-goz[data-no="' + n + '"]').click(); } })()` },   // sevinen Panda, asılı kolyeler
+    'matematik': { once: 1500, kur: `(async () => { const M = MatematikMotor, k = M.turKur, B = (ms) => new Promise((r) => setTimeout(r, ms)); M.turKur = (n) => k(n, M.rastgele(77)); GameEngine.startGame(GameEngine.getCurrentGame(), 2); M.turKur = k; while (document.querySelector('.mt-kok').dataset.asama !== 'soru') await B(100); document.querySelectorAll('.mt-goz:is([data-hal=a], [data-hal=b])').forEach((b) => b.click()); await B(300); })()` },   // peteği sayılmış 4 + 3
+    'hafiza-kartlari': { sonra: 700,                            // 5. bölümün ortası: dört ikizin odası ışıklı, dört kapı kapalı; her çekimde aynı komşular
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), acik = () => document.querySelector('.hk-kapi.acik'), r = Math.random;
+              let t = 7; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              GameEngine.startGame(GameEngine.getCurrentGame(), 5, true); Math.random = r;
+              while (!acik()) await B(40);
+              while (acik()) await B(40);
+              const G = {}, bas = (b) => b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+              document.querySelectorAll('.hk-kapi').forEach((b) => { const k = b.querySelector('.hk-komsu').dataset.kim; (G[k] = G[k] || []).push(b); });
+              for (const [a, b] of Object.values(G).slice(0, 4)) { bas(a); await B(120); bas(b); await B(420); }
+              await B(1700);
+            })()`,
+    },
+    'hece-birlestirme': { sonra: 0,                            // 3. bölüm: "kelebek" köprüsünün iki tahtası yerinde, sonuncusu suda
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), M = HeceMotor, f = M.baslat, S = (q) => document.querySelector(q);
+              M.baslat = (...a) => { const O = f(...a), i = O.liste.findIndex((s) => s.ad === 'kelebek'); if (i < 0) return M.baslat(...a); O.liste.unshift(...O.liste.splice(i, 1)); return O; };
+              GameEngine.startGame(GameEngine.getCurrentGame(), 3, true); M.baslat = f;
+              while (S('.hb-s.duz') || S('.hb-kirpi .duz') || S('.hb-levha.duz')) await B(50);
+              for (const h of ['ke', 'le']) { [...document.querySelectorAll('.hb-tepsi .hb-tahta')].find((b) => b.textContent === h).click(); await B(700); }
+            })()`,
+    },
+    'siralama': { once: 3500, kur: "(async () => { const B = (ms) => new Promise((r) => setTimeout(r, ms)); let s = 8; const r = Math.random; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; GameEngine.startGame(GameEngine.getCurrentGame(), 2); Math.random = r; await B(1100); for (const o of Siralama.durum().ogeler.filter((q) => q.sira < 3)) { document.querySelector('.si-oge[data-oge=\"' + o.i + '\"]').click(); await B(60); document.querySelector('.si-yer[data-yer=\"' + o.sira + '\"]').click(); await B(300); } await B(1500); })()" },   // fare, kedi, kuzu yolda; fil sırada
+    'harf-tanima': {                                           // 1. bölümün beşinci turu: kale büyümüş, harf yazılmış; her çekimde aynı harf ve resimler
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), S = (q) => document.querySelector(q), r = Math.random;
+              const hazir = async () => { while (!S('.ht-alan .ht-havlu') || S('.ht-kap.gecis') || S('.ht-kap.oldu')) await B(50); };
+              let t = 266; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              GameEngine.startGame(GameEngine.getCurrentGame(), 1, true); Math.random = r;
+              for (let i = 0; i < 4; i++) {
+                await hazir();
+                const h = S('.ht-yazi').textContent[0];
+                [...document.querySelectorAll('.ht-alan .ht-havlu')].find((b) => HarfMotor.ILK[b.dataset.no] === h).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+                await B(300);
+              }
+              await hazir(); await B(2600);
+            })()`,
+    },
+    'boyama': {                                                 // kuyruğu boyanmamış kedi; her çekimde aynı
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), D = () => Boyama.durum();
+              localStorage.setItem('boyama_resimler', JSON.stringify({ v: 1, r: { kedi: { duvar: 6, zemin: 11, hali: 8, govde: 2, karin: 10, kulak: 9, tasma: 7, can: 3, agizlik: 10, burun: 1 } }, b: [] }));
+              GameEngine.startGame(GameEngine.getCurrentGame(), 1);
+              document.querySelector('.by-kart[data-ad="kedi"]').click(); while (!D() || !D().golge) await B(50);
+              const k = D().bolge.find((b) => b.ad === 'yumak'), t = document.querySelector('.by-kagit'), o = { clientX: k.x, clientY: k.y, pointerId: 7, isPrimary: true, bubbles: true, cancelable: true };
+              document.querySelector('.by-kalem[data-kalem="9"]').click(); t.dispatchEvent(new PointerEvent('pointerdown', o)); t.dispatchEvent(new PointerEvent('pointerup', o));
+            })()`,
+    },
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));

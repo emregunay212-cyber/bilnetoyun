@@ -1,0 +1,6 @@
+{
+  "_aciklama": "bkz. ../paket.json. Boyama sayfaları burada değil: boyama-harita.py üretir (assets/images/oyun/boyama/r). kalem beyazdır, rengini css/boyama.css verir (--renk). el (balon-labirenti) kitaplıktan hazır alındı: paketle.py boyama <kendi çekim klasörün> <hazir klasörü>",
+  "sayfa": {},
+  "tek": { "kalem": [84, 170], "silgi": [84, 170], "el": [84, 180], "raf": [80, 600], "masa": [70, 1300] },
+  "html": {}
+}

@@ -55,20 +55,28 @@
       "subject": "turkce",
       "age": [4, 7],
       "minutes": 5,
-      "levels": 3,
+      "levels": 6,
       "anlat": ["harf", "kelime"],
       "gorunus": ["buyuk harf", "kucuk harf", "harfleri ogren", "a be ce", "abece", "hangi harf"],
-      "teaches": "Harf tanıma ve okuma hazırlığı",
-      "short": "Harfleri tanı, okumaya ilk adımı at.",
-      "about": "Harf Tanıma, çocukların harfleri görsel olarak tanıyıp ayırt ettiği okuma-hazırlık oyunudur. Alfabe bilgisi ve okur-yazarlığa geçişi destekler. Anaokulu ve 1. sınıf için ücretsiz.",
+      "teaches": "Harf tanıma, ilk ses, harf çizme ve büyük-küçük eşleme",
+      "short": "Harfi kumda bul, parmağınla çiz, kaleyi yap!",
+      "about": "Harf Tanıma'da sincap Top ile sabah kumsalındasın: harf ıslak kuma yazılır, sen o sesle başlayan resmi bulursun, dalga gelir siler. Altı bölümde ünlüleri ve ünsüzleri tanıma, harfi parmakla kuma çizme, büyük harfi küçüğüyle eşleme ve resmin ilk harfini bulma var; her doğru yanıt kumdan kaleye bir parça ekler. 4-7 yaş için sesli, süresiz ve ücretsiz; okuma bilmek gerekmez.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/harf-tanima.js"],
-        "css": []
+        "js": [
+          "js/oyun-gorsel.js",
+          "js/oyun-oku.js",
+          "js/gorsel/harf-tanima.js",
+          "js/games/harf-tanima-motor.js",
+          "js/games/harf-tanima.js"
+        ],
+        "css": [
+          "css/harf-tanima.css"
+        ]
       }
     },
     {
@@ -156,20 +164,20 @@
       "subject": "turkce",
       "age": [5, 8],
       "minutes": 5,
-      "levels": 3,
+      "levels": 6,
       "anlat": ["harf", "kelime"],
       "gorunus": ["birles", "hecele", "parca", "ba be"],
-      "teaches": "Hece bilgisi ve okuma akıcılığı",
-      "short": "Heceleri birleştirip kelime kur, okumayı pekiştir.",
-      "about": "Hece Birleştirme, heceleri bir araya getirerek kelime oluşturduğun bir okuma oyunudur. Hece bilinci ve okuma akıcılığını geliştirir. İlkokul okuma çalışmaları için ücretsiz ve eğlenceli.",
+      "teaches": "Heceleri ayırma, sayma ve birleştirerek okuma",
+      "short": "Heceleri sırala, köprüyü kur, Kirpi karşıya geçsin!",
+      "about": "Hece Birleştirme'de sarı çizmeli Kirpi'ye dereyi geçecek bir köprü kurarsın. Tabeladaki resmin adını hecelersin, her hecenin tahtasını sırayla yerine koyarsın; köprü tamamlanınca Kirpi hecelere basa basa karşıya geçer. Altı bölümde iki heceli sözcüklerden beş heceli denizanasına kadar 90 resimli sözcük, fazladan heceleri ayıklama ve kaç hece olduğunu sayma var. 5-8 yaş için süresiz ve ücretsiz bir okuma oyunu.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-04-01",
       "files": {
-        "js": ["js/games/hece-birlestirme.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/hece-birlestirme.js", "js/games/hece-birlestirme-motor.js", "js/games/hece-birlestirme.js"],
+        "css": ["css/hece-birlestirme.css"]
       }
     },
     {
@@ -356,20 +364,20 @@
       "subject": "matematik",
       "age": [5, 9],
       "minutes": 3,
-      "levels": 3,
+      "levels": 8,
       "anlat": ["matematik", "sayi", "soru", "hizli"],
       "gorunus": ["kac eder", "sonucu", "cevabi", "yildiz"],
-      "teaches": "Toplama, çıkarma ve hızlı işlem",
-      "short": "Toplama-çıkarma alıştırmalarıyla dört işlemi eğlenerek öğren.",
-      "about": "Matematik oyunu, çocuklara toplama ve çıkarma başta olmak üzere temel işlemleri oyunlaştırarak öğretir. Doğru cevaplarla yıldız toplar, hız ve doğruluğunu artırırsın. İlkokul matematik pratiği için ücretsiz ve eğlenceli bir kaynak.",
+      "teaches": "20'ye kadar toplama ve çıkarma, 10'a tamamlama, eksik sayıyı bulma",
+      "short": "Topla, çıkar, çiçekler arasından doğru sayıyı bul; Arı Vız'ın kavanozu bal dolsun!",
+      "about": "Matematik oyununda Arı Vız'ın peteği işlemi gösterir: 3 + 5 sorusunda önce 3 sarı, sonra 5 turuncu göz dolar. Çocuk gözlere dokunup sayar, yanıtı çiçekler arasından seçer; her doğruda bal kavanoza akar, altı doğruda kavanoz dolar. Sekiz bölümde 5'e ve 10'a kadar toplama, çıkarma, 10'a tamamlama, eksik sayı ve 20'ye kadar onluğu geçen işlemler var. Yanlışta petek işlemi adım adım yapar, soru yeniden sorulur; süre ve can yoktur. Anaokulu ve ilkokul için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-04-01",
       "files": {
-        "js": ["js/games/matematik.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/oyun-oku.js", "js/gorsel/matematik.js", "js/games/matematik-motor.js", "js/games/matematik.js"],
+        "css": ["css/matematik.css"]
       }
     },
     {
@@ -380,21 +388,21 @@
       "cat": "Mantık",
       "subject": "matematik",
       "age": [5, 9],
-      "minutes": 3,
-      "levels": 3,
+      "minutes": 6,
+      "levels": 6,
       "anlat": ["sekil", "bulmaca", "matematik", "renk"],
       "gorunus": ["eksik", "sirada", "sirayl", "tamamla", "devami", "tekrar", "sonra ne", "soru isareti", "ne gel"],
       "teaches": "Örüntü ve mantıksal akıl yürütme",
-      "short": "Eksik deseni bul, örüntüyü tamamla.",
-      "about": "Desen Tamamlama, bir örüntünün eksik parçasını bulduğun mantık oyunudur. Örüntü algısı ve mantıksal akıl yürütmeyi geliştirir; matematiksel düşünmenin temelidir. Ücretsiz.",
+      "short": "Kuralı bul, eksik boncuğu tak, Panda'yı sevindir!",
+      "about": "Desen Tamamlama bir boncuk atölyesinde geçiyor: Panda'nın yarım kalan boncuk dizisindeki kuralı bul, eksik boncuğu ipe tak; bölümün son dizisi Panda'nın boynuna gider. Altı bölümde ikili ve üçlü kurallar, ortadaki eksik, renk ile şeklin ayrı kuralı, büyüyen desenler ve kendi kuralını kurma var. 5-9 yaş için örüntü oyunu: süresiz, kaybetmesiz ve ücretsiz; okuma bilmek gerekmez.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-04-01",
       "files": {
-        "js": ["js/games/desen.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/desen.js", "js/games/desen-motor.js", "js/games/desen.js"],
+        "css": ["css/desen.css"]
       }
     },
     {
@@ -586,21 +594,21 @@
       "cat": "Hafıza",
       "subject": "genel",
       "age": [4, 9],
-      "minutes": 3,
+      "minutes": 5,
       "levels": 10,
       "anlat": ["hafiza", "kart", "sakin", "bulmaca"],
       "gorunus": ["esi", "esini", "esleri", "esle", "ters", "cevir", "ayni resim", "ayni kart", "acip", "acma", "kapali", "ikili", "iki ayni"],
       "teaches": "Görsel hafıza ve dikkat",
-      "short": "Eşleşen kartları bul, 10 seviyede hafızanı güçlendir.",
-      "about": "Hafıza Kartları, kapalı kartları açıp eşlerini bulduğun klasik bir hafıza ve dikkat oyunudur. 10 artan seviyede kart sayısı çoğalır ve görsel hafıza giderek güçlenir. Anaokulu ve ilkokul çocukları için ideal; tamamen ücretsiz.",
+      "short": "Ağaç apartmanının kapılarını aç, ikiz komşuları bul!",
+      "about": "Hafıza Kartları'nda gece ormanındaki kocaman bir ağacın kapılarını açarsın: her kapının ardında bir komşu, her komşunun bir ikizi var. Kapalı kapıları ikişer ikişer aç, aynı resmi bul; odaları aydınlansın, ağacın fenerleri yansın. On bölümde kapılar 4'ten 24'e çıkar, birbirine benzeyen komşular ve gölgeler gelir. Sonraki bölümler ilkokul çocuklarını da zorlar. Süre yok, kaybetmek yok; okuma bilmek gerekmez ve oyun ücretsizdir.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/hafiza-kartlari.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/hafiza-kartlari.js", "js/games/hafiza-kartlari-motor.js", "js/games/hafiza-kartlari.js"],
+        "css": ["css/hafiza-kartlari.css"]
       }
     },
     {
@@ -636,22 +644,22 @@
       "cat": "Mantık",
       "subject": "matematik",
       "age": [4, 8],
-      "minutes": 3,
-      "levels": 3,
+      "minutes": 5,
+      "levels": 6,
       "anlat": ["bulmaca", "matematik", "sekil", "sakin"],
       "anahtar": ["sirala", "siraya"],
-      "gorunus": ["dizm", "dizi", "diz", "sirayl", "buyuklu", "kucuklu", "buyukten kucuge", "kucukten buyuge", "boy", "uzundan kisaya", "kisa", "uzun", "boyut", "miktar"],
-      "teaches": "Sıralama ve karşılaştırma mantığı",
-      "short": "Nesneleri doğru sıraya diz, mantığını geliştir.",
-      "about": "Sıralama, nesneleri boyut/miktar gibi ölçütlere göre dizmeyi öğreten bir mantık oyunudur. Karşılaştırma ve sıralama becerisini geliştirir. Erken yaş matematik-mantık için ücretsiz.",
+      "gorunus": ["dizm", "dizi", "diz", "sirayl", "buyuklu", "kucuklu", "buyukten kucuge", "kucukten buyuge", "boy", "uzundan kisaya", "kisa", "uzun", "boyut", "miktar", "gecit", "toren", "bando", "once ne oldu"],
+      "teaches": "Sıralama, karşılaştırma ve olayları oluş sırasına koyma",
+      "short": "Geçit alayını doğru sıraya diz, bando yürüsün!",
+      "about": "Sıralama bir bayram geçidinde geçiyor: bando şefi Zıp'ın alayını doğru sıraya dizersin, alay parktan yürüyüp geçer. Altı bölümde küçükten büyüğe, hayvanların gerçek boyu, uzundan kısaya, 1-10 arası sayılar ve önce ne oldu sorusu öğrenilir; son bölüm hepsini ters yönde sorar. Sürükleyerek ya da dokunarak oynanır, okuma gerekmez; süre ve kaybetme yok. Okul öncesi ve ilkokul için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/siralama.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/gorsel/siralama.js", "js/oyun-oku.js", "js/games/siralama-motor.js", "js/games/siralama.js"],
+        "css": ["css/siralama.css"]
       }
     },
     {
@@ -872,17 +880,14 @@
       "anlat": ["boya", "resim", "renk", "sakin", "hayvan"],
       "gorunus": ["kalem", "kitab", "kirmizi", "hazir resim", "sablon"],
       "teaches": "Yaratıcılık ve renk bilgisi",
-      "short": "Resimleri istediğin gibi boya, 10 resim.",
-      "about": "Boyama, çocukların hazır şablonları diledikleri renklerle boyadığı bir sanat oyunudur. Yaratıcılık, renk bilgisi ve ince motor becerisini destekler. Tüm yaşlara uygun, ücretsiz.",
+      "short": "Kalemini seç, dokun, boya! 20 resim, bitince canlanıyor.",
+      "about": "Boyama, okuma bilmeyen çocuğun da tek başına oynadığı bir boya masasıdır: resmini seçer, kalemini alır, dokunduğu yer boyanır. Kolaydan zengine 20 resim vardır; bütün yerler boyanınca resim canlanır. Boyananlar bu cihazda kendiliğinden saklanır, yanlış diye bir şey yoktur. Renk bilgisini, dikkati ve ince motor becerisini destekler. Okul öncesi ve ilkokul için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
-      "files": {
-        "js": ["js/games/boyama.js"],
-        "css": []
-      }
+      "files": { "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/boyama.js", "js/gorsel/boyama-resim.js", "js/oyun-oku.js", "js/games/boyama-motor.js", "js/games/boyama.js"], "css": ["css/boyama.css"] }
     },
     {
       "slug": "tuval",

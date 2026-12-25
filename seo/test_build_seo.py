@@ -213,14 +213,14 @@ class GamePageContentTests(unittest.TestCase):
         self.assertEqual(re.findall(r"<h2[^>]*>(.*?)</h2>", html),
                          ["Harf Tanıma ne öğretir?", "Kimler için uygun?", "Nasıl oynanır?",
                           "Harf Tanıma oyununa benzer oyunlar"])
-        self.assertIn("<p>Harf tanıma ve okuma hazırlığı.</p>", html)        # teaches -> cumle
+        self.assertIn("<p>Harf tanıma, ilk ses, harf çizme ve büyük-küçük eşleme.</p>", html)        # teaches -> cumle
         self.assertIn("Harf Tanıma, 4–7 yaş arası çocuklar için hazırlandı. "
                       "Anaokulu ve 1-2. Sınıf düzeyindeki öğrencilere uygundur.", html)
 
     def test_facts_come_from_data(self):
         self.assertEqual(b.page_facts(real("harf-tanima")), [
             ("Yaş", "4–7 yaş"), ("Sınıf düzeyi", "Anaokulu, 1-2. Sınıf"), ("Ders / alan", "Türkçe"),
-            ("Tür", "Okul Öncesi"), ("Tur süresi", "Yaklaşık 5 dk"), ("Seviye", "3 seviye"),
+            ("Tür", "Okul Öncesi"), ("Tur süresi", "Yaklaşık 5 dk"), ("Seviye", "6 seviye"),
             ("Oyuncu", "Tek kişilik"), ("Ücret", "Ücretsiz, üyelik gerekmez")])
 
     def test_facts_skip_missing_fields(self):
