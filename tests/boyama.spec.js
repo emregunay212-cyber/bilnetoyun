@@ -1,7 +1,7 @@
 /* ============================================
    Boyama — boya masası (js/games/boyama*.js)
-   Yirmi resim baştan sona fareyle; kaydırarak boyama, küçük parça, geri al, baştan, kayıt; yıldızın son bölgede bir kez yazılması ve erken çıkış;
-   iki parmak, klavye, uzun basış; gösteren el ve boyasız yerin parlaması; dosya inmezse; sesli yönerge; on iki ekranda yerleşim.
+   Yirmi resim baştan sona fareyle; kaydırarak boyama, küçük parça, aynı yere art arda dokunuş, "sıradaki" düğmesi açıkken boyama, geri al, baştan, kayıt; yıldızın son bölgede bir kez yazılması ve erken çıkış;
+   iki parmak, klavye, uzun basış; gösteren el ve boyasız yerin parlaması; dosya inmezse ya da geç inerse; sesli yönerge; on iki ekranda yerleşim.
    Kural, bölge haritaları, robotlar: tests/boyama-motor.mjs. Canlı veritabanına hiç gidilmez.
    Zamana bağlı testler sahte saatle ilerler (gec): yavaş bilgisayarda da aynı sonucu ölçer.
    ============================================ */
@@ -41,7 +41,7 @@ const kayit = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('boy
 const yildizlar = (page) => page.evaluate(() => window.__y);
 
 /** Hub'a yazılan yıldızlar window.__y'de birikir ("oyun bölüm yıldız"). */
-async function ac(page, { kayitli = null, yildiz = null, sakin = false } = {}) {
+async function ac(page, { kayitli = null, yildiz = null, sakin = false, yukle = 'load' } = {}) {
     await page.emulateMedia({ reducedMotion: sakin ? 'reduce' : 'no-preference' });      // ayar dosyası bütün testlerde hareketi kapatır
     await page.clock.install();
     await page.addInitScript(([k, y]) => {
@@ -53,7 +53,7 @@ async function ac(page, { kayitli = null, yildiz = null, sakin = false } = {}) {
             const f = Progress.setLevelStars; Progress.setLevelStars = function (...a) { window.__y.push(a.join(' ')); return f.apply(this, a); };
         });
     }, [kayitli && JSON.stringify(kayitli), yildiz]);
-    await page.goto('/?oyun=boyama');
+    await page.goto('/?oyun=boyama', { waitUntil: yukle });
     await page.waitForSelector('.by-kart');
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1500)));
     await gec(page, 600);
@@ -139,6 +139,41 @@ test('küçük parçayı ıskalayan parmak da onu boyar; silgi siler; aynı reng
     expect((await bak(page)).bolge.find((b) => b.ad === 'can').renk).toBe(0);
 });
 
+test.describe('parmakla', () => {
+    test.use({ hasTouch: true });
+    const dokun = (page, x, y) => page.touchscreen.tap(x, y);
+    const kalemeDokun = async (page, no) => { const k = await page.locator(`.by-kalem[data-kalem="${no}"]`).boundingBox(); await dokun(page, k.x + k.width / 2, k.y + k.height / 2); };
+
+    test('aynı yere art arda dokunan çocuk yalnız o yeri boyar, boya komşuya taşmaz', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 664 }); await ac(page, { sakin: true });
+        for (const ad of ['ordek', 'kardan', 'gunes', 'tekne', 'zip']) {
+            await resimAc(page, ad); await kalemeDokun(page, 2);
+            for (const b of (await bak(page)).bolge) {
+                for (let k = 0; k < 3; k++) { await dokun(page, b.x, b.y); await gec(page, k ? 700 : 150); }
+                expect((await bak(page)).bolge.filter((q) => q.renk).map((q) => q.ad), `${ad}: ${b.ad} bölgesine üç dokunuş`).toEqual([b.ad]);
+                await page.locator('.by-geri').click(); expect((await bak(page)).bolge.every((q) => !q.renk), 'geri al').toBe(true);
+            }
+            await page.locator('.by-resimler').click(); await gec(page, 100);
+        }
+    });
+
+    for (const [en, boy, ad] of [[390, 664, 'gunes'], [768, 1024, 'zip'], [320, 568, 'deniz'], [844, 390, 'tren']]) test(`bitmiş resmi boyamayı sürdüren çocuk her yere ulaşır; yeni kâğıtta "sıradaki" düğmesi yoktur (${ad} ${en}x${boy})`, async ({ page }) => {
+        await page.setViewportSize({ width: en, height: boy }); await ac(page, { sakin: true }); await resimAc(page, ad); await hepsiniBoya(page); await gosteriyiBekle(page);
+        const L = (await bak(page)).bolge, sira = page.locator('.by-sira'), hepsi = async (no) => {
+            await kalemeDokun(page, no);
+            for (const b of L) { await dokun(page, b.x, b.y); const d = await bak(page); expect(d.resim, b.ad + ' düğmenin altında değil').toBe(ad); expect(d.bolge.find((q) => q.ad === b.ad).renk, b.ad + ' boyandı').toBe(no); }
+        };
+        await expect(sira, 'yeni biten resimde geri sayar').toHaveClass(/sayar/);
+        await hepsi(9); await expect(sira, 'küçüldü ama durur').toBeVisible(); await expect(sira).toHaveClass(/kucuk/);
+        await gec(page, 12000); expect((await bak(page)).resim, 'kendiliğinden geçmez').toBe(ad);
+        await page.locator('.by-bastan').click(); await expect(sira, 'yeni kâğıtta düğme yok').toBeHidden();
+        await page.locator('.by-geri').click(); await expect(sira, 'bütün boyalar geri geldi').toBeVisible();
+        await page.locator('.by-bastan').click(); await hepsi(4);
+        await gosteriyiBekle(page); await expect(sira, 'yeniden bitince yine çıkar').toHaveClass(/sayar/);
+        const s = (await bak(page)).sirada, k = await sira.boundingBox(); await dokun(page, k.x + k.width / 2, k.y + k.height / 2); await hazir(page, s);
+    });
+});
+
 test('baştan geri alınabilir; yarım resim saklanır, galeride boyalı görünür, sayfa yenilenince sürer', async ({ page }) => {
     await ac(page); await resimAc(page, 'ev');
     await hepsiniBoya(page, 2, 3); const once = (await bak(page)).bolge.map((b) => b.renk);
@@ -221,7 +256,10 @@ test('gösteren el: galeride ve ilk resimde çıkar, dokununca kaybolur; boşta 
     await resimAc(page, 'gunes'); await gec(page, 300); await expect(el, 'ilk resimde').not.toHaveAttribute('hidden');
     const b = (await bak(page)).bolge[0]; await page.mouse.click(b.x, b.y); await expect(el).toHaveAttribute('hidden');
     await gec(page, 8300); await expect(page.locator('.by-ipucu'), 'boyasızlar parlar').toHaveClass(/parla/);
+    const pay = await page.evaluate(() => { const c = document.querySelector('.by-ipucu'), x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i] > 40) n++; return 4 * n / x.length; });
+    expect(pay, 'parlayan yer görünür').toBeGreaterThan(0.004); expect(pay, 'kâğıt baştan başa sarı olmaz: boyanmış sanılmasın').toBeLessThan(0.2);
     await page.mouse.click(b.x, b.y + 1); const g = (await bak(page)).bolge.find((q) => !q.renk); await page.mouse.click(g.x, g.y); await expect(page.locator('.by-ipucu')).not.toHaveClass(/parla/);
+    await hepsiniBoya(page, 1, 1); await gec(page, 8300); await expect(page.locator('.by-ipucu')).toHaveClass(/parla/); await expect(el, 'son boyasız yeri el de gösterir').not.toHaveAttribute('hidden');
 });
 
 test('sekme gizlenince ve ekran dönünce yarım resim durur, oyun sürer', async ({ page }) => {
@@ -246,6 +284,19 @@ test('resmin dosyası inmezse "Bir daha dene" çıkar, yeniden denenir; gölge v
     expect(await page.evaluate(() => { const c = document.querySelector('.by-kagit canvas'); return c.getContext('2d').getImageData(c.width / 2, 40, 1, 1).data[3]; }), 'gökyüzü boyalı').toBe(255);
     await gec(page, 30000); expect(istek, 'aynı resim durmadan istenmez').toBeLessThan(40);
     expect(hatalar).toEqual([]);
+});
+
+test('ağ çok yavaşsa kartlar ve kâğıt bekleme işareti gösterir; dosya gelince işaret gider', async ({ page }) => {
+    const ac_ = {}, kapi = (ad) => new Promise((f) => { ac_[ad] = f; }), json = kapi('json'), resim = kapi('resim');
+    await page.route(/oyun\/boyama\/.*\.webp/, async (r) => { await resim; await r.fallback(); });
+    await page.route(/oyun\/boyama\/r\/.*\.json/, async (r) => { await json; await r.fallback(); });
+    await ac(page, { yukle: 'domcontentloaded' }); await expect(page.locator('.by-kart.bos')).toHaveCount(20);
+    await page.locator('.by-kart[data-ad="ev"]').click();
+    const kalemi = page.locator('.by-bekle'), koyu = () => page.evaluate(() => { const c = document.querySelector('.by-kagit canvas'), x = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < x.length; i += 4) if (x[i] < 225) n++; return n; });
+    await expect(kalemi, 'çizen kalem').toHaveCSS('opacity', '1'); expect(await koyu(), 'kâğıt boş').toBe(0);
+    ac_.resim(); await expect.poll(koyu, 'galeri resmi gelince soluk çizgiler görünür').toBeGreaterThan(200); await expect(kalemi).toBeVisible();
+    ac_.json(); await hazir(page, 'ev'); await expect(kalemi).toBeHidden(); await hepsiniBoya(page);
+    await page.locator('.by-resimler').click(); await expect(page.locator('.by-kart.bos')).toHaveCount(0);
 });
 
 test('sesli yönerge: galeri ve resim bir kez okunur, kalemin adı söylenir; ses yoksa düğme gizlidir', async ({ page }) => {
@@ -283,7 +334,7 @@ for (const [en, boy, pay] of [[1366, 768, 0.55], [1366, 625, 0.55], [1920, 945, 
         const g = await olc(); expect(g.kart).toHaveLength(20);
         for (const k of g.kart) { expect(ic(k, g.kap, 1), 'kart ekranda').toBe(true); expect(k.w, 'kart boyu').toBeGreaterThanOrEqual(56); expect(k.ust, 'kart açıkta').toBe(true); for (const y of g.yazi) expect(bin(k, y), 'başlık karta binmez').toBe(false); }
         expect(Math.max(g.kayma, g.yan), 'kaydırma yok').toBeLessThanOrEqual(0);
-        for (const ad of ['sato', 'gunes']) {
+        for (const ad of ['sato', 'tekne']) {
             await resimAc(page, ad); const d = await bak(page), bb = d.bolge[0]; await page.mouse.click(bb.x, bb.y); await gec(page, 600); await expect(page.locator('.by-geri')).toHaveCSS('opacity', '1'); const o = await olc();
             expect(o.kalem).toHaveLength(15); for (const k of o.kalem) { expect(Math.min(k.w, k.h), 'kalem dokunma yeri').toBeGreaterThanOrEqual(55.9); expect(ic(k, o.kutu, 1) && k.ust, 'kalem kutuda ve açıkta').toBe(true); }
             for (let i = 0; i < 15; i++) for (let j = i + 1; j < 15; j++) expect(bin(o.kalem[i], o.kalem[j]), 'kalemler ayrı').toBe(false);

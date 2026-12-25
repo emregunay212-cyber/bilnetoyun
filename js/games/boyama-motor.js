@@ -141,21 +141,16 @@
         R.bolge.forEach((q) => { const d = uzaklik(q, x, y); if (d < u) { u = d; en = q.i; } });
         return en;
     }
-    /** Parmağın değdiği bölge. s: ekranda bir çerçeve pikseli kaç px. Küçük parçaların dokunma yeri en az 40 px'tir;
-        dokunulan bölge zaten bu renkteyse, parmağın hemen yanındaki BOYASIZ bölge seçilir (küçük yeri ıskalayan çocuk takılmaz). */
-    function sec(R, C, x, y, s, kalem) {
+    /** Parmağın değdiği bölge. s: ekranda bir çerçeve pikseli kaç px. Küçük parçaların dokunma yeri en az 40 px'tir.
+        Boyalara BAKMAZ: aynı yere kaç kez dokunulursa dokunulsun aynı bölge gelir, komşu boyanmaz. */
+    function sec(R, x, y, s) {
         const i = bul(R, x, y), b = R.bolge[i];
         let en = null, u = 1e9;
         if (b.orta.r * s >= 20) R.bolge.forEach((q) => q.parca.forEach((p) => {
             const r = p.r * s, d = Math.hypot(p.x - x, p.y - y) * s;
-            if (q.i !== i && r < 20 && d < 20 && d < u && C[q.i] !== kalem) { u = d; en = q.i; }
+            if (q.i !== i && r < 20 && d < 20 && d < u) { u = d; en = q.i; }
         }));
-        if (en !== null) return en;
-        if (kalem && C[i] === kalem) {
-            R.bolge.forEach((q) => { if (q.i === i || C[q.i]) return; const d = uzaklik(q, x, y) * s; if (d < 22 && d < u) { u = d; en = q.i; } });
-            if (en !== null) return en;
-        }
-        return i;
+        return en === null ? i : en;
     }
     /** Kaydırırken: parmak bölgenin iyice içindeyse o bölge, sınıra yakınsa -1 (kenardan taşan parmak komşuyu boyamaz). */
     function icerde(R, x, y, s) {
@@ -224,6 +219,8 @@
     }
 
     // ---------------------------------------------------------------- yerleşim
+    // resimlerin en üstteki küçük bölgelerinin ortası (asıl kareye göre): köşe düğmeleri bunlara binmez; tests/boyama-motor.mjs yirmi resmi de denetler
+    const USTTE = [[35, 87], [155, 69], [267, 63], [401, 33], [577, 91], [599, 131], [605, 151]];
     const EN = CW / ASIL.b, BOY = ASIL.b / CH;                        // kâğıdın en geniş ve en dar oranı (en / boy)
     const N_KALEM = KALEM.length + 1;                                 // + silgi
 
@@ -234,7 +231,7 @@
         let en = null;
         const dene = (L) => {
             if (L.kalem.w < KA - 0.01 || L.kalem.h < KA - 0.01 || L.kagit.h < 120 || L.kagit.w < L.kagit.h * BOY - 0.5) return;
-            const q = L.kagit, P = pencere(q.w, q.h, L.yanArac ? 0 : L.arac.b + 6), a = P.s * ASIL.b;
+            const q = L.kagit, P = pencere(q.w, q.h, L.yanArac ? 0 : L.arac.b), a = P.s * ASIL.b;
             const pu = 1.5 * q.w * q.h / (E * Y) + 0.9 * a * a / (E * Y) + 0.8 * Math.min(1, Math.min(L.kalem.w, L.kalem.h) / (0.125 * Math.min(E, Y))) + (L.yanArac ? 0.02 : 0) - (P.ortulu ? 0.3 : 0) - (!L.yanArac && 4 * L.arac.b + 28 > q.w * 0.9 ? 0.3 : 0) - 0.04 * (L.kalem.sut * L.kalem.sat - N_KALEM) / L.kalem.sut;
             if (!en || pu > en.pu) en = Object.assign(L, P, { pu });
         };
@@ -271,14 +268,39 @@
         return en;
     }
     /** w × h kâğıtta çerçevenin görünen parçası: s ölçek, (ox, oy) çerçevenin kâğıttaki sol üst köşesi (px). Fazla boy önce göğe gider.
-        bant: kâğıdın üst köşelerindeki düğmelerin boyu (px). Resim onların altına giriyorsa biraz küçülüp aşağı iner; ortulu: yine de altta kalan var. */
-    function pencere(w, h, bant) {
-        const enBuyuk = Math.max(Math.min(w, h) / ASIL.b, w / CW, h / CH), enAz = Math.max(w / CW, h / CH, enBuyuk * 0.84);
+        b: kâğıdın üst köşelerindeki düğmelerin boyu (px; solda bir, sağda iki). Resim onların altına giriyorsa biraz küçülüp aşağı iner; ortulu: yine de altta kalan var. */
+    function pencere(w, h, b) {
+        const enBuyuk = Math.max(Math.min(w / ASIL.b, h / (ASIL.b + 14)), w / CW, h / CH), enAz = Math.max(w / CW, h / CH, enBuyuk * 0.84);
         const kur = (s) => { const gh = h / s, ust = Math.max(0, ASIL.y + ASIL.b - gh); return { s, ox: -(CW - w / s) / 2 * s, oy: -Math.min(ust, CH - gh) * s }; };
-        const altta = (P) => !!bant && ASIL.y * P.s + P.oy < bant * 0.55 && ASIL.x * P.s + P.ox < bant * 1.3;
+        const dugmede = (P) => ([x, y]) => { const X = (ASIL.x + x) * P.s + P.ox; return (ASIL.y + y) * P.s + P.oy < b + 14 && (X < b + 14 || X > w - 2 * b - 24); };
+        const altta = (P) => !!b && ((ASIL.y * P.s + P.oy < b * 0.6 && ASIL.x * P.s + P.ox < b * 1.4) || USTTE.some(dugmede(P)));
         let P = kur(enBuyuk);
         for (let s = enBuyuk; altta(P) && s > enAz; ) { s = Math.max(enAz, s * 0.98); P = kur(s); }
         return Object.assign(P, { ortulu: altta(P) });
+    }
+
+    /** "Sıradaki resim" düğmesinin kâğıttaki yeri (px). Hiçbir bölgenin ortasını örtmez: düğme açıkken de her yer boyanabilir. Sağ kenarda, aşağıdan yukarı en az örten yer;
+        büyük düğme sığmazsa küçülür, sağ kenar doluysa kare düğme içeri kayar. kucuk: boyamayı sürdüren çocuk, kare düğme; ona yer yoksa null (galeri düğmesi yeter). */
+    function siraYeri(R, Y, kucuk) {
+        const q = Y.kagit, b = Y.arac.b, ust = Y.yanArac ? 8 : b + 16, ad = Math.max(6, Math.sqrt(q.w * q.h / 1600)), N = [], tum = R.bolge.map(() => 0);
+        for (let x = ad / 2; x < q.w; x += ad) for (let y = ad / 2; y < q.h; y += ad) { const i = bul(R, (x - Y.ox) / Y.s, (y - Y.oy) / Y.s); N.push([x, y, i]); tum[i]++; }
+        const orta = R.bolge.map((z) => [z.orta.x * Y.s + Y.ox, z.orta.y * Y.s + Y.oy]), on = R.bolge.map((z) => (z.on ? 1 : 0)), onTum = tum.reduce((t, n, i) => t + n * on[i], 0) || 1;
+        const dene = (w, h, iceri) => {
+            const x0 = q.w - w - 8, y0 = q.h - h - 12; let en = { x: x0, y: y0, w, h, ortada: 1, pu: 1e9 };
+            for (let x = x0; x >= (iceri ? 8 : x0); x -= 10) for (let y = y0, D = N.filter((n) => n[0] > x && n[0] < x + w); y >= ust; y -= 6) {
+                const say = R.bolge.map(() => 0); D.forEach((n) => { if (n[1] > y && n[1] < y + h + 4) say[n[2]]++; });
+                // pay: en çok örtülen bölgenin örtülen payı · yuz: kahramanın örtülen payı (yeni biten resmin yüzü görünsün)
+                const pay = Math.max(...say.map((s, i) => (tum[i] ? s / tum[i] : 0))), yuz = say.reduce((t, n, i) => t + n * on[i], 0) / onTum;
+                const ortada = orta.filter((o) => o[0] > x - 6 && o[0] < x + w + 6 && o[1] > y - 6 && o[1] < y + h + 8).length;
+                const pu = 10 * ortada + pay + 4 * yuz + 0.2 * (y0 - y) / q.h + 0.6 * (x0 - x) / q.w;
+                if (pu < en.pu) en = { x, y, w, h, ortada, pay, yuz, pu };
+            }
+            return en;
+        };
+        const enAz = b + 8, tam = Math.max(enAz, Math.min(160, Math.min(q.w, q.h) * 0.25));
+        if (!kucuk) for (const h of [tam, (tam + enAz) / 2, enAz]) { const en = dene(h * 1.32, h); if (!en.ortada && en.pay <= 0.25 && en.yuz <= 0.04) return en; }
+        let en = dene(b, b); if (en.ortada) en = dene(b, b, true);
+        return kucuk && en.ortada ? null : Object.assign(en, { kare: true });
     }
 
     /** Galeri: bütün resimler kaydırmadan sığar. Kart = kare kâğıt + (yer varsa) adı. */
@@ -304,5 +326,5 @@
         return en;
     }
 
-    return { CW, CH, ASIL, RESIM, KALEM, SILGI, BOLGE_AD, N_KALEM, coz, yol, bul, sec, icerde, icinde, uzaklik, ac, boya, vurus, geriAl, geriVar, bastan, dolu, bitti, kalan, renkler, kayitCoz, bolum, bitmis, siradaki, yerlesim, pencere, galeri };
+    return { CW, CH, ASIL, RESIM, KALEM, SILGI, BOLGE_AD, N_KALEM, coz, yol, bul, sec, icerde, icinde, uzaklik, ac, boya, vurus, geriAl, geriVar, bastan, dolu, bitti, kalan, renkler, kayitCoz, bolum, bitmis, siradaki, yerlesim, pencere, siraYeri, galeri };
 });
