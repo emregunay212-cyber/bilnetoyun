@@ -486,7 +486,10 @@ const Desen = (() => {
         if (kilit || !O.soru) return;
         if (b.dataset.is === 'y') { yuvaSec(+b.dataset.no); return; }
         const n = +b.dataset.no;
-        if ([...tutulan.values()].some((t) => t.n === n)) return;
+        // Aynı boncuğa ikinci parmak: sonuncusu geçerlidir (ilki tableti tutuyordur); taşınan boncuk elden alınmaz
+        const [eski, t] = [...tutulan].find(([, q]) => q.n === n) || [];
+        if (t && t.kaydi) return;
+        tutulan.delete(eski);
         b.classList.add('tutuldu');
         tutulan.set(e.pointerId, { n, b, x: e.clientX, y: e.clientY, kaydi: false, an: e.timeStamp, olay });
     }

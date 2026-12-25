@@ -55,7 +55,7 @@ const bak = (page, son) => page.evaluate((sonda) => {
     const kap = document.querySelector('.ds-kap');
     if (!kap || kap.classList.contains('senlik')) return null;
     const G = [...kap.querySelectorAll('.ds-goz')], acik = G.filter((b) => b.getAttribute('aria-disabled') !== 'true'), sec = (b) => `.ds-goz[data-no="${b.dataset.no}"]`;
-    const bos = { tip: kap.dataset.tip, dogru: [], yanlis: [] }, yuva = sonda ? [...kap.querySelectorAll('.ds-yuva')].pop() : kap.querySelector('.ds-yuva.aktif');
+    const bos = { tip: kap.dataset.tip, dogru: [], yanlis: [] }, yuva = sonda ? [...kap.querySelectorAll('.ds-slot:not(.doluyor) .ds-yuva')].pop() : kap.querySelector('.ds-yuva.aktif');
     if (kap.classList.contains('bitti') || !yuva) return bos;
     if (kap.dataset.tip === 'kur') return { ...bos, dogru: acik.map(sec) };
     const BOY = ['en küçük', 'küçük', 'büyük', 'en büyük'];
@@ -298,7 +298,7 @@ test.describe('davranış', () => {
         expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
     });
 
-    test('iki parmak: tableti tutan parmak, öteki boncuğu taşırken kalkarsa da dokunuş sayılmaz', async ({ page }) => {
+    for (const nerede of ['yanlış', 'doğru']) test(`iki parmak: tableti tutan parmak ${nerede} boncuğun üstündeyken öteki doğrusunu taşır, tutan önce kalkar`, async ({ page }) => {
         await ac(page, 3);
         const b = await hazir(page);
         await page.evaluate(async ([n1, n2]) => {
@@ -310,7 +310,7 @@ test.describe('davranış', () => {
             at(e, 'pointerdown', 12, x, y); at(window, 'pointermove', 12, (x + sx) / 2, (y + sy) / 2);
             at(window, 'pointerup', 11, x2, y2);
             at(window, 'pointermove', 12, sx, sy); at(window, 'pointerup', 12, sx, sy);
-        }, [b.dogru[0], b.yanlis[0]]);
+        }, [b.dogru[0], nerede === 'doğru' ? b.dogru[0] : b.yanlis[0]]);
         expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
     });
 
