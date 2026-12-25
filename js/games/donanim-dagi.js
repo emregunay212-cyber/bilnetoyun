@@ -7,7 +7,9 @@
 
    Kaybetme yok: yanlış tuş kelimeyi bozmaz, yalnız doğruluğu düşürür. Hız, para ile ödüllendirilir
    (altın 3 · gümüş 2 · bronz 1 puan; kelime etkinleşince süre işler, sekme gizliyken durur).
-   Yıldız: 3 = doğruluk ≥ %90 ve puan ≥ %70 · 2 = doğruluk ≥ %75 · yoksa 1 (onComplete(yıldız)).
+   Yıldız: 3 = doğruluk ≥ %90 ve puan ≥ %70 · 2 = doğruluk ≥ %75 · yoksa 1. Son harfte HEMEN kaydedilir ("Devam"ı
+   beklemez); "Devam"da motora aynı değer gider (onComplete(yıldız)).
+   Kaldığı yer: oyun 1. bölümle açılırsa (kart, derin bağlantı) ilk yıldızsız bölümden sürer; hepsi yıldızlıysa 1.
 
    Giriş:
      · Fiziksel klavye: document keydown. Karakter adayları = KlavyeDizilim.karakterOf(e) (tuşun Türkçe Q KONUMU) ve
@@ -131,6 +133,10 @@ const DonanimDagi = (() => {
         destroy();
         cb = callbacks || {};
         seviyeNo = Math.max(1, Math.min(levels.length, level || 1));
+        if (seviyeNo === 1 && !cb.otomatik) {
+            const n = levels.findIndex((_, i) => !Progress.getLevelStars(id, i + 1)) + 1;
+            if (n > 1) { cb.onLevelPick(n); seviyeNo = n; }
+        }
         ayar = levels[seviyeNo - 1];
         kelimeler = ICERIK.sec(seviyeNo);
         yazilan = 0; imlec = 0; dogruTus = 0; yanlisTus = 0; puan = 0;
@@ -274,7 +280,7 @@ const DonanimDagi = (() => {
         alt.append(bosluk);
         klavye.append(alt);
         klavye.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0 || e.isPrimary === false) return;
+            if (e.button !== 0) return;               // ikinci parmak da sayılır (iki elle yazan çocuk)
             const b = e.target && e.target.closest ? e.target.closest('.dd-tus') : null;
             if (!b) return;
             e.preventDefault();                       // odak ve metin seçimi oluşmasın
@@ -520,6 +526,7 @@ const DonanimDagi = (() => {
         kameraHedef = hedefKamera();
         if (yazilan >= kelimeler.length) {
             bitti = true;
+            yildizYaz();
             els.panel.classList.add('is-bitti');
             platformlar.forEach((p) => { if (p.parca) p.parca.classList.remove('is-hedef'); });
         } else {
@@ -622,6 +629,13 @@ const DonanimDagi = (() => {
         if (dogruluk >= 0.9 && paraOrani >= 0.7) return 3;
         if (dogruluk >= 0.75) return 2;
         return 1;
+    }
+
+    function yildizYaz() {
+        try {
+            Progress.setLevelStars(id, seviyeNo, yildizHesapla());
+            App.updateStarCounter();
+        } catch (e) { console.warn('[DonanimDagi] yıldız şimdi yazılamadı, "Devam"da yeniden denenecek', e); }
     }
 
     function ozetGoster() {

@@ -14,12 +14,14 @@
    kurmaz): her tuşta (Shift/Enter/Caps dahil; Caps durmasından ve yazılabilirlikten ÖNCE) tutamaç.devamTusu() çağrılır —
    true = yutuldu (sekme dönüşü "Devam etmek için bir tuşa bas"; sayılmaz); sonra karakterOf karakteri bas(ch)'a gider.
    Caps Lock oyunu da durdurur: capsGuncelle → tutamaç.duraklat(acik) (bölüm Caps açıkken başlarsa oyunBaslat'ta);
-   kapanınca hemen sürer, açıkken devam tuşu oyunu sürdürmez. Ekran tuşuna dokunma da aynı yol. tus() doğruluk sayımına (her basış ilk basıştır), hedef() klavye vurgusuna ve
+   kapanınca hemen sürer, açıkken devam tuşu oyunu sürdürmez. Ekran tuşuna dokunma da aynı yol (Shift dahil: dokunusShift). tus() doğruluk sayımına (her basış ilk basıştır), hedef() klavye vurgusuna ve
    data-beklenen'e; duyuru() (can kaybı, "Oyun durdu") kalıcı aria-live bölgesine — yalnız oyun sürerken (sonuç duyurusunu
    ezmez). bitti → bolumYildizi({ dogruluk, hiz, hedefHiz: yok (oyunda hız şartı yok), canliBitti }) → aynı
    sonuç şeridi; öncelik: önce %80 (hiç basmadan canları bitirmek de tekrar), sonra can (en çok 1 yıldız, akış sürer).
    Oyun bölüm değişiminde, kısım sonunda ve destroy()'da durdur() edilir. Bilinmeyen oyun adı → console.error + bölüm atlanır.
    Oyun bölümünde ekran klavyesi küçülür (css .op-oyun[data-tur="oyun"]); el çizimi kısım varsayılanını izler.
+   Yıldız: her bölüm geçildiği ANDA, kısımdaki payıyla yazılır (yildizYaz): çıkan çocuk yitirmez, yalnız son bölümü
+   oynayan da bütün kısmın yıldızını almaz. Kısım sonunda motora aynı değer gider.
    Ölçüm: window.OnParmakOlcum (saf). Ekran klavyesi + eller: window.OnParmakEkran. Fiziksel tuş = konum:
    window.KlavyeDizilim.karakterOf(e) (plan sapma 3). Caps Lock açıkken basışlar yok sayılır (sapma 8);
    Enter/Backspace yazmada yok sayılır, Enter yalnız sonuç şeridini geçer (ilk 400 ms hariç, sapma 7).
@@ -269,7 +271,7 @@ const OnParmak = (() => {
         root.appendChild(canli);
 
         container.appendChild(root);
-        ekran = window.OnParmakEkran.olustur(ekranKap, { el: true, klavye: klavyeAcik, basinca: dokunusBasis });
+        ekran = window.OnParmakEkran.olustur(ekranKap, { el: true, klavye: klavyeAcik, basinca: dokunusBasis, shiftte: dokunusShift });
         els = { root, ilerlemeNo, ilerlemeAd, elDugme, klavyeDugme, caps, sahne, yonerge, alan, olcum,
             hizDeger, dogrulukDeger, serit, canli };
     }
@@ -390,6 +392,14 @@ const OnParmak = (() => {
         basis(ch);
     }
 
+    // Ekrandaki Shift'e dokunuldu. true = dokunuş burada kullanıldı (tanıtımın Shift ekranı, duran oyunun devam tuşu,
+    // Caps durması): ekran Shift'i sıradaki tuş için açık bırakmaz.
+    function dokunusShift(code) {
+        if (mod === 'oyun' && oyun && oyun.tutamac.devamTusu()) return true;
+        if (beklenen() === 'Shift') { shiftBasildi(code); return true; }
+        return capsAcik;
+    }
+
     function capsGuncelle(acik) {
         if (acik === capsAcik || !els.caps) return;
         capsAcik = acik;
@@ -423,6 +433,7 @@ const OnParmak = (() => {
     function bolumBaslat(tekrar) {
         clearTimers();
         oyunDurdur();
+        ekran.shiftBirak();
         seritDuyuru = '';
         const b = bolum();
         metin = b.metin;
@@ -524,11 +535,20 @@ const OnParmak = (() => {
             ekran.vurgula(a.ornek || null);
         } else {
             const ad = kapak(a.ch);
-            const parmak = PARMAK_ILE[window.KlavyeDizilim.parmaklarOf(a.ch)[0]] || '';
+            // Harfe basan parmak dizinin SONUNCUSU: Shift isteyen karakterde ilk sırada Shift'i tutan serçe var
+            const parmaklar = window.KlavyeDizilim.parmaklarOf(a.ch);
+            const parmak = PARMAK_ILE[parmaklar[parmaklar.length - 1]] || '';
             kapakEl.textContent = ad;
             if (a.ch === ' ') kapakEl.classList.add('op-tanitim__tus--genis');
+            let once = '';
+            if (parmaklar.length > 1) {
+                const serce = PARMAK_ILE[parmaklar[0]];
+                const basta = serce.charAt(0).toLocaleUpperCase('tr-TR') + serce.slice(1);
+                once = basta + ' Shift’i tut, ';
+                cumle.append(el('strong', '', basta), ' Shift’i tut, ');
+            }
             cumle.append(el('strong', 'op-tanitim__harf', ad), ' tuşuna ', el('strong', '', parmak), ' bas.');
-            duyuru = (KARAKTER_ADI[a.ch] || ad) + ' tuşuna ' + parmak + ' bas.';
+            duyuru = once + (KARAKTER_ADI[a.ch] || ad) + ' tuşuna ' + parmak + ' bas.';
             ekran.vurgula(a.ch);
         }
         alan.append(kapakEl, cumle);
@@ -795,6 +815,7 @@ const OnParmak = (() => {
             duyur(seritDuyuru);
         } else {
             kisimYildizlari.push(y);
+            yildizYaz();
             AudioManager.play('star');
             const hGoster = Math.floor(h);      // doğrulukla aynı: gösterim aşağı yuvarlanır, karar ham değerle
             const sure = sureMetni(ms);
@@ -830,10 +851,21 @@ const OnParmak = (() => {
         kisimBitti();
     }
 
+    // Kısmın yıldızı: geçilen bölümlerin yıldızı, kısımdaki BÜTÜN bölümlere paylaşılır (oynanmayan 0)
+    const kisimYildizi = () => window.OnParmakOlcum.kisimYildizi(kisimYildizlari, kisim().bolumler.length);
+
+    // Kazanıldığı anda yaz (kayıt yalnız yükselir; aynı değeri yeniden yazmak bir şey yapmaz)
+    function yildizYaz() {
+        try {
+            Progress.setLevelStars(id, kisimIdx + 1, kisimYildizi());
+            App.updateStarCounter();
+        } catch (e) { console.warn('[OnParmak] yıldız şimdi yazılamadı, kısım sonunda yeniden denenecek', e); }
+    }
+
     // ── Kısım sonu ──
     function kisimBitti() {
         oyunDurdur();
-        const y = window.OnParmakOlcum.kisimYildizi(kisimYildizlari);
+        const y = kisimYildizi();
         if (kisimIdx >= levels.length - 1) {
             mod = 'bitti';
             durumYaz();

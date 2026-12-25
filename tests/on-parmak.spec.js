@@ -6,7 +6,7 @@
       parmak haritası (spec §5.1), tusOf / parmaklarOf / shiftTusuOf / elOf / yazilabilir örnek tablosu ve
       karakterOf — "fiziksel tuş = konum": TR Q, İngilizce dizilim (TR kapak), Caps Lock, ölü tuş, Numpad, boş e.code.
    Ekran (js/games/on-parmak-ekran.js, TARAYICI): 404.html + addScriptTag (fikstür dosyası yok) — tuşlar, etiketler, vurgula/bas,
-   dokunma (el katmanı geçirgen, pasif tepkisiz), parmak uçları orta sırada, goster, yokEt.
+   dokunma (el katmanı geçirgen, pasif tepkisiz, Shift, iki parmak), parmak uçları orta sırada, goster, yokEt.
    Çalıştırma: npm run test:on-parmak
    ============================================ */
 'use strict';
@@ -319,7 +319,17 @@ test.describe('OnParmakOlcum — ölçüm (tarayıcısız)', () => {
         expect(O.kisimYildizi([1, 1, 2])).toBe(1);    // 1,33 → 1
         expect(O.kisimYildizi([2, 2, 3])).toBe(2);    // 2,33 → 2
         expect(O.kisimYildizi([2, 3, 3])).toBe(3);    // 2,67 → 3
-        expect(O.kisimYildizi([0, 0, 1])).toBe(0);
+        expect(O.kisimYildizi([0, 0, 1])).toBe(1);    // bölüm geçen çocuk yıldızsız kalmaz
+    });
+
+    test('kisimYildizi: bölüm sayısı verilirse oynanmayan bölüm 0 sayılır, en az 1', () => {
+        const O = loadOlcum();
+        expect(O.kisimYildizi([], 18)).toBe(0);
+        expect(O.kisimYildizi([3], 18)).toBe(1);                        // yalnız bir bölüm
+        expect(O.kisimYildizi(Array(9).fill(3), 18)).toBe(2);           // yarısı
+        expect(O.kisimYildizi(Array(17).fill(3), 18)).toBe(3);
+        expect(O.kisimYildizi(Array(18).fill(3), 18)).toBe(3);
+        expect(O.kisimYildizi(Array(18).fill(1), 18)).toBe(1);
     });
 
     test('saf: yalnız window.OnParmakOlcum yayımlanır, başka global yok', () => {
@@ -662,15 +672,52 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
         await expect.poll(() => sinif('KeyJ')).not.toContain('is-yanlis');
     });
 
-    test('dokunma: tuşa basış basinca(karakter) çağırır; el katmanı geçirgen; pasif < > ve Shift tepkisiz', async ({ page }) => {
+    test('dokunma: tuşa basış basinca(karakter) çağırır; el katmanı geçirgen; pasif < > tepkisiz; Shift sıradaki tek tuşa', async ({ page }) => {
         // Gerçek tıklama: Playwright noktadaki en üst öğenin tuş olduğunu doğrular → el/etiket katmanı engellerse düşer
         await page.locator('#kap [data-code="KeyA"]').click();      // sol serçe ucunun altında
         await page.locator('#kap [data-code="KeyJ"]').click();      // sağ işaret ucunun altında
         await page.locator('#kap [data-code="Digit1"]').click();
         await page.locator('#kap [data-code="Space"]').click({ position: { x: 40, y: 10 } });
         await page.locator('#kap [data-code="IntlBackslash"]').click();
+        const tutulu = () => page.evaluate(() => [...document.querySelectorAll('#kap [data-code].is-tutulu')].map((g) => g.dataset.code));
         await page.locator('#kap [data-code="ShiftLeft"]').click();
-        expect(await page.evaluate(() => window.__basilan)).toEqual(['a', 'j', '1', ' ']);
+        expect(await page.evaluate(() => window.__basilan), 'Shift tek başına karakter vermez').toEqual(['a', 'j', '1', ' ']);
+        expect(await tutulu()).toEqual(['ShiftLeft', 'ShiftRight']);
+        await page.locator('#kap [data-code="Minus"]').click();
+        expect(await tutulu(), 'tek tuşluk: kendi söner').toEqual([]);
+        await page.locator('#kap [data-code="Minus"]').click();
+        await page.locator('#kap [data-code="ShiftRight"]').click();
+        await page.locator('#kap [data-code="ShiftRight"]').click();          // ikinci dokunuş vazgeçer
+        await page.locator('#kap [data-code="KeyA"]').click();
+        expect(await page.evaluate(() => window.__basilan)).toEqual(['a', 'j', '1', ' ', '?', '*', 'a']);
+    });
+
+    // Gerçek iki parmak: CDP dokunuşu, tarayıcı pointerdown'ı kendi üretir (ikinci parmak isPrimary: false)
+    test('iki parmak: biri dururken öteki yazar; Shift tutulurken üst karakter, bırakınca alt', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'CDP yalnız Chromium');
+        const cdp = await page.context().newCDPSession(page);
+        const yer = (code) => page.evaluate((c) => {
+            const k = document.querySelector(`#kap [data-code="${c}"]`).getBoundingClientRect();
+            return { x: k.left + k.width / 2, y: k.top + k.height / 2 };
+        }, code);
+        const gonder = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+        const duran = { ...await yer('KeyF'), id: 1 };
+        await gonder('touchStart', [duran]);
+        await gonder('touchStart', [duran, { ...await yer('KeyJ'), id: 2 }]);
+        await gonder('touchMove', [duran]);           // listede olmayan parmak kalkar
+        await gonder('touchEnd', []);
+        expect(await page.evaluate(() => window.__basilan)).toEqual(['f', 'j']);
+
+        const shift = { ...await yer('ShiftLeft'), id: 1 };
+        await gonder('touchStart', [shift]);
+        for (const code of ['Minus', 'KeyJ']) {
+            await gonder('touchStart', [shift, { ...await yer(code), id: 2 }]);
+            await gonder('touchMove', [shift]);
+        }
+        await gonder('touchEnd', []);
+        await gonder('touchStart', [{ ...await yer('KeyJ'), id: 1 }]);
+        await gonder('touchEnd', []);
+        expect(await page.evaluate(() => window.__basilan)).toEqual(['f', 'j', '?', 'J', 'j']);
     });
 
     test('alt sıra hedefi ellerin ÜSTÜNDE yanar (vurgu katmanı eller ile etiketler arasında); basış da', async ({ page }) => {
@@ -1111,6 +1158,7 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
         await expect(oyun).toHaveAttribute('data-mod', 'sonuc');
         await expect(page.locator('.op-serit')).toHaveClass(/is-acik/);
         await expect(page.locator('.op-serit__baslik')).toHaveText('Bölüm ' + OP_ILK_SATIR + ' tamam!');
+        expect(await page.evaluate(() => Progress.getLevelStars('on-parmak', 1)), 'yıldız bölüm geçilince yazılır, kısmın bitmesi beklenmez').toBe(1);
         // Sonuç hızı Math.floor ile (ham değer kararda): n karakter, basışlar arası 100 ms → (n/5) / ((n−1)·100 ms)
         const n = OP_BOLUMLER[OP_ILK_SATIR - 1].metin.length;
         const hizHam = (n / 5) / (((n - 1) * 100) / 60000);
@@ -1209,6 +1257,41 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
         await expect(oyun).toHaveAttribute('data-mod', 'kutu');
         const kod = await page.evaluate((ch) => window.KlavyeDizilim.tusOf(ch).code, await oyun.getAttribute('data-beklenen'));
         await dokun(kod);
+        await expect(page.locator('.op-kutu[data-i="0"]')).toHaveClass(/is-dogru/);
+        errors.assertClean();
+    });
+
+    opTest('Shift bölümü ekrana dokunarak: tanıtım doğru parmağı söyler, cümle 320 ve 390 px\'te sığar, kutuya büyük harf yazılır', async ({ page, errors }) => {
+        const no = opNo((b) => b.yeniShift === 'sol');
+        const oyun = opOyun(page);
+        const dokun = (code) => page.locator('.op-ekran-kap [data-code="' + code + '"]').click();
+        await opAc(page, no);
+        await expect(oyun).toHaveAttribute('data-beklenen', 'Shift');
+        await dokun('ShiftRight');                                            // yanlış yan: geçirmez
+        await expect(oyun).toHaveAttribute('data-beklenen', 'Shift');
+        await dokun('ShiftLeft');
+        await expect(oyun).toHaveAttribute('data-beklenen', 'J');
+        await expect(page.locator('.op-tanitim__cumle')).toHaveText('Sol serçe parmağınla Shift’i tut, J tuşuna sağ işaret parmağınla bas.');
+        for (const en of [320, 390]) {
+            await page.setViewportSize({ width: en, height: 780 });
+            const r = await page.evaluate(() => {
+                const k = (s) => document.querySelector(s).getBoundingClientRect();
+                const s = k('.op-sahne'), t = k('.op-tanitim__tus'), c = k('.op-tanitim__cumle');
+                return { ust: t.top - s.top, alt: s.bottom - c.bottom, sol: c.left - s.left, sag: s.right - c.right, arasi: c.top - t.bottom, tasma: document.documentElement.scrollWidth - innerWidth };
+            });
+            for (const y of ['ust', 'alt', 'sol', 'sag', 'arasi']) expect(r[y], en + ' px, ' + y).toBeGreaterThanOrEqual(4);
+            expect(r.tasma, en + ' px, yana taşma').toBeLessThanOrEqual(0);
+        }
+        for (const ch of OP_BOLUMLER[no - 1].yeni) {
+            await expect(oyun).toHaveAttribute('data-beklenen', ch);
+            await dokun('ShiftLeft');
+            await dokun(await page.evaluate((c) => window.KlavyeDizilim.tusOf(c).code, ch));
+        }
+        await page.clock.runFor(1300);
+        await expect(oyun).toHaveAttribute('data-mod', 'kutu');
+        const ilk = await oyun.getAttribute('data-beklenen');
+        await dokun('ShiftRight');
+        await dokun(await page.evaluate((c) => window.KlavyeDizilim.tusOf(c).code, ilk));
         await expect(page.locator('.op-kutu[data-i="0"]')).toHaveClass(/is-dogru/);
         errors.assertClean();
     });

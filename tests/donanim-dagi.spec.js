@@ -10,7 +10,8 @@
    - açılış: sahne, ilk kelime (dil etiketi + öteki dildeki karşılığı), üst şerit, tüm görseller yüklü, tavşan basamakta;
    - doğru kelime → tavşan bir üst basamağa iner, parça toplanır, sayaç ve puan artar, sıradaki kelime gelir;
    - yanlış tuş kelimeyi bozmaz, doğruluğu düşürür; Shift / ok / geri silme / Ctrl+harf / tekrar eden basış SAYILMAZ;
-   - tam tur: bitiş panosu (toplanan parçalar iki dilde, doğruluk, puan) → "Devam" ya da okuma süresi → sıradaki seviye (son seviyede motorun penceresi),
+   - kaldığı yer: yıldızlı bölümden sonra açılınca ilk yıldızsız bölüm gelir;
+   - tam tur: bitiş panosu (yıldız o anda kayıtlı; toplanan parçalar iki dilde, doğruluk, puan) → "Devam" ya da okuma süresi → sıradaki seviye (son seviyede motorun penceresi),
      yıldız kaydı, sıradaki seviye; yıldız eşikleri (3 · 2 · 1);
    - hız ödülü (sahte saat): süre ilk tuşla başlar, altın → gümüş → bronz; sekme gizliyken süre işlemez;
    - zıplama sırasında yazılabilir (zıplamalar kuyruğa girer);
@@ -508,7 +509,7 @@ test.describe('oyun (/?oyun=donanim-dagi)', () => {
             return d.bottom <= k.bottom + 0.5 && k.bottom <= window.innerHeight + 0.5 && d.height >= 44;
         }), '"Devam" kartın ve ekranın içinde, basılacak boyda').toBe(true);
 
-        expect(await kayitliYildiz(page, 1), 'yıldız "Devam"dan önce kaydedilmez').toBe(0);
+        expect(await kayitliYildiz(page, 1), 'pano açıkken yıldız kayıtta: "Devam"a basmadan çıkan çocuk yitirmez').toBe(3);
         await seviyeSonu(page, 3);
         expect(await kayitliYildiz(page, 1)).toBe(3);
         await expect(dd(page)).toHaveAttribute('data-seviye', '2');
@@ -518,6 +519,18 @@ test.describe('oyun (/?oyun=donanim-dagi)', () => {
         await expect(page.locator('.dd-sayac')).toHaveText(`0 / ${SEVIYELER[1].adet}`);
         await expect(page.locator('.dd-puan__sayi')).toHaveText('0');
         await ayakYerde(page, 0);
+    });
+
+    test('kaldığı yer: 1. bölümü bitirip "Devam"a basmadan çıkan çocuk yeniden girince 2. bölümden sürer', async ({ page }) => {
+        await oyunuAc(page);
+        await seviyeyiYaz(page);
+        await expect(page.locator('.dd-ozet')).toBeVisible();
+        await page.locator('#game-home').click();
+        await expect(dd(page)).toHaveCount(0);
+        await page.locator('.game-card[data-game="donanim-dagi"]').first().click();
+        await expect(dd(page)).toHaveAttribute('data-seviye', '2');
+        expect(await page.evaluate(() => GameEngine.getCurrentLevel())).toBe(2);
+        expect(await kayitliYildiz(page, 1)).toBe(3);
     });
 
     for (const d of [
@@ -917,6 +930,21 @@ test.describe('dokunmatik telefon (390 × 780)', () => {
         }), '"Devam" ekranda, sayfa yana taşmıyor').toBe(true);
         await page.locator('.dd-ozet__devam').tap();
         await sonrakiyeGecer(page, 1, 3);
+    });
+
+    // Gerçek iki parmak: CDP dokunuşu, tarayıcı pointerdown'ı kendi üretir (ikinci parmak isPrimary: false)
+    test('iki elle yazan çocuk: bir parmak tuşun üstünde dururken öteki parmağın harfi sayılır', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'CDP yalnız Chromium');
+        await oyunuAc(page);
+        const cdp = await page.context().newCDPSession(page);
+        const yer = async (ch) => { const k = await page.locator(`.dd-tus[data-ch="${ch}"]`).boundingBox(); return { x: k.x + k.width / 2, y: k.y + k.height / 2 }; };
+        const kelime = await etkinKelime(page);
+        const bir = { ...await yer(kelime[0]), id: 1 };
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [bir] });
+        await expect(kelimeKutusu(page)).toHaveAttribute('data-imlec', '1');
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [bir, { ...await yer(kelime[1]), id: 2 }] });
+        await expect(kelimeKutusu(page)).toHaveAttribute('data-imlec', '2');
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     });
 
     test('her bölümde sahnede yana taşan parça yok: zirve bayrağı sağdaki basamakta da sahnenin içinde kalır', async ({ page }) => {

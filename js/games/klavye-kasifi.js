@@ -8,6 +8,8 @@
    açılmaz), yalnız son kısım onComplete ile kutlama katmanını açar. İçerik: klavye-kasifi-icerik.js.
    Açılışta başlangıç seçici: kısım kartı ya da bölüm numarası → motor o kısımla yeniden başlatılır
    (araç çubuğu ve yıldız kaydı doğru seviyeye yazılsın), modül seçilen bölümden başlar.
+   Yıldız: bölümün son harfinde HEMEN yazılır (çıkan çocuk yitirmez). Ölçü ilk basışta doğru tuş oranı (≥ %90 → 3,
+   ≥ %75 → 2, ötekiler 1), kısımda oynanan bölüm payıyla çarpılır (tek bölüm bütün kısmın yıldızını kazandırmaz).
    Süre/can/hız baskısı yok. Fiziksel klavye birincil giriş; ekran klavyesi (TR Q dizilimi) hem dokunmatik
    giriş hem de "tuş nerede" haritasıdır — ikisi aynı press() yoluna girer.
    ============================================ */
@@ -62,8 +64,11 @@ const KlavyeKasifi = (() => {
     let stage = null;
     let queue = [];         // bölümün öğeleri bu girişteki sırasıyla
     let round = 0;          // bölüm içi tur (1…)
-    let sectionRounds = 0;
-    let sectionWrong = 0;   // kısımda içinde en az bir yanlış olan tur sayısı → yıldız
+    let sectionKeys = 0;    // kısımda istenen tuş sayısı ve ilk basışta doğru olanlar → yıldız
+    let sectionKeysRight = 0;
+    let sectionStagesDone = 0;  // kısımda bu girişte bitirilen bölüm
+    let sectionStars = 0;   // bu girişte kısımdan kazanılan yıldız (düşmez)
+    let missedKey = false;  // sıradaki tuşta yanlış basıldı
     let wrongThisRound = false;
     let target = null;      // { text, chars (büyük harf, karşılaştırma), emoji, label, say }
     let pos = 0;            // word/sentence: sıradaki karakter; word'de === chars.length → Boşluk bekleniyor
@@ -344,10 +349,8 @@ const KlavyeKasifi = (() => {
     }
 
     function startSection() {
-        // Kısım ortasından başlandıysa yıldız yalnız oynanan bölümlerden
-        sectionRounds = levels[sectionIdx].stages.slice(stageIdx).reduce((n, s) => n + s.items.length, 0);
-        sectionWrong = 0;
-        GameEngine.setTotal(sectionRounds);
+        sectionKeys = 0; sectionKeysRight = 0; sectionStagesDone = 0; sectionStars = 0;
+        GameEngine.setTotal(levels[sectionIdx].stages.slice(stageIdx).reduce((n, s) => n + s.items.length, 0));
         startStage();
     }
 
@@ -355,6 +358,7 @@ const KlavyeKasifi = (() => {
         stage = levels[sectionIdx].stages[stageIdx];
         queue = stage.order === 'fixed' ? stage.items.slice() : shuffle(stage.items);
         round = 0;
+        missedKey = false;
         const root = els.root;
         root.classList.remove('kk-game--key', 'kk-game--word', 'kk-game--sentence');
         root.classList.add('kk-game--' + stage.kind);
@@ -500,7 +504,10 @@ const KlavyeKasifi = (() => {
     function press(key) {
         if (busy || !target) return;
         AudioManager.play('tap');
-        if (key !== expectedKey()) { wrong(key); return; }
+        if (key !== expectedKey()) { missedKey = true; wrong(key); return; }
+        sectionKeys++;
+        if (!missedKey) sectionKeysRight++;
+        missedKey = false;
         if (stage.kind === 'key' || (stage.kind === 'word' && pos >= target.chars.length)) { correct(key); return; }
         advance(key);
     }
@@ -549,7 +556,7 @@ const KlavyeKasifi = (() => {
         const emoji = target.emoji;
         later(() => flyToSlot(slot, emoji), REVEAL_MS);
 
-        if (round >= queue.length) later(endStage, NEXT_ROUND_MS + 350);
+        if (round >= queue.length) { saveStars(); later(endStage, NEXT_ROUND_MS + 350); }
         else later(startRound, NEXT_ROUND_MS);
     }
 
@@ -584,7 +591,6 @@ const KlavyeKasifi = (() => {
         }
         if (!wrongThisRound) {
             wrongThisRound = true;
-            sectionWrong++;
             callbacks.onWrong();                 // yalnız turun İLK yanlışı sayılır (el yordamı cezalanmaz)
         } else {
             AudioManager.play('error');
@@ -593,12 +599,17 @@ const KlavyeKasifi = (() => {
         showHint();                              // yanlıştan sonra çocuk asla takılı kalmaz
     }
 
-    // Kısım yıldızı: hatalı tur oranına göre (motorun doğruluk formülüne bağlı değil)
-    function computeStars() {
-        const ratio = sectionWrong / Math.max(1, sectionRounds);
-        if (ratio <= 0.15) return 3;
-        if (ratio <= 0.5) return 2;
-        return 1;
+    // Bölüm bitti: kısmın yıldızı = ilk basışta doğru tuş oranı × oynanan bölüm payı, en az 1. Hemen kaydedilir
+    // (kayıt yalnız yükselir); kısım sonunda motora aynı değer gider.
+    function saveStars() {
+        sectionStagesDone++;
+        const ratio = sectionKeysRight / sectionKeys;
+        const quality = ratio >= 0.9 ? 3 : ratio >= 0.75 ? 2 : 1;
+        sectionStars = Math.max(sectionStars, 1, Math.round(quality * sectionStagesDone / levels[sectionIdx].stages.length));
+        try {
+            Progress.setLevelStars(id, sectionIdx + 1, sectionStars);
+            App.updateStarCounter();
+        } catch (e) { console.warn('[KlavyeKasifi] yıldız şimdi yazılamadı, kısım sonunda yeniden denenecek', e); }
     }
 
     // Bölüm bitti: düğme yok — şerit gösterilir, sıradaki bölüm kendiliğinden başlar.
@@ -613,7 +624,7 @@ const KlavyeKasifi = (() => {
             later(startStage, STAGE_BANNER_MS);
             return;
         }
-        const stars = computeStars();
+        const stars = sectionStars;
         if (sectionIdx >= levels.length - 1) { finish(stars); return; }
         callbacks.onLevelUp(stars);              // motor yıldızı kaydeder, araç çubuğu sonraki kısma geçer
         AudioManager.play('star');

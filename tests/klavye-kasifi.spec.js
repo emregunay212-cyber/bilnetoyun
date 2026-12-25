@@ -363,6 +363,8 @@ test.describe('Klavye Kâşifi — canlı akış', () => {
             await nextRound(page);
         }
         await expect(game(page)).toHaveAttribute('data-bolum', '2/39');
+        // Tek bölüm oynayan çocuk da yıldızını alır: bölüm sonunda yazıldı, kısmın bitmesi beklenmez
+        expect(await page.evaluate(() => Progress.getLevelStars('klavye-kasifi', 1))).toBe(1);
         await page.locator('#game-home').click();
         await page.clock.fastForward(1000);
         await expect(page.locator('#hub')).toBeVisible();
@@ -393,7 +395,8 @@ test.describe('Klavye Kâşifi — canlı akış', () => {
         await expect(game(page)).toHaveAttribute('data-bolum', '18/39');
         await expect(game(page)).toHaveAttribute('data-kisim', 'cumle');
         expect(await page.evaluate(() => GameEngine.getCurrentLevel())).toBe(4);
-        expect(await page.evaluate(() => Progress.getLevelStars('klavye-kasifi', 3))).toBe(3);
+        // Altı bölümden yalnız biri oynandı → 1 yıldız (yıldız oynanan bölüm payıyla)
+        expect(await page.evaluate(() => Progress.getLevelStars('klavye-kasifi', 3))).toBe(1);
         expect(await page.evaluate(() => Progress.getLevelStars('klavye-kasifi', 1))).toBe(0);
         errors.assertClean();
     });

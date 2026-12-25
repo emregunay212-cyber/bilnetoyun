@@ -252,11 +252,11 @@ const TR = {
         ],
         'M': [
             { word: 'Muz', emoji: '🍌' },
-            { word: 'Masa', emoji: '🪑' },
+            { word: 'Mantar', emoji: '🍄' },
             { word: 'Maymun', emoji: '🐒' },
         ],
         'N': [
-            { word: 'Nar', emoji: '🍎' },
+            { word: 'Nota', emoji: '🎵' },
         ],
         'O': [
             { word: 'Okul', emoji: '🏫' },
