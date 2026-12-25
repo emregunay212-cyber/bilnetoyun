@@ -291,6 +291,8 @@ const KelimeTahmin = (() => {
         const W = kok.clientWidth, H = kok.clientHeight, y = W >= 900 && H >= 430 ? 'kt-genis' : W > H && H < 430 ? 'kt-yatik' : 'kt-dik';
         for (const a of ['kt-genis', 'kt-yatik', 'kt-dik']) kok.classList.toggle(a, a === y);
         kok.classList.toggle('kt-kisa', y === 'kt-dik' ? H < 560 : H < 480);
+        kok.classList.toggle('kt-dar', y === 'kt-dik' && H < 470);
+        kok.classList.toggle('kt-serit', y === 'kt-yatik' && H < 300);
         const b = y === 'kt-genis' ? Math.min(Math.max(Math.min(H / 537, W / 1366), 0.8), 1.9) : y === 'kt-dik' ? Math.min(Math.max(Math.min(W / 390, H / 608), 0.8), 1.7) : 1;
         kok.style.setProperty('--b', b.toFixed(3));
         return { W, H, y, b };
@@ -303,14 +305,16 @@ const KelimeTahmin = (() => {
         s.kok.style.setProperty('--m', Math.floor(dar ? (W < 350 ? 17 : n > 6 ? 19 : 23) * (y === 'kt-dik' ? Math.max(b, 1) : 1) : Math.min((s.kok.querySelector('.kt-ben').clientWidth - 14) / n - 3, 54 * b)) + 'px');
         // yazma saksıları: "Gir" yanlarına sığmıyorsa alta iner (dar telefonda uzun kelime)
         const yer = s.orta.clientWidth - 4, gir = (s.klavye.girDugme.offsetWidth || 72) + 10, en = Math.min(dar ? 66 * b : 78 * b, H * (y === 'kt-yatik' ? 0.15 : dar ? (H < 560 ? 0.095 : 0.11) : 0.15));
-        const yanda = Math.min((yer - gir) / n - 4, en), altta = Math.min(yer / n - 4, en), alta = yanda < 34 && altta > yanda;
+        const yanda = Math.min((yer - gir) / n - 4, en), altta = Math.min(yer / n - 4, en), alta = yanda < 34 && altta > yanda && H >= 470 && y === 'kt-dik';
         s.kok.classList.toggle('kt-gir-alta', alta);
         s.kok.style.setProperty('--y', Math.floor(Math.max(alta ? altta : yanda, 26)) + 'px');
         // raf: en az `hedef` sıra görünsün; geniş ekranda iki sütun
-        const raf = s.orta.firstChild, rw = raf.clientWidth, rh = raf.clientHeight, hak = s.A.hak >= 999 ? 12 : s.A.hak;
+        const raf = s.orta.firstChild;
+        raf.style.marginTop = '';
+        const pay = s.kok.querySelector('.kt-ornek') ? 62 : 0, rw = raf.clientWidth - pay, rh = raf.clientHeight, hak = s.A.hak >= 999 ? 12 : s.A.hak;
         // az tahmin varken büyük dururlar; sıra çoğalınca bir kez küçülürler
-        const say = s.kok.querySelectorAll('.kt-sira').length, en1 = dar ? (rh < 130 ? 3 : 4) : 8, hedef = Math.min(hak, say <= (dar ? en1 - 2 : 4) ? (dar ? en1 - 1 : 4) : en1);
-        const enAz = s.kok.classList.contains('kt-kisa') ? 27 : 30, sira = (w) => w * (w < DUZ ? 1.04 : 1.22) + 7;
+        const say = s.kok.querySelectorAll('.kt-sira').length, en1 = dar ? (rh < 60 ? 1 : rh < 95 ? 2 : rh < 130 ? 3 : 4) : 8, hedef = Math.min(hak, say <= (dar ? en1 - 2 : 4) ? (dar ? Math.max(en1 - 1, 1) : 4) : en1);
+        const enAz = s.kok.classList.contains('kt-kisa') ? 26 : 30, sira = (w) => w * (w < DUZ ? 1.04 : 1.22) + 7;
         let secilen = { w: enAz, c: 1 };
         for (const c of dar && rw < 700 ? [1] : [1, 2]) for (let w = (dar ? 60 : 76) * b; w >= enAz; w -= 1) {
             if (n * (w + 3) + 14 > rw / c - 10 || Math.floor((rh - 4) / sira(w)) * c < hedef) continue;
@@ -321,6 +325,10 @@ const KelimeTahmin = (() => {
         s.kok.style.setProperty('--n', String(n));
         raf.classList.toggle('kt-iki', secilen.c === 2);
         raf.classList.toggle('kt-duz', secilen.w < DUZ);
+        // Üstte yarım sıra görünmesin: raf tam sıra boyuna iner
+        const boy = s.kok.querySelector('.kt-sira');
+        const by = boy && boy.getBoundingClientRect().height;
+        if (by && raf.scrollHeight > raf.clientHeight + 1 && by < rh) raf.style.marginTop = Math.ceil((rh - parseFloat(getComputedStyle(raf).paddingTop)) % by) + 1 + 'px';
         raf.scrollTop = raf.scrollHeight;
     }
 
@@ -388,6 +396,7 @@ const KelimeTahmin = (() => {
             if (durdu) { f(); return; }
             durdu = true;
             not.textContent = 'Bekliyor. Geçmek için dokun.';
+            boyla();
         });
     }
     /** Bölüm saksılığı: yıldız kadar çiçek; her bölümün kendi çiçeği */
@@ -554,7 +563,7 @@ const KelimeTahmin = (() => {
             T.zipBuldu = T.zip.length;
             s.oKisi.poz('sevin', 1600);
             s.benKisi.poz('sasir', 1600);
-            s.soz('Ben senin kelimeni buldum! Şimdi sıra sende.');
+            s.soz('Kelimeni buldum! Şimdi sıra sende.');
             cal('success');
         } else s.oKisi.poz('ek', 900);
     }

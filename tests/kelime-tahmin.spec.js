@@ -250,9 +250,14 @@ test.describe('ekran', () => {
                     await new Promise((ok) => setTimeout(ok, 30));
                     g.disconnect();
                     const son = document.querySelector('.kt-raf-ic').lastElementChild, R = document.querySelector('.kt-raf').getBoundingClientRect(), y = son && son.getBoundingClientRect();
-                    return { kusur, degisti, sonGorunur: !son || (y.top >= R.top - 1 && y.bottom <= R.bottom + 1), saksi: document.querySelector('.kt-saksilar .kt-saksi').getBoundingClientRect().width };
+                    // Rafta tam görünen her sıranın harfleri okunur: üstünü hiçbir şey örtmez
+                    const gorunen = [...document.querySelectorAll('.kt-sira')].filter((r) => { const q = r.lastElementChild.lastElementChild.getBoundingClientRect(); return q.top >= R.top && q.bottom <= R.bottom + 1; });
+                    const ortulu = gorunen.flatMap((r) => [...r.querySelectorAll('.kt-harf')].filter((e) => { const q = e.getBoundingClientRect(); return !e.closest('.kt-sira').contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height * 0.7)); }).map((e) => e.textContent));
+                    return { ortulu, sira: gorunen.length, kusur, degisti, sonGorunur: !son || (y.top >= R.top - 1 && y.bottom <= R.bottom + 1), saksi: document.querySelector('.kt-saksilar .kt-saksi').getBoundingClientRect().width };
                 }, L[i]);
                 expect(o.kusur, `${i + 1}. tahmin`).toEqual([]);
+                expect(o.ortulu, 'raftaki harflerin üstü açık').toEqual([]);
+                expect(o.sira, 'rafta görünen sıra').toBeGreaterThanOrEqual(Math.min(i, h === 568 ? 2 : h === 390 ? 3 : 4));
                 expect(o.degisti, 'tuş rafı yeniden çizmez').toBe(0);
                 expect(o.sonGorunur, 'en yeni tahmin rafta görünür').toBe(true);
                 expect(o.saksi).toBeGreaterThanOrEqual(w < 350 ? 34 : 26);
