@@ -315,6 +315,7 @@ test.describe('ana sayfada "Kelimeni yaz" ekranı', () => {
             for (const s of S) await expect(s.p.locator('.mp-game')).toBeVisible();
             await expect(A.p.locator('.word-setup [data-harf]')).toHaveCount(0);
             await A.p.keyboard.type('a');
+            expect(await A.p.evaluate(() => [window.SozcukBankasi.liste().length, window.SozcukBankasi.bul('merdiven').konu]), 'sözcük bankası oyunla iner').toEqual([450, 'Eşya']);
             expect(S.flatMap((s) => s.hatalar)).toEqual([]);
         });
     }
