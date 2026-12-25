@@ -2,7 +2,7 @@
    Desen Tamamlama (Boncuk Atölyesi) testleri — kurallar tarayıcısız: tests/desen-motor.mjs
    --------------------------------------------
    1) Altı bölüm gerçek girişle baştan sona (fare / dokunma / klavye): kusursuz oynayış 3 yıldız, bölüm arasında pencere yok.
-   2) Yanlış, sönme, parlama, yardım (renge bak / biçime bak / sayılar), sürükleme payı, titreyen parmak, iki parmak, erken çıkış,
+   2) Yanlış, sönme, parlama, yardım (renge bak / biçime bak / sayılar), sürükleme payı, titreyen parmak, iki parmak, sonradan değen avuç, erken çıkış,
       kaldığı bölüm, ekran dönmesi, gösteren el, armağan tur, sonradan gelen ses listesi.
    3) Boyanan boncukların rengi ve biçimi gözle ayrılır; resim inmezse de oynanır.
    4) On üç boyda sığma ve dokunma yeri (geniş yazıyla da).
@@ -166,6 +166,33 @@ test.describe('dokunmatik telefon', () => {
             expect(await yildiz(page, no)).toBe(3);
         });
     }
+});
+
+// Chromium'da gerçek çoklu dokunma (CDP), WebKit'te aynı sırayla işaretçi olayı
+test.describe('ağır basan çocuk', () => {
+    test.use({ viewport: { width: 390, height: 664 }, hasTouch: true });
+
+    test('avucu sonradan boş yere değerse de dokunuşu sayılır; avucun kalkması bir şey değiştirmez', async ({ page, browserName }) => {
+        await ac(page, 3);
+        const b = await hazir(page), o = await orta(page, b.dogru[0]), parmak = [o.x, o.y, 1], avuc = [376, 650, 2];
+        const nerede = ([x, y]) => page.evaluate(([X, Y]) => { const e = document.elementFromPoint(X, Y), d = e && e.closest('[data-is]'); return !e || !e.closest('.ds-kap') ? 'oyun dışı' : d ? d.dataset.no : 'boş'; }, [x, y]);
+        expect(await nerede(avuc)).toBe('boş');
+        expect(await nerede(parmak)).toBe(await page.locator(b.dogru[0]).getAttribute('data-no'));
+        const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+        const dokun = async (tur, P) => {
+            if (cdp) return cdp.send('Input.dispatchTouchEvent', { type: tur, touchPoints: P.map(([x, y, id]) => ({ x, y, id, radiusX: 8, radiusY: 8, force: 1 })) });
+            const [x, y, id] = P[P.length - 1];
+            return page.evaluate(([t, X, Y, n]) => document.elementFromPoint(X, Y).dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: n, pointerType: 'touch', isPrimary: n === 1, clientX: X, clientY: Y, button: 0, buttons: t === 'pointerup' ? 0 : 1 })), [tur === 'touchStart' ? 'pointerdown' : 'pointerup', x, y, id]);
+        };
+        await dokun('touchStart', [parmak]);
+        await page.waitForTimeout(250);
+        await dokun('touchStart', [parmak, avuc]);
+        await page.waitForTimeout(1050);
+        await dokun('touchEnd', [parmak]);
+        await expect.poll(async () => (await puan(page)).correct, { timeout: 4000 }).toBe(1);
+        await dokun('touchEnd', [avuc]);
+        expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
+    });
 });
 
 test.describe('davranış', () => {

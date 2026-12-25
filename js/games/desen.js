@@ -479,8 +479,8 @@ const Desen = (() => {
         if (e.button > 0) return;
         const b = e.target.closest && e.target.closest('[data-is]');
         elGizle(); bosSay();
+        if (!b || !kap.contains(b)) return;                          // boş yere değen avuç, boncuğa ağır basan parmağı "duran" yapmaz
         tutulan.forEach((t) => { t.duran = true; });
-        if (!b || !kap.contains(b)) return;
         basilan = b;
         if (b.dataset.is === 'p') { pandaTik(); return; }
         if (kilit || !O.soru) return;
