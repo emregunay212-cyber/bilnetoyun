@@ -50,12 +50,12 @@ const turSec = (page, tur) => page.evaluate((t) => {
     DesenMotor.baslat = (...a) => { const O = f(...a), i = O.liste.findIndex((s) => s.kural === t || s.tip === t); for (let q = 0; O.i < i && q < 9; q++) { O.soru.bitti = true; O.sonraki(); } return O; };
 }, tur);
 
-// Ekrana bakan çocuk: etkin boşluğun doğru seçeneği ve yanlışları. Kural burada yeniden bulunur, motora sorulmaz
-const bak = (page) => page.evaluate(() => {
+// Ekrana bakan çocuk: etkin boşluğun (son: sondaki boşluğun) doğru seçeneği ve yanlışları. Kural burada yeniden bulunur, motora sorulmaz
+const bak = (page, son) => page.evaluate((sonda) => {
     const kap = document.querySelector('.ds-kap');
     if (!kap || kap.classList.contains('senlik')) return null;
     const G = [...kap.querySelectorAll('.ds-goz')], acik = G.filter((b) => b.getAttribute('aria-disabled') !== 'true'), sec = (b) => `.ds-goz[data-no="${b.dataset.no}"]`;
-    const bos = { tip: kap.dataset.tip, dogru: [], yanlis: [] }, yuva = kap.querySelector('.ds-yuva.aktif');
+    const bos = { tip: kap.dataset.tip, dogru: [], yanlis: [] }, yuva = sonda ? [...kap.querySelectorAll('.ds-yuva')].pop() : kap.querySelector('.ds-yuva.aktif');
     if (kap.classList.contains('bitti') || !yuva) return bos;
     if (kap.dataset.tip === 'kur') return { ...bos, dogru: acik.map(sec) };
     const BOY = ['en küçük', 'küçük', 'büyük', 'en büyük'];
@@ -72,16 +72,16 @@ const bak = (page) => page.evaluate(() => {
     };
     const yanit = [0, 1, 2].map(bul).join('|'), d = acik.filter((b) => coz(b.getAttribute('aria-label')).join('|') === yanit);
     return { ...bos, dogru: d.map(sec), yanlis: acik.filter((b) => !d.includes(b)).map(sec) };
-});
-const hazir = async (page) => { let b; await expect.poll(async () => { b = await bak(page); return b === null || b.dogru.length > 0; }, { timeout: 8000 }).toBe(true); return b; };
+}, son);
+const hazir = async (page, son) => { let b; await expect.poll(async () => { b = await bak(page, son); return b === null || b.dogru.length > 0; }, { timeout: 8000 }).toBe(true); return b; };
 const puan = (page) => page.evaluate(() => ({ ...GameEngine.getScore(), seviye: GameEngine.getCurrentLevel(), durum: GameEngine.getState() }));
 const yildiz = (page, n) => page.evaluate((b) => Progress.getLevelStars('desen', b), n);
 const dolu = (page) => page.locator('.ds-slot > .ds-parca').count();
 
-// Bir bölümü ekrandan okuyarak bitirir. bas(seçici): gerçek giriş
-async function oyna(page, bolum, bas, hamleSay = 20) {
-    for (let i = 0; i < hamleSay; i++) {
-        const b = await hazir(page);
+// Bir bölümü ekrandan okuyarak bitirir. bas(seçici): gerçek giriş · son: boşluklar sondan doldurulur
+async function oyna(page, bolum, bas, son) {
+    for (let i = 0; i < 20; i++) {
+        const b = await hazir(page, son);
         if (b === null || (await puan(page)).seviye !== bolum) return;
         const once = await puan(page), kac = await dolu(page);
         await bas(b.dogru[i % (b.tip === 'kur' ? b.dogru.length : 1)]);
@@ -144,8 +144,16 @@ test.describe('dokunmatik telefon', () => {
         await expect.poll(async () => (await puan(page)).seviye, { timeout: 10000 }).toBe(2);
     });
 
+    test('6. bölüm: iki boncuğu bilen çocuk sondaki boşluğunkinden başlayınca da 3 yıldız alır', async ({ page }) => {
+        test.setTimeout(90000);
+        await ac(page, 6);
+        await oyna(page, 6, (s) => page.locator(s).tap(), true);
+        expect((await puan(page)).wrong).toBe(0);
+        expect(await yildiz(page, 6)).toBe(3);
+    });
+
     for (const no of [3, 6]) {
-        test(`her şeye çift dokunan çocuk ${no}. bölümü bitirir, ${no === 6 ? 'geçişteki dokunuş sayılmaz' : 'kusursuz'}`, async ({ page }) => {
+        test(`her şeye çift dokunan çocuk ${no}. bölümü kusursuz bitirir: ikinci dokunuş sayılmaz`, async ({ page }) => {
             test.setTimeout(90000);
             await ac(page, no);
             await oyna(page, no, async (s) => {
@@ -154,8 +162,8 @@ test.describe('dokunmatik telefon', () => {
                 await page.waitForTimeout(90);
                 await page.touchscreen.tap(o.x, o.y);
             });
-            if (no === 3) expect((await puan(page)).wrong).toBe(0);
-            expect(await yildiz(page, no)).toBeGreaterThanOrEqual(no === 3 ? 3 : 1);
+            expect((await puan(page)).wrong).toBe(0);
+            expect(await yildiz(page, no)).toBe(3);
         });
     }
 });
@@ -223,6 +231,23 @@ test.describe('davranış', () => {
         await expect(page.locator('.ds-say')).toHaveText(['1', '2', '3', '4']);
     });
 
+    test('5. bölüm: boş yer sayı da boy da göstermez, geniş dokunma yeri durur; salkım deliğin alt ucuna da bırakılır', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 640 });
+        await ac(page);
+        for (const tur of ['azal', 'boy', 'say']) {
+            await turSec(page, tur);
+            await bolumAc(page, 5);
+            await hazir(page);
+            const o = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.ds-soru')), b = parseFloat(document.querySelector('.ds-dizi').style.getPropertyValue('--b')); return { cizgi: s.borderTopColor, en: parseFloat(s.width) / b, boy: parseFloat(s.height) / b, yer: document.querySelector('.ds-yuva').offsetHeight / b }; });
+            expect(o.cizgi, tur + ': kesik çizgili delik yok').toBe('rgba(0, 0, 0, 0)');
+            expect([o.en, o.boy].every((v) => v < 1), tur + ': "?" salkım boyunda değil').toBe(true);
+            if (tur !== 'boy') expect(o.yer, tur + ': dokunma yeri salkım boyunda').toBeGreaterThan(2);
+        }
+        const b = await hazir(page), k = (await orta(page, '.ds-yuva')).k;
+        await tasi(page, b.dogru[0], k.x + k.width / 2, k.y + k.height - 6);
+        await expect.poll(async () => (await puan(page)).correct).toBe(1);
+    });
+
     test('sürükle: yuvanın 40 px dışına bırakınca da oturur, boşa bırakınca döner; titreyen parmak dokunuştur', async ({ page }) => {
         await ac(page, 6);
         let b = await hazir(page);
@@ -271,6 +296,48 @@ test.describe('davranış', () => {
             at(window, 'pointerup', 11, x2 + 1, y2 + 1);
         }, [b.dogru[0], b.yanlis[0]]);
         expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
+    });
+
+    test('iki parmak: tableti tutan parmak, öteki boncuğu taşırken kalkarsa da dokunuş sayılmaz', async ({ page }) => {
+        await ac(page, 3);
+        const b = await hazir(page);
+        await page.evaluate(async ([n1, n2]) => {
+            const at = (e, tur, id, x, y) => e.dispatchEvent(new PointerEvent(tur, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: id === 11, clientX: x, clientY: y, button: 0, buttons: 1 }));
+            const q = (s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return [e, r.left + r.width / 2, r.top + r.height / 2]; };
+            const [e2, x2, y2] = q(n2), [e, x, y] = q(n1), [, sx, sy] = q('.ds-yuva.aktif');
+            at(e2, 'pointerdown', 11, x2, y2);
+            await new Promise((t) => setTimeout(t, 800));
+            at(e, 'pointerdown', 12, x, y); at(window, 'pointermove', 12, (x + sx) / 2, (y + sy) / 2);
+            at(window, 'pointerup', 11, x2, y2);
+            at(window, 'pointermove', 12, sx, sy); at(window, 'pointerup', 12, sx, sy);
+        }, [b.dogru[0], b.yanlis[0]]);
+        expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
+    });
+
+    test('sesli kural yarıda kesilmez: yönerge kolyenin kuralı bitince okunur', async ({ page }) => {
+        await page.addInitScript(() => {
+            const S = new EventTarget(), ses = { lang: 'tr-TR', name: 'Deneme', localService: true, default: true, voiceURI: 'x' };
+            let bit = 0;
+            window.__okunan = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+            S.speaking = false; S.getVoices = () => [ses];
+            S.cancel = () => { clearTimeout(bit); S.speaking = false; };
+            S.speak = (u) => { const o = { metin: u.text, bitti: false }; window.__okunan.push(o); S.speaking = true; bit = setTimeout(() => { o.bitti = true; S.speaking = false; }, 2800); };
+            Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: S });
+        });
+        await ac(page);
+        await page.locator((await hazir(page)).dogru[0]).click();
+        await expect.poll(() => page.evaluate(() => { const i = window.__okunan.findIndex((o) => o.metin === 'kırmızı, mavi, kırmızı, mavi'); return i < 0 ? null : window.__okunan.slice(i, i + 2).map((o, k) => (k ? o.metin : o.bitti)); }), { timeout: 12000 }).toEqual([true, 'Sırada hangi boncuk var? Onu ipe tak.']);
+    });
+
+    test('konuşma balonunun kuyruğu dar telefonda yazının ilk harfini kesmez', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 640 });
+        await ac(page, 6);
+        await hazir(page);
+        await page.addStyleTag({ content: '[class*=toast] { visibility: hidden !important; }' });
+        const clip = await page.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('.ds-yazi')); const r = g.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+        const once = await page.screenshot({ clip });
+        await page.addStyleTag({ content: '.ds-yazi::before { display: none !important; }' });
+        expect((await page.screenshot({ clip })).equals(once), 'kuyruk kalkınca yazı aynı kalır').toBe(true);
     });
 
     test('armağan tur: yıldız ondan önce yazılır; üç boncuk seçince kural üç kez yinelenir, üçü aynı olamaz', async ({ page }) => {

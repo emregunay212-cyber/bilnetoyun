@@ -130,7 +130,11 @@ BOLUMLER.forEach((B, b) => {
     for (let t = 0; t < 600; t++) { const O = oyna(no, (o, s) => Math.floor(rnd() * s.secenek.length)); Y[yildiz(O.dogru, O.yanlis)]++; }
     ok(Y[1] >= 600 * 0.88, `${no}. bölüm: rastgele basan 1 yıldız (${Y})`); ok(Y[3] <= 600 * 0.05, `${no}. bölüm: karalamayla 3 yıldız çıkmaz (${Y})`);
     // Bir kez şaşıran çocuk 2 yıldız alır
-    { let sasti = false; const O = oyna(no, (o, s) => { if (!sasti && s.dogru.length) { sasti = true; return (s.dogru[0] + 1) % s.secenek.length; } return s.tip === 'kur' ? [0, 1, 2][s.birim.length] : s.dogru[s.aktif]; }); esitMi(yildiz(O.dogru, O.yanlis), 2); }
+    { let sasti = false; const O = oyna(no, (o, s) => { if (!sasti && s.dogru.length) { sasti = true; return s.secenek.findIndex((_, i) => !s.dogru.includes(i)); } return s.tip === 'kur' ? [0, 1, 2][s.birim.length] : s.dogru[s.aktif]; }); esitMi(yildiz(O.dogru, O.yanlis), 2); }
+    if (B.iki) for (let t = 0; t < 200; t++) {        // yönerge sıra söylemez: hep ikinci boşluğunkinden ya da karışık sırayla başlayan bilen çocuk da kusursuzdur
+        const O = oyna(no, (o, s) => { if (s.tip === 'kur') return [0, 1, 2][s.birim.length]; const acik = s.yuva.map((_, i) => i).filter((i) => !s.yuva[i].tamam); return s.dogru[acik[t % 2 ? acik.length - 1 : Math.floor(rnd() * acik.length)]]; });
+        esitMi([O.dogru, O.yanlis, yildiz(O.dogru, O.yanlis)], [birim, 0, 3], 'boşlukları istediği sırayla dolduran çocuk 3 yıldız');
+    }
     sonuc.push(`${no}: rastgele 1★ %${Math.round(Y[1] / 6)}`);
 });
 
@@ -149,6 +153,16 @@ for (let t = 0; t < 60; t++) {                       // iki boşluk: istenen sı
     ok(O.sec(1)); esitMi(O.dene(s.dogru[1]).turBitti, false); esitMi(s.aktif, 0); ok(!O.sec(1), 'dolu yuva seçilmez');
     esitMi(O.dene(s.dogru[1], 1).sonuc, 'yok'); esitMi(s.yuva[0].sonuk.length, 0);
     ok(O.dene(s.dogru[0], 0).turBitti);
+}
+for (let t = 0; t < 60; t++) {                       // iki boşlukta dokunma ve sürükleme: gereken boncuk sönmez, gerekmeyen iki boşlukta da söner
+    let O, s;
+    do { O = M.baslat(6, rnd); s = O.soru; } while (s.dogru[0] === s.dogru[1]);
+    const [a, b] = s.dogru, y = s.secenek.findIndex((_, i) => i !== a && i !== b);
+    esitMi([O.dene(y).say, O.sonukMu(y)], ['yanlis', true]);
+    esitMi(O.dene(a, 1).say, 'yanlis', 'yanlış boşluğa SÜRÜKLENEN boncuk yanlıştır'); ok(!O.sonukMu(a), 'ama öteki boşluğa gerekir: sönmez');
+    const r = O.dene(a); esitMi([r.sonuc, r.yuva, s.aktif], ['dogru', 0, 1], 'dokununca kendi boşluğuna gider');
+    ok(O.sonukMu(y) && O.sonukMu(a)); esitMi(O.dene(y).say, null, 'gerekmeyen, ötekinde ikinci kez yanlış saydırmaz'); esitMi(O.yanlis, 2);
+    ok(O.dene(b).turBitti);
 }
 {   // 4. bölümde neyin yanlış olduğu bilinir (sahne ona göre yardım eder)
     const gor = new Set();

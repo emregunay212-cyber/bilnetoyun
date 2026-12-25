@@ -167,6 +167,9 @@
         // Boş yuvalardan hangisi doldurulacak (iki boşluklu soruda çocuk değiştirebilir)
         O.sec = function (k) { const y = O.soru && O.soru.yuva[k]; if (!y || y.tamam) return false; O.soru.aktif = k; return true; };
 
+        // Bu boncuğu bekleyen açık yuva (yoksa -1)
+        const bekleyen = O.bekleyen = (n) => O.soru.yuva.findIndex((q, i) => !q.tamam && O.soru.dogru[i] === n);
+
         O.dene = function (n, k) {
             const s = O.soru;
             if (O.bitti || !s || s.bitti) return YOK;
@@ -174,10 +177,14 @@
             if (!x) return YOK;
             if (s.tip === 'kur') return kurDene(s, n);
             if (k !== undefined && !O.sec(k)) return YOK;
+            // Yönerge sıra söylemez: dokunulan boncuk öteki boşluğunsa oraya takılır
+            if (k === undefined && s.dogru[s.aktif] !== n && bekleyen(n) >= 0) s.aktif = bekleyen(n);
             const y = s.yuva[s.aktif], d = s.dizi[y.yer], no2 = s.aktif;
             if (y.sonuk.includes(n)) { y.inat++; return { ...YOK, sonuc: 'sonuk', yuva: no2 }; }
             if (!esit(x, d)) {
-                y.sonuk.push(n); y.hata++; O.yanlis++;
+                // Dokunulan boncuk hiçbir boşluğun değildir: ötekinde de sönük kalır, bir daha yanlış saydırmaz
+                s.yuva.forEach((q) => { if (q === y || (k === undefined && !q.sonuk.includes(n))) q.sonuk.push(n); });
+                y.hata++; O.yanlis++;
                 const fark = x.r !== d.r && x.s === d.s ? 'renk' : x.s !== d.s && x.r === d.r ? 'sekil' : 'ikisi';
                 return { ...YOK, sonuc: 'yanlis', say: 'yanlis', yuva: no2, fark };
             }
@@ -189,6 +196,8 @@
             if (!s.bitti) s.aktif = s.yuva.findIndex((q) => !q.tamam);
             return { sonuc: 'dogru', say, yuva: no2, turBitti: s.bitti, puanBitti: s.bitti && !liste.slice(O.i + 1).some((q) => !q.armagan) };
         };
+        // Soluk duracak seçenek: etkin yuvada yanlış bulunan. Öteki boşluğa gereken boncuk sönmez
+        O.sonukMu = (n) => (O.soru.tip === 'kur' ? O.kurOlmaz(n) : O.soru.yuva[O.soru.aktif].sonuk.includes(n) && bekleyen(n) < 0);
         // Üçüncü boncuk ilk ikisiyle aynı olamaz: kural en az iki çeşit boncuk ister
         O.kurOlmaz = (n) => { const b = O.soru.birim; return b.length === 2 && b[0] === b[1] && b[0] === n; };
         function kurDene(s, n) {

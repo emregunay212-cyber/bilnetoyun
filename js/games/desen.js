@@ -15,6 +15,7 @@ const Desen = (() => {
     const AZ = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const RESIMSIZ_BEKLE = 8000;                    // inmeyen resim sayfası en çok 8 saniyede bir yeniden istenir
     const TITREME = 24;                             // parmak en çok bu kadar kaydıysa sürükleme değil dokunuştur (px)
+    const DURAN = 700;                              // bundan uzun duran parmak tableti tutuyor olabilir; aynı boncuğa bundan çabuk ikinci basış da tek dokunuştur (ms)
     const YAKALA = 46;                              // sürüklenen boncuk yuvaya bu kadar yakın bırakılsa da takılır
     const VUR = 170, DALGA = 80, GOSTERI = 2600;    // kural çalarken ve kolye bitince boncuk arası süre · bölüm sonu
     const BOYLAR = [0, 0.46, 0.64, 0.82, 1];        // 'boy' sorusunda küçükten büyüğe
@@ -24,7 +25,7 @@ const Desen = (() => {
 
     let G = null, sayfaHata = {}, boyalar = {};
     let kap, el, O, cb, bolum, zaman = [], bosta = 0, pozNo = 0, kuralNo = 0, odakNo = 0;
-    let kilit, tutulan = new Map(), elAnim = null, elYolu = null, dinleyen = [], gozcu = null, basilan = null, olay = 0, ipucuTur = -1, L = null, biten = [], gosteriMi = false, sonYer = '';
+    let kilit, tutulan = new Map(), elAnim = null, elYolu = null, dinleyen = [], gozcu = null, basilan = null, olay = 0, ipucuTur = -1, L = null, biten = [], gosteriMi = false, sonYer = '', bekleyenSoz = 0;
 
     const later = (f, ms) => { const t = setTimeout(() => { zaman = zaman.filter((x) => x !== t); f(); }, ms); zaman.push(t); return t; };
     const vazgec = (t) => { clearTimeout(t); zaman = zaman.filter((x) => x !== t); };
@@ -32,7 +33,9 @@ const Desen = (() => {
     const h = (etiket, sinif, ust, yazi) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (yazi !== undefined) e.textContent = yazi; if (ust) ust.appendChild(e); if (etiket === 'button') e.type = 'button'; return e; };
     const hepsi = (s) => [...kap.querySelectorAll(s)];
     const ses = (ad) => { if (typeof AudioManager !== 'undefined') AudioManager.play(ad); };
-    const say = (metin) => { if (window.OyunOku) OyunOku.soyle(metin); };
+    const say = (metin) => { vazgec(bekleyenSoz); if (window.OyunOku) OyunOku.soyle(metin); };
+    // Süren sözü kesmez (biten kolyenin kuralı sonuna kadar duyulsun); en çok 2,5 sn bekler
+    const bitinceSay = (metin, ms, kalan = 2500) => { vazgec(bekleyenSoz); bekleyenSoz = later(() => (kalan > 0 && window.speechSynthesis && speechSynthesis.speaking ? bitinceSay(metin, 125, kalan - 125) : say(metin)), ms); };
     const ziplat = (e, sinif) => { if (!e) return; e.classList.remove(sinif); void e.offsetWidth; e.classList.add(sinif); };
     const yer = (e, x, y, w, yuk) => { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = w + 'px'; e.style.height = yuk + 'px'; };
     const DPR = () => Math.min(2, window.devicePixelRatio || 1);
@@ -214,7 +217,7 @@ const Desen = (() => {
         el.sus = [resim('makara', 'ds-sus', kap), resim('dokuk', 'ds-sus', kap)];
         el.soz = h('div', 'ds-soz', kap);
         el.yazi = h('span', 'ds-yazi', el.soz); el.yazi.setAttribute('role', 'status');
-        if (window.OyunOku) el.soz.appendChild(OyunOku.dugme(() => O.soru && O.soru.oku, 'ds-dinle'));
+        if (window.OyunOku) el.soz.appendChild(OyunOku.dugme(() => { vazgec(bekleyenSoz); return O.soru && O.soru.oku; }, 'ds-dinle'));
         el.tepsi = h('div', 'ds-tepsi duz', kap);
         el.tepsir = h('canvas', 'ds-tepsir', el.tepsi); el.tepsir.setAttribute('aria-hidden', 'true');
         el.dizi = h('div', 'ds-dizi', el.tepsi);
@@ -397,9 +400,9 @@ const Desen = (() => {
     function aktifle() {
         const s = O.soru, n = s.tip === 'kur' ? s.birim.length : s.aktif;
         hepsi('.ds-yuva').forEach((b) => b.classList.toggle('aktif', +b.dataset.no === n));
-        const y = s.yuva[s.aktif], p = O.parlayan();
+        const p = O.parlayan();
         hepsi('.ds-goz').forEach((b) => {
-            const i = +b.dataset.no, son = s.tip === 'kur' ? O.kurOlmaz(i) : !!y && y.sonuk.includes(i);
+            const i = +b.dataset.no, son = O.sonukMu(i);
             b.classList.toggle('sonuk', son); b.classList.toggle('parla', i === p);
             if (son) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
         });
@@ -436,7 +439,7 @@ const Desen = (() => {
         yerlestir();
         if (kap.dataset.giris === 'tus') ilkOdak();
         later(() => { el.dizi.dataset.giris = ''; el.dizi.classList.remove('giris'); }, 700);
-        later(() => say(s.oku), 250);
+        bitinceSay(s.oku, 250);
         // İlk kolyede el gösterir; sonraki bölümlerin ilkinde dizi bir kez sırayla zıplar (yeni kural gözle ve kulakla tanıtılır)
         if (O.i === 0 && bolum > 1) later(() => kuralCal(), 1000);
         bosSay(O.i === 0 ? (bolum === 1 ? 1100 : 6500) : s.tip === 'kur' ? 2500 : 9000);
@@ -476,6 +479,7 @@ const Desen = (() => {
         if (e.button > 0) return;
         const b = e.target.closest && e.target.closest('[data-is]');
         elGizle(); bosSay();
+        tutulan.forEach((t) => { t.duran = true; });
         if (!b || !kap.contains(b)) return;
         basilan = b;
         if (b.dataset.is === 'p') { pandaTik(); return; }
@@ -522,7 +526,7 @@ const Desen = (() => {
         if (kilit || e.type !== 'pointerup' || !O.soru) return;
         if (y >= 0) { dene(t.n, O.soru.tip === 'kur' ? undefined : y, a); return; }
         if (t.kaydi && git >= TITREME) return;                       // boşluğa bırakıldı: boncuk yerine döner
-        if (e.timeStamp - t.an > 700 && olay !== t.olay) return;     // duran parmak kalktı, bu arada öteki parmak oynadı
+        if (e.timeStamp - t.an > DURAN && (t.duran || olay !== t.olay)) return;      // duran parmak kalktı: öteki parmak oynuyor ya da oynadı
         dene(t.n, undefined);
     }
     // Klavye ve ekran okuyucu: tık, işaretçi olmadan gelir
@@ -569,8 +573,12 @@ const Desen = (() => {
 
     // ------------------------------------------------------------ hamle
     function dene(n, k, nereden) {
-        const s = O.soru, x = s.secenek[n], b = goz(n), r = O.dene(n, k);
+        const s = O.soru, x = s.secenek[n], b = goz(n);
+        // Çift dokunan çocuk: az önce takılan boncuğa ikinci basış, öteki boşluğa gerekmiyorsa sayılmaz
+        if (k === undefined && s.takilan === n && performance.now() - s.takildi < DURAN && O.bekleyen(n) < 0) return;
+        const r = O.dene(n, k);
         if (r.sonuc === 'yok') return;
+        if (r.sonuc === 'dogru' && s.tip !== 'kur') { s.takilan = n; s.takildi = performance.now(); }
         olay++;
         kuralNo++;
         if (r.sonuc === 'sonuk') { ziplat(b, 'salla'); aktifle(); return; }          // sönene yeniden basan çocuğa doğrusu parlar
@@ -663,7 +671,7 @@ const Desen = (() => {
         boyunCiz(s, Math.min(3, gosteriYer(true)));
         kap.classList.add('senlik');
         soz(s.tip === 'kur' ? 'Senin kuralın, senin kolyen!' : bolum === levels.length ? 'Bütün kolyeler hazır!' : 'Kolyen çok güzel!');
-        say(el.yazi.textContent);
+        bitinceSay(el.yazi.textContent, 0);
         el.soz.classList.add('oldu');
         poz('mutlu');
         const R = Object.keys(M.RENKLER), S = Object.keys(M.SEKILLER);
@@ -696,7 +704,7 @@ const Desen = (() => {
     function elGizle() { elYolu = null; if (elAnim) { elAnim.cancel(); elAnim = null; } if (el && el.el) el.el.hidden = true; }
     function elYenile() { if (elYolu) { const y = elYolu; elGizle(); elGoster(y.n, y.k); } }
     function elGoster(n, k) {
-        const a = goz(n), b = kap.querySelector(k === undefined ? '.ds-yuva.aktif' : `.ds-yuva[data-no="${k}"]`);
+        const a = goz(n), b = kap.querySelector((k === undefined ? '.ds-yuva.aktif' : `.ds-yuva[data-no="${k}"]`) + ' .ds-soru');
         if (!a || !b) return;
         elGizle();
         elYolu = { n, k };

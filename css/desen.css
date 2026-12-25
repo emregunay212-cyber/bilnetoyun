@@ -45,9 +45,10 @@
 @keyframes dsGidik { 20% { transform: rotate(-4deg); } 45% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); } }
 
 /* ---- yönerge balonu ---- */
+/* Kuyruk balonun üstünde ama yazının altında çizilir: dar ekranda ilk harfi kesmez */
 .ds-soz { position: absolute; z-index: 4; display: flex; align-items: center; gap: 8px; pointer-events: none; }
-.ds-yazi { position: relative; background: var(--ds-krem); border-radius: 22px; padding: 9px 20px 10px; font-weight: 600; font-size: calc(clamp(20px, 2.4vmin + 9px, 28px) * var(--o, 1)); line-height: 1.12; text-wrap: balance; text-align: center; box-shadow: 0 3px 0 #E5C8B4, 0 6px 14px rgba(120, 66, 52, .18); }
-.ds-yazi::before { content: ''; position: absolute; left: -9px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--ds-krem); transform: rotate(45deg); border-radius: 0 0 0 6px; }
+.ds-yazi { position: relative; z-index: 0; background: var(--ds-krem); border-radius: 22px; padding: 9px 20px 10px; font-weight: 600; font-size: calc(clamp(20px, 2.4vmin + 9px, 28px) * var(--o, 1)); line-height: 1.12; text-wrap: balance; text-align: center; box-shadow: 0 3px 0 #E5C8B4, 0 6px 14px rgba(120, 66, 52, .18); }
+.ds-yazi::before { content: ''; position: absolute; z-index: -1; left: -9px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--ds-krem); transform: rotate(45deg); border-radius: 0 0 0 6px; }
 .ds-kap[data-bicim="yan"] .ds-yazi { max-width: 11em; }
 .ds-kap[data-bicim="dik"] .ds-yazi { font-size: clamp(19px, 5.3vw, 32px); padding: 8px 14px 9px; }
 .ds-kap[data-bicim="basik"] .ds-yazi { font-size: clamp(16px, 2.3vw, 21px); padding: 6px 12px 7px; }
@@ -94,10 +95,16 @@
 .ds-yuva { --e: max(var(--b), 44px); position: absolute; left: calc(var(--e) * -.5); top: calc(var(--e) * -.5); width: var(--e); height: var(--e); border-radius: 50% !important; }
 .ds-soru { position: absolute; left: 50%; top: 50%; width: calc(var(--b) * .94); height: calc(var(--b) * .94); translate: -50% -50%; border-radius: 50%; border: max(3px, calc(var(--b) * .055)) dashed #B9C2F2; background: #1A2150; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: calc(var(--b) * .52); line-height: 1; color: #C9D0F6; }
 .ds-slot.sark .ds-yuva { --e: max(var(--b) * 1.16, 44px); top: calc(var(--b) * .06); height: calc(var(--b) * 2.6); border-radius: 26px !important; }
-.ds-slot.sark .ds-soru { width: calc(var(--b) * 1.08); height: calc(var(--b) * 2.5); border-radius: calc(var(--b) * .5); }
+.ds-slot.sark .ds-soru { top: calc(var(--b) * .56); }
+.ds-slot.sark .ds-yuva::before { content: ''; position: absolute; left: 50%; top: calc(var(--b) * -.06); width: 3px; height: calc(var(--b) * .3); margin-left: -1.5px; background: #F0C878; }
+/* 5. bölüm "kaç tane" ve "hangi boy" sorar: kesik çizgili bir delik yanlış sayıyı ya da boyu gösterirdi. Kenarı belirsiz bir "?" ne sayı söyler ne boy */
+.ds-kap[data-tip="sarkac"] .ds-soru, .ds-kap[data-tip="boy"] .ds-soru { border-color: transparent; background: radial-gradient(circle, #1A2150 34%, transparent 70%); font-size: calc(var(--b) * .66); box-shadow: none; }
+.ds-kap[data-tip="sarkac"] .aktif .ds-soru, .ds-kap[data-tip="boy"] .aktif .ds-soru { animation-name: dsSoru; }
+@keyframes dsSoru { 50% { scale: 1.2; text-shadow: 0 0 .35em rgba(255, 224, 138, .75); } }
 .ds-yuva.aktif .ds-soru { border-color: var(--ds-isik); color: var(--ds-isik); box-shadow: 0 0 0 0 rgba(255, 224, 138, .55); animation: dsNabiz 1.5s ease-in-out infinite; }
 @keyframes dsNabiz { 50% { box-shadow: 0 0 0 max(5px, calc(var(--b) * .12)) rgba(255, 224, 138, .22); scale: 1.05; } }
 .ds-yuva.ustunde .ds-soru { background: #46539E; scale: 1.14; animation: none; border-style: solid; }
+.ds-kap[data-tip="sarkac"] .ustunde .ds-soru, .ds-kap[data-tip="boy"] .ustunde .ds-soru { background: radial-gradient(circle, #5B69BD 34%, transparent 70%); animation: none; }
 .ds-yuva.vur { animation: dsHopla .42s var(--ds-cik); }
 
 /* ---- seçenekler: porselen gözler ---- */
