@@ -193,12 +193,8 @@ const Jigsaw = (() => {
           const prog = container.querySelector('.jig-progress');
           if (prog) prog.textContent = `Yerleştirilen: ${placedCount}/${currentLevel.totalPieces}`;
 
-          if (placedCount >= currentLevel.totalPieces) {
-            later(() => {
-              Particles.celebrate();
-              callbacks.onComplete();
-            }, 600);
-          }
+          // Yıldız hemen yazılır: 600 ms beklerken "Ana Sayfa"ya basan çocuk yıldızını yitiriyordu (kutlamayı motor geciktirir)
+          if (placedCount >= currentLevel.totalPieces) callbacks.onComplete();
         } else {
           // Wrong placement
           cell.classList.add('jig-wrong');

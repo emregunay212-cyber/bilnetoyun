@@ -7,14 +7,20 @@
    Yükleme: js/games/klavye-dizilim.js'ten SONRA (window.KlavyeDizilim). Yayımlar: window.OnParmakEkran.
 
    API:
-     OnParmakEkran.olustur(kap, { el = true, klavye = true, basinca }) → {
+     OnParmakEkran.olustur(kap, { el = true, klavye = true, basinca, shiftte }) → {
        vurgula(ch)        sıradaki karakter: tuşu + parmak(lar)ı + gerekiyorsa karşı Shift `is-hedef`; null/'' → temizle
        bas(ch, dogruMu)   basılan karakterin tuşu kısa süre `is-down` (doğru) ya da `is-yanlis` (yanlış); Shift'liyse Shift de
+       shiftBirak(kesin)  dokunuşla açılmış Shift'i kapatır (yeni bölüm); parmak üstündeyse açık kalır, kesin: true
+                          (gerçek klavyeye geçildi) onu da kapatır
        goster({ el, klavye })  el / klavye katmanını göster-gizle; ikisi de kapalıysa ekran yer kaplamaz (hidden)
        yokEt()            zamanlayıcılar + dinleyici kaldırılır, ekran kaptan çıkarılır
      }
-     Dokunma: tuş `<g data-code>` pointerdown → basinca(tuşun Shift'siz karakteri) — modülün press() yolu.
-     Pasif `< >` (IntlBackslash), Shift ve süs tuşları (Tab, Caps, Enter, …) tepkisiz.
+     Dokunma: tuş `<g data-code>` pointerdown → basinca(karakter) — modülün press() yolu. Her parmak sayılır (birincil
+     olmayan da): iki elle yazan çocuğun ikinci parmağı yutulmaz. Ekrandaki Shift (hangisi olursa) iki türlü çalışır:
+     dokun-bırak → sıradaki tek tuş üst karakterini verir (ikinci dokun-bırak vazgeçer); basılı tut → bırakana kadar her
+     tuş. Açıkken iki Shift de `is-tutulu`: maviyken harf HEP üst karakterdir, o yüzden kapanma parmak kalkınca olur.
+     shiftte(code) true dönerse dokunuş oyunda kullanıldı: bırakınca Shift kapanır.
+     Pasif `< >` (IntlBackslash) ve süs tuşları (Tab, Caps, Enter, …) tepkisiz.
 
    Katmanlar (alttan üste): tepsi → tuşlar (g[data-code], tıklanır) → eller (g.op-eller) → vurgular (g.op-vurgular:
    her tuşun hedef/basış kopyası, yalnız durum sınıfı varken görünür) → etiketler (g.op-etiketler). Üst üç katman
@@ -114,6 +120,7 @@
         const D = window.KlavyeDizilim;
         const ayar = opts || {};
         const basinca = typeof ayar.basinca === 'function' ? ayar.basinca : null;
+        const shiftte = typeof ayar.shiftte === 'function' ? ayar.shiftte : null;
 
         const sarmal = document.createElement('div');
         sarmal.className = 'op-ekran';
@@ -130,7 +137,7 @@
         const etiketKatmani = el('g', { class: 'op-etiketler', 'pointer-events': 'none', 'aria-hidden': 'true' }, svg);
 
         const tuslar = new Map();      // code → { g, vurgu, etiket }
-        const karakterOfKod = new Map(); // code → dokunmada üretilen karakter (Shift'siz)
+        const dokunulan = new Map();   // code → { alt, ust }: dokunmada üretilen karakter (Shift'siz / Shift'li)
 
         function kapakCiz(g, b) {
             el('rect', { class: 'op-tus__taban', x: b.x, y: b.y + 4, width: b.w, height: KAPAK_YUK, rx: 9 }, g);
@@ -186,13 +193,13 @@
                 const harf = t.alt !== t.ust && t.alt.toLocaleUpperCase('tr-TR') === t.ust;
                 tusEkle(t.code, { sira, o: SIRA_BASI[sira] + i, w: 1 },
                     harf ? { tek: t.alt, pasif: t.pasif } : { alt: t.alt, ust: t.ust, pasif: t.pasif });
-                if (!t.pasif) karakterOfKod.set(t.code, t.alt);
+                if (!t.pasif) dokunulan.set(t.code, t);
             });
         });
         tusEkle('ShiftLeft', SHIFT_YERI.ShiftLeft, { yazi: 'Shift' });
         tusEkle('ShiftRight', SHIFT_YERI.ShiftRight, { yazi: 'Shift' });
         tusEkle(D.BOSLUK.code, BOSLUK_TUSU, { yazi: 'boşluk' });
-        karakterOfKod.set(D.BOSLUK.code, D.BOSLUK.alt);
+        dokunulan.set(D.BOSLUK.code, D.BOSLUK);
         // Boşluk yazısı tuşun alt yarısına, iki başparmağın arasına
         const bosEtiket = tuslar.get(D.BOSLUK.code).etiket.querySelector('text');
         bosEtiket.setAttribute('y', String(Number(bosEtiket.getAttribute('y')) + 10));
@@ -275,27 +282,63 @@
             sarmal.hidden = !elAcik && !klavyeAcik;
         }
 
+        // Dokunmayla Shift: shiftParmak = üstünde duran parmağın pointerId'si (null: bırakıldı, açıksa tek tuşluk)
+        let shiftAcik = false, shiftParmak = null, birakincaKapat = false;
+
+        function shiftYaz(acik) {
+            shiftAcik = acik;
+            ['ShiftLeft', 'ShiftRight'].forEach((code) => sinifla(code, 'is-tutulu', acik));
+        }
+
+        function shiftBirak(kesin) {
+            if (kesin) shiftParmak = null;
+            if (shiftAcik && shiftParmak === null) shiftYaz(false);
+        }
+
+        function parmakKalkti(e) {
+            if (shiftParmak === null || e.pointerId !== shiftParmak) return;
+            shiftParmak = null;
+            if (birakincaKapat) shiftYaz(false);     // tutarken yazıldı ya da ikinci dokunuş; yoksa sıradaki tuşu bekler
+        }
+
         function dokun(e) {
-            if (e.button !== 0 || e.isPrimary === false) return;   // yalnız birincil düğme / ilk dokunuş
+            if (e.button !== 0) return;               // yalnız birincil düğme; ikinci parmak da button 0 gelir
             const g = e.target && e.target.closest ? e.target.closest('[data-code]') : null;
             if (!g || !svg.contains(g)) return;
-            const ch = karakterOfKod.get(g.getAttribute('data-code'));
-            if (ch === undefined) return;            // pasif `< >`, Shift
+            const code = g.getAttribute('data-code');
+            const t = dokunulan.get(code);
+            const shiftMi = code === 'ShiftLeft' || code === 'ShiftRight';
+            if (!t && !shiftMi) return;               // pasif `< >`
             e.preventDefault();                       // odak oyun alanında kalsın, metin seçilmesin
+            parmakKalkti(e);                          // aynı parmak Shift'ten klavyenin DIŞINDA kalkmış olabilir
+            if (shiftMi) {
+                const kullanildi = !!(shiftte && shiftte(code));
+                shiftParmak = e.pointerId;
+                birakincaKapat = kullanildi || shiftAcik;    // açıkken ikinci dokunuş vazgeçer — ama parmak KALKINCA: tutup yazabilir
+                shiftYaz(true);
+                return;
+            }
+            const ch = shiftAcik ? t.ust : t.alt;
+            if (shiftParmak !== null) birakincaKapat = true;
+            else if (shiftAcik) shiftYaz(false);
             if (basinca) basinca(ch);
         }
         svg.addEventListener('pointerdown', dokun);
+        svg.addEventListener('pointerup', parmakKalkti);
+        svg.addEventListener('pointercancel', parmakKalkti);
 
         function yokEt() {
             sondur.forEach((z) => clearTimeout(z));
             sondur.clear();
             svg.removeEventListener('pointerdown', dokun);
+            svg.removeEventListener('pointerup', parmakKalkti);
+            svg.removeEventListener('pointercancel', parmakKalkti);
             hedefler = [];
             sarmal.remove();
         }
 
         goster({ el: ayar.el, klavye: ayar.klavye });
-        return { vurgula, bas, goster, yokEt };
+        return { vurgula, bas, shiftBirak, goster, yokEt };
     }
 
     window.OnParmakEkran = Object.freeze({ olustur });
