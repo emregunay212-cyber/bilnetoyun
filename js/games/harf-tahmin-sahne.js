@@ -60,6 +60,7 @@ window.HarfTahminSahne = (() => {
         const later = (f, ms) => { const t = setTimeout(() => { zaman.delete(t); f(); }, ms); zaman.add(t); return t; };
         kok.style.setProperty('--n', n);
         resimler(kok);
+        kok.addEventListener('contextmenu', (e) => e.preventDefault());      // uzun basınca tarayıcı menüsü açılmasın
         const arka = h('div', 'it-arka', kok), onlar = [h('div', 'it-on it-on1', kok), h('div', 'it-on it-on2', kok)];
         arka.setAttribute('aria-hidden', 'true');
         h('div', 'it-isikip', arka);
@@ -145,7 +146,11 @@ window.HarfTahminSahne = (() => {
             // Zemin sözün hizasından başlar; dükkânda tente büyük tabelanın hemen altına asılır
             const yer = (e) => e.getBoundingClientRect(), k0 = yer(kok), s0 = yer(soz.offsetParent && !kok.classList.contains('bitti') ? soz : alt);
             cizgi({ '--ufuk': Math.max(H * 0.3, s0.top - k0.top - 6) });
-            if (duzen === 'genis') onlar.forEach((o, i) => { const t = yer([buyuk, kucuk][i].t), q = yer(o); o.style.setProperty('--ust', Math.round(t.bottom - q.top + 8) + 'px'); });
+            if (duzen === 'genis') {
+                const R = onlar.map((o, i) => [o, yer([buyuk, kucuk][i].t), yer(o)]);
+                R.forEach(([o, t, q]) => o.style.setProperty('--ust', Math.round(t.bottom - q.top + 8) + 'px'));
+                kok.classList.toggle('camsiz', R.some(([, t, q]) => q.bottom - t.bottom < 112));      // alçak kalan cam ince şerit gibi durur: iki dükkânda da çizilmez
+            }
             elYeri();
         }
         let kare = 0;

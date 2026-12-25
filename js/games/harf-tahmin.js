@@ -324,6 +324,8 @@ const HarfTahmin = (() => {
         const kok = h('div', 'it it-final duz', kap);
         HarfTahminSahne.resimler(kok);
         h('div', 'it-arka', kok);
+        HarfTahminSahne.resim('zip_sevinc', 'it-dans sol', kok);
+        HarfTahminSahne.resim('top_sevinc', 'it-dans sag', kok);
         const p = h('div', 'it-final-kart mp-game-over', kok);
         h('h2', '', p, hepsi ? 'Bütün sokak ışıl ışıl!' : 'Sokağın sonuna geldin!');
         h('p', 'it-neden', p, hepsi ? `${L.reduce((t, _, i) => t + HarfTahminMotor.yildizi(k, i), 0)} yıldız topladın.` : `${yanan} tabela yanıyor, ${L.length - yanan} tabela seni bekliyor.`);
@@ -366,6 +368,7 @@ const HarfTahmin = (() => {
             const b = dugme(ek, 'Zıp\'la oyna', 'it-tek', () => api.oyna({ tek: true, dukkan: d }));
             h('small', '', b, HarfTahminMotor.DUKKANLAR[d].ad);
             h('p', 'it-ya', ek, 'ya da arkadaşınla:');
+            b.focus({ preventScroll: true });                          // Enter sıradaki dükkânı açar
         },
         /** "Kelimeni yaz" ekranı: tabela diliyle yönerge, ünlü kutuları yuvarlak, üç öneri. api: { uzunluk, koy(kelime) } */
         yaz(ekran, api) {
