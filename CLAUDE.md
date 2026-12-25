@@ -720,18 +720,18 @@ const ModulAdi = (() => {
   yıldız HEMEN motora gider (`cbs.onLevelRepeat`: yaş seviyesi aynı kalır) — çocuk beklemeden çıksa da kaybolmaz; sıradaki resmin
   parça sayısı yaş bandının içinde ayarlanır (yukarıdaki basamak kuralı). `BITIS_MS` (350) sonra resim bütünleşir ve tepsinin yerinde **bitiş panosu** çıkar (`.yb-altyazi`: ad + yapan +
   `.yb-yildizlar` + `.yb-sonraki` düğmesi); konfeti + `complete` sesini modül çalar. `BEKLE_MS` (4 sn) sonra `sonrakineGec` → sahne `SOLMA_MS` solar →
-  `yapbozBaslat(d.sonraki)`. **Sıradaki resim** (`sonrakiResim`) = resim seçme ekranındaki sıranın bir sonraki kartı; grup çipi seçiliyse o grubun içinde kalır,
+  `yapbozBaslat(d.sonraki)`. **Sıradaki resim** (`sonrakiResim`) = resim seçme ekranındaki sıranın bir sonraki BİTMEMİŞ kartı (hepsi bittiyse bir sonraki); grup çipi seçiliyse o grubun içinde kalır,
   sonuncudan başa döner. Düğme hem haber verir (sıradaki resmin küçüğü + `--bekle` süresince dolan şerit) hem kestirme (basan beklemez). Çocuk "Resimler"e /
   hub'a dönerse `durum` değişir, bekleyen zamanlayıcılar hiçbir şey yapmaz. Pano tepsiye SIĞMALI: `yerlestir` tepsinin boyuna göre sınıf verir
   (`yb-kisa` < 236 px: süs ikonu yok · `yb-siki` < 176: küçük ölçüler · `yb-minik` < 132: yapan satırı yok · `yb-dar` < 250 px en: düğmede yazı yok) — testte ölçülür.
   `.yb-sonraki` `click`e ek olarak `pointerup`la da çalışır: dokunmatik Chromium'da parça SAVRULARAK bırakılınca (parmak hareket ederken kalkınca) ardından gelen
-  ilk dokunuş `click` üretmiyor (benzetimde ölçüldü; parmak durup kalkınca üretiyor). `.yb-geri` / `.yb-ornek` yalnız `click` dinler (pointerup'ta DOM'u hemen
-  değiştirmek hayalet tıklama doğurur) — aynı durumda ilk dokunuş boşa gidebilir; gerçek telefonda doğrulanmadı.
+  ilk dokunuş `click` üretmiyor (benzetimde ölçüldü; parmak durup kalkınca üretiyor). Üç düğme de (`.yb-sonraki`, `.yb-geri`, `.yb-ornek`)
+  `dugmeBagla` ile bağlıdır: click + pointerup, geç gelen click yutulur.
 - Kesim: parçalar DOSYA DEĞİL. Tek JPG'den çalışma anında `Path2D` + `clip()` ile kesilir; her iç kenar üç kübik Bézier (boyun + yuvarlak kulak), tohumlu rastgele
   (`<resim id>:<sut>x<sat>` → aynı resim + seviye hep aynı kesilir). Komşular aynı kenarı ileri/geri dolaşır → boşluksuz oturur (test alanla ölçer). `KULAK`/`OYNAMA` değişirse `PAY` ≥ 3·KULAK + OYNAMA kalmalı.
 - Girdi: Pointer Events sahnede (`.yb-sahne`, `touch-action: none`), parçalar `pointer-events: none` (saydam kenar payı komşuyu kapatmasın) — tepside isabet YUVAYA göre hesaplanır.
   Sürükle-bırak + dokun-seç/dokun-yerleştir. Doğru hücre ya da yuvanın 0,6 hücre yakını = oturur; tahtada yanlış hücre = hata (parça tepsiye döner); tahta dışına bırakmak hata değil.
-  Dokunmatikte parça parmağın 0,55 hücre üstünde taşınır. Yıldız: hata ≤ ⌈n/4⌉ → 3, ≤ n → 2, yoksa 1 (`onComplete(yildiz)`).
+  Dokunmatikte parça parmağın en çok `PARMAK_PAYI` (44 px) üstünde taşınır; bırakınca parmağın YA DA parçanın gözü doğruysa oturur, hata yalnız ikisi de tahtada ve yanlış gözdeyken sayılır (`birakmaKarari`). Her parmak ayrı izlenir (`d.tutan`: pointerId → parça); duran parmağın kalkması seçim sayılmaz; ikinci parmağın düğme/kart dokunuşunu `ikinciParmak` tıklamaya çevirir. Yıldız: hata ≤ ⌈n/4⌉ → 3, ≤ n → 2, yoksa 1 (`onComplete(yildiz)`).
 - Yerleşim (`olc`): geniş ekranda tepsi sağda (%36), dik ekranda altta. Tepsideki parçanın kısa kenarı `TEPSI_HEDEF` (48 px) altına düşecekse hepsi dizilmez:
   sığdığı kadarı görünür, kalanı SIRADA bekler (`.yb-sirada`, "+N" etiketi); parça oturunca boşalan yuvaya sıradaki gelir. Sıra oyunu kilitlemez (her parça her an konabilir).
   Tepside iki dikdörtgen var: `geo.tg` = görünen kesikli çerçeve, `geo.te` = yuvaların dizildiği alan (çerçeveden kulak payı kadar içeride: kenardaki parçanın kulağı
@@ -752,10 +752,16 @@ const ModulAdi = (() => {
   (içerik sınırı) → `npm run yapboz:check`. Geniş tek renk alanı olan resim (gece göğü, düz duvar) üst seviyelerde ayırt edilemeyen parça üretir; seçerken dikkat.
   Kaynakta çerçeve/boş köşe varsa `kirp`. **Yeni grup** = "gruplar"a kayıt + `data/icons.json` "dosyalar"a `assets/images/oyun/yapboz/grup-<id>.svg` (Plush adıyla) + `npm run icons`
   + `css/yapboz.css`'te grubun dört rengi (yoksa varsayılan mavi kalır); ikon eksikse `yapboz:check` durur. Commons art arda çok istekte 429 döner: araç bekleyip sürdürür.
-- Test: `npm run test:yapboz` (12 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = yaş seviyesi,
+- **Kayıt (`Progress` ayarları):** `yapbozYas` (son yaş) · `yapbozBiten` `{ <resim id>: '0300' }` = her yaş seviyesinde o resmin en iyi yıldızı · `yapbozYarim` `{ '<resim id>_<yaş>': '<basamak>.<hata>.<yerleşen parça no,…>' }`.
+  Kesim tohumlu olduğu için parça numarası (satır × sütun sayısı + sütun) yeter; her yerleşmede anında yazılır, bitince silinir, bozuk kayıt yok sayılır (`yarimCoz`). Kesim ya da `levels[].basamak` değişirse eski yarım kayıtlar
+  başka parçayı gösterir: anahtarın adını değiştir. Kartta bitince yıldızlar (`.yb-kart-bitti`), yarımken "12 / 30" hapı (`.yb-kart-yarim`), grup başlığında "5 / 18" (`.yb-grup-sayi`); hepsi seçili yaşa göre (`isaretle`).
+- **Klavye:** sahne odaklanır; oklar tepside gezer, Enter / boşluk alır, oklar göze götürür, Enter koyar; tahtanın tepsiye bakan kenarından çıkınca tepsiye döner (`tus`, `imlecCiz`, `.yb-imlec`). Galeride Enter sıradaki resmi açar (`galeriTus`).
+- **Ağ:** önce 400 px'lik küçük resimle başlar, büyüğü inince parçalar yeniden çizilir; ikisi de inmezse "Bir daha dene" düğmesi + `TEKRAR_MS` aralıkla ve ağ dönünce kendiliğinden.
+- **Üst çubuk:** `js/engine.js` küçük yaşları "bitti" yeşili yapıp bitişte yıldızı boşaltıyor; `ustCubuk(yildiz)` bunu yalnız Yapboz ekranında düzeltir.
+- Test: `npm run test:yapboz` (22 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = yaş seviyesi,
   `basamak`, `sonrakiParca` = SIRADAKİ yapbozun parça sayısı, `sonraki` = bitince gelecek resmin kimliği, `bekle`). `Yapboz.__basamak(b)` yaş bandının basamağını
   doğrudan kurar (30 parçayı iki resim çözmeden denemek için). `Yapboz.__bekle(ms)` biten resmin ekranda kalma süresini değiştirir: pano / kesim ölçen test
-  süreyi UZATIR (denetimler yavaş makinede geçişle yarışmasın), yalnız geçişi deneyen kısaltır. Kayıt: yalnız `Progress` ayarı `yapbozYas` (ilerleme motorun yıldızlarında).
+  süreyi UZATIR (denetimler yavaş makinede geçişle yarışmasın), yalnız geçişi deneyen kısaltır. Kural testi: `node tests/yapboz-motor.mjs`.
   Test fikstürü (`tests/helpers/guest-seed.js`) her sayfa yüklemesinde ilerlemeyi yeniden yazar → kalıcılık sayfa yenileyerek DEĞİL, `GameEngine.startGame(Yapboz, 1)` ile denenir.
 
 ### Altın Avı (online, kendi lobisi — `js/games/altin-avi.js`, `rooms/altin-avi/<KOD>`)
