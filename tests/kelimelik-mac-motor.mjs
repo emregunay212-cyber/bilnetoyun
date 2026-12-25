@@ -23,7 +23,7 @@ const vt = (v) => {
 const kopya = (o) => vt(JSON.parse(JSON.stringify(o)));
 const toplam = (o) => M.dizi(o.bag).length + Object.values(o.racks || {}).reduce((t, r) => t + M.dizi(r).length, 0) + M.dizi(o.board).length;
 const mac = (ek = {}) => {
-  const o = M.katil(kopya(M.bekleme('ABCD', 'a', 'Ada', 1000)), 'b', 'Bora');
+  const o = M.misafirOl(kopya(M.bekleme('ABCD', 'a', 'Ada', 1000)), 'b', 'Bora');
   return kopya(Object.assign(o, ek));
 };
 const yatay = (soz, c = 7, r = 7) => [...soz].map((letter, i) => ({ r, c: c + i, letter }));
@@ -155,12 +155,12 @@ await dene('el birleştirme: çocuğun dizdiği sıra ve taş kimlikleri korunur
 
 /* ── Odaya katılma ── */
 await dene('katılma: ikinci misafir yazamaz ("oda dolu"); bozuk torbayla gelen oda temiz torbayla başlar', () => {
-  const o = kopya(M.bekleme('ABCD', 'a', 'Ada', 1000)), dolu = kopya(M.katil(o, 'b', 'Bora'));
+  const o = kopya(M.bekleme('ABCD', 'a', 'Ada', 1000)), dolu = kopya(M.misafirOl(o, 'b', 'Bora'));
   assert.deepEqual([dolu.state, dolu.pids, dolu.turn, toplam(dolu)], ['PLAYING', ['a', 'b'], 'a', 100]);
   assert.equal(dolu.createdAt, 1000); assert.deepEqual(dolu.names, { a: 'Ada', b: 'Bora' });
-  assert.equal(M.katil(kopya(dolu), 'c', 'Can'), undefined); assert.equal(M.nedenKatilamaz(dolu), 'full');
+  assert.equal(M.misafirOl(kopya(dolu), 'c', 'Can'), undefined); assert.equal(M.nedenKatilamaz(dolu), 'full');
   assert.equal(M.nedenKatilamaz({ state: 'OVER' }), 'over'); assert.equal(M.nedenKatilamaz(null), 'not-found');
-  const kotu = kopya(M.katil(Object.assign(kopya(M.bekleme('ABCD', 'a', 'Ada', 1)), { bag: ['<b>', 'A'] }), 'b', 'Bora'));
+  const kotu = kopya(M.misafirOl(Object.assign(kopya(M.bekleme('ABCD', 'a', 'Ada', 1)), { bag: ['<b>', 'A'] }), 'b', 'Bora'));
   assert.equal(toplam(kotu), 100); assert.ok(M.denetle(kotu, 'a', D.isValid));
 });
 await dene('katılırken vazgeçen: oynanmadıysa oda beklemeye döner; oynandıysa ayrıldı yazılır', () => {
@@ -210,8 +210,11 @@ await dene('denetim: kare dışı, harf olmayan, üst üste, kopuk ya da sözlü
   assert.equal(bak({ racks: { a: ['A', 'kötü yazı'], b: [] } }), false, 'el'); assert.equal(bak({ bag: ['A', 'yazı'] }), false, 'torba');
   assert.equal(M.denetle(mac({ board: { 0: { r: 7, c: 7, l: 'A' }, 5: { r: 7, c: 8, l: 'T' } } }), 'a', D.isValid).sozler.has('AT'), true, 'seyrek dizi nesne gelir');
 });
-await dene('eski sürümün harfi seçilmemiş jokeri: iki sürümde de geçen sözcükte oyun sürer, geçmeyende biter', () => {
-  assert.ok(M.denetle(mac({ board: tasla('EV*') }), 'a', D.isValid)); assert.equal(M.denetle(mac({ board: tasla('*V') }), 'a', D.isValid), null);
+await dene('eski sürümün harfi sorulmamış jokeri: bir harfle sözcük oluyorsa oyun sürer, iletide yalnız puan yazılır; ikiden çok joker taşı olmaz', () => {
+  const bak = (soz) => M.denetle(mac({ board: tasla(soz) }), 'a', D.isValid);
+  for (const s of ['EV*', 'KED*', '*V', 'K*D*']) assert.ok(bak(s), s);
+  for (const s of ['KT*B', 'E*V*L*R', '*'.repeat(8)]) assert.equal(bak(s), null, s);
+  assert.equal(M.rakipSozu({ by: 'b', words: ['EV*'], score: 9 }, bak('EV*').sozler, D.gosterilebilir), 'Rakibin 9 puan aldı. ');
 });
 await dene('ileti: gösterilemeyen, tahtada durmayan sözcük yazılmaz, yalnız puan yazılır', () => {
   const T = new Set(['KEDİ', 'EVLER', 'KIRIM']), g = D.gosterilebilir, s = (words, score = 14) => M.rakipSozu({ by: 'b', words, score }, T, g);

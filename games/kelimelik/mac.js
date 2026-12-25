@@ -24,7 +24,7 @@ const KelimelikMac = (() => {
   const eli = (oda, kim) => dizi((oda.racks || {})[kim]);
 
   /* ── Başlangıç ── */
-  const bekleme = (kod, ben, ad, damga) => ({ code: kod, state: 'WAITING', createdAt: damga, hostId: ben, pids: [ben], names: { [ben]: ad }, scores: { [ben]: 0 }, racks: {}, bag: E.newBag(), board: [], turn: null, passes: 0, last: null, winner: null });
+  const bekleme = (kod, ben, ad, zaman) => ({ code: kod, state: 'WAITING', createdAt: zaman, hostId: ben, pids: [ben], names: { [ben]: ad }, scores: { [ben]: 0 }, racks: {}, bag: E.newBag(), board: [], turn: null, passes: 0, last: null, winner: null });
   function dagit(pids, bag) {
     const racks = {}, scores = {};
     for (const p of pids) { racks[p] = E.draw(bag, EL); scores[p] = 0; }
@@ -33,7 +33,7 @@ const KelimelikMac = (() => {
   const yeni = (pids) => dagit(pids, E.newBag());
 
   /* ── Odaya katılma ── */
-  function katil(oda, ben, ad) {
+  function misafirOl(oda, ben, ad) {
     const P = dizi(oda.pids);
     if (oda.state !== 'WAITING' || P.length !== 1 || P[0] === ben) return undefined;
     const bag = dizi(oda.bag), saglam = bag.length === TAS && bag.every(tasMi);
@@ -99,11 +99,13 @@ const KelimelikMac = (() => {
     return B;
   }
   /** Odadan gelen oyun çizilebilir mi: → { tahta, sozler } ya da null. Kare sınırı, tek Türkçe harf, taşlar ortadan birbirine
-      bağlı, yan yana duran her dizi geçerli sözcük, el ve torba yalnız taş. Eski sürümün '*' taşı (harfi seçilmemiş joker) da
-      taştır: iki sürümün sözlüğü de onu yok sayar. */
+      bağlı, yan yana duran her dizi geçerli sözcük, el ve torba yalnız taş. Eski sürüm jokeri harfini sormadan '*' yazar (en çok
+      iki tane olur): yerine bir harf konunca geçerli sözcük çıkıyorsa yeter, eski sekmedeki çocuk boşuna atılmaz. */
   function denetle(oda, ben, gecerli) {
     const T = dizi(oda.board), el = eli(oda, ben), bag = dizi(oda.bag), B = E.newBoard();
     if (T.length > TAS || el.length > EL || bag.length > TAS || !el.every(tasMi) || !bag.every(tasMi)) return null;
+    if (T.filter(t => t && t.l === '*').length > E.DIST['*']) return null;
+    const gecer = (s) => gecerli(s) || (s.includes('*') && [...E.ALFABE].some(h => gecer(s.replace('*', h))));
     for (const t of T) {
       if (!t || !kareMi(t.r) || !kareMi(t.c) || !tasMi(t.l) || B[t.r][t.c]) return null;
       B[t.r][t.c] = { letter: t.l, joker: !!t.j || t.l === '*' };
@@ -126,7 +128,7 @@ const KelimelikMac = (() => {
       for (let i = r, k = c; dolu(i, k); i += dr, k += dc) s += B[i][k].letter;
       if (s.length > 1) sozler.add(s);
     }
-    for (const s of sozler) if (!gecerli(s)) return null;
+    for (const s of sozler) if (!gecer(s)) return null;
     return { tahta: B, sozler };
   }
   /** Eldeki taşların kimliğini ve çocuğun dizdiği sırayı koruyarak yeni eli kurar */
@@ -172,7 +174,7 @@ const KelimelikMac = (() => {
   function rakipSozu(last, tahtadakiler, goster) {
     if (!last) return '';
     if (last.pass) return 'Rakip pas geçti. ';
-    const L = dizi(last.words).filter(w => typeof w === 'string' && tahtadakiler.has(w) && goster(w)), p = puanMi(last.score) ? last.score : 0;
+    const L = dizi(last.words).filter(w => typeof w === 'string' && !w.includes('*') && tahtadakiler.has(w) && goster(w)), p = puanMi(last.score) ? last.score : 0;
     return L.length ? 'Rakip: ' + L.join(', ') + ' (+' + p + '). ' : p ? 'Rakibin ' + p + ' puan aldı. ' : 'Rakibin oynadı. ';
   }
   function bitisSozu(oda, ben, oteki) {
@@ -187,7 +189,7 @@ const KelimelikMac = (() => {
   }
 
   return {
-    KOPMA_MS, bekleme, yeni, katil, nedenKatilamaz, katilmaktanVazgec, hamle, gec, tahta, denetle, elBirlestir, rakip, puani, eli,
+    KOPMA_MS, bekleme, yeni, misafirOl, nedenKatilamaz, katilmaktanVazgec, hamle, gec, tahta, denetle, elBirlestir, rakip, puani, eli,
     rakipDurumu, kopmaylaBitir, dondu, ayril, benimSozum, rakipSozu, bitisSozu, oyuncuAdi, dizi,
   };
 })();

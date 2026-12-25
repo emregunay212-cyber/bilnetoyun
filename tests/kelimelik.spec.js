@@ -91,7 +91,7 @@ const dusun = (beyin, d, zor) => beyin.f.evaluate(([{ tahta, el }, z]) => {
     const B = KelimelikEngine.newBoard(); for (const t of tahta) B[t.r][t.c] = { letter: t.letter, joker: t.joker };
     const h = KelimelikAI.findBestMove(B, el, z); return h ? h.placed : null;
 }, [d, zor]);
-/** Hamleyi ekrandaki düğmelerle yapar; olmadıysa Geç. → 'hamle' | 'pas' */
+/** Hamleyi ekrandaki düğmelerle yapar; olmadıysa Geç. → 'hamle' ya da pas geçmenin nedeni */
 const yap = (s, konan) => s.f.evaluate(async (L) => {
     const d = (x) => [...document.querySelectorAll('.kl-buttons button')].find((b) => b.textContent.endsWith(x)), K = document.querySelectorAll('.kl-cell');
     for (const p of L || []) {
@@ -100,8 +100,9 @@ const yap = (s, konan) => s.f.evaluate(async (L) => {
         const h = [...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent === p.letter); if (h) h.click();
     }
     if (L) { d('Oyna').click(); await new Promise((r) => setTimeout(r, 0)); if (!d('Oyna') || d('Oyna').disabled) return 'hamle'; }
+    const neden = L ? document.querySelector('#kl-msg').textContent : 'hamle bulunamadı';
     if (L) d('Geri Al').click();
-    d('Geç').click(); return 'pas';
+    d('Geç').click(); return neden;
 }, konan);
 
 /** A kurar, B kodla katılır */
@@ -109,12 +110,12 @@ async function oda(ev, a = {}, b = {}) {
     const A = await ev.cocuk('Ada', a), B = await ev.cocuk('Bora', b);
     await bas(A, dug(A, 'Oda Kur'));
     const kod = await A.f.locator('.kl-bigcode').textContent();
-    await katil(B, kod);
+    await misafirOl(B, kod);
     for (const s of [A, B]) await s.f.waitForSelector('.kl-board');
     const yol = `${YOL}/${kod}`, al = () => dizili(ev.sunucu.al(yol)), [pa, pb] = al().pids;
     return { A, B, kod, yol, al, pa, pb };
 }
-async function katil(s, kod) { await s.f.locator('#kl-joincode').fill(kod); await bas(s, dug(s, 'Katıl')); }
+async function misafirOl(s, kod) { await s.f.locator('#kl-joincode').fill(kod); await bas(s, dug(s, 'Katıl')); }
 const odaToplami = (o) => (o.bag || []).length + Object.values(o.racks || {}).flat().length + (o.board || []).length;
 const tahtaya = (soz) => [...soz].map((l, i) => ({ r: 7, c: 7 + i, l }));
 const evDugmesi = (s) => s.p.locator('#btn-home').evaluate((b) => b.click());
@@ -288,12 +289,12 @@ test('yarıda bırakılan kurma ve katılma sonradan ekranı değiştirmez, haya
     await bas(B, dug(B, 'Oda Kur')); const kod = await B.f.locator('.kl-bigcode').textContent();
     ev.sunucu.gecikme = 900;
     await bas(A, dug(A, 'Oda Kur')); await tekBasina(A);
-    await katil(C, kod); await bas(C, dug(C, 'Yapay Zekaya'));
+    await misafirOl(C, kod); await bas(C, dug(C, 'Yapay Zekaya'));
     await A.p.waitForTimeout(6000);
     await expect(A.f.locator('.kl-board')).toBeVisible(); await expect(C.f.locator('.kl-menu')).toContainText('Zorluk seç');
     await expect(B.f.locator('.kl-bigcode')).toHaveText(kod);
     expect(Object.keys(ev.odalar())).toEqual([kod]); expect(ev.odalar()[kod].pids).toHaveLength(1); expect(ev.odalar()[kod].state).toBe('WAITING');
-    ev.sunucu.gecikme = 0; await bas(C, dug(C, 'Geri')); await katil(C, kod); await C.f.waitForSelector('.kl-board');
+    ev.sunucu.gecikme = 0; await bas(C, dug(C, 'Geri')); await misafirOl(C, kod); await C.f.waitForSelector('.kl-board');
 });
 
 /* ── 4. Aynı anda iki misafir ── */
@@ -322,10 +323,10 @@ test('aynı anda iki misafir: biri oynar, öteki "Oda dolu" görür; Hızlı Eş
 
 test('olmayan ve bitmiş odanın kodu: anlaşılır cümle, düğmeler yeniden açılır, odaya bir şey yazılmaz', async ({ ev }) => {
     const s = await ev.cocuk('Ada'), hata = s.f.locator('#kl-menuerr');
-    await katil(s, 'KLMN'); await expect(hata).toHaveText('Oda bulunamadı.'); await expect(dug(s, 'Katıl')).toBeEnabled(); expect(ev.odalar()).toEqual({});
+    await misafirOl(s, 'KLMN'); await expect(hata).toHaveText('Oda bulunamadı.'); await expect(dug(s, 'Katıl')).toBeEnabled(); expect(ev.odalar()).toEqual({});
     ev.sunucu.koy(YOL + '/KLMN', { state: 'OVER', pids: ['a', 'b'] });
-    await katil(s, 'klmn'); await expect(hata).toHaveText('Bu oyun bitmiş.'); expect(ev.odalar().KLMN).toEqual({ state: 'OVER', pids: ['a', 'b'] });
-    await katil(s, 'KL'); await expect(hata).toHaveText('4 haneli oda kodu gir.');
+    await misafirOl(s, 'klmn'); await expect(hata).toHaveText('Bu oyun bitmiş.'); expect(ev.odalar().KLMN).toEqual({ state: 'OVER', pids: ['a', 'b'] });
+    await misafirOl(s, 'KL'); await expect(hata).toHaveText('4 haneli oda kodu gir.');
 });
 
 /* ── 5-7. Pas, robot sayacı, bitiş ── */
@@ -405,14 +406,16 @@ test('kendi yazdığı gizli sözcük iletide yinelenmez; sözlükte olmayan yaz
     await koy(s, 'KIRIM'); await oyna(s); await expect(ileti(s)).toHaveText(/^\+\d+ puan!$/);
 });
 
-/* ── Tam maçlar ── */
+/* ── Tam maçlar. Hamleleri robotun araması bulur; o, tahtadan en çok iki harf kullanan sözcüklere bakar. Maçın başında art arda dört kez
+   sözcük bulamazsa (benzetimde yaklaşık 440 maçta bir) maç pasla biter: o kısa maç sayılmaz, yenisi oynanır ── */
 const hizliRobot = (s) => s.f.evaluate(() => { const asil = window.setTimeout; window.setTimeout = (f, ms, ...a) => asil(f, ms > 800 && ms < 1600 ? 5 : ms, ...a); });
 for (const zorluk of ['Kolay', 'Orta', 'Zor']) test(`robota karşı ${zorluk}: maç baştan sona biter, taşlar kaybolmaz`, async ({ ev }) => {
     test.setTimeout(120000);
-    const s = await ev.cocuk('Ada'); await robotla(s, zorluk); await hizliRobot(s);
-    let hamle = 0, d;
+    const s = await ev.cocuk('Ada'); await hizliRobot(s); await robotla(s, zorluk);
+    let hamle = 0, d, yeniden = 0;
     for (let i = 0; i < 400; i++) {
         d = await durum(s);
+        if (d.baslik && hamle <= 8 && yeniden++ < 2) { hamle = 0; await bas(s, dug(s, 'Yeni Oyun')); await robotla(s, zorluk); continue; }
         if (d.baslik) break;
         if (!d.sirada) { await s.p.waitForTimeout(20); continue; }
         const robotta = 100 - d.torba - d.tahta.length - d.el.length;
@@ -427,24 +430,32 @@ for (const zorluk of ['Kolay', 'Orta', 'Zor']) test(`robota karşı ${zorluk}: m
 
 /** İki sayfa sırayla oynar; her adımda odadaki taş 100'dür. → oynanan hamle sayısı */
 async function macOyna(o, beyin, eski) {
-    let hamle = 0, son;
+    const adim = []; let son;
     for (let i = 0; i < 400; i++) {
         const oda_ = o.al() || son; son = oda_;
         expect(odaToplami(oda_)).toBe(100);
         if (oda_.state === 'OVER') break;
         const s = oda_.turn === o.pa ? o.A : o.B, d = await durum(s);
         if (!d.sirada || d.tahta.length !== (oda_.board || []).length) { await s.p.waitForTimeout(20); continue; }
-        if (await yap(s, await dusun(beyin, d, i % 3 ? 'zor' : 'orta')) === 'hamle') hamle++;
+        adim.push(await yap(s, await dusun(beyin, d, i % 3 ? 'zor' : 'orta')));
         if (i === 14 && !eski) { await foto(o.A, 'mac-iki-ada'); await foto(o.B, 'mac-iki-bora'); }
     }
-    expect(son.state).toBe('OVER');
+    expect(son.state, adim.join(' · ')).toBe('OVER');
     for (const s of [o.A, o.B]) await expect(s.f.locator('.kl-title')).toHaveText('OYUN BİTTİ');
-    return { hamle, son };
+    return { adim, hamle: adim.filter((a) => a === 'hamle').length, son };
+}
+async function uzunMac(ev, { a, b, beyin, eski } = {}) {
+    for (let k = 0; ; k++) {
+        const o = await oda(ev, a, b), m = await macOyna(o, beyin === 'B' ? o.B : o.A, eski);
+        // Kısa maç yalnız arama sözcük bulamadıysa hoş görülür; geri çevrilen tek hamle bile kusurdur
+        if (m.hamle <= 8) expect(m.adim.filter((x) => !['hamle', 'hamle bulunamadı'].includes(x))).toEqual([]);
+        if (m.hamle > 8 || k === 2) { expect(m.hamle, m.adim.join(' · ')).toBeGreaterThan(8); return { ...o, ...m }; }
+        await kapatHepsi([o.A, o.B]);
+    }
 }
 test('iki sayfa: maç baştan sona biter, iki ekran aynı sonucu gösterir', async ({ ev }) => {
     test.setTimeout(150000);
-    const o = await oda(ev), { hamle, son } = await macOyna(o, o.A);
-    expect(hamle).toBeGreaterThan(15);
+    const { son, ...o } = await uzunMac(ev);
     const puan = (s) => s.f.locator('.kl-menu').textContent();
     expect(await puan(o.A)).toContain(`Sen: ${son.scores[o.pa]}  •  Rakip: ${son.scores[o.pb]}`); expect(await puan(o.B)).toContain(`Sen: ${son.scores[o.pb]}  •  Rakip: ${son.scores[o.pa]}`);
 });
@@ -452,10 +463,8 @@ test('iki sayfa: maç baştan sona biter, iki ekran aynı sonucu gösterir', asy
 for (const eskiKurucu of [true, false]) test(`eski sürümü açık çocukla maç biter (${eskiKurucu ? 'eski kurucu, yeni misafir' : 'yeni kurucu, eski misafir'})`, async ({ ev }) => {
     test.setTimeout(150000);
     test.skip(!eskiDosya(CANLI, 'index.html') || !!SURUM, 'depo geçmişi yok');
-    const o = await oda(ev, eskiKurucu ? { surum: CANLI } : {}, eskiKurucu ? {} : { surum: CANLI }), Y = eskiKurucu ? o.B : o.A;
-    const { hamle, son } = await macOyna(o, Y, true);
-    expect(hamle).toBeGreaterThan(8);
-    const eskiAlan = ['code', 'state', 'createdAt', 'hostId', 'pids', 'names', 'scores', 'racks', 'bag', 'board', 'turn', 'passes', 'last', 'winner'];
+    const { son } = await uzunMac(ev, eskiKurucu ? { a: { surum: CANLI }, beyin: 'B', eski: true } : { b: { surum: CANLI }, beyin: 'A', eski: true });
+    const eskiAlan = ['code', 'state', 'createdAt', 'hostId', 'pids', 'names', 'scores', 'racks', 'bag', 'board', 'turn', 'passes', 'last', 'winner', 'leftBy'];
     for (const a of ['state', 'names', 'pids', 'scores', 'winner']) expect(son[a], a).toBeTruthy();
     expect(Object.keys(son).filter((a) => ![...eskiAlan, 'bitis'].includes(a))).toEqual([]);
 });

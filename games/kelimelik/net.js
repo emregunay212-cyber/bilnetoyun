@@ -18,7 +18,7 @@ const KelimelikNet = (() => {
   function ready() { db = db || window.KL_DB || null; return !!db; }
   function genId() { return 'p' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
   function genCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
-  const damga = () => window.firebase.database.ServerValue.TIMESTAMP;
+  const zaman = () => window.firebase.database.ServerValue.TIMESTAMP;
   const sessiz = (p) => { if (p && p.catch) p.catch(() => {}); };      // bağlantı yokken düşen yazı: sonraki olay doğrusunu getirir
   const simdi = () => Date.now() + kayma;
 
@@ -46,7 +46,7 @@ const KelimelikNet = (() => {
     kurulan = ne;
     const od = roomRef.onDisconnect();
     sessiz(od.cancel());
-    sessiz(ne === 'koptum' ? od.update({ ['koptu/' + myId]: damga(), leftBy: myId }) : od.remove());
+    sessiz(ne === 'koptum' ? od.update({ ['koptu/' + myId]: zaman(), leftBy: myId }) : od.remove());
   }
   function kendimiGeriAl() {
     if (!bagliMi || donuyor || !sonOda || !(sonOda.koptu || {})[myId]) return;
@@ -62,7 +62,7 @@ const KelimelikNet = (() => {
     try { const s = await ref.transaction(oda => (oda ? fn(oda) : oda)); return s.committed && !!s.snapshot.val(); } catch (e) { return false; }
   }
 
-  // govde(kod, kimlik, ad, damga) → bekleyen oda (mac.js bekleme)
+  // govde(kod, kimlik, ad, zaman) → bekleyen oda (mac.js bekleme)
   const create = govde => kurOda(govde, ++nesil);
   async function kurOda(govde, n) {
     if (!ready()) throw new Error('no-db');
@@ -72,7 +72,7 @@ const KelimelikNet = (() => {
       const code = genCode(), ref = db.ref(YOL + code);
       sessiz(ref.onDisconnect().remove());                             // odadan ÖNCE: tam o sırada kopan kurucunun odası kalmasın
       let s;
-      try { s = await ref.transaction(oda => (oda === null && n === nesil ? govde(code, myId, myName, damga()) : undefined)); }
+      try { s = await ref.transaction(oda => (oda === null && n === nesil ? govde(code, myId, myName, zaman()) : undefined)); }
       catch (e) { sessiz(ref.onDisconnect().cancel()); throw e; }
       if (s.committed && n === nesil) { roomCode = code; roomRef = ref; kurulan = 'oda silinir'; return code; }
       sessiz(ref.onDisconnect().cancel());
@@ -81,8 +81,8 @@ const KelimelikNet = (() => {
     throw new Error(n === nesil ? 'code-fail' : 'vazgecildi');
   }
 
-  const join = code => katil(code, ++nesil);
-  async function katil(code, n) {
+  const join = code => misafirOl(code, ++nesil);
+  async function misafirOl(code, n) {
     if (!ready()) throw new Error('no-db');
     code = String(code || '').toUpperCase();
     if (!KOD.test(code)) throw new Error('not-found');
@@ -92,7 +92,7 @@ const KelimelikNet = (() => {
     const s = await ref.transaction(oda => {
       if (n !== nesil) return undefined;
       if (!oda) return oda;
-      const y = M.katil(oda, ben, myName);
+      const y = M.misafirOl(oda, ben, myName);
       if (!y) neden = M.nedenKatilamaz(oda);
       return y;
     });
@@ -112,7 +112,7 @@ const KelimelikNet = (() => {
     } catch (e) { /* liste gelmediyse yeni oda */ }
     for (const kod of L.slice(0, 5)) {
       if (n !== nesil) break;
-      try { return await katil(kod, n); } catch (e) { if (!['full', 'over', 'not-found'].includes(e.message)) throw e; }
+      try { return await misafirOl(kod, n); } catch (e) { if (!['full', 'over', 'not-found'].includes(e.message)) throw e; }
     }
     return kurOda(govde, n);
   }
