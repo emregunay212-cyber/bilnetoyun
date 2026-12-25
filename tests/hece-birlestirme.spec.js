@@ -54,7 +54,7 @@ const bak = (page) => page.evaluate(() => {
     const kap = document.querySelector('.hb-kap'), r = kap && kap.querySelector('.hb-resim .hb-s');
     if (!r || kap.classList.contains('senlik')) return null;
     const ad = r.dataset.r.slice(2), h = HeceMotor.BANKA[ad][0].split('-'), sec = (b) => `.hb-tepsi [data-is="${b.dataset.is}"][data-no="${b.dataset.no}"]`;
-    const adalar = kap.querySelectorAll('.hb-ada'), ada = adalar[adalar.length - 1], T = [...kap.querySelectorAll('.hb-tepsi .hb-tahta:not(.gitti)')], kayma = adalar.length > 1;
+    const adalar = kap.querySelectorAll('.hb-ada'), ada = adalar[adalar.length - 1], T = [...kap.querySelectorAll('.hb-tepsi .hb-tahta:not(.gitti)')], kayma = adalar.length > 1 || ada.getAnimations().some((a) => a.playState === 'running');
     if (kap.dataset.tip === 'say') return { ad, h, kayma, dogru: `.hb-tepsi [data-no="${h.length}"]`, yanlis: T.filter((b) => +b.dataset.no !== h.length && !b.classList.contains('sonuk')).map(sec), kopru: false };
     const yuva = [...ada.querySelectorAll('.hb-yuva')], y = yuva.findIndex((q) => !q.classList.contains('dolu')), b = T.find((x) => x.textContent === h[y]);
     const yeri = (i) => { const q = yuva[i].getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height }; };
@@ -101,7 +101,7 @@ test.describe('baştan sona gerçek giriş', () => {
 
     for (const no of [1, 2, 3, 4, 5, 6]) {
         test(`${no}. bölüm fareyle kusursuz: 3 yıldız, ${no < 6 ? 'sıradaki kendi başlar' : 'pencere açılır'}`, async ({ page }) => {
-            test.setTimeout(120000);
+            test.setTimeout(240000);                                   // ekran kartsız WebKit'te hareketli bölüm iki dakikayı bulur
             await ac(page, no);
             let k = 0;
             // Bir dokunur, bir sürükler
@@ -393,20 +393,27 @@ test.describe('akış', () => {
     test('yataydan dikeye dönünce konmuş tahtaların yazısı da küçülür, tahtadan taşmaz', async ({ page }) => {
         await page.setViewportSize({ width: 844, height: 390 });
         await ac(page);
-        // En uzun yazılı sözcük başa gelsin
-        await page.evaluate(() => { const f = HeceMotor.baslat; HeceMotor.baslat = (...a) => { const O = f(...a), en = (s) => Math.max(...s.h.map((x) => x.length)) * 10 + s.h.length; O.liste.sort((x, y) => en(y) - en(x)); return O; }; });
+        // Dört heceli sözcük başa gelsin: iki yön arasında tahtanın eni en çok onda değişir
+        await page.evaluate(() => { const f = HeceMotor.baslat; HeceMotor.baslat = (...a) => { const O = f(...a), en = (s) => (s.h.length === 4 ? 100 : 0) + Math.max(...s.h.map((x) => x.length)); O.liste.sort((x, y) => en(y) - en(x)); return O; }; });
         await bolumAc(page, 6);
         const b = await hazir(page);
+        expect(b.h).toHaveLength(4);
         for (const h of b.h.slice(0, -1)) await page.locator(b.hece[h]).click();
-        await expect(page.locator('.hb-konan')).toHaveCount(b.h.length - 1);
+        await expect(page.locator('.hb-konan')).toHaveCount(3);
+        // Yazının eni / tahtanın eni: hangi boya dönülürse dönülsün aynı kalır
+        const oranlar = () => page.evaluate(() => {
+            const y = document.querySelector('.hb-yuva').getBoundingClientRect().width;
+            return [innerWidth, ...[...document.querySelectorAll('.hb-konan')].map((e) => {
+                const g = document.createRange(), t = e.getBoundingClientRect().width;
+                g.selectNodeContents(e.querySelector('.hb-hece'));
+                return Math.abs(t - y) < 2 ? g.getBoundingClientRect().width / t : 9;
+            })];
+        });
+        const [, ...ilk] = await oranlar();
+        expect(Math.max(...ilk)).toBeLessThan(0.9);
         for (const [w, h] of [[390, 664], [320, 568], [844, 390], [768, 1024]]) {
             await page.setViewportSize({ width: w, height: h });
-            await expect.poll(() => page.evaluate((en) => [...document.querySelectorAll('.hb-konan')].map((e) => {
-                const g = document.createRange(), t = e.getBoundingClientRect(), y = document.querySelector('.hb-yuva').getBoundingClientRect().width;
-                g.selectNodeContents(e.querySelector('.hb-hece'));
-                const oran = g.getBoundingClientRect().width / t.width;
-                return innerWidth === en && Math.abs(t.width - y) < 2 && oran > 0.1 && oran < 0.94 ? '' : `${e.textContent} ${oran.toFixed(2)}`;
-            }).join(''), w), { message: `${w}×${h}`, timeout: 4000 }).toBe('');
+            await expect.poll(async () => { const [en, ...o] = await oranlar(); return en === w ? Math.max(...o.map((x, i) => Math.abs(x - ilk[i]))) : 9; }, { message: `${w}×${h}`, timeout: 4000 }).toBeLessThan(0.06);
         }
     });
 
@@ -462,6 +469,8 @@ test.describe('sığma', () => {
                     const K = await page.evaluate((n) => {
                         const kap = document.querySelector('.hb-kap'), k = kap.getBoundingClientRect(), S = [];
                         kap.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { a.cancel(); } });
+                        kap.querySelector('.hb-tahta').scrollIntoView({ block: 'start', inline: 'start' });
+                        if (kap.scrollLeft || kap.scrollTop) S.push('sahne içten kaydı');
                         const kutu = [...kap.querySelectorAll('.hb-tahta, .hb-tabela, .hb-dinle:not([hidden]), .hb-yuva, .hb-boncuk')].map((e) => [e.className.split(' ')[0], e.getBoundingClientRect()]);
                         const en = Math.min(...kutu.filter(([a]) => a === 'hb-tahta' || a === 'hb-tabela').map(([, r]) => Math.min(r.width, r.height)));
                         kutu.forEach(([ad, r]) => { if (r.left < k.left - 1 || r.right > k.right + 1 || r.top < k.top - 1 || r.bottom > k.bottom + 1) S.push(`${n}. bölüm ${ad} taşıyor ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); });

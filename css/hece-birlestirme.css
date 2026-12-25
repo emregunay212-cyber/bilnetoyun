@@ -8,7 +8,7 @@
     --yay: cubic-bezier(0.23, 1, 0.32, 1); --zip: cubic-bezier(.3, 1.45, .5, 1);
     --su: linear-gradient(180deg, #BDEBF3 0, #BDEBF3 var(--ufuk), #7FD0EA calc(var(--ufuk) + (var(--suy) - var(--ufuk)) * .62), #4DB4DF var(--suy), #2F97CC 100%);
     --sol: env(safe-area-inset-left, 0px); --sag: env(safe-area-inset-right, 0px);
-    position: absolute; inset: 0; overflow: hidden; outline: none; isolation: isolate;
+    position: absolute; inset: 0; overflow: hidden; overflow: clip; outline: none; isolation: isolate;          /* clip: odaklanma ya da "görünür yap" sahneyi içten kaydıramaz */
     font-family: 'Fredoka', sans-serif; color: var(--hb-yazi); background: linear-gradient(180deg, #A9DCF5 0, #D9F1F7 calc(var(--ufuk, 50%) * .62), #FFF4D6 var(--ufuk, 50%));
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
 }
