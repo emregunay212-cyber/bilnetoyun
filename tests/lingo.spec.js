@@ -236,9 +236,10 @@ test('çift dokunuş tek dokunuştur: "Sonraki", "Devam et", pano ve takımda "P
     await cift('#nextBtn');
     await boy(page, 6);
     expect(await dolu(), '"Sonraki"nin altındaki tuş').toBe(0);
-    await page.waitForTimeout(600);                           // sonra aynı yerdeki tuş yine yazar
-    await page.locator('#kb [data-harf="Z"]').click();
-    await expect(page.locator('.tirtil .tile.filled')).toHaveText(['Z']);
+    await page.waitForTimeout(600);
+    const h = Array.from(await eksik(page))[0];                // kelime rastgele: eksik harf, açık harfle karışmaz
+    await page.locator(`#kb [data-harf="${h}"]`).click();
+    await expect(page.locator('.tirtil .tile.filled'), 'sonraki dokunuş yazar').toHaveText([h]);
     // Takımda pes edenin ikinci dokunuşu rakibin tek hakkını da bitirmez
     await page.evaluate((u) => { localStorage.lingo_used = JSON.stringify(u); }, seri(5, { m: 'team', s: [{ w: 'KUŞ', r: 1, t: 0 }, { w: 'KEDİ', r: 0, t: 1 }] }));
     await page.reload(); await boy(page, 5);
