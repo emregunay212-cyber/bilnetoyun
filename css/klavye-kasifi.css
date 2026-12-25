@@ -158,7 +158,7 @@
     height: var(--tikir-b, 120px);
     width: calc(var(--tikir-b, 120px) * 128 / 118);
     transform-origin: 40% 100%;
-    animation: kkNefes 3.4s ease-in-out infinite alternate;
+    animation: kkNefes 3.6s steps(5) infinite alternate;       /* toplam 2 px: adımlı olunca her kare yeniden çizilmez */
 }
 .kk-game--sahnesiz .kk-sahne { display: none; }
 @keyframes kkNefes { from { transform: scaleY(1); } to { transform: scaleY(1.018); } }
