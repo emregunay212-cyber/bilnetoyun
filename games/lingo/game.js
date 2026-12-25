@@ -408,7 +408,7 @@
         e.hidden = !goster; if (!goster) return;
         const h = document.querySelector(hepsi ? '[data-harf="Gir"]' : `#kb [data-harf="${M.harfler[M.bos[0]]}"]`), r = h && h.getBoundingClientRect(); if (!r) { e.hidden = true; return; }
         // Parmak ucu harfin sağında durur: gösterilen harfin üstünü örtmez. Kenarda el ekrandan biraz taşar, uç tuştan ayrılmaz
-        e.style.left = Math.min(innerWidth - 22, r.left + r.width * 0.78 - 5) + 'px'; e.style.top = Math.min(innerHeight - 46, r.top + r.height * 0.52) + 'px';
+        e.style.left = Math.min(innerWidth - 22, r.left + r.width * 0.75 - 5) + 'px'; e.style.top = Math.min(innerHeight - 42, r.top + r.height * 0.52) + 'px';
     }
     document.addEventListener('pointerdown', () => { bosta = 0; }, { capture: true, passive: true });
 
