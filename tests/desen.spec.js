@@ -238,8 +238,8 @@ test.describe('davranış', () => {
             await turSec(page, tur);
             await bolumAc(page, 5);
             await hazir(page);
-            const o = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.ds-soru')), b = parseFloat(document.querySelector('.ds-dizi').style.getPropertyValue('--b')); return { cizgi: s.borderTopColor, en: parseFloat(s.width) / b, boy: parseFloat(s.height) / b, yer: document.querySelector('.ds-yuva').offsetHeight / b }; });
-            expect(o.cizgi, tur + ': kesik çizgili delik yok').toBe('rgba(0, 0, 0, 0)');
+            const o = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.ds-soru')), b = parseFloat(document.querySelector('.ds-dizi').style.getPropertyValue('--b')); return { cizgi: s.borderTopWidth, en: parseFloat(s.width) / b, boy: parseFloat(s.height) / b, yer: document.querySelector('.ds-yuva').offsetHeight / b }; });
+            expect(o.cizgi, tur + ': kesik çizgili delik yok').toBe('0px');
             expect([o.en, o.boy].every((v) => v < 1), tur + ': "?" salkım boyunda değil').toBe(true);
             if (tur !== 'boy') expect(o.yer, tur + ': dokunma yeri salkım boyunda').toBeGreaterThan(2);
         }
