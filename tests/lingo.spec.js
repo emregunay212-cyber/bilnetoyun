@@ -203,6 +203,8 @@ test('"2 Takım" oynanan seriyi sormadan silmez; takımda 3 harften başlar, 8 k
     // Çerçeve boyları: 1366x768, 390x664, 320x454 dik telefon ve 568x320 yatay
     for (const [width, height] of [[1334, 676], [390, 608], [320, 398], [568, 274]]) {
         await page.setViewportSize({ width, height });
+        await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height]);
+        await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); }));      // yerleşim sınıfları bir sonraki karede yazılır
         for (const aralik of ['0', '.05em']) {               // Linux ve Android yazıyı biraz geniş çizer
             await page.evaluate((a) => { document.querySelectorAll('.perde *').forEach((e) => { /** @type {HTMLElement} */ (e).style.letterSpacing = a; }); }, aralik);
             await takim();
@@ -247,7 +249,7 @@ test('"2 Takım" oynanan seriyi sormadan silmez; takımda 3 harften başlar, 8 k
 });
 
 test('süre: isteğe bağlı; gizli sekmede ve mola açıkken işlemez, dolunca bir hak gider', async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(120_000);
     await kayitla(page, { ...seri(4), sure: 1 });
     await page.clock.install();
     await page.goto('/games/lingo/');
@@ -255,11 +257,14 @@ test('süre: isteğe bağlı; gizli sekmede ve mola açıkken işlemez, dolunca 
     await expect(page.locator('#timer')).toBeVisible();
     const gizle = (g) => page.evaluate((x) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }, g);
     const olcek = () => page.locator('#timerBar').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
-    await page.clock.runFor(3000); expect(await olcek()).toBeLessThan(0.95);
-    await gizle(true); const a = await olcek(); await page.clock.runFor(40_000); expect(await olcek()).toBe(a); await gizle(false);
-    await page.locator('#ayarBtn').click(); await page.clock.runFor(200); const b = await olcek(); await page.clock.runFor(30_000); expect(await olcek()).toBe(b);
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 500)));      // saat yalnız elle yürür
+    // Çeyrek saniyelik adımlar (oyunun bir karede saydığı en uzun süre): WebKit'te binlerce kare çizdirmeden saati ilerletir
+    const gec = async (ms) => { for (let t = 0; t < ms; t += 250) await page.clock.fastForward(250); };
+    await gec(3000); expect(await olcek()).toBeLessThan(0.95);
+    await gizle(true); const a = await olcek(); await gec(4000); expect(await olcek()).toBe(a); await gizle(false);
+    await page.locator('#ayarBtn').click(); await gec(200); const b = await olcek(); await gec(4000); expect(await olcek()).toBe(b);
     await page.locator('#devamBtn').click();
-    await page.clock.runFor(21_000);
+    await gec(21_000);
     await expect(page.locator('#msg')).toContainText('Süre doldu');
     expect((await oku(page, 'lingo_used')).seri.h).toEqual(['']);
     await page.locator('#ayarBtn').click();

@@ -377,9 +377,11 @@
     });
 
     /* ---------- döngü: süre, gecikmeler, çizgi ve sahne aynı saatten; sekme gizliyken hepsi durur ---------- */
-    let son = 0;
+    let son = 0, agir = 0;
     function dongu(t) {
         requestAnimationFrame(dongu);
+        const ham = t - son;                                  // art arda ağır kare: tuval inceliği iner, tırtıl eski tablette de takılmaz
+        if (ham > 0 && ham < 400) { agir += ((ham > 45 ? 1 : 0) - agir) * 0.04; if (agir > 0.75) { agir = 0; S.hafifle(); } }
         const dt = Math.min(0.25, Math.max(0, (t - son) / 1000)); son = t;
         if (!M || document.hidden) return;
         const durdu = pencere();
@@ -393,7 +395,7 @@
             if (faz === 'anlam' && !bekletildi) { panoSn += dt; $('cizgi').style.transform = `scaleX(${Math.min(1, panoSn / ANLAM_SN).toFixed(3)})`; if (panoSn >= ANLAM_SN) ilerle(); }
         }
         if (iletiSn > 0 && (iletiSn -= dt) <= 0) B.classList.remove('iletide');
-        if (faz !== 'ozet' || $('summary').hidden === false) S.ciz(Math.min(dt, 0.05));
+        if (faz !== 'ozet' || $('summary').hidden === false) S.ciz(dt);
         if (kelebekT) S.kelebekKart(kelebekT.c, kelebekT.n, t / 1000);
     }
     /** 4 sn duran acemiye el klavyeyi, harfleri dizip bekleyene Gir tuşunu gösterir */

@@ -46,7 +46,7 @@ window.LingoSahne = (function () {
     function kur({ zemin, tuval }) {
         let ctx = tuval.getContext('2d'), kutular = [];
         const zx = zemin.getContext('2d');
-        let W = 0, H = 0, O = 1, T = 0, alan = { x: 0, y: 0, w: 100, h: 100 }, Y = null, taban = 0, x0 = 0, kir = true;
+        let W = 0, H = 0, O = 1, incelik = 2, T = 0, alan = { x: 0, y: 0, w: 100, h: 100 }, Y = null, taban = 0, x0 = 0, kir = true;
         let tur = 'yesil', seg = [], satirlar = [], vine = [];
         const bas = { x: 0, y: 0, ifade: 'bekle', sure: 0, kirp: 3, zip: 0, hiz: 0, bak: 0 };
         let parca = [], ucan = [], koza = null, bahceSay = 0, isaret = null, imlec = -1, uyku = 0, alfa = 1;
@@ -56,7 +56,7 @@ window.LingoSahne = (function () {
 
         /* ---------- ölçü ---------- */
         function boyut(w, h) {
-            W = w; H = h; O = min(2, window.devicePixelRatio || 1);
+            W = w; H = h; O = min(incelik, window.devicePixelRatio || 1);
             for (const c of [zemin, tuval]) { c.width = round(w * O); c.height = round(h * O); }
             kir = true;
         }
@@ -116,8 +116,8 @@ window.LingoSahne = (function () {
             if (!r) { ctx.fillStyle = s.dolu ? '#dff2b5' : '#5fb04a'; ctx.beginPath(); ctx.roundRect(x + 4, y + 3, w - 8, h - 6, [h / 2, h / 2, h / 2, h / 2]); ctx.fill(); ctx.restore(); return; }
             const q = r.width / 420, sol = 110, sag = 130, kk = min(k, (w - 4) / (sol + sag));
             ctx.drawImage(r, 0, 0, sol * q, r.height, x, y, sol * kk, h);
-            let px = x + sol * kk; const son = x + w - sag * kk, adim = 40 * k;
-            while (px < son - 0.5) { const g = min(adim, son - px); ctx.drawImage(r, 170 * q, 0, 40 * q * g / adim, r.height, px - 0.3, y, g + 0.6, h); px += g; }
+            let px = x + sol * kk; const son = x + w - sag * kk, adim = 120 * k;
+            while (px < son - 0.5) { const g = min(adim, son - px); ctx.drawImage(r, 170 * q, 0, 120 * q * g / adim, r.height, px - 0.3, y, g + 0.6, h); px += g; }
             ctx.drawImage(r, r.width - sag * q, 0, sag * q, r.height, son, y, sag * kk, h);
             ctx.restore();
         }
@@ -250,19 +250,20 @@ window.LingoSahne = (function () {
         }
 
         /* ---------- her kare ---------- */
-        function ciz(dt) {
-            T += dt;
+        function ciz(gecen) {
+            const dt = min(gecen, 0.05);                       // zıplama ve konfeti küçük adım ister; koza ve göz kırpma gerçek saatle yürür (yavaş cihazda gösteri uzamasın)
+            T += gecen;
             if (kir && Y) zeminCiz();
             ctx.setTransform(O, 0, 0, O, 0, 0); ctx.clearRect(0, 0, W, H);
             if (!Y) return;
-            bas.sure -= dt; if (bas.sure <= 0 && bas.ifade !== 'bekle' && bas.sure > -9) { bas.ifade = 'bekle'; bas.sure = 0; }
-            bas.kirp -= dt; if (bas.kirp < 0) bas.kirp = 2.4 + Math.random() * 3;
-            uyku += dt; if (uyku > 24) { uyku = 0; if (bas.ifade === 'bekle') ifade('uyku', 1.8); }
+            bas.sure -= gecen; if (bas.sure <= 0 && bas.ifade !== 'bekle' && bas.sure > -9) { bas.ifade = 'bekle'; bas.sure = 0; }
+            bas.kirp -= gecen; if (bas.kirp < 0) bas.kirp = 2.4 + Math.random() * 3;
+            uyku += gecen; if (uyku > 24) { uyku = 0; if (bas.ifade === 'bekle') ifade('uyku', 1.8); }
             for (const s of [...seg, bas]) { if (s.zip || s.hiz) { s.hiz += 1900 * dt; s.zip += s.hiz * dt; if (s.zip > 0) { s.zip = 0; s.hiz = abs(s.hiz) > 170 ? -s.hiz * 0.28 : 0; } } }
             const yak = 1 - Math.exp(-13 * dt);
             for (const s of seg) { s.sx -= s.sx * yak; s.so += (1 - s.so) * yak; if (abs(s.sx) < 0.2) s.sx = 0; if (abs(1 - s.so) < 0.003) s.so = 1; }
             if (bas.kay) { bas.kay -= bas.kay * yak; if (abs(bas.kay) < 0.2) bas.kay = 0; }
-            for (const s of seg) if (s.cev) { const c = s.cev; c.t += dt / 0.24; if (!c.bitti && c.t >= 0.5) { c.bitti = true; s.tur = c.tur; c.yari(); } if (c.t >= 1) s.cev = null; }
+            for (const s of seg) if (s.cev) { const c = s.cev; c.t += gecen / 0.24; if (!c.bitti && c.t >= 0.5) { c.bitti = true; s.tur = c.tur; c.yari(); } if (c.t >= 1) s.cev = null; }
             for (const s of satirlar) if (s.ac > 0) s.ac = max(0, s.ac - dt * 3);
             bulutCiz(); agacCiz();
             alfa += ((koza || bahceSay ? 0 : 1) - alfa) * (1 - Math.exp(-9 * dt));
@@ -272,7 +273,7 @@ window.LingoSahne = (function () {
                 kuyrukCiz(); seg.forEach(bogumCiz); basCiz();
                 ctx.globalAlpha = 1;
             }
-            if (koza) kozaCiz(dt);
+            if (koza) kozaCiz(gecen);
             if (bahceSay) bahceCiz();
             parcaCiz(dt);
             kutular.forEach((el, i) => {
@@ -286,6 +287,7 @@ window.LingoSahne = (function () {
 
         return {
             boyut, yerles, ciz, ifade, DURGUN,
+            hafifle() { if (O > 1) { incelik = O > 1.5 ? 1.5 : 1; boyut(W, H); } },
             get seg() { return seg; }, get zamanda() { return T; }, get kozada() { return !!koza; },
             tur(t) { tur = t; },
             /** Boğumun hâli: acik | dolu | yerinde | baska | yok. cevir: döner, tam yan durunca yari() çağrılır */
