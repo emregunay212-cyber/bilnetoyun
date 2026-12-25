@@ -824,7 +824,8 @@ test.describe('oyun (/?oyun=donanim-dagi)', () => {
         await page.waitForTimeout(1200);                                     // bekleyen zıplama / pano zamanlayıcısı olsaydı şimdi çalışırdı
         await expect(page.locator('.dd-ozet')).toHaveCount(0);
         await expect(page.locator('#level-complete')).toBeHidden();
-        expect(await kayitliYildiz(page, 1), 'yarıda bırakılan tur yıldız yazmaz').toBe(0);
+        expect(await kayitliYildiz(page, 1), 'son harf yazıldı: pano açılmadan çıkan çocuk yıldızını yitirmez').toBe(3);
+        expect(await kayitliYildiz(page, 3), 'yarıda bırakılan bölüm yıldız yazmaz').toBe(0);
     });
 });
 
@@ -943,7 +944,9 @@ test.describe('dokunmatik telefon (390 × 780)', () => {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [bir] });
         await expect(kelimeKutusu(page)).toHaveAttribute('data-imlec', '1');
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [bir, { ...await yer(kelime[1]), id: 2 }] });
-        await expect(kelimeKutusu(page)).toHaveAttribute('data-imlec', '2');
+        // İki harfli kelimede ("ağ") ikinci harf kelimeyi bitirir: sayaç artar, imleç sıradaki kelimenin başına döner
+        const durum = async () => [await dd(page).getAttribute('data-yazilan'), await kelimeKutusu(page).getAttribute('data-imlec')];
+        await expect.poll(durum, 'ikinci parmağın harfi sayıldı').toEqual(kelime.length > 2 ? ['0', '2'] : ['1', '0']);
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     });
 

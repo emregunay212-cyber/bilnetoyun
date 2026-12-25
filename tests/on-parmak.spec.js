@@ -704,16 +704,14 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
         const duran = { ...await yer('KeyF'), id: 1 };
         await gonder('touchStart', [duran]);
         await gonder('touchStart', [duran, { ...await yer('KeyJ'), id: 2 }]);
-        await gonder('touchMove', [duran]);           // listede olmayan parmak kalkar
         await gonder('touchEnd', []);
         expect(await page.evaluate(() => window.__basilan)).toEqual(['f', 'j']);
 
         const shift = { ...await yer('ShiftLeft'), id: 1 };
         await gonder('touchStart', [shift]);
-        for (const code of ['Minus', 'KeyJ']) {
-            await gonder('touchStart', [shift, { ...await yer(code), id: 2 }]);
-            await gonder('touchMove', [shift]);
-        }
+        const soru = { ...await yer('Minus'), id: 2 };
+        await gonder('touchStart', [shift, soru]);
+        await gonder('touchStart', [shift, soru, { ...await yer('KeyJ'), id: 3 }]);
         await gonder('touchEnd', []);
         await gonder('touchStart', [{ ...await yer('KeyJ'), id: 1 }]);
         await gonder('touchEnd', []);

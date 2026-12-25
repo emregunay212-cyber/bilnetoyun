@@ -212,6 +212,10 @@
     stroke: var(--gunes);
 }
 
+.op-etiket.is-tutulu text {
+    stroke: var(--mavi-500);
+}
+
 .op-etiket.is-down text,
 .op-etiket.is-yanlis text {
     transition: none;
