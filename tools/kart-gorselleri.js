@@ -69,7 +69,7 @@ const ODAK = {
     'son-kart': { x: 0.62, y: 0.9, olcek: 0.92 },       // deste, sonbahar 9, levha ve uyan kartlar
     'tetris': { x: 0.5 },                                      // tezgâh ortada
     'sekil-bulmaca': { x: 0.36, y: 0.6, olcek: 0.68 },        // gülen tekne
-    'siralama': { x: 0.5, y: 0.62, olcek: 0.6 },              // sıralanacak hayvanlar
+    'siralama': { x: 0.53, y: 0.15, olcek: 0.81 },
     // Açık zeminli arayüzlerde içerik küçük kalıyordu: yakınlaştır
     'harf-tanima': { x: 0.34, y: 0, olcek: 0.7 },             // resim kartları
     'on-parmak': { x: 0.5, y: 0.37, olcek: 0.6 },             // basılacak tuş

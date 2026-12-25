@@ -90,7 +90,7 @@ const TR = {
         'labirent-dunyasi': 'Ok tuşlarıyla ya da parmağınla yürü; yıldızları topla, bayrağa ulaş!',
         'sekil-bulmaca': 'Tahta parçayı yerine oturt, oyuncak canlansın!',
         'boyama': 'Bir renk seç ve resmi boya!',
-        'siralama': 'Nesneleri küçükten büyüğe sırala!',
+        'siralama': 'Geçit alayını doğru sıraya diz, bando yürüsün!',
         'kod-macerasi': 'Köpük\'ü sandığa götür!',
         'satranc': 'Taşları öğren, rakibini mat et!',
         'matematik': 'Peteğe bak, doğru sayılı çiçeğe dokun!',

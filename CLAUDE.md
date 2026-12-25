@@ -491,6 +491,13 @@ const ModulAdi = (() => {
 - 24 px'ten az kayan parmak dokunuştur; her parmak kendi tahtasını taşır (`suruk` pointerId ile).
 - Değişince: `node tests/hece-birlestirme-motor.mjs` ve `playwright test tests/hece-birlestirme.spec.js`.
 
+### Sıralama (`js/games/siralama*.js`, 24 Ara 2026: Geçit Töreni)
+- `siralama-motor.js` DOM'suz: altı bölüm, turlar, olaylar, yardım, yıldız ve YERLEŞİM (`yerlesim(T, E, Y)`); testi `tests/siralama-motor.mjs`. Boy ve uzunluk sorularında tepsi ile yolun ölçeği aynıdır (`AYNI`): soru boydur, küçültme.
+- Yeni nesne/olay: motorda `NESNE`/`UZUN`/`OLAY` (en, ad ekleri, söz), Blender betiğinde aynı adlı parça, `paket/siralama.json`'da yaprağı. Uzun şeyler üç dilimle uzatılır (`DILIM`), renkleri tuvalde boyanır (`BOYA`): gövde boyunca düz ve beyaz çekilir. Boyanan yer `BANT`'taki satırlardır (karenin payı): resim yeniden çekilirse bu sayılar yeniden ölçülür. Renk doygunluğuyla ayırma, leke bırakır.
+- Bir öğenin üstünde 450 ms'den uzun duran, en çok 32 px (`KAYMA`) kayan parmak "duran parmak"tır (`durgun`): o sırada başka parmak bastıysa kalkması dokunuş ya da bırakış sayılmaz, üstündeki öğeyi öteki parmak alabilir, gösteren eli durdurmaz. Seçimi yalnız tek başına 32 px'ten çok taşınan öğe siler (`kay`).
+- "Hareketi azalt"ta geçiş süresi kısaltılmaz, `transition: none` olur: süre sıfıra yakınken `clientHeight` eski değeri okur, kart yanlış ölçülür.
+- Yıldız son öğe oturduğu anda yazılır (`yildizYaz`), geçit sonra gelir. Testte sürüklemeden önce `altinda()` bekle: öğe eve gerçek zamanda döner.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.

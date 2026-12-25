@@ -299,6 +299,7 @@ const ADIMLAR = {
               for (const h of ['ke', 'le']) { [...document.querySelectorAll('.hb-tepsi .hb-tahta')].find((b) => b.textContent === h).click(); await B(700); }
             })()`,
     },
+    'siralama': { once: 3500, kur: "(async () => { const B = (ms) => new Promise((r) => setTimeout(r, ms)); let s = 8; const r = Math.random; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; GameEngine.startGame(GameEngine.getCurrentGame(), 2); Math.random = r; await B(1100); for (const o of Siralama.durum().ogeler.filter((q) => q.sira < 3)) { document.querySelector('.si-oge[data-oge=\"' + o.i + '\"]').click(); await B(60); document.querySelector('.si-yer[data-yer=\"' + o.sira + '\"]').click(); await B(300); } await B(1500); })()" },   // fare, kedi, kuzu yolda; fil sırada
     'satranc': { bekle: '.st-basla',
         kur: `(async () => {
               localStorage.setItem('satranc_ilerleme', JSON.stringify({ v: 1, rakip: {}, okul: {}, mac: { r: 'kedi', h: 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c1g5 h7h6 g5f6 d8f6 b1c3 c6d4', y: 0 } }));
