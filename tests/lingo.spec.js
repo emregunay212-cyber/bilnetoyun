@@ -200,7 +200,7 @@ test('ilk kelimede duran çocuğa el doğru harfin tuşunu gösterir; dediği ya
     await page.goto('/games/lingo/');
     await boy(page, 2);
     /** Parmak ucunun değdiği tuş */
-    const uc = () => page.evaluate(() => { const e = document.querySelector('#el'); if (!e || /** @type {HTMLElement} */ (e).hidden) return ''; const r = e.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width * 0.28, r.top + 8).map((x) => x.closest('[data-harf]')).filter(Boolean).map((x) => x && x.getAttribute('data-harf'))[0] || 'boş'; });
+    const uc = () => page.evaluate(() => { const e = document.querySelector('#el'); if (!e || /** @type {HTMLElement} */ (e).hidden) return ''; const r = e.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width * 0.12, r.top + 8).map((x) => x.closest('[data-harf]')).filter(Boolean).map((x) => x && x.getAttribute('data-harf'))[0] || 'boş'; });
     const w = await eksik(page);
     await expect.poll(uc, { timeout: 12_000 }).toBe(w);
     await page.locator(`#kb [data-harf="${w}"]`).click();
