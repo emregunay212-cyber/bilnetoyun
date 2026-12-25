@@ -476,6 +476,14 @@ test.describe('dokunmatik', () => {
             ['fare', cift(fare, 120)], ['kapanırken fare', kapanirken(fare)], ['kapanınca basılı tutup bırakma', async (x, y) => { await dokun(x, y); await page.mouse.move(x, y); await page.mouse.down(); await bek(600); await page.mouse.up(); }],
             ['Enter', async () => { await page.keyboard.press('Enter'); await bek(120); await page.keyboard.press('Enter'); }], ['rakam', async () => { await page.keyboard.press('2'); await bek(120); await page.keyboard.press('2'); await bek(60); await page.keyboard.press('1'); }],
         ];
+        // kilit 0,4 sn: yavaş makinede (CI) iki basışın arası bunu aşar, geç gelen basış o zaman gerçekten yanıttır. Ara duvar saatinden değil
+        // sayfada ölçülür: kart kapandıktan kaç ms sonra basıldı
+        await page.evaluate(() => {
+            const kart = document.querySelector('#tanit'); let kapandi = Infinity;
+            new MutationObserver(() => { if (!kart.classList.contains('show')) kapandi = performance.now(); else kapandi = Infinity; }).observe(kart, { attributeFilter: ['class'] });
+            for (const tur of ['pointerdown', 'keydown']) addEventListener(tur, () => { window.basisGec = performance.now() - kapandi; }, true);
+        });
+        let olculen = 0;
         for (let n = 0; n < adimlar.length; n++) {
             if (n % 4 === 0) { await page.waitForFunction(() => G.ekran === 'ev' && !G.gecis); await page.locator('.odaKapi').nth(n / 4).tap(); }
             await page.waitForFunction(() => G.tanitBitir);
@@ -483,13 +491,17 @@ test.describe('dokunmatik', () => {
             const r = await page.locator('#tanitKart').boundingBox(), oku = () => page.evaluate(() => [S.wrong, S.solved, G.O.soru.deneme]), once = await oku();
             await adimlar[n][1](r.x + r.width / 2, r.y + r.height * 0.75);
             await bek(150);
-            expect(await oku(), adimlar[n][0] + ': istemsiz yanıt').toEqual(once);
+            const gec = await page.evaluate(() => window.basisGec), yeni = await oku();
+            if (gec < 380) { olculen++; expect(yeni, `${adimlar[n][0]}: istemsiz yanıt (${Math.round(gec)} ms)`).toEqual(once); }
+            else if (yeni[1] > once[1]) { if (n % 4 === 3) await page.locator('#evDon').tap(); continue; }   // geç basış doğru karta geldi, soru bitti
             // kilit açılınca oyun sürer: bilerek dokunulan kart sayılır
             await page.waitForFunction(() => !G.kilit && !G.tanitBitir);
             await page.locator('.kart').nth(await page.evaluate(() => G.O.soru.dogru)).tap();
-            expect((await oku())[1], adimlar[n][0] + ': bilerek verilen yanıt').toBe(once[1] + 1);
+            expect(await page.evaluate(() => G.O.soru.bitti), adimlar[n][0] + ': bilerek verilen yanıt').toBe(true);
+            if (gec < 380) expect((await oku())[1], adimlar[n][0] + ': ilk denemede bilindi').toBe(once[1] + 1);
             if (n % 4 === 3) { await page.locator('#evDon').tap(); }
         }
+        expect(olculen, 'kilit içinde kalan deneme sayısı').toBeGreaterThan(3);
         expect(hatalar).toEqual([]);
     });
 });

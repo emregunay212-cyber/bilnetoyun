@@ -1,0 +1,20 @@
+{
+  "_aciklama": "bkz. ../paket.json; ilk: ilk bölümde bekleyen on iki komşu ile kapıcı baykuş; sevinc ve benzer çocuk oynarken iner. Eşyalar, ay ve el kitaplıktan.",
+  "sayfa": {
+    "ilk": ["tavsan_bekle", "rakun_bekle", "panda_bekle", "kaplumbaga_bekle", "kedi_bekle", "penguen_bekle", "kopek_bekle", "koala_bekle", "kuzu_bekle", "tilki_bekle", "ayi_bekle", "kurbaga_bekle"],
+    "kapici": ["baykus_*", "el", "ay", "dal"],
+    "sevinc": ["*_mutlu"],
+    "benzer": ["*_bere_bekle", "*_atki_bekle"],
+    "esya": ["semsiye", "roket", "papatya", "mantar", "yumak", "kitap", "tren", "hediye", "top", "balkabagi"]
+  },
+  "kontur": {
+    "tavsan_*": [1.1, "#5a2f2a"], "rakun_*": [1.1, "#2b2c42"], "panda_*": [1.1, "#2a2836"], "kaplumbaga_*": [1.1, "#24451f"], "kedi_*": [1.1, "#5c3512"], "penguen_*": [1.1, "#1d3358"],
+    "kopek_*": [1.1, "#5a3013"], "koala_*": [1.1, "#333c55"], "kuzu_*": [1.1, "#6a4650"], "tilki_*": [1.1, "#5e2c10"], "ayi_*": [1.1, "#40210e"], "kurbaga_*": [1.1, "#214a17"],
+    "semsiye": [1.2, "#4a2413"], "roket": [1.2, "#33405e"], "papatya": [1.2, "#5a4a1c"], "mantar": [1.2, "#5a1512"], "yumak": [1.4, "#4a1f3a"], "kitap": [1.5, "#2f2a68"], "tren": [1.6, "#2f3b58"], "hediye": [1.2, "#2f2a68"], "top": [1.2, "#37455a"], "balkabagi": [1.3, "#6b3208"],
+    "el": [1.0, "#2b4257"]
+  },
+  "tek": {
+    "orman": [74, 1600], "agac": [80, 1400], "tac": [78, 1600],
+    "cerceve": [84, 300], "kanat_*": [80, 300], "oda_*": [72, 220], "lamba_*": [84, 136]
+  }
+}

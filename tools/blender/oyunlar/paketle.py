@@ -43,7 +43,7 @@ def kontur(im, k, ax, ay, kalin, renk):
     return Image.alpha_composite(alt, B), k, ax + p / k, ay + p / k
 
 
-def sayfa(ad, kareler, hedef, en=2048):
+def sayfa(ad, kareler, hedef, en=2048, kal=88):
     """kareler: [(ad, resim, ölçek, ax, ay)] → raf yerleşimi; {ad: [sayfa, sx, sy, sw, sh, ox, oy, w, h]}"""
     hazir = []
     for kad, im, k, ax, ay in kareler:
@@ -61,7 +61,7 @@ def sayfa(ad, kareler, hedef, en=2048):
     T = Image.new('RGBA', (gen, y + raf))
     for kad, im, _ in hazir:
         T.paste(im, yer[kad])
-    T.save(os.path.join(hedef, ad + '.webp'), quality=88, method=6, alpha_quality=90)
+    T.save(os.path.join(hedef, ad + '.webp'), quality=kal, method=6, alpha_quality=85 if kal < 88 else 90)
     return {kad: [ad, *yer[kad], im.width, im.height, *o] for kad, im, o in hazir}
 
 
@@ -110,7 +110,7 @@ def main():
                 h.save(os.path.join(hedef, ad + '.webp'), quality=88, method=6)
                 kullanilan.add(ad)
     for s, ks in kareler.items():
-        tablo.update(sayfa(s, ks, hedef))
+        tablo.update(sayfa(s, ks, hedef, kal=P.get('kalite', 88)))
     if set(parca) - kullanilan:
         print('KULLANILMAYAN:', sorted(set(parca) - kullanilan))
     ozet, toplam = hashlib.sha256(), 0

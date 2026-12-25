@@ -8,19 +8,19 @@
 
 ## Oyunlar (65 sayfa; Kod Macerası ve Satranç ve Hava Hokeyi ve Son Kart için 2 kişilik online sürüm de var, ayrı sayfası yok)
 
-- [Harf Tanıma](https://bilnetoyun.com/oyunlar/harf-tanima/): Harfleri tanı, okumaya ilk adımı at.
+- [Harf Tanıma](https://bilnetoyun.com/oyunlar/harf-tanima/): Harfi kumda bul, parmağınla çiz, kaleyi yap!
 - [Klavye Kâşifi](https://bilnetoyun.com/oyunlar/klavye-kasifi/): Harften cümleye, rakamdan noktalamaya: 39 bölümde klavyede ustalaş.
 - [On Parmak](https://bilnetoyun.com/oyunlar/on-parmak/): On parmak klavyeyi 7 kısım, 102 bölümde öğren: orta sıradan akıcı yazmaya, her tuşa doğru parmakla.
 - [Donanım Dağı](https://bilnetoyun.com/oyunlar/donanim-dagi/): Bilgisayar parçalarının adını Türkçe ve İngilizce yaz, tavşan zıplayarak dağın zirvesine çıksın.
-- [Hece Birleştirme](https://bilnetoyun.com/oyunlar/hece-birlestirme/): Heceleri birleştirip kelime kur, okumayı pekiştir.
+- [Hece Birleştirme](https://bilnetoyun.com/oyunlar/hece-birlestirme/): Heceleri sırala, köprüyü kur, Kirpi karşıya geçsin!
 - [Kelime Balonu](https://bilnetoyun.com/oyunlar/kelime-balonu/): İngilizce kelimenin harflerini sırayla patlat, ipe as! 4 çamaşır ipi, 24 bölüm.
 - [Kelime Canavarları](https://bilnetoyun.com/oyunlar/kelime-canavarlari/): Canavarına istediği İngilizce kelimeyi ver: besle, büyüt, iki canavarı birleştirip yeni arkadaş kazan!
 - [Kelime Kurtarma](https://bilnetoyun.com/oyunlar/kelime-kurtarma/): Harfleri bul, kelimeyi yaz; balonlu sepet yükselsin, uçan adadaki yavruyu kurtar!
 - [Günlük Kelime](https://bilnetoyun.com/oyunlar/gunluk-kelime/): Her gün TEK kelime — tüm okul aynı kelimeyi çözüyor! 6 deneme, yeşil-sarı ipuçları.
 - [Lingo](https://bilnetoyun.com/oyunlar/lingo/): 2 harfle başla, 10 harfe çık: ilk harfi verilen kelimeyi 5 denemede bul. 9 bölüm biter, puanın sunulur!
 - [Sayı Sayma](https://bilnetoyun.com/oyunlar/sayi-sayma/): Trendeki yolcuları say, doğru bileti seç, treni yola çıkar!
-- [Matematik](https://bilnetoyun.com/oyunlar/matematik/): Toplama-çıkarma alıştırmalarıyla dört işlemi eğlenerek öğren.
-- [Desen Tamamlama](https://bilnetoyun.com/oyunlar/desen/): Eksik deseni bul, örüntüyü tamamla.
+- [Matematik](https://bilnetoyun.com/oyunlar/matematik/): Topla, çıkar, çiçekler arasından doğru sayıyı bul; Arı Vız'ın kavanozu bal dolsun!
+- [Desen Tamamlama](https://bilnetoyun.com/oyunlar/desen/): Kuralı bul, eksik boncuğu tak, Panda'yı sevindir!
 - [Bilgi Madencisi](https://bilnetoyun.com/oyunlar/bilgi-madencisi/): Soru yukarıda, cevaplar yerin altında — kancayı doğru taşa bırak!
 - [Matematik Patlatma](https://bilnetoyun.com/oyunlar/matematik-patlatma/): Komşu mısır tanelerini bağla, hedefi tuttur: taneler patlasın, Top'un kovası dolsun!
 - [Matematik Kafe](https://bilnetoyun.com/oyunlar/matematik-kafe/): Sincap Zıp'ın kafesinde kasa sende: siparişi hesapla, para üstünü ver, bahşişi kavanoza at!
@@ -28,9 +28,9 @@
 - [Ritim Soruları](https://bilnetoyun.com/oyunlar/ritim-sorulari/): Doğru yanıtın davuluna vur, şarkıyı sen kur!
 - [Kesir 2048](https://bilnetoyun.com/oyunlar/kesir-2048/): Pizza dilimlerini kaydırıp birleştir, müşteriye istediği kesri ver. 4 dükkân, 24 bölüm!
 - [Sayı Ninja](https://bilnetoyun.com/oyunlar/sayi-ninja/): Kurala uyan fenerlere dokun, Zıp ile bahçeyi ışıklandır. 5 bahçe, 25 bölüm!
-- [Hafıza Kartları](https://bilnetoyun.com/oyunlar/hafiza-kartlari/): Eşleşen kartları bul, 10 seviyede hafızanı güçlendir.
+- [Hafıza Kartları](https://bilnetoyun.com/oyunlar/hafiza-kartlari/): Ağaç apartmanının kapılarını aç, ikiz komşuları bul!
 - [Şekil Bulmaca](https://bilnetoyun.com/oyunlar/sekil-bulmaca/): Tahta parçayı yerine oturt, oyuncak canlansın!
-- [Sıralama](https://bilnetoyun.com/oyunlar/siralama/): Nesneleri doğru sıraya diz, mantığını geliştir.
+- [Sıralama](https://bilnetoyun.com/oyunlar/siralama/): Geçit alayını doğru sıraya diz, bando yürüsün!
 - [Yapboz](https://bilnetoyun.com/oyunlar/yapboz/): 70'ten fazla gerçek fotoğraf ve ünlü tabloyu yapboz parçalarından birleştir: yaşına göre 4 parçadan 30 parçaya.
 - [Jigsaw Bulmaca](https://bilnetoyun.com/oyunlar/jigsaw/): Parçaları birleştirip resmi tamamla.
 - [Tetris](https://bilnetoyun.com/oyunlar/tetris/): Yamaları döndür, sıraları doldur, kilimini doku!
@@ -39,7 +39,7 @@
 - [Labirent Avcısı](https://bilnetoyun.com/oyunlar/labirent-avcisi/): Resme bak, kelimenin harflerini labirentte sırayla topla. Unutkanlık Bulutu değerse son harfin uçar!
 - [Labirent Dünyası](https://bilnetoyun.com/oyunlar/labirent-dunyasi/): Çimenden, mısırdan, kardan ve aydan yapılmış 3B labirentlerde yolunu bul; yıldızları topla, bayrağa ulaş.
 - [Renk Eşleştirme](https://bilnetoyun.com/oyunlar/renk-eslestirme/): Bulutun istediği rengi bul, gökkuşağını tamamla!
-- [Boyama](https://bilnetoyun.com/oyunlar/boyama/): Resimleri istediğin gibi boya, 10 resim.
+- [Boyama](https://bilnetoyun.com/oyunlar/boyama/): Kalemini seç, dokun, boya! 20 resim, bitince canlanıyor.
 - [Tuval](https://bilnetoyun.com/oyunlar/tuval/): Kendi piksel resmini çiz, damgala, canlandır.
 - [Sayılarla Boyama](https://bilnetoyun.com/oyunlar/sayilarla-boyama/): Numarayı seç, aynı numaralı kutuları boya, resmi ortaya çıkar.
 - [Emoji Yapıcı](https://bilnetoyun.com/oyunlar/emoji-yapici/): Parçaları seç, kendi emoji yüzünü yarat.

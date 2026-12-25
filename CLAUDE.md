@@ -476,6 +476,60 @@ const ModulAdi = (() => {
 - İnmeyen ikonun yerine düz biçim gelir (`inmedi` → `oyun.css` `.duz-*`): yeni ortak ikon kullanılırsa oraya karşılığı yazılır.
 - Kayıt `kelimebalonu_stats`: `best[1..4]` rozetlerce okunur, silinmez.
 
+### Desen Tamamlama (`js/games/desen*.js`, 25 Ara 2026: Boncuk Atölyesi)
+- `desen-motor.js` DOM'suz: renkler, biçimler, altı bölüm, soru üretimi, yıldız ve yardım kuralları; testi `tests/desen-motor.mjs` (bağımsız çözücü her soruda tek yanıt bulur). Yeni kural `BOLUMLER[…].kural`'a yazılır; dizide kural en az iki kez tam görünmelidir.
+- 6. bölümde iki boşluk sırasız dolar: `dene(n)` boncuğu onu bekleyen boşluğa yollar, `dene(n, k)` (sürükleme) yalnız k'ye bakar. 5. bölümde "?"nin çizgisi yoktur: delik çizilirse sayı ya da boy söyler.
+- Boncuklar gri çekilir (`boncuk_*_n`), `boyali()` açıklığına göre altı renge boyar: yeni renk = `RENKLER`'e dört ton, yeni çekim gerekmez. Yan yana gelemeyen renkler `YAKIN` / `SIKI`'da.
+- Kolyenin eğrisi tek yerdedir (`duzen`): tepsi, askı ve Panda'nın boynu aynı hesabı kullanır. Bütün yerler `yerlestir()`'den gelir; ekran dönünce, balon uzayınca ve gösteride de o çalışır.
+- Yıldız son boncuk takıldığı anda yazılır (`puanBitti`), gösteri ve 6. bölümün armağan turu (`tip: 'kur'`, puansız) sonra gelir.
+- Tepsi dokuz parçadan tek tuvale çizilir (`tepsiCiz`); `border-image` kullanma: 1,25 ve 1,5 yoğunlukta parçaların arasında ince çizgi kalıyordu.
+
+### Matematik (`js/games/matematik*.js`, 25 Ara 2026: Bal Peteği)
+- `matematik-motor.js` DOM'suz: sekiz bölüm, işlem havuzları, yanılgılı seçenekler, petek gözlerinin hâli (`gozler`, `sayilacak`, `anlat`), kart yazısı ve okunuşu; testi `tests/matematik-motor.mjs`. Yeni bölüm: `BOLUMLER` + `tarif()`.
+- `matematik.js` bütün yerleri `yerlesim()`de hesaplar (genis / dik / basik). Peteğin o anki hâli `hal` ve `rakam` dizilerindedir; ekran dönünce `ciz()` oradan kurar, DOM'dan okunmaz. Göz aralığı 100 px, Blender'daki `GOZ` ile aynı olmalı.
+- Zamanlayıcılar `sonra` (oturuma bağlı) ve `soruda` (soruya bağlı) ile kurulur, düz `setTimeout` yok. Yıldız son doğruda yazılır, `onComplete` kavanoz gösterisinden sonra.
+- Sesli sayma: `anlat()` adımları zincirdir, söylenen sayının süresi motordaki `sozSure` (10'a kadar 0,7 sn, sonrası 0,9 sn; ölçülmüş söz süresi + pay). Kısaltma: her yeni söz öncekini keser. 20'lik petekte yardım düğmesi `.mt-anlat` hep panjurun altındadır, panjur açılınca basılır.
+- Kökte `overflow: clip` kalmalı: `hidden` olursa odak ya da ekran okuyucu sahneyi kaydırır.
+
+### Hafıza Kartları (`js/games/hafiza-kartlari*.js`, 24 Ara 2026: Ağaç Apartmanı)
+- `hafiza-kartlari-motor.js` DOM'suz: 28 komşu, on bölüm, kurallar, yıldız ve YERLEŞİM (`yerlesim(W, H, n)`: yan / dik / basik); testi `tests/hafiza-kartlari-motor.mjs` (`--tablo` robot ve kapı boylarını döker).
+- Hata = daha önce görülmüş kapıyı unutmak; şansla açılan kapı hata değildir. Bölüm ya da pay (`PAY3`, `PAY2`) değişirse üç robotun yıldızlarına bak.
+- Yeni komşu: motorda `HAYVAN`/`ESYA` (gölgesi tanınıyorsa `GOLGELI`, küçükken karışıyorsa `KARISAN`), Blender'da `<ad>_bekle` ve `<ad>_mutlu` (eşya tek resim), paket tarifinde sayfası. Testte en benzer iki resim 0,14'ten uzak olmalı.
+- Kapı üst üste resimlerdir: oda → komşu → çerçeve → kanat (88 × 100 çizim pikseli, boşluk 68 × 76). Tuvaller `boyala()` ile ekranda durduğu boyda çizilir; sabit büyük boyda çizersen telefonda kenarlar tırtıklı olur.
+- Yıldız son ikiz açıldığı anda yazılır, gösteri (`gosteri`) sonra gelir.
+- Açılış gösterisi `#app-toast` kalkınca başlar (`hazir`): bildirim alttaki komşuları örtüyordu. Açık kapı varken el yalnız ikizi gösterir (`ipucu`).
+
+### Hece Birleştirme (`js/games/hece-birlestirme.js`, 24 Ara 2026 baştan yazıldı: "Hece Köprüsü", 6 bölüm)
+- Sözcükler, heceler, şaşırtmacalar ve yıldız DOM'suz `hece-birlestirme-motor.js`'te (`HeceMotor.BANKA`: `ad: ['he-ce', 'şaşırtmaca …']`); sahne yalnız `O.dene()` sonucunu gösterir. Bütün yerler `yerlestir()` içinde hesaplanır, CSS'te sabit konum yok.
+- Yeni sözcük: BANKA'ya yaz, torbasına ekle, `s_<ad>` resmini pakete koy, `node tests/hece-birlestirme-motor.mjs` koş. Test şaşırtmacayla kurulan her dizilişi Kelimelik sözlüğünde arar; gerçek sözcük çıkarsa düşer.
+- Bir sözcükte aynı hece iki kez geçmez (hangi tahtanın doğru olduğu belirsizleşir).
+- Bir kerelik hareket `ziplat(öğe, sınıf)` ile başlar; yeni sınıf eklersen `ANLIK` listesine de yaz (kalan sınıf sonrakini görünmez yapar). Playwright ayarı hareketi kapatır: hareketi ölçen test `test.use({ reducedMotion: 'no-preference' })` ister.
+- Yıldız son hamlede, gösteriden ÖNCE yazılır (`bildir`). Seviye 1 ile açılınca (`geri.otomatik` değilse) ilk yıldızsız bölüme geçer; testte belli bölüm için `GameEngine.startGame(oyun, n, true)`.
+- 24 px'ten az kayan parmak dokunuştur; her parmak kendi tahtasını taşır (`suruk` pointerId ile).
+- Değişince: `node tests/hece-birlestirme-motor.mjs` ve `playwright test tests/hece-birlestirme.spec.js`.
+
+### Sıralama (`js/games/siralama*.js`, 24 Ara 2026: Geçit Töreni)
+- `siralama-motor.js` DOM'suz: altı bölüm, turlar, olaylar, yardım, yıldız ve YERLEŞİM (`yerlesim(T, E, Y)`); testi `tests/siralama-motor.mjs`. Boy ve uzunluk sorularında tepsi ile yolun ölçeği aynıdır (`AYNI`): soru boydur, küçültme.
+- Yeni nesne/olay: motorda `NESNE`/`UZUN`/`OLAY` (en, ad ekleri, söz), Blender betiğinde aynı adlı parça, `paket/siralama.json`'da yaprağı. Uzun şeyler üç dilimle uzatılır (`DILIM`), renkleri tuvalde boyanır (`BOYA`): gövde boyunca düz ve beyaz çekilir. Boyanan yer `BANT`'taki satırlardır (karenin payı): resim yeniden çekilirse bu sayılar yeniden ölçülür. Renk doygunluğuyla ayırma, leke bırakır.
+- Bir öğenin üstünde 450 ms'den uzun duran, en çok 32 px (`KAYMA`) kayan parmak "duran parmak"tır (`durgun`): o sırada başka parmak bastıysa kalkması dokunuş ya da bırakış sayılmaz, üstündeki öğeyi öteki parmak alabilir, gösteren eli durdurmaz. Seçimi yalnız tek başına 32 px'ten çok taşınan öğe siler (`kay`).
+- "Hareketi azalt"ta geçiş süresi kısaltılmaz, `transition: none` olur: süre sıfıra yakınken `clientHeight` eski değeri okur, kart yanlış ölçülür.
+- Yıldız son öğe oturduğu anda yazılır (`yildizYaz`), geçit sonra gelir. Testte sürüklemeden önce `altinda()` bekle: öğe eve gerçek zamanda döner.
+
+### Harf Tanıma (`js/games/harf-tanima.js`, 24 Ara 2026 baştan yazıldı: "Kum Harfler", 6 bölüm)
+- Kural, 88 sözcük, 58 harfin yazılış yolu ve parmakla çizme DOM'suz `harf-tanima-motor.js`'te (`HarfMotor`). Harfler resim değildir: gördüğü, çizdiği ve kabuktaki harf aynı `YOL`'dan oyulur; harfi değiştirmek için yalnız `YOL` düzenlenir.
+- `SOZCUK`: `[yazılışı, başka adları…]`. Çocuğun resme verebileceği başka adları yaz: o harfin sorusunda yanlış seçenek olmaz. Yeni sözcüğün resmi `k_<anahtar>.webp`; her sorulan harfe en az üç resim (motor testi denetler).
+- Bütün yerler `yerlestir()` içinde hesaplanır (yan / dik / basık); CSS'te sabit konum yok. Çizimde sapma payı 32 px, dört sapmada çizgi yeniden gösterilir, üçüncü gösterimden sonra Top kendisi çizer. Kaydırmadan dokunmak çizgiyi bir adım (`BASIS`) ilerletir; motorun `dokun`/`kay`/`ilerlet` sonucu ('cizgi', 'harf') HER yolda `cizSonuc`'a verilir, yoksa oyun kilitlenir. Kımıldamayan parmak (tableti tutan) ne çizimi tutar ne kalkınca dokunuş sayılır; ama yeni basmış parmak (`DURAN`, 400 ms) dokunuyordur: avucu kuma değen çocuğun dokunuşu yutulmamalı.
+- Yıldız son doğruda, kale gösterisinden ÖNCE yazılır (`sonTur`). Seviye 1 ile açılınca ilk yıldızsız bölüme geçer; testte `GameEngine.startGame(oyun, n, true)` kullan.
+- Dalga geçerken (`.gecis`) dokunuş sayılmaz; testler `.gecis` ve `.oldu` kalkana dek bekler.
+- Değişince: `node tests/harf-tanima-motor.mjs` ve `playwright test tests/harf-tanima.spec.js`.
+
+### Boyama (`js/games/boyama*.js`, 24 Ara 2026: Boya Masası, 20 resim)
+- `boyama-motor.js` DOM'suz: resim listesi, bölge bulma ve küçük parça payı (`sec`), geri al, kayıt, yerleşim (`yerlesim`, `pencere`), galeri. Testi `tests/boyama-motor.mjs` (bölgeler kapalı mı, en küçük bölge, paket boyu).
+- Resimler vektördür: `tools/blender/oyunlar/boyama.py` çeker, `boyama-harita.py` `r/<ad>.json` + gölge webp + galeri + `js/gorsel/boyama-resim.js` (sürüm) üretir. JSON elle düzeltilmez. Yeni resim: `s_<ad>` sahnesi, `RESIM` satırı, yeni bölge adı varsa `BOLGE_AD`.
+- `levels` 10 kalır: `BoyamaMotor.bolum(resim)` yirmi resmi on yıldız yerine eşler; eski on resmin sırası değişmez.
+- Ekran değişince ikinci dokunuş sayılmaz: `resimAcil`, `galeriAc` ve init `perdeKur(yer)` çağırır, `fazla(o)` kök öğede süzer. Yeni ekran değiştiren düğme `click` ile çalışmalı (yer oradan okunur).
+- Yıldız son bölge dolunca, gösteriden ÖNCE yazılır (`onLevelRepeat`). Boyalar `boyama_resimler` anahtarında, bölge ADIYLA saklanır: bölge adı değişirse eski boya düşer.
+
 ### Ateş & Buz (`games/ates-buz/`, 23 Ara 2026 baştan yazıldı: 4 dünya × 5 = 20 bölüm)
 
 - **Saf motor** `js/motor.js` (DOM yok; Node'da da çalışır): alan 34×20 hücre, hücre 36 px, sabit 60 adım/sn. Sıra: oyuncular → küpler → makineler → düğmeler.
