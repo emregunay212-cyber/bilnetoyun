@@ -12,6 +12,8 @@ const TUR = 500;                                                   // bölüm ba
 ol(M.BOLUMLER.length === 8 && M.SORU === 6, 'sekiz bölüm, altışar soru');
 ['sıfır', 'bir', 'dokuz', 'on', 'on bir', 'on dokuz', 'yirmi', 'yirmi iki'].forEach((s, i) => ol(M.sayiSoz([0, 1, 9, 10, 11, 19, 20, 22][i]) === s, 'okunuş ' + s));
 
+ol([1, 10].every((n) => M.sozSure(n) >= 650) && [11, 20].every((n) => M.sozSure(n) >= 830), 'söylenen sayıya yetecek süre (ölçülen 0,55 ve 0,73 sn + pay)');
+
 const sekil = { 1: ['a+b=?'], 2: ['a+b=?'], 3: ['a-b=?'], 4: ['a+?=c'], 5: ['a+b=?', 'a-b=?'], 6: ['?+b=c', 'a-?=c', 'a+?=c'], 7: ['a+b=?'], 8: ['a+b=?', 'a-b=?'] };
 for (let b = 1; b <= 8; b++) {
     const B = M.BOLUMLER[b - 1], yer = Array(B.secenek).fill(0), rutbe = Array(B.secenek).fill(0), gorulen = new Set();
@@ -53,6 +55,15 @@ for (let b = 1; b <= 8; b++) {
             if (A.ara) { ol(A.ara.sonra > 0 && A.ara.sonra < A.adim.length, ad + ' onluk adımı'); const k = A.bas.slice(); A.adim.slice(0, A.ara.sonra).forEach((x) => { k[x.i] = x.hal; }); ol(k.filter((h) => h === 'a' || h === 'b').length === 10, ad + ' ara adımda 10 göz dolu değil'); }
             const kes = S.a < 10 && S.c > 10 || S.op === '-' && S.a > 10 && S.c < 10;
             ol(!!A.ara === (kes && S.bos === 'c'), ad + ' onluğu geçen işlem iki adımda anlatılmalı');
+            // sesli sayma: yazısız adım susar, son sayı hep söylenir; 10'luk petekte hepsi, 20'likte en çok beşi
+            const Y = A.adim.filter((x) => x.sayi), Z = Y.filter((x) => x.soz);
+            ol(A.adim.every((x) => x.sayi || !x.soz) && (!Y.length || Y[Y.length - 1].soz), ad + ' son sayı söylenmiyor');
+            ol(S.goz <= 10 ? Z.length === Y.length : Z.length <= 5 && Y.every((x) => x.sayi !== 10 || x.soz), ad + ' söylenen sayılar ' + Z.map((x) => x.sayi));
+            // 20'lik petekte dokununca karttaki küçük işlem aynı sonucu verir; yalnız tam on kalınca yazı değişmez
+            if (S.goz === 20) {
+                const O = M.onlukla(S), p = O && O.metin.match(/^10 ([+−]) (\d+) = \?$/);
+                ol(O ? p && (p[1] === '+' ? 10 + +p[2] : 10 - p[2]) === S.c && O.soz.includes(M.sayiSoz(+p[2])) : S.c === 10, ad + ' onluk yardımı ' + (O && O.metin));
+            }
             // yazılar
             ol(M.metin(S).split(' ').length <= 6 && !/undefined|NaN/.test(M.metin(S) + M.okunus(S)), ad + ' yazı');
             ol(/^[A-ZÇĞİÖŞÜ]/.test(M.okunus(S)) && M.okunus(S).split(/kaç/i).length === 2, ad + ' okunuş: ' + M.okunus(S));

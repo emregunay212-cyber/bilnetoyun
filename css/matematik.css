@@ -123,10 +123,11 @@
 
 /* ---- soru kartı: Vız'ın konuşma balonu ---- */
 .mt-kart {
-    position: absolute; box-sizing: border-box; display: flex; justify-content: center; align-items: center; gap: 4px; padding: 4px 8px;
+    position: absolute; z-index: 0; box-sizing: border-box; display: flex; justify-content: center; align-items: center; gap: 4px; padding: 4px 8px;
     border-radius: 26px; background: var(--mt-krem); box-shadow: 0 4px 0 rgba(106, 71, 184, .34), 0 9px 20px rgba(59, 33, 7, .15);
 }
-.mt-kuyruk-alt::before { content: ''; position: absolute; width: 24px; height: 24px; bottom: -10px; left: calc(var(--ok, 50%) - 12px); background: var(--mt-krem); transform: rotate(45deg); border-radius: 5px; box-shadow: 4px 4px 0 rgba(106, 71, 184, .3); }
+/* z-index -1: kuyruğun köşesi kartın içine girer, yazının altında kalmalı (kartın kendi z-index'i onu kartta tutar) */
+.mt-kuyruk-alt::before { content: ''; position: absolute; z-index: -1; width: 24px; height: 24px; bottom: -10px; left: calc(var(--ok, 50%) - 12px); background: var(--mt-krem); transform: rotate(45deg); border-radius: 5px; box-shadow: 4px 4px 0 rgba(106, 71, 184, .3); }
 .mt-ic { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
 .mt-islem { display: flex; align-items: center; justify-content: center; gap: .07em; font-size: var(--f); line-height: 1; white-space: nowrap; }
 .mt-islem > * { flex: none; }

@@ -237,6 +237,31 @@ test('onluk: 8 + 5 önce onu doldurur, kart 10 + 3 der; 13 − 5 önce ona iner'
     expect(hatalar).toEqual([]);
 });
 
+test('panjurlu 20: panjur açılınca peteğe dokunmak kartı küçültür ve sayar, kapalıyken yardım düğmesi yoktur', async ({ page, hatalar }) => {
+    await ac(page);
+    const yazi = page.locator('.mt-kart p'), rakam = page.locator('.mt-goz .mt-rakam').filter({ hasText: /\d/ }), yardim = page.locator('.mt-anlat:not(:disabled)');
+    for (const [ilk, metin, sayilar] of [[{ op: '+', a: 8, b: 5 }, '10 + 3 = ?', 3], [{ op: '-', a: 13, b: 5 }, '10 − 2 = ?', 8], [{ op: '-', a: 17, b: 3 }, '10 + 4 = ?', 4]]) {
+        await bolumAc(page, 8, ilk);
+        await hazir(page, 1);
+        await expect(yazi).toHaveText('Kaç eder?');
+        await expect(yardim, 'panjurun altındaki düğmeye klavyeyle de ulaşılmaz').toHaveCount(0);
+        const kutu = await page.locator('.mt-petek').first().boundingBox(), bas = () => page.mouse.click(kutu.x + kutu.width * 0.3, kutu.y + kutu.height / 2);
+        await bas();                                                                // ilk dokunuş panjuru açar
+        await expect(page.locator('.mt-panjur:not(.acik)')).toHaveCount(0);
+        await expect(yazi).toHaveText('Kaç eder?');
+        await expect(yardim).toHaveCount(2);
+        await page.clock.runFor(600);
+        await bas();                                                                // aynı yere ikinci dokunuş peteği anlatır
+        await expect(yazi).toHaveText(metin);
+        await page.clock.runFor(1500);
+        await expect(rakam).toHaveText(Array.from({ length: sayilar }, (_, i) => String(i + 1)));
+    }
+    expect(await yanlisSay(page)).toBe(0);
+    await page.setViewportSize({ width: 390, height: 780 }); await page.clock.runFor(300);
+    await expect(yardim, 'ekran dönünce yardım kalır').toHaveCount(2);
+    expect(hatalar).toEqual([]);
+});
+
 test('klavye: iki basamaklı sayı yazılır, oklarla gezilip Enter ile seçilir, Boşluk panjuru açar ve sayar', async ({ page, hatalar }) => {
     await ac(page);
     await bolumAc(page, 7, { a: 9, b: 4 });
@@ -345,6 +370,75 @@ test('ekran dönünce soru, sayılanlar, yanlışlar ve bal yerinde kalır: soru
     expect(hatalar).toEqual([]);
 });
 
+test('sesli sayma yarıda kesilmez; Türkçe ses yoksa anlatım yavaşlamaz', async ({ page, context, hatalar }) => {
+    // sahte cihaz sesi: söz 0,1 sn geç başlar, sayı bu bilgisayarda ölçülen en uzun süre kadar sürer; bitmeden iptal edilirse kesik sayılır
+    await context.addInitScript(() => {
+        const L = (window.sozler = []);
+        let simdi = null;
+        const S = {
+            getVoices: () => (window.sessiz ? [] : [{ lang: 'tr-TR', localService: true, name: 'deneme' }]), addEventListener() {}, removeEventListener() {},
+            speak: (u) => { const s = { soz: u.text, kesik: false }; L.push(s); simdi = { s, t: setTimeout(() => { simdi = null; }, 100 + (/ /.test(u.text) ? 730 : 550)) }; },
+            cancel: () => { if (simdi) { clearTimeout(simdi.t); simdi.s.kesik = true; simdi = null; } },
+        };
+        Object.defineProperty(window, 'speechSynthesis', { value: S, configurable: true });
+        window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    });
+    await ac(page);
+    const anlat = async (bolum, ilk) => {
+        await bolumAc(page, bolum, ilk);
+        await hazir(page, 1);
+        await page.clock.runFor(1500);
+        const q = await soru(page), t = await page.evaluate(() => { window.sozler.length = 0; return Date.now(); });
+        await cicek(page, q.acik.find((n) => n !== q.yanit)).click();
+        await hazir(page, 1);
+        return page.evaluate((t) => ({ ms: Date.now() - t, kesik: window.sozler.filter((s) => s.kesik).map((s) => s.soz), soz: window.sozler.slice(0, -1).map((s) => s.soz) }), t);   // sonuncu: soru yeniden okunur
+    };
+    const ISLER = [[1, { a: 2, b: 1 }, 'bir iki üç'], [3, { a: 9, b: 1 }, 'bir iki üç dört beş altı yedi sekiz'], [7, { a: 8, b: 5 }, 'dokuz on on bir on iki on üç'], [8, { op: '+', a: 13, b: 5 }, 'on dört on beş on altı on yedi on sekiz'], [8, { op: '+', a: 9, b: 9 }, 'on on sekiz']];
+    const sureler = [];
+    for (const [b, ilk, soz] of ISLER) {
+        const o = await anlat(b, ilk);
+        expect(o.kesik, `bölüm ${b}: yarıda kesilen söz`).toEqual([]);
+        expect(o.soz.join(' ')).toBe(soz);
+        expect(o.ms, `bölüm ${b}: anlatım uzadı`).toBeLessThan(9500);
+        sureler.push(o.ms);
+    }
+    await page.evaluate(() => { window.sessiz = true; });
+    for (const i of [1, 3]) {
+        const o = await anlat(ISLER[i][0], ISLER[i][1]);
+        expect(o.soz).toEqual([]);
+        expect(o.ms, 'ses yokken hızlı').toBeLessThan(sureler[i] - 1200);
+    }
+    expect(hatalar).toEqual([]);
+});
+
+test('konuşma balonunun kuyruğu yazıyı kesmez', async ({ page, hatalar }) => {
+    await ac(page);
+    let binen = 0;
+    for (const [w, h] of [[320, 568], [360, 640], [390, 664]]) {
+        await page.setViewportSize({ width: w, height: h });
+        for (const b of [1, 3, 6]) {
+            await bolumAc(page, b);
+            await hazir(page, 1);
+            // yazının resmi kuyruk varken ve yokken aynı olmalı: kuyruk kartla aynı renkte, ancak yazının üstüne binerse resim değişir
+            const clip = await page.evaluate(() => {
+                const A = document.createRange(); A.selectNodeContents(document.querySelector('.mt-kart p'));
+                const r = A.getBoundingClientRect(), q = document.querySelector('.mt-kart').getBoundingClientRect();
+                return { x: r.left, y: r.top, width: r.width, height: Math.min(r.height, q.bottom - r.top) };
+            });
+            const resim = async (kural) => {
+                const s = await page.addStyleTag({ content: `.mt-kart::before { ${kural} }` }), r = await page.screenshot({ clip });
+                await s.evaluate((e) => e.remove());
+                return r;
+            };
+            const varken = await resim(''), yokken = await resim('visibility: hidden !important;'), ustte = await resim('z-index: 1 !important;');
+            if (!ustte.equals(yokken)) binen++;
+            expect(varken.equals(yokken), `${w}x${h} bölüm ${b}: kuyruk yazının üstünde`).toBe(true);
+        }
+    }
+    expect(binen, 'kuyruk öne alınınca harf kesiliyor: ölçüm kusuru görüyor').toBeGreaterThan(2);
+    expect(hatalar).toEqual([]);
+});
+
 test('Türkçe ses geç gelince düğme belirir, soruyu okur, kart taşmaz', async ({ page, context, hatalar }) => {
     await context.addInitScript(() => {
         const soz = (window.sozler = []), dinle = [];
@@ -374,7 +468,7 @@ test('Türkçe ses geç gelince düğme belirir, soruyu okur, kart taşmaz', asy
     expect(hatalar).toEqual([]);
 });
 
-const EKRANLAR = [[1366, 768], [1280, 720], [1366, 625], [1920, 945], [2560, 1300], [1024, 768], [768, 1024], [800, 700], [390, 780], [390, 664], [360, 640], [320, 568], [320, 454], [844, 390], [780, 314], [667, 331], [568, 274]];
+const EKRANLAR = [[1366, 768], [1280, 720], [1366, 625], [1920, 945], [2560, 1300], [1024, 768], [768, 1024], [800, 700], [390, 780], [390, 664], [360, 640], [320, 568], [320, 454], [844, 390], [780, 314], [667, 331], [568, 320], [568, 274]];
 test('her ekranda sığar: göz ve çiçek yeterince büyük, hiçbir şey taşmaz, çiçekler peteğe binmez', async ({ page, hatalar }) => {
     test.setTimeout(180000);
     await ac(page);

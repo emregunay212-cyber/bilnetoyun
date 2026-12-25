@@ -221,7 +221,8 @@ const Matematik = (() => {
             const u = R.u = sinirla(H / 344, 0.7, 1.35), genis = E > 700;
             const cw = sinirla(E * 0.36, 236, 380), orta_ = genis ? 96 * u : 0, kh = sinirla(H * 0.29, 74, 118);
             const solW = E - cw - 10 - orta_, gor = kat * KAT + CATI + 14;            // ayaklar ekranın altında kalabilir
-            const k = R.k = Math.min((H - 6) / gor, (solW - 4) / (K.en + 8), 1.5);
+            // küçük telefonda gözler parmağa yetsin: kovanın yan çıtaları biraz dışarıda kalır (petek değil)
+            const k = R.k = Math.min((H - 6) / gor, (solW - 4) / (tip === 10 && E < 600 ? 592 : K.en + 8), 1.5);
             R.cx = Math.max((K.cati * k) / 2 + 2, Math.min(solW / 2, (K.en * k) / 2 + 40)); if (K.cati * k > solW) R.cx = solW / 2;
             R.yerY = Math.min(H - 6 * u + (AYAK - 14) * k, H - (H - gor * k) / 2 + (AYAK - 14) * k);
             const x0 = E - cw - 6;
@@ -231,9 +232,9 @@ const Matematik = (() => {
             // kavanoz kovanla çiçeklerin arasında; dar ekranda orada yer yoksa çiçeklerin solunda
             const arada = genis || bosluk >= 58, jk = arada ? sinirla(Math.min(1.1 * u, bosluk / 118), 0.48, 1.5) : 0.47, jw = arada ? 0 : 60;
             R.kavanoz = { x: arada ? x0 - 62 * jk - 4 : x0 + 28, y: H - 10 * u, k: jk };
-            const sut = n4 ? 2 : 3, sat = Math.ceil(n / sut), cg = cw - jw;
+            const cg = cw - jw, sut = n4 || (cg - 12) / 3 < 72 ? 2 : 3, sat = Math.ceil(n / sut);           // üç çiçek yan yana küçük kalıyorsa 2 + 1
             const D = Math.min((cg - (sut - 1) * 6) / sut, (cyB - (sat - 1) * 4) / sat, 170 * u), ax = Math.min(cg / sut, D * 1.16), ay = Math.min(cyB / sat, D * 1.06);
-            R.cicek = Array.from({ length: n }, (_, i) => ({ x: x0 + jw + cg / 2 + ((i % sut) - (sut - 1) / 2) * ax, y: cyT + cyB / 2 + (Math.floor(i / sut) - (sat - 1) / 2) * ay, d: D }));
+            R.cicek = Array.from({ length: n }, (_, i) => ({ x: x0 + jw + cg / 2 + ((i % sut) - (Math.min(sut, n - (i - (i % sut))) - 1) / 2) * ax, y: cyT + cyB / 2 + (Math.floor(i / sut) - (sat - 1) / 2) * ay, d: D }));
             const vk = sinirla((CATI * k + 8) / VIZ.boy, 0.36, 0.8);
             R.viz = { x: Math.max(62 * vk, R.cx - K.cati * k * 0.33), y: R.yerY - (AYAK + kat * KAT + CATI * 0.42) * k, k: vk };
             R.viz.y = Math.max(R.viz.y, 92 * vk);
@@ -297,15 +298,16 @@ const Matematik = (() => {
             const say = S.goz === 5 ? 5 : 10;
             for (let i = 0; i < say; i++) gozCiz(j * 10 + i, kt);
             kt.append(ic);
+            if (S.goz === 20) {                                                                             // panjurun altında bekler, panjur açılınca basılır
+                const p = yer(h('button', 'mt-anlat', { type: 'button', 'aria-label': 'Petekte göster' }), { left: 0, top: 0, width: K.ic * k, height: 203 * k });
+                p.disabled = !T.acik; basinca(p, peteginGoster); ic.append(p);
+            }
             if (S.kapali) {
                 const p = yer(h('button', 'mt-panjur', { type: 'button', 'aria-label': 'Peteği aç' }), { left: 0, top: 0, width: K.ic * k, height: 203 * k }), a = nokta((K.ic / 2) * k, 206 * k);
                 a.append(yer(h('span', 'mt-duz mt-duz-panjur'), { left: (-K.ic / 2) * k, top: -206 * k, width: K.ic * k, height: 203 * k }), parca('kapak', k));
                 const am = yer(h('img', 'mt-ampul', { src: OyunGorsel.yol('ortak', 'ampul'), alt: '', draggable: 'false' }), { width: 76 * k, height: 76 * k, left: (K.ic / 2 - 38) * k, top: (101 - 38) * k });
                 p.append(a, am); ic.append(p);
                 if (T.acik) p.classList.add('acik'), (p.disabled = true); else basinca(p, panjurAc);
-            } else if (S.goz === 20) {
-                const p = yer(h('button', 'mt-anlat', { type: 'button', 'aria-label': 'Petekte göster' }), { left: 0, top: 0, width: K.ic * k, height: 203 * k });
-                basinca(p, peteginGoster); ic.append(p);
             }
             govde.append(kt);
         }
@@ -549,17 +551,18 @@ const Matematik = (() => {
         if (T.acik || (kilit && asama !== 'dogru' && asama !== 'say')) return;
         T.kapakAc(); ses('whoosh'); elGizle();
         el.kovan.querySelectorAll('.mt-panjur').forEach((p) => { p.classList.add('acik', 'kayar'); p.disabled = true; });
+        el.kovan.querySelectorAll('.mt-anlat').forEach((p) => { p.disabled = false; });
         if (document.activeElement && document.activeElement.classList.contains('mt-panjur')) el.kok.focus({ preventScroll: true });
         soruda(() => onlukGoster(true), sakin ? 0 : 380);
         bosta();
     }
-    /** 20'lik petekte dokununca: onluk yanar, kalanlar 1'den sayılır, kart işlemi küçültür (8 + 5 → 10 + 3). Yanlış sayılmaz. */
+    /** 20'lik petekte dokununca (panjur açıksa): kalanlar 1'den sayılır, kart işlemi küçültür (8 + 5 → 10 + 3). Yanlış sayılmaz. */
     function peteginGoster() {
         if (kilit || asama !== 'soru') return;
         ogretBitir(); elGizle();
-        const S = T.soru, A = M.anlat(S), H = M.gozler(S), dolu = H.filter((x) => x === 'a' || x === 'b').length;
+        const S = T.soru, O = M.onlukla(S), H = M.gozler(S), dolu = H.filter((x) => x === 'a' || x === 'b').length;
         ses('pop');
-        if (A.ara) { yaziDegis(A.ara.metin); soyle(A.ara.soz); } else if (S.op === '+' && dolu > 10) yaziDegis('10 + ' + (dolu - 10) + ' = ?');
+        if (O) { yaziDegis(O.metin); soyle(O.soz); }
         H.forEach((x, i) => { if ((x === 'a' || x === 'b') && i >= (dolu > 10 ? 10 : 0)) soruda(() => { rakam[i] = i % 10 + 1; gozBoya(i); oynat(gozler[i].ic, [{ transform: 'none' }, { transform: 'scale(1.14)' }, { transform: 'none' }], 260); }, 120 + (i % 10) * 110); });
         bosta();
     }
@@ -586,18 +589,7 @@ const Matematik = (() => {
         T.sayimiSil();
         hepsi(A.bas, A.bas.map((_, i) => (A.etiket && A.etiket[0] === i ? A.etiket[1] : '')));
         yaziDegis('');
-        let t = A.etiket || S.op === '-' ? 620 : 260;
-        A.adim.forEach((a, j) => {
-            soruda(() => {
-                gozYap(a.i, a.hal, a.sayi, true);
-                ses(a.hal === 'x' ? 'flip' : 'pop');
-                if (a.sayi) soyle(M.sayiSoz(a.sayi));
-                onlukGoster(true);
-            }, t);
-            t += a.hal === 'a' && S.op === '-' ? adim * 0.75 : adim;
-            if (A.ara && j + 1 === A.ara.sonra) { soruda(() => { yaziDegis(A.ara.metin); ses('star'); }, t - adim * 0.4); t += 750; }
-        });
-        soruda(() => {
+        const bitir = () => {
             el.kok.classList.remove('anlatiyor');
             asamaYap('soru'); kilit = false;
             hepsi(H);                                                                                      // sayılar kalır, sorulan gözler yine kesikli olur
@@ -606,7 +598,19 @@ const Matematik = (() => {
             if (T.ipucuVar()) { const d = cicekBul(S.yanit); if (d) d.classList.add('parla'); }
             soyle(M.okunus(S));
             bosta();
-        }, t + 500);
+        };
+        const yap = (j) => {
+            const a = A.adim[j];
+            if (!a) { soruda(bitir, 500); return; }
+            gozYap(a.i, a.hal, a.sayi, true);
+            ses(a.hal === 'x' ? 'flip' : 'pop');
+            onlukGoster(true);
+            let ms = a.hal === 'a' && S.op === '-' ? adim * 0.75 : adim;
+            if (a.soz && soyle(M.sayiSoz(a.sayi))) ms = Math.max(ms, M.sozSure(a.sayi));                   // Türkçe ses yoksa hızlı geçer
+            if (A.ara && j + 1 === A.ara.sonra) { soruda(() => { yaziDegis(A.ara.metin); ses('star'); }, ms * 0.6); ms += 750; }
+            soruda(() => yap(j + 1), ms);
+        };
+        soruda(() => yap(0), A.etiket || S.op === '-' ? 620 : 260);
     }
     function dogru(cicek) {
         const S = T.soru, son = T.no + 1 >= M.SORU;

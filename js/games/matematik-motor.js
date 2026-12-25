@@ -145,7 +145,9 @@
         const G = gozler(S), h = S.bos === 'c' ? (S.op === '+' ? 'ab' : 'a') : S.op === '-' ? 'x' : 'o';
         return G.map((g, i) => (g && h.includes(g) ? i : -1)).filter((i) => i >= 0);
     }
-    /** Yanlışta petek işlemi adım adım yapar. bas: başlangıç hâli · etiket: başta yazan sayı [göz, sayı] · adim: [{i, hal, sayi}] (sayi 0: yazılmaz) · ara: onluk tamamlanınca karttaki yazı. */
+    /** Söylenen sayı bitmeden sıradakine geçilmez (ms). Cihazın Türkçe sesiyle ölçüldü: 10'a kadar en çok 0,55 sn, sonrası 0,73 sn; üstü sesin geç başlama payı. */
+    const sozSure = (n) => (n > 10 ? 900 : 700);
+    /** Yanlışta petek işlemi adım adım yapar. bas: başlangıç hâli · etiket: başta yazan sayı [göz, sayı] · adim: [{i, hal, sayi, soz}] (sayi 0: yazılmaz; soz: sesle söylenir) · ara: onluk tamamlanınca karttaki yazı. */
     function anlat(S) {
         const G = gozler(S), bas = dizi(S.goz, ''), adim = [];
         let etiket = null, ara = null;
@@ -166,7 +168,15 @@
             let n = 0;
             G.forEach((g, i) => { if (g === 'o') adim.push({ i, hal: S.bos === 'a' ? 'a' : 'b', sayi: ++n }); });
         }
+        // 20'lik petekte uzun sayma (5'ten çok) hızlı geçer: yalnız "on" ile son sayı söylenir, yoksa anlatım 10 saniyeyi bulur
+        const L = adim.filter((x) => x.sayi), hepsi = S.goz <= 10 || L.length <= 5;
+        L.forEach((x, j) => { x.soz = hepsi || x.sayi === 10 || j === L.length - 1; });
         return { bas, etiket, adim, ara };
+    }
+    /** 20'lik petekte onluk yardımı: işlemin küçülmüş hâli. 8 + 5 → 10 + 3 · 13 − 5 → 10 − 2 · 17 − 3 → petekte 10 + 4 kaldı. Petekte tam on kaldıysa null: gözler sayılır. */
+    function onlukla(S) {
+        const { ara } = anlat(S), kalan = S.c - 10;
+        return ara || (kalan > 0 ? { metin: '10 + ' + kalan + ' = ?', soz: 'On artı ' + sayiSoz(kalan) + '.' } : null);
     }
 
     // ---------------------------------------------------------------- yazı ve ses
@@ -246,5 +256,5 @@
         return o >= 0.95 ? 3 : o >= 0.7 ? 2 : 1;
     }
 
-    return { SORU, IPUCU, BOLUMLER, rastgele, karistir, turKur, gozler, sayilacak, anlat, islem, metin, okunus, sayiSoz, yildiz };
+    return { SORU, IPUCU, BOLUMLER, rastgele, karistir, turKur, gozler, sayilacak, anlat, onlukla, sozSure, islem, metin, okunus, sayiSoz, yildiz };
 });
