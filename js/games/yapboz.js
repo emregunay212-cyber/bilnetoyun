@@ -108,7 +108,11 @@ const Yapboz = (() => {
         img.addEventListener('load', () => { img.style.visibility = ''; });
         img.addEventListener('error', () => {
             img.style.visibility = 'hidden';
-            window.addEventListener('online', () => { if (img.isConnected || hazirIkon.get(yol) === img) img.src = yol; }, { once: true });
+            window.addEventListener('online', () => {
+                if (!img.isConnected && hazirIkon.get(yol) !== img) return;
+                img.removeAttribute('src');        // WebKit aynı adres yeniden yazılınca istek atmaz, eski hatayı yineler
+                img.src = yol;
+            }, { once: true });
         });
         img.src = yol;
     }
