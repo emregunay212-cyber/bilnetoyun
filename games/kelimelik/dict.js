@@ -11,8 +11,10 @@
 
    Kullanım (oyunda da ana sayfada da aynı):
      await KelimelikDict.load()              → true: üç dosya da indi
-     KelimelikDict.isValid('kitabı')         → çocuk yazarsa geçerli mi
-     KelimelikDict.gosterilebilir('kedi')    → geçerli VE yabancı bir çocuğa gösterilebilir mi
+     KelimelikDict.isValid('kitabı')         → çocuk yazarsa geçerli mi (çekimli biçim de geçer)
+     KelimelikDict.gosterilebilir('kedi')    → yabancı bir çocuğa gösterilebilir mi: İZİNLİ LİSTE. Yalnız
+                                               words.txt'de yalın duran ve süzgeçte olmayan sözcük geçer;
+                                               çekimli biçim (KEDİLER, GELDİM) masum da olsa geçmez
    ============================================ */
 const KelimelikDict = (() => {
   // Liste inene kadar geçerli olan birkaç sözcük (yalnız birebir; ek denetimi liste inince başlar)
@@ -20,7 +22,7 @@ const KelimelikDict = (() => {
     'SÜT','BAL','YAĞ','TUZ','BUZ','YOL','TOP','NAR','KEDİ','OKUL','MASA','KAPI','ELMA','ÇİÇEK','AĞAÇ',
     'ORMAN','DENİZ','GÜNEŞ','KALEM','KİTAP','OYUN','ARABA','EKMEK','ŞEKER','KUŞ','BALIK','ANNE','BABA',
     'ÇOCUK','MAVİ','SARI','YEŞİL','BÜYÜK','KÜÇÜK','GÜZEL','YENİ','ESKİ','MUTLU','DİL'];
-  const SURUM = '4';
+  const SURUM = '5';
   const kume = (yazi) => new Set(yazi.trim().split(/\s+/));
 
   let SET = new Set(YEDEK), YAYGIN = new Set(YEDEK), FIIL = new Set();
@@ -93,7 +95,7 @@ const KelimelikDict = (() => {
     KOŞUL KUR KURU KÖHNE KÜRE KÜS KÜTLE ON ONAR OTA OY OYDAŞ PAR PUS PUSULA SAL SAN SANCI SAP SAV SAVAŞ SAY SAÇ SAĞ SER SIK SIVA
     SIĞ SİN SOL SORU SOY SU SÜRÜ SÜS TAK TANI TANIŞ TAT TAVLA TAŞ TAŞIT TEPKİ TIK TOK TOZ TÜY TÜN ULU UT UÇ UÇUŞ VAR YABANSI YAKIN
     YALAN YAMA YAMAN YAN YAR YARA YARIŞ YAS YASA YAT YAY YAYLA YAZ YAĞ YAŞ YAŞAR YEL YEN YER YIL YOL YON YOĞURT YÜZ ÇAKIL ÇALAR
-    ÇAP ÇAT ÇAV ÇAĞ ÇEK ÇEKİŞ ÇIKAR ÇIKIŞ ÇİLE ÇİM ÇİSE ÇİT ÖLÇER ÖYKÜN ÖZE ÖZEN ÖĞÜR ÖĞÜT ÜSTEN ÜVEY İL İN İT İÇ ŞİŞ PARMAK
+    ÇAP ÇAT ÇAĞ ÇEK ÇEKİŞ ÇIKAR ÇIKIŞ ÇİLE ÇİM ÇİSE ÇİT ÖLÇER ÖYKÜN ÖZE ÖZEN ÖĞÜR ÖĞÜT ÜSTEN ÜVEY İL İN İT İÇ ŞİŞ PARMAK
     KAYNA ÖKSE KANIK KAKIŞ SALKI AKIT TAVLA TABAN YABAN BELİT GÜLÜŞ OTURUŞ VURUŞ GELİŞ GİDİŞ BİTİŞ`);
   // …MAK/…MEK listede başka sözcük olduğu için fiil sanılanlar (PAR-MAK, IR-MAK, DA-MAK)
   const FIIL_DEGIL = kume(`DA PAR IR SU ÇO TOK YA HA RA SO PO TE MA SI SÜ Çİ TO TA ALTIPAR BEŞPAR BAŞPAR BAŞYE MO KEP KOK
@@ -126,9 +128,7 @@ const KelimelikDict = (() => {
     DÜNKÜ BUGÜNKÜ YARINKİ SABAHKİ AKŞAMKİ ŞİMDİKİ SONRAKİ ÖNCEKİ GECEKİ DEMİNKİ İÇERİDE İÇERİYE DIŞARIDA DIŞARIYA
     YUKARIDA YUKARIYA AŞAĞIDA AŞAĞIYA İLERİDE İLERİYE GERİDE GERİYE`);
   // Kökü süzgeçte olan bir sözcüğün çekimine de benzeyen, ama günlük ve masum olan çekimler
-  const MASUM = kume('BOĞAZLAR BOĞAZLARIM BOĞAZLARSA DÜDÜKLER DÜDÜKLERİM DÜDÜKLERSE');
-  // Yabancıya yalnız kendisi gösterilmeyen kısa hitaplar; aynı harflerle başlayan BENİ, BELİM, GİDİN gösterilir
-  const YALNIZ_KENDI = kume('LA BE BRE GİDİ');
+  const MASUM = kume('BOĞAZLAR BOĞAZLARIM BOĞAZLARSA DÜDÜKLER DÜDÜKLERİM DÜDÜKLERSE ABLACIM ABLACIMA ABLACIMI ABLACIMIN ABLACIMLA');
 
   // ── Yazım ──────────────────────────────────────────────────
   const UNLU = /[AEIİOÖUÜ]/;
@@ -185,8 +185,6 @@ const KelimelikDict = (() => {
     ADLI: `${KUCUK} ${AD}`,               // kök zaten -li/-siz'li (RENKLİ): ikinci -li, -siz, -ci yok
     MST: 'da>DA daN>YON yLa>YON ydi>SON yMiŞ>SON ySa>SON diR>SON', // mastar: GELMEKTE, GELMEKLE, GELMEKTİR
     ADK: `Li>TUR SiZ>TUR ci>TUR LiK>TURS:C LiĞ>TURS:V ${KUCUK} ${AD}`, // en geniş hâl: yalnız süzgeç araması kullanır
-    ADC: `LaR>COG ${IYELIK} ${HAL} ${BILDIRME}`, // yalnız çekim: yapım eki (-li, -siz, -ci) yok
-    ADCE: `LaR>COG ${IYELIK} ${HAL.replace('yLa>YON', 'yLa>YONA')}`, // eylemle karışmasın diye -di, -miş, -se ve -LASIN da yok
     TUR: `LiK>TURS:C LiĞ>TURS:V ${AD}`, TURS: AD, ORT: AD,
     COG: `iM>IYE iN>IYE i>IYE3 iMiZ>IYE iNiZ>IYE ca>YON ${HAL} ${BILDIRME}`,
     IYE: `${HAL} ca>YON ${BILDIRME}`, IYE3: `Ni>SON Na>YONA Nda>DA NdaN>YON NiN>KI_ Nca>YON yLa>YON ${BILDIRME}`,
@@ -291,12 +289,12 @@ const KelimelikDict = (() => {
   }
 
   // W'nin bütün çözümlemeleri için bak(kok, fiilMi) çağrılır; bak true dönerse arama biter.
-  // ad(k)/fiil(k): k kökü aranan kümede mi. gevsek: ünsüz değişimi kuralına bakma (süzgeç araması).
-  // adDurumu: ad kökünün başlangıç durumu; verilmezse köke göre seçilir (süzgeç aramasında hep en geniş hâl)
-  function cozumle(W, ad, fiil, gevsek, bak, adDurumu) {
+  // ad(k)/fiil(k): k kökü aranan kümede mi. gevsek: süzgeç araması; ünsüz değişimi kuralına bakmaz,
+  // ad kökünü köke göre değil hep en geniş hâlden (ADK) başlatır
+  function cozumle(W, ad, fiil, gevsek, bak) {
     for (let p = 2; p < W.length; p++) {
       const S = W.slice(0, p);
-      const dene = (kok, kosul, uu) => uu.some(v => yuru(W, p, adDurumu || (gevsek ? 'ADK' : baslangic(kok)), kosul, v)) && bak(kok, false);
+      const dene = (kok, kosul, uu) => uu.some(v => yuru(W, p, gevsek ? 'ADK' : baslangic(kok), kosul, v)) && bak(kok, false);
       if (ad(S) && dene(S, !gevsek && degisir(S) ? 'C' : '', gevsek ? iki(S) : unluler(S))) return true;
       for (const k of yumusakKokler(S)) if (ad(k) && (yumusar(k) || gevsek && !/[^İ]T$/.test(k)) && dene(k, 'V', gevsek ? iki(k) : unluler(k))) return true;
       if (!gevsek) {
@@ -326,8 +324,6 @@ const KelimelikDict = (() => {
   const yasakAd = (k) => YASAK_AD.has(ozet(k));
   const yasakFiil = (k) => YASAK_FIIL.has(ozet(k));
   const gizliMi = (k) => GIZLI.has(ozet(k));
-  // Fiil kökü: kendisi ya da mastarı gizliyse gizlidir. DÜZ sıfatı serbest, DÜZMEK fiilinin DÜZDÜ, DÜZÜYOR çekimi gizli.
-  const gizliFiil = (k) => gizliMi(k) || gizliMi(k + ('AIOU'.includes(sonUnlu(k)) ? 'MAK' : 'MEK'));
   /** W kendisi ya da kökü süzgeçte mi (çekimli biçimler dahil) */
   function yasakMi(W) {
     if (yasakAd(W) || yasakFiil(W)) return true;
@@ -355,38 +351,35 @@ const KelimelikDict = (() => {
   /** Robotun oynayabileceği yaygın sözcük mü */
   function isYaygin(word) { return YAYGIN.has(normalize(word)); }
 
+  const YAZI = /^[A-Za-zÇĞİÖŞÜçğıöşüÂÊÎÔÛâêîôû]{2,}$/; // rakam, emoji, noktalı ve başka alfabeli yazım geçmez
   /**
-   * Yabancı bir çocuğun ekranına yazılabilir mi: geçerli bir sözcük VE yetişkin konusu değil.
-   * Birden çok sözcük boşlukla verilirse hepsine, bir de bitişik okunuşlarına bakılır (uygunsuz sözcük
-   * ortasından bölünerek yazılmış olabilir). Liste inmediyse yalnız yedek sözcükler geçer.
+   * Yabancı bir çocuğun ekranına yazılabilir mi. İzinli liste: yalnız words.txt'de YALIN duran, süzgeçte (uygunsuz
+   * ya da yetişkin konusu) olmayan sözcük geçer. Ekle türetilmiş biçim hiç geçmez: temiz kök + ek, rastlantıyla
+   * uygunsuz bir sözcük verebilir. Birden çok sözcük boşlukla verilirse her biri izinli olmalı, bitişik okunuşları
+   * da kapalı bir sözcük ya da çekimli bir biçim olmamalı. Liste inmediyse yalnız yedek sözcükler geçer.
    */
   function gosterilebilir(metin) {
-    const parcalar = String(metin || '').trim().split(/\s+/);
-    for (let i = 0; i < parcalar.length; i++) {
-      for (let j = i + 2, s = normalize(parcalar[i]); j <= parcalar.length && s.length < 20; j++) {
-        if (yasakAd(s += normalize(parcalar[j - 1]))) return false;
-      }
+    const parcalar = String(metin || '').normalize('NFC').trim().split(/\s+/), W = parcalar.map(normalize);
+    if (!parcalar.every((p, i) => YAZI.test(p) && SET.has(W[i]) && !yasakMi(W[i]) && !gizliMi(W[i]))) return false;
+    for (let i = 0; i < W.length; i++) {
+      for (let j = i + 1, s = W[i]; j < W.length && s.length < 24; j++) if (bitisikKotu(s += W[j], W[i].length)) return false;
     }
-    return parcalar.every(parca => {
-      const W = normalize(parca);
-      if (W.length !== parca.normalize('NFC').length || !isValid(W)) return false; // rakam, emoji, noktalı yazım geçmez
-      if (gizliMi(W)) return false;
-      if (SET.has(W) || KURALSIZ.has(W)) return true;
-      let boy = 0, eylemde = false;
-      cozumle(W, adMi, fiilMi, false, (kok, eylem) => {
-        if ((eylem ? gizliFiil : gizliMi)(kok) && !YALNIZ_KENDI.has(kok)) { boy = Math.max(boy, kok.length); eylemde = eylemde || eylem; }
-        return false;
-      }, 'ADK');
-      // Gizli eylem kökü ad gibi çekilmiş: KIZIŞLAR (KIZIŞ-). Daha uzun, temiz bir kök varsa sözcük odur: YALANI (YALA- değil)
-      let ad = 0;
-      cozumle(W, k => SET.has(k) && gizliMi(k) && !adMi(k), () => false, false, kok => { ad = Math.max(ad, kok.length); return false; }, 'ADK');
-      if (ad > boy && !cozumle(W, k => adMi(k) && !gizliMi(k), k => fiilMi(k) && !gizliFiil(k), false, kok => kok.length > ad)) { boy = ad; eylemde = true; }
-      // DAĞLAR hem "dağla-" hem "dağ" sözcüğünden çıkar: yaygın bir ADIN yalın çekimiyse gösterilir
-      // (gizli bir eylemin çekimi de olabilen DÜZDÜ, AZDI bu istisnadan yararlanamaz; HOŞTU yararlanır)
-      const yaygin = (k) => YAYGIN.has(k);
-      return !boy || cozumle(W, k => yaygin(k) && adMi(k), () => false, false, () => true, eylemde ? 'ADCE' : 'ADC')
-        || cozumle(W, k => yaygin(k) && adMi(k), k => yaygin(k) && fiilMi(k), false, kok => kok.length > boy);
-    });
+    return true;
+  }
+  // Bölünerek yazılmış sözcük: KARA KOL olur; süzgeçteki sözcük, onun ekli hâli ve herhangi bir çekimli biçim olmaz.
+  // Ekli hâl: süzgeçteki kök bölünme yerini (ilk) aşıyor, gerisi ek. Yanlış yazılmışı da okunduğu için ek sırasına ve
+  // ünlü uyumuna bakmayan ikinci bir arama var; yasakMi'deki "daha uzun temiz kök" bağışı burada yok
+  const EK_DIZISI = /^(?:[YS]?[AEIİUÜ]|[IİUÜ][LRŞPT]|[AE][RK]|L[AE]R?|L[IİUÜ][KĞ]?|[MNZ]|[DT][IİUÜ][KRĞ]?|[DT][AE]|[CÇ][AEIİUÜ][KĞ]?|YOR|K[Iİ]|KEN)+$/;
+  const yasakKok = (k) => yasakAd(k) || yasakFiil(k);
+  function bitisikKotu(s, ilk) {
+    if (yasakKok(s) || gizliMi(s)) return true;
+    if (SET.has(s)) return false;
+    if (isValid(s) || cozumle(s, yasakAd, yasakFiil, true, kok => kok.length > ilk)) return true;
+    for (let p = Math.max(ilk + 1, s.length - 16); p < s.length; p++) {
+      const k = s.slice(0, p);
+      if (EK_DIZISI.test(s.slice(p)) && (yasakKok(k) || yumusakKokler(k).some(yasakKok))) return true;
+    }
+    return false;
   }
 
   // Üç dosyanın metninden sözlüğü kurar (test de bunu kullanır)

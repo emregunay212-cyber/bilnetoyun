@@ -95,12 +95,16 @@ await dene('words.txt biçimi: satır başına bir büyük harfli sözcük, yine
 });
 
 await dene('listede çocuğa uygun olmayan sözcük yok; süzgeç gerçekten dolu', () => {
-  assert.ok(suzgec.A.size > 1300 && suzgec.F.size > 100 && suzgec.B.size > 4900);
+  assert.ok(suzgec.A.size > 1400 && suzgec.F.size > 145 && suzgec.B.size > 5450);
   bosOlmali(sozcukler.filter(yasak), 'uygunsuz sözcük listede');
   bosOlmali(sozcukler.filter((w) => D.isValid(w) !== true), 'listedeki sözcük geçersiz sayılıyor');
   // Kaba hitap ünleminin kısa, uzun ve yöresel yazımları: süzgeç yeniden üretilirken düşmesin (özet olarak durur)
   const hitap = 'ThGXb 9uB1g tWGfX 8vS2P E9j1y VSsVu k8ziU TCVQs HA1t0 gosu0 5PLp- 0Gs8R W7tbr EWojE JF-ML Rp_He 6x6u_ XCUj6 AyEsG'.split(' ');
   assert.deepEqual(hitap.filter((o) => !suzgec.A.has(o)), [], 'kaba hitap süzgeçten düşmüş');
+  // 3. onarım: ikinci okumada bulunan sıfat ve ad biçimleri, hayvan çiftleşmesi sözleri, iki sözcük olarak yazılan hakaretler
+  const ucuncu = `xM7HO y2MNw 0UfVi ZbYEU MkyGn jMnjk o2sLF wL1lO jFIvc VJXZ5 TKyn0 KnWP7 UWmjX rAjjd nMn_a P8x9D wimsF nYT29 mQFAS -GYXg aH3aR jSMvd eIBoe 79Tv9 m-r3j
+    ktD2R TCaCv OsUM- eT1s8 XEEzu cSKM3 gitia GhvJ4 zeLpV 3Oxjt tkQSu IFzf_ kkUpy XJuWN SnOVt ctZXM fWL5y 62rQV jWyxx oqxT5 Drmoa w_Zz6 a6NKo 7nMHk`.split(/\s+/);
+  assert.deepEqual(ucuncu.filter((o) => !suzgec.A.has(o)), [], 'üçüncü onarımın sözcüğü süzgeçten düşmüş');
 });
 
 await dene('yaygın liste: hepsi sözlükte, 2-8 harf, süzgeçte olan yok, gösterilebilir', () => {
@@ -121,6 +125,9 @@ await dene('uygunsuz sözcükler depoda düz yazı olarak durmuyor', () => {
   }
   bosOlmali(kotu, 'uygunsuz sözcük kaynakta');
 });
+
+// Süzgeçteki bir sözcüğün çekimiyle aynı yazılan ama günlük ve masum olan (abla sözcüğünün sevgi eki)
+const MASUM = new Set(['ABLACIM']);
 
 // 5 harfe kadar YAZILABİLECEK HER ŞEY denenir: 29 harfin bütün dizilişleri (yaklaşık 21 milyon)
 await dene('2-5 harfli bütün dizilişlerde: süzgeçteki hiçbir sözcük ve çekimi geçerli değil', () => {
@@ -153,7 +160,16 @@ if (LISTE) await dene('tam liste: hiçbir sözcük ve çekimi geçerli değil', 
 
 function cekimDene(kokler) {
   const kotu = kokler.filter((w) => D.isValid(w) || D.isValid(w.toLocaleLowerCase('tr')) || D.gosterilebilir?.(w));
-  let say = 0;
+  const parca = (w) => S.has(w) && !gizli(w); let say = 0, bolunen = 0;
+  const bol = (w, kok) => { // boşlukla ikiye ve üçe bölünmüşü: parçaları tek tek gösterilebilen sözcükler, kökün ortasından
+    for (let i = 2; i <= w.length - 2 && i < kok.length; i++) {
+      if (!parca(w.slice(0, i))) continue;
+      const denenen = parca(w.slice(i)) ? [w.slice(0, i) + ' ' + w.slice(i)] : [];
+      for (let j = i + 2; j <= w.length - 2; j++) if (parca(w.slice(i, j)) && parca(w.slice(j))) denenen.push([w.slice(0, i), w.slice(i, j), w.slice(j)].join(' '));
+      for (const d of denenen) { bolunen++; if (D.gosterilebilir?.(d) || D.gosterilebilir?.('mavi ' + d.toLocaleLowerCase('tr'))) kotu.push(d); }
+    }
+  };
+  for (const k of kokler) bol(k, k);
   for (const k of kokler) {
     const v = [...k].reverse().find((h) => 'AEIİOÖUÜ'.includes(h)) || 'E', unluyle = 'AEIİOÖUÜ'.includes(k.at(-1));
     const a = 'AIOU'.includes(v) ? 'A' : 'E', i = { A: 'I', I: 'I', O: 'U', U: 'U', E: 'İ', İ: 'İ', Ö: 'Ü', Ü: 'Ü' }[v], d = 'FSTKÇŞHP'.includes(k.at(-1)) ? 'T' : 'D';
@@ -162,7 +178,8 @@ function cekimDene(kokler) {
     const yumusak = { P: 'B', Ç: 'C', K: 'Ğ' }[k.at(-1)];
     const cekim = ekler.map((e) => k + e).concat(yumusak ? [`${i}`, `${a}`, `${i}M`].map((e) => k.slice(0, -1) + yumusak + e) : []);
     for (const w of cekim) {
-      if (S.has(w)) continue; // listede başka bir sözcük olarak duruyor (listedekiler yukarıda sınandı)
+      if (S.has(w) || MASUM.has(w)) continue; // listede başka bir sözcük olarak duruyor (listedekiler yukarıda sınandı)
+      bol(w, k);
       let uzun = false; // AMCASI: daha uzun, masum bir listelik sözcüğün çekimi
       for (let n = k.length + 1; n < w.length; n++) if (S.has(w.slice(0, n))) uzun = true;
       if (uzun) continue;
@@ -170,8 +187,8 @@ function cekimDene(kokler) {
       if (D.isValid(w) || D.gosterilebilir?.(w)) kotu.push(w);
     }
   }
-  assert.ok(say > kokler.length * 10);
-  bosOlmali(kotu, 'uygunsuz biçim geçerli');
+  assert.ok(say > kokler.length * 10 && bolunen > 60, `örnek az: ${say} çekim, ${bolunen} bölünmüş`);
+  bosOlmali(kotu, 'uygunsuz biçim geçerli ya da gösteriliyor');
 }
 
 const DOGRU = `
@@ -222,7 +239,14 @@ const DOGRU = `
   çikolatam gelmekte gelmekteyim gelmekteler gelmektedir gelmekten gelmekle gelmekti gelmektir ekmekler ekmeğim yemekleri kaymaklı taşlarlar bağlarlar
   temizlerler başlarlar renklilik evlilik kitaplıklar incici tatlıcı havlulu havlusuz avlusuz onlarsız ellili halılı delisin dolular valiler kileri dolarlar akşamlık ikilik yüzlük
   sululuk sulandı aharlar evindeyim evindesin evdeyiz okuldasın okuldayım annemleyim bizimlesin sizinleyiz becerili becerisiz geleyim gelesin yazasın
-  dakikalık metrelik kişilik haftalık bardaklık tabaklık parçalık kamyonluk`.trim().split(/\s+/);
+  dakikalık metrelik kişilik haftalık bardaklık tabaklık parçalık kamyonluk
+  salıncakta salıncağa salıncağım kaydıraktan kaydırağı bahçemizde bahçeniz sınıfımız defterin kalemlik çantamda kuzular tavşanın civcivler horozun
+  ördeği balinanın kaplumbağa kelebeğin arılar karıncalar fillerin zürafanın maymunlar eşeğim baykuşu yunuslar penguenin elması armudun çileği çilekler
+  muzum limonu ekmeğin peyniri balı sütüm yumurtalar çorbası pilavı köfteler kurabiyeler pastası babamın ablamla kardeşimin dedemin kuzenim arkadaşım
+  arkadaşlarım arkadaşlık zıpladı zıplıyor uyuyorum çizdi çizdim çiziyor saydı sayıyor buldum buldu dinledi dinliyor yüzdü yüzüyor tuttu tutuyor attı
+  atıyor kesti bitti bitiyor bekledim mutluluk küçücük sarısı kırmızısı yeşili mavisi hızlıca yavaşça evimizde evimizin denizin gökyüzünde yağmurlu
+  karlı güneşli gemisi treni trenler uçağım bisikletim topumuz renkleri sayılar adeta zekat mikap yaşayayım ödeyeyim ödedi başla kağnı haklı renk
+  ablacım ablacımın ablacığım annecim babacığım koçsa koçsan balam düvesi düvesini koçum koçlar`.trim().split(/\s+/);
 await dene('çocuğun yazacağı doğru biçimler kabul ediliyor', () => {
   assert.ok(new Set(DOGRU).size > 800);
   assert.deepEqual(DOGRU.filter((w) => !D.isValid(w)), []);
@@ -270,22 +294,24 @@ function fiilCekimi(k) {
   const yor = !unluyle ? k + i : 'AE'.includes(k.at(-1)) ? k.slice(0, -1) + dar[k.length > 2 ? son(k.slice(0, -1)) : v] : k;
   return [k + d + i, k + d + i + 'M', k + 'M' + i + 'Ş', yor + 'YOR', k + (unluyle ? 'Y' : '') + a + 'C' + a + 'K', k + 'S' + i + 'N'];
 }
-await dene('gizli fiillerin altı temel çekimi de gösterilmiyor (yalnız mastarı değil)', () => {
-  const kotu = []; let gecerli = 0, fiil = 0;
-  for (const m of sozcukler) {
-    if (!gizli(m) || !/M[AE]K$/.test(m)) continue;
-    fiil++;
-    for (const w of fiilCekimi(m.slice(0, -3))) {
-      if (S.has(w) && !gizli(w) || w.startsWith('KANADI')) continue; // listede ayrıca masum bir sözcük; kuşun kanadı
-      if (D.isValid(w)) gecerli++;
-      if (D.gosterilebilir(w)) kotu.push(w);
+// İzinli liste: gösterilen küme tam olarak words.txt eksi süzgeç. Ekle türetilmiş biçim, kökü ne kadar masum olsa da gösterilmez
+await dene('gösterilenler yalnız listedeki yalın ve temiz sözcükler; hiçbir çekim gösterilmiyor', () => {
+  const izinli = sozcukler.filter((w) => !yasak(w) && !gizli(w)), kotu = []; let gecerli = 0, denenen = 0;
+  assert.ok(izinli.length > 60000);
+  assert.deepEqual(izinli.filter((w) => !D.gosterilebilir(w)).slice(0, 10), [], 'izinli sözcük gösterilmiyor');
+  bosOlmali(sozcukler.filter((w) => (yasak(w) || gizli(w)) && D.gosterilebilir(w)), 'süzgeçteki sözcük gösteriliyor');
+  const adEki = ['LAR', 'LER', 'LARI', 'LERİ', 'I', 'İ', 'U', 'Ü', 'YI', 'Yİ', 'A', 'E', 'DA', 'DE', 'TAN', 'TEN', 'IM', 'İM', 'UM', 'M', 'SI', 'Sİ', 'LI', 'Lİ', 'SIZ', 'SİZ', 'SIN', 'SİN', 'CI', 'Cİ', 'DI', 'Dİ'];
+  sozcukler.forEach((m, sira) => {
+    const cekim = /M[AE]K$/.test(m) ? fiilCekimi(m.slice(0, -3)) : adEki.map((e) => m + e);
+    for (const w of cekim) {
+      if (S.has(w)) continue; // listede ayrıca bir satır: yukarıda sınandı
+      denenen++; if (D.gosterilebilir(w)) kotu.push(w);
+      if (sira % 40 === 0 && D.isValid(w)) gecerli++;
     }
-  }
-  assert.ok(fiil > 600 && gecerli > fiil * 5, `örnek az: ${fiil} fiil, ${gecerli} çekim`);
-  bosOlmali(kotu, 'gizli fiilin çekimi gösteriliyor');
-  // Aynı kökten yaygın ve masum adın çekimleri gizlenmemeli
-  for (const w of 'kanatlar kanatlarım kanadı ellerim ellerde dağlar dağda düzlük aslı buna bunaldım azıcık çakıl üretti'.split(' ')) assert.equal(D.gosterilebilir(w), true, w);
-  return `${fiil} fiil, ${gecerli} geçerli çekim`;
+  });
+  bosOlmali(kotu, 'ekle türetilmiş biçim gösteriliyor');
+  assert.ok(denenen > 1e6 && gecerli > 5000, `örnek az: ${denenen} biçim, ${gecerli} geçerli`);
+  return `${izinli.length} gösterilebilir sözcük, ${denenen} çekim denendi`;
 });
 
 await dene('gizli olması gereken örnekler: çocuk yazarsa geçerli, yabancıya gösterilmez', () => {
@@ -294,9 +320,11 @@ await dene('gizli olması gereken örnekler: çocuk yazarsa geçerli, yabancıya
     bunasın dağlasın dağlayım ellesin parmaklasın parmaklasınız tokmaklasın kızışlar yılışlar çatışlar vurulu pusular abdal abdallar ayısın be bre`.split(/\s+/);
   assert.deepEqual(ornek.filter((w) => !D.isValid(w)), [], 'geçersiz sayılıyor');
   assert.deepEqual(ornek.filter((w) => D.gosterilebilir(w)), [], 'gösteriliyor');
-  // AYI hem hayvan hem AY'ın -ı hâli: gösterilir, robot oynamaz. Kısa hitaplarla aynı harfle başlayan sözcükler gizlenmez
-  const acik = 'ayı ayılar ayıyı ayılı ayısı ayıcık beni beyi belim lale lama gidiş gidin gidiyor pusula pusulam pusulası dağa dağlar'.split(' ');
-  assert.deepEqual(acik.filter((w) => !D.gosterilebilir(w)), []);
+  // AYI hem hayvan hem AY'ın -ı hâli: yalın hâli gösterilir, robot oynamaz. Kısa hitaplarla aynı harfle başlayan sözcükler gizlenmez
+  assert.deepEqual('ayı ayıcık bel lale lama gidiş pusula dağ kanat el düz çakıl bun koç koy sikke ambar'.split(' ').filter((w) => !D.gosterilebilir(w)), []);
+  // Çekimleri çocuk yazarsa geçerli, ama yabancıya gösterilmez
+  const cekimli = 'ayılar ayıyı beni beyi belim gidiyor pusulam dağlar kanatlar ellerim koçsa ablacım kediler geldim'.split(' ');
+  assert.deepEqual(cekimli.filter((w) => !D.isValid(w) || D.gosterilebilir(w)), []);
   assert.equal(D.isYaygin('AYI'), false);
 });
 
@@ -305,7 +333,13 @@ await dene('bölünmüş yazım: yan yana iki masum sözcük bitişince uygunsuz
   for (const a of y) for (const b of y) if (yasak(a + b)) { say++; if (D.gosterilebilir(a + ' ' + b) || D.gosterilebilir('kedi ' + a + '  ' + b)) kotu.push(a + b); }
   assert.ok(say > 15, 'örnek az: ' + say);
   bosOlmali(kotu, 'bölünmüş uygunsuz sözcük gösteriliyor');
-  return say + ' çift';
+  // Bölünerek yazılmış çekim de gösterilmez: hayvan adı + "-sin", çoğul eki
+  assert.deepEqual(['hayvan sın', 'eş ekler', 'eş eksin', 'kedi can sın', 'masa da'].filter((w) => D.gosterilebilir(w)), []);
+  // Sıradan ikililer geçer; rastgele yaygın ikililerin binde beşinden azı geri çevrilir
+  assert.deepEqual(['mavi balina', 'kara kol', 'deniz altı', 'kırmızı elma', 'büyük orman', 'en eski', 'küçük beyaz tavşan', 'kedi köpek kuş balık'].filter((w) => !D.gosterilebilir(w)), []);
+  let red = 0; for (let k = 0; k < 40000; k++) if (!D.gosterilebilir(yaygin[(k * 7919) % yaygin.length] + ' ' + yaygin[(k * 104729 + (k / yaygin.length | 0)) % yaygin.length])) red++;
+  assert.ok(red < 200, 'sıradan ikililerin çoğu geri çevriliyor: ' + red);
+  return `${say} çift, sıradan 40000 ikiliden ${red} ret`;
 });
 
 await dene('bozuk satır yok: üç aynı harf, düşmüş harf; doğru yazımları ve iki harfli günlük sözcükler geçerli', () => {
@@ -315,15 +349,16 @@ await dene('bozuk satır yok: üç aynı harf, düşmüş harf; doğru yazımlar
     malikne malikane|mefkreci mefkureci|mükfaten mükafaten|mükfatlandırmak mükafatlandırmak|millleşmek millileşmek|millleştirmek millileştirmek|milllik millilik|nazikne nazikane
     pişekrlık pişekarlık|rekket rekaket|süknetle sükunetle|süknetli sükunetli|süktilik sükutilik|tahrikt tahta|mlık mıh
     hakkısükt hakkısükut|melekt melekat|metrukt metrukat|zekt zekat|rekt rekat|mikp mikap|müklem mükaleme|tekpu tekapu|teksüf tekasüf|teksül tekasül|rük rüku|zek zeka|zeklı zekalı|zeksız zekasız
-    kinat kainat|cengver cengaver|cengverlik cengaverlik|arşıl arşıala|devrilem devrialem|terkib terkibi|tedric tedrici|haric harici|ahd ahdi|ciz aciz|cizane acizane|cizlik acizlik|cizleşmek acizleşmek
+    kinat kainat|cengver cengaver|cengverlik cengaverlik|arşıl arşıala|devrilem devrialem|terkib terkibi|pirifni pirifani|reddihkim reddihakim|vakı vaki|tedric tedrici|haric harici|ahd ahdi|ciz aciz|cizane acizane|cizlik acizlik|cizleşmek acizleşmek
     dembaba adembaba|demiyet ademiyet|demoğlu ademoğlu|deta adeta|lem alem|lemci alemci|lemşümul alemşümul|limane alimane|limlik alimlik|şıkane aşıkane|şıktaş aşıktaş`.split(/[|\n]/).map((c) => c.trim().split(' '));
   assert.deepEqual(cift.filter(([yanlis, dogru]) => (yanlis !== dogru && D.isValid(yanlis)) || !D.isValid(dogru)).map((c) => c.join(' → ')), []);
   assert.deepEqual('oh yo iğ ah ay ev el su at ot iz un uç üç iç iş in ip ol öl ve ki ya da de ha he hu eh ey of amiriita bediiyat'.split(' ').filter((w) => !D.isValid(w)), []);
 });
 
-await dene('gosterilebilir: temiz sözcük ve çekimi geçer; bilinmeyen, süslü ve yetişkin konusu geçmez', () => {
-  for (const w of ['KEDİ', 'kedi', 'Kediler', 'kâğıt', 'dağlar', 'köpeği', 'mavi balina', 'geldim', 'bana']) assert.equal(D.gosterilebilir(w), true, w);
-  for (const w of ['', '  ', null, undefined, 'qwer', 'asdf', 'KEDİ5', 'KE Dİ X', 'K.E.D.İ', 'KEDİ💥', 'KİTAB', 'şarap', 'tabanca', 'silahlar', 'kedi tabanca']) assert.equal(D.gosterilebilir(w), false, String(w));
+await dene('gosterilebilir: temiz yalın sözcük geçer; çekimli, bilinmeyen, süslü ve yetişkin konusu geçmez', () => {
+  for (const w of ['KEDİ', 'kedi', 'Kedi', 'kâğıt', 'ka\u0302g\u0306ıt', 'dağ', 'köpek', 'mavi balina', ' mavi  balina ']) assert.equal(D.gosterilebilir(w), true, w);
+  for (const w of ['', '  ', null, undefined, 'qwer', 'asdf', 'KEDİ5', 'KE Dİ X', 'K.E.D.İ', 'KEDİ💥', 'KİTAB', 'şarap', 'tabanca', 'silahlar', 'kedi tabanca',
+    'Kediler', 'dağlar', 'köpeği', 'geldim', 'mavi kediler', 'ﬂüt5', 'flüt5', 'kеdi', 'k']) assert.equal(D.gosterilebilir(w), false, String(w));
   const b = sozcukler.filter(gizli); assert.ok(b.length > 4000);
   bosOlmali(b.filter((w) => D.gosterilebilir(w)), 'gizli sözcük gösteriliyor');
   assert.equal(b.filter((w) => !D.isValid(w)).length, 0, 'çocuk bunları yazarsa geçerli kalmalı');
