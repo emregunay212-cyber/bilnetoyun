@@ -63,6 +63,15 @@ test('emoji-yapici: bildirim hiçbir ekranda düğmeleri ve araç çubuğunu ör
     }
 });
 
+test('emoji-yapici: oyundan çıkınca "Yüzün eklendi" bildirimi ana sayfada kalmaz', async ({ page }) => {
+    await oyunuAc(page, 'emoji-yapici');
+    await yap(page, 3);
+    await expect(bildirim(page)).toContainText('Yüzün eklendi');
+    await page.locator('#game-home').click();
+    await expect(page.locator('#hub')).toBeVisible();
+    expect(await bildirim(page).evaluate((e) => e.textContent.includes('Yüzün') && e.classList.contains('show'))).toBe(false);
+});
+
 test.describe('telefon', () => {
     test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
     test('emoji-yapici: 24 yüz doluyken 25. yüz hiçbirini silmez, uyarı ekrana sığar', async ({ page }) => {

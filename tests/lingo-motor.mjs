@@ -83,6 +83,11 @@ await dene('Oynanmamış seride soru çıkmaz; ilk bölümde tek tahmin bile var
   const a = await yeni(); a.kip('team'); assert.ok(!a.soru()); assert.equal(a.acikKip(), 'team'); a.kip('solo'); assert.equal(a.acikKip(), 'solo');
   a.gonder('J'); a.saat.ilerle(BEKLE); a.kip('team'); assert.equal(a.acikKip(), 'solo'); assert.ok(a.soru());
 });
+await dene('Biten seride sorulmaz: rekor kayıtlı, silinecek puan yok (son bölüm bitince de, özet açıkken de)', async () => {
+  const a = await yeni(); for (let i = 0; i < 9; i++) { a.bil(); if (i < 8) a.ileri(); }
+  a.kip('team'); assert.ok(!a.soru(), 'son bölüm bitti'); assert.equal(a.acikKip(), 'team'); assert.equal(a.boy(), 3); assert.deepEqual(a.ist(), { best: 540, episodes: 1 });
+  for (let i = 0; i < 8; i++) { a.bil(); a.ileri(); } a.kip('solo'); assert.ok(!a.soru(), 'özet açık'); assert.equal(a.acikKip(), 'solo'); assert.equal(a.boy(), 2);
+});
 await dene('Soru açıkken süre durur, "Devam et" kaldığı yerden sürdürür', async () => {
   const a = await yeni(); a.$('timerChk').checked = true; a.$('timerChk').olay('change'); a.bil(); a.ileri();
   const en = () => parseInt(a.$('timerBar').style.width, 10); a.saat.ilerle(5000); const once = en(); assert.equal(once, 75);

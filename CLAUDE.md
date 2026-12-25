@@ -492,6 +492,8 @@ const ModulAdi = (() => {
   **başlangıç seçici**: kısım kartı ya da bölüm numarası → modül `pendingStart` bırakıp `GameEngine.startGame(oyun, kısım)` çağırır
   (araç çubuğu + yıldız kaydı doğru seviyeye), yeni init seçilen bölümden başlar; oyun tuş dinleyicisi seçimden SONRA kurulur.
   Kaldığı yerden devam yok (misafir kaydı yok, laboratuvarda bilgisayar ortak).
+- **Yıldız bölümün SON HARFİNDE yazılır** (25 Ara 2026; hemen çıkan çocuk yitirmez): ilk basışta doğru tuş oranı ≥ %90 → 3, ≥ %75 → 2, yoksa 1. Bölüm başına en iyisi `settings.kkBolumYildiz`'de (`k5b1`);
+  kısım yıldızı = toplam / kısımdaki bölüm sayısı, en az 1. Pay girişler ve günler arasında birikir, ekranda kaldığı yer gösterilmez. Kısmın bölüm sırası değişirse ayarın adı da değişir (yoksa yıldız başka bölüme sayılır).
 - İçerik yalnız ekran klavyesindeki karakterler (TR Q + rakam satırı + `, .` + Shift karakterleri); bölüm ≤ 12 tur. Fiziksel tuş:
   `e.key` ve `e.code`'un TR Q kapağı aday, beklenenle uyuşan seçilir (İngilizce dizilimli PC'de TR kapak çalışır).
 - **Dizilim verisi `js/games/klavye-dizilim.js`'ten türer** (On Parmak'la ortak, `files.js` ilk sırası): `ROWS` ve `CODE_MAP` artık modülde
@@ -532,7 +534,7 @@ const ModulAdi = (() => {
   Boşluk dahil) gelirse odak bırakılır ve basış işlenir; klavyeyle odaklanmış düğmede Enter/Boşluk/Tab tarayıcının. Zamanlayıcılar `later()` ile izlenir, `destroy()` dinleyiciyi + ekranı kaldırır.
 - **Ölçüm (`on-parmak-olcum.js`, saf):** `dogruluk(dogruIlk, toplam)` = ilk basışta doğru / toplam basış (%); **toplam 0 → 0**. `hiz(karakter, ms)` = (karakter/5)/dakika;
   **ms < 1000 → 0** (sahte saatte sonsuz hız yok). `bolumYildizi({dogruluk, hiz, hedefHiz, canliBitti = true})`: doğruluk < 80 → **0 = bölüm baştan (tekrar)**;
-  `canliBitti:false` → en çok 1; ≥ 95 ve hız ≥ hedefHiz (hedefHiz yoksa yalnız ≥ 95) → 3; ≥ 90 → 2; değilse 1. `kisimYildizi(dizi)` = ortalama, en yakın tam sayı, boş → 0.
+  `canliBitti:false` → en çok 1; ≥ 95 ve hız ≥ hedefHiz (hedefHiz yoksa yalnız ≥ 95) → 3; ≥ 90 → 2; değilse 1. `kisimYildizi(dizi, bolumSayisi)` = oynanmayan bölüm 0 sayılan ortalama, en az 1, boş → 0; her bölüm geçilince yazılır, dizi saklanan en iyi bölüm yıldızlarıdır (`settings.opBolumYildiz`, girişler arasında birikir).
   Kutu bölümünde hız şartı yok (`hedefHiz` verilmez). **Oyunlarda öncelik (sapma 9):** önce %80 kuralı (hiç basmadan canları/elmaları bitirmek de tekrar), sonra can kuralı (`canliBitti:false` → en çok 1, akış sürer). Ham değerle karar, ekranda `Math.floor` — doğruluk VE hız, canlı ve sonuçta (%79,6 asla "%80" görünmez). Tekrar şeridinde (yıldız 0) hız gösterilmez (yalnız doğruluk + hedef).
 - **İçerik (`on-parmak-icerik.js`, `window.ON_PARMAK_ICERIK`):** kısım `{ ad, ornek, hedefHiz, el, bolumler: [ { tur: 'kutu'|'satir'|'oyun', ad, yeni?: [...], yeniShift?: 'sol'|'sag', oyun?, hedefHiz?, metin } ] }`;
   bölümün `hedefHiz`'i kısmınkini geçersiz kılar (yalnız Kısım 7; 3. yıldız ve uzunluk tavanı buna göre). Sıkı kurallar (Adım 3): 7 kısım (ad/hedefHiz/el sabit), 90–110 bölüm,
@@ -542,9 +544,10 @@ const ModulAdi = (() => {
   verilen bölümden sonra, küçüğü öğrenilmiş ve karşı elde olan harflerin büyükleri öğrenilmiş sayılır); her karakter `yazilabilir`; kutu 21–35 karakter, satır ≥ 50 ve **≤ hedefHiz × 10**
   (hedef hızda ≤ 2 dk; kutuda hedef 8); `yeni` tuşları kendi metninde geçer; baştaki/sondaki/çift boşluk yok; boşluk öğrenildikten sonra her satırda birden çok sözcük;
   **yasak sözcük listesi** testi (metindeki her sözcük). Genel bölüm numarası dizi sırasından türer, elle yazılmaz.
-- **Ekran (`on-parmak-ekran.js`, `window.OnParmakEkran`):** klavye + iki el TEK SVG (`createElementNS`; parmak uçları tuşlarla her ölçekte hizalı). `olustur(kap, { el = true, klavye = true, basinca })` →
-  `{ vurgula(ch), bas(ch, dogruMu), goster({el, klavye}), yokEt() }`. `vurgula` tuşu + parmak(lar)ı + gerekiyorsa karşı Shift'i `is-hedef` yapar (null/'' temizler); `bas` kısa süre `is-down` / `is-yanlis`.
-  Tuş `<g data-code>` pointerdown → `basinca(Shift'siz karakter)`; el/vurgu/etiket katmanları `pointer-events: none`; pasif `< >`, Shift, süs tuşları tepkisiz; birincil olmayan düğme yok sayılır.
+- **Ekran (`on-parmak-ekran.js`, `window.OnParmakEkran`):** klavye + iki el TEK SVG (`createElementNS`; parmak uçları tuşlarla her ölçekte hizalı). `olustur(kap, { el = true, klavye = true, basinca, shiftte })` →
+  `{ vurgula(ch), bas(ch, dogruMu), goster({el, klavye}), shiftBirak(kesin), yokEt() }`. `vurgula` tuşu + parmak(lar)ı + gerekiyorsa karşı Shift'i `is-hedef` yapar (null/'' temizler); `bas` kısa süre `is-down` / `is-yanlis`.
+  Tuş `<g data-code>` pointerdown → `basinca(Shift'siz karakter)`; el/vurgu/etiket katmanları `pointer-events: none`; pasif `< >` ve süs tuşları tepkisiz; birincil olmayan fare düğmesi yok sayılır, her parmak sayılır.
+  Shift: dokun-bırak tek tuş için, basılı tut sürekli (`is-tutulu`); gerçek klavyenin ilk tuşunda söner (`shiftBirak(true)`).
 - **Test:** `npm run test:on-parmak` (CI `ci.yml` adımı, hash'li çıktıda `SITE_ROOT=.build-check PORT=8766 npm run test:on-parmak`): tarayıcısız (`vm`) dizilim + `karakterOf` + ölçüm + içerik kuralları,
   tarayıcıda ekran ve oyun akışı. Oyun açık → katalog yaması YOK; duman testi `/?oyun=on-parmak`'ı `data/games.json`'dan kapsar. **Her kısım tek akış** (kısım başına bir test, paralel; Shift tanıtımı dahil),
   **kısım geçişi gerçek veriyle** (K1 son bölüm → K2, seçicide K7 kartı → seviye 7), **satır taşması** (K4/K6/K7'nin en uzun satırı, masaüstü + 375 px: satır kabından taşmaz, sözcük bölünmez).
@@ -604,7 +607,7 @@ const ModulAdi = (() => {
   ise açık gelir, üst şeritteki düğme her cihazda açıp kapatır. **Giriş hiç kilitlenmez:** zıplamalar kuyruğa girer (geride kalan tavşan hazırlıksız, %68 sürede zıplar).
 - **Hız ödülü / yıldız:** kelime başına para: altın 3 (≤ `1,5 + harf × harfSn` sn) · gümüş 2 (≤ 1,6 katı) · bronz 1. Süre İLK tuşla başlar, sonraki kelimede
   kelime görününce; sekme gizliyken durur (`visibilitychange`). Yıldız: 3 = doğruluk ≥ %90 **ve** puan ≥ %70 · 2 = doğruluk ≥ %75 · yoksa 1.
-  Bitiş panosu (`.dd-ozet`: toplanan parçalar iki dilde, doğruluk, puan; ara seviyede 8 sn sonra kendiliğinden geçer) → "Devam" → `cbs.onComplete(yıldız)` (yıldız "Devam"dan önce kaydedilmez;
+  Bitiş panosu (`.dd-ozet`: toplanan parçalar iki dilde, doğruluk, puan; ara seviyede 8 sn sonra kendiliğinden geçer) → "Devam" → `cbs.onComplete(yıldız)` (yıldız son harfte kaydedilir; oyun ilk yıldızsız bölümden sürer;
   düğme 500 ms sonra etkinleşip odaklanır — hızlı yazanın son tuşu kazara basmasın).
 - **Sahne:** dünya koordinatı yukarı artar (`y` = basamağın üst yüzeyi; zemin görselinde yüzey çizgisi üstten %12 = `YUZEY`). `.dd-tavsan` sıfır boyutlu
   çapa = ayak noktası. Ölçek `--dd-o = clamp(min(W/440, H/520), 0,55, 1,6)`; kamera durulan basamağı panonun hemen üstünde tutar
@@ -619,7 +622,7 @@ const ModulAdi = (() => {
 - **Görseller (hazır, elle çizim yok):** tavşan / zemin / para / arka plan = Kenney "Jumper Pack" (CC0) `assets/images/oyun/donanim-dagi/kenney/` (15 PNG,
   adlar ve içerik değiştirilmeden + `LICENSE-kenney.txt`); parça ikonları, bayrak, kupa = with icons Plush (MIT). Paketin düşman / diken görselleri alınmadı.
   Kayıt: `GORSEL-KAYNAKLARI.md`.
-- **Test:** `npm run test:donanim-dagi` (27 test, CI adımı): tarayıcısız içerik / ikon / lisans / bölüm tablosu ve tempo / `sec` sözleri (500 tohum × 10
+- **Test:** `npm run test:donanim-dagi` (30 test + `donanim-dagi-motor.mjs`): tarayıcısız içerik / ikon / lisans / bölüm tablosu ve tempo / `sec` sözleri (500 tohum × 10
   bölüm); her bölümde sahnede yana taşan parça yok (bayrak); açılış, yazınca zıplama, yanlış tuş, tam tur +
   yıldız eşikleri, hız ödülü ve sekme gizleme (`page.clock`), kuyruk, hareket açık / azaltılmış zıplama, başka dizilim + Caps Lock, masaüstünde ve telefonda
   ekran klavyesi, 320 px son seviye, yatay telefon, 1920 px, pencere boyutu, çıkışta dinleyici / zamanlayıcı temizliği. Yapılandırma hareket azaltmayı AÇIK

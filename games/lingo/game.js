@@ -456,7 +456,8 @@
 
   $('modeSeg').addEventListener('click', e => {
     const m = e.target.dataset.mode; if (!m || m === mode || busy) return;
-    if (results.length || hist.length) return sor(m);     // oynanmış seri sormadan silinmez
+    const seriBitti = over && level >= ROUNDS - 1;        // son kelime oynandı: rekor ve seri sayısı yazıldı, silinecek bir şey yok
+    if (!seriBitti && (results.length || hist.length)) return sor(m);     // oynanmış seri sormadan silinmez
     kipGec(m);
   });
   function kipGec(m) {
@@ -466,13 +467,14 @@
   }
   // ---- "Bu seri bitsin mi?" sorusu: açıkken süre durur, yazılan harf oyuna gitmez ----
   let sorulan = null, sureDurdu = false;
+  const arkaKapali = (evet) => document.querySelectorAll('.wrap').forEach((e) => { e.inert = evet; });   // Tab tuşu arkadaki düğmelere geçmesin
   function sor(m) {
     sorulan = m; sureDurdu = !!timerId; stopTimer();
     $('soruMetin').textContent = `${m === 'team' ? '2 Takım' : 'Tek oyuncu'} oyunu en baştan başlar, bu serideki puan silinir.`;
-    soruEl.hidden = false; $('soruDevam').focus();
+    soruEl.hidden = false; arkaKapali(true); $('soruDevam').focus();
   }
   function soruKapat() {
-    soruEl.hidden = true; sorulan = null;
+    soruEl.hidden = true; arkaKapali(false); sorulan = null;
     if (sureDurdu) tick();
   }
   $('soruDevam').addEventListener('click', soruKapat);

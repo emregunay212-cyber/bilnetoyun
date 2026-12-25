@@ -49,11 +49,24 @@ const Progress = (() => {
             && typeof v.totalStars === 'number';
     }
 
+    // Firebase ardışık sayı anahtarlarını (bölüm 1, 2, 3 …) DİZİ olarak geri verir (başında boş hücre; JSON'da null olur) ve
+    // boş nesneyi hiç saklamaz ({ levels: {} } → levels yok). Bölümler her okuyuşta yeniden { '1': { stars } } biçimine döner:
+    // yoksa bölüm sonunda yıldız yazılırken null okunur ve oyun orada kalır.
+    function bolumleriDuzelt(games) {
+        for (const id of Object.keys(games)) {
+            if (!isPlainObject(games[id])) { delete games[id]; continue; }
+            const eski = games[id].levels, duz = {};
+            if (eski && typeof eski === 'object') for (const lv of Object.keys(eski)) if (isPlainObject(eski[lv])) duz[lv] = eski[lv];
+            games[id].levels = duz;
+        }
+    }
+
     // Geçerli kabul edilmiş veriyi bilinen şekle tamamla (eksik alt alanlar) + v1 → v2 göçü.
     // resetToken bilerek varsayılana bağlanmaz: alan YOKSA profil hiç damgalanmamıştır (bkz. getResetToken).
     function normalize(data) {
         const merged = Object.assign(fresh(), isPlainObject(data) ? data : {});
         if (!isPlainObject(merged.games)) merged.games = {};
+        bolumleriDuzelt(merged.games);
         if (!isPlainObject(merged.settings)) merged.settings = fresh().settings;
         // v1 → v2: lastPlayed alanı eklenir; bozuk değerler atılır (yalnız sonlu sayı damgalar kalır)
         // Anahtar biçimi kilit anahtarıdır (slug | 'mp:' + slug); buluttan gelen blob kullanıcı denetiminde →

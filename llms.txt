@@ -49,7 +49,7 @@
 - [Satranç](https://bilnetoyun.com/oyunlar/satranc/): Taşları bulmacalarla öğren, altı hayvan arkadaşını mat et.
 - [Zıpla Topla](https://bilnetoyun.com/oyunlar/zipla-topla/): Sincap Zıp ile platformlarda zıpla, palamutları topla, ağaç eve ulaş.
 - [SpaceWaves](https://bilnetoyun.com/oyunlar/space-waves/): Roketinle dalga çiz, kapılarda soruları bil, Ay’dan Plüton’a uç!
-- [Eğim](https://bilnetoyun.com/oyunlar/egim/): Eğimli sonsuz yolda topu yönet, engellerden kaç.
+- [Eğim](https://bilnetoyun.com/oyunlar/egim/): Hızlanan topu sağa sola yönlendir, zıpla, engellerden kaç.
 - [Buz Kulesi](https://bilnetoyun.com/oyunlar/buz-kulesi/): Platformdan platforma zıpla, düşmeden yüksel.
 - [Penaltı](https://bilnetoyun.com/oyunlar/penalti/): Kaleciye penaltı at, 9 seviyede gol krallığına ulaş.
 - [Zindan Okçusu](https://bilnetoyun.com/oyunlar/zindan-okcusu/): Yaylı sincap Zıp ile zindanda oda oda ilerle, beceri ve ekipman geliştir.
@@ -62,11 +62,11 @@
 - [Fizik Fırlatma](https://bilnetoyun.com/oyunlar/fizik-firlatma/): Sapanı çek, AÇI ve KUVVETİ sayılarla gör, 12 bölümde yıldızları topla!
 - [Balon Labirenti](https://bilnetoyun.com/oyunlar/balon-labirenti/): Kıvırcık'ı geri çek, bırak: top sekerek 30 labirentteki bütün balonları tek atışta patlatsın!
 - [Yerçekimi Yolculuğu](https://bilnetoyun.com/oyunlar/yercekimi-yolculugu/): Roketi büyük oklarla sağa-sola yönlendir, gezegenlerin çekiminden kaç, şimşekleri topla!
-- [Ritim Koşusu](https://bilnetoyun.com/oyunlar/ritim-kosusu/): Tek tuşla müziğin ritmine zıpla, uç, yerçekimini çevir! 4 dünya, 24 bölüm, pratik modu ve arkadaşınla online yarış.
+- [Ritim Koşusu](https://bilnetoyun.com/oyunlar/ritim-kosusu/): Tek tuşla zıpla, uç, yerçekimini çevir! 4 dünya, 24 bölüm, pratik modu ve arkadaşınla online yarış.
 - [Obur Delik](https://bilnetoyun.com/oyunlar/obur-delik/): Aç bir delik ol: kendinden küçük her şeyi yut, büyü! Çiçeklerden gökdelenlere 6 şehir bölümü.
 - [Kardan Adam Bahçesi](https://bilnetoyun.com/oyunlar/kardan-adam-bahcesi/): Karlı bahçede kar topunu yuvarlayıp büyüt, kardan adamını kur ve süsle!
-- [Kelime Tahmin](https://bilnetoyun.com/oyunlar/kelime-tahmin/): Wordle tarzı: gizli kelimeyi arkadaşınla yarışarak bul.
-- [Harf Tahmin](https://bilnetoyun.com/oyunlar/harf-tahmin/): Adam asmaca tarzı: harf tahmin ederek kelimeyi çöz.
+- [Kelime Tahmin](https://bilnetoyun.com/oyunlar/kelime-tahmin/): Birer kelime saklayın, sırayla tahmin edin: arkadaşının kelimesini ilk sen bul.
+- [Harf Tahmin](https://bilnetoyun.com/oyunlar/harf-tahmin/): Arkadaşının sakladığı kelimeyi harf harf bul.
 - [Penaltı Online](https://bilnetoyun.com/oyunlar/penalti-mp/): Arkadaşınla online penaltı düellosu: at ve kurtar.
 - [Ateş & Buz](https://bilnetoyun.com/oyunlar/ates-buz/): İki küçük ejderha, tek yol: birbirinize kapı açın.
 - [Zıpla Topla Online](https://bilnetoyun.com/oyunlar/zipla-topla-coop/): Sincap kardeşler Zıp ve Top ile 2 kişilik online co-op: arkadaşınla birlikte zıpla, 12 bölümü beraber bitir!

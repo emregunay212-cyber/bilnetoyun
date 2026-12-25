@@ -1,6 +1,6 @@
 /* OYUN: Lingo — ilk harfi verilen 5 harfli kelimeyi 5 denemede bul (tek oyuncu / 2 takım)
    Bağımsız tek-dosya HTML oyunu (games/lingo/index.html + game.js, EduKit), iframe ile gömülür.
-   Kayıt tutmaz (localStorage anahtarı yok). Yıldız vermez (eğitsel seri kilitsiz). */
+   Kayıt: rekor ve biten seri sayısı `lingo_stats`, gösterilmiş kelimeler `lingo_used` (localStorage). Yıldız vermez (eğitsel seri kilitsiz). */
 
 const Lingo = (() => {
     const id = 'lingo';

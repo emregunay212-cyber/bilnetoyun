@@ -253,7 +253,14 @@ const EmojiYapici = (() => {
     }
 
     const yuzKimligi = (st) => Object.keys(RANGES).map(k => st[k]).join('-');
-    function soyle(yazi) { if (window.HubToast) window.HubToast.show(yazi); }
+    let sonSoz = '';
+    function soyle(yazi) { sonSoz = yazi; if (window.HubToast) window.HubToast.show(yazi); }
+    /** Çıkınca oyunun kendi bildirimi kapanır (ana sayfada "Devam et" kartının üstünde kalmasın); başkasınınkine dokunulmaz */
+    function sozuKapat() {
+        const t = document.getElementById('app-toast');
+        if (t && sonSoz && t.textContent === sonSoz) t.classList.remove('show');
+        sonSoz = '';
+    }
 
     // ---- Yardımcı ----
     function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
@@ -505,6 +512,7 @@ const EmojiYapici = (() => {
     }
 
     function destroy() {
+        sozuKapat();
         clear(container);
         previewWrap = optionsRow = collectionRow = yonerge = null;
     }

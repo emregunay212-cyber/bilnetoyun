@@ -218,6 +218,11 @@ test.describe('seri akışı (/games/lingo/)', () => {
         }
         await expect(page.locator('#modeSeg .on')).toHaveText('Tek oyuncu');
         await takim.click();
+        // Tab ve Shift+Tab kartın içinde döner: arkadaki "Pes et" ve ayarlar klavyeyle de çalışmaz
+        for (const tus of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+            await page.keyboard.press(tus);
+            expect(await page.evaluate(() => !document.activeElement.closest('.wrap')), tus).toBe(true);
+        }
         await page.locator('#soruBastan').click();
         await expect(soru).toBeHidden();
         await expect(page.locator('#modeSeg .on')).toHaveText('2 Takım');
