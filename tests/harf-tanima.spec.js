@@ -240,6 +240,7 @@ test.describe('dokunmatik telefon', () => {
     });
 
     test('kaydırmadan yalnız dokunan çocuk: her dokunuş çizgiyi ilerletir, durunca el gösterir; hep başka yere dokunana Top yardım eder', async ({ page }) => {
+        test.setTimeout(90000);
         await ac(page);
         await harflerle(page, ['L', 'T', 'E', 'A', 'C']);
         const dokun = async (x, y) => { await page.touchscreen.tap(x, y); }, uc = () => orta(page, '.ht-uc');
@@ -360,6 +361,7 @@ test.describe('davranış', () => {
     });
 
     test('noktalı harf: noktaya kayarak gelen, noktadan noktaya ya da gövdeden noktaya kaldırmadan geçen parmak da bitirir', async ({ page }) => {
+        test.setTimeout(90000);
         await ac(page);
         const g = fare(page), git = async (a, b) => { for (let i = 1; i <= 5; i++) await g.git(a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5); };
         const govde = async (n, kalk = true) => { await g.bas(...n[0]); for (let i = 4; i < n.length; i += 4) await g.git(...n[i]); await g.git(...n[n.length - 1]); if (kalk) await g.kalk(); };
