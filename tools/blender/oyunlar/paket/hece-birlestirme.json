@@ -1,0 +1,24 @@
+{
+  "kalite": 76,
+  "sayfa": {
+    "sahne": ["kirpi_*", "tahta", "direk", "tabela", "sogut", "dal", "saz", "nilufer", "nilufer_c", "bulut", "el"],
+    "sozcuk1": ["s_elma", "s_kedi", "s_kapi", "s_balik", "s_limon", "s_balon", "s_cilek", "s_uzum", "s_roket", "s_kuzu", "s_simit", "s_havuc", "s_ucak", "s_erik", "s_bavul"],
+    "sozcuk2": ["s_tavsan", "s_karpuz", "s_baykus", "s_tilki", "s_panda", "s_mantar", "s_lamba", "s_yildiz", "s_yengec", "s_ekmek", "s_gunes", "s_bulut", "s_kopek", "s_findik"],
+    "sozcuk3": ["s_araba", "s_kelebek", "s_kurbaga", "s_karinca", "s_salyangoz", "s_ahtapot", "s_domates", "s_portakal", "s_semsiye", "s_anahtar", "s_papatya", "s_yumurta", "s_patlican", "s_ucurtma", "s_balina"],
+    "sozcuk4": ["s_top", "s_zil", "s_sut", "s_muz", "s_kalp", "s_dis", "s_kus", "s_sepet", "s_kasik", "s_yunus", "s_armut", "s_gazete", "s_teleskop", "s_hamburger", "s_lolipop", "s_kaplumbaga", "s_televizyon", "s_helikopter", "s_bilgisayar"],
+    "sozcuk5": ["s_seftali", "s_bezelye", "s_dondurma", "s_hediye", "s_caydanlik", "s_orumcek", "s_kavanoz", "s_kozalak", "s_sandalye", "s_otobus", "s_bisiklet", "s_ayakkabi", "s_limonata", "s_kurabiye", "s_balkabagi", "s_gokkusagi", "s_motosiklet"],
+    "sozcuk6": ["s_buzdolabi", "s_termometre", "s_vantilator", "s_denizati", "s_tornavida", "s_salatalik", "s_aycicegi", "s_denizanasi", "s_denizyildizi", "s_tahterevalli"]
+  },
+  "kontur": {
+    "kirpi_*": [1.2, "#5b3a22"],
+    "s_bulut": [0.8, "#a9c3da"],
+    "s_dis": [0.8, "#b9b3a6"],
+    "s_sut": [0.8, "#a9c3da"],
+    "s_papatya": [0.8, "#a9a69a"]
+  },
+  "tek": {
+    "kiyi_sol": [78, 1260],
+    "kiyi_sag": [78, 1260],
+    "arka": [78, 1400]
+  }
+}
