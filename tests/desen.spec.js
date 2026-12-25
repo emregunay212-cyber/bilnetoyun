@@ -330,14 +330,16 @@ test.describe('davranış', () => {
     });
 
     test('konuşma balonunun kuyruğu dar telefonda yazının ilk harfini kesmez', async ({ page }) => {
+        // Türkçe sesi olan bilgisayarda dinle düğmesi balonu daraltır, yazı iki satıra bölünürdü: ses hep yok
+        await page.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: null }));
         await page.setViewportSize({ width: 360, height: 640 });
         await ac(page, 6);
         await hazir(page);
-        await page.addStyleTag({ content: '[class*=toast] { visibility: hidden !important; }' });
-        const clip = await page.evaluate(() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('.ds-yazi')); const r = g.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
-        const once = await page.screenshot({ clip });
-        await page.addStyleTag({ content: '.ds-yazi::before { display: none !important; }' });
-        expect((await page.screenshot({ clip })).equals(once), 'kuyruk kalkınca yazı aynı kalır').toBe(true);
+        await page.addStyleTag({ content: '[class*=toast] { visibility: hidden !important; } .kuyruksuz::before { display: none !important; } .eski, .eski::before { z-index: auto !important; }' });
+        const kare = async (sinif) => page.screenshot({ clip: await page.evaluate((s) => { const y = document.querySelector('.ds-yazi'), g = document.createRange(); y.className = 'ds-yazi ' + s; g.selectNodeContents(y); const r = g.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, sinif) });
+        // Kuyruk kalkınca yazı aynı kalır (açılış perdesi kalkarken resimler bir an farklı olabilir)
+        await expect.poll(async () => (await kare('')).equals(await kare('kuyruksuz')), { timeout: 10000 }).toBe(true);
+        expect((await kare('eski')).equals(await kare('kuyruksuz')), 'ölçüm, yazının üstüne binen kuyruğu görür').toBe(false);
     });
 
     test('armağan tur: yıldız ondan önce yazılır; üç boncuk seçince kural üç kez yinelenir, üçü aynı olamaz', async ({ page }) => {
