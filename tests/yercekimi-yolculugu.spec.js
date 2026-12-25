@@ -483,7 +483,7 @@ test('geçilen gezegenlerin listesi her ekranda boş yerdedir: göstergeye, yaz�
     await ac(page, { acik: 6, son: 1 });
     // Tuvaldekilerin yeri GameManager.OnGUI'den (ui: gösterge ölçeği); aynı yazıyı Linux ve Android geniş çizer: ikinci ölçüm .02em aralıkla
     const olc = (seviye) => page.evaluate((seviye) => {
-        const r = [], W = innerWidth, H = innerHeight, dik = W < H * 1.1, ui = Math.min(1.6, dik ? W / 560 : H / 720), c = H * 0.42, son = seviye === 6;
+        const r = [], W = innerWidth, H = innerHeight, dik = W < H * 1.1, d = Math.min(devicePixelRatio, 2), ui = Math.min(1.6, (dik ? W / 560 : H / 720) * d) / d, c = H * 0.42, son = seviye === 6;
         const bolge = dik ? { gosterge: [12 * ui, 10 * ui, W - 12 * ui, 110 * ui], roket: [0, c + 88 * ui, W, H - 179 * ui] }
             : { 'sol gösterge': [14 * ui, 12 * ui, 344 * ui, 112 * ui], 'sağ gösterge': [W - 330 * ui, 12 * ui, W - 14 * ui, 96 * ui], roket: [0, H * 0.585, W, H] };
         const en = Math.max(130, son ? 198 : (seviye + 1) * 31) * ui;

@@ -346,7 +346,7 @@
         secim.style.left = yan ? k.left + 14 * u + "px" : "";
         // Liste: dikte göstergenin altında, yatayda iki göstergenin arasında (oyun bitince sağdakinin altında)
         const ust = serit ? k.bottom + 8 : k.top + (dik || yan ? s.alt + 3 : 6);
-        const alt = serit ? h : k.top + (yan ? k.height * 0.58 : k.height * 0.42 - 45 * u);
+        const alt = serit ? h : k.top + k.height * 0.42 - (yan ? 0 : 45 * u);        // altında kutlama yazısı ya da istasyon var
         const gosterge = yapi > 1 ? Math.max(330, 36 + gezegenSayi * 34) : 330;
         liste.style.top = ust + "px";
         liste.style.right = yan ? w - k.right + 14 * u + "px" : "";
