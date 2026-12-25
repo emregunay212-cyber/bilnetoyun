@@ -88,7 +88,7 @@ function soyle(m, ms) {
 const bekleyenSoz = () => { const t = tahta(); return t.iz ? 'İzin üstünden diz, BAS!' : t.sonradan && !t.rows.length ? `${tarih(t.gun)} sayısı: puansız, keyfine bak.` : 'Manşetin eksik sözcüğü ne?'; };
 
 /* ================= çizim ================= */
-const yuvalar = [], provaSayisi = { n: -1 };
+const yuvalar = [];
 let klavye = null;
 
 function manset() {
@@ -97,25 +97,36 @@ function manset() {
   const b = el('span', 'bosluk'); b.setAttribute('role', 'img');
   for (let k = 0; k < boy(); k++) { const h = ui.cur[k], s = el('i', h ? 'dolu' : i.harfler[k] ? 'iz' : '', h ? goster(h) : i.harfler[k] ? goster(i.harfler[k]) : ''); b.append(s); }
   b.setAttribute('aria-label', 'boşluk');
-  if (i.cumle) { if (i.cumle[0]) kok.append(i.cumle[0]); kok.append(b); if (i.cumle[1]) kok.append(i.cumle[1]); } else kok.append(b);
+  const ic = el('span'); ic.append(...(i.cumle ? [i.cumle[0], b, i.cumle[1]] : [b])); kok.append(ic);
 }
-/** Gazeteyi kutusuna sığdırır: önce punto, sığmazsa ipucu ile anlam sırayla (`tek`), o da sığmazsa cümle ile ipuçları sırayla (`cift`). Gazeteye dokununca öteki görünür. */
+/** Gazeteyi kutusuna sığdırır: önce punto; sığmazsa ipucu ile anlam sırayla (`tek`); o da sığmazsa cümle ile ipuçları sırayla (`cift`).
+   Gazeteye dokununca sıradaki yüz görünür, yeni açılan ipucu kendiliğinden öne gelir. */
 const yuz = { cift: 'manset', tek: 'anlam' };
 function sigdir() {
-  const k = $('manset'), g = $('gazete'); if (g.hidden) return;
-  const sigar = (p) => { k.style.fontSize = p + 'px'; return k.scrollHeight <= k.clientHeight + 1 && k.scrollWidth <= k.clientWidth + 1 && g.scrollHeight <= g.clientHeight + 1; };
-  const acik = Number($('ipuclari').dataset.acik), enAz = innerHeight < 420 && innerWidth < 700 ? 15 : 17;
-  g.classList.remove('tek', 'cift'); g.dataset.yuz = 'manset'; g.dataset.ip = yuz.tek;
-  if (!sigar(enAz) && acik === 2) g.classList.add('tek');
-  if (!sigar(enAz) && acik) { g.classList.remove('tek'); g.classList.add('cift'); }
+  const k = $('manset'), g = $('gazete'), S = g.classList; if (g.hidden) return;
+  const acik = Number($('ipuclari').dataset.acik), enAz = innerHeight < 420 && innerWidth < 700 ? 14 : 17;
+  const dar = () => k.scrollHeight <= k.clientHeight + 1 && k.scrollWidth <= k.clientWidth + 1 && g.scrollHeight <= g.clientHeight + 1;
+  const sigar = (p) => { k.style.fontSize = p + 'px'; return (S.contains('tek') ? ['ipucu', 'anlam'] : ['anlam']).every((ip) => { g.dataset.ip = ip; return dar(); }); };
+  S.remove('tek', 'cift'); g.dataset.yuz = 'manset';
+  if (acik === 2 && !sigar(enAz)) S.add('tek');
+  $('bYuz').hidden = true;
+  if (acik && !sigar(enAz)) { S.remove('tek'); S.add('cift'); $('bYuz').hidden = false; }
   let a = enAz, b = Math.min(88, Math.round(g.clientWidth / 9));
   if (!sigar(b)) { while (b - a > 1) { const m = (a + b) >> 1; if (sigar(m)) a = m; else b = m; } k.style.fontSize = a + 'px'; }
-  const cift = g.classList.contains('cift'); if (cift) g.dataset.yuz = yuz.cift;
-  $('bYuz').hidden = !cift; $('bYuz').textContent = yuz.cift === 'manset' ? 'İpucu' : 'Cümle';
+  const cift = S.contains('cift');
+  if (cift && acik === 2) { g.dataset.yuz = 'ipucu'; if (!dar()) S.add('tek'); }
+  g.dataset.yuz = cift ? yuz.cift : 'manset'; g.dataset.ip = yuz.tek;
+  $('bYuz').textContent = sonrakiYuz()[2];
+}
+/** `cift` düzende sıradaki yüz: cümle → ipucu (→ anlam, ikisi birden sığmıyorsa) → cümle */
+function sonrakiYuz() {
+  const tekTek = $('gazete').classList.contains('tek');
+  if (yuz.cift === 'manset') return ['ipucu', 'ipucu', 'İpucu'];
+  return tekTek && yuz.tek === 'ipucu' ? ['ipucu', 'anlam', 'Anlamı'] : ['manset', yuz.tek, 'Cümle'];
 }
 function cevir() {
   const g = $('gazete');
-  if (g.classList.contains('cift')) yuz.cift = yuz.cift === 'manset' ? 'ipucu' : 'manset'; else if (g.classList.contains('tek')) yuz.tek = yuz.tek === 'anlam' ? 'ipucu' : 'anlam'; else return;
+  if (g.classList.contains('cift')) [yuz.cift, yuz.tek] = sonrakiYuz(); else if (g.classList.contains('tek')) yuz.tek = yuz.tek === 'anlam' ? 'ipucu' : 'anlam'; else return;
   sigdir();
 }
 function ipucuSatirlari() {

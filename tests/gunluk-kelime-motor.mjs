@@ -9,7 +9,6 @@ const D = (ad) => { const [y, a, g] = ad.split('-').map(Number); return new Date
 const BUGUN = '2026-12-25', TR = [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'], EN = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 const kopya = (o) => JSON.parse(JSON.stringify(o));
 // Bankanın bütün alanları dolu biçimi: ipucu sırası, anlam ve cümle gelmeden de ölçülür
-const TAM = { ...BANKA, liste: (s) => BANKA.liste(s).map((x, i) => (s.dil === 'en' ? { ...x, tr: x.tr || `karşılık ${i}`, cumleTr: x.cumleTr || `Çevirisi ${i}.`, cumle: x.cumle || `This ${x.s} is here.` } : { ...x, anlam: x.anlam || `Anlamı ${i}`, cumle: x.cumle || `Bugün ${x.s} burada.` })) };
 let gecen = 0, kalan = 0;
 function dene(ad, is) { const t = Date.now(); try { const not = is(); gecen++; console.log(`  tamam  ${ad}${not ? '  (' + not + ')' : ''}  ${Date.now() - t} ms`); } catch (e) { kalan++; console.log(`  DÜŞTÜ  ${ad}\n         ${e.message.split('\n').slice(0, 8).join('\n         ')}`); } }
 
@@ -39,7 +38,7 @@ dene('Banka: Türkçe 180, İngilizce 120 gün yinelenmez; herkese aynı; sözc�
   }
 });
 dene('Banka: ipucu, anlam ve boşluklu cümle cevabı yazmaz; cümlede sözcük bir kez ve yalın geçer', () => {
-  const o = ac(), kusur = []; let cumlesiz = 0;
+  const o = ac(), kusur = [];
   const harf = (m, d) => ' ' + M.buyut(m, d).replace(/[^\p{L}]+/gu, ' ') + ' ';
   for (const d of ['tr', 'en']) for (const s of o.bankaDil(d).liste) {
     const w = M.buyut(s.duz || s.s, d);
@@ -47,17 +46,16 @@ dene('Banka: ipucu, anlam ve boşluklu cümle cevabı yazmaz; cümlede sözcük 
     if (harf(s.ipucu, d).includes(d === 'tr' ? w : ` ${w} `)) kusur.push(`${s.s}: ipucu sözcüğü yazıyor`);
     if (d === 'tr' && s.anlam && harf(s.anlam, d).includes(' ' + w + ' ')) kusur.push(`${s.s}: anlam sözcüğü yazıyor`);
     if (d === 'en' && s.tr) for (const p of s.tr.split(/[,;/]/)) if (harf(s.ipucu, 'tr').includes(harf(p, 'tr'))) kusur.push(`${s.s}: ipucu karşılığını yazıyor`);
-    if (!s.cumle) { cumlesiz++; continue; }
+    if (!s.cumle || !(d === 'tr' ? s.anlam : s.tr && s.cumleTr)) { kusur.push(`${s.s}: alanı eksik`); continue; }
     const b = M.bol(s.cumle, s.s, d);
     if (!b) kusur.push(`${s.s}: cümlede yalın geçmiyor`); else if (M.bol(b.join('·'), s.s, d)) kusur.push(`${s.s}: cümlede iki kez`);
   }
   assert.deepEqual(kusur, []);
-  return cumlesiz ? `${cumlesiz} satırın cümlesi daha gelmedi` : '';
 });
 
 /* ================= kâğıtlar ve ipuçları ================= */
 dene('Altı kâğıt: her yanlış tarifteki ipucunu açar (tr: ipucu, ilk harf, anlam, harf, harf; en: 5. kâğıttan sonra yok)', () => {
-  const o = ac({ banka: TAM });
+  const o = ac();
   assert.deepEqual([o.ipuclari('tr').ipucu, o.ipuclari('tr').anlam, o.ipuclari('tr').harfler.join('')], ['', '', '']);
   assert.ok(o.ipuclari('tr').konu && o.ipuclari('tr').cumle);
   const r = Array.from({ length: 5 }, () => o.yanlis('tr'));
@@ -179,7 +177,7 @@ dene('Son 14 günün eksiği oynanır: puan, seri, istatistik değişmez; raf "s
   const s = o.sayfa('tr', g - 3); assert.deepEqual([s.sozcuk, s.baski, s.sonradan, s.muhur], [t.hedef, 2, true, 0]); assert.equal(o.eskiTahta('tr', g - 3), null); assert.equal(o.eskiTahta('tr', g - 15), null); assert.equal(o.eskiTahta('tr', g), null);
 });
 dene('Hatırla köşesi: günde bir, en az iki gün öncesi, üç ayrı anlam, tek doğru; puansız', () => {
-  const s = { t: D('2026-12-1') }, o = ac({ saat: s, banka: TAM }), yer = [0, 0, 0]; let soru = 0;
+  const s = { t: D('2026-12-1') }, o = ac({ saat: s }), yer = [0, 0, 0]; let soru = 0;
   for (let i = 0; i < 60; i++) {
     s.t = D('2026-12-1') + i * 864e5; o.gunBak(); const h = o.hatirla();
     if (i < 2) assert.equal(h, null); else {
@@ -193,7 +191,7 @@ dene('Hatırla köşesi: günde bir, en az iki gün öncesi, üç ayrı anlam, t
 
 /* ================= robotlar ================= */
 dene('Rastgele harf robotu: 1000 günde mühür yok, hiç takılmaz; kusursuz çocuk hep 300 ve 3 mühür', () => {
-  const s = { t: D('2027-1-1') }, o = ac({ saat: s, banka: TAM }), k = ac({ saat: s, banka: TAM }); let muhur = 0, basis = 0;
+  const s = { t: D('2027-1-1') }, o = ac({ saat: s }), k = ac({ saat: s }); let muhur = 0, basis = 0;
   for (let i = 0; i < 1000; i++) {
     s.t = D('2027-1-1') + i * 864e5; o.gunBak(); k.gunBak();
     for (const [d, A] of [['tr', TR], ['en', EN]]) {

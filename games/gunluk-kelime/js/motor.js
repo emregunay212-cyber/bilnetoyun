@@ -12,6 +12,7 @@
      gunlukkelime_save   { day, tr:{ rows:[{guess,marks:[g|y|x]} | {guess:'',marks:[],ip:1}], done, win, w, iz }, en:{…} }
      gunlukkelime_stats  { plays, wins, streak, lastWinDay, best, dist[6], arsiv:{ tr:{ '2026-12-25':[sözcük, baskı (0: bilemedi), sonradan] }, en }, hatir }
    ============================================ */
+/* global module */
 (function (kok, kur) { if (typeof module === 'object' && module.exports) module.exports = kur(); else kok.GunlukMotor = kur(); })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
 
