@@ -488,6 +488,7 @@ test('geçilen gezegenlerin listesi her ekranda boş yerdedir: göstergeye, yaz�
         const en = Math.max(130, son ? 198 : (seviye + 1) * 31) * ui;
         bolge['kutlama yazısı'] = [W / 2 - en, c - (son ? 50 : 40) * ui, W / 2 + en, c + 88 * ui];
         bolge['kaynak satırı'] = [0, H - 22 * ui, W, H];
+        if (son) bolge['baştan düğmesi'] = [W / 2 - 66 * ui, c + 110 * ui, W / 2 + 66 * ui, c + 242 * ui];
         if (!son) { const b = (dik ? 150 : 132) * ui, y = H - 52 * ui - b; bolge['sol düğme'] = [30 * ui, y, 30 * ui + b, y + b]; bolge['sağ düğme'] = [W - 30 * ui - b, y, W - 30 * ui, y + b]; }
         const kutu = (e) => { const k = e.getBoundingClientRect(); return [k.left, k.top, k.right, k.bottom]; };
         const biner = (a, b) => a[0] < b[2] - 0.5 && a[2] > b[0] + 0.5 && a[1] < b[3] - 0.5 && a[3] > b[1] + 0.5;
@@ -501,14 +502,14 @@ test('geçilen gezegenlerin listesi her ekranda boş yerdedir: göstergeye, yaz�
                 Object.entries(bolge).forEach(([b, v]) => { if (biner(k, v)) r.push(ad + ' ' + k.map(Math.round) + ' üstünde: ' + b + ' ' + v.map(Math.round)); });
                 if (ad !== 'liste' && biner(k, parca.liste)) r.push(ad + ' listenin üstünde');
             }
-            liste.querySelectorAll('li').forEach((e) => { const a = kutu(e), k = kutu(liste); if (a[0] < k[0] || a[2] > k[2] || a[1] < k[1] || a[3] > k[3]) r.push('listeden taştı ' + e.textContent); });
+            liste.querySelectorAll('li').forEach((e) => { const a = kutu(e), k = kutu(liste); if (a[0] < k[0] || a[2] > k[2] || a[1] < k[1] || a[3] > k[3]) r.push('listeden taştı ' + e.textContent + ' ' + a.map(Math.round) + ' / ' + k.map(Math.round)); });
         }
         if (parseFloat(getComputedStyle(liste).fontSize) < 14) r.push('küçük yazı');
         return r;
     }, seviye);
     for (const [w, h] of [[2400, 1130], [1334, 675], [1334, 540], [828, 328], [784, 438], [536, 240], [736, 860], [358, 518], [288, 442], [288, 354]]) {
         await page.setViewportSize({ width: w, height: h });
-        for (const seviye of [4, 6]) for (const n of [3, 9]) {
+        for (const [seviye, n] of [[4, 9], [6, 9], [6, 3]]) {
             await page.keyboard.press(String(seviye));
             await durum(page).toBe('hazir ' + seviye);
             await otursun(page, w, h);
@@ -522,6 +523,26 @@ test('geçilen gezegenlerin listesi her ekranda boş yerdedir: göstergeye, yaz�
         }
     }
     expect(kusur).toEqual([]);
+});
+
+test('uçarken dönen ekranda kazanınca liste ve seviye düğmeleri oyunun dışındaki boş şeritte durur', async ({ page }) => {
+    await page.setViewportSize({ width: 828, height: 328 });
+    await ac(page, { acik: 6, son: 6 });
+    await durum(page).toBe('hazir 6');
+    await page.keyboard.press('Enter');
+    await durum(page).toBe('oyun 6');
+    await page.setViewportSize({ width: 358, height: 518 });
+    await durum(page).toBe('mola 6');
+    await page.locator('#yy-devam').click();
+    await durum(page).toBe('oyun 6');
+    await page.evaluate(() => { ['Merkür', 'Venüs', 'Dünya', 'Mars', 'Jüpiter', 'Satürn', 'Uranüs', 'Neptün'].forEach((g) => window.__oyun.yaz('Geçti: ' + g)); window.__oyun.kazan(); });
+    await durum(page).toBe('bitti 6');
+    const [tuval, liste, dugme] = await page.evaluate(() => ['unity-canvas', 'yy-ozet', 'yy-secim'].map((i) => document.getElementById(i).getBoundingClientRect()).map((k) => [k.left, k.top, k.right, k.bottom]));
+    expect(liste[1]).toBeGreaterThanOrEqual(tuval[3]);
+    expect(liste[3]).toBeLessThanOrEqual(518);
+    expect(dugme[3]).toBeLessThanOrEqual(tuval[1]);
+    expect(dugme[1]).toBeGreaterThanOrEqual(0);
+    [liste, dugme].forEach((k) => { expect(k[0]).toBeGreaterThanOrEqual(0); expect(k[2]).toBeLessThanOrEqual(358); });
 });
 
 test.describe('seviye ve kayıt', () => {

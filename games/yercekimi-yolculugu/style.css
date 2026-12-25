@@ -91,9 +91,10 @@ button:focus { outline: none; }
 /* Geçilen gezegenlerin adları (seviye bitince): üstte, göstergelerin yanında ya da altında; orası istasyondan, roketten ve düğmelerden boştur.
    Yeri, eni ve yazı boyu: boot.js yerlestir */
 #yy-ozet { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); width: max-content; margin: 0; padding: .2em .7em; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .7em;
-    border-radius: 1em; background: var(--cam); box-shadow: inset 0 0 0 2px var(--cizgi); font-weight: 800; line-height: 1.4; color: #fff; }
+    border-radius: 1em; background: var(--cam); box-shadow: inset 0 0 0 2px var(--cizgi); font-weight: 800; line-height: 1.35; color: #fff; }
+#yy-ozet.yan { left: auto; transform: none; }
 #yy-ozet li { display: flex; align-items: center; gap: .25em; white-space: nowrap; }
-#yy-ozet img { width: 1.4em; height: 1.2em; object-fit: contain; }
+#yy-ozet img { width: calc(var(--resim) * 1.15); height: var(--resim); object-fit: contain; }
 
 /* Alçak ekran (yatay telefon): resim solda, yazı sağda */
 @media (orientation: landscape) and (max-height: 520px) {

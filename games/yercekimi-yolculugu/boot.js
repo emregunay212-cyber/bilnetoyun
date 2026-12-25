@@ -334,16 +334,37 @@
         const dik = k.width < k.height * 1.1, gelen = $("yy-gelen"), yari = gelen.offsetWidth / 2;
         gelen.style.top = k.top + (dik ? s.alt + 8 : Math.max(6, s.y - 23)) + "px";
         gelen.style.left = Math.max(yari + 4, dik ? Math.min(k.left + k.width / 2, k.left + s.x - 30 - yari) : k.left + k.width / 2) + "px";   // dikte duraklat düğmesinin solunda biter
-        // Oyun bitince seviye düğmeleri boş kalan yere geçer: dikte yön düğmelerinin yerine, yatayda sol göstergenin altına.
-        // Ekran döndüyse tuvalin üstünde ve altında boş şerit vardır: düğmeler üsttekinde, gezegen listesi alttakinde durur.
-        const serit = k.top >= 56, son = durum === "bitti", yan = son && !dik && !serit, ozet = $("yy-ozet");
-        secim.className = yan ? "yan" : "";
-        secim.style.left = yan ? k.left + 14 * s.ui + "px" : "";
-        secim.style.top = durum === "mola" ? "" : (son && serit ? k.top - 50 : son && dik ? k.bottom - 100 * s.ui - 22 : k.top + (yan ? 112 * s.ui : s.alt) + 8) + "px";
-        const gosterge = Math.max(330, yapi > 1 ? 36 + gezegenSayi * 34 : 0) + 24;                   // yatayda iki yandaki göstergenin eni
-        ozet.style.fontSize = Math.min(24, Math.max(14, 20 * s.ui)) + "px";
-        ozet.style.maxWidth = (dik || serit ? w - 8 : k.width - 2 * gosterge * s.ui) + "px";
-        ozet.style.top = (serit ? k.bottom + 8 : k.top + (dik ? s.alt + 3 : 6)) + "px";
+        const u = s.ui, serit = k.top >= 56, bitti = durum === "bitti", yan = bitti && !dik && !serit, liste = $("yy-ozet");
+        // Seviye düğmeleri göstergenin altındadır. Oyun bitince gezegen listesine yer açar: dikte "baştan" düğmesinin altına (yön düğmeleri o an
+        // yoktur), yatayda sol göstergenin altına geçer. Ekran döndüyse tuvalin üstü ve altı boştur: düğmeler üstte, liste altta durur.
+        let y = k.top + s.alt + 8;
+        if (yan) y = k.top + 112 * u + 8;
+        else if (bitti && serit) y = k.top - 50;
+        else if (bitti) y = k.top + Math.max(k.height * 0.71 + 110 * u - 22, k.height - 177 * u);
+        secim.className = liste.className = yan ? "yan" : "";
+        secim.style.top = durum === "mola" ? "" : y + "px";
+        secim.style.left = yan ? k.left + 14 * u + "px" : "";
+        // Liste: dikte göstergenin altında, yatayda iki göstergenin arasında (oyun bitince sağdakinin altında)
+        const ust = serit ? k.bottom + 8 : k.top + (dik || yan ? s.alt + 3 : 6);
+        const alt = serit ? h : k.top + (yan ? k.height * 0.58 : k.height * 0.42 - 45 * u);
+        const gosterge = yapi > 1 ? Math.max(330, 36 + gezegenSayi * 34) : 330;
+        liste.style.top = ust + "px";
+        liste.style.right = yan ? w - k.right + 14 * u + "px" : "";
+        listeSigdir(liste, dik || serit ? w - 8 : yan ? k.width / 2 - 212 * u - 6 : k.width - 2 * (gosterge + 24) * u, alt - ust);
+    }
+    /** Yere göre en büyük yazı ve resim (yazı en az 14 px); sonra satırlar dengelensin diye kutu daraltılır */
+    function listeSigdir(l, en, boyu) {
+        if (l.hidden) return;
+        l.style.maxWidth = en + "px";
+        for (const [yazi, resim] of [[24, 2], [21, 2], [19, 1.9], [17, 1.8], [16, 1.6], [15, 1.4], [14, 1.2]]) {
+            l.style.fontSize = yazi + "px";
+            l.style.setProperty("--resim", resim + "em");
+            if (l.offsetHeight <= boyu * 0.8) break;
+        }
+        const yuk = l.offsetHeight;
+        let g = Math.min(en, l.offsetWidth);
+        do { g -= 8; l.style.maxWidth = g + "px"; } while (g > 80 && l.offsetHeight === yuk && l.scrollWidth <= l.clientWidth);
+        l.style.maxWidth = g + 8 + "px";
     }
     window.addEventListener("resize", () => {
         yerlestir();
@@ -367,7 +388,7 @@
     // Oyun dokunuşu doğrudan görmez: tek parmak izliyor, kart ve mola düğmelerini de "yön" sayıyordu
     ["mousedown", "mouseup", "mousemove", "wheel", "touchstart", "touchmove", "touchend", "touchcancel"].forEach((t) => window.addEventListener(t, (e) => {
         e.stopImmediatePropagation();
-        if (t === "touchstart" && !bizim(e)) e.preventDefault();
+        if (t === "touchstart" && e.cancelable && !bizim(e)) e.preventDefault();
     }, { capture: true, passive: false }));
     document.addEventListener("contextmenu", (e) => e.preventDefault());
 
