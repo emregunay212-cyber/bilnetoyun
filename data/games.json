@@ -331,20 +331,20 @@
       "subject": "matematik",
       "age": [4, 7],
       "minutes": 3,
-      "levels": 3,
+      "levels": 6,
       "anlat": ["sayi", "matematik"],
       "gorunus": ["kac tane", "tane", "nesne", "1 2 3", "bir iki uc", "elmalar", "elmayi", "say"],
-      "teaches": "Sayma ve sayı tanıma",
-      "short": "Nesneleri say, sayıları eğlenerek öğren.",
-      "about": "Sayı Sayma, çocukların ekrandaki nesneleri sayarak sayı kavramını öğrendiği okul öncesi bir oyundur. Sayı tanıma ve birebir eşleme becerisini geliştirir. Anaokulu için ücretsiz.",
+      "teaches": "Sayma, sayı tanıma, ilk toplama ve çıkarma",
+      "short": "Trendeki yolcuları say, doğru bileti seç, treni yola çıkar!",
+      "about": "Sayı Sayma'da Zıp'ın treni istasyonda duruyor. Çocuk vagondaki hayvanlara dokunup onları tek tek sayar, doğru sayının biletini seçer ve vagon trene takılır. Altı bölümde birebir eşleme, 10'a kadar sayı tanıma, istenen kadar nesne verme, ilk toplama ve çıkarma çalışılır. Okuma bilmeden oynanır, süre ve can yoktur. Anaokulu ve 1. sınıf için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/sayi-sayma.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/sayi-sayma.js", "js/games/sayi-sayma-motor.js", "js/games/sayi-sayma.js"],
+        "css": ["css/sayi-sayma.css"]
       }
     },
     {
@@ -611,21 +611,21 @@
       "cat": "Bulmaca",
       "subject": "matematik",
       "age": [4, 8],
-      "minutes": 3,
-      "levels": 3,
+      "minutes": 5,
+      "levels": 6,
       "anlat": ["sekil", "bulmaca", "yapboz", "sakin"],
       "gorunus": ["yerine", "yerles", "kare", "ucgen", "daire", "bosluk", "koyma", "sekil koy"],
       "teaches": "Şekil-uzay ilişkisi ve dikkat",
-      "short": "Şekilleri doğru yere yerleştir, bulmacayı çöz.",
-      "about": "Şekil Bulmaca, çocukların şekilleri uygun boşluklara yerleştirdiği bir mantık ve dikkat oyunudur. Şekil tanıma ve uzamsal düşünmeyi geliştirir. Okul öncesi ve ilkokul için ücretsiz.",
+      "short": "Tahta parçayı yerine oturt, oyuncak canlansın!",
+      "about": "Şekil Bulmaca bir tahta oyuncakçı dükkânında geçiyor: renkli tahta parçayı doğru oyuğa oturtursun, tahta tamamlanınca oyuncak canlanır. Altı bölümde temel şekiller, büyük ve küçük, döndürme ve parçaları birleştirme öğrenilir. Okuma bilmeyen çocuk da oynar; süre ve kaybetme yok. Okul öncesi ve ilkokul için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/sekil-bulmaca.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/sekil-bulmaca.js", "js/oyun-oku.js", "js/games/sekil-bulmaca-motor.js", "js/games/sekil-bulmaca.js"],
+        "css": ["css/sekil-bulmaca.css"]
       }
     },
     {
@@ -842,21 +842,21 @@
       "cat": "Okul Öncesi",
       "subject": "sanat",
       "age": [4, 7],
-      "minutes": 3,
-      "levels": 3,
+      "minutes": 6,
+      "levels": 6,
       "anlat": ["renk", "boya", "hafiza"],
       "gorunus": ["kirmizi", "mavi", "sari", "yesil", "ayni renk", "birles"],
-      "teaches": "Renk tanıma ve eşleştirme",
-      "short": "Renkleri eşleştir, okul öncesi renk bilgini geliştir.",
-      "about": "Renk Eşleştirme, küçük çocukların renkleri tanıyıp eşleştirdiği okul öncesi bir oyundur. Renk ayırt etme ve dikkat becerisini güçlendirir. Anaokulu yaş grubu için ücretsiz ve basit arayüzlü.",
+      "teaches": "Renk tanıma, eşleştirme, gruplama ve renk karıştırma",
+      "short": "Bulutun istediği rengi bul, gökkuşağını tamamla!",
+      "about": "Renk Eşleştirme'de renklerini yitirmiş bir buluta yardım edersin: istediği renkteki elmayı, balinayı, limonu bulursun, gökkuşağı kuşak kuşak boyanır, soluk çayır canlanır. Altı bölümde aynı rengi bulma, toplama, sepetlere ayırma, tonları sıraya dizme, renk karıştırma ve rengi adıyla tanıma var. 4-7 yaş için resimli, süresiz ve ücretsiz; okuma bilmek gerekmez.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
       "files": {
-        "js": ["js/games/renk-eslestirme.js"],
-        "css": []
+        "js": ["js/oyun-gorsel.js", "js/oyun-oku.js", "js/gorsel/renk-eslestirme.js", "js/games/renk-eslestirme-motor.js", "js/games/renk-eslestirme.js"],
+        "css": ["css/renk-eslestirme.css"]
       }
     },
     {

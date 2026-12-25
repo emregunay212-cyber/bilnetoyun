@@ -1,0 +1,14 @@
+{
+  "_aciklama": "bkz. ../paket.json; tren1 ve yolcu ilk ekranda, tren2 (on koltuklu, sarı ve yük vagonu) sonraki bölümlerde iner. Yolcular, el ve bulutlar kitaplıktan.",
+  "sayfa": {
+    "tren1": ["loko_*", "teker", "v3_arka", "v3a_on", "v5_arka", "v5a_on", "mini_vagon"],
+    "tren2": ["v3b_on", "v5b_on", "v10_arka", "v10a_on", "yuk_arka", "yuk_on"],
+    "yolcu": ["tavsan_*", "rakun_*", "panda_*", "baykus_*", "kaplumbaga_*", "kedi_*", "penguen_*"],
+    "esya": ["zip_*", "bilet_*", "y_*", "zil", "bavul", "duman", "el", "bulut_*", "istasyon"]
+  },
+  "kontur": {
+    "zip_*": [1.2, "#4a2413"], "tavsan_*": [1.2, "#5a2f2a"], "rakun_*": [1.2, "#2b2c42"], "panda_*": [1.2, "#2a2836"], "baykus_*": [1.2, "#3d2012"], "kaplumbaga_*": [1.2, "#24451f"], "kedi_*": [1.2, "#5c3512"], "penguen_*": [1.2, "#1d3358"],
+    "y_elma": [1.2, "#5a1512"], "y_balkabagi": [1.2, "#6b3208"], "y_hediye": [1.2, "#2f2a68"], "y_top": [1.2, "#37455a"], "zil": [1.1, "#6b4304"], "bavul": [1.0, "#4a2413"], "el": [1.0, "#2b4257"]
+  },
+  "tek": { "tepeler": [80, 1920], "ray": [84, 320], "peron": [84, 320] }
+}

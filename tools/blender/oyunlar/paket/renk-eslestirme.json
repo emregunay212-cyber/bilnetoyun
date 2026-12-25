@@ -1,0 +1,16 @@
+{
+  "sayfa": {
+    "ilk": ["pamuk_*", "altlik", "bulut", "el", "damla_n"],
+    "nesne1": ["elma", "cilek", "domates", "limon", "muz", "civciv", "yaprak", "bezelye", "kurbaga", "balina", "yabanmersini", "mavikus"],
+    "nesne2": ["havuc", "portakal", "balkabagi", "uzum", "patlican", "erik", "cicek", "pamukseker", "balon", "findik", "ayicik", "kozalak"],
+    "arac": ["balon_n", "cicek_n", "kelebek_n", "sepet_*", "kova", "kova_boya_n", "kase", "kase_boya_n"]
+  },
+  "kontur": {
+    "pamuk_*": [1.0, "#8fb2d6"],
+    "bulut": [0.6, "#c4d8ec"]
+  },
+  "tek": {
+    "tepe": [84, 1690],
+    "tepe_dik": [84, 900]
+  }
+}
