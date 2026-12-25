@@ -239,7 +239,7 @@ html, body { margin: 0; height: 100%; background: #20302a; color: #fff; overflow
     .yetenekler { right: 10px; bottom: 8px; }
     #afis { max-width: calc(100% - 284px); font-size: 16px; padding: 5px 12px; }
 }
-@media (min-width: 601px) { #afis, #ipucu { max-width: min(560px, calc(100% - 300px)); } }      /* soldaki sıralamaya binmesin (dik tablet, yatay telefon) */
+@media (min-width: 601px) { #afis, #ipucu { max-width: min(560px, calc(100% - 324px)); } }      /* soldaki sıralamaya binmesin (dik tablet, yatay telefon): kutunun sağ ucu geniş yazıda 151 px */
 @media (max-height: 300px) {      /* çok basık: ipucu altta, düğmelerin solunda; geri sayım ve delik ortada görünür kalır */
     #ipucu { top: auto; bottom: 8px; left: 10px; right: 190px; max-width: none; padding: 5px 12px; font-size: 16px; }
     .geri-sayim, #ipucu:not([hidden]) ~ .geri-sayim { inset: 0; font-size: 56px; line-height: 1; }
