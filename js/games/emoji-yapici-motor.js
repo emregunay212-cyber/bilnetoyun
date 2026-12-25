@@ -91,7 +91,7 @@
 
     // ---------------------------------------------------------------- olaylar: [resim, cümle, duygu, bu olaya uyan öteki duygular, adsız da sorulur mu]
     // Resimler harf-tanima/k_<resim>. Cümle + ", üzgünüm." en çok 45 harf. Kayıp, yaralanma, kavga, ceza yok.
-    // Adsız olayda akla yatan her duygu kabul edilir (seçeneklere parçası da konur, bkz. tamamla); duygusu olaydan çıkmayan olay adsız sorulmaz.
+    // Adsız olayda akla yatan her duygu kabul edilir (parçaları da seçeneklerdedir, bkz. ADSIZ); duygusu olaydan çıkmayan olay adsız sorulmaz.
     const OLAYLAR = [
         ['balon', 'Balonum uçtu', 'uzgun', ['kizgin', 'saskin'], 1],
         ['semsiye', 'Yağmur yüzünden parka gidemedik', 'uzgun', ['kizgin'], 1],
@@ -136,8 +136,8 @@
         ['nota', 'Herkes şarkımı alkışladı', 'utangac', ['mutlu', 'heyecanli'], 0],
         ['cetvel', 'Yeni sınıfta adımı sordular', 'utangac', ['mutlu', 'heyecanli', 'korkmus'], 0],
         ['gazete', 'Fotoğrafım gazeteye çıkmış', 'utangac', ['mutlu', 'heyecanli', 'saskin'], 0],
-        ['cicek', 'Çiçeği verirken yüzüm kızardı', 'utangac', [], 1],
-        ['zarf', 'Mektupta beni çok övmüşler', 'utangac', ['mutlu', 'heyecanli'], 1],
+        ['cicek', 'Çiçeği verirken yüzüm kızardı', 'utangac', ['mutlu'], 1],
+        ['zarf', 'Mektupta beni çok övmüşler', 'utangac', ['mutlu'], 1],
         ['mum', 'Yarın doğum günüm', 'heyecanli', ['mutlu'], 1],
         ['ucak', 'Yarın tatile uçuyoruz', 'heyecanli', ['mutlu'], 1],
         ['roket', 'Roketim kalkmak üzere', 'heyecanli', ['mutlu'], 1],
@@ -161,7 +161,7 @@
         ['dondurma', 'Dondurmam hemen eridi', 'saskinuzgun', [], 0],
     ].map(([resim, metin, duygu, oteki, adsiz], i) => {
         const kabul = [duygu, ...oteki];
-        return { i, resim, metin, duygu, kabul: [...kabul, ...KARISIK.filter((d) => DUYGU[d].icinde && DUYGU[d].icinde.every((k) => kabul.includes(k)))], adsiz: !!adsiz };
+        return { i, resim, metin, duygu, anahtar: kabul.join('+'), kabul: [...kabul, ...KARISIK.filter((d) => DUYGU[d].icinde && DUYGU[d].icinde.every((k) => kabul.includes(k)))], adsiz: !!adsiz };
     });
 
     // Sekmedeki dört seçenek: her öbekten biri. İlk öbek örnek yüzün parçasıdır; gerisi yanlış ya da bile bile konmuş ikinci doğru.
@@ -174,7 +174,7 @@
         korkmus: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[5], [2], [7], [3, 4, 6]], mouth: [[9], [0, 4], [1, 8], [6, 7]] },
         uykulu: { brow: [[1], [2], [3], [6]], eyes: [[7], [5], [1], [3, 4]], mouth: [[10], [2], [1, 8], [4, 6]] },
         utangac: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[2], [5], [7], [4]], mouth: [[0], [2], [3, 10], [5]] },
-        heyecanli: { brow: [[2], [3], [5], [1, 4]], eyes: [[5], [4], [7], [2, 9]], mouth: [[8], [2], [5], [3, 10]] },
+        heyecanli: { brow: [[2], [6], [3], [5]], eyes: [[5], [4], [7], [2, 9]], mouth: [[8], [2], [5], [9]] },
         sevincten: { brow: [[2], [1, 5], [3], [4]], eyes: [[9], [3, 4], [5], [7]], mouth: [[1], [2], [3, 10], [5, 9]] },
         kizginuzgun: { brow: [[3], [5], [2, 6], [1]], eyes: [[9], [4], [7], [2, 5]], mouth: [[2], [0, 1], [3, 10], [4, 8]] },
         eglenceli: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[5], [2], [7], [9]], mouth: [[1], [2], [3, 10], [5, 9]] },
@@ -182,14 +182,23 @@
         saskinuzgun: { brow: [[6], [3], [5], [1, 4]], eyes: [[5], [7], [2], [3, 4]], mouth: [[2], [3, 10], [0], [1, 8]] },
     };
 
-    /** Adsız siparişte kabul edilen her tek duygu bu seçeneklerle yapılabilsin: eksik parça, hiçbirine yaramayan bir yanlışın yerine geçer */
-    function tamamla(secenek, kabul) {
-        const T = kabul.filter((d) => !DUYGU[d].iki);
-        ['brow', 'eyes', 'mouth'].forEach((k, j) => {
-            const L = secenek[k], yarar = (i) => T.some((d) => DUYGU[d][k].includes(i));
-            for (const d of T) if (!L.some((i) => DUYGU[d][k].includes(i))) L[L.findIndex((i) => !yarar(i))] = DUYGU[d].ornek[j];
-        });
-    }
+    // ADSIZ olayın seçenekleri (anahtar: olayın duygusu + kabul edilen ötekiler). Parçalar duyguya değil kabul listesine göre seçilir: çocuk bir
+    // duygunun kaşını, ötekinin gözünü alınca da yüz kabul edilsin; örnek yüz durmadığı için "yakın" yanlışlar da azdır (uykuluda yalnız çatık kaş).
+    // Kabul edilen her duygu bu parçalarla dikilebilir. Satırı olmayan olay SECENEK'i kullanır; motor testi hepsini olay olay dener.
+    const ADSIZ = {
+        'mutlu+heyecanli': { brow: [[2], [1, 4], [3], [5]], eyes: [[1], [4], [7], [9]], mouth: [[0], [1, 6, 8], [2], [5, 9]] },
+        'mutlu+uykumutlu': { brow: [[2], [1], [3], [5]], eyes: [[1], [2, 3, 4], [7], [9]], mouth: [[0], [2], [3, 10], [5, 9]] },
+        'utangac+mutlu': { brow: [[5], [2], [3], [1, 4]], eyes: [[2], [1], [7], [9]], mouth: [[0], [2], [3], [5]] },
+        'saskin+heyecanli+mutlu': { brow: [[6], [2], [3], [5]], eyes: [[5], [1], [7], [9]], mouth: [[3], [1, 6, 8], [2], [5]] },
+        'heyecanli+mutlu+saskin': { brow: [[2], [6], [3], [5]], eyes: [[5], [1], [7], [9]], mouth: [[8], [3, 10], [2], [5]] },
+        'korkmus+saskin': { brow: [[5], [2, 6], [3], [1, 4]], eyes: [[5], [2], [7], [3, 4, 6]], mouth: [[9], [3], [0, 4], [1, 8]] },
+        'korkmus+saskin+heyecanli': { brow: [[5], [2], [6], [3]], eyes: [[5], [4], [7], [9]], mouth: [[9], [3], [1, 6, 8], [5]] },
+        uzgun: { brow: [[5], [1], [3], [2, 6]], eyes: [[1], [9], [3, 4], [2, 6]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
+        'uzgun+kizgin': { brow: [[5], [1], [3], [2, 6]], eyes: [[1], [9], [3, 4], [2, 6]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
+        uykulu: { brow: [[1], [4], [5], [3]], eyes: [[7], [5], [1], [3, 4]], mouth: [[10], [5], [1, 8], [4, 6]] },
+        utangac: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[2], [1], [7], [9]], mouth: [[0], [2], [3, 10], [5]] },
+        'uzgun+kizgin+saskin': { brow: [[5], [2], [3], [6]], eyes: [[1], [7], [3, 4], [2, 6]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
+    };
 
     // ---------------------------------------------------------------- bölümler
     const SIPARIS = 5;
@@ -227,11 +236,11 @@
             const adli = B.adli(d, i), s = DUYGU[d], havuz = OLAYLAR.filter((o) => o.duygu === d && (adli || o.adsiz) && !kullanilan.has(o.i) && ![...kullanilan].some((k) => OLAYLAR[k].resim === o.resim));
             const olay = no === 1 && i === 0 ? OLAYLAR[0] : sec1(havuz.length ? havuz : OLAYLAR.filter((o) => o.duygu === d && (adli || o.adsiz)), r);
             kullanilan.add(olay.i);
-            const sekmeler = [...B.sekmeler], secenek = {};
-            for (const k of sekmeler) secenek[k] = karistir(SECENEK[d][k].map((L) => sec1(L, r)), r);
-            if (!adli) { tamamla(secenek, olay.kabul); sekmeler.push('accessory'); secenek.accessory = [0, YANAK]; }
+            const sekmeler = [...B.sekmeler], secenek = {}, S = (!adli && ADSIZ[olay.anahtar]) || SECENEK[d];
+            for (const k of sekmeler) secenek[k] = karistir(S[k].map((L) => sec1(L, r)), r);
+            if (!adli) { sekmeler.push('accessory'); secenek.accessory = [0, YANAK]; }
             const shape = yuzler[i];                                  // sarı yuvarlak yüz sipariş edilmez: hazır gülen yüzlere benziyor
-            let color = renkler[i]; if (shape === 0 && color === 0) color = renkler[i + 1 + SIPARIS];
+            let color = renkler[i]; if (color === 0 && (shape === 0 || (secenek.eyes || []).includes(4))) color = renkler[i + 1 + SIPARIS];   // yıldız göz sarı keçede kayboluyor
             const sabit = { accessory: 0 };
             ['brow', 'eyes', 'mouth'].forEach((k, j) => { sabit[k] = sekmeler.includes(k) ? null : sec1((s.hazir && s.hazir[k]) || [s.ornek[j]], r); });
             if (s.yanak && adli) sabit.accessory = YANAK;
@@ -407,7 +416,7 @@
     }
 
     return {
-        COLORS, ADLAR, RANGES, TURLER, YANAK, BAS, DUYGU, DUYGULAR, TEK, KARISIK, OLAYLAR, SECENEK, BOLUMLER, SERBEST, SIPARIS, SEC, SEKME_AD, BASLANGIC, HEDEF, EMEK, EN_COK,
+        COLORS, ADLAR, RANGES, TURLER, YANAK, BAS, DUYGU, DUYGULAR, TEK, KARISIK, OLAYLAR, SECENEK, ADSIZ, BOLUMLER, SERBEST, SIPARIS, SEC, SEKME_AD, BASLANGIC, HEDEF, EMEK, EN_COK,
         tohumlu, uyar, uymayan, oku, neden, bolumKur, cumle, ornekYuz, tezgah, sec, eksik, dik, yildiz,
         yuzKod, kodYuz, panoOku, panoYaz, panoIsle, dolu, panoDolu, ilkBolum, gecerli, yuzAl, kimlik, tak, takili, serbestKur,
     };

@@ -131,8 +131,13 @@ const EmojiYapici = (() => {
         }
         return bul;
     }
-    /** Klavye odağı seçeneklerin kabına konur; ok ya da Tab ilk parçaya geçer. Parçanın kendisine konmaz: çevresindeki halka "doğrusu bu" gibi görünür. */
-    function odakla() { if (O && !O.panel) O.el.secenekler.focus({ preventScroll: true }); }
+    /** Klavye odağı seçeneklerin kabına konur; ok ya da Tab ilk parçaya geçer. Parçanın kendisine konmaz: çevresindeki halka "doğrusu bu" gibi görünür.
+        kendi: ekran çocuk basmadan geldi (sıradaki sipariş, yeni bölüm); odak oyunun dışındaki bir düğmede ya da pencerede ise orada kalır. */
+    function odakla(kendi) {
+        const su = document.activeElement;
+        if (!O || O.panel || (kendi && su && su !== document.body && !O.el.kok.contains(su))) return;
+        O.el.secenekler.focus({ preventScroll: true });
+    }
     function kapAd(ad) { const s = O.el.secenekler; s.tabIndex = -1; s.setAttribute('role', 'group'); s.setAttribute('aria-label', ad + ' seçenekleri'); }
 
     // ---------------------------------------------------------------- kuruluş
@@ -203,7 +208,7 @@ const EmojiYapici = (() => {
         if (typeof ResizeObserver !== 'undefined') { O.ro = new ResizeObserver(() => { const o = O; requestAnimationFrame(() => { if (O && O === o) boyla(); }); }); O.ro.observe(kok); if (L.duygu) O.ro.observe(L.duygu); }   // etiket: yazı tipi geç inince ya da geniş çizilince satırı artar
         hepsiniCiz();
         if (!serbest) siparisYaz(true);
-        odakla();
+        odakla(surer);
         bostaKur();
     }
 
@@ -517,7 +522,7 @@ const EmojiYapici = (() => {
         if (L.yuzkap.getAnimations) L.yuzkap.getAnimations().forEach((a) => a.cancel());
         O.sira = i; O.T = M.tezgah(O.liste[i]);
         yarim = { no: O.no, tohum: O.P[O.no].suren.tohum, sira: i, T: O.T };
-        siparisYaz(false); odakla(); bostaKur();
+        siparisYaz(false); odakla(true); bostaKur();
     }
     function yanlis(k, once) {
         const L = O.el;

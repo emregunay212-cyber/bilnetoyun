@@ -1,5 +1,5 @@
 /* Emoji Yapıcı (Keçe Yüzler). Sipariş: öğreten el, bütün bölümler gerçek girişle, yanlışta yalnız uymayan parça sökülür, kaldığı yerden sürer.
-   Neden cümlesi sonuna dek durur ve okunur, çift dokunuş bir hatayı iki saymaz, duran parmağın kalkışı basış değildir, klavye oklarıyla oynanır.
+   Neden cümlesi sonuna dek durur ve okunur, çift dokunuş bir hatayı iki saymaz, duran parmağın kalkışı basış değildir, klavye oklarıyla oynanır; kendiliğinden gelen ekran odağı oyunun dışından çekmez.
    Serbest: oyun 4 farklı yüzle biter ve "Tekrar Oyna"dan sonra yine biter; dolu koleksiyon korunur ve çocuğa söylenir; bildirim düğmeleri örtmez.
    Ekran: ana düğme her boyda kaydırmadan görünür, bir parmak dayalıyken öteki çalışır, resim inmese de oynanır. Kural ve yıldız: tests/emoji-yapici-motor.mjs */
 'use strict';
@@ -324,6 +324,28 @@ test('emoji-yapici: klavye: odak açılışta oyunda, oklarla parça ve sekme se
     await page.locator('.ey-sekme', { hasText: 'Kaş' }).focus();
     await bas('ArrowRight', 'Enter');
     await expect(page.locator('.ey-sekme', { hasText: 'Ağız' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('emoji-yapici: sıradaki sipariş ve yeni bölüm kendiliğinden gelince odak oyundaysa oyunda, araç çubuğundaysa orada kalır', async ({ page }) => {
+    test.setTimeout(90000);
+    await panoyla(page, pano(1, 2));
+    await oyunuAc(page, 'emoji-yapici');
+    const secenekler = page.locator('.ey-secenekler'), ev = page.locator('#game-home');
+    await siparisDik(page);
+    await dik(page).focus();
+    await expect(kap(page)).toHaveAttribute('data-sira', '3', { timeout: 15000 });
+    await expect(secenekler).toBeFocused();
+    await siparisDik(page);
+    await ev.focus();
+    await expect(kap(page)).toHaveAttribute('data-sira', '4', { timeout: 15000 });
+    await expect(ev, 'sıradaki sipariş odağı "Ana sayfa"dan çekmez').toBeFocused();
+    await siparisDik(page);
+    await ev.focus();
+    await expect(kap(page)).toHaveAttribute('data-bolum', '2', { timeout: 15000 });
+    await expect(ev, 'yeni bölüm de çekmez').toBeFocused();
+    await dik(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(secenekler, 'oyuna dönen çocuğun odağı yine oyunda').toBeFocused();
 });
 
 test('emoji-yapici: resimler inmese de düz şekillerle oynanır', async ({ page }) => {

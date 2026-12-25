@@ -47,12 +47,13 @@ const P3 = ['brow', 'eyes', 'mouth'];
         ['Cetvelimi sormadan aldılar', 'uzgun', 'kizginuzgun'], ['Muz kabuğunu yere atmışlar', 'uzgun'], ['Balonum uçtu', 'kizgin', 'saskinuzgun'], ['İlk kez trene biniyorum', 'korkmus', 'eglenceli']]) for (const d of L) assert.ok(M.OLAYLAR.find((o) => o.metin === olay).kabul.includes(d), `${olay}: ${d}`);
     assert.ok(M.OLAYLAR.filter((o) => /Otobüs yolu|Yeni sınıfta/.test(o.metin)).every((o) => !o.adsiz), 'duygusu olaydan çıkmayan olay adsız sorulmaz');
     for (const d of M.KARISIK) assert.ok(M.OLAYLAR.filter((o) => o.duygu === d).length >= 3);
-    for (const d of M.DUYGULAR) for (const [j, k] of P3.entries()) {   // ilk öbek örneğin parçası; sekmede en az bir doğru, "kaş yok" hiç yok
-        const L = M.SECENEK[d][k];
-        assert.equal(L.length, 4); assert.deepEqual(L[0], [M.DUYGU[d].ornek[j]], d + ' ' + k);
+    for (const a in M.ADSIZ) assert.ok(M.OLAYLAR.some((o) => o.adsiz && o.anahtar === a), a + ': bu seçenek satırını kullanan adsız olay var');
+    for (const [d, S] of [...Object.entries(M.SECENEK), ...Object.entries(M.ADSIZ)]) for (const [j, k] of P3.entries()) {   // ilk öbek örneğin parçası; "kaş yok" hiç yok
+        const L = S[k];
+        assert.equal(L.length, 4); assert.deepEqual(L[0], [M.DUYGU[d.split('+')[0]].ornek[j]], d + ' ' + k);
         assert.equal(new Set(L.flat()).size, L.flat().length, d + ' ' + k + ': aynı parça iki öbekte');
         assert.ok(k !== 'brow' || !L.flat().includes(0));
-        for (const o of L) assert.equal(new Set(o.map((i) => M.DUYGU[d][k].includes(i))).size, 1, `${d} ${k} ${o}: öbeğin hepsi doğru ya da hepsi yanlış`);
+        if (S === M.SECENEK[d]) for (const o of L) assert.equal(new Set(o.map((i) => M.DUYGU[d][k].includes(i))).size, 1, `${d} ${k} ${o}: öbeğin hepsi doğru ya da hepsi yanlış`);
     }
 }
 
@@ -61,6 +62,21 @@ function birlesim(s) {
     let L = [{ ...s.sabit }];
     for (const k of s.sekmeler) L = L.flatMap((y) => s.secenek[k].map((i) => ({ ...y, [k]: i })));
     return { toplam: L.length, uyan: L.filter((y) => s.kabul.some((d) => M.uyar(y, d))).length };
+}
+/** Duyguyu doğru bilen çocuk haksız yere yanılmaz. Adsız siparişte:
+    1. mutluyu ya da heyecanlıyı kabul eden olayda her gülen yüz (gülen ağız; çatık ya da kederli olmayan kaş; uykulu ya da yaşlı olmayan göz) kabul edilir
+    2. parçalarının her biri kabul edilen bir duyguya uyan yüz, parçalar ayrı duygulardan gelse de kabul edilir. İki istisna, ikisi de 1-4. bölümde öğretilen fark:
+       korkulu olay (titreyen ağzın kaşı havada değil, ortası kalkıktır) ve "Balonum uçtu"da açık ağız (o şaşkınlıktır, kederli ya da çatık kaşla olmaz) */
+function haksizYok(s) {
+    const G = s.kabul.some((d) => d === 'mutlu' || d === 'heyecanli'), kabul = (d) => s.kabul.includes(d);
+    for (const brow of s.secenek.brow) for (const eyes of s.secenek.eyes) for (const mouth of s.secenek.mouth) {
+        const y = { brow, eyes, mouth, accessory: kabul('utangac') ? M.YANAK : 0 }, ad = `${s.olay.metin}: kaş ${brow}, göz ${eyes}, ağız ${mouth}`;
+        if (s.kabul.some((d) => M.uyar(y, d))) continue;
+        assert.ok(!(G && [0, 1, 4, 6, 8].includes(mouth) && ![3, 5].includes(brow) && ![7, 9].includes(eyes)), ad + ' gülen yüz, yanlış sayılıyor');
+        const karisim = P3.every((k) => s.kabul.some((d) => M.DUYGU[d][k].includes(y[k])));
+        assert.ok(!(kabul('uykulu') && eyes === 7 && [3, 5, 10].includes(mouth) && brow !== 3), ad + ' uykulu yüz, yanlış sayılıyor');
+        assert.ok(!karisim || kabul('korkmus') || (kabul('uzgun') && kabul('saskin') && [3, 10].includes(mouth)), ad + ': her parçası kabul edilen bir duygunun, yüz yanlış sayılıyor');
+    }
 }
 /** Adsız siparişte kabul edilen her tek duygunun yüzü, sekmelerdeki parçalarla gerçekten dikilebilir */
 function yapilir(s) {
@@ -85,12 +101,12 @@ function yapilir(s) {
                 n++; metinler.push(s.olay.metin);
                 assert.ok(uyan >= 1, ad + ' çözülür');
                 if (no <= 2) { assert.equal(uyan, 1, ad + ': tam bir seçenek uyar'); assert.equal(toplam, 4); } else { enCok = Math.max(enCok, uyan / toplam); assert.ok(uyan / toplam <= 0.15, `${ad}: rastgele birleşimin %${Math.round(100 * uyan / toplam)}'i uyuyor`); }
-                assert.ok(!(s.shape === 0 && s.color === 0), 'sarı yuvarlak yüz sipariş edilmez');
+                assert.ok(s.color !== 0 || (s.shape !== 0 && !(s.secenek.eyes || []).includes(4)), 'sarı yuvarlak yüz ve sarı keçede yıldız göz sipariş edilmez');
                 if (i) assert.notEqual(s.duygu, L[i - 1].duygu, ad + ': arka arkaya aynı duygu');
                 const o = M.ornekYuz(s);
                 assert.deepEqual(M.DUYGULAR.filter((d) => M.uyar(o, d)), [s.duygu], ad + ': örnek yalnız o duyguya uyar');
                 for (const k of s.sekmeler) { assert.ok(s.secenek[k].includes(o[k]), ad + ': örneğin parçası seçeneklerde'); assert.equal(new Set(s.secenek[k]).size, k === 'accessory' ? 2 : 4); }
-                if (s.adli) gorulen.add(s.duygu); else { adsiz++; assert.ok(gorulen.has(s.duygu), ad + ': adsız sorulmadan önce adıyla geçti'); assert.ok(s.olay.adsiz && s.sekmeler.includes('accessory')); yapilir(s); }
+                if (s.adli) gorulen.add(s.duygu); else { adsiz++; assert.ok(gorulen.has(s.duygu), ad + ': adsız sorulmadan önce adıyla geçti'); assert.ok(s.olay.adsiz && s.sekmeler.includes('accessory')); yapilir(s); haksizYok(s); }
                 assert.equal(s.adli, !(no === 5 && i >= 2), 'yalnız 5. bölümün son üçünde ad yok');
                 assert.equal(s.ornek, no === 3 || no === 4 || (no === 2 && s.duygu === 'kizgin') || (no === 5 && i < 2));
             });
@@ -101,7 +117,7 @@ function yapilir(s) {
         }
     }
     const sorulan = new Set();
-    for (let t = 1; t < 6000; t++) for (const s of M.bolumKur(5, t)) if (!s.adli) { sorulan.add(s.olay.i); yapilir(s); }
+    for (let t = 1; t < 6000; t++) for (const s of M.bolumKur(5, t)) if (!s.adli) { sorulan.add(s.olay.i); yapilir(s); haksizYok(s); }
     assert.equal(sorulan.size, M.OLAYLAR.filter((o) => o.adsiz).length, 'adsız olayların hepsi denendi');
     console.log(`Sipariş: ${n} tanesi çözüldü (${adsiz} adsız); 3. bölümden sonra rastgele birleşimin en çok %${(enCok * 100).toFixed(1)}'i uyuyor`);
 }
