@@ -1,4 +1,5 @@
 /* Emoji Yapıcı (Keçe Yüzler). Sipariş: öğreten el, bütün bölümler gerçek girişle, yanlışta yalnız uymayan parça sökülür, kaldığı yerden sürer.
+   Neden cümlesi sonuna dek durur ve okunur, çift dokunuş bir hatayı iki saymaz, duran parmağın kalkışı basış değildir, klavye oklarıyla oynanır.
    Serbest: oyun 4 farklı yüzle biter ve "Tekrar Oyna"dan sonra yine biter; dolu koleksiyon korunur ve çocuğa söylenir; bildirim düğmeleri örtmez.
    Ekran: ana düğme her boyda kaydırmadan görünür, bir parmak dayalıyken öteki çalışır, resim inmese de oynanır. Kural ve yıldız: tests/emoji-yapici-motor.mjs */
 'use strict';
@@ -75,29 +76,91 @@ test('emoji-yapici: el ilk ağzı gösterir, çocuk "Dik"e basar; yüz panoya ya
     await dik(page).click();
     await expect(page.locator('.ey-metin')).toContainText('Üzgün: ');
     expect((await page.evaluate(() => Progress.getSettings().emojiPano.b1)).split('/')[3]).toHaveLength(6);
-    await expect(kap(page)).toHaveAttribute('data-sira', '1', { timeout: 8000 });
+    await expect(kap(page)).toHaveAttribute('data-sira', '1', { timeout: 15000 });
     await expect(page.locator('.ey-yer.dolu')).toHaveCount(1);
 });
 
-test('emoji-yapici: altı bölüm ve Serbest gerçek girişle baştan sona', async ({ page }) => {
-    test.setTimeout(240000);
+/** ilk..son bölümleri gerçek girişle diker; her bölüm üç yıldızla ve penceresiz biter */
+async function bolumleriDik(page, ilk, son) {
+    await panoyla(page, pano(ilk));
     await oyunuAc(page, 'emoji-yapici');
-    for (let no = 1; no <= 6; no++) {
+    for (let no = ilk; no <= son; no++) {
         await expect(kap(page)).toHaveAttribute('data-bolum', String(no), { timeout: 8000 });
         for (let i = 0; i < 5; i++) {
             await expect(kap(page)).toHaveAttribute('data-sira', String(i));
             const s = await siparisDik(page);
-            await expect(page.locator('.ey-metin')).toContainText(M.DUYGU[s.duygu].ad + ': ');
-            if (i < 4) { await expect(dik(page)).toHaveText('Sıradaki'); await dik(page).click(); }
+            await expect(page.locator('.ey-soz')).toHaveAttribute('data-tur', 'dogru');
+            if (i < 4) { await expect(page.locator('.ey-metin')).toContainText(M.DUYGU[s.duygu].ad + ': '); await expect(dik(page)).toHaveText('Sıradaki'); await dik(page).click(); }
         }
         expect(await page.evaluate((n) => Progress.getLevelStars('emoji-yapici', n), no), 'yıldız beşinci dikişte yazılır').toBe(3);
         await expect(page.locator('#level-complete')).toBeHidden();
     }
+}
+for (const [ad, ilk, son] of [['1-3. bölümler', 1, 3], ['4. ve 5. bölüm', 4, 5]]) {
+    test(`emoji-yapici: ${ad} gerçek girişle baştan sona`, async ({ page }) => {
+        test.setTimeout(180000);                                      // grafik kartsız WebKit'te bir tık 0,4 sn
+        await bolumleriDik(page, ilk, son);
+        await expect(kap(page), 'sıradaki bölüm kendiliğinden açılır').toHaveAttribute('data-bolum', String(son + 1), { timeout: 8000 });
+    });
+}
+test('emoji-yapici: 6. bölümden sonra Serbest açılır, dört yüzle oyun biter', async ({ page }) => {
+    test.setTimeout(180000);
+    await bolumleriDik(page, 6, 6);
     await expect(kap(page)).toHaveAttribute('data-mod', 'serbest', { timeout: 8000 });
     await expect(page.locator('.ey-cep.dolu')).toHaveCount(6);
     for (let i = 0; i < 4; i++) await yap(page, i);
     await expect(page.locator('#level-complete')).toBeVisible();
     expect(await page.evaluate(() => Progress.getLevelStars('emoji-yapici', 7))).toBe(3);
+});
+
+/** Cihazın Türkçe sesi yerine: söz __sure ms sürer, bitip bitmediği __ses'e yazılır */
+const sahteSes = (page) => page.addInitScript(() => {
+    const kayit = window.__ses = [];
+    let z = 0;
+    window.__sure = 300;
+    const S = {
+        speaking: false, pending: false, getVoices: () => [{ lang: 'tr-TR', localService: true, name: 'T' }], addEventListener() {}, removeEventListener() {},
+        cancel() { if (S.speaking) { clearTimeout(z); S.speaking = false; kayit[kayit.length - 1].son = 'kesildi'; } },
+        speak(u) { S.speaking = true; kayit.push({ metin: u.text, son: '' }); z = setTimeout(() => { S.speaking = false; kayit[kayit.length - 1].son = 'bitti'; }, window.__sure); },
+    };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: S });
+    window.SpeechSynthesisUtterance = function (metin) { this.text = metin; };
+});
+const okunan = (page, metin) => page.evaluate((m) => (window.__ses.find((s) => s.metin === m) || {}).son, metin);
+
+test('emoji-yapici: neden cümlesi sonuna dek okunur; bölümün son sözünü yeni bölümün ilk sözü kesmez, oyundan çıkınca susar', async ({ page }) => {
+    test.setTimeout(60000);
+    await sahteSes(page);
+    await panoyla(page, pano(1, 3));
+    await oyunuAc(page, 'emoji-yapici');
+    await page.evaluate(() => { window.__sure = 7500; });
+    await siparisDik(page);
+    const uzun = await page.locator('.ey-metin').textContent();
+    expect(uzun).toMatch(/^.+: .+, .+\.$/);
+    await expect(kap(page)).toHaveAttribute('data-sira', '4', { timeout: 15000 });
+    expect(await okunan(page, uzun)).toBe('bitti');
+    await page.evaluate(() => { window.__sure = 4000; });             // motor yeni bölümü 2,2 sn sonra açar
+    await siparisDik(page);
+    const kisa = await page.locator('.ey-metin').textContent();
+    expect(kisa, 'ekranda az duran söz kısadır').toMatch(/^[^,]+: [^,]+\.$/);
+    await expect(kap(page)).toHaveAttribute('data-bolum', '2', { timeout: 8000 });
+    expect(await okunan(page, kisa), 'yeni bölüm açıldı, söz sürüyor').toBe('');
+    const ilk = await page.locator('.ey-metin').textContent();
+    await expect.poll(() => okunan(page, ilk), { timeout: 8000 }).toBeDefined();
+    expect(await okunan(page, kisa)).toBe('bitti');
+    await page.locator('#game-home').click();
+    await expect.poll(() => okunan(page, ilk)).toMatch(/kesildi|bitti/);
+});
+
+test('emoji-yapici: bölüm biterken oyundan çıkınca söz susar', async ({ page }) => {
+    await sahteSes(page);
+    await panoyla(page, pano(1, 4));
+    await oyunuAc(page, 'emoji-yapici');
+    await page.evaluate(() => { window.__sure = 20000; });
+    await siparisDik(page);
+    const kisa = await page.locator('.ey-metin').textContent();
+    await page.locator('#game-home').click();
+    await expect.poll(() => okunan(page, kisa)).toBe('kesildi');
 });
 
 test('emoji-yapici: yanlışta yalnız uymayan parça sökülür, ad ve örnek çıkar; ikinci yanlışta doğrusu parlar', async ({ page }) => {
@@ -225,31 +288,48 @@ test('emoji-yapici: dört boyda ana düğme kaydırmadan görünür, yüz ve se�
     }
 });
 
-test('emoji-yapici: bir parmak dayalıyken öteki parmak seçer ve diker; klavyeyle de oynanır, odak kaybolmaz', async ({ page }) => {
+test('emoji-yapici: klavye: odak açılışta oyunda, oklarla parça ve sekme seçilir, seçince odak kaybolmaz', async ({ page }) => {
     await panoyla(page, pano(3));
     await oyunuAc(page, 'emoji-yapici');
-    const s = await siparis(page), o = M.ornekYuz(s);
-    const bas = (secici, id, tur) => page.locator(secici).first().evaluate((e, [i, t]) => {
-        const r = e.getBoundingClientRect(), a = { bubbles: true, cancelable: true, pointerId: i, pointerType: 'touch', isPrimary: i === 5, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-        for (const x of t) e.dispatchEvent(new PointerEvent(x, a));
-    }, [id, tur]);
-    await bas('.ey-mod', 5, ['pointerdown']);                         // tableti tutan başparmak bir düğmenin üstünde duruyor
-    await bas(`[data-parca="brow-${o.brow}"]`, 6, ['pointerdown', 'pointerup']);
-    await expect(page.locator(`[data-parca="brow-${o.brow}"]`)).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('.ey-sekme', { hasText: 'Ağız' }).focus();
-    await page.keyboard.press('Enter');
-    const agiz = page.locator(`[data-parca="mouth-${o.mouth}"]`);
-    await agiz.focus();
-    await page.keyboard.press('Enter');
-    await expect(agiz).toHaveAttribute('aria-pressed', 'true');
-    await expect(agiz, 'seçince odak düğmede kalır').toBeFocused();
-    await bas('.ey-dik', 7, ['pointerdown', 'pointerup']);
+    const s = await siparis(page), o = M.ornekYuz(s), odakta = page.locator(':focus');
+    let tus = 0;
+    const bas = async (...L) => { for (const k of L) { tus++; await page.keyboard.press(k); } };
+    /** Odak seçeneklerin kabındayken: ok ilk parçaya geçer, oklar 2x2 ızgarada gezer (1280x720 geniş düzen) */
+    const sec = async (k) => {
+        const i = s.secenek[k].indexOf(o[k]);
+        await expect(page.locator('.ey-secenekler')).toHaveAttribute('aria-label', SEKME[k] + ' seçenekleri');
+        await bas('ArrowDown');
+        await expect(odakta).toHaveAttribute('data-parca', `${k}-${s.secenek[k][0]}`);
+        if (i % 2) await bas('ArrowRight');
+        if (i > 1) await bas('ArrowDown');
+        await expect(odakta).toHaveAttribute('data-parca', `${k}-${o[k]}`);
+        await bas('Enter');
+        await expect(odakta, 'seçince odak düğmede kalır').toHaveAttribute('aria-pressed', 'true');
+        await expect(odakta).toHaveAttribute('data-parca', `${k}-${o[k]}`);
+        while (!await odakta.evaluate((e) => e.classList.contains('ey-dik'))) { expect(tus).toBeLessThan(30); await bas('ArrowDown'); }
+    };
+    await expect(page.locator('.ey-secenekler'), 'odak oyunda; hiçbir parça "doğrusu bu" gibi halkalı durmaz').toBeFocused();
+    await sec('brow');
+    await expect(dik(page)).toHaveText('Ağız seç');
+    await bas('Enter');                                               // eksik parçanın sekmesini açar, odağı oraya taşır
+    await sec('mouth');
+    await bas('Enter');
     await expect(page.locator('.ey-soz')).toHaveAttribute('data-tur', 'dogru');
+    expect(tus, 'iki parçalı sipariş').toBeLessThanOrEqual(16);
+    await expect(dik(page)).toHaveAttribute('aria-disabled', 'false');
+    await bas('Enter');
+    await expect(kap(page)).toHaveAttribute('data-sira', '1');
+    await expect(page.locator('.ey-secenekler')).toBeFocused();
+    await bas('ArrowUp');
+    await page.locator('.ey-sekme', { hasText: 'Kaş' }).focus();
+    await bas('ArrowRight', 'Enter');
+    await expect(page.locator('.ey-sekme', { hasText: 'Ağız' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('emoji-yapici: resimler inmese de düz şekillerle oynanır', async ({ page }) => {
     await page.route(/images\/oyun\//, (r) => r.abort());
     await oyunuAc(page, 'emoji-yapici');
+    await expect(page.locator('.ey-olay'), 'kırık resim simgesi görünmez').toBeHidden();
     await siparisDik(page);
     await expect(page.locator('.ey-soz')).toHaveAttribute('data-tur', 'dogru');
     const boyali = await page.locator('.ey-kat-govde').evaluate((c) => { const d = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data; return d[3]; });
@@ -282,8 +362,71 @@ test('emoji-yapici: altı yüzde kaş, göz, ağız, yanak ve maske yüzün içi
     expect(kusur).toEqual([]);
 });
 
+/** Birkaç parmak birden: Chromium'da gerçek dokunma (CDP), WebKit'te aynı sırayla pointer olayları */
+async function parmaklar(page) {
+    const basili = new Map(), c = page.context().browser().browserType().name() === 'chromium' ? await page.context().newCDPSession(page) : null;
+    const yolla = (type, touchPoints) => c.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const olay = (tur, id) => page.evaluate(([x, p]) => document.elementFromPoint(p.x, p.y).dispatchEvent(new PointerEvent(x, { bubbles: true, cancelable: true, pointerId: 10 + p.id, pointerType: 'touch', isPrimary: !p.id, clientX: p.x, clientY: p.y })), [tur, basili.get(id)]);
+    return {
+        async in(id, l) { const k = await l.boundingBox(); basili.set(id, { id, x: k.x + k.width / 2, y: k.y + k.height / 2 }); await (c ? yolla('touchStart', [...basili.values()]) : olay('pointerdown', id)); },
+        async kalk(id) { const p = basili.get(id); if (!c) await olay('pointerup', id); basili.delete(id); if (c) await yolla('touchEnd', basili.size ? [p] : []); },   // ötekiler dayalıyken yalnız kalkan parmak yazılır
+    };
+}
+
 test.describe('telefon', () => {
     test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
+    for (const [width, height] of [[768, 1024], [844, 390]]) {
+        test(`emoji-yapici: ${width}x${height}: duran parmak basış değildir, öteki parmak seçer ve diker`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await panoyla(page, pano(3));
+            await oyunuAc(page, 'emoji-yapici');
+            const s = await siparis(page), o = M.ornekYuz(s), f = await parmaklar(page), tur = page.locator('.ey-soz');
+            const kas = page.locator(`[data-parca="brow-${o.brow}"]`), serbest = page.locator('.ey-mod', { hasText: 'Serbest' });
+            await f.in(0, serbest);                                   // tableti tutan başparmak bir düğmenin üstünde
+            await f.in(1, kas); await f.kalk(1);
+            await expect(kas).toHaveAttribute('aria-pressed', 'true');
+            await f.kalk(0);                                          // öteki parmak iş yaptı: kalkışı basış değildir
+            await parca(page, 'mouth', s.secenek.mouth.find((i) => !M.DUYGU[s.duygu].mouth.includes(i)));
+            await expect(kap(page)).toHaveAttribute('data-mod', 'siparis');
+            await expect(dik(page)).toHaveText('Dik');
+            await f.in(0, dik(page));
+            await expect(dik(page)).toHaveClass(/basili/);
+            await expect(dik(page), 'uzun duran parmakta düğme kendiliğinden kalkar').not.toHaveClass(/basili/);
+            await f.kalk(0);
+            await page.locator('.ey-sekme', { hasText: 'Kaş' }).tap();
+            await expect(tur, 'uzun duran parmak kalkınca yüz dikilmez').toHaveAttribute('data-tur', 'siparis');
+            await parca(page, 'mouth', o.mouth);
+            await f.in(0, page.locator('.ey-yuzkap'));
+            await f.in(1, dik(page)); await f.kalk(1);
+            await expect(tur).toHaveAttribute('data-tur', 'dogru');
+            await f.kalk(0);
+        });
+    }
+
+    test('emoji-yapici: hızlı çift dokunuş hatayı ikiye katlamaz, kutlamayı atlatmaz; unutulan yanak sorulur', async ({ page }) => {
+        let t = 1, sira = -1;                                         // adsız utangaç: kaş, göz, ağız doğru, yanak unutulmuş
+        while (sira < 0) sira = M.bolumKur(5, ++t).findIndex((x) => !x.adli && x.duygu === 'utangac' && x.kabul.length === 1);
+        const P = M.panoOku(pano(5)), L = M.bolumKur(5, t), cift = async () => { const k = await dik(page).boundingBox(); for (let i = 0; i < 2; i++) { await page.touchscreen.tap(k.x + k.width / 2, k.y + k.height / 2); await page.waitForTimeout(120); } };
+        L.slice(0, sira).forEach((s) => M.panoIsle(P, 5, t, M.ornekYuz(s), 2));
+        await panoyla(page, M.panoYaz(P));
+        await oyunuAc(page, 'emoji-yapici');
+        const o = M.ornekYuz(L[sira]);
+        for (const k of ['brow', 'eyes', 'mouth']) await parca(page, k, o[k]);
+        await cift();
+        await expect(page.locator('.ey-metin')).toContainText('Yanaklarına bak.');
+        await expect(page.locator('.ey-sekme', { hasText: 'Yanak' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('.ey-parca.parlak'), 'doğrusu yalnız ikinci yanlışta parlar').toHaveCount(0);
+        await dik(page).tap();                                        // bir şey değiştirmeden yeniden basmak yanlış sayılmaz
+        await expect(dik(page)).toHaveText('Yanak seç');
+        await expect(page.locator('.ey-parca.parlak')).toHaveCount(0);
+        await page.locator(`[data-parca="accessory-${M.YANAK}"]`).tap();
+        await cift();
+        await expect(page.locator('.ey-soz'), 'kutlama ve neden cümlesi duruyor').toHaveAttribute('data-tur', 'dogru');
+        await expect(kap(page)).toHaveAttribute('data-sira', String(sira));
+        const kod = await page.evaluate(() => Progress.getSettings().emojiPano.b5);
+        expect(sira === 4 ? M.dolu(M.panoOku({ b5: kod }), 5) : M.panoOku({ b5: kod })[5].suren.puan[sira], 'tek yanlış: 1 puan').toBe(sira === 4 ? true : 1);
+    });
+
     test('emoji-yapici: 24 yüz doluyken 25. yüz hiçbirini silmez, uyarı ekrana sığar', async ({ page }) => {
         const dolu = Array.from({ length: 24 }, (_, i) => ({ shape: i % 6, color: i % 16, brow: i % 7, eyes: 0, mouth: 0, accessory: 0 }));
         await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [KAYIT, JSON.stringify(dolu)]);

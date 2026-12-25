@@ -23,9 +23,12 @@ const EmojiYapici = (() => {
     const levels = M.BOLUMLER.map(() => ({}));
     const KAYIT = 'emojiyapici_save';                                 // Kutum; Google girişinde auth.js GAME_SAVE_KEYS ile buluta da yazılır
     const KAYMA = 26;                                                 // px: basan parmak düğmenin bu kadar dışına kayabilir
-    const YUT = 500;                                                  // ms: pointerup'ta işlenen basışın ardından gelen click sayılmaz
+    const YUT = 500;                                                  // ms: pointerup'ın ardından gelen click sayılmaz
+    const DINLENEN = 1200;                                            // ms: düğmede bundan uzun duran parmak basmıyor, tableti tutuyordur
+    const CIFT = 700;                                                 // ms: dikişten sonra "Dik"e gelen ikinci dokunuş sayılmaz (kutlama atlanıyordu)
     const BOSTA = 9000;                                               // ms: bu kadar dokunulmazsa sıradaki iş gösterilir
-    const OKUMA = 3600;                                               // ms: doğru dikilen yüzün nedeni bu kadar durur
+    // Doğru dikilen yüzün nedeni: en az OKUMA, uzun cümlede sözcük başına SOZCUK, ses okuyorsa bitene dek durur (en çok SES_EN)
+    const OKUMA = 6000, SOZCUK = 900, SES_EN = 14000;
     const CEP_RENK = ['#f2b632', '#e0607c', '#7fb6d6', '#f0905a', '#b59bd8', '#6fbf9b'];
     const CEP_AD = ['Ağız', 'Kaş', 'Kaş ve ağız', 'Göz de', 'Bil bakalım', 'İki duygu'];
     const SEKMELER = [['shape', 'Yüz'], ['color', 'Renk'], ['brow', 'Kaş'], ['eyes', 'Göz'], ['mouth', 'Ağız'], ['accessory', 'Aksesuar']];
@@ -61,6 +64,7 @@ const EmojiYapici = (() => {
     }
     const oku = (metin) => { try { OyunOku.soyle(metin); } catch (e) { /* ses yok */ } };
     const sus = () => { try { OyunOku.sus(); } catch (e) { /* ses yok */ } };
+    const konusuyor = () => { try { return speechSynthesis.speaking || speechSynthesis.pending; } catch (e) { return false; } };
 
     function kutuOku() { try { return JSON.parse(localStorage.getItem(KAYIT) || '[]'); } catch (e) { return []; } }   // bozuk kayıt: boş kutu
     function kutuYaz() { try { localStorage.setItem(KAYIT, JSON.stringify(O.S.koleksiyon)); } catch (e) { /* kota/gizli mod: bellekte kalır */ } }
@@ -68,26 +72,29 @@ const EmojiYapici = (() => {
     const panoKaydet = () => Progress.saveSetting('emojiPano', M.panoYaz(O.P));
 
     // ---------------------------------------------------------------- giriş: her parmak kendi düğmesine basar
+    // Duran parmak basış değildir: DINLENEN'den uzun duranın ya da kendinden sonra basan parmak iş yapınca hâlâ duranın kalkışı sayılmaz
     function basma(kok) {
-        const basili = new Map();
+        const basili = new Map();                                     // parmak → { b: düğme, an, z }
         let sonUp = -1e9;
         const bul = (e) => { const b = e.target && e.target.closest ? e.target.closest('button') : null; return b && b.is ? b : null; };
-        const birak = (e) => { const b = basili.get(e.pointerId); basili.delete(e.pointerId); if (b) b.classList.remove('basili'); return b; };
+        const birak = (id) => { const k = basili.get(id); if (!k) return null; basili.delete(id); clearTimeout(k.z); k.b.classList.remove('basili'); return k; };
         kok.addEventListener('pointerdown', (e) => {
             dokunuldu();
-            const b = bul(e);
+            const b = bul(e), id = e.pointerId;
             if (!b || b.disabled || e.button > 0) return;
-            basili.set(e.pointerId, b); b.classList.add('basili');
+            birak(id);
+            basili.set(id, { b, an: simdi(), z: e.pointerType === 'mouse' ? 0 : setTimeout(() => birak(id), DINLENEN) }); b.classList.add('basili');
         });
         kok.addEventListener('pointerup', (e) => {
-            const b = birak(e);
-            if (!b) return;
-            const r = b.getBoundingClientRect();
-            if (e.clientX < r.left - KAYMA || e.clientX > r.right + KAYMA || e.clientY < r.top - KAYMA || e.clientY > r.bottom + KAYMA) return;
             sonUp = simdi();
+            const k = birak(e.pointerId);
+            if (!k) return;
+            const b = k.b, r = b.getBoundingClientRect();
+            if (e.clientX < r.left - KAYMA || e.clientX > r.right + KAYMA || e.clientY < r.top - KAYMA || e.clientY > r.bottom + KAYMA) return;
+            basili.forEach((o, id) => { if (o.an < k.an) birak(id); });
             if (!b.disabled) b.is(b);
         });
-        kok.addEventListener('pointercancel', birak);
+        kok.addEventListener('pointercancel', (e) => birak(e.pointerId));
         kok.addEventListener('click', (e) => {                        // klavye, ekran okuyucu; parmağınki pointerup'ta işlendi
             const b = bul(e);
             if (!b || b.disabled || (e.detail && simdi() - sonUp < YUT)) return;
@@ -97,7 +104,36 @@ const EmojiYapici = (() => {
         kok.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
-    const tus = (e) => { if (e.key === 'Escape' && O && O.panel) { e.preventDefault(); panelKapat(); } };
+    // ---------------------------------------------------------------- klavye: Esc paneli kapatır, oklar düğmeler arasında gezer
+    const YON = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    function tus(e) {
+        if (!O || e.defaultPrevented) return;
+        const L = O.el, su = document.activeElement, icerde = L.kok.contains(su);
+        if (e.key === 'Escape' && O.panel) { e.preventDefault(); panelKapat(); return; }
+        if (e.key === 'Enter' && e.repeat && icerde) { e.preventDefault(); return; }   // basılı tutulan Enter art arda basış olmasın
+        const yon = YON[e.key];
+        if (!yon || e.ctrlKey || e.altKey || e.metaKey || !(icerde || su === document.body)) return;
+        e.preventDefault(); dokunuldu();
+        const D = [...(O.panel === 'pano' ? L.pano : O.panel ? L.kutu : L.kok).querySelectorAll('button')].filter((b) => !b.disabled && b.getClientRects().length);
+        const h = D.includes(su) ? yandaki(D, su, yon) : D.find((b) => L.secenekler.contains(b)) || D[0];
+        if (h) h.focus({ preventScroll: true });
+    }
+    /** Basılan yöndeki en yakın düğme; aynı sıradaki (yandan kayması az) önce gelir */
+    function yandaki(D, su, [x, y]) {
+        const s = su.getBoundingClientRect(), bosluk = (a1, a2, b1, b2) => Math.max(0, a1 - b2, b1 - a2);
+        let en = 1e9, bul = null;
+        for (const b of D) {
+            const r = b.getBoundingClientRect(), ileri = x > 0 ? r.left - s.right : x ? s.left - r.right : y > 0 ? r.top - s.bottom : s.top - r.bottom;
+            if (b === su || ileri < -4) continue;
+            const orta = x ? Math.abs(r.top + r.bottom - s.top - s.bottom) : Math.abs(r.left + r.right - s.left - s.right);
+            const p = ileri + 4 * (x ? bosluk(r.top, r.bottom, s.top, s.bottom) : bosluk(r.left, r.right, s.left, s.right)) + orta / 100;
+            if (p < en) { en = p; bul = b; }
+        }
+        return bul;
+    }
+    /** Klavye odağı seçeneklerin kabına konur; ok ya da Tab ilk parçaya geçer. Parçanın kendisine konmaz: çevresindeki halka "doğrusu bu" gibi görünür. */
+    function odakla() { if (O && !O.panel) O.el.secenekler.focus({ preventScroll: true }); }
+    function kapAd(ad) { const s = O.el.secenekler; s.tabIndex = -1; s.setAttribute('role', 'group'); s.setAttribute('aria-label', ad + ' seçenekleri'); }
 
     // ---------------------------------------------------------------- kuruluş
     function init(alan, level, cb) {
@@ -107,14 +143,15 @@ const EmojiYapici = (() => {
         if (n !== level && cb.onLevelPick) cb.onLevelPick(n);
         C.hazirla(() => { if (O) { O.px = 0; boyla(); hepsiniCiz(); } });
         document.addEventListener('keydown', tus);
-        ekranKur(n);
+        ekranKur(n, cb.otomatik);
     }
     function destroy() {
         document.removeEventListener('keydown', tus);
         if (!O) return;
         O.zaman.forEach((z) => clearTimeout(z));
         if (O.ro) O.ro.disconnect();
-        sus(); sozuKapat();
+        if (O.bitti && konusuyor()) setTimeout(() => { if (!O) sus(); }, 0); else sus();   // bölüm bitti: söz sıradaki bölüme taşar, oyundan çıkıldıysa susar
+        sozuKapat();
         bosalt(O.alan);
         O = null;
     }
@@ -128,13 +165,13 @@ const EmojiYapici = (() => {
     }
     const siparisBolumu = () => { const n = M.ilkBolum(O.P); return yarim ? yarim.no : n < M.SERBEST ? n : 1; };
 
-    function ekranKur(n) {
+    function ekranKur(n, surer) {
         O.zaman.forEach((z) => clearTimeout(z)); O.zaman.clear();
         if (O.ro) O.ro.disconnect();
-        sus();
+        if (!surer) sus();
         bosalt(O.alan);
         const serbest = n === M.SERBEST, L = O.el = {};
-        Object.assign(O, { no: n, serbest, gecis: false, bitti: false, panel: '', px: 0, sonIs: simdi() });
+        Object.assign(O, { no: n, serbest, gecis: false, bitti: false, panel: '', px: 0, sonIs: simdi(), dikAn: -1e9 });
         const kok = L.kok = d('div', 'ey-kap', O.alan);
         kok.dataset.mod = serbest ? 'serbest' : 'siparis';
         kok.dataset.bolum = n;
@@ -163,9 +200,10 @@ const EmojiYapici = (() => {
         L.isaretC = d('canvas', '', L.isaret);
         basma(kok);
         boyla();
-        if (typeof ResizeObserver !== 'undefined') { O.ro = new ResizeObserver(() => { const o = O; requestAnimationFrame(() => { if (O && O === o) boyla(); }); }); O.ro.observe(kok); }
+        if (typeof ResizeObserver !== 'undefined') { O.ro = new ResizeObserver(() => { const o = O; requestAnimationFrame(() => { if (O && O === o) boyla(); }); }); O.ro.observe(kok); if (L.duygu) O.ro.observe(L.duygu); }   // etiket: yazı tipi geç inince ya da geniş çizilince satırı artar
         hepsiniCiz();
         if (!serbest) siparisYaz(true);
+        odakla();
         bostaKur();
     }
 
@@ -192,6 +230,7 @@ const EmojiYapici = (() => {
         L.kok.style.setProperty('--s', s + 'px');
         const px = Math.round(s * 0.985);
         if (px !== O.px && px > 40) { O.px = px; hepsiniCiz(); }
+        if (L.duygu) duyguSig();
     }
     /** Kutum'un 24 yeri: 6x4 ya da 4x6, hangisinde yüzler büyük kalıyorsa */
     function kutuDuzen(u) {
@@ -300,6 +339,7 @@ const EmojiYapici = (() => {
 
         L.soz = d('div', 'ey-soz ey-siparis', L.sol);
         L.sozResim = d('img', 'ey-olay', L.soz); L.sozResim.alt = ''; L.sozResim.draggable = false;
+        L.sozResim.addEventListener('error', () => { L.sozResim.hidden = true; });   // inmeyen resmin kırık simgesi görünmesin; söz yeter
         L.sozMetin = d('p', 'ey-metin', L.soz); L.sozMetin.setAttribute('aria-live', 'polite');
         L.ornek = d('canvas', 'ey-ornek', L.soz);
         try { L.soz.appendChild(OyunOku.dugme(() => O.okunacak || '', 'ey-oku')); } catch (e) { /* ses yok */ }
@@ -325,10 +365,15 @@ const EmojiYapici = (() => {
         sekmeAc(O.sekme);
         yuzCiz(); siraCiz(); panoCiz(O.no); sozYaz(); anaYaz();
         if (!ilk) oynat(L.yuzkap, [{ transform: 'translateY(18%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320);
-        oku(O.okunacak);
+        siparisOku(T, 0);
         cagir();
         const bos = !O.P[O.no].biten.length && !O.P[O.no].suren;
         if (O.no === 1 && O.sira === 0 && bos && T.yuz.mouth === null && !T.yanlis) ogret();
+    }
+    /** Siparişi okur; önceki bölümün son sözü hâlâ okunuyorsa bitmesini bekler */
+    function siparisOku(T, n) {
+        if (O.T !== T || O.el.soz.dataset.tur !== 'siparis') return;
+        if (n < 40 && konusuyor()) sonra(150, () => siparisOku(T, n + 1)); else oku(O.okunacak);
     }
     /** Boş yerlerin tebeşir çizgisi üç kez yanıp söner, sonra sabit kalır */
     function cagir() { oynat(O.el.tebesir, [{ opacity: 1 }, { opacity: 0.5 }, { opacity: 1 }], 1300, { easing: 'ease-in-out', iterations: 3 }); }
@@ -342,7 +387,8 @@ const EmojiYapici = (() => {
             d('span', '', L.sozMetin, olay + (ben ? ', ' : '. '));
             d('b', '', L.sozMetin, ben ? ben + '.' : 'Ne hissediyorum?');
             O.okunacak = olay + (ben ? ', ' + ben + '.' : '. Ne hissediyorum?');
-            if (window.OyunGorsel) L.sozResim.src = OyunGorsel.yol('harf-tanima', 'k_' + s.olay.resim);
+            const yol = window.OyunGorsel ? OyunGorsel.yol('harf-tanima', 'k_' + s.olay.resim) : '';
+            if (yol && L.sozResim.dataset.yol !== yol) { L.sozResim.hidden = false; L.sozResim.dataset.yol = yol; L.sozResim.src = yol; }
         }
         ornekCiz();
     }
@@ -355,7 +401,7 @@ const EmojiYapici = (() => {
         const L = O.el, s = O.T.s;
         O.sekme = t;
         for (const k in L.sekme) { L.sekme[k].classList.toggle('secili', k === t); L.sekme[k].setAttribute('aria-pressed', String(k === t)); }
-        bosalt(L.secenekler);
+        bosalt(L.secenekler); kapAd(M.SEKME_AD[t]);
         L.secenekler.classList.toggle('iki', s.secenek[t].length === 2);
         L.secenek = s.secenek[t].map((i) => {
             const b = dugme('ey-parca', undefined, L.secenekler, () => parcaSec(t, i, b));
@@ -386,8 +432,9 @@ const EmojiYapici = (() => {
         const e = M.eksik(O.T), b = O.el.dik;
         b.textContent = O.gecis ? 'Sıradaki' : e ? M.SEC[e] : 'Dik';
         b.classList.toggle('hazir', !e && !O.gecis); b.classList.toggle('sirada', O.gecis);
-        b.disabled = O.bitti;
+        b.disabled = O.bitti; b.setAttribute('aria-disabled', String(ikinciBasis()));
     }
+    const ikinciBasis = () => simdi() - O.dikAn < CIFT;
     function parcaSec(t, i, b) {
         if (!M.sec(O.T, t, i)) return;
         ses('pop');
@@ -404,17 +451,19 @@ const EmojiYapici = (() => {
     }
 
     function dikBas() {
-        if (O.bitti) return;
+        if (O.bitti || ikinciBasis()) return;
         if (O.gecis) { siradaki(); return; }
         const e = M.eksik(O.T);
         if (e) {
             ses('tap');
             if (e !== O.sekme) sekmeAc(e);
+            odakla();
             oynat(O.el.secenekler, [{ transform: 'none' }, { transform: 'scale(1.05)' }, { transform: 'none' }], 260);
             return;
         }
         const once = { ...O.T.yuz }, k = M.dik(O.T);
         if (!k) return;
+        O.dikAn = simdi(); sonra(CIFT + 20, anaYaz);
         if (k.dogru) dogru(k); else yanlis(k, once);
     }
     function dogru(k) {
@@ -423,9 +472,22 @@ const EmojiYapici = (() => {
         O.gecis = true; O.ucuyor = r.yildiz ? 5 : O.P[O.no].suren.yuz.length; O.bitti = !!r.yildiz;
         yarim = null;
         try { O.cb.onCorrect(); } catch (e) { /* skor yok */ }
-        koalaCiz('sevin'); sozYaz(k.metin, 'dogru'); oku(k.metin);
+        const metin = r.yildiz ? k.kisa : k.metin;                    // beşincide motor 2 sn sonra yeni bölümü açar: kısa söz
+        koalaCiz('sevin'); sozYaz(metin, 'dogru'); oku(metin);
         secenekDurum(); anaYaz(); canlan(k.duygu);
-        if (r.yildiz) { sonra(1150, zipla); try { O.cb.onComplete(r.yildiz); } catch (e) { /* motor yok */ } } else { sonra(1700, zipla); sonra(OKUMA, siradaki); }
+        if (r.yildiz) { sonra(1150, zipla); try { O.cb.onComplete(r.yildiz); } catch (e) { /* motor yok */ } } else okununca(metin, M.DUYGU[k.duygu].isaret);
+    }
+    /** Söz okununca (sesli ya da sessiz) yüz cebine zıplar, sıradaki sipariş gelir. Yüz o zamana dek kasnakta durur, sözü edilen parçalar
+        sırayla kıpırdar: okumayan çocuk da nereye bakılacağını görür */
+    function okununca(metin, isaret) {
+        isaret.forEach((t, i) => sonra(1900 + i * 1500, () => oynat(O.el.katman[t === 'accessory' ? 'yanak' : C.KATMAN[t]], [{ transform: 'none' }, { transform: 'translateY(-3.5%)' }, { transform: 'none' }], 480, { easing: 'ease-in-out', iterations: 2 })));
+        const bas = simdi(), sure = Math.max(OKUMA, SOZCUK * metin.split(' ').length) - 900;
+        const bak = () => {
+            const g = simdi() - bas;
+            if (g < sure || O.panel || document.hidden || (g < SES_EN && konusuyor())) { sonra(200, bak); return; }
+            zipla(); sonra(900, siradaki);
+        };
+        sonra(200, bak);
     }
     /** Yüz canlanır: her duygunun kendi hareketi (css .his-*) */
     function canlan(duygu) {
@@ -448,13 +510,14 @@ const EmojiYapici = (() => {
     function siradaki() {
         if (!O.gecis || O.bitti) return;
         O.zaman.forEach((z) => clearTimeout(z)); O.zaman.clear();
-        O.ucuyor = 0;
+        sus();
+        O.ucuyor = 0; O.sonIs = simdi();
         const L = O.el, i = O.sira + 1;
         L.yuzkap.className = 'ey-yuzkap';
         if (L.yuzkap.getAnimations) L.yuzkap.getAnimations().forEach((a) => a.cancel());
         O.sira = i; O.T = M.tezgah(O.liste[i]);
         yarim = { no: O.no, tohum: O.P[O.no].suren.tohum, sira: i, T: O.T };
-        siparisYaz(false); bostaKur();
+        siparisYaz(false); odakla(); bostaKur();
     }
     function yanlis(k, once) {
         const L = O.el;
@@ -462,7 +525,7 @@ const EmojiYapici = (() => {
         koalaCiz('dusun');
         for (const t of k.uymayan) sok(t, once);
         yuzCiz(); sozYaz(k.metin, 'yanlis'); oku(k.metin);
-        sekmeAc(k.uymayan[0]); anaYaz();
+        sekmeAc(k.uymayan[0]); odakla(); anaYaz();
         oynat(L.yuzkap, [{ transform: 'none' }, { transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'none' }], 300);
     }
     /** Uymayan parça sökülüp masaya düşer */
@@ -566,7 +629,7 @@ const EmojiYapici = (() => {
         const L = O.el;
         O.sekme = k;
         for (const t in L.sekme) { L.sekme[t].classList.toggle('active', t === k); L.sekme[t].setAttribute('aria-pressed', String(t === k)); }
-        bosalt(L.secenekler);
+        bosalt(L.secenekler); kapAd(SEKMELER.find(([t]) => t === k)[1]);
         L.secenekler.dataset.tur = k;
         L.secenek = M.ADLAR[k].map((ad, i) => {
             const b = dugme('ey-option' + (k === 'color' ? ' ey-color' : ''), undefined, L.secenekler, () => {
@@ -598,9 +661,12 @@ const EmojiYapici = (() => {
     function duyguYaz() {
         const o = M.oku(O.S.yuz), e = O.el.duygu, k = o.d ? -1 : o.metin.indexOf(':');
         e.textContent = o.d ? o.ad : k > 0 ? o.metin.slice(0, k) : o.metin;
-        if (k > 0) d('span', '', e, o.metin.slice(k));   // basık telefonda yalnız "Karışık" kalır, yüzü örtmez
+        if (k > 0) d('span', '', e, o.metin.slice(k));
         e.classList.toggle('karisik', !o.d);
+        duyguSig();
     }
+    /** Etiket sahneye sığmıyorsa yalnız "Karışık" kalır */
+    function duyguSig() { const e = O.el.duygu; e.classList.remove('kisalt'); e.classList.toggle('kisalt', e.offsetTop + e.offsetHeight + 4 > O.el.sahne.clientHeight); }
     function geriAl() {
         const t = O.S.geriAl();
         if (t === 'dolu') { ses('tap'); soyle(`Kutun dolu: ${M.EN_COK} yüz. Önce birini sil!`); return; }

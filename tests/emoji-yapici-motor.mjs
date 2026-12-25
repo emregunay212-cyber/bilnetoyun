@@ -42,6 +42,10 @@ const P3 = ['brow', 'eyes', 'mouth'];
         assert.ok(o.kabul.every((d) => M.DUYGU[d]) && (!M.DUYGU[o.duygu].iki || (!o.adsiz && o.kabul.length === 1)), s);
     }
     for (const d of M.TEK) assert.ok(M.OLAYLAR.filter((o) => o.duygu === d && o.adsiz).length >= 3, d + ': adsız sorulacak en az üç olay');
+    // Adı yazmayan olayda akla yatan duygu yanlış sayılmaz; iki duyguyu birden kabul eden olay ikisi bir arada olan yüzü de kabul eder
+    for (const [olay, ...L] of [['Fil hortumuyla resim yaptı', 'mutlu'], ['Robotum kendi kendine dans etti', 'mutlu'], ['Kapımızı penguen çaldı', 'mutlu'], ['Havucum boyumdan uzun çıktı', 'mutlu'], ['Balkabağı ev kadar büyümüş', 'mutlu'],
+        ['Cetvelimi sormadan aldılar', 'uzgun', 'kizginuzgun'], ['Muz kabuğunu yere atmışlar', 'uzgun'], ['Balonum uçtu', 'kizgin', 'saskinuzgun'], ['İlk kez trene biniyorum', 'korkmus', 'eglenceli']]) for (const d of L) assert.ok(M.OLAYLAR.find((o) => o.metin === olay).kabul.includes(d), `${olay}: ${d}`);
+    assert.ok(M.OLAYLAR.filter((o) => /Otobüs yolu|Yeni sınıfta/.test(o.metin)).every((o) => !o.adsiz), 'duygusu olaydan çıkmayan olay adsız sorulmaz');
     for (const d of M.KARISIK) assert.ok(M.OLAYLAR.filter((o) => o.duygu === d).length >= 3);
     for (const d of M.DUYGULAR) for (const [j, k] of P3.entries()) {   // ilk öbek örneğin parçası; sekmede en az bir doğru, "kaş yok" hiç yok
         const L = M.SECENEK[d][k];
@@ -57,6 +61,15 @@ function birlesim(s) {
     let L = [{ ...s.sabit }];
     for (const k of s.sekmeler) L = L.flatMap((y) => s.secenek[k].map((i) => ({ ...y, [k]: i })));
     return { toplam: L.length, uyan: L.filter((y) => s.kabul.some((d) => M.uyar(y, d))).length };
+}
+/** Adsız siparişte kabul edilen her tek duygunun yüzü, sekmelerdeki parçalarla gerçekten dikilebilir */
+function yapilir(s) {
+    for (const d of s.kabul.filter((k) => !M.DUYGU[k].iki)) {
+        const T = M.tezgah(s);
+        for (const k of P3) { const i = s.secenek[k].find((x) => M.DUYGU[d][k].includes(x)); assert.ok(i !== undefined && M.sec(T, k, i), `${s.olay.metin}: kabul edilen "${d}" için ${k} seçeneği yok`); }
+        M.sec(T, 'accessory', M.DUYGU[d].yanak ? M.YANAK : 0);
+        assert.ok(M.dik(T).dogru, `${s.olay.metin}: ${d}`);
+    }
 }
 {
     let n = 0, enCok = 0, adsiz = 0;
@@ -77,7 +90,7 @@ function birlesim(s) {
                 const o = M.ornekYuz(s);
                 assert.deepEqual(M.DUYGULAR.filter((d) => M.uyar(o, d)), [s.duygu], ad + ': örnek yalnız o duyguya uyar');
                 for (const k of s.sekmeler) { assert.ok(s.secenek[k].includes(o[k]), ad + ': örneğin parçası seçeneklerde'); assert.equal(new Set(s.secenek[k]).size, k === 'accessory' ? 2 : 4); }
-                if (s.adli) gorulen.add(s.duygu); else { adsiz++; assert.ok(gorulen.has(s.duygu), ad + ': adsız sorulmadan önce adıyla geçti'); assert.ok(s.olay.adsiz && s.sekmeler.includes('accessory')); }
+                if (s.adli) gorulen.add(s.duygu); else { adsiz++; assert.ok(gorulen.has(s.duygu), ad + ': adsız sorulmadan önce adıyla geçti'); assert.ok(s.olay.adsiz && s.sekmeler.includes('accessory')); yapilir(s); }
                 assert.equal(s.adli, !(no === 5 && i >= 2), 'yalnız 5. bölümün son üçünde ad yok');
                 assert.equal(s.ornek, no === 3 || no === 4 || (no === 2 && s.duygu === 'kizgin') || (no === 5 && i < 2));
             });
@@ -87,6 +100,9 @@ function birlesim(s) {
             if (no === 6) assert.deepEqual(new Set(L.map((s) => s.duygu)), new Set(M.KARISIK));
         }
     }
+    const sorulan = new Set();
+    for (let t = 1; t < 6000; t++) for (const s of M.bolumKur(5, t)) if (!s.adli) { sorulan.add(s.olay.i); yapilir(s); }
+    assert.equal(sorulan.size, M.OLAYLAR.filter((o) => o.adsiz).length, 'adsız olayların hepsi denendi');
     console.log(`Sipariş: ${n} tanesi çözüldü (${adsiz} adsız); 3. bölümden sonra rastgele birleşimin en çok %${(enCok * 100).toFixed(1)}'i uyuyor`);
 }
 
@@ -106,6 +122,7 @@ function bolumOyna(no, tohum, oyna, r) {
             for (const t of s.sekmeler) assert.ok(s.secenek[t].some((i) => !T.sonuk[t].has(i)), 'basılacak seçenek kalır');
         }
         assert.match(k.metin, /^.+: .+\.$/);
+        assert.ok(k.kisa.split(' ').length <= 6 && k.kisa.length < k.metin.length && /^\p{Lu}.*\.$/u.test(k.kisa), 'bölüm sonunun kısa sözü: ' + k.kisa);
         puan.push(k.puan);
     }
     return M.yildiz(puan);
@@ -134,6 +151,19 @@ const bilen = (p) => (T, r) => { if (T.yanlis || r() < p) ornekGibi(T); else { d
     let hepsi = 0; for (let i = 0; i < 2000; i++) { let iyi = true; for (let no = 1; no <= 6 && iyi; no++) iyi = bolumOyna(no, i * 77 + no, rastgele, r) === 3; hepsi += iyi; }
     assert.equal(hepsi, 0, 'rastgele basan bütün bölümlerde birden 3 yıldız alamaz');
     console.log(`Robotlar: rastgele basanın 3 yıldız payı %${rapor.join(' · %')}; %75 bilen: %${Math.round(pay[3] * 100)} üç, %${Math.round(pay[2] * 100)} iki yıldız`);
+}
+
+{   // Unutulan yanak tek yanlıştır: yanak seçilmeden yeniden dikilmez, puan bir kez düşer. Bölüm sonunun kısa sözü çocuğun diktiği parçayı söyler.
+    let s; for (let t = 1; !s; t++) s = M.bolumKur(5, t).find((x) => !x.adli && x.duygu === 'utangac' && x.kabul.length === 1);
+    const T = M.tezgah(s), o = M.ornekYuz(s);
+    for (const k of P3) M.sec(T, k, o[k]);
+    assert.deepEqual(M.dik(T).uymayan, ['accessory']);
+    for (let i = 0; i < 5; i++) assert.equal(M.dik(T), null, 'yüz değişmeden yeniden dikilmez');
+    assert.deepEqual([T.yanlis, M.eksik(T), M.SEC.accessory, Object.keys(T.parlak).length], [1, 'accessory', 'Yanak seç', 0]);
+    assert.ok(M.sec(T, 'accessory', M.YANAK));
+    assert.equal(M.dik(T).puan, 1);
+    const kisa = (no, d) => { for (let t = 1; ; t++) { const q = M.bolumKur(no, t).find((x) => x.duygu === d); if (q) { const Q = M.tezgah(q); ornekGibi(Q); return M.dik(Q).kisa; } } };
+    assert.deepEqual([kisa(1, 'uzgun'), kisa(2, 'uzgun'), kisa(4, 'korkmus'), kisa(6, 'kizginuzgun')], ['Üzgün: ağzı aşağı bakıyor.', 'Üzgün: kaşının ortası kalkık.', 'Korkmuş: gözleri kocaman açılmış.', 'Kaşları çatık, gözünden yaş geliyor.']);
 }
 
 // ---------------------------------------------------------------- 3. pano kaydı
@@ -350,24 +380,36 @@ function siparisDik(h) {
 {
     const h = kur(null, tohumlu(9), null).oyna();
     assert.equal(h.GameEngine.getCurrentLevel(), 1);
-    for (let i = 0; i < 3; i++) { siparisDik(h); assert.equal(panosu(h)[1].suren.yuz.length, i + 1, 'dikildiği an yazılır'); if (i < 2) h.ilerle(6000); }
+    const kok = () => h.alan().querySelector('.ey-kap'), soz = () => h.alan().querySelector('.ey-metin').textContent;
+    for (let i = 0; i < 3; i++) {
+        siparisDik(h); assert.equal(panosu(h)[1].suren.yuz.length, i + 1, 'dikildiği an yazılır');
+        if (i > 1) continue;
+        const neden = soz();
+        assert.match(neden, /^.+: .+, .+\.$/);
+        h.ilerle(100); dik(h); h.ilerle(300); dik(h);            // çift dokunuş "Sıradaki"ye gelir: kutlama ve neden cümlesi atlanmaz
+        h.ilerle(5500);
+        assert.deepEqual([kok().dataset.sira, soz()], [String(i), neden], 'ses yokken neden cümlesi en az 6 sn durur');
+        h.ilerle(3500);
+        assert.equal(kok().dataset.sira, String(i + 1), 'sonra sıradaki sipariş kendiliğinden gelir');
+    }
     h.cik(); h.oyna();                                           // 3. siparişin hemen ardından çıktı
-    const kok = () => h.alan().querySelector('.ey-kap');
     assert.equal(kok().dataset.sira, '3', 'kaldığı siparişten sürer');
-    siparisDik(h); h.ilerle(6000); siparisDik(h);
+    siparisDik(h); h.ilerle(800); dik(h);
+    assert.equal(kok().dataset.sira, '4', '"Sıradaki" erken geçirir');
+    siparisDik(h);
     assert.deepEqual(h.say.yazilan, [[1, 3]], 'yıldız 5. siparişte, gösteriden önce');
     assert.equal(panosu(h)[1].biten.length, 5);
     h.cik(); h.ilerle(5000);
     assert.deepEqual(h.say.yazilan, [[1, 3]], 'erken çıkan yitirmez, iki kez de yazılmaz');
     h.oyna();
     assert.equal(h.GameEngine.getCurrentLevel(), 2, 'ilk dolmamış cepten sürer');
-    for (let i = 0; i < 5; i++) { siparisDik(h); h.ilerle(6000); }
+    for (let i = 0; i < 5; i++) { siparisDik(h); h.ilerle(9000); }
     assert.equal(h.GameEngine.getCurrentLevel(), 3, 'sıradaki bölüm kendiliğinden');
     assert.equal(h.say.pencere || 0, 0, 'bölüm arasında pencere yok');
 }
 {   // Bütün oyun baştan sona: altı cep dolar, Serbest açılır, orada biter
     const h = kur(null, tohumlu(4), null).oyna();
-    for (let no = 1; no <= 6; no++) { assert.equal(h.GameEngine.getCurrentLevel(), no); for (let i = 0; i < 5; i++) { siparisDik(h); h.ilerle(6000); } assert.equal(h.yildiz(no), 3); }
+    for (let no = 1; no <= 6; no++) { assert.equal(h.GameEngine.getCurrentLevel(), no); for (let i = 0; i < 5; i++) { siparisDik(h); h.ilerle(9000); } assert.equal(h.yildiz(no), 3); }
     assert.equal(h.GameEngine.getCurrentLevel(), 7);
     for (let i = 0; i < 4; i++) yap(h, i);
     h.ilerle(1000);

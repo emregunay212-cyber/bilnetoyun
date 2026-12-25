@@ -14,6 +14,7 @@
 .ey-kap [hidden] { display: none !important; }
 .ey-kap canvas { display: block; pointer-events: none; }
 .ey-kap button:focus-visible, .ey-kap .ey-oku:focus-visible { outline: 3px solid #1d4f91; outline-offset: 2px; }
+.ey-secenekler:focus, .ey-options:focus { outline: none; }   /* odak burada bekler, halka seçilen düğmede çıkar */
 .ey-masa { background: #e6bf8c url('../assets/images/oyun/emoji-yapici/masa.webp') 50% 0 / auto calc(300px * var(--u)) repeat-x; z-index: -1; }
 
 /* ---------------- üst sıra: Sipariş · Serbest, Pano */
@@ -213,6 +214,7 @@
 .dar .ey-yonerge.game-instruction { font-size: 14px; padding: 3px 2px; width: 100%; box-sizing: border-box; }
 .dar .ey-tabs { gap: 2px; }
 .dar .ey-tab { font-size: 14px; }
+.dar .ey-btn-add { font-size: 15px; }   /* "Düzeltmeyi kaydet" geniş yazıda da sığsın */
 
 /* ---------------- yatık telefon */
 .b-yatik { grid-template: 'ust arac' auto 'yon arac' auto 'sahne arac' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 5px 12px; padding-top: 4px; padding-bottom: 6px; }
@@ -240,7 +242,7 @@
 .kisa .ey-yer { width: 18px; height: 18px; }
 .b-dik.kisa .ey-soz { min-height: 52px; }
 .b-dik.kisa .ey-duygu { top: 0; font-size: 14px; min-width: 0; padding: 3px 7px; }
-.b-dik.kisa .ey-duygu.karisik span { display: none; }
+.b-dik.kisa .ey-duygu.karisik span, .ey-duygu.kisalt span { display: none; }
 .b-yatik.kisa { padding-top: 2px; padding-bottom: 4px; gap: 3px 10px; }
 .b-yatik.kisa[data-mod='serbest'] { grid-template-columns: minmax(0, 32fr) minmax(0, 68fr); gap: 3px 6px; padding-left: max(6px, env(safe-area-inset-left, 0px)); padding-right: max(6px, env(safe-area-inset-right, 0px)); }
 .b-yatik.kisa[data-mod='serbest'] .ey-mod.secili { display: none; }   /* dar sütunda yalnız öteki yolun düğmesi */

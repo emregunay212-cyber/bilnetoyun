@@ -42,16 +42,16 @@
         uzgun: D('Üzgün', 'üzgünüm', [0, 1, 5], [0, 1, 9], [2], [5, 1, 2], ['brow', 'mouth'], { hazir: { eyes: [0, 1] } }),
         kizgin: D('Kızgın', 'kızgınım', [3], [0, 1, 5, 10], [2, 5], [3, 1, 2], ['brow', 'mouth'], { hazir: { eyes: [0, 1], mouth: [2, 2, 5] } }),
         saskin: D('Şaşkın', 'şaşırdım', [0, 2, 6], [1, 5, 10], [3, 10], [6, 5, 3], ['brow', 'mouth'], { hazir: { brow: [2, 6], eyes: [5, 10], mouth: [3, 10] } }),
-        korkmus: D('Korkmuş', 'korktum', [5], [5, 10], [2, 3, 9], [5, 5, 9], ['brow', 'eyes']),
+        korkmus: D('Korkmuş', 'korktum', [5], [5, 10], [2, 3, 9], [5, 5, 9], ['eyes', 'brow']),
         uykulu: D('Uykulu', 'uykum geldi', [0, 1, 4, 5], [7], [3, 5, 10], [1, 7, 10], ['eyes', 'mouth']),
-        utangac: D('Utangaç', 'utandım', [5], [0, 1, 2], [0, 9], [5, 2, 0], ['brow', 'accessory'], { yanak: true }),
+        utangac: D('Utangaç', 'utandım', [5], [0, 1, 2], [0, 9], [5, 2, 0], ['accessory', 'brow'], { yanak: true }),
         heyecanli: D('Heyecanlı', 'heyecanlıyım', [2, 6], [4, 5, 10], [1, 6, 8], [2, 5, 8], ['eyes', 'mouth']),
-        // iki duygu birden (6. bölüm)
+        // iki duygu birden (6. bölüm). icinde: olay bu iki duyguyu da kabul ediyorsa ikisi bir arada olan yüz de doğrudur
         sevincten: D('Sevinçten ağlıyor', 'sevinçten ağlıyorum', [0, 1, 2, 5, 6], [9], [0, 1, 6, 8], [2, 9, 1], ['eyes', 'mouth'], { iki: true, durur: 'sevinçten ağlıyor' }),
-        kizginuzgun: D('Kızgın ve üzgün', 'kızgın ve üzgünüm', [3], [9], [2, 5], [3, 9, 2], ['brow', 'eyes'], { iki: true }),
-        eglenceli: D('Korkuyor ama eğleniyor', 'korkuyorum ama eğleniyorum', [5], [5, 10], [1, 6, 8], [5, 5, 1], ['brow', 'mouth'], { iki: true, durur: 'korkuyor ama eğleniyor' }),
-        uykumutlu: D('Uykulu ama mutlu', 'uykuluyum ama mutluyum', [0, 1, 2], [7], [0], [1, 7, 0], ['eyes', 'mouth'], { iki: true }),
-        saskinuzgun: D('Şaşkın ve üzgün', 'şaşkın ve üzgünüm', [2, 6], [1, 5, 10], [2], [6, 5, 2], ['brow', 'mouth'], { iki: true }),
+        kizginuzgun: D('Kızgın ve üzgün', 'kızgın ve üzgünüm', [3], [9], [2, 5], [3, 9, 2], ['brow', 'eyes'], { iki: true, icinde: ['kizgin', 'uzgun'] }),
+        eglenceli: D('Korkuyor ama eğleniyor', 'korkuyorum ama eğleniyorum', [5], [5, 10], [1, 6, 8], [5, 5, 1], ['brow', 'mouth'], { iki: true, durur: 'korkuyor ama eğleniyor', icinde: ['korkmus', 'heyecanli'] }),
+        uykumutlu: D('Uykulu ama mutlu', 'uykuluyum ama mutluyum', [0, 1, 2], [7], [0], [1, 7, 0], ['eyes', 'mouth'], { iki: true, icinde: ['uykulu', 'mutlu'] }),
+        saskinuzgun: D('Şaşkın ve üzgün', 'şaşkın ve üzgünüm', [2, 6], [1, 5, 10], [2], [6, 5, 2], ['brow', 'mouth'], { iki: true, icinde: ['saskin', 'uzgun'] }),
     };
     const DUYGULAR = Object.keys(DUYGU);
     const TEK = DUYGULAR.filter((d) => !DUYGU[d].iki);
@@ -64,7 +64,7 @@
         mouth: ['ağzı gülümsüyor', 'ağzı gülüyor', 'ağzı aşağı bakıyor', 'ağzı kocaman açık', 'dilini çıkarmış', 'ağzı dümdüz', 'dişlerini göstererek gülüyor', 'ağzı öpücük veriyor', 'ağzı kocaman gülüyor', 'ağzı titriyor', 'ağzı yuvarlak açık'],
     };
     const BAK = { brow: 'kaşlarına', eyes: 'gözlerine', mouth: 'ağzına', accessory: 'yanaklarına' };
-    const SEC = { brow: 'Kaş seç', eyes: 'Göz seç', mouth: 'Ağız seç' };
+    const SEC = { brow: 'Kaş seç', eyes: 'Göz seç', mouth: 'Ağız seç', accessory: 'Yanak seç' };
     const SEKME_AD = { shape: 'Yüz', color: 'Renk', brow: 'Kaş', eyes: 'Göz', mouth: 'Ağız', accessory: 'Yanak' };
 
     /** Yüzün o duyguya uymayan parçaları; boş liste = uyuyor. Fazla yanak hiçbir duyguyu bozmaz. */
@@ -80,16 +80,20 @@
         if (d) return { d, ad: DUYGU[d].ad, metin: DUYGU[d].ad };
         return { d: null, ad: 'Karışık', metin: `Karışık: ${OKU.mouth[y.mouth]}, ${y.brow ? OKU.brow[y.brow] : OKU.eyes[y.eyes]}.` };
     }
-    /** "Üzgün: kaşının ortası kalkık, ağzı aşağı bakıyor." — yüzün kendi parçalarıyla */
-    function neden(y, d) {
-        const P = DUYGU[d].isaret.map((k) => (k === 'accessory' ? 'yanakları pembe' : k === 'brow' && !y.brow ? OKU.eyes[y.eyes] : OKU[k][y[k]]));
-        return `${DUYGU[d].ad}: ${P.join(', ')}.`;
+    const buyut = (s) => s.replace(/^./, (c) => c.toLocaleUpperCase('tr'));
+    /** "Üzgün: kaşının ortası kalkık, ağzı aşağı bakıyor." — yüzün kendi parçalarıyla.
+        kisa (bölümün son siparişi, ekranda 2 sn durur): yalnız çocuğun diktiği parça, "Üzgün: ağzı aşağı bakıyor."; iki duyguda iki işaret, adsız */
+    function neden(y, d, dikilen) {
+        const s = DUYGU[d], soz = (k) => (k === 'accessory' ? 'yanakları pembe' : k === 'brow' && !y.brow ? OKU.eyes[y.eyes] : OKU[k][y[k]]);
+        if (dikilen && s.iki) return buyut(s.isaret.map(soz).join(', ')) + '.';
+        return `${s.ad}: ${(dikilen ? [s.isaret.find((k) => dikilen.includes(k)) || s.isaret[0]] : s.isaret).map(soz).join(', ')}.`;
     }
 
     // ---------------------------------------------------------------- olaylar: [resim, cümle, duygu, bu olaya uyan öteki duygular, adsız da sorulur mu]
     // Resimler harf-tanima/k_<resim>. Cümle + ", üzgünüm." en çok 45 harf. Kayıp, yaralanma, kavga, ceza yok.
+    // Adsız olayda akla yatan her duygu kabul edilir (seçeneklere parçası da konur, bkz. tamamla); duygusu olaydan çıkmayan olay adsız sorulmaz.
     const OLAYLAR = [
-        ['balon', 'Balonum uçtu', 'uzgun', [], 1],
+        ['balon', 'Balonum uçtu', 'uzgun', ['kizgin', 'saskin'], 1],
         ['semsiye', 'Yağmur yüzünden parka gidemedik', 'uzgun', ['kizgin'], 1],
         ['cicek', 'Çiçeğim soldu', 'uzgun', [], 1],
         ['dondurma', 'Dondurmam yere düştü', 'uzgun', ['kizgin', 'saskin'], 0],
@@ -101,20 +105,20 @@
         ['dondurma', 'Dondurma yiyorum', 'mutlu', ['heyecanli'], 1],
         ['simit', 'Sıcacık simit aldık', 'mutlu', [], 1],
         ['top', 'Arkadaşım topunu paylaştı', 'mutlu', ['heyecanli'], 1],
-        ['kedi', 'Kedi yanımda mırlıyor', 'mutlu', [], 1],
+        ['kedi', 'Kedi yanımda mırlıyor', 'mutlu', ['uykumutlu'], 1],
         ['nota', 'En sevdiğim şarkı çalıyor', 'mutlu', ['heyecanli'], 1],
         ['elma', 'Hep birlikte elma topladık', 'mutlu', ['heyecanli'], 1],
         ['tavsan', 'Şapkadan tavşan çıktı', 'saskin', ['heyecanli'], 0],
-        ['havuc', 'Havucum boyumdan uzun çıktı', 'saskin', ['heyecanli'], 1],
-        ['penguen', 'Kapımızı penguen çaldı', 'saskin', [], 1],
-        ['fil', 'Fil hortumuyla resim yaptı', 'saskin', ['heyecanli'], 1],
+        ['havuc', 'Havucum boyumdan uzun çıktı', 'saskin', ['heyecanli', 'mutlu'], 1],
+        ['penguen', 'Kapımızı penguen çaldı', 'saskin', ['heyecanli', 'mutlu'], 1],
+        ['fil', 'Fil hortumuyla resim yaptı', 'saskin', ['heyecanli', 'mutlu'], 1],
         ['civciv', 'Yumurtadan civciv çıktı', 'saskin', ['heyecanli', 'mutlu'], 0],
-        ['robot', 'Robotum kendi kendine dans etti', 'saskin', ['heyecanli'], 1],
-        ['balkabagi', 'Balkabağı ev kadar büyümüş', 'saskin', [], 1],
-        ['muz', 'Muz kabuğunu yere atmışlar', 'kizgin', [], 1],
+        ['robot', 'Robotum kendi kendine dans etti', 'saskin', ['heyecanli', 'mutlu'], 1],
+        ['balkabagi', 'Balkabağı ev kadar büyümüş', 'saskin', ['heyecanli', 'mutlu'], 1],
+        ['muz', 'Muz kabuğunu yere atmışlar', 'kizgin', ['uzgun'], 1],
         ['vazo', 'Çiçekleri koparmışlar', 'kizgin', ['uzgun'], 1],
         ['pizza', 'Pizzamı sormadan yediler', 'kizgin', ['uzgun'], 1],
-        ['cetvel', 'Cetvelimi sormadan aldılar', 'kizgin', [], 1],
+        ['cetvel', 'Cetvelimi sormadan aldılar', 'kizgin', ['uzgun'], 1],
         ['ip', 'Atlama ipim yine dolaştı', 'kizgin', [], 0],
         ['sise', 'Şişeyi çimene atmışlar', 'kizgin', ['uzgun'], 1],
         ['bulut', 'Gök çok yüksek gürledi', 'korkmus', ['saskin'], 1],
@@ -122,23 +126,23 @@
         ['lamba', 'Işıklar birden söndü', 'korkmus', ['saskin'], 1],
         ['orumcek', 'Yastığımda örümcek gördüm', 'korkmus', ['saskin'], 1],
         ['kopek', 'Arkamda bir köpek havladı', 'korkmus', ['saskin'], 1],
-        ['ucak', 'Uçak çok sallandı', 'korkmus', [], 1],
-        ['yildiz', 'Yıldızlar çoktan çıktı', 'uykulu', [], 1],
+        ['ucak', 'Uçak çok sallandı', 'korkmus', ['saskin', 'heyecanli'], 1],
+        ['yildiz', 'Dün gece çok geç yattım', 'uykulu', [], 1],
         ['gunes', 'Sabah çok erken kalktık', 'uykulu', [], 1],
-        ['sut', 'Gece ılık sütümü içtim', 'uykulu', ['mutlu'], 0],
-        ['otobus', 'Otobüs yolu çok uzadı', 'uykulu', [], 1],
+        ['sut', 'Sütümü içerken esnedim', 'uykulu', [], 1],
+        ['otobus', 'Otobüs yolu çok uzadı', 'uykulu', ['uzgun', 'kizgin'], 0],
         ['yunus', 'Bütün gün denizde yüzdüm', 'uykulu', ['mutlu'], 0],
         ['zil', 'Öğretmenime anne dedim', 'utangac', [], 1],
         ['nota', 'Herkes şarkımı alkışladı', 'utangac', ['mutlu', 'heyecanli'], 0],
-        ['cetvel', 'Yeni sınıfta adımı sordular', 'utangac', [], 1],
+        ['cetvel', 'Yeni sınıfta adımı sordular', 'utangac', ['mutlu', 'heyecanli', 'korkmus'], 0],
         ['gazete', 'Fotoğrafım gazeteye çıkmış', 'utangac', ['mutlu', 'heyecanli', 'saskin'], 0],
         ['cicek', 'Çiçeği verirken yüzüm kızardı', 'utangac', [], 1],
         ['zarf', 'Mektupta beni çok övmüşler', 'utangac', ['mutlu', 'heyecanli'], 1],
         ['mum', 'Yarın doğum günüm', 'heyecanli', ['mutlu'], 1],
         ['ucak', 'Yarın tatile uçuyoruz', 'heyecanli', ['mutlu'], 1],
         ['roket', 'Roketim kalkmak üzere', 'heyecanli', ['mutlu'], 1],
-        ['hediye', 'Hediyemi açıyorum', 'heyecanli', ['mutlu'], 1],
-        ['tren', 'İlk kez trene biniyorum', 'heyecanli', ['mutlu'], 1],
+        ['hediye', 'Hediyemi açıyorum', 'heyecanli', ['mutlu', 'saskin'], 1],
+        ['tren', 'İlk kez trene biniyorum', 'heyecanli', ['mutlu', 'korkmus'], 1],
         ['top', 'Az sonra maçım başlıyor', 'heyecanli', ['mutlu'], 1],
         ['araba', 'Dedem sürpriz geldi', 'sevincten', [], 0],
         ['yildiz', 'Birinci oldum', 'sevincten', [], 0],
@@ -155,7 +159,10 @@
         ['balon', 'Balonum birden patladı', 'saskinuzgun', [], 0],
         ['hediye', 'Hediye kutum boş çıktı', 'saskinuzgun', [], 0],
         ['dondurma', 'Dondurmam hemen eridi', 'saskinuzgun', [], 0],
-    ].map(([resim, metin, duygu, oteki, adsiz], i) => ({ i, resim, metin, duygu, kabul: [duygu, ...oteki], adsiz: !!adsiz }));
+    ].map(([resim, metin, duygu, oteki, adsiz], i) => {
+        const kabul = [duygu, ...oteki];
+        return { i, resim, metin, duygu, kabul: [...kabul, ...KARISIK.filter((d) => DUYGU[d].icinde && DUYGU[d].icinde.every((k) => kabul.includes(k)))], adsiz: !!adsiz };
+    });
 
     // Sekmedeki dört seçenek: her öbekten biri. İlk öbek örnek yüzün parçasıdır; gerisi yanlış ya da bile bile konmuş ikinci doğru.
     // Yüzü duyguya YAKIN gösteren ama tabloda olmayan parça (üzgüne kalın kaş, mutluya şaşkın göz) hiç konmaz: çocuk haksız yere yanılmasın.
@@ -163,7 +170,7 @@
         mutlu: { brow: [[2], [1, 4], [3], [5]], eyes: [[1], [2, 3, 4], [7], [9]], mouth: [[0], [2], [3, 10], [5, 9]] },
         uzgun: { brow: [[5], [2], [3], [6]], eyes: [[1], [9], [3, 4], [2, 6]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
         kizgin: { brow: [[3], [5], [2, 6], [1]], eyes: [[1], [3, 4], [6, 7], [2]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
-        saskin: { brow: [[6], [3], [5], [1, 4]], eyes: [[5], [2], [7], [3, 6]], mouth: [[3], [0, 4], [2], [5]] },
+        saskin: { brow: [[6], [3], [5], [1, 4]], eyes: [[5], [2], [7], [9]], mouth: [[3], [0, 4], [2], [5]] },
         korkmus: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[5], [2], [7], [3, 4, 6]], mouth: [[9], [0, 4], [1, 8], [6, 7]] },
         uykulu: { brow: [[1], [2], [3], [6]], eyes: [[7], [5], [1], [3, 4]], mouth: [[10], [2], [1, 8], [4, 6]] },
         utangac: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[2], [5], [7], [4]], mouth: [[0], [2], [3, 10], [5]] },
@@ -174,6 +181,15 @@
         uykumutlu: { brow: [[1], [3], [5], [6]], eyes: [[7], [5], [1], [4]], mouth: [[0], [2], [3, 10], [5]] },
         saskinuzgun: { brow: [[6], [3], [5], [1, 4]], eyes: [[5], [7], [2], [3, 4]], mouth: [[2], [3, 10], [0], [1, 8]] },
     };
+
+    /** Adsız siparişte kabul edilen her tek duygu bu seçeneklerle yapılabilsin: eksik parça, hiçbirine yaramayan bir yanlışın yerine geçer */
+    function tamamla(secenek, kabul) {
+        const T = kabul.filter((d) => !DUYGU[d].iki);
+        ['brow', 'eyes', 'mouth'].forEach((k, j) => {
+            const L = secenek[k], yarar = (i) => T.some((d) => DUYGU[d][k].includes(i));
+            for (const d of T) if (!L.some((i) => DUYGU[d][k].includes(i))) L[L.findIndex((i) => !yarar(i))] = DUYGU[d].ornek[j];
+        });
+    }
 
     // ---------------------------------------------------------------- bölümler
     const SIPARIS = 5;
@@ -213,7 +229,7 @@
             kullanilan.add(olay.i);
             const sekmeler = [...B.sekmeler], secenek = {};
             for (const k of sekmeler) secenek[k] = karistir(SECENEK[d][k].map((L) => sec1(L, r)), r);
-            if (!adli) { sekmeler.push('accessory'); secenek.accessory = [0, YANAK]; }
+            if (!adli) { tamamla(secenek, olay.kabul); sekmeler.push('accessory'); secenek.accessory = [0, YANAK]; }
             const shape = yuzler[i];                                  // sarı yuvarlak yüz sipariş edilmez: hazır gülen yüzlere benziyor
             let color = renkler[i]; if (shape === 0 && color === 0) color = renkler[i + 1 + SIPARIS];
             const sabit = { accessory: 0 };
@@ -251,14 +267,14 @@
             T.bitti = true;
             const o = d === T.s.duygu ? d : oku(T.yuz).d;             // olaya uyan öteki duygu da kabul: adı yüzün kendi duygusudur
             const ad = T.s.kabul.includes(o) ? o : d;
-            return { dogru: true, duygu: ad, puan: PUAN[Math.min(T.yanlis, 2)], metin: neden(T.yuz, ad), yuz: { ...T.yuz } };
+            return { dogru: true, duygu: ad, puan: PUAN[Math.min(T.yanlis, 2)], metin: neden(T.yuz, ad), kisa: neden(T.yuz, ad, T.s.sekmeler), yuz: { ...T.yuz } };
         }
         const L = uymayan(T.yuz, T.s.duygu).filter((k) => T.s.sekmeler.includes(k)), okunan = oku(T.yuz);
         T.yanlis++;
         T.adli = T.ornek = true;                                      // ilk yanlışta duygunun adı ve örnek yüzü çıkar
-        for (const k of L) { T.sonuk[k].add(T.yuz[k]); T.yuz[k] = k === 'accessory' ? 0 : null; }
+        for (const k of L) { T.sonuk[k].add(T.yuz[k]); T.yuz[k] = null; }   // yanak da: unutulan yanak seçilmeden yeniden dikilmez, aynı yanlış iki sayılmaz
         if (T.yanlis >= 2) for (const k of T.s.sekmeler) if (!parcaUyar(T.s.duygu, k, T.yuz[k])) T.parlak[k] = ornekYuz(T.s)[k];
-        const B = L.slice(0, 2).map((k) => BAK[k]), bak = B.join(' ve ').replace(/^./, (c) => c.toLocaleUpperCase('tr'));
+        const B = L.slice(0, 2).map((k) => BAK[k]), bak = buyut(B.join(' ve '));
         return { dogru: false, uymayan: L, okunan, metin: okunan.d ? `Bu yüz ${DUYGU[okunan.d].durur || okunan.ad.toLocaleLowerCase('tr') + ' duruyor'}. ${bak} bak.` : `${okunan.metin} ${bak} bak.` };
     }
     function parcaUyar(d, k, i) { return k === 'accessory' ? !DUYGU[d].yanak || i === YANAK : DUYGU[d][k].includes(i); }
