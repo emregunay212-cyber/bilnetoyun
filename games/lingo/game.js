@@ -76,9 +76,8 @@
 
     /* ---------- yerleşim ---------- */
     function olc() {
-        const w = innerWidth, h = innerHeight, yatik = w > h && h < 430, mini = yatik ? h < 250 : h < 470;
-        const enli = yatik && mini && w < 780, sinif = { dik: !yatik && !(w >= 1000 && h >= 430), genis: !yatik && w >= 1000 && h >= 430, yatay: yatik && !enli, mini, enli, basik: yatik && !enli && h < 300, dar: w < 380 };
-        if (sinif.yatay) sinif.mini = false;
+        const w = innerWidth, h = innerHeight, yatik = w > h && h < 430;
+        const enli = yatik && (w < 700 || (h < 250 && w < 780)), mini = enli || (!yatik && h < 470), sinif = { dik: !yatik && !(w >= 1000 && h >= 430), genis: !yatik && w >= 1000 && h >= 430, yatay: yatik && !enli, mini, enli, basik: yatik && !enli && h < 300, dar: w < 380 };
         for (const [k, v] of Object.entries(sinif)) B.classList.toggle(k, v);
         if (sinif.dar !== darMi) { darMi = sinif.dar; klavyeKur(); }
         S.boyut(w, h);
@@ -116,12 +115,14 @@
         S.kutular(kutular);
         govdeCiz(); yapraklar(); ustCiz(); ipucuCiz(); klavyeCiz();
     }
+    /** Biten kelimede harfin doğru yazılışı: HİKAYE yazılır, HİKÂYE görünür */
+    const yazim = (i) => { const L = Array.from(M.kelime.s); return L.length === M.boy ? L[i] : M.harfler[i]; };
     /** Boğumların yazısı ve rengi: açık harf mor + tik, yazılan harf gövde renginde */
     function govdeCiz() {
         if (faz === 'ac') return;
         const acik = M.acik, yaz = M.yazilan, bos = M.bos, bitti = M.bitti;
         kutular.forEach((t, i) => {
-            const k = bos.indexOf(i), h = acik[i] || (k >= 0 && yaz[k]) || (bitti ? M.harfler[i] : '');
+            const k = bos.indexOf(i), h = bitti ? yazim(i) : acik[i] || (k >= 0 && yaz[k]) || '';
             t.textContent = h; t.className = 'tile' + (acik[i] ? ' lock' : h ? ' filled' : k === yaz.length && !bitti ? ' cursor' : '');
             HarfIpucu.isle(t, acik[i] ? 'yerinde' : null);
             S.bogum(i, acik[i] ? 'yerinde' : h ? 'dolu' : 'acik');
@@ -268,7 +269,7 @@
     function govdeCizBitti(r) {
         const acik = M.acik;
         kutular.forEach((t, i) => {
-            t.textContent = M.harfler[i]; const d = r.bitti === 'ok' || acik[i] ? 'yerinde' : null; HarfIpucu.isle(t, d); t.className = t.className.replace(/ (lock|filled|cursor)/g, '') + (d ? ' lock' : ' filled');
+            t.textContent = yazim(i); const d = r.bitti === 'ok' || acik[i] ? 'yerinde' : null; HarfIpucu.isle(t, d); t.className = t.className.replace(/ (lock|filled|cursor)/g, '') + (d ? ' lock' : ' filled');
             if (d || DURGUN) S.bogum(i, d || 'dolu'); else S.cevir(i, 'dolu', () => { /* harf zaten yazılı */ });
         });
     }
