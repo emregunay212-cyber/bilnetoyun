@@ -1,6 +1,6 @@
 /* Klavye Kâşifi — tarayıcısız deneyler (CI'a kendiliğinden girer: *-motor.mjs). Çalıştırma: node tests/klavye-kasifi-motor.mjs
    Resimler: çocuk sözcüğü resimden öğrenir → resim sözcüğün kendisi olmalı, içki / silah resmi olmamalı.
-   Yıldız: bölüm bittiği ANDA yazılır, kısımda oynanan bölüm payıyladır, ölçü ilk basışta doğru tuştur. */
+   Yıldız: bölüm bittiği ANDA yazılır, kısımda oynanan bölüm payıyladır, pay girişler arasında birikir, ölçü ilk basışta doğru tuştur. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { hub, rng, deneyci } = createRequire(import.meta.url)('./helpers/sahte-ekran.js');
@@ -58,16 +58,23 @@ function oyna(H, { p = 1, r = Math.random, rastgele = false, dur }) {
 }
 const sec = (H, kisim, bolum) => H.alan().querySelector(`[data-bolum-sec="${bolumNo(kisim, bolum)}"]`).gonder('click');
 const kisimBitti = (H, kisim) => () => H.GameEngine.getCurrentLevel() > kisim + 1 || H.GameEngine.getState() === 'COMPLETED';
+// Biten tur sayısı hedefe varınca true (bölümün son harfinde, sıradaki bölüm başlamadan)
+const turSonu = (H, hedef) => { let tur = 0, bos = false; return () => { const b = !H.kok().dataset.beklenen; if (b && !bos) tur++; bos = b; return tur >= hedef; }; };
+// Bir gün: sayfa yeniden açılır (aynı depo), bölümden başlanır, adet bölüm oynanır, son harften hemen sonra çıkılır
+function gun(depo, kisim, bolum, adet = 1, cocuk = {}) {
+    const H = ac({ depo });
+    sec(H, kisim, bolum);
+    oyna(H, { ...cocuk, dur: turSonu(H, Array.from(icerik[kisim].stages).slice(bolum, bolum + adet).reduce((n, s) => n + s.items.length, 0)) });
+    H.cik();
+    return H;
+}
 const kisimOyna = (kisim, bolum, cocuk, o) => { const H = ac(o); sec(H, kisim, bolum); oyna(H, { ...cocuk, dur: kisimBitti(H, kisim) }); return H; };
 
 console.log('Yıldız');
 dene('bölüm bittiği anda yıldız kayıtta: hemen çıkan çocuk yitirmez', () => {
     const H = ac();
     sec(H, 0, 0);
-    const defter = () => H.kok().querySelectorAll('.kk-slot').length;
-    const n = defter();
-    let tur = 0;
-    oyna(H, { dur: () => { if (H.kok().dataset.beklenen === '' && !H.bekliyor) { H.bekliyor = true; tur++; } else if (H.kok().dataset.beklenen) H.bekliyor = false; return tur >= n; } });
+    oyna(H, { dur: turSonu(H, H.kok().querySelectorAll('.kk-slot').length) });
     assert.equal(H.kok().dataset.bolum, '1/39', 'sıradaki bölüm daha başlamadı');
     H.cik();
     assert.equal(H.yildiz(1), 1);
@@ -93,10 +100,47 @@ dene('aynı çocuk her kısımda aynı ölçüyle: 100 basışta 95 doğru → 3
 dene('gelişigüzel basan çocuk en çok 1 yıldız', () => {
     for (const kisim of [0, 1]) for (const tohum of [1, 2]) assert.equal(kisimOyna(kisim, 0, { rastgele: true, r: rng(tohum) }).yildiz(kisim + 1), 1, icerik[kisim].name);
 });
+dene('kısmı günlere bölen çocuk da 3 yıldız alır: her gün bir bölüm ya da yarısı bugün yarısı yarın', () => {
+    icerik.forEach((k, i) => {
+        const depo = new Map();
+        let H;
+        k.stages.forEach((s, b) => { H = gun(depo, i, b); });
+        assert.deepEqual([H.yildiz(i + 1), H.toplam()], [3, 3], k.name + ', her gün bir bölüm');
+    });
+    const depo = new Map();
+    assert.equal(gun(depo, 0, 0, 3).yildiz(1), 2, 'ilk gün 1-3');
+    assert.equal(gun(depo, 0, 3, 3).yildiz(1), 3, 'ertesi gün 4-6');
+});
+dene('aynı bölümü tekrarlamak birikmez; kötü tekrar düşürmez, iyi tekrar yükseltir', () => {
+    const ayni = new Map();
+    for (let i = 0; i < 4; i++) gun(ayni, 4, 0);
+    assert.equal(ac({ depo: ayni }).yildiz(5), 1, '27. bölüm dört kez');
+    const depo = new Map(), kotu = { p: 0.5, r: rng(8) };
+    for (const b of [0, 1, 2, 3]) gun(depo, 4, b, 1, kotu);
+    assert.equal(ac({ depo }).yildiz(5), 1, 'yarı yarıya yanlış');
+    for (const b of [0, 1, 2, 3]) gun(depo, 4, b);
+    assert.equal(ac({ depo }).yildiz(5), 3, 'aynı bölümler hatasız');
+    const saklanan = () => JSON.stringify(ac({ depo }).Progress.getSettings().kkBolumYildiz), once = saklanan();
+    const H = gun(depo, 4, 1, 1, kotu);
+    assert.deepEqual([H.yildiz(5), saklanan(), H.yazilan], [3, once, []], 'kötü tekrar hiçbir şey yazmaz');
+});
+dene('saklanan yıldız kaldığı yeri göstermez, öteki ayarlara dokunmaz, buluttan aynı biçimde döner', () => {
+    const depo = new Map(), H0 = ac({ depo }), secici = () => ac({ depo }).kok().torun().map((e) => e.tagName + e.className + JSON.stringify(e.oz) + e.textContent).join('|');
+    H0.Progress.saveSetting('kkSpeech', true);
+    const once = secici();
+    gun(depo, 4, 0, 2);
+    assert.equal(secici(), once, 'seçici ilk günküyle aynı');
+    const s = ac({ depo }).Progress.getSettings();
+    assert.deepEqual([s.kkSpeech, s.soundEnabled], [true, true]);
+    // Realtime Database anahtarları salt sayı olan nesneyi diziye çevirir: anahtar harfle başlamalı
+    assert.deepEqual(Object.keys(s.kkBolumYildiz).filter((k) => !/^[a-z][a-z0-9]*$/.test(k)), []);
+});
 dene('yıldız iki kez yazılmaz; eski kayıt düşmez', () => {
-    assert.deepEqual(kisimOyna(0, 0, {}).yazilan, ['{"1":1}', '{"1":2}', '{"1":3}'], 'her yükselişte tek yazım, kısım sonunda ikinci yazım yok');
+    const y = kisimOyna(0, 0, {}).yazilan;
+    assert.deepEqual([...new Set(y)].filter((x) => x !== '{}'), ['{"1":1}', '{"1":2}', '{"1":3}']);
+    assert.equal(y.length, icerik[0].stages.length + 3, 'bölüm başına bir, yükselen kısım yıldızı başına bir yazım; kısım sonunda yok');
     const H = kisimOyna(0, 0, { p: 0.6, r: rng(5) }, { kayit: { 1: 3, 4: 2 } });
-    assert.deepEqual([H.yildiz(1), H.yildiz(4), H.yazilan], [3, 2, []]);
+    assert.deepEqual([H.yildiz(1), H.yildiz(4), [...new Set(H.yazilan)]], [3, 2, ['{"1":3,"4":2}']]);
 });
 
 bitir();

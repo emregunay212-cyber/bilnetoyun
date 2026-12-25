@@ -8,8 +8,9 @@
    açılmaz), yalnız son kısım onComplete ile kutlama katmanını açar. İçerik: klavye-kasifi-icerik.js.
    Açılışta başlangıç seçici: kısım kartı ya da bölüm numarası → motor o kısımla yeniden başlatılır
    (araç çubuğu ve yıldız kaydı doğru seviyeye yazılsın), modül seçilen bölümden başlar.
-   Yıldız: bölümün son harfinde HEMEN yazılır (çıkan çocuk yitirmez). Ölçü ilk basışta doğru tuş oranı (≥ %90 → 3,
-   ≥ %75 → 2, ötekiler 1), kısımda oynanan bölüm payıyla çarpılır (tek bölüm bütün kısmın yıldızını kazandırmaz).
+   Yıldız: bölümün son harfinde HEMEN yazılır (çıkan çocuk yitirmez). Bölümün ölçüsü ilk basışta doğru tuş oranı
+   (≥ %90 → 3, ≥ %75 → 2, ötekiler 1). Her bölümün EN İYİ yıldızı saklanır; kısım yıldızı = bunların toplamı / kısımdaki
+   bölüm sayısı (en az 1) → tek bölüm bütün kısmı kazandırmaz, kısmı günlere bölen çocuk da 3 yıldız alır.
    Süre/can/hız baskısı yok. Fiziksel klavye birincil giriş; ekran klavyesi (TR Q dizilimi) hem dokunmatik
    giriş hem de "tuş nerede" haritasıdır — ikisi aynı press() yoluna girer.
    ============================================ */
@@ -48,6 +49,7 @@ const KlavyeKasifi = (() => {
     const DOWN_MS = 140;            // fiziksel basışta ekran tuşunun çökük kalma süresi
     const STAGE_BANNER_MS = 1800;   // bölüm arası şerit (düğme yok)
     const SECTION_BANNER_MS = 2800; // kısım arası şerit: kazanılan yıldızlar + sıradaki kısım
+    const STAGE_STARS_KEY = 'kkBolumYildiz';   // ayar: { k5b1: 3 } = 5. kısım 1. bölümün en iyi yıldızı (kaldığı yer değil, gösterilmez)
 
     const levels = window.KLAVYE_KASIFI_ICERIK;   // kısım listesi = motor seviyeleri
     const TOTAL_STAGES = levels.reduce((n, s) => n + s.stages.length, 0);
@@ -64,10 +66,8 @@ const KlavyeKasifi = (() => {
     let stage = null;
     let queue = [];         // bölümün öğeleri bu girişteki sırasıyla
     let round = 0;          // bölüm içi tur (1…)
-    let sectionKeys = 0;    // kısımda istenen tuş sayısı ve ilk basışta doğru olanlar → yıldız
-    let sectionKeysRight = 0;
-    let sectionStagesDone = 0;  // kısımda bu girişte bitirilen bölüm
-    let sectionStars = 0;   // bu girişte kısımdan kazanılan yıldız (düşmez)
+    let stageKeys = 0;      // bölümde istenen tuş sayısı ve ilk basışta doğru olanlar → yıldız
+    let stageKeysRight = 0;
     let missedKey = false;  // sıradaki tuşta yanlış basıldı
     let wrongThisRound = false;
     let target = null;      // { text, chars (büyük harf, karşılaştırma), emoji, label, say }
@@ -349,7 +349,6 @@ const KlavyeKasifi = (() => {
     }
 
     function startSection() {
-        sectionKeys = 0; sectionKeysRight = 0; sectionStagesDone = 0; sectionStars = 0;
         GameEngine.setTotal(levels[sectionIdx].stages.slice(stageIdx).reduce((n, s) => n + s.items.length, 0));
         startStage();
     }
@@ -358,6 +357,7 @@ const KlavyeKasifi = (() => {
         stage = levels[sectionIdx].stages[stageIdx];
         queue = stage.order === 'fixed' ? stage.items.slice() : shuffle(stage.items);
         round = 0;
+        stageKeys = 0; stageKeysRight = 0;
         missedKey = false;
         const root = els.root;
         root.classList.remove('kk-game--key', 'kk-game--word', 'kk-game--sentence');
@@ -505,8 +505,8 @@ const KlavyeKasifi = (() => {
         if (busy || !target) return;
         AudioManager.play('tap');
         if (key !== expectedKey()) { missedKey = true; wrong(key); return; }
-        sectionKeys++;
-        if (!missedKey) sectionKeysRight++;
+        stageKeys++;
+        if (!missedKey) stageKeysRight++;
         missedKey = false;
         if (stage.kind === 'key' || (stage.kind === 'word' && pos >= target.chars.length)) { correct(key); return; }
         advance(key);
@@ -599,15 +599,26 @@ const KlavyeKasifi = (() => {
         showHint();                              // yanlıştan sonra çocuk asla takılı kalmaz
     }
 
-    // Bölüm bitti: kısmın yıldızı = ilk basışta doğru tuş oranı × oynanan bölüm payı, en az 1. Hemen kaydedilir
-    // (kayıt yalnız yükselir); kısım sonunda motora aynı değer gider.
+    const savedStageStars = () => Progress.getSettings()[STAGE_STARS_KEY] || {};
+    const stageStarKey = (i) => 'k' + (sectionIdx + 1) + 'b' + (i + 1);   // harfle başlar: bulut, salt sayı anahtarlı nesneyi diziye çevirir
+
+    // Kısmın yıldızı: saklanan en iyi bölüm yıldızları, kısımdaki BÜTÜN bölümlere paylaşılır (oynanmayan 0), en az 1
+    function sectionStars() {
+        const saved = savedStageStars();
+        const stages = levels[sectionIdx].stages;
+        const total = stages.reduce((n, s, i) => n + Math.min(3, Number(saved[stageStarKey(i)]) || 0), 0);
+        return Math.max(1, Math.round(total / stages.length));
+    }
+
+    // Bölüm bitti: yıldızı hemen kaydedilir (yalnız yükselirse); kısım sonunda motora aynı değer gider.
     function saveStars() {
-        sectionStagesDone++;
-        const ratio = sectionKeysRight / sectionKeys;
+        const ratio = stageKeysRight / stageKeys;
         const quality = ratio >= 0.9 ? 3 : ratio >= 0.75 ? 2 : 1;
-        sectionStars = Math.max(sectionStars, 1, Math.round(quality * sectionStagesDone / levels[sectionIdx].stages.length));
         try {
-            Progress.setLevelStars(id, sectionIdx + 1, sectionStars);
+            const saved = savedStageStars();
+            const key = stageStarKey(stageIdx);
+            if (quality > (Number(saved[key]) || 0)) Progress.saveSetting(STAGE_STARS_KEY, { ...saved, [key]: quality });
+            Progress.setLevelStars(id, sectionIdx + 1, sectionStars());
             App.updateStarCounter();
         } catch (e) { console.warn('[KlavyeKasifi] yıldız şimdi yazılamadı, kısım sonunda yeniden denenecek', e); }
     }
@@ -624,7 +635,7 @@ const KlavyeKasifi = (() => {
             later(startStage, STAGE_BANNER_MS);
             return;
         }
-        const stars = sectionStars;
+        const stars = sectionStars();
         if (sectionIdx >= levels.length - 1) { finish(stars); return; }
         callbacks.onLevelUp(stars);              // motor yıldızı kaydeder, araç çubuğu sonraki kısma geçer
         AudioManager.play('star');

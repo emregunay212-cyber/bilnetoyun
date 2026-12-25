@@ -99,8 +99,9 @@ class Dugum {
 const rng = (a) => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /* Hub'ı kurar ve oyunu 1. seviyeyle açar (kart ve derin bağlantı da öyle açar).
-   modulAdi: oyunun global adı. kayit: baştaki yıldızlar { seviye: yıldız }. Dönüş: ac(seviye), cik(), yildiz(seviye), yazilan … */
-function hub(slug, modulAdi, { tohum = 1, kayit = {} } = {}) {
+   modulAdi: oyunun global adı. kayit: baştaki yıldızlar { seviye: yıldız }. depo: önceki hub'ın deposu → aynı cihazda sayfa
+   yeniden açılmış gibi (ertesi gün). Dönüş: ac(seviye), cik(), yildiz(seviye), yazilan, depo … */
+function hub(slug, modulAdi, { tohum = 1, kayit = {}, depo = new Map() } = {}) {
     let t = 1.7e12, no = 0;
     const isler = [];
     const doc = new Dugum('document');
@@ -112,7 +113,6 @@ function hub(slug, modulAdi, { tohum = 1, kayit = {} } = {}) {
         .forEach((k) => { const d = new Dugum('div'); d.id = k; doc.body.appendChild(d); });
     const kur = (f, ms) => { const kimlik = ++no; isler.push({ kimlik, z: t + (ms || 0), f }); return kimlik; };
     const sil = (kimlik) => { const i = isler.findIndex((x) => x.kimlik === kimlik); if (i >= 0) isler.splice(i, 1); };
-    const depo = new Map();
     const pencere = [];
     const g = {
         document: doc, console, Promise, performance: { now: () => t },
@@ -146,7 +146,7 @@ function hub(slug, modulAdi, { tohum = 1, kayit = {} } = {}) {
         t = son;
     };
     return {
-        g, al, doc, modul, GameEngine, Progress, yazilan, pencere, ilerlet, simdi: () => t,
+        g, al, doc, modul, GameEngine, Progress, yazilan, pencere, depo, ilerlet, simdi: () => t,
         alan: () => doc.getElementById('game-area'), kok: () => doc.getElementById('game-area').children[0],
         ac: (seviye = 1) => GameEngine.startGame(modul, seviye), cik: () => GameEngine.destroy(),
         yildiz: (s) => Progress.getLevelStars(slug, s), toplam: () => Progress.getGameTotalStars(slug),

@@ -21,7 +21,8 @@
    Oyun bölüm değişiminde, kısım sonunda ve destroy()'da durdur() edilir. Bilinmeyen oyun adı → console.error + bölüm atlanır.
    Oyun bölümünde ekran klavyesi küçülür (css .op-oyun[data-tur="oyun"]); el çizimi kısım varsayılanını izler.
    Yıldız: her bölüm geçildiği ANDA, kısımdaki payıyla yazılır (yildizYaz): çıkan çocuk yitirmez, yalnız son bölümü
-   oynayan da bütün kısmın yıldızını almaz. Kısım sonunda motora aynı değer gider.
+   oynayan da bütün kısmın yıldızını almaz. Her bölümün EN İYİ yıldızı saklanır (ayar opBolumYildiz) → pay girişler
+   arasında birikir, kısmı günlere bölen çocuk da 3 yıldız alır. Kısım sonunda motora aynı değer gider.
    Ölçüm: window.OnParmakOlcum (saf). Ekran klavyesi + eller: window.OnParmakEkran. Fiziksel tuş = konum:
    window.KlavyeDizilim.karakterOf(e) (plan sapma 3). Caps Lock açıkken basışlar yok sayılır (sapma 8);
    Enter/Backspace yazmada yok sayılır, Enter yalnız sonuç şeridini geçer (ilk 400 ms hariç, sapma 7).
@@ -39,6 +40,7 @@ const OnParmak = (() => {
     const ENTER_KILIT_MS = 400;      // şerit açıldıktan sonra refleks Enter yok sayılır
     const KISIM_SERIT_MS = 2800;     // kısım geçiş şeridi
     const GECER_DOGRULUK = 80;       // hedef (yalnız metin için; karar OnParmakOlcum.bolumYildizi'nde)
+    const YILDIZ_AYARI = 'opBolumYildiz';   // { k5b1: 3 } = 5. kısım 1. bölümün en iyi yıldızı (kaldığı yer değil, gösterilmez)
 
     // Parmak adı (tanıtım cümlesi): "F tuşuna sol işaret parmağınla bas."
     const PARMAK_ILE = {
@@ -80,7 +82,6 @@ const OnParmak = (() => {
     let bolumIdx = 0;
     let mod = 'yok';          // 'tanitim' | 'serit' | 'kutu' | 'satir' | 'oyun' | 'sonuc' | 'gecis' | 'bitti'
     let capsAcik = false;
-    let kisimYildizlari = []; // bu girişte GEÇİLEN bölümlerin yıldızları (kısım ortasından başlanırsa yalnız oynananlar)
 
     // Bölüm ölçümü
     let metin = '';
@@ -135,7 +136,6 @@ const OnParmak = (() => {
         kisimIdx = Math.min(Math.max(level, 1), levels.length) - 1;
         mod = 'yok';
         capsAcik = false;
-        kisimYildizlari = [];
         const start = pendingStart;
         pendingStart = null;
         GameEngine.setTotal(TOPLAM_BOLUM);
@@ -373,6 +373,7 @@ const OnParmak = (() => {
         if (typeof e.getModifierState === 'function') capsGuncelle(e.getModifierState('CapsLock'));
         if (enter || bosluk) e.preventDefault();          // sayfa kaymasın
         if (e.repeat) return;
+        ekran.shiftBirak(true);                           // ekrandaki Shift gerçek tuşa etki etmez: yanık kalmasın
         // Oyun duraklamışsa (sekme dönüşü) HER tuş önce devam tuşudur: yutulur, sayılmaz
         if (mod === 'oyun' && oyun && oyun.tutamac.devamTusu()) { e.preventDefault(); return; }
         if (enter) { enterBasildi(); return; }            // Enter Boşluk değildir
@@ -425,7 +426,6 @@ const OnParmak = (() => {
 
     // ── Kısım / bölüm ──
     function kisimBaslat() {
-        kisimYildizlari = [];
         ekranGuncelle();
         bolumBaslat(false);
     }
@@ -814,8 +814,7 @@ const OnParmak = (() => {
             seritDuyuru = 'Bir daha deneyelim. Doğruluk yüzde ' + dGoster + ', hedef yüzde ' + GECER_DOGRULUK + '. Bölüm ' + no + ' baştan başlıyor.';
             duyur(seritDuyuru);
         } else {
-            kisimYildizlari.push(y);
-            yildizYaz();
+            yildizYaz(y);
             AudioManager.play('star');
             const hGoster = Math.floor(h);      // doğrulukla aynı: gösterim aşağı yuvarlanır, karar ham değerle
             const sure = sureMetni(ms);
@@ -851,12 +850,23 @@ const OnParmak = (() => {
         kisimBitti();
     }
 
-    // Kısmın yıldızı: geçilen bölümlerin yıldızı, kısımdaki BÜTÜN bölümlere paylaşılır (oynanmayan 0)
-    const kisimYildizi = () => window.OnParmakOlcum.kisimYildizi(kisimYildizlari, kisim().bolumler.length);
+    const bolumYildizlari = () => Progress.getSettings()[YILDIZ_AYARI] || {};
+    const yildizAnahtari = (i) => 'k' + (kisimIdx + 1) + 'b' + (i + 1);   // harfle başlar: bulut, salt sayı anahtarlı nesneyi diziye çevirir
 
-    // Kazanıldığı anda yaz (kayıt yalnız yükselir; aynı değeri yeniden yazmak bir şey yapmaz)
-    function yildizYaz() {
+    // Kısmın yıldızı: geçilen bölümlerin saklanan en iyi yıldızı, kısımdaki BÜTÜN bölümlere paylaşılır (oynanmayan 0)
+    function kisimYildizi() {
+        const kayit = bolumYildizlari();
+        const bolumler = kisim().bolumler;
+        const gecilen = bolumler.map((b, i) => Math.min(3, Number(kayit[yildizAnahtari(i)]) || 0)).filter((y) => y > 0);
+        return window.OnParmakOlcum.kisimYildizi(gecilen, bolumler.length);
+    }
+
+    // Bölümün yıldızı kazanıldığı anda yazılır (yalnız yükselirse)
+    function yildizYaz(y) {
         try {
+            const kayit = bolumYildizlari();
+            const anahtar = yildizAnahtari(bolumIdx);
+            if (y > (Number(kayit[anahtar]) || 0)) Progress.saveSetting(YILDIZ_AYARI, { ...kayit, [anahtar]: y });
             Progress.setLevelStars(id, kisimIdx + 1, kisimYildizi());
             App.updateStarCounter();
         } catch (e) { console.warn('[OnParmak] yıldız şimdi yazılamadı, kısım sonunda yeniden denenecek', e); }

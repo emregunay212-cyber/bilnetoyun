@@ -10,14 +10,16 @@
      OnParmakEkran.olustur(kap, { el = true, klavye = true, basinca, shiftte }) → {
        vurgula(ch)        sıradaki karakter: tuşu + parmak(lar)ı + gerekiyorsa karşı Shift `is-hedef`; null/'' → temizle
        bas(ch, dogruMu)   basılan karakterin tuşu kısa süre `is-down` (doğru) ya da `is-yanlis` (yanlış); Shift'liyse Shift de
-       shiftBirak()       dokunuşla açılmış Shift'i kapatır (yeni bölüm); parmak üstündeyse açık kalır
+       shiftBirak(kesin)  dokunuşla açılmış Shift'i kapatır (yeni bölüm); parmak üstündeyse açık kalır, kesin: true
+                          (gerçek klavyeye geçildi) onu da kapatır
        goster({ el, klavye })  el / klavye katmanını göster-gizle; ikisi de kapalıysa ekran yer kaplamaz (hidden)
        yokEt()            zamanlayıcılar + dinleyici kaldırılır, ekran kaptan çıkarılır
      }
      Dokunma: tuş `<g data-code>` pointerdown → basinca(karakter) — modülün press() yolu. Her parmak sayılır (birincil
      olmayan da): iki elle yazan çocuğun ikinci parmağı yutulmaz. Ekrandaki Shift (hangisi olursa) iki türlü çalışır:
-     dokun-bırak → sıradaki tek tuş üst karakterini verir (ikinci dokunuş vazgeçer); basılı tut → bırakana kadar her tuş.
-     Açıkken iki Shift de `is-tutulu`. shiftte(code) true dönerse dokunuş oyunda kullanıldı: bırakınca Shift kapanır.
+     dokun-bırak → sıradaki tek tuş üst karakterini verir (ikinci dokun-bırak vazgeçer); basılı tut → bırakana kadar her
+     tuş. Açıkken iki Shift de `is-tutulu`: maviyken harf HEP üst karakterdir, o yüzden kapanma parmak kalkınca olur.
+     shiftte(code) true dönerse dokunuş oyunda kullanıldı: bırakınca Shift kapanır.
      Pasif `< >` (IntlBackslash) ve süs tuşları (Tab, Caps, Enter, …) tepkisiz.
 
    Katmanlar (alttan üste): tepsi → tuşlar (g[data-code], tıklanır) → eller (g.op-eller) → vurgular (g.op-vurgular:
@@ -281,21 +283,22 @@
         }
 
         // Dokunmayla Shift: shiftParmak = üstünde duran parmağın pointerId'si (null: bırakıldı, açıksa tek tuşluk)
-        let shiftAcik = false, shiftParmak = null, shiftKullanildi = false;
+        let shiftAcik = false, shiftParmak = null, birakincaKapat = false;
 
         function shiftYaz(acik) {
             shiftAcik = acik;
             ['ShiftLeft', 'ShiftRight'].forEach((code) => sinifla(code, 'is-tutulu', acik));
         }
 
-        function shiftBirak() {
-            if (shiftParmak === null) shiftYaz(false);
+        function shiftBirak(kesin) {
+            if (kesin) shiftParmak = null;
+            if (shiftAcik && shiftParmak === null) shiftYaz(false);
         }
 
         function parmakKalkti(e) {
             if (shiftParmak === null || e.pointerId !== shiftParmak) return;
             shiftParmak = null;
-            if (shiftKullanildi) shiftYaz(false);    // tutarken yazıldı: bırakınca kapanır; yazılmadıysa sıradaki tuşu bekler
+            if (birakincaKapat) shiftYaz(false);     // tutarken yazıldı ya da ikinci dokunuş; yoksa sıradaki tuşu bekler
         }
 
         function dokun(e) {
@@ -310,14 +313,13 @@
             parmakKalkti(e);                          // aynı parmak Shift'ten klavyenin DIŞINDA kalkmış olabilir
             if (shiftMi) {
                 const kullanildi = !!(shiftte && shiftte(code));
-                if (shiftAcik && !kullanildi) { shiftParmak = null; shiftYaz(false); return; }   // ikinci dokunuş: vazgeç
                 shiftParmak = e.pointerId;
-                shiftKullanildi = kullanildi;
+                birakincaKapat = kullanildi || shiftAcik;    // açıkken ikinci dokunuş vazgeçer — ama parmak KALKINCA: tutup yazabilir
                 shiftYaz(true);
                 return;
             }
             const ch = shiftAcik ? t.ust : t.alt;
-            if (shiftParmak !== null) shiftKullanildi = true;
+            if (shiftParmak !== null) birakincaKapat = true;
             else if (shiftAcik) shiftYaz(false);
             if (basinca) basinca(ch);
         }

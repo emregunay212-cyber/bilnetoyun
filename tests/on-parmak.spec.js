@@ -716,6 +716,18 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
         await gonder('touchStart', [{ ...await yer('KeyJ'), id: 1 }]);
         await gonder('touchEnd', []);
         expect(await page.evaluate(() => window.__basilan)).toEqual(['f', 'j', '?', 'J', 'j']);
+
+        // Shift dokunulup açılmışken basılı tutulur: harf yine üst karakterdir, bırakınca söner
+        const yanan = () => page.locator('#kap .op-tus.is-tutulu').count();
+        await gonder('touchStart', [shift]);
+        await gonder('touchEnd', []);
+        expect(await yanan()).toBe(2);
+        await gonder('touchStart', [shift]);
+        await gonder('touchStart', [shift, soru]);
+        expect(await yanan()).toBe(2);
+        await gonder('touchEnd', []);
+        expect(await yanan()).toBe(0);
+        expect(await page.evaluate(() => window.__basilan)).toEqual(['f', 'j', '?', 'J', 'j', '?']);
     });
 
     test('alt sıra hedefi ellerin ÜSTÜNDE yanar (vurgu katmanı eller ile etiketler arasında); basış da', async ({ page }) => {
@@ -1256,6 +1268,13 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
         const kod = await page.evaluate((ch) => window.KlavyeDizilim.tusOf(ch).code, await oyun.getAttribute('data-beklenen'));
         await dokun(kod);
         await expect(page.locator('.op-kutu[data-i="0"]')).toHaveClass(/is-dogru/);
+        // Ekranda açık kalan Shift gerçek klavyenin ilk tuşunda söner, basış doğru sayılır
+        const yanan = page.locator('.op-ekran-kap .op-tus.is-tutulu');
+        await dokun('ShiftLeft');
+        await expect(yanan).toHaveCount(2);
+        await page.keyboard.press(await page.evaluate((ch) => window.KlavyeDizilim.tusOf(ch).code, await oyun.getAttribute('data-beklenen')));
+        await expect(yanan).toHaveCount(0);
+        await expect(page.locator('.op-kutu[data-i="1"]')).toHaveClass(/is-dogru/);
         errors.assertClean();
     });
 

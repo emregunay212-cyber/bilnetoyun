@@ -377,6 +377,27 @@ test.describe('Klavye Kâşifi — canlı akış', () => {
         errors.assertClean();
     });
 
+    // Sayfanın kapanıp açılması tests/klavye-kasifi-motor.mjs'te (guest-seed her yüklemede kaydı baştan yazar)
+    test('yıldız payı girişler arasında birikir: Rakamlar 27-30, her gün bir bölüm → 1, 2, 2, 3 yıldız', async ({ page, errors }) => {
+        test.setTimeout(90000);
+        await openGame(page);
+        const yildiz = [];
+        for (const no of [27, 28, 29, 30]) {
+            await startAt(page, no);
+            const turlar = await page.locator('.kk-slot').count();
+            for (let i = 1; i <= turlar; i++) { await typeRound(page); if (i < turlar) await nextRound(page); }
+            await page.locator('#game-home').click();                 // son harften hemen sonra çıkar
+            await page.clock.fastForward(1000);
+            await expect(page.locator('#hub')).toBeVisible();
+            yildiz.push(await page.evaluate(() => Progress.getLevelStars('klavye-kasifi', 5)));
+            await page.locator('.game-card[data-game="klavye-kasifi"]').first().click();
+            await page.clock.fastForward(500);
+            await expect(picker(page)).toBeVisible();
+        }
+        expect(yildiz).toEqual([1, 2, 2, 3]);
+        errors.assertClean();
+    });
+
     test('başlangıç seçici: kısım kartı ve bölüm numarası — motor seviyesi, araç çubuğu ve yıldız o kısma', async ({ page, errors }) => {
         test.setTimeout(60000);
         await openGame(page);

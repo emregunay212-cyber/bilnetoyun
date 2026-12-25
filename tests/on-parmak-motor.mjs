@@ -1,6 +1,6 @@
 /* On Parmak — tarayıcısız deneyler (CI'a kendiliğinden girer: *-motor.mjs). Çalıştırma: node tests/on-parmak-motor.mjs
    Tanıtım cümlesi doğru parmağı söyler (58 tuşun hepsi) · yalnız ekrana dokunan çocuk 102 bölümü de bitirir ·
-   iki parmak · yıldız bölüm bittiği anda, geçilen bölüm payıyla. */
+   iki parmak · yıldız bölüm bittiği anda, geçilen bölüm payıyla; pay girişler arasında birikir. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const { hub, rng, deneyci } = createRequire(import.meta.url)('./helpers/sahte-ekran.js');
@@ -112,6 +112,34 @@ dene('Shift\'e dokununca yanar, ikinci dokunuş söndürür; tuştan sonra kendi
     tikla('Minus');
     assert.deepEqual(yanar(), [false, false]);
 });
+const yanan = (H) => ['ShiftLeft', 'ShiftRight'].filter((k) => H.alan().querySelector(`[data-code="${k}"]`).classList.contains('is-tutulu')).length;
+dene('Shift açıkken (dokunulmuş) basılı tutulup harfe basılırsa üst karakter gider; bırakınca söner', () => {
+    const H = ac();
+    sec(H, NOKTALAMA);
+    kutuya(H);
+    parmakla(H, 'ShiftLeft', { pointerId: 5 });
+    parmakla(H, 'ShiftLeft', { tur: 'pointerup', pointerId: 5 });
+    parmakla(H, 'ShiftLeft', { pointerId: 6 });
+    parmakla(H, 'Minus', { pointerId: 7, isPrimary: false });
+    parmakla(H, 'Minus', { pointerId: 7, isPrimary: false, tur: 'pointerup' });
+    parmakla(H, 'Minus', { pointerId: 8, isPrimary: false });
+    assert.deepEqual([0, 1].map((i) => H.alan().querySelector(`[data-i="${i}"]`).classList.contains('is-dogru')), [true, true]);
+    assert.equal(yanan(H), 2, 'parmak hâlâ Shift\'in üstünde');
+    parmakla(H, 'ShiftLeft', { tur: 'pointerup', pointerId: 6 });
+    assert.equal(yanan(H), 0);
+});
+dene('gerçek klavyeyle yazınca ekranda açık kalan Shift ilk tuşta söner, basış doğru sayılır', () => {
+    // birakildi: dokunup bıraktı; değilse fareyle basıp klavyenin dışında bıraktı (pointerup hiç gelmez)
+    for (const birakildi of [true, false]) {
+        const H = ac();
+        sec(H, 3);
+        parmakla(H, 'ShiftLeft');
+        if (birakildi) parmakla(H, 'ShiftLeft', { tur: 'pointerup' });
+        assert.equal(yanan(H), 2);
+        klavye(H, bilgi(H).beklenen);
+        assert.deepEqual([yanan(H), H.alan().querySelectorAll('.is-dogru').length], [0, 1]);
+    }
+});
 dene('ekranda bir parmak dururken öteki parmağın bastığı tuş sayılır; sağ düğme sayılmaz', () => {
     const H = ac();
     sec(H, 3);
@@ -145,12 +173,40 @@ dene('yalnız kısım sonlarını oynayan bütün yıldızları toplamaz (eskide
     const y = icerik.map((k, i) => { const H = ac(); sec(H, kisimSonu(i)); assert.ok(oyna(H, { dur: kisimBitti(H, i) })); return H.yildiz(i + 1); });
     assert.ok(y.every((x) => x === 1), 'yıldızlar ' + y.join(' '));
 });
-dene('kısmın tamamı hatasız → 3 yıldız, her yükseliş bir kez yazılır', () => {
+dene('kısmın tamamı hatasız → 3 yıldız; bölüm başına bir, yükselen kısım yıldızı başına bir yazım', () => {
     const H = ac();
     sec(H, 1);
     assert.ok(oyna(H, { dur: kisimBitti(H, 0), sinir: 60000 }));
     assert.equal(H.yildiz(1), 3);
-    assert.deepEqual(H.yazilan, ['{"1":1}', '{"1":2}', '{"1":3}']);
+    assert.deepEqual([...new Set(H.yazilan)].filter((x) => x !== '{}'), ['{"1":1}', '{"1":2}', '{"1":3}']);
+    assert.equal(H.yazilan.length, ILK + 3);
+});
+// Bir gün: sayfa yeniden açılır (aynı depo), bas–son arası bölümler oynanır, son sonuç şeridinde çıkılır
+function gun(depo, bas, son = bas, cocuk = {}) {
+    const H = ac({ depo });
+    sec(H, bas);
+    assert.ok(oyna(H, { ...cocuk, sinir: 90000, dur: () => bilgi(H).mod === 'sonuc' && bilgi(H).sonuc !== 'tekrar' && bilgi(H).bolum === son + '/' + bolumler.length }));
+    H.cik();
+    return H;
+}
+dene('kısmı günlere bölen çocuk da 3 yıldız alır: 1-9 bugün, 10-18 yarın; 5. kısım her gün bir bölüm', () => {
+    const depo = new Map();
+    assert.equal(gun(depo, 1, 9).yildiz(1), 2);
+    assert.equal(gun(depo, 10, 18).yildiz(1), 3);
+    const tek = new Map();
+    let H;
+    for (let no = kisimSonu(3) + 1; no <= kisimSonu(4); no++) H = gun(tek, no);
+    assert.deepEqual([H.yildiz(5), H.toplam()], [3, 3]);
+});
+dene('aynı bölümü tekrarlamak birikmez; kötü tekrar hiçbir şey yazmaz; seçici ve öteki ayarlar değişmez', () => {
+    const depo = new Map(), secici = () => ac({ depo }).kok().torun().map((e) => e.tagName + e.className + JSON.stringify(e.oz) + e.textContent).join('|'), once = secici();
+    for (let i = 0; i < 4; i++) gun(depo, 3);
+    const kotu = gun(depo, 3, 3, { p: 0.88, r: rng(6) });
+    assert.deepEqual([kotu.yildiz(1), kotu.yazilan, secici()], [1, [], once]);
+    const s = ac({ depo }).Progress.getSettings();
+    assert.equal(s.soundEnabled, true);
+    assert.deepEqual(Object.values(s.opBolumYildiz), [3]);
+    assert.match(Object.keys(s.opBolumYildiz)[0], /^[a-z]/, 'salt sayı anahtar bulutta diziye döner');
 });
 dene('geçilemeyen (%80 altı) bölüm ve gelişigüzel basan çocuk yıldız almaz; eski kayıt düşmez', () => {
     const H = ac({ kayit: { 1: 2 } });
