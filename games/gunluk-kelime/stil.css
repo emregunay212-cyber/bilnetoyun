@@ -76,7 +76,8 @@ html:not(.g-cilt) .rafResim { width: 20px; height: 22px; border-left: 5px solid 
 @keyframes bas-yazi { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }
 
 /* Çizilmiş yaprak: dokuz parçaya bölünür, köşe kıvrımı her boyda aynı kalır */
-.g-kagit #gazete, .g-kagit .sayfa { background: none; box-shadow: none; border: 1px solid transparent; border-image: var(--g-kagit) 70 fill / 30px / 5px; filter: drop-shadow(0 7px 8px rgba(31, 42, 82, .28)); }
+/* Zemin rengi resmin ortasıyla aynı: kesirli ölçekte (Windows %125, %150) dilimlerin ek yeri çizgi olmasın */
+.g-kagit #gazete, .g-kagit .sayfa { background: #fff7e3; border-radius: 10px; box-shadow: none; border: 1px solid transparent; border-image: var(--g-kagit) 70 fill / 30px / 5px; filter: drop-shadow(0 7px 8px rgba(31, 42, 82, .28)); }
 /* Basma ânı: mürekkep merdanesi gazetenin üstünden geçer */
 .merdane { position: absolute; z-index: 2; left: 2%; right: 2%; top: 0; aspect-ratio: 336 / 44; background: var(--g-merdane) center / contain no-repeat; opacity: 0; pointer-events: none; }
 .basiliyor .merdane { animation: merdane 820ms var(--yer); }
@@ -130,7 +131,7 @@ html:not(.g-cilt) .rafResim { width: 20px; height: 22px; border-left: 5px solid 
 /* ---- harf kasası ---- */
 #kasa { grid-area: kasa; position: relative; isolation: isolate; min-width: 0; padding: 0 2px; }
 .g-kasa #kasa { --hk-zemin: transparent; }
-.g-kasa #kasa::before { content: ''; position: absolute; z-index: -1; inset: -7px 50% calc(-1 * var(--kasaAlt, 7px)); width: min(100% + 12px, 740px); transform: translateX(-50%); border: 1px solid transparent; border-image: var(--g-kasa) 26 fill / 14px; }
+.g-kasa #kasa::before { content: ''; position: absolute; z-index: -1; inset: -7px 50% calc(-1 * var(--kasaAlt, 7px)); width: min(100% + 12px, 740px); transform: translateX(-50%); background: #90a0d8; border-radius: 14px; border: 1px solid transparent; border-image: var(--g-kasa) 26 fill / 14px; }
 #kasa[data-dil=en] .hk-tus:not(.hk-genis) { text-transform: lowercase; padding-bottom: 6px; }
 
 /* ---- basılan sayfa ---- */
@@ -265,7 +266,7 @@ html:not(.g-el) #el::before { width: 40px; height: 40px; left: -20px; top: -20px
   #bBas { min-width: 118px; font-size: clamp(24px, 4vh, 36px); }
   .sayfa .uzun { display: inline; }
   #provalar { align-self: center; justify-self: center; gap: 12px; margin-bottom: calc(var(--tezgah) * .3); padding: 16px 18px; border-radius: 16px; background: var(--celik); }
-  .g-kasa #provalar { background: none; border: 1px solid transparent; border-image: var(--g-kasa) 26 fill / 14px; }
+  .g-kasa #provalar { background: #90a0d8; border-radius: 14px; border: 1px solid transparent; border-image: var(--g-kasa) 26 fill / 14px; }
   #provaListe { grid-template-columns: calc(var(--n, 5) * (var(--ph) + 4px) + 16px); gap: 6px; }
   .prova { gap: 4px; padding: 3px 8px; }
   .prova.bos { display: flex; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .28); }
