@@ -37,7 +37,7 @@
     "test:klavye": "playwright test tests/klavye-kasifi.spec.js",
     "test:on-parmak": "playwright test tests/on-parmak.spec.js",
     "test:lingo": "playwright test tests/lingo.spec.js",
-    "test:yapboz": "playwright test tests/yapboz.spec.js",
+    "test:yapboz": "node tests/yapboz-motor.mjs && playwright test tests/yapboz.spec.js",
     "test:donanim-dagi": "playwright test tests/donanim-dagi.spec.js",
     "test:bil-ve-fethet": "playwright test tests/bil-ve-fethet.spec.js",
     "test:zipla-topla": "playwright test tests/zipla-topla.spec.js",
@@ -82,7 +82,7 @@
     "test:boyama": "node tests/boyama-motor.mjs && playwright test tests/boyama.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
-    "test:obur": "node tests/obur-delik-bot.mjs"
+    "test:obur": "node tests/obur-delik-motor.mjs && node tests/obur-delik-bot.mjs && playwright test tests/obur-delik.spec.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
