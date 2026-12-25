@@ -1041,7 +1041,7 @@ const LabirentDunyasi = (() => {
             if (kl.salla > 0) { kl.salla -= dt; kl.yatik.rotation.z = kl.salla > 0 ? Math.sin(kl.salla * 40) * 0.35 * kl.salla : 0; }   // kapalı kapıya dayanınca kilit sallanır
             else if (!azHareket) kl.yatik.rotation.y = Math.sin(saat * 2) * 0.35;
         }
-        if (lab && lab.bayrak) bayrakYatir(Math.min(1, dt * 8));
+        if (lab && lab.bayrak) bayrakYatir(azHareket ? 1 : Math.min(1, dt * 8));
         if (halka) {
             const b = kamKip === 'kus' ? 1.5 + (azHareket ? 0 : Math.sin(saat * 4) * 0.2) : 1;
             halka.scale.setScalar(halka.scale.x + (b - halka.scale.x) * Math.min(1, dt * 8));
