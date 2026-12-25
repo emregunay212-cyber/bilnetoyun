@@ -756,9 +756,9 @@ const ModulAdi = (() => {
   Kesim tohumlu olduğu için parça numarası (satır × sütun sayısı + sütun) yeter; her yerleşmede anında yazılır, bitince silinir, bozuk kayıt yok sayılır (`yarimCoz`). Kesim ya da `levels[].basamak` değişirse eski yarım kayıtlar
   başka parçayı gösterir: anahtarın adını değiştir. Kartta bitince yıldızlar (`.yb-kart-bitti`), yarımken "12 / 30" hapı (`.yb-kart-yarim`), grup başlığında "5 / 18" (`.yb-grup-sayi`); hepsi seçili yaşa göre (`isaretle`).
 - **Klavye:** sahne odaklanır; oklar tepside gezer, Enter / boşluk alır, oklar göze götürür, Enter koyar; tahtanın tepsiye bakan kenarından çıkınca tepsiye döner (`tus`, `imlecCiz`, `.yb-imlec`). Galeride Enter sıradaki resmi açar (`galeriTus`).
-- **Ağ:** önce 400 px'lik küçük resimle başlar, büyüğü inince parçalar yeniden çizilir; ikisi de inmezse "Bir daha dene" düğmesi + `TEKRAR_MS` aralıkla ve ağ dönünce kendiliğinden.
+- **Ağ:** önce 400 px'lik küçük resimle başlar, büyüğü inince parçalar yeniden çizilir; ikisi de inmezse "Bir daha dene" düğmesi + `TEKRAR_MS` aralıkla ve ağ dönünce kendiliğinden. Düğme simgeleri menü açılınca iner ve bellekte tutulur; inmeyenin yerinde kırık resim çıkmaz. WebKit aynı `src` yeniden yazılınca istek ATMAZ: önce `removeAttribute('src')`.
 - **Üst çubuk:** `js/engine.js` küçük yaşları "bitti" yeşili yapıp bitişte yıldızı boşaltıyor; `ustCubuk(yildiz)` bunu yalnız Yapboz ekranında düzeltir.
-- Test: `npm run test:yapboz` (22 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = yaş seviyesi,
+- Test: `npm run test:yapboz` (24 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = yaş seviyesi,
   `basamak`, `sonrakiParca` = SIRADAKİ yapbozun parça sayısı, `sonraki` = bitince gelecek resmin kimliği, `bekle`). `Yapboz.__basamak(b)` yaş bandının basamağını
   doğrudan kurar (30 parçayı iki resim çözmeden denemek için). `Yapboz.__bekle(ms)` biten resmin ekranda kalma süresini değiştirir: pano / kesim ölçen test
   süreyi UZATIR (denetimler yavaş makinede geçişle yarışmasın), yalnız geçişi deneyen kısaltır. Kural testi: `node tests/yapboz-motor.mjs`.
