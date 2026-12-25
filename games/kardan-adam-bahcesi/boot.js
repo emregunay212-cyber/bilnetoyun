@@ -540,9 +540,13 @@
         if (!metin) return;
         const k = canvas.getBoundingClientRect(), b = birim(k);
         // Menüde sağda "Nasıl Oynanır?" var; oyunda solda top sayacı, sağda Bakış / Ses
-        const sag = nasil.hidden ? k.width / 2 - (menude ? 612 : 384) * b : nasil.getBoundingClientRect().left - 8 - k.left - k.width / 2;
-        const en = 2 * sag;
-        ipucu.style.top = k.top + (menude ? 226 : 112) * b + "px";
+        const ust = k.top + (menude ? 226 : 112) * b;
+        let en = k.width - 2 * (menude ? 612 : 384) * b;
+        if (!nasil.hidden) {                              // bizim kartımız sola büyümüş olabilir; tablette alt başlık onun üstünde kalır
+            const n = nasil.getBoundingClientRect();
+            en = n.top < ust + 44 ? 2 * (n.left - 8 - k.left - k.width / 2) : k.width - 2 * 384 * b;
+        }
+        ipucu.style.top = ust + "px";
         ipucu.style.maxWidth = en + "px";
         ipucu.style.fontSize = menude ? Math.max(14, Math.min(22, (en - 34) / 22.6)) + "px" : "";
         // Küçük telefonda alt başlık tek satıra sığmaz, ikinci satır kahramanın başına biner: yükleme ekranında zaten yazıyordu

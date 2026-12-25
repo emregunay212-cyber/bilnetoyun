@@ -407,6 +407,7 @@ test.describe('telefon', () => {
                 expect(r.y, `${ad} üst`).toBeGreaterThanOrEqual(0);
                 expect(r.x >= oyna.x + oyna.en || r.y + r.height <= oyna.y, `${ad}: OYNA! açıkta`).toBe(true);
                 const alt = page.locator('#ipucu');
+                if (w > 800) await expect(alt, `${ad}: alt başlık yazıyor`).toBeVisible();
                 if (await alt.isVisible()) { const a = await alt.boundingBox(); expect(a.x + a.width <= r.x || a.y + a.height <= r.y, `${ad}: alt başlık açıkta`).toBe(true); }
                 const kotu = await nasil.evaluate((n) => {
                     const K = n.getBoundingClientRect(), L = [];

@@ -91,8 +91,8 @@ for (const m of ['Bir topun üstüne bak', 'Büyük topa yaklaş']) bak(uzak(m) 
 // 844x390 telefonda 38 boy = 14 px (üstteki üç adım 0,84 kat çizilir, 46 ister): oyun içinde küçük kalmış yazı yok
 const ADIM = ['Kar Topu Yap', 'Kardan Adamı Kur', 'Süsle!'];
 for (const m of [...ADIM, 'Kar Topları: 0/3', 'Kar Topları: {0}/{1}', 'Karakterini Seç', 'Küçük top', 'Orta top', 'BÜYÜK TOP!',
-    'Ses: Açık', 'Ses: Kapalı', 'Kamera: TPS (V)', 'Kamera: FPS (V)', 'KAMERA', 'ZIPLA', 'Geri Al (Z)', 'Temizle']) {
-    bak(Number(/<size=(\d+)>/.exec(dokun.get(m) || '')?.[1]) >= (ADIM.includes(m) ? 46 : 38), `dokunmatikte "${m}" okunur boyda`);
+    'Ses: Açık', 'Ses: Kapalı', 'Kamera: TPS (V)', 'Kamera: FPS (V)', 'KAMERA', 'ZIPLA', 'AL /\nKOY', 'KAR\nTOPU', 'Geri Al (Z)', 'Temizle']) {
+    bak(Number(/<size=(\d+)>/.exec(dokun.get(m) || '')?.[1]) >= (ADIM.includes(m) ? 46 : 38), `dokunmatikte "${m.replace('\n', ' ')}" okunur boyda`);
 }
 
 // Tanınmayan tablo (yeni Unity sürümü) ve metni değişmiş derleme: oyun kendi yazısıyla açılır

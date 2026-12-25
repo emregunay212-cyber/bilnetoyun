@@ -64,6 +64,8 @@
         ["Önce yere bak, sonra sol tıka basılı tut!", "Önce yere bak, sonra KAR TOPU'na bas!"],
         ["KAMERA", boy(38, "BAKIŞ")],
         ["ZIPLA", boy(38, "ZIPLA")],
+        ["AL /\nKOY", boy(40, "AL /\nKOY")],
+        ["KAR\nTOPU", boy(42, "KAR\nTOPU")],
         ["Kamera: TPS (V)", boy(40, "Bakış: Uzak")],
         ["Kamera: FPS (V)", boy(40, "Bakış: Yakın")],
         ["Ses: Açık", boy(40, "Ses: Açık")],
