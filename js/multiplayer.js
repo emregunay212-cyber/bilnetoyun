@@ -525,7 +525,7 @@ const Multiplayer = (() => {
     const kelime = temizle(word);
     if (!gosterilir(kelime)) await bankaBekle();
     if (oda !== currentLobbyId) return;      // beklerken çocuk çıktı
-    if (!gosterilir(kelime)) return emit('ERROR', { code: 'WORD_NOT_LISTED', message: 'Bu kelimeyi listemizde bulamadık. Başka bir kelime yaz.' });
+    if (!gosterilir(kelime)) return emit('ERROR', { code: 'WORD_NOT_LISTED', message: 'Bunu listemizde bulamadık, başka dene.' });
 
     const ref = db.ref('lobbies/' + oda);
     await ref.child(ben + 'Word').set(kelime);

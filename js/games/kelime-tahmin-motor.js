@@ -2,7 +2,7 @@
    KELİME TAHMİN · KURAL (DOM'suz; node tests/kelime-tahmin-motor.mjs)
    --------------------------------------------
    Çevrim içi maçın kuralı js/multiplayer.js'tedir. Burada "Zıp'la oyna" (tek kişilik altı bölüm), kayıt ve söz kuralları var.
-   Bölüm = 2 kelime, kelimeye 8 hak. İkisini toplam 10 tahminde bulan 3, ikisini bulan 2, birini bulan 1 yıldız alır.
+   Bölüm = 2 kelime, kelimeye 8 hak. İkisini bölümün `uc` sayısı kadar tahminde (toplam) bulan 3, ikisini bulan 2, birini bulan 1 yıldız alır.
    Sözcükler js/sozcuk-bankasi.js'ten, işaretler js/harf-ipucu.js'ten gelir (bu dosyadan önce yüklenirler).
    ============================================ */
 /* global module, require */
@@ -13,15 +13,16 @@
     'use strict';
 
     const ANAHTAR = 'kelimetahmin_stats';
-    const HAK = 8, UC_YILDIZ = 10, EN_COK_CICEK = 24;
-    /* harf: kelimenin boyu · konu: konunun kaç yanlış tahminden sonra yazılacağı (0 = baştan) · sakla: çocuk da kelime saklar */
+    const HAK = 8, EN_COK_CICEK = 24;
+    /* harf: kelimenin boyu · konu: konunun kaç yanlış tahminden sonra yazılacağı (0 = baştan) · sakla: çocuk da kelime saklar
+       uc: iki kelimede en çok bu kadar tahmin üç yıldız. Dört ve altı harfli kelime az, konu da çıkınca kolay bulunur: son bölümlerde sayı düşer ki zorluk artsın */
     const BOLUMLER = [
-        { harf: 4, konu: 0, sakla: false },
-        { harf: 5, konu: 0, sakla: true },
-        { harf: 5, konu: 2, sakla: true },
-        { harf: 4, konu: 4, sakla: true },
-        { harf: 5, konu: 4, sakla: true },
-        { harf: 6, konu: 6, sakla: true },
+        { harf: 4, konu: 0, sakla: false, uc: 10 },
+        { harf: 5, konu: 0, sakla: true, uc: 10 },
+        { harf: 5, konu: 2, sakla: true, uc: 10 },
+        { harf: 4, konu: 4, sakla: true, uc: 10 },
+        { harf: 5, konu: 4, sakla: true, uc: 9 },
+        { harf: 6, konu: 6, sakla: true, uc: 7 },
     ];
 
     const sec = (L, rast) => L[Math.floor(rast() * L.length)];
@@ -80,7 +81,7 @@
     }
 
     /* ---- yıldız ve kayıt ---- */
-    const yildiz = (bulunan, toplam) => (bulunan >= 2 ? (toplam <= UC_YILDIZ ? 3 : 2) : bulunan);
+    const yildiz = (b, bulunan, toplam) => (bulunan >= 2 ? (toplam <= BOLUMLER[b].uc ? 3 : 2) : bulunan);
 
     const sayi = (v, en) => Math.min(Math.max(Math.floor(Number(v)) || 0, 0), en);
     /** Ham kayıt (metin, nesne, null, bozuk) → { yildiz:{b1:3}, enAz:{b1:7}, mac, gosterildi } */
@@ -98,7 +99,7 @@
     }
     /** Bölümün o anki hâli kayda işlenir; hiçbir şey düşmez. bulunan: bulunan kelime, toplam: iki kelimedeki tahmin sayısı */
     function kayitIsle(kayit, b, bulunan, toplam) {
-        const K = kayitOku(kayit), a = 'b' + (b + 1), y = yildiz(bulunan, toplam);
+        const K = kayitOku(kayit), a = 'b' + (b + 1), y = yildiz(b, bulunan, toplam);
         if (y > (K.yildiz[a] || 0)) K.yildiz[a] = y;
         if (bulunan >= 2 && (!K.enAz[a] || toplam < K.enAz[a])) K.enAz[a] = toplam;
         return K;
@@ -110,5 +111,5 @@
         return 0;
     }
 
-    return { ANAHTAR, HAK, UC_YILDIZ, EN_COK_CICEK, BOLUMLER, ornekTahmin, kelimeSec, konuAcik, zipTahmin, olasi, tahminOlur, saklanir, soz, yildiz, kayitOku, kayitIsle, siradaki };
+    return { ANAHTAR, HAK, EN_COK_CICEK, BOLUMLER, ornekTahmin, kelimeSec, konuAcik, zipTahmin, olasi, tahminOlur, saklanir, soz, yildiz, kayitOku, kayitIsle, siradaki };
 });

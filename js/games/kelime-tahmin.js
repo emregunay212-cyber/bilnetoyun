@@ -7,7 +7,7 @@
      Zıp'la oyna   Lobby menüsündeki düğme → init(alan, { yalniz: true, bolum }). Ağ yok; kural kelime-tahmin-motor.js'te.
    LobiEk['kelime-tahmin'] lobinin iki ekranını giydirir: menu (iki balkon, bölümler) ve yazma (kelimeni sakla).
    Yerleşim: kt-genis (iki balkon yan yana), kt-dik (telefon), kt-yatik (yatay telefon); boyla() seçer ve saksı boyunu ölçer.
-   Resim inmezse etiketin rengi ve işareti yeter: oyun düz şekillerle oynanır.
+   Resim inmezse etiketin rengi ve işareti yeter: oyun düz şekillerle oynanır (kökte kt-resimsiz).
    ============================================ */
 /* global OyunGorsel */
 const KelimeTahmin = (() => {
@@ -17,6 +17,7 @@ const KelimeTahmin = (() => {
     const ADIM = 110;                 // harflerin açılma arası (ms)
     const GEC_MS = 6000;              // sonuç ekranı bu kadar sonra kendiliğinden geçer
     const DUZ = 50;                   // bundan küçük raf saksısı resimsiz çizilir (css .kt-duz)
+    const CIFT_MS = 450;              // çift dokunuşun ikincisi en geç bu kadar sonra gelir
     const BEKLE_MS = 45000;           // rakip bu kadar düşünürse çocuğa çıkabileceği söylenir
     const sade = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
@@ -25,6 +26,7 @@ const KelimeTahmin = (() => {
     let T = null;                     // Zıp'la oynanan bölüm
     let gorselSeti = null;
     let donusSaati = null;
+    let sonBasis = null;              // son dokunuş: { id, t, r (bastığı düğmenin yeri) }
     const saatler = new Set(), birak = [];
     const cikan = [];                 // bu oturumda çıkan kelimeler yinelenmez
 
@@ -41,6 +43,7 @@ const KelimeTahmin = (() => {
         saatler.add(s);
         return s;
     }
+    function salla(e) { e.classList.remove('kt-salla'); void e.offsetWidth; e.classList.add('kt-salla'); }
     const vazgec = (s) => { clearTimeout(s); saatler.delete(s); };
     const cal = (ses) => { try { AudioManager.play(ses); } catch (e) { /* ses yoksa oyun sürer */ } };
     /** Ekran değişirken: bekleyen saatler, klavye ve gözcü kapanır */
@@ -93,10 +96,10 @@ const KelimeTahmin = (() => {
     const DUZEN = () => Math.floor(Math.random() * 6);
 
     /* ---- saksı ---- */
-    /** Bir harflik saksı. tur: bos | yerinde | baska | yok */
-    function saksi(harf, boy) {
+    /** Bir harflik saksı; işareti acSaksi koyar. ipucu: yazma saksısı, ağzında yeri bulunan harfin etiketi de durur */
+    function saksi(harf, boy, ipucu) {
         const s = el('span', 'kt-saksi');
-        s.append(resim('saksi_bos', boy, 'kt-kil'), el('span', 'kt-bitki'), el('b', 'kt-harf', harf || ''));
+        s.append(resim('saksi_bos', boy, 'kt-kil'), el('span', 'kt-bitki'), ...(ipucu ? [el('span', 'kt-ipucu')] : []), el('b', 'kt-harf', harf || ''));
         return s;
     }
     function acSaksi(s, durum, cesit, boy, canli) {
@@ -126,8 +129,9 @@ const KelimeTahmin = (() => {
         /* üst sıra */
         const ust = el('div', 'kt-ust'), rozet = el('span', 'mp-turn-badge'), hakKutu = el('span', 'kt-hak'), hakSayi = el('b'), konu = el('span', 'kt-konu');
         const damla = el('img');
-        damla.src = window.OyunGorsel ? OyunGorsel.yol('ortak', 'damla') : '';
         damla.alt = '';
+        damla.onerror = () => damla.replaceWith('Hak');
+        damla.src = window.OyunGorsel ? OyunGorsel.yol('ortak', 'damla') : 'data:,';
         hakKutu.append(damla, hakSayi);
         konu.hidden = true;
         ust.append(rozet, hakKutu, konu);
@@ -146,7 +150,8 @@ const KelimeTahmin = (() => {
         rafIc.setAttribute('aria-label', 'Tahminlerin');
         raf.append(rafIc);
         saksilar.setAttribute('role', 'img');
-        const kutular = Array.from({ length: A.harf }, () => { const s = saksi('', 80); saksilar.append(s); return s; });
+        // Yazma saksısı boş durur; yerini bulduğu harf saksının ağzında küçük bir etikettir: yazılmış harf sanılmasın
+        const kutular = Array.from({ length: A.harf }, () => { const s = saksi('', 80, true); saksilar.append(s); return s; });
         yaz.append(saksilar, gir);
         orta.append(raf, yaz);
 
@@ -167,28 +172,45 @@ const KelimeTahmin = (() => {
         kelebek(kok);
         kap.replaceChildren(kok);
 
-        const s = S = { kok, A, tahminler: [], isaretler: {}, yazi: '', giden: null, sirada: true, bitti: false, acilis: 0, oKisi, benKisi, kutular, iz: Array(A.harf).fill(''), cesit: DUZEN() };
+        const s = S = { kok, A, tahminler: [], isaretler: {}, yazi: '', giden: null, sirada: true, bitti: false, acilis: 0, bosaldi: Date.now(), sonSoz: '', oKisi, benKisi, kutular, iz: Array(A.harf).fill(''), cesit: DUZEN() };
         const klavye = s.klavye = window.HarfKlavyesi.kur(klavyeYeri, {
             gir: 'Gir', girKabi: gir, ad: 'Harf klavyesi',
-            onHarf: (h) => { if (s.yazi.length >= A.harf || s.bitti) return; s.yazi += h; cal('tap'); yazYenile(); if (A.onYaz) A.onYaz(); },
+            onHarf: (h) => {
+                if (s.yazi.length >= A.harf || s.bitti) return;
+                s.yazi += h;
+                cal('tap');
+                yazYenile();
+                if (soz.classList.contains('kt-uyari')) s.soz(s.sonSoz);      // uyarı okundu: ipucu cümlesi geri gelir
+                if (A.onYaz) A.onYaz();
+            },
             onSil: () => { if (!s.yazi || s.bitti) return; s.yazi = s.yazi.slice(0, -1); yazYenile(); },
-            onGir: () => { if (s.yazi.length === A.harf && !s.giden && !s.bitti && s.sirada) A.onGonder(s.yazi); },
+            onGir: () => { if (s.yazi.length === A.harf) A.onGonder(s.yazi); else eksik(); },
         });
         klavye.girDugme.id = 'mp-guess-btn';
         birak.push(() => klavye.yoket());
 
+        /** Eksik harfle "Gir": ilk boş saksı sallanır, nedeni yazar */
+        function eksik() {
+            if (A.onYaz && A.onYaz()) return;                                  // Zıp'ın örneği sürüyordu: "Gir" onu geçti
+            if (!s.yazi && Date.now() - s.bosaldi < 900) return;               // kelimeyi gönderen "Gir"in ikinci dokunuşu ipucu cümlesini silmesin
+            s.uyar('Bütün harfleri yaz.', kutular[s.yazi.length]);
+        }
         /** Yalnız yazma saksıları değişir; raf yeniden çizilmez */
         function yazYenile() {
             const T1 = Array.from(s.yazi);
             kutular.forEach((k, i) => {
-                const h = T1[i] || '', e = k.lastChild;
-                e.textContent = h || s.iz[i];
+                const h = T1[i] || '', iz = s.iz[i] !== h ? s.iz[i] : '', e = k.children[2];
+                k.lastChild.textContent = h;
                 k.classList.toggle('kt-dolu', !!h);
-                k.classList.toggle('kt-iz', !h && !!s.iz[i]);
+                k.classList.toggle('kt-iz', !!iz);
+                if (e.textContent !== iz) { e.textContent = iz; window.HarfIpucu.isle(e, iz ? 'yerinde' : null); }
                 k.classList.toggle('kt-soluk', !!h && s.isaretler[h] === 'yok');
             });
-            saksilar.setAttribute('aria-label', T1.length ? 'Yazdığın: ' + s.yazi : A.harf + ' boş saksı');
-            klavye.girAcik(T1.length === A.harf && s.sirada && !s.giden && !s.bitti);
+            const bos = A.harf - T1.length, yerinde = s.iz.map((h, i) => h && `${i + 1}. harf ${h}`).filter(Boolean);
+            saksilar.setAttribute('aria-label', [T1.length && 'Yazdığın: ' + s.yazi, bos && bos + ' boş saksı', yerinde.length && 'Yerini bulduğun: ' + yerinde.join(', ')].filter(Boolean).join('. '));
+            // Sırası gelen çocuk "Gir"e hep basabilir: eksik harfte soluk durur ama basınca nedenini söyler
+            klavye.girAcik(s.sirada && !s.giden && !s.bitti);
+            klavye.girDugme.classList.toggle('kt-eksik', bos > 0);
         }
 
         /** Rafa bir sıra saksı koyar; sonuç gelince ac() ile harf harf açılır */
@@ -236,14 +258,13 @@ const KelimeTahmin = (() => {
 
         Object.assign(s, {
             yazYenile, sira, rakipTahmini,
-            yaz(k) { s.yazi = k; yazYenile(); },
-            soz(m, uyari) { soz.textContent = m; soz.classList.toggle('kt-uyari', !!uyari); },
-            uyar(m) {
+            yaz(k) { s.yazi = k; s.bosaldi = Date.now(); yazYenile(); },
+            soz(m, uyari) { soz.textContent = m; soz.classList.toggle('kt-uyari', !!uyari); if (!uyari) s.sonSoz = m; },
+            /** sallanan: yoksa bütün yazma sırası */
+            uyar(m, sallanan = saksilar) {
                 s.soz(m, true);
                 cal('error');
-                saksilar.classList.remove('kt-salla');
-                void saksilar.offsetWidth;
-                saksilar.classList.add('kt-salla');
+                salla(sallanan);
             },
             hak(n) {
                 hakSayi.textContent = n >= 999 || n === null ? '∞' : n;
@@ -262,21 +283,56 @@ const KelimeTahmin = (() => {
         });
         s.siraKimde(true);
         s.hak(A.hak);
-        boyaGozcusu(kok, boyla);
+        ekranKur(kok, boyla);
         boyla();
         return s;
     }
 
-    /** Sokak resmi adresini yazar (css değişkeni: resim adresi sürümüyle gelir) */
+    /** Sokak resmi adresini yazar (css değişkeni: resim adresi sürümüyle gelir). Bitki sayfası inene dek (hiç inmese de) saksılar düz kil renginde durur */
     function zemin(kok) {
         if (!window.OyunGorsel) return;
+        const G = gorsel();
+        if (G && !G.resim('bitki')) {
+            kok.classList.add('kt-resimsiz');
+            G.yukle('bitki').then(() => kok.classList.remove('kt-resimsiz'), () => {});
+        }
         for (const [d, ad] of [['--kt-genis', 'sokak_genis'], ['--kt-dik', 'sokak_dik'], ['--kt-demir', 'korkuluk'], ['--kt-rafi', 'raf']]) kok.style.setProperty(d, `url("${OyunGorsel.yol(id, ad)}")`);
     }
     function kelebek(kok) {
         const k = resim('kelebek', 60, 'kt-kelebek');
         if (k.tagName === 'CANVAS') kok.prepend(k);
     }
-    function boyaGozcusu(kok, f) {
+    /** Düğmenin (düğme değilse parmağın) yeri: ikinci dokunuş oraya düşerse eski ekranındır */
+    function basisYeri(oge, x, y) {
+        const d = oge && oge.closest('button');
+        return d ? d.getBoundingClientRect() : { left: x - 40, right: x + 40, top: y - 40, bottom: y + 40 };
+    }
+    /** Ekranın iki dokunma kuralı:
+        1. Yeni ekranı açan düğmeye çift dokunan çocuğun ikinci dokunuşu yeni ekrana geçmez (harf yazmaz, düğmeye basmaz).
+        2. Bir parmak ekranda dururken tarayıcı öteki parmağın dokunuşundan "click" üretmez: onu burada biz yaparız. Harf tuşları kendi bakar (HarfKlavyesi). */
+    function dokunmaKur(kok) {
+        const onceki = sonBasis, oteki = new Map(), dinle = (tur, f) => kok.addEventListener(tur, f, true), yut = (e) => { e.stopPropagation(); e.preventDefault(); };
+        let basti = false;
+        dinle('pointerdown', (e) => {
+            const t = Date.now(), r = onceki && onceki.r;
+            if (r && t - onceki.t < CIFT_MS && e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8) { onceki.t = t; yut(e); return; }
+            basti = true;
+            sonBasis = { id: e.pointerId, t, r: basisYeri(e.target, e.clientX, e.clientY) };
+            if (e.pointerType === 'touch' && !e.isPrimary && !e.target.closest('[data-harf], input')) oteki.set(e.pointerId, { oge: e.target, t, x: e.clientX, y: e.clientY });
+        });
+        dinle('pointerup', (e) => {
+            const o = oteki.get(e.pointerId), t = Date.now();
+            oteki.delete(e.pointerId);
+            if (sonBasis && sonBasis.id === e.pointerId) sonBasis.t = t;
+            if (o && t - o.t < 900 && Math.hypot(e.clientX - o.x, e.clientY - o.y) < 20 && o.oge.isConnected) o.oge.click();
+        });
+        dinle('pointercancel', (e) => oteki.delete(e.pointerId));
+        // Yutulan ya da önceki ekranda başlayan dokunuşun "click"i de geçmez
+        dinle('click', (e) => { if (e.isTrusted && e.detail && !basti && onceki && Date.now() - onceki.t < 700) yut(e); });
+    }
+    /** Her ekranın ortak kurulumu: dokunma kuralları, uzun basma, boy gözcüsü (f: boy değişince) */
+    function ekranKur(kok, f) {
+        dokunmaKur(kok);
         // uzun basınca menü açılmaz (ad ve oda kodu kutusu dışında: orada yapıştırılır)
         kok.addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
         if (typeof ResizeObserver !== 'function') { window.addEventListener('resize', f); birak.push(() => window.removeEventListener('resize', f)); return; }
@@ -310,7 +366,9 @@ const KelimeTahmin = (() => {
         const yer = s.orta.clientWidth - 4, gir = (s.klavye.girDugme.offsetWidth || 72) + 10, en = Math.min(dar ? 66 * b : 78 * b, H * (y === 'kt-yatik' ? 0.15 : dar ? (H < 560 ? 0.095 : 0.11) : 0.15));
         const yanda = Math.min((yer - gir) / n - 4, en), altta = Math.min(yer / n - 4, en), alta = yanda < 34 && altta > yanda && H >= 470 && y === 'kt-dik';
         s.kok.classList.toggle('kt-gir-alta', alta);
-        s.kok.style.setProperty('--y', Math.floor(Math.max(alta ? altta : yanda, 26)) + 'px');
+        const yb = Math.floor(Math.max(alta ? altta : yanda, 26));
+        s.kok.style.setProperty('--y', yb + 'px');
+        s.kok.classList.toggle('kt-ufak', yb < 40);          // küçük saksıda ipucu etiketi tiksiz ve dardır, komşusuna değmez
         // raf: en az `hedef` sıra görünsün; geniş ekranda iki sütun
         const raf = s.orta.firstChild;
         raf.style.marginTop = '';
@@ -391,7 +449,7 @@ const KelimeTahmin = (() => {
             if (durdu || document.hidden) return;
             gecen += d;
             cizgi.style.transform = `scaleX(${Math.min(gecen / GEC_MS, 1)})`;
-            if (gecen >= GEC_MS) { clearInterval(saat); f(); }
+            if (gecen >= GEC_MS) { clearInterval(saat); sonBasis = { id: null, t: simdi, r: dugme.getBoundingClientRect() }; f(); }      // tam o an basan çocuğun dokunuşu yeni ekrana geçmesin
         }, 100);
         birak.push(() => clearInterval(saat));
         p.addEventListener('click', (e) => {
@@ -455,7 +513,7 @@ const KelimeTahmin = (() => {
     }
     function oyna() {
         const B = K().BOLUMLER[T.b];
-        const s = sahne({ ben: 'top', o: 'zip', ad: 'Zıp', harf: B.harf, hak: K().HAK, kendi: T.sakli, yalniz: true, onGonder: yalnizGonder, onYaz: () => { if (T.anlat) T.anlat.bitir(); if (T.el) T.el(); } });
+        const s = sahne({ ben: 'top', o: 'zip', ad: 'Zıp', harf: B.harf, hak: K().HAK, kendi: T.sakli, yalniz: true, onGonder: yalnizGonder, onYaz: () => { const a = T.anlat; if (a) a.bitir(); if (T.el) T.el(); return !!a; } });
         s.rozet.replaceChildren(`${T.b + 1}. bölüm`, el('i', '', ` · ${T.no + 1}/2`));
         konuBak();
         s.soz(T.no ? `Yeni kelimem de ${B.harf} harfli. Bul bakalım!` : `${B.harf} harfli bir kelime sakladım. Bul bakalım!`);
@@ -583,7 +641,7 @@ const KelimeTahmin = (() => {
             s.benKisi.poz('sevin');
         } else s.oKisi.poz('dur');
         bekle(sure + (buldu ? 700 : 900), () => {
-            const sonBolum = t.b === K().BOLUMLER.length - 1, bitti = t.no === 1, y = K().yildiz(t.bulunan, t.toplam);
+            const sonBolum = t.b === K().BOLUMLER.length - 1, bitti = t.no === 1, y = K().yildiz(t.b, t.bulunan, t.toplam);
             const kelimeler = [{ ad: 'Zıp’ın kelimesi', kelime: t.satir.duz, alt: buldu ? `${t.say} tahminde buldun` : '' }];
             if (t.sakli) kelimeler.push({ ad: 'Senin kelimen', kelime: t.sakli, alt: t.zipBuldu ? `Zıp ${t.zipBuldu} tahminde buldu` : 'Zıp bulamadı' });
             if (buldu) { try { Particles.celebrate(); } catch (e) { /* kutlama süs */ } }
@@ -599,7 +657,7 @@ const KelimeTahmin = (() => {
             if (ana.f !== menuyeDon) dugmeler.push({ ad: 'Menü', f: menuyeDon });
             sonuc({
                 baslik: y ? `${t.b + 1}. bölüm tamam!` : 'Bu kez olmadı.', tur: y ? 'win' : 'draw', kelimeler, yildiz: { b: t.b, n: y },
-                not: y === 3 ? `İki kelimeyi ${t.toplam} tahminde buldun.` : y === 2 ? `${t.toplam} tahminde buldun. ${K().UC_YILDIZ} tahminde üç çiçek açar.` : y === 1 ? 'Bir kelime buldun. İkisini de bul, daha çok çiçek açsın.' : 'İki kelime de saklı kaldı.',
+                not: y === 3 ? `İki kelimeyi ${t.toplam} tahminde buldun.` : y === 2 ? `${t.toplam} tahminde buldun. ${K().BOLUMLER[t.b].uc} tahminde üç çiçek açar.` : y === 1 ? 'Bir kelime buldun. İkisini de bul, daha çok çiçek açsın.' : 'İki kelime de saklı kaldı.',
                 dugmeler, gec: ana.f,
             });
         });
@@ -763,7 +821,7 @@ const KelimeTahmin = (() => {
         const ark = el('div', 'kt-arkadas');
         ark.append(el('h3', '', 'Arkadaşınla oyna'), ad, dugmeler);
         ana.replaceChildren(tablo, ziple, bolumler, ark, geri);
-        boyaGozcusu(ana, () => yerlesim(ana));
+        ekranKur(ana, () => yerlesim(ana));
         yerlesim(ana);
         // Enter sıradaki bölümü açar; ad yazan çocuğun imleci elinden alınmaz
         ziple.focus({ preventScroll: true });
@@ -774,6 +832,7 @@ const KelimeTahmin = (() => {
         temizle();
         if (K()) gorsel();
         kok.classList.add('kt', 'kt-sakla');
+        kok.classList.toggle('kt-uzun', A.harf > 6);
         zemin(kok);
         const n = A.harf, bas = el('h2', '', A.yalniz ? 'Kelimeni sakla, Zıp bulsun.' : 'Kelimeni sakla, arkadaşın bulsun.');
         const rakip = el('p', 'word-setup-opponent');
@@ -789,17 +848,23 @@ const KelimeTahmin = (() => {
         let yazi = '', kapali = false;
         const klavye = window.HarfKlavyesi.kur(klv, {
             gir: 'Sakla', girKabi: gir,
-            onHarf: (h) => { if (yazi.length < n) { yazi += h; cal('tap'); yenile(); } },
+            onHarf: (h) => { if (yazi.length < n) { yazi += h; cal('tap'); yenile(); if (durum.classList.contains('error')) durumYaz('', ''); } },
             onSil: () => { yazi = yazi.slice(0, -1); yenile(); },
             onGir: () => { if (yazi.length === n && !kapali) { kapali = true; A.gonder(yazi); if (kapali) kilit(true); } },
         });
         const kapat = () => klavye.yoket();
         birak.push(kapat);
         klavye.girDugme.className = 'lobby-btn lobby-btn-create lobby-submit-btn';
+        // Eksik harfle "Sakla": düğme kapalıdır, dokunana nedeni yazar
+        gir.addEventListener('click', () => { if (kapali || yazi.length === n) return; durumYaz('Bütün harfleri yaz.', 'error'); cal('error'); salla(K1[yazi.length]); });
         function yenile() {
             K1.forEach((k, i) => { k.lastChild.textContent = yazi[i] || ''; k.classList.toggle('kt-dolu', !!yazi[i]); k.classList.toggle('filled', !!yazi[i]); });
             klavye.girAcik(yazi.length === n);
         }
+        const boy = () => {
+            const { H, y, b } = yerlesim(kok), W = kutular.clientWidth - parseFloat(getComputedStyle(kutular).paddingRight);
+            kok.style.setProperty('--y', Math.floor(Math.max(Math.min(W / n - 5, (y === 'kt-genis' ? 84 : 62) * Math.max(b, 1), H * (y === 'kt-yatik' ? 0.16 : 0.13)), 26)) + 'px');
+        };
         // Öneri: tek dokunuşta saksılara yazılır, çocuk isterse değiştirir
         let verilen = [];
         function oner() {
@@ -810,17 +875,14 @@ const KelimeTahmin = (() => {
                 b.onclick = () => { if (kapali) return; cal('tap'); yazi = w; yenile(); durumYaz('', ''); };
                 return b;
             }));
+            boy();                       // basık pencerede öneriler saksıların yanındadır: onlara kalan yer değişir
         }
         const onerDugme = el('button', 'kt-oner', 'Üç kelime öner');
         onerDugme.onclick = () => { cal('tap'); oner(); };
         if (A.yalniz) oner(); else oneriler.append(onerDugme);
         function kilit(evet) { kapali = evet; klavye.kapat(evet); klavye.girDugme.textContent = evet ? 'Saklandı' : 'Sakla'; oneriler.hidden = evet; }
         function durumYaz(m, sinif) { durum.textContent = m; durum.className = 'word-setup-status' + (sinif ? ' ' + sinif : ''); }
-        const boy = () => {
-            const { H, y, b } = yerlesim(kok), W = kutular.clientWidth - parseFloat(getComputedStyle(kutular).paddingRight);
-            kok.style.setProperty('--y', Math.floor(Math.max(Math.min(W / n - 5, (y === 'kt-genis' ? 84 : 62) * Math.max(b, 1), H * (y === 'kt-yatik' ? 0.16 : 0.13)), 26)) + 'px');
-        };
-        boyaGozcusu(kok, boy);
+        ekranKur(kok, boy);
         boy();
         yenile();
         return {

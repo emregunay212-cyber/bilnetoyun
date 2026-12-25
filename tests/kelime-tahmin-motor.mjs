@@ -54,23 +54,23 @@ function oyna(b, robot) {
         const G = []; let red = 0, buldu = false;
         while (G.length < M.HAK && !buldu) {
             const t = ROBOT[robot](M.BOLUMLER[b].harf, M.konuAcik(b, G.length) ? gizli.konu : null, G);
-            if (!M.tahminOlur(t)) { if (++red > 5000) return { yildiz: M.yildiz(bulunan, toplam), takildi: true }; continue; }
+            if (!M.tahminOlur(t)) { if (++red > 5000) return { yildiz: M.yildiz(b, bulunan, toplam), takildi: true }; continue; }
             G.push({ tahmin: t, sonuc: P.degerlendir(t, gizli.duz) });
             buldu = t === gizli.duz;
         }
         toplam += G.length; if (buldu) bulunan++;
     }
-    return { yildiz: M.yildiz(bulunan, toplam), takildi: false };
+    return { yildiz: M.yildiz(b, bulunan, toplam), takildi: false };
 }
 const oran = (x) => (100 * x / OYUN).toFixed(1).replace('.0', '');
 const olcum = {};
 for (const robot of ['kusursuz', 'sasan', 'rastgele', 'harf']) olcum[robot] = M.BOLUMLER.map((_, b) => { const D = Array.from({ length: OYUN }, () => oyna(b, robot)); return { uc: D.filter((d) => d.yildiz === 3).length, sifir: D.filter((d) => d.yildiz === 0).length, takilan: D.filter((d) => d.takildi).length, D }; });
 
 denet('kusursuz robot her bölümde en az %97 üç yıldız', () => { for (const o of olcum.kusursuz) assert.ok(o.uc >= OYUN * 0.97, oran(o.uc)); return olcum.kusursuz.map((o) => oran(o.uc)).join(' '); });
-denet('şaşan çocuk (%35): ilk üç bölümde en az %90 üç yıldız, sonrakiler daha zor; hiçbirinde yıldızsız kalmaz', () => {
+denet('şaşan çocuk (%35): ilk üç bölümde en az %90 üç yıldız, 4-6 her biri öncekinden zor; hiçbirinde yıldızsız kalmaz', () => {
     const L = olcum.sasan.map((o) => 100 * o.uc / OYUN);
     assert.ok(Math.min(L[0], L[1], L[2]) >= 90, L.join(' '));
-    for (const b of [3, 4, 5]) assert.ok(L[b] < Math.min(L[0], L[1], L[2]) && L[b] >= 40, L.join(' '));
+    for (const b of [3, 4, 5]) assert.ok(L[b] <= Math.min(...L.slice(0, b)) - 5 && L[b] >= 30, L.join(' '));      // zorluk sonda düşmez
     assert.ok(olcum.sasan.every((o) => o.sifir <= OYUN * 0.03), 'yıldızsız kalan çok');
     return olcum.sasan.map((o) => oran(o.uc)).join(' ');
 });
@@ -120,7 +120,8 @@ denet('KALEM/MELAK: başka, başka, yerinde, başka, başka; sözler çocuğun h
     assert.equal(M.soz('KAKAO', P.degerlendir('KAKAO', 'KALEM')), 'K ve A yerinde.');
 });
 denet('yıldız ve kayıt: ilk kelimede 1, düşmez, bozuk kayıt ve bilinmeyen alan sorun olmaz', () => {
-    assert.deepEqual([[2, 10], [2, 11], [2, 16], [1, 9], [0, 16]].map(([b, t]) => M.yildiz(b, t)), [3, 2, 2, 1, 0]);
+    assert.deepEqual([[2, 10], [2, 11], [2, 16], [1, 9], [0, 16]].map(([b, t]) => M.yildiz(0, b, t)), [3, 2, 2, 1, 0]);
+    M.BOLUMLER.forEach((B, b) => assert.deepEqual([M.yildiz(b, 2, B.uc), M.yildiz(b, 2, B.uc + 1)], [3, 2], `${b + 1}. bölümün üç yıldız sınırı`));
     let k = M.kayitIsle(null, 0, 1, 4);
     assert.deepEqual([k.yildiz, k.enAz], [{ b1: 1 }, {}]);
     k = M.kayitIsle(k, 0, 2, 7); assert.deepEqual([k.yildiz.b1, k.enAz.b1], [3, 7]);

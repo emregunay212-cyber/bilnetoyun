@@ -40,7 +40,7 @@
 /* ── Saksı: kil, bitki, üstünde harf etiketi ── */
 .kt-saksi { position: relative; display: block; flex: none; width: var(--w); height: calc(var(--w) * .84); margin-top: calc(var(--w) * .36); }
 .kt-kil { position: absolute; inset: 0; width: 100%; height: 100%; }
-span.kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
+span.kt-kil, .kt-resimsiz .kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
 .kt-bitki { position: absolute; left: 0; right: 0; bottom: 78%; height: calc(var(--w) * .62); }
 .kt-bitki > * { position: absolute; left: 50%; bottom: 0; width: auto; height: 100%; transform: translateX(-50%); transform-origin: 50% 100%; }
 .kt-bitki[data-durum=baska] > * { height: 80%; }
@@ -143,11 +143,18 @@ span.kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
 /* ── Yazma sırası ── */
 .kt-yaz { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 2px 0 6px; }
 .kt-gir-alta .kt-yaz { flex-direction: column; gap: 5px; }
-.kt-saksilar { display: flex; justify-content: center; gap: 4px; --w: var(--y); }
+/* Üst pay: ipucu etiketi saksının ağzından yukarı taşar, rafa değmez */
+.kt-saksilar { display: flex; justify-content: center; gap: 4px; --w: var(--y); padding-top: calc(var(--ipucu) - var(--y) * .2); --ipucu: max(21px, calc(var(--y) * .34)); }
 .kt-saksilar .kt-saksi { margin-top: 0; }
 .kt-saksilar .kt-bitki { display: none; }
 .kt-dolu .kt-harf { box-shadow: 0 0 0 2px var(--yaz) inset; }
-.kt-iz .kt-harf { background: #cfe6d6; color: #3d6853; }
+/* Yerini bulduğu harf: saksının ağzına takılı, tikli küçük etiket. Yazılan harfin yeri altında boş durur */
+.kt-ipucu { display: none; position: absolute; z-index: 1; left: 50%; bottom: 76%; height: var(--ipucu); min-width: calc(var(--ipucu) * 1.5); padding: .16em 1em 0 .3em; box-sizing: border-box; transform: translateX(-50%); align-items: center; border-radius: 5px; font-size: max(14px, calc(var(--ipucu) * .7)); font-weight: 700; line-height: 1; box-shadow: 0 0 0 1.5px var(--krem), 0 2px 2px rgba(60, 35, 15, .35); }
+.kt-iz .kt-ipucu { display: flex; }
+.kt-ufak .kt-saksilar { --ipucu: 17px; padding-top: calc(14px - var(--y) * .2); }
+.kt-ufak .kt-ipucu { min-width: 0; width: calc(100% - 1px); padding: 0; justify-content: center; }
+.kt-ufak .kt-ipucu.hi::after { display: none; }
+.kt-ipucu.hi::after { right: .16em; bottom: .16em; width: .68em; height: .68em; }
 .kt-soluk .kt-harf { background: #d8ccb6; color: #5a4a38; box-shadow: none; }
 .kt-salla { animation: kt-salla .26s ease-in-out; }
 @keyframes kt-salla { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -155,8 +162,9 @@ span.kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
     min-width: 72px; height: 48px; margin: 0; padding: 0 14px 3px; border-radius: 14px; background-color: var(--yesil); background-image: none; color: #fff;
     box-shadow: inset 0 -4px 0 var(--yesil-koyu); font-size: 19px;
 }
-.kt .hk-gir[aria-disabled=true] { opacity: 1; background-color: #d9c7a6; color: #5a4a38; box-shadow: inset 0 -4px 0 #bfa97f; }
-.kt .hk-gir.hk-basili { background-color: var(--yesil-koyu); color: #fff; }
+/* kt-eksik: harfler tamam değil; soluk ama basılınca nedenini söyler */
+.kt .hk-gir[aria-disabled=true], .kt .hk-gir.kt-eksik { opacity: 1; background-color: #d9c7a6; color: #5a4a38; box-shadow: inset 0 -4px 0 #bfa97f; }
+.kt .hk-gir.hk-basili:not(.kt-eksik) { background-color: var(--yesil-koyu); color: #fff; }
 
 /* ── Klavye tezgâhı ── */
 .kt-tus { grid-area: tus; display: grid; gap: 5px; padding: 6px 4px 8px; background: #7c4824 linear-gradient(#a9683a, #7c4824 7px); }
@@ -218,8 +226,12 @@ span.kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
 .kt-dik.kt-kisa .kt-ust { padding-top: 2px; min-height: 40px; }
 .kt-dik.kt-kisa .kt-tus { gap: 4px; padding: 5px 4px 6px; }
 .kt-dik.kt-kisa .kt-yaz { gap: 5px; padding: 0 0 3px; }
+.kt-dik.kt-kisa.kt-gir-alta .kt-yaz { gap: 2px; }
 .kt-dik.kt-kisa .kt-raf { padding-top: 2px; }
 .kt-dik .kt-raf { padding-top: 4px; }
+.kt-dik.kt-uzun .kt-oneriler { gap: 6px; }
+.kt-dik.kt-uzun .kt-oneri { padding: 0 9px; font-size: 15px; letter-spacing: 0; }
+@media (max-width: 340px) { .kt-dik .kt-ust { gap: 4px; padding-left: 5px; } .kt-dik .mp-turn-badge, .kt-dik .kt-hak, .kt-dik .kt-konu { padding: 0 8px; } }
 /* Dar telefonda kendi kelimem de çizilince üst sırada hak ve konu kalır; bölümün sayısı lobide ve sonuçta yazar */
 @media (max-width: 600px) { .kt-dik.kt-yalniz:has(.kt-benim:not(:empty)) .mp-turn-badge { display: none; } }
 /* kendi kelimem telefonda: kil yok, harf kutusunun üstünde onun ektiği çıkar */
@@ -270,7 +282,7 @@ span.kt-kil { border-radius: 4px 4px 28% 28%; background: var(--kiremit); }
 .kt-bekle:empty { display: none; }
 .kt-saksilik { position: relative; display: block; width: 150px; height: 84px; flex: none; }
 .kt-kasa { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
-span.kt-kasa { height: 40%; border-radius: 6px; background: var(--tahta); }
+span.kt-kasa, .kt-resimsiz .kt-kasa { height: 40%; border-radius: 6px; background: var(--tahta); }
 .kt-yer { position: absolute; bottom: 45%; width: 30%; height: 62%; }
 .kt-yer:nth-of-type(1) { left: 8%; } .kt-yer:nth-of-type(2) { left: 35%; } .kt-yer:nth-of-type(3) { left: 62%; }
 .kt-yer > * { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; transform: translateX(-50%); transform-origin: 50% 100%; }
@@ -425,6 +437,9 @@ span.kt-kasa { height: 40%; border-radius: 6px; background: var(--tahta); }
 .kt-dik.kt-kisa.kt-sakla { gap: 5px; }
 .kt-dik.kt-kisa.kt-sakla h2 { font-size: 19px; padding: 6px 12px; }
 .kt-dik.kt-kisa.kt-sakla .lobby-submit-btn { min-height: 44px; height: 44px; }
+/* Sekiz harfli üç öneri 320 px'te tek sıraya, haber tek satıra sığar */
+.kt.kt-dik.kt-kisa.kt-uzun .kt-oneri { padding: 0 6px; font-size: 14px; }
+.kt.kt-dik.kt-kisa.kt-sakla .word-setup-status { padding: 2px 8px; font-size: 14px; }
 .kt-dik.kt-kisa .kt-oneri { padding: 0 11px; font-size: 16px; }
 .kt.kt-yatik.kt-sakla { grid-template: "bas klv" "not klv" "kutu klv" "oneri klv" "gir klv" / minmax(0, 1fr) minmax(0, 412px); align-content: center; gap: 5px 8px; }
 .kt.kt-yatik.kt-sakla h2 { font-size: 18px; padding: 6px 12px; }
@@ -445,10 +460,21 @@ span.kt-kasa { height: 40%; border-radius: 6px; background: var(--tahta); }
 .kt-dar .hk-gir, .kt-serit .hk-gir { min-width: 62px; height: 44px; padding-inline: 8px; font-size: 18px; }
 @media (max-height: 475px) { .kt-dar .hi-anahtar { display: none; } }
 .kt.kt-dar.kt-sakla { grid-template: "bas bas" "kutu gir" "oneri oneri" "klv klv" / minmax(0, 1fr) auto; }
+/* Yedi, sekiz saksı "Sakla"nın yanına sığmaz: düğme başlığın yanına çıkar */
+.kt.kt-dar.kt-uzun.kt-sakla { grid-template: "bas gir" "kutu kutu" "oneri oneri" "klv klv" / minmax(0, 1fr) auto; }
 .kt.kt-dar.kt-sakla .lobby-submit-btn, .kt.kt-serit.kt-sakla .lobby-submit-btn { min-width: 96px; padding: 0 12px; margin-right: 6px; font-size: 18px; }
 .kt-dar.kt-sakla > .word-setup-opponent, .kt-serit.kt-sakla > .word-setup-opponent { display: none; }
 .kt.kt-dar.kt-sakla > .word-setup-status, .kt.kt-serit.kt-sakla > .word-setup-status { grid-area: bas; z-index: 1; align-self: center; font-size: 14px; }
+/* Haber başlığın yerine yazılır; başlık yerini tutar ama görünmez, altından sarkmaz */
+.kt.kt-dar.kt-sakla:has(.word-setup-status:not(:empty)) > h2, .kt.kt-serit.kt-sakla:has(.word-setup-status:not(:empty)) > h2 { visibility: hidden; }
 .kt.kt-dar.kt-sakla .word-klavye, .kt.kt-serit.kt-sakla .word-klavye { padding: 4px; }
+/* Sonuç kaymadan sığar: saksılık başlığın yanında */
+.kt-dar .kt-son-ic { grid-template-columns: auto minmax(0, 1fr); }
+.kt-dar .kt-son-bas:first-child, .kt-dar .kt-kartlar, .kt-dar .kt-dugmeler { grid-column: 1 / -1; }
+.kt.kt-dar .kt-son .kt-saksilik { width: 92px; height: 52px; }
+.kt.kt-dar .kt-son h2 { font-size: 21px; }
+.kt-dar .kt-son-bas p, .kt-dar .kt-anlam { font-size: 14px; line-height: 1.2; }
+.kt-dar .kt-kart b { font-size: 20px; }
 /* kt-serit: yatay, 300 px'ten kısa. Klavye üç sıra olup alta iner; söz solda, saksılar ortada */
 .kt-serit.mp-game { grid-template: "ust orta ben" auto "o orta ben" minmax(0, 1fr) "tus tus tus" auto / minmax(180px, 26%) minmax(0, 1fr) auto; }
 .kt-serit.kt-yalniz { padding-right: 0; }
@@ -475,10 +501,11 @@ span.kt-kasa { height: 40%; border-radius: 6px; background: var(--tahta); }
     .kt-serit .kt-tus { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
     .kt-serit .kt-tus .hi-anahtar { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 }
-.kt.kt-serit.kt-sakla { grid-template: "bas kutu" minmax(36px, auto) "oneri gir" "klv klv" / minmax(0, auto) minmax(0, 1fr); align-content: end; gap: 0 6px; }
+.kt.kt-serit.kt-sakla { grid-template: "bas kutu" minmax(34px, auto) "oneri gir" "klv klv" / minmax(0, auto) minmax(0, 1fr); align-content: end; gap: 0 6px; }
 .kt.kt-serit.kt-sakla h2 { align-self: center; padding: 3px 10px; font-size: 15px; }
-.kt.kt-serit.kt-sakla > .word-setup-status { width: 0; min-width: 100%; line-height: 1.15; }
+.kt.kt-serit.kt-sakla > .word-setup-status { width: 0; min-width: calc(100% - 6px); min-height: 0; margin-left: 6px; padding: 1px 8px; line-height: 1.1; }
 .kt.kt-dar.kt-sakla > .word-setup-status { justify-self: start; margin-left: 6px; max-width: calc(100% - 96px); }
+.kt.kt-dar.kt-sakla:not(:has(.kt-menu)) > .word-setup-status { justify-self: center; margin: 0; max-width: calc(100% - 12px); }
 .kt.kt-serit.kt-sakla .word-klavye { border-radius: 0; }
 /* Tek kişilikte "Menü" burada da sağ üsttedir */
 .kt.kt-sakla .kt-menu { position: absolute; z-index: 3; right: 10px; top: 8px; margin: 0; }

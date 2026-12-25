@@ -227,6 +227,104 @@ test.describe('dokunma', () => {
         await expect(p.locator('.kt-hak')).toHaveAttribute('aria-label', '7 hakkın var');
         expect(hatalar).toEqual([]);
     });
+
+    /** 1. bölüm, gizli kelimeler belli */
+    const bolum = async (context, L) => {
+        const o = await lobiyeGir(context, { kayit: { yildiz: {}, enAz: {}, mac: 0, gosterildi: 1 } });
+        await o.p.evaluate((l) => { let i = 0; window.KelimeTahminMotor.kelimeSec = () => window.SozcukBankasi.bul(l[i++ % l.length]); }, L);
+        return o;
+    };
+    const dokunYaz = async (p, w) => { for (const h of w) await p.locator(`[data-harf="${h}"]`).tap(); };
+    const ipuclari = (p) => p.locator('.kt-saksilar .kt-saksi').evaluateAll((L) => L.map((s) => { const e = s.querySelector('.kt-ipucu'); return e.getClientRects().length ? e.textContent : ''; }));
+
+    test('bulunan harf saksıda yazılmış gibi durmaz; eksik harfle "Gir" nedenini söyler', async ({ context }) => {
+        const { p, hatalar } = await bolum(context, ['KEDİ']);
+        await p.locator('.kt-bolum').first().tap();
+        await p.waitForSelector('.kt-saksilar');
+        const gir = p.locator('#mp-guess-btn'), soz = p.locator('.kt-soz'), harfler = () => p.locator('.kt-saksilar .kt-harf').allTextContents();
+        for (const [k, s] of [['SERİ', 'E ve İ yerinde.'], ['KURT', 'K yerinde.']]) {
+            await dokunYaz(p, k);
+            await gir.tap();
+            await gir.tap();                                                     // çift dokunan "Gir" ipucu cümlesini silmez
+            await expect(soz).toHaveText(s);
+        }
+        await expect.poll(() => ipuclari(p)).toEqual(['K', 'E', '', 'İ']);
+        expect(await harfler(), 'saksılar boş').toEqual(['', '', '', '']);
+        await dokunYaz(p, 'D');
+        expect(await harfler()).toEqual(['D', '', '', '']);
+        expect(await ipuclari(p), 'K’nin yeri hâlâ yazar').toEqual(['K', 'E', '', 'İ']);
+        const ortusen = await p.locator('.kt-saksilar .kt-saksi').first().evaluate((s) => s.querySelector('.kt-ipucu').getBoundingClientRect().bottom - s.querySelector('.kt-harf').getBoundingClientRect().top);
+        expect(ortusen, 'etiket yazılan harfin üstüne binmez').toBeLessThanOrEqual(1);
+        await p.locator('[data-harf="Sil"]').tap();
+        await dokunYaz(p, 'KED');
+        expect([await harfler(), await ipuclari(p)]).toEqual([['K', 'E', 'D', ''], ['', '', '', 'İ']]);
+        await p.waitForTimeout(500);
+        await gir.tap();
+        await expect(soz).toHaveText('Bütün harfleri yaz.');
+        await expect(p.locator('.kt-saksilar .kt-saksi').nth(3)).toHaveClass(/kt-salla/);
+        await expect(p.locator('.kt-hak'), 'hak gitmez').toHaveAttribute('aria-label', '6 hakkın var');
+        await expect(p.locator('.kt-sira')).toHaveCount(2);
+        await dokunYaz(p, 'İ');
+        await expect(soz, 'yazınca ipucu cümlesi geri gelir').toHaveText('K yerinde.');
+        await gir.tap();
+        await expect(p.locator('.kt-son h2')).toHaveText('Buldun!');
+        expect(hatalar).toEqual([]);
+    });
+
+    test('çift dokunuşun ikincisi yeni ekrana geçmez; başka yere hemen dokunan çocuğun harfi yazılır', async ({ context }) => {
+        const { p, hatalar } = await bolum(context, ['KEDİ', 'KAPI']);
+        await p.locator('.kt-bolum').first().tap();
+        await p.waitForSelector('.kt-saksilar');
+        await p.locator('[data-harf="K"]').tap();                                // hemen
+        expect(await yazili(p)).toBe('K');
+        await dokunYaz(p, 'EDİ');
+        await p.locator('#mp-guess-btn').tap();
+        const son = p.locator('.kt-son');
+        await expect(son).toBeVisible();
+        await p.waitForTimeout(400);                                             // kart yerine otursun
+        const r = await p.locator('.kt-ana').boundingBox(), x = r.x + r.width * 0.35, y = r.y + r.height / 2;
+        const altinda = () => p.evaluate(([a, b]) => !!document.elementFromPoint(a, b).closest('[data-harf]'), [x, y]);
+        await p.touchscreen.tap(x, y);
+        await p.touchscreen.tap(x, y);
+        await expect(p.locator('.mp-turn-badge')).toContainText('2/2');
+        expect(await altinda(), 'eski düğmenin yerinde bir harf tuşu var').toBe(true);
+        expect(await yazili(p)).toBe('');
+        await p.waitForTimeout(600);
+        await p.touchscreen.tap(x, y);
+        expect((await yazili(p)).length, 'sonra aynı yer yazar').toBe(1);
+        expect(hatalar).toEqual([]);
+    });
+
+    test('bir parmak ekranda dururken düğmeler de çalışır; duran parmağın kalkması dokunuş sayılmaz', async ({ context, browserName }) => {
+        test.skip(browserName !== 'chromium', 'iki parmak yalnız CDP ile verilir');
+        const { p, hatalar } = await bolum(context, ['KEDİ', 'KAPI']);
+        const cdp = await context.newCDPSession(p), gonder = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }), duran = { x: 6, y: 300, id: 1 };
+        const orta = async (q) => { const r = await p.locator(q).first().boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 2 }; };
+        const oteki = async (q) => { const m = await orta(q); await gonder('touchStart', [duran, m]); await gonder('touchEnd', [m]); };
+        await gonder('touchStart', [duran]);
+        await oteki('.kt-ziple');
+        await p.waitForSelector('.kt-saksilar');
+        for (const h of 'KEDİ') await oteki(`[data-harf="${h}"]`);
+        await oteki('#mp-guess-btn');
+        await expect(p.locator('.kt-son')).toBeVisible();
+        await p.waitForTimeout(400);
+        await oteki('.kt-son h2');
+        await expect(p.locator('.kt-bekle'), 'dokunan bekletir').toContainText('Bekliyor');
+        await oteki('.kt-ana');
+        await expect(p.locator('.mp-turn-badge')).toContainText('2/2');
+        expect(await yazili(p)).toBe('');
+        // Uzun duran ikinci parmak "Menü"nün üstündeyken kalkarsa basılmış sayılmaz
+        const m = await orta('.kt-menu');
+        await gonder('touchStart', [duran, m]);
+        await p.waitForTimeout(1100);
+        await gonder('touchEnd', [m]);
+        await p.waitForTimeout(200);
+        await expect(p.locator('.kt-saksilar')).toBeVisible();
+        await oteki('.kt-menu');
+        await expect(p.locator('.kt-lobi')).toBeVisible();
+        await gonder('touchEnd', []);
+        expect(hatalar).toEqual([]);
+    });
 });
 
 test.describe('ekran', () => {
@@ -334,6 +432,11 @@ test.describe('ekran', () => {
         await p.waitForSelector('.kt-saksilar');
         await kelimeyiBul(p);
         await expect(p.locator('.kt-kart b').first()).not.toBeEmpty();
+        await p.locator('.kt-ana').click();
+        await expect(p.locator('.kt-saksilar .kt-saksi')).toHaveCount(4);
+        // Damlanın hata olayı ekran açıldıktan hemen sonra gelir: son durum beklenir
+        await expect.poll(() => p.evaluate(() => ({ kirik: [...document.querySelectorAll('.kt img')].filter((i) => i.complete && !i.naturalWidth).length, hak: document.querySelector('.kt-hak').innerText.replace(/\s+/g, ' '), saksi: [...document.querySelectorAll('.kt-saksilar .kt-kil')].map((e) => getComputedStyle(e).backgroundColor) })), { message: 'kırık resim yok, boş saksı düz kil renginde' })
+            .toEqual({ kirik: 0, hak: 'Hak 8', saksi: Array(4).fill('rgb(180, 85, 47)') });
         expect(istek, 'her dosya en çok birkaç kez istenir').toBeLessThan(40);
         expect(hatalar).toEqual([]);
     });
@@ -354,6 +457,29 @@ test.describe('ekran', () => {
 
 test.describe('arkadaşınla', () => {
     test.describe.configure({ timeout: 120000 });
+
+    for (const [w, h] of [[320, 490], [320, 454], [568, 274]]) {
+        test(`${w}x${h}: kelime saklanınca haber başlığın yerine geçer, üstüne binmez`, async ({ context }) => {
+            const S = await ikiSayfa(context, SLUG, { width: w, height: h }), [A, B] = S;
+            await odaKur(A, B, 'oda');
+            const p = A.p, baslik = p.locator('.kt-sakla h2'), durum = p.locator('.word-setup-status');
+            await expect(baslik).toBeVisible();
+            await p.locator('[data-harf="K"]').click();
+            await p.locator('.lobby-submit-btn').click({ force: true });                    // eksik harf: düğme kapalı ama nedenini söyler
+            await expect(durum).toHaveText('Bütün harfleri yaz.');
+            await p.locator('[data-harf="Sil"]').click();
+            for (const [k, soz] of [['YANLI', /listemizde bulamadık/], ['KALEM', /kabul edildi/]]) {
+                for (const x of k) await p.locator(`[data-harf="${x}"]`).click();
+                await p.locator('.lobby-submit-btn').click();
+                await expect(durum).toHaveText(soz);
+                await expect(baslik, k).toBeHidden();
+                const o = await durum.evaluate((e) => { const r = e.getBoundingClientRect(), a = document.getElementById('game-area').getBoundingClientRect(); return { sigar: r.left >= a.left && r.right <= a.right && r.top >= a.top - 0.5 && e.scrollWidth <= e.clientWidth + 1, binen: ['.word-boxes', '.word-gir', '.word-klavye'].filter((q) => { const t = document.querySelector('.kt-sakla ' + q).getBoundingClientRect(); return Math.min(r.right, t.right) - Math.max(r.left, t.left) > 1 && Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top) > 1; }) }; });
+                expect(o, k).toEqual({ sigar: true, binen: [] });
+                for (let i = 0; i < 5 && k !== 'KALEM'; i++) await p.locator('[data-harf="Sil"]').click();
+            }
+            expect(S.flatMap((s) => s.hatalar)).toEqual([]);
+        });
+    }
 
     test('maç iki ekranda biter; kelimeler, anlam ve çiçek görünür; sonuç kendiliğinden geçmez', async ({ context }) => {
         const S = await ikiSayfa(context, SLUG), [A, B] = S;
