@@ -52,9 +52,15 @@ const yeniTanisma = () => !o.istatistik().plays && !o.raf().length;
 
 /* ================= dokunma: her parmak ayrı ================= */
 /** Tarayıcı ikinci parmaktan click üretmez; basış pointer olaylarından sayılır. aninda: parmak inince (BAS), değilse aynı öğede kalkınca */
+let sonBasis = null;
+/* Parmak kalkınca ekran değişirse tarayıcının ardından gelen click'i altta yeni beliren düğmeye ya da tuşa düşer (raf açılır açılmaz kapanırdı): o click yutulur */
+addEventListener('click', (ev) => {
+  const b = sonBasis; sonBasis = null;
+  if (b && ev.detail && performance.now() - b.t < 700 && !b.e.contains(ev.target)) { ev.stopImmediatePropagation(); ev.preventDefault(); }
+}, true);
 function dokun(e, is, aninda) {
   const inen = new Set(); let son = -1e9;
-  const yap = (ev) => { son = performance.now(); sesAc(); is(ev); };
+  const yap = (ev) => { son = performance.now(); if (ev.type !== 'click') sonBasis = { e, t: son }; sesAc(); is(ev); };
   e.addEventListener('pointerdown', (ev) => { if (ev.pointerType === 'mouse' && ev.button) return; if (e.disabled) return; inen.add(ev.pointerId); e.classList.add('basili'); if (aninda) yap(ev); });
   const birak = (ev) => { if (!inen.delete(ev.pointerId)) return; if (!inen.size) e.classList.remove('basili'); if (ev.type === 'pointerup' && !aninda && !e.disabled) { const r = e.getBoundingClientRect(); if (ev.clientX >= r.left - 8 && ev.clientX <= r.right + 8 && ev.clientY >= r.top - 8 && ev.clientY <= r.bottom + 8) yap(ev); } else if (ev.type === 'pointerup') son = performance.now(); };
   addEventListener('pointerup', birak, true); addEventListener('pointercancel', birak, true);

@@ -273,4 +273,28 @@ test.describe('sitenin içinde', () => {
             expect(await oyun.locator('body').evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
         }
     });
+    // Parmağın ardından gelen click, yeni açılan ekranda aynı yerdeki düğmeye ya da tuşa düşmesin
+    test('dokunuş tek iş yapar: raf açık kalır ve kapanır, "İngilizce sayfa" boş tahta açar, sayfa rafta okunur', async ({ page, context }) => {
+        await seedGuest(context, ['gunluk-kelime']);
+        for (const [width, height] of [[390, 780], [320, 568], [844, 390]]) {
+            await page.setViewportSize({ width, height });
+            await page.goto('/?oyun=gunluk-kelime');
+            const oyun = page.frameLocator('#game-area iframe'), dokun = (q) => oyun.locator(q).first().tap(), raf = oyun.locator('#raf');
+            await expect(oyun.locator('body')).toHaveClass(/hazir/);
+            await oyun.locator('body').evaluate(() => { localStorage.removeItem('gunlukkelime_save'); localStorage.removeItem('gunlukkelime_stats'); location.reload(); });
+            await expect(oyun.locator('body')).toHaveClass(/hazir/);
+            const ne = `${width}x${height}`;
+            for (let i = 0; i < 2; i++) {
+                await dokun('#bRaf'); await page.waitForTimeout(150); await expect(raf, `${ne} raf açılır`).toBeVisible();
+                await dokun('#bRafKapat'); await page.waitForTimeout(150); await expect(raf, `${ne} raf kapanır`).toBeHidden();
+            }
+            for (const h of await oyun.locator('body').evaluate(() => tahta().hedef)) await dokun(`#kasa [data-harf="${h}"]`);
+            await dokun('#bBas');
+            await dokun('#bSonraki'); await page.waitForTimeout(150);
+            await expect(oyun.locator('.yuva')).toHaveCount(4);
+            await expect(oyun.locator('.yuva.dolu'), `${ne} hayalet harf yok`).toHaveCount(0);
+            await dokun('#bRaf'); await dokun('#raf .kart:not(.acik)'); await page.waitForTimeout(150);
+            await expect(oyun.locator('#rafSayfa .sayfa'), `${ne} sayfa rafta okunur`).toBeVisible();
+        }
+    });
 });
