@@ -1,5 +1,5 @@
-/* OYUN: Günlük Kelime — okul geneli aynı Wordle (Faz 5 / 4.15)
-   Eğitsel seri — bağımsız tek-dosya HTML oyunu (games/gunluk-kelime/index.html),
+/* OYUN: Günlük Kelime — "Dere Kenarı Gazetesi": manşetin eksik sözcüğü, günde bir Türkçe + bir İngilizce (Faz 5 / 4.15)
+   Eğitsel seri — bağımsız HTML oyunu (games/gunluk-kelime/index.html),
    iframe ile gömülür; kayıt window.storage → localStorage + gameSaves senkronu.
    Yıldız vermez (eğitsel seri kilitsiz). */
 
@@ -12,7 +12,7 @@ const GunlukKelime = (() => {
         container = gameArea;
         clear(gameArea);
         iframe = document.createElement('iframe');
-        iframe.src = 'games/gunluk-kelime/index.html?v=1';
+        iframe.src = 'games/gunluk-kelime/index.html?v=2';
         iframe.className = 'gk-iframe';
         iframe.setAttribute('allow', 'fullscreen; autoplay');
         iframe.setAttribute('tabindex', '0');
