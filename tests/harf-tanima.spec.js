@@ -96,6 +96,20 @@ async function harfCiz(page, g, b, titreme = 0) {
     }
 }
 
+// Üçüncü bölüm istenen harflerle başlar
+async function harflerle(page, L) {
+    await page.evaluate((k) => { HarfMotor.BOLUMLER[2].kademe = k; }, L);
+    await bolumAc(page, 3);
+    const b = await sira(page);
+    expect(b.harf).toBe(L[0]);
+    return b;
+}
+// Birden çok parmak: [ne ('bas' | 'git' | 'kalk'), parmak, x, y]
+const parmaklar = (page, L) => page.evaluate((adimlar) => adimlar.forEach(([ne, no, x, y]) => {
+    const hedef = ne === 'bas' ? document.elementFromPoint(x, y) : window;
+    hedef.dispatchEvent(new PointerEvent({ bas: 'pointerdown', git: 'pointermove', kalk: 'pointerup' }[ne], { bubbles: true, cancelable: true, pointerId: no, pointerType: 'touch', isPrimary: no === 31, clientX: x, clientY: y, button: 0, buttons: 1 }));
+}), L);
+
 // Bir bölümü ekrandan okuyarak bitirir. bas(seçici): gerçek giriş; g: çizen parmak
 async function oyna(page, bolum, bas, g, titreme) {
     for (let i = 0; i < 40; i++) {
@@ -193,6 +207,63 @@ test.describe('dokunmatik telefon', () => {
         expect(r).toEqual({ once: [1, 0], sonra: [1, 0] });
     });
 
+    test('5. bölüm: başka kabukta duran başparmak kalkınca yanlış sayılmaz; öteki parmak sürüklerken de', async ({ page }) => {
+        await ac(page, 5);
+        const b = await sira(page), [[u, k], [u2, k2], [, k3]] = b.dogru, o = async (s) => { const q = await orta(page, s); return [q.x, q.y]; };
+        const U = await o(u), K = await o(k), U2 = await o(u2), K2 = await o(k2), K3 = await o(k3);
+        // Dokunarak: başparmak üçüncü küçük kabukta durur, biraz kıpırdar, sonra kalkar
+        await parmaklar(page, [['bas', 31, K3[0] + 20, K3[1]], ['bas', 32, ...U], ['kalk', 32, ...U], ['bas', 32, ...K], ['kalk', 32, ...K], ['git', 31, K3[0] + 8, K3[1] + 4], ['kalk', 31, K3[0] + 8, K3[1] + 4]]);
+        expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
+        await expect(page.locator(k3)).not.toHaveClass(/sonuk|surukle/);
+        // Sürükleyerek: başparmak öteki parmak yoldayken iner, o bıraktıktan sonra kalkar
+        await parmaklar(page, [['bas', 32, ...U2], ['git', 32, (U2[0] + K2[0]) / 2, (U2[1] + K2[1]) / 2], ['bas', 31, ...K3], ['git', 32, ...K2], ['kalk', 32, ...K2], ['kalk', 31, ...K3]]);
+        expect(await puan(page)).toMatchObject({ correct: 2, wrong: 0 });
+        // Tek parmakla dokunuş yine sayılır
+        await parmaklar(page, [['bas', 31, ...K3], ['kalk', 31, ...K3]]);
+        expect(await puan(page)).toMatchObject({ correct: 3, wrong: 0 });
+    });
+
+    test('okun yanında duran başparmak çizimi tutmaz: öteki parmak çizer, başparmak kalkınca çizgi ilerlemez', async ({ page }) => {
+        await ac(page);
+        const b = await harflerle(page, ['L', 'T', 'E', 'A', 'C']), n = b.cizgiler[0], bp = [Math.max(6, n[0][0] - 16), n[0][1] + 14], L = [['bas', 31, ...bp]];
+        const yari = Math.floor(n.length / 2);
+        L.push(['bas', 32, ...n[0]]);
+        for (let i = 3; i < yari; i += 3) L.push(['git', 32, ...n[i]], ['git', 31, bp[0] + i % 3, bp[1]]);
+        L.push(['git', 32, ...n[yari]], ['kalk', 32, ...n[yari]], ['kalk', 31, ...bp]);
+        await parmaklar(page, L);
+        const u = await orta(page, '.ht-uc');
+        expect(Math.hypot(u.x - n[yari][0], u.y - n[yari][1]), 'ok öteki parmağın bıraktığı yerde').toBeLessThan(26);
+        await parmaklar(page, [['bas', 31, ...bp], ['bas', 32, ...n[yari]], ...n.slice(yari).filter((_, i) => i % 3 === 0).map((p) => ['git', 32, ...p]), ['git', 32, ...n[n.length - 1]], ['kalk', 32, ...n[n.length - 1]], ['kalk', 31, ...bp]]);
+        for (const z of b.cizgiler.slice(1)) await parmaklar(page, [['bas', 32, ...z[0]], ...z.filter((_, i) => i % 3 === 0).map((p) => ['git', 32, ...p]), ['git', 32, ...z[z.length - 1]], ['kalk', 32, ...z[z.length - 1]]]);
+        await expect.poll(async () => (await puan(page)).correct).toBe(1);
+        expect((await puan(page)).wrong).toBe(0);
+    });
+
+    test('kaydırmadan yalnız dokunan çocuk: her dokunuş çizgiyi ilerletir, durunca el gösterir; hep başka yere dokunana Top yardım eder', async ({ page }) => {
+        await ac(page);
+        await harflerle(page, ['L', 'T', 'E', 'A', 'C']);
+        const dokun = async (x, y) => { await page.touchscreen.tap(x, y); }, uc = () => orta(page, '.ht-uc');
+        const a = await uc();
+        await dokun(a.x + 6, a.y - 5);
+        const c = await uc();
+        expect(c.y - a.y, 'ilk dokunuşta ok ilerledi').toBeGreaterThan(20);
+        await expect(page.locator('.ht-el'), 'durunca el nasıl kaydırılacağını gösterir').toBeVisible({ timeout: 5000 });
+        let n = 1;
+        for (; n < 20 && (await puan(page)).correct === 0; n++) { const u = await uc().catch(() => null); if (u) await dokun(u.x, u.y); }
+        expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
+        expect(n).toBeLessThan(16);
+        const b = await sira(page);
+        expect(b.harf).toBe('T');
+        const uzak = b.cizgiler[1][b.cizgiler[1].length - 1];     // T: üst çizginin sağ ucu, ok solda ya da gövdenin başında
+        const u0 = await uc(), nokta = Math.hypot(uzak[0] - u0.x, uzak[1] - u0.y) > 90 ? uzak : [u0.x, u0.y + 220];
+        for (let i = 0; i < 8; i++) await dokun(...nokta);
+        await expect(page.locator('.ht-el')).toBeVisible();
+        expect(await puan(page)).toMatchObject({ correct: 1, wrong: 0 });
+        await dokun(...nokta);
+        await expect.poll(async () => { const u = await uc(); return Math.hypot(u.x - u0.x, u.y - u0.y); }, { message: 'Top çizgiyi çizdi, ok sıradakinin başında' }).toBeGreaterThan(20);
+        expect(await puan(page)).toMatchObject({ correct: 1, wrong: 1 });
+    });
+
     test('5. bölüm sürükleyerek: küçükten büyüğe de olur; boşa bırakılan döner', async ({ page, browserName }) => {
         test.setTimeout(120000);
         await ac(page, 5);
@@ -285,6 +356,30 @@ test.describe('davranış', () => {
         const c = await sira(page);
         await page.evaluate(([d, y]) => { const at = (s, no) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: no, pointerType: 'touch', clientX: r.left + 20, clientY: r.top + 20, button: 0, buttons: 1 })); }; at(d, 21); at(y, 22); }, [c.dogru[0][0], c.yanlis[0][0]]);
         expect(await puan(page), 'aynı anda basılan ikinci seçenek sayılmaz').toMatchObject({ correct: 1, wrong: 0 });
+    });
+
+    test('noktalı harf: noktaya kayarak gelen, noktadan noktaya ya da gövdeden noktaya kaldırmadan geçen parmak da bitirir', async ({ page }) => {
+        await ac(page);
+        const g = fare(page), git = async (a, b) => { for (let i = 1; i <= 5; i++) await g.git(a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5); };
+        const govde = async (n, kalk = true) => { await g.bas(...n[0]); for (let i = 4; i < n.length; i += 4) await g.git(...n[i]); await g.git(...n[n.length - 1]); if (kalk) await g.kalk(); };
+        const bitti = async (ad) => { await expect.poll(async () => (await puan(page)).correct, ad).toBe(1); expect((await puan(page)).wrong).toBe(0); };
+        let [n, d1, d2] = (await harflerle(page, ['İ', 'T', 'E', 'A', 'C'])).cizgiler;
+        await govde(n);
+        const uzak = [d1[0][0] + 150, d1[0][1] + 20];
+        await g.bas(...uzak);
+        expect((await puan(page)).correct).toBe(0);
+        await git(uzak, d1[0]);
+        await g.kalk();
+        await bitti('İ: noktanın uzağına basıp noktaya kayan');
+        [n, d1, d2] = (await harflerle(page, ['Ö', 'T', 'E', 'A', 'C'])).cizgiler;
+        await govde(n);
+        await g.bas(...d1[0]); await git(d1[0], d2[0]); await g.kalk();
+        await bitti('Ö: noktadan noktaya');
+        [n, d1, d2] = (await harflerle(page, ['Ü', 'T', 'E', 'A', 'C'])).cizgiler;
+        await govde(n, false);
+        expect((await puan(page)).correct, 'gövde bitince noktalar kendiliğinden konmaz').toBe(0);
+        await git(n[n.length - 1], d1[0]); await git(d1[0], d2[0]); await g.kalk();
+        await bitti('Ü: gövdeden noktalara');
     });
 
     test('kaldırıp sürdüren çocuk kaldığı yerden çizer; ekran döner, çizgi durur', async ({ page }) => {
@@ -424,6 +519,28 @@ test('bölüm sonunda ekran dönerse kale ortada kalır, eski harf geri gelmez',
     await expect(page.locator('.ht-kap')).toHaveAttribute('data-bicim', 'dik');
     await expect.poll(async () => { const k = await page.locator('.ht-kale').boundingBox().catch(() => null); return !k || (k.x > -20 && k.x + k.width < 410 && k.y > 60 && k.y + k.height < 800 && k.width > 250); }).toBe(true);
     if (await page.locator('.ht-kap.senlik').count()) await expect(page.locator('.ht-kum')).toBeHidden();
+});
+
+test('oyunun son sözü her boyda ekrana sığar, yinelenecek yönerge kalmayınca ses düğmesi de yok', async ({ page }) => {
+    test.setTimeout(90000);
+    await ac(page);
+    await page.evaluate(() => { const f = HarfMotor.baslat; HarfMotor.baslat = (...a) => { const O = f(...a); while (O.i < O.liste.length - 1) { O.soru.bitti = true; O.sonraki(); } return O; }; });
+    for (const [W, H] of [[320, 568], [320, 454], [390, 664], [768, 1024], [844, 390], [568, 274], [1366, 768]]) {
+        await page.setViewportSize({ width: W, height: H });
+        await bolumAc(page, 6);
+        await harfCiz(page, fare(page), await sira(page));
+        await page.waitForFunction(() => document.querySelector('.ht-kap.senlik'), null, { timeout: 8000 });
+        const r = await page.evaluate(() => {
+            const K = document.querySelector('.ht-kap').getBoundingClientRect(), e = document.querySelector('.ht-yazi');
+            e.style.letterSpacing = '.02em';          // Linux ve Android yazıyı biraz geniş çizer
+            const q = e.getBoundingClientRect();
+            return { yazi: e.textContent, sol: q.left - K.left, sag: K.right - q.right, ust: q.top - K.top, boy: parseFloat(getComputedStyle(e).fontSize), dugme: document.querySelector('.ht-dinle').getBoundingClientRect().width };
+        });
+        expect(r.yazi).toBe('Bütün harfler bulundu!');
+        expect(Math.min(r.sol, r.sag, r.ust), `${W}×${H} ${JSON.stringify(r)}`).toBeGreaterThanOrEqual(1);
+        expect(r.boy).toBeGreaterThanOrEqual(17);
+        expect(r.dugme).toBe(0);
+    }
 });
 
 test('resimler inmezse: düz biçimler ve yazılarla oynanır, istek yağmaz', async ({ page }) => {
