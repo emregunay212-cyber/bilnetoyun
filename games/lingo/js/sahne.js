@@ -32,7 +32,7 @@ window.LingoSahne = (function () {
                     const alt = R ? r * (yBoy + ara) - ara + 2 : 0;
                     let d = min(enCokD, en / (n + 1.85));
                     while (d > 18 && d * 1.78 + dalAlt(d, r) + alt > boy) d -= 0.5;
-                    if (d < (R > 1 ? 26 : 22)) continue;
+                    if (d < (R > 1 ? max(26, min(40, 0.8 * en / (n + 1.85))) : 22)) continue;      // yaprak sığsın diye tırtıl ufalmaz: harf okunur kalsın
                     const puan = 2.2 * min(1, d / 84) + min(1, q / 32) + (r === 1 ? 0.12 : 0) - (c === 3 || c === 2 ? 0.04 : 0);
                     if (!iyi || puan > iyi.puan) iyi = { puan, c, r, q, d, yEn, yBoy, ara, alt, R };
                     if (!R) break;

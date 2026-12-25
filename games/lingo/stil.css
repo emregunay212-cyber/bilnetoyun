@@ -113,7 +113,7 @@ body:is(.yatay, .mini) #ipucu::after { display: none; }
 #msg .ornek::after { inset: 4px; width: auto; height: auto; }
 #msg.sars { animation: sars 380ms var(--cik); }
 @keyframes sars { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
-.genis #msg { font-size: 18px; min-height: 34px; }
+.genis #msg { font-size: 18px; min-height: 34px; } .dik:not(.dar) #ileti { min-height: 38px; } @media (max-width: 440px) { .dik:not(.dar) #msg { font-size: 15px; padding: 3px 8px; } }
 .yatay #msg { font-size: 15px; min-height: 26px; padding: 2px 12px; } .yatay #ileti { min-height: 26px; }
 .dar #ileti { min-height: 44px; } .dar #msg { flex: 1; font-size: 15px; padding: 2px 6px; min-height: 40px; }
 #hak { flex: none; display: inline-flex; align-items: center; gap: 2px; font: 700 16px 'Fredoka', sans-serif; padding: 2px 8px 2px 4px; border-radius: 14px; background: var(--kagit); }

@@ -285,6 +285,7 @@ test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; har
                 const mini = document.body.classList.contains('mini'), T = [...document.querySelectorAll('.tirtil .tile')].map((e) => e.getBoundingClientRect()), K = [...document.querySelectorAll('.hk-tus')].map((e) => e.getBoundingClientRect()), P = [...document.querySelectorAll('#board .row')].map((e) => e.getBoundingClientRect());
                 const ip = k('#ipucu'), kb = k('#kb'), il = k('#msg');
                 icinde('ipucu', ip); icinde('klavye', kb); icinde('ileti', il); T.forEach((r, i) => icinde('boğum ' + i, r)); K.forEach((r, i) => icinde('tuş ' + i, r)); P.forEach((r, i) => icinde('yaprak ' + i, r));
+                const sahne = k('#sahne'), alan = `${Math.round(sahne.top)} ${Math.round(sahne.height)}`, tahta = document.getElementById('board'); if (!tahta || tahta.dataset.alan !== alan) o.push('harfler boğumlardan kaymış');
                 if (T[0].width < enAzBogum) o.push('boğum ' + T[0].width.toFixed(1));
                 K.forEach((r) => { if (r.width < 43.9 || r.height < 43.9) o.push(`tuş ${r.width.toFixed(1)}x${r.height.toFixed(1)}`); });
                 const kes = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;

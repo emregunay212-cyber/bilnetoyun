@@ -81,7 +81,9 @@
         for (const [k, v] of Object.entries(sinif)) B.classList.toggle(k, v);
         if (sinif.dar !== darMi) { darMi = sinif.dar; klavyeKur(); }
         S.boyut(w, h);
-        if (M) turCiz(false);
+        if (!M) return;
+        if (faz === 'ac' && !M.bitti) hizlandir();
+        turCiz(false);
     }
     function klavyeKur() {
         if (klavye) klavye.yoket();
@@ -96,7 +98,9 @@
 
     /** Boğumları, yaprakları ve yazıları baştan kurar (yeni kelime, ölçü değişimi). buyu: uzayarak gelir */
     function turCiz(buyu) {
+        ustCiz(); ipucuCiz();                                 // önce yazılar: ipucu iki satıra kayarsa sahne küçülür
         const kap = $('board'), a = $('sahne').getBoundingClientRect(), n = M.boy;
+        kap.dataset.alan = Math.round(a.top) + ' ' + Math.round(a.height);
         S.tur(M.kip === 'team' ? TAKIM[M.sira].tur : 'yesil');
         yer = S.yerles({ x: a.left, y: a.top, w: a.width, h: a.height }, n, buyu);
         kap.textContent = '';
@@ -113,7 +117,7 @@
         });
         kap.style.setProperty('--n', n);
         S.kutular(kutular);
-        govdeCiz(); yapraklar(); ustCiz(); ipucuCiz(); klavyeCiz();
+        govdeCiz(); yapraklar(); klavyeCiz();
     }
     /** Biten kelimede harfin doğru yazılışı: HİKAYE yazılır, HİKÂYE görünür */
     const yazim = (i) => { const L = Array.from(M.kelime.s); return L.length === M.boy ? L[i] : M.harfler[i]; };
@@ -404,6 +408,8 @@
 
     /* ---------- açılış ---------- */
     let olcZaman = 0;
+    // Yazı tipi geç iner ya da ipucu satır değiştirirse sahne kayar: harfler (HTML) boğumlardan (tuval) ayrılmasın
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => { cancelAnimationFrame(olcZaman); olcZaman = requestAnimationFrame(() => { const a = $('sahne').getBoundingClientRect(); if (M && $('board').dataset.alan !== Math.round(a.top) + ' ' + Math.round(a.height)) olc(); }); }).observe($('sahne'));
     addEventListener('resize', () => { cancelAnimationFrame(olcZaman); olcZaman = requestAnimationFrame(olc); });
     (async () => {
         if (typeof SozcukBankasi === 'undefined' || !SozcukBankasi.liste({ dil: 'tr', harf: 2 }).length) { soz('Kelimeler gelmedi. Sayfayı yenile.'); return; }
