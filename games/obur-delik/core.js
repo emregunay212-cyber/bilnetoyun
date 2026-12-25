@@ -526,9 +526,56 @@
         return y >= 0 ? y : Math.max(0, bul((n) => n < 3));
     }
 
+    // ── Dokunmatik kol (saf; olayları iletmek ve halkayı çizmek game.js'in işi) ──
+    // Her parmağın kendi kolu vardır, merkezi parmağın konduğu yerdir. Delik bir anda TEK parmağı dinler: kolun sahibini.
+    // 1. Sahibi dururken kayan öteki parmak kolu alır: boştaki koldan 8 px, itilmiş koldan 30 px kayınca (düğmeyi ıskalayan parmak bu
+    //    kadar kaymaz). Sahibi sürdükçe ötekilerin kayması baştan sayılır; o sırada duran parmağın kolu sıfırlanır.
+    // 2. Sahibi kalkınca kol ekranda kalan parmağa sıfırdan geçer; kolunu iterken kaptırmış olan ise kaldığı itişle sürer.
+    const KOL = { olu: 8, bos: 16, al: 30, uc: 50 };       // px: bundan az itiş deliği kıpırdatmaz · bundan az itilmiş kol boşta sayılır · itilmiş kolu almak için kayma · kolun ucu
+    function kolKur() {
+        const P = new Map();       // ekrandaki parmaklar: id → { x, y, mx, my: kolunun merkezi, sx, sy: kaymaya başladığı yer, kaptirdi }
+        const kol = { id: null, itis: 0, x: 0, y: 0, tx: 0, ty: 0, dx: 0, dy: 0 };      // sahibi, kaç px itildi, merkezi, topun yeri (px), deliğin yönü (0-1)
+        const itis = (p) => Math.hypot(p.x - p.mx, p.y - p.my), kayma = (p) => Math.hypot(p.x - p.sx, p.y - p.sy);
+        const say = (p) => { p.sx = p.x; p.sy = p.y; };                                 // kaymasını buradan say
+        const sifirla = (p) => { p.mx = p.x; p.my = p.y; p.kaptirdi = false; };
+        function sur(id, p) {      // kol bu parmağın
+            const m = itis(p), dx = p.x - p.mx, dy = p.y - p.my, top = m > KOL.uc ? KOL.uc / m : 1;
+            const g = m < KOL.olu ? 0 : Math.min(1, (m - KOL.olu) / (KOL.uc - KOL.olu)) / m;      // küçük titremeler deliği kaydırmaz
+            p.kaptirdi = false;
+            Object.assign(kol, { id, itis: m, x: p.mx, y: p.my, tx: dx * top, ty: dy * top, dx: dx * g, dy: dy * g });
+        }
+        function bas(id, x, y) {
+            const p = { x, y };
+            sifirla(p); say(p); P.set(id, p);
+            if (kol.id === null || kol.id === id) sur(id, p);
+        }
+        function kay(id, x, y) {
+            const p = P.get(id);
+            if (!p) return;
+            p.x = x; p.y = y;
+            if (id === kol.id) {
+                sur(id, p);
+                if (kol.itis > KOL.bos && kayma(p) >= KOL.bos) for (const e of P.values()) { if (kayma(e) < KOL.olu / 2) sifirla(e); say(e); }
+            } else if (kayma(p) >= (kol.itis > KOL.bos ? KOL.al : KOL.olu)) {
+                const e = P.get(kol.id);
+                say(e); say(p); sur(id, p);
+                e.kaptirdi = true;
+            }
+        }
+        function kalk(id) {
+            P.delete(id);
+            if (id !== kol.id) return;
+            const L = [...P], [yeni, p] = L.find((e) => e[1].kaptirdi) || L[0] || [];
+            if (!p) { Object.assign(kol, { id: null, itis: 0, tx: 0, ty: 0, dx: 0, dy: 0 }); return; }
+            if (!p.kaptirdi || itis(p) <= KOL.bos) sifirla(p);
+            say(p); sur(yeni, p);
+        }
+        return { kol, bas, kay, kalk };
+    }
+
     const api = { rng, TIPLER, BOLUMLER, RAKIPLER, KADEMELER, BLOK, YOL, DUSME_SN, YUTMA_ORAN, ATIL, BIBER, SACILAN,
         delikR, yutabilir, hiz, haritaKur, oyunKur, adim, botYon, sonuc, birinciMi, atil, biberAt, biberDurum, biberMenzil, biberHedef, onunde,
-        ADLAR, LOKMA, kayitCoz, acikMi, kayitIsle, siradaki };
+        ADLAR, LOKMA, kayitCoz, acikMi, kayitIsle, siradaki, KOL, kolKur };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.ObCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

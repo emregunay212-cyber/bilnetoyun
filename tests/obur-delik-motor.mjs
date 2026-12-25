@@ -1,5 +1,5 @@
 // Obur Delik kuralları (tarayıcısız): yıldız geri düşmez, biber bedelsiz ve hedefsiz atılmaz, kayıt kazanıldığı anda işlenir,
-// 1. yıldız dalgın küçük çocuğa göre ayarlı ama karalayan alamaz. Bölümlerin tavanı: obur-delik-bot.mjs
+// dokunmatik kolda iki parmak birbirini bozmaz, 1. yıldız dalgın küçük çocuğa göre ayarlı ama karalayan alamaz. Bölümlerin tavanı: obur-delik-bot.mjs
 import { createRequire } from 'node:module';
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 const C = createRequire(import.meta.url)('../games/obur-delik/core.js');
@@ -44,6 +44,52 @@ function kurallar() {
     ben.biberBekle = 0;
     bekle(C.biberDurum(s, ben) === 'hazir', 'bekleme bitince hazır olmadı');
     bekle(C.biberDurum(C.oyunKur(0), C.oyunKur(0).delikler[0]) === 'yok', 'rakipsiz bölümde biber var');
+}
+
+// ── Dokunmatik kol: iki parmak (gerçek dokunuşla: obur-delik.spec.js) ──
+{
+    const YON = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+    /** kaydir: parmağı bulunduğu yerden (dx, dy) kadar, `adim` px'lik hamlelerle; yon: deliğe giden itiş "x,y" */
+    const kur = () => {
+        const { kol, bas, kay, kalk } = C.kolKur(), yer = {};
+        return { kol, kalk, bas(id, x, y) { yer[id] = [x, y]; bas(id, x, y); }, git(id, x, y) { yer[id] = [x, y]; kay(id, x, y); }, yon: () => [kol.dx, kol.dy].map((v) => (Math.round(v * 100) / 100 || 0).toFixed(2)).join(),
+            kaydir(id, dx, dy, adim = 6) { const [x, y] = yer[id], n = Math.ceil(Math.hypot(dx, dy) / adim); for (let i = 1; i <= n; i++) this.git(id, x + dx * i / n, y + dy * i / n); },
+            titre(id) { const [x, y] = yer[id]; for (const [a, b] of YON) kay(id, x + a * 3, y + b * 3); kay(id, x, y); } };
+    };
+    for (const itis of [18, 25, 40, 60, 90]) for (const [a, b] of YON) for (const kayma of [0, 12, 25, 35]) {
+        const k = kur(), ad = `${itis} px iten çocuk, ${kayma} px ıskalama`;
+        k.bas(1, 100, 300); k.kaydir(1, itis, 0); k.titre(1);
+        const once = k.yon();
+        bekle(k.kol.id === 1 && +once.split(',')[0] > 0.2, ad + ': tek parmak kolu tutmadı');
+        k.bas(2, 280, 260); k.kaydir(2, a * kayma, b * kayma);
+        if (kayma < 30) { k.titre(1); bekle(k.kol.id === 1 && k.yon() === once, ad + ': ıskalayan parmak kolu aldı'); }
+        k.kalk(2);
+        bekle(k.kol.id === 1 && k.yon() === once, ad + ': öteki kalkınca itiş kaldığı yerden sürmedi (' + k.yon() + ')');
+    }
+    for (const adim of [1, 2, 3, 5, 8, 9, 12, 16, 20]) for (const hiz of [0.8, 1, 1.25]) {
+        const k = kur();
+        k.bas(1, 80, 300); k.bas(2, 130, 292);
+        for (let x = adim; x < 72 + adim; x += adim) { k.git(1, 80 + x, 300); k.git(2, 130 + x * hiz, 292); }
+        bekle(k.yon() === '1.00,0.00', `iki parmak birlikte, adım ${adim} px, hız oranı ${hiz}: itiş ${k.yon()}`);
+    }
+    for (const kaymis of [0, 12, 18, 30, 60]) {
+        const k = kur(), ad = `${kaymis} px kaymış başparmak`;
+        k.bas(1, 40, 300); k.kaydir(1, kaymis, 0); k.titre(1);
+        for (let i = 0; i < 3; i++) {
+            k.bas(2, 220, 200); k.kaydir(2, 0, 60); k.titre(1);
+            bekle(k.kol.id === 2 && k.yon() === '0.00,1.00', ad + ': öteki parmak sürmedi (' + k.yon() + ')');
+            k.kalk(2); k.titre(1);
+            bekle(k.yon() === '0.00,0.00', ad + ': süren parmak kalkınca delik durmadı');
+        }
+    }
+    {
+        const k = kur(); let son = 0;      // hızla parmak değiştiren: yenisi kayar, eskisi sonra kalkar
+        for (const [a, b] of YON) { const id = ++son; k.bas(id, 200, 300); k.kaydir(id, a * 60, b * 60, 12); bekle(k.kol.id === id, `${id}. parmak kolu almadı`); if (id > 1) k.kalk(id - 1); bekle(Math.hypot(k.kol.dx - a, k.kol.dy - b) < 0.01, `${id}. parmağın yönü`); }
+        k.kalk(son);
+        bekle(k.kol.id === null && k.yon() === '0.00,0.00', 'son parmak kalkınca kol kalkmadı');
+        k.bas(1, 100, 300); k.kaydir(1, 50, 0); k.bas(2, 280, 300); k.kaydir(2, 20, 0); k.kalk(1);
+        bekle(k.kol.id === 2 && k.yon() === '0.00,0.00', 'süren parmak kalkınca, konup kaymış parmak deliği sürükledi');
+    }
 }
 
 // ── Kayıt ──

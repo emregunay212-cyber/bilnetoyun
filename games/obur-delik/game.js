@@ -1218,7 +1218,7 @@
     // ── Girdi ──
     const tuslar = new Set();
     const fare = { x: 0, y: 0, aktif: false };
-    const kol = { aktif: false, id: null, x0: 0, y0: 0, dx: 0, dy: 0, sapma: 0, sx: 0, sy: 0, st: 0 };      // sx, sy, st: kolu tutan parmağın son kıpırdadığı yer ve an
+    const { kol, bas: kolBas, kay: kolKay, kalk: kolKalk } = C.kolKur();      // parmaklar ve kolun kuralı core.js'te
     const TUS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
     window.addEventListener('keydown', (e) => {
         if (TUS[e.code]) { tuslar.add(e.code); fare.aktif = false; if (durum === 'oyun' || durum === 'geri') e.preventDefault(); }
@@ -1237,78 +1237,26 @@
     window.addEventListener('keyup', (e) => tuslar.delete(e.code));
     window.addEventListener('blur', () => tuslar.clear());
     window.addEventListener('contextmenu', (e) => e.preventDefault());      // sağ tık ve uzun basış menüsü oyunu bölmesin
-    const parmaklar = new Map();     // ekrandaki tüm parmaklar: id → { x0, y0 (kaymaya başladığı yer), x, y }
-    const OLU = 8;                   // bu kadar piksel oynamayan parmak "duruyor" sayılır
-    const KOL_UC = 50;               // kol bu kadar pikselde sonuna dek itilmiş olur
-    const SABIT_MS = 300;            // kolu tutan parmak bu kadar süredir kıpırdamıyorsa kayan öteki parmak kolu alabilir
     function fareKonum(e) {          // imleç tuval içi piksel (adım başına getBoundingClientRect yok)
         const r = cv.getBoundingClientRect();
         fare.aktif = true; fare.x = e.clientX - r.left; fare.y = e.clientY - r.top;
     }
-    function kolBasla(id, x, y) {
-        kol.aktif = true; kol.id = id; kol.x0 = x; kol.y0 = y; kol.dx = 0; kol.dy = 0; kol.sapma = 0;
-        kol.sx = x; kol.sy = y; kol.st = performance.now();
-        const k = $('kol'); k.hidden = false; k.style.left = x + 'px'; k.style.top = y + 'px';
-        $('kol-top').style.transform = '';
+    function kolCiz() {
+        const k = $('kol');
+        k.hidden = kol.id === null; k.style.left = kol.x + 'px'; k.style.top = kol.y + 'px';
+        $('kol-top').style.transform = 'translate(' + kol.tx + 'px,' + kol.ty + 'px)';
     }
     cv.addEventListener('pointerdown', (e) => {
         Ses.init();
         if (e.pointerType === 'mouse') { fareKonum(e); return; }
-        parmaklar.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY });
         try { cv.setPointerCapture(e.pointerId); } catch (err) { /* yok */ }
-        if (!kol.aktif) kolBasla(e.pointerId, e.clientX, e.clientY);
+        kolBas(e.pointerId, e.clientX, e.clientY); kolCiz();
     });
     cv.addEventListener('pointermove', (e) => {
         if (e.pointerType === 'mouse') { fareKonum(e); return; }
-        const pp = parmaklar.get(e.pointerId);
-        if (!pp) return;
-        pp.x = e.clientX; pp.y = e.clientY;
-        if (!kol.aktif) return;
-        // Kol duran parmakta (tableti tutan başparmak) kaldıysa kayan parmak hemen devralır
-        if (e.pointerId !== kol.id) {
-            if (kol.sapma <= OLU * 2 && Math.hypot(pp.x - pp.x0, pp.y - pp.y0) >= OLU) kolDevret(e.pointerId, pp);
-            return;
-        }
-        kolSur(e.clientX, e.clientY);
-        if (Math.hypot(pp.x - kol.sx, pp.y - kol.sy) > OLU / 2) {
-            kol.sx = pp.x; kol.sy = pp.y; kol.st = performance.now();
-            // kolu tutan parmak sürüyor: ötekinin o ana kadarki kayması sayılmaz
-            if (kol.sapma > OLU * 2) for (const [id, p] of parmaklar) if (id !== kol.id) { p.x0 = p.x; p.y0 = p.y; }
-        }
+        kolKay(e.pointerId, e.clientX, e.clientY); kolCiz();
     });
-    function kolDevret(id, p) {
-        const e = parmaklar.get(kol.id);
-        if (e) { e.x0 = e.x; e.y0 = e.y; }      // bırakan parmak, yeniden kaymadan kolu geri alamaz
-        kolBasla(id, p.x0, p.y0);
-        kolSur(p.x, p.y);
-    }
-    // Biraz kayıp durmuş başparmak: 0,3 sn'dir kıpırdamıyor ve öteki parmak kaydıysa kol ona geçer. Sonuna dek itilmiş kol
-    // gerçekten sürüyor olabilir: onu düğmeyi ıskalayan kısa kayma almaz, üç kat kayma gerekir. Tek parmak kolu hiç kaybetmez.
-    function kolDevri() {
-        if (parmaklar.size < 2 || performance.now() - kol.st < SABIT_MS) return;
-        const esik = kol.sapma < KOL_UC ? OLU : OLU * 3;
-        for (const [id, p] of parmaklar) if (id !== kol.id && Math.hypot(p.x - p.x0, p.y - p.y0) > esik) { kolDevret(id, p); return; }
-    }
-    function kolSur(x, y) {
-        let dx = x - kol.x0, dy = y - kol.y0;
-        const m = Math.hypot(dx, dy), max = KOL_UC;
-        kol.sapma = m;
-        if (m > max) { dx = dx / m * max; dy = dy / m * max; }
-        const g = m < OLU ? 0 : Math.min(1, (m - OLU) / (max - OLU));     // küçük titremeler deliği kaydırmaz
-        const mm = Math.min(m, max) || 1;
-        kol.dx = dx / mm * g; kol.dy = dy / mm * g;
-        $('kol-top').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-    }
-    function kolBirak(e) {
-        if (e.pointerType === 'mouse') return;
-        parmaklar.delete(e.pointerId);
-        if (e.pointerId !== kol.id) return;
-        kol.aktif = false; kol.dx = 0; kol.dy = 0; $('kol').hidden = true;
-        // ekranda başka parmak kaldıysa kolu o devralır (çocuklar ikinci parmağı sık dayar)
-        for (const [id, p] of parmaklar) { p.x0 = p.x; p.y0 = p.y; kolBasla(id, p.x, p.y); break; }
-    }
-    cv.addEventListener('pointerup', kolBirak);
-    cv.addEventListener('pointercancel', kolBirak);
+    for (const olay of ['pointerup', 'pointercancel']) cv.addEventListener(olay, (e) => { if (e.pointerType !== 'mouse') { kolKalk(e.pointerId); kolCiz(); } });
     cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') fare.aktif = false; });
 
     function girdi() {
@@ -1322,7 +1270,7 @@
         let gx = 0, gy = 0;
         for (const k of tuslar) { const v = TUS[k]; if (v) { gx += v[0]; gy += v[1]; } }
         if (gx || gy) { const m = Math.hypot(gx, gy); return { dx: gx / m, dy: gy / m }; }
-        if (kol.aktif) { kolDevri(); return { dx: kol.dx, dy: kol.dy }; }
+        if (kol.id !== null) return { dx: kol.dx, dy: kol.dy };
         if (fare.aktif) {
             // imlecin zemindeki noktasına doğru (perspektif doğru)
             // ekran uzayında: imleç deliğin üstündeyse delik durur (kamera takip etse de sürünmez)

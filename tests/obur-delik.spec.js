@@ -199,15 +199,30 @@ test('delik binanın arkasında kalınca yeri binanın üstünden görünür', a
 test.describe('dokunmatik', () => {
     test.use({ hasTouch: true, viewport: { width: 390, height: 520 } });
 
-    /** Çok parmak: Chromium'da gerçek dokunuş; öteki motorlarda aynı dizi işaretçi olaylarıyla */
+    /** Çok parmak: `dokun(tür, id, x, y, [id2, x2, y2…])`. Chromium'da gerçek dokunuş; öteki motorlarda aynı dizi işaretçi olaylarıyla.
+        Kalkışta sayfaya yalnız o parmağın pointerup'ı ulaşmış olmalı: CDP'de touchEnd listesi KALKAN parmaktır, touchMove listesinden çıkarmak parmağı kaldırmaz */
     async function parmakla(page, browserName) {
         const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null, basili = new Map();
-        return async (tur, id, x, y) => {
-            if (tur === 'touchEnd') basili.delete(id); else basili.set(id, { x, y, id });
-            if (cdp) return cdp.send('Input.dispatchTouchEvent', { type: tur === 'touchEnd' && basili.size ? 'touchMove' : tur, touchPoints: [...basili.values()] });      // listeden çıkan parmak kalkmış sayılır
-            return page.evaluate(([t, i, a, b]) => document.getElementById('oyun').dispatchEvent(new PointerEvent({ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[t], { pointerId: i, pointerType: 'touch', clientX: a, clientY: b, bubbles: true })), [tur, id, x, y]);
+        await page.evaluate(() => { window.__kalkan = []; document.getElementById('oyun').addEventListener('pointerup', (e) => window.__kalkan.push(Math.round(e.clientX))); });
+        return async (tur, ...p) => {
+            const L = [];
+            for (let i = 0; i < p.length; i += 3) L.push({ id: p[i], x: p[i + 1], y: p[i + 2] });
+            for (const n of L) if (tur === 'touchEnd') basili.delete(n.id); else basili.set(n.id, n);
+            if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: tur, touchPoints: tur !== 'touchEnd' ? [...basili.values()] : basili.size ? L : [] });
+            else await page.evaluate(([t, N]) => { for (const n of N) document.getElementById('oyun').dispatchEvent(new PointerEvent({ touchStart: 'pointerdown', touchMove: 'pointermove', touchEnd: 'pointerup' }[t], { pointerId: n.id, pointerType: 'touch', clientX: n.x, clientY: n.y, bubbles: true })); }, [tur, L]);
+            if (tur === 'touchEnd') await expect.poll(() => page.evaluate(() => window.__kalkan.splice(0)), { message: 'yalnız bu parmak kalktı (pointerup)' }).toEqual(L.map((n) => n.x));
         };
     }
+    /** n adım oynatır: kolun yeri (ekranda x) ve deliğin gittiği yol; `ortala`: önce delik haritanın ortasına konur */
+    const oynat = (page, n, ortala) => page.evaluate(([k, o]) => {
+        const s = __ob.tur(), b = s.delikler[0]; s.kalan = 60;
+        if (o) { b.x = b.y = s.W / 2; b.vx = b.vy = 0; }
+        const x = b.x, y = b.y; __ob.dongu(k);
+        const e = document.getElementById('kol');
+        return { kol: e.hidden ? 'yok' : parseFloat(e.style.left), dx: b.x - x, dy: b.y - y };
+    }, [n, ortala]);
+    /** Hızını alması için 20 adım, sonra 40 adımda (2/3 sn) gidilen yol; tam itişte 145 px kadar */
+    const yol = async (page) => { await oynat(page, 20, true); return oynat(page, 40); };
 
     test('duran parmak kolu tutmaz: kayan öteki parmak deliği sürer', async ({ page, browserName }) => {
         const hatalar = await ac(page);
@@ -232,53 +247,89 @@ test.describe('dokunmatik', () => {
         expect(hatalar).toEqual([]);
     });
 
-    test('biraz kayıp duran parmak kolu kayana bırakır; sabit basılı tutup giden çocuktan kol alınmaz', async ({ page, browserName }) => {
+    test('biraz kayıp duran parmak kolu kayana bırakır; tek parmak kolu hiç kaybetmez', async ({ page, browserName }) => {
         const hatalar = await ac(page);
         await oyna(page, 0);
         const dokun = await parmakla(page, browserName);
-        /** n adım oynatır: kolun yeri (ekranda x) ve deliğin gittiği yol */
-        const oynat = (n, ortala) => page.evaluate(([k, o]) => {
-            const s = __ob.tur(), b = s.delikler[0]; s.kalan = 60;
-            if (o) { b.x = b.y = s.W / 2; b.vx = b.vy = 0; }
-            const x = b.x, y = b.y; __ob.dongu(k);
-            const e = document.getElementById('kol');
-            return { kol: e.hidden ? 'yok' : parseFloat(e.style.left), dx: b.x - x, dy: b.y - y };
-        }, [n, ortala]);
-        const DUR = 400;      // 0,3 sn'den uzun
         for (const px of [18, 30]) {
             await dokun('touchStart', 1, 40, 300);
             await dokun('touchMove', 1, 40 + px, 300);
-            await page.waitForTimeout(DUR);
-            expect((await oynat(2, true)).kol, 'tek parmak kolu kaybetmez').toBe(40);
+            await page.waitForTimeout(400);
+            await expect.poll(async () => (await yol(page)).dx, { message: 'tek parmak: kol onda' }).toBeGreaterThan(20);
             await dokun('touchStart', 2, 220, 200);
             for (let i = 1; i <= 6; i++) await dokun('touchMove', 2, 220, 200 + i * 9);
-            await expect.poll(async () => (await oynat(1)).kol, { message: px + ' px kaymış parmak kolu bıraktı' }).toBe(220);
-            await oynat(20, true);
-            const yol = await oynat(40);
-            expect(yol.dy, 'delik aşağı gitti').toBeGreaterThan(60);
-            expect(Math.abs(yol.dx), 'yana süzülmedi').toBeLessThan(10);
+            await expect.poll(async () => (await oynat(page, 1)).kol, { message: px + ' px kaymış parmak kolu bıraktı' }).toBe(220);
+            const g = await yol(page);
+            expect(g.dy, 'delik aşağı gitti').toBeGreaterThan(100);
+            expect(Math.abs(g.dx), 'yana süzülmedi').toBeLessThan(10);
             // kolu alan parmak da sabit durabilir: bırakan parmağın titremesi kolu geri almaz
-            await page.waitForTimeout(DUR);
+            await page.waitForTimeout(400);
             await dokun('touchMove', 1, 42 + px, 301);
-            expect((await oynat(5)).kol).toBe(220);
+            expect((await oynat(page, 5)).kol).toBe(220);
+            // süren parmak kalkınca delik durur: başparmak hâlâ ekranda ama kolu sıfırdan başlar
             await dokun('touchEnd', 2, 220, 254);
+            expect(await yol(page)).toEqual({ kol: 42 + px, dx: 0, dy: 0 });
             await dokun('touchEnd', 1, 42 + px, 301);
-            await expect.poll(async () => (await oynat(1)).kol).toBe('yok');
+            expect((await oynat(page, 1)).kol).toBe('yok');
         }
-        // kolu sonuna dek itip sabit tutan çocuk: öteki parmak dokunur, 12 px kayar (düğmeyi ıskaladı), kalkar
+        expect(hatalar).toEqual([]);
+    });
+
+    test('kolu yarım ya da tam itip tutan çocuk: düğmeyi ıskalayan parmak kolu almaz, o parmak kalkınca da delik gider', async ({ page, browserName }) => {
+        const hatalar = await ac(page);
+        await oyna(page, 0);
+        const dokun = await parmakla(page, browserName);
+        for (const itis of [25, 40, 60]) {
+            await dokun('touchStart', 1, 40, 300);
+            await dokun('touchMove', 1, 40 + itis / 2, 300);
+            await dokun('touchMove', 1, 40 + itis, 300);
+            await page.waitForTimeout(400);
+            await expect.poll(async () => (await oynat(page, 1)).dx).toBeGreaterThan(0);
+            const once = (await yol(page)).dx;
+            for (const kayma of [12, 25]) {
+                await dokun('touchStart', 2, 220, 260);
+                for (const u of [0.4, 0.7, 1]) await dokun('touchMove', 2, 220, 260 - Math.round(kayma * u));
+                await page.waitForTimeout(400);
+                const sirada = await yol(page), ad = `${itis} px itiş, ${kayma} px ıskalama`;
+                expect(sirada.kol, ad + ': kol süren parmakta').toBe(40);
+                expect(sirada.dx, ad + ': hız düşmedi').toBeGreaterThan(once * 0.9);
+                expect(Math.abs(sirada.dy)).toBeLessThan(5);
+                await dokun('touchEnd', 2, 220, 260 - kayma);
+                expect((await yol(page)).dx, ad + ', parmak kalktı: delik gidiyor').toBeGreaterThan(once * 0.9);
+            }
+            await dokun('touchEnd', 1, 40 + itis, 300);
+            expect((await oynat(page, 1)).kol).toBe('yok');
+        }
+        expect(hatalar).toEqual([]);
+    });
+
+    test('iki parmağını birlikte kaydıran çocukta delik tam hızla gider; parmak değiştirince delik yeni parmağı dinler', async ({ page, browserName }) => {
+        const hatalar = await ac(page);
+        await oyna(page, 0);
+        const dokun = await parmakla(page, browserName);
+        for (const adim of [3, 5, 9, 12]) {
+            await dokun('touchStart', 1, 80, 300);
+            await dokun('touchStart', 2, 130, 292);
+            for (let x = adim; x <= 72; x += adim) await dokun('touchMove', 1, 80 + x, 300, 2, 130 + x, 292);
+            await expect.poll(async () => (await yol(page)).dx, { message: adim + ' px adımla' }).toBeGreaterThan(130);
+            await dokun('touchEnd', 2, 130 + 72 - 72 % adim, 292);
+            await dokun('touchEnd', 1, 80 + 72 - 72 % adim, 300);
+        }
+        // birinci parmak kalkmadan ikinci kayar: delik yeni yöne gider, birinci kalkınca da sürer
         await dokun('touchStart', 1, 40, 300);
         await dokun('touchMove', 1, 100, 300);
-        await page.waitForTimeout(DUR);
-        await oynat(20, true);
-        await dokun('touchStart', 2, 220, 260);
-        for (const x of [224, 228, 232]) await dokun('touchMove', 2, x, 260);
-        await page.waitForTimeout(DUR);
-        const giden = await oynat(40, true);
-        expect(giden.kol, 'kol süren parmakta').toBe(40);
-        expect(giden.dx, 'delik sağa gitmeyi sürdürdü').toBeGreaterThan(60);
-        await dokun('touchEnd', 2, 232, 260);
-        expect((await oynat(20, true)).dx).toBeGreaterThan(30);
+        await dokun('touchStart', 2, 220, 200);
+        for (let i = 1; i <= 6; i++) await dokun('touchMove', 2, 220, 200 + i * 10);
+        await expect.poll(async () => (await yol(page)).dy, { message: 'ikinci parmak aşağı sürüyor' }).toBeGreaterThan(130);
         await dokun('touchEnd', 1, 100, 300);
+        expect((await yol(page)).dy).toBeGreaterThan(130);
+        // hemen üçüncüsü, sola
+        await dokun('touchStart', 3, 180, 400);
+        for (let i = 1; i <= 4; i++) await dokun('touchMove', 3, 180 - i * 15, 400);
+        await dokun('touchEnd', 2, 220, 260);
+        await expect.poll(async () => (await yol(page)).dx, { message: 'üçüncü parmak sola sürüyor' }).toBeLessThan(-130);
+        await dokun('touchEnd', 3, 120, 400);
+        expect((await oynat(page, 1)).kol).toBe('yok');
         expect(hatalar).toEqual([]);
     });
 
