@@ -55,7 +55,7 @@ button { font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 600; color: 
 .sc.on { background: #fff; box-shadow: 0 0 0 3px var(--mor); }
 .sc.enIyi { display: none; }
 #ayarBtn, #pesBtn { height: 44px; min-width: 44px; border-radius: 22px; background: var(--kagit); box-shadow: 0 2px 0 var(--cizgi); }
-#ayarBtn { padding: 0; background: var(--yesil-k); box-shadow: 0 2px 0 #1b4a19; } #ayarBtn img { display: block; width: 26px; height: 26px; margin: auto; }
+#ayarBtn { padding: 0; background: var(--yesil-k); box-shadow: 0 2px 0 #1b4a19; } #ayarBtn.resimsiz::after { content: 'II'; font: 700 20px 'Fredoka', sans-serif; color: #fff; } #ayarBtn img { display: block; width: 26px; height: 26px; margin: auto; }
 #pesBtn { padding: 0 12px; font-size: 15px; color: var(--ink2); white-space: nowrap; }
 #pesBtn:active, #ayarBtn:active, .kipSec button:active, .sessiz:active { transform: scale(0.97); }
 .dik .sc small, .yatay .sc small, .mini .sc small { display: none; }
@@ -129,6 +129,13 @@ body:is(.yatay, .mini) #ipucu::after { display: none; }
 .mini:not(.iletide) #msg { opacity: 0; pointer-events: none; }
 .mini #hak { grid-area: ipucu; z-index: 1; align-self: center; justify-self: start; padding: 2px; background: none; }
 .mini:has(#hak:not([hidden])) #ipucu { padding-left: 40px; }
+/* Yatık telefonda kutu iki söze yeter: ipucu üstte kalır, ileti altına gelir (daha basıkta ileti ipucunun üstünde görünür) */
+@media (min-height: 256px) {
+    .mini.enli #ipucu { padding: 0 8px 36px; } .mini.enli:has(#hak:not([hidden])) #ipucu { padding-left: 8px; }
+    .mini.enli #ileti { align-self: end; height: 36px; } .mini.enli #msg { background: none; opacity: 1; } .mini.enli:has(#hak:not([hidden])) #msg { padding-left: 40px; }
+}
+@media (min-height: 250px) and (max-width: 599px) { .mini.enli #oyun { grid-template-columns: minmax(0, 54%) minmax(0, 1fr); } .mini.enli.takim #oyun { grid-template-columns: minmax(0, 1fr) 274px; } }
+@media (min-height: 296px) { .mini.enli #konu { display: block; } .mini.enli #ileti { height: 44px; } .mini.enli #ipucu { padding-bottom: 44px; } }
 
 /* ---------- klavye ve anlam panosu (aynı yerde) ---------- */
 #alt { display: grid; justify-items: center; align-items: end; min-width: 0; }

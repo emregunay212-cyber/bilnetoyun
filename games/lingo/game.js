@@ -409,6 +409,10 @@
     document.addEventListener('pointerdown', () => { bosta = 0; }, { capture: true, passive: true });
 
     /* ---------- açılış ---------- */
+    // İnmeyen küçük resim kırık simge göstermesin; mola düğmesinde iki çizgi yazıyla kalır
+    const resimsiz = (e) => { if (e.tagName === 'IMG' && e.parentElement) { e.hidden = true; e.parentElement.classList.add('resimsiz'); } };
+    addEventListener('error', (e) => { if (e.target instanceof Element) resimsiz(e.target); }, true);
+    document.querySelectorAll('img').forEach((e) => { if (e.complete && e.getAttribute('src') && !e.naturalWidth) resimsiz(e); });
     let olcZaman = 0;
     // Yazı tipi geç iner ya da ipucu satır değiştirirse sahne kayar: harfler (HTML) boğumlardan (tuval) ayrılmasın
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => { cancelAnimationFrame(olcZaman); olcZaman = requestAnimationFrame(() => { const a = $('sahne').getBoundingClientRect(); if (M && $('board').dataset.alan !== Math.round(a.top) + ' ' + Math.round(a.height)) olc(); }); }).observe($('sahne'));
