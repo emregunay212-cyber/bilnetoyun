@@ -337,9 +337,15 @@ test.describe('davranış', () => {
         await hazir(page);
         await page.addStyleTag({ content: '[class*=toast] { visibility: hidden !important; } .kuyruksuz::before { display: none !important; } .eski, .eski::before { z-index: auto !important; }' });
         const kare = async (sinif) => page.screenshot({ clip: await page.evaluate((s) => { const y = document.querySelector('.ds-yazi'), g = document.createRange(); y.className = 'ds-yazi ' + s; g.selectNodeContents(y); const r = g.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, sinif) });
-        // Kuyruk kalkınca yazı aynı kalır (açılış perdesi kalkarken resimler bir an farklı olabilir)
-        await expect.poll(async () => (await kare('')).equals(await kare('kuyruksuz')), { timeout: 10000 }).toBe(true);
-        expect((await kare('eski')).equals(await kare('kuyruksuz')), 'ölçüm, yazının üstüne binen kuyruğu görür').toBe(false);
+        // Kuyruksuz hâlinden gözle ayrılan nokta sayısı (kenar yumuşatmasının bir iki tonluk farkı sayılmaz)
+        const fark = async (sinif) => page.evaluate(async (P) => {
+            const [a, b] = await Promise.all(P.map(async (s) => { const r = await createImageBitmap(new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))], { type: 'image/png' })), c = Object.assign(document.createElement('canvas'), { width: r.width, height: r.height }), x = c.getContext('2d'); x.drawImage(r, 0, 0); return x.getImageData(0, 0, r.width, r.height).data; }));
+            let n = 0;
+            for (let i = 0; i < a.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(a[i + k] - b[i + k]) > 40)) n++;
+            return n;
+        }, [(await kare(sinif)).toString('base64'), (await kare('kuyruksuz')).toString('base64')]);
+        await expect.poll(() => fark(''), { message: 'kuyruk yazının üstüne binmez', timeout: 10000 }).toBe(0);
+        expect(await fark('eski'), 'ölçüm, yazının üstüne binen kuyruğu görür').toBeGreaterThan(4);
     });
 
     test('armağan tur: yıldız ondan önce yazılır; üç boncuk seçince kural üç kez yinelenir, üçü aynı olamaz', async ({ page }) => {
