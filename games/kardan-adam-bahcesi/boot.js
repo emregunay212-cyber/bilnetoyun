@@ -261,8 +261,8 @@
         menude = !yeni && [-190, 190].every(function (orta) {
             return benzer(pikseller(k.left + k.width / 2 + orta * b, k.bottom - 110 * b, 1, 1), 0, TURUNCU);
         });
-        ipucuYaz();
         nasilYaz();
+        ipucuYaz();
     }
     // Tıklayınca oyun bir şey yapacak mı (top alacak, koyacak, bırakacak), yoksa tık boşa mı gidecek?
     function oyunaGidecek() {
@@ -540,10 +540,11 @@
         if (!metin) return;
         const k = canvas.getBoundingClientRect(), b = birim(k);
         // Menüde sağda "Nasıl Oynanır?" var; oyunda solda top sayacı, sağda Bakış / Ses
-        const en = k.width - 2 * (menude ? 612 : 384) * b;
+        const sag = nasil.hidden ? k.width / 2 - (menude ? 612 : 384) * b : nasil.getBoundingClientRect().left - 8 - k.left - k.width / 2;
+        const en = 2 * sag;
         ipucu.style.top = k.top + (menude ? 226 : 112) * b + "px";
         ipucu.style.maxWidth = en + "px";
-        ipucu.style.fontSize = menude ? Math.max(15, Math.min(22, (en - 34) / 21.5)) + "px" : "";
+        ipucu.style.fontSize = menude ? Math.max(14, Math.min(22, (en - 34) / 22.6)) + "px" : "";
         // Küçük telefonda alt başlık tek satıra sığmaz, ikinci satır kahramanın başına biner: yükleme ekranında zaten yazıyordu
         if (menude && ipucu.offsetHeight > 44) ipucu.hidden = true;
     }

@@ -231,7 +231,7 @@ test.describe('bilgisayar', () => {
         await expect.poll(() => oyunda(page, 'tamam')).toEqual(['sahne', 'sahne']);
     });
 
-    test('uzaktaki topa tıklayınca "yaklaş" denir, yeni top çıkmaz; top alınınca söz kalkar', async ({ page }) => {
+    test('uzaktaki topa tıklayınca "yaklaş" denir, yeni top çıkmaz; eldeki topu bırakan tıkta denmez', async ({ page }) => {
         await ac(page);
         const k = await page.locator('#unity-canvas').boundingBox(), soz = page.locator('#yaklas');
         // Nokta topu hiç görmez: yere bakıyor (sarı) ya da ileriye (beyaz, yazısız)

@@ -88,10 +88,11 @@ const YAZI = boot.match(/const YAZI = \[(\d+), (\d+), (\d+)\]/).slice(1).map(Num
 const uzak = (m) => /<color=#(..)(..)(..)>/.exec(fare.get(m)).slice(1).reduce((t, h, i) => t + Math.abs(parseInt(h, 16) - YAZI[i]), 0);
 bak(uzak('Tıkla: Yere bırak') === 0, '"Yere bırak" boot.js\'in aradığı renkte');
 for (const m of ['Bir topun üstüne bak', 'Büyük topa yaklaş']) bak(uzak(m) > 72, `"${m}" başka renkte (${uzak(m)})`);
-// 844x390 telefonda 38 boy = 14 px: oyun içinde küçük kalmış yazı yok
-for (const m of ['Kar Topları: 0/3', 'Kar Topları: {0}/{1}', 'Kar Topu Yap', 'Kardan Adamı Kur', 'Süsle!', 'Karakterini Seç', 'Küçük top', 'Orta top', 'BÜYÜK TOP!',
+// 844x390 telefonda 38 boy = 14 px (üstteki üç adım 0,84 kat çizilir, 46 ister): oyun içinde küçük kalmış yazı yok
+const ADIM = ['Kar Topu Yap', 'Kardan Adamı Kur', 'Süsle!'];
+for (const m of [...ADIM, 'Kar Topları: 0/3', 'Kar Topları: {0}/{1}', 'Karakterini Seç', 'Küçük top', 'Orta top', 'BÜYÜK TOP!',
     'Ses: Açık', 'Ses: Kapalı', 'Kamera: TPS (V)', 'Kamera: FPS (V)', 'KAMERA', 'ZIPLA', 'Geri Al (Z)', 'Temizle']) {
-    bak(Number(/<size=(\d+)>/.exec(dokun.get(m) || '')?.[1]) >= 38, `dokunmatikte "${m}" en az 38 boy`);
+    bak(Number(/<size=(\d+)>/.exec(dokun.get(m) || '')?.[1]) >= (ADIM.includes(m) ? 46 : 38), `dokunmatikte "${m}" okunur boyda`);
 }
 
 // Tanınmayan tablo (yeni Unity sürümü) ve metni değişmiş derleme: oyun kendi yazısıyla açılır

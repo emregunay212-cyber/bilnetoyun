@@ -12,6 +12,7 @@ Siteye alırken yapılanlar:
 - `boot.js` fareyi kilitlemez: imleç hep görünür, bakış imlecin yerinden verilir (altta yer, üstte ufuk, sağ / sol kenarda dönmeye devam).
   Oyunun içindeki `KardanAdamLock` nesnesine yazılır. Esc oyunu duraklatır.
 - `boot.js` iPad'i (kendini "Macintosh" diye tanıtır) oyuna dokunmatik diye bildirir; kurarken imlecin gösterdiği topu nişana getirir;
-  "Temizle"den önce sorar; telefonda küçük düğmelerin dokunma yerini 44 piksele tamamlar.
+  uzaktaki topa tıklanınca "Topa biraz yaklaş" der; "Temizle"den önce sorar; menüde Enter "OYNA!"ya basar;
+  telefonda küçük düğmelerin dokunma yerini 44 piksele tamamlar ve "Nasıl Oynanır?" kartını okunur boyda yazar.
 - `yazilar.js` oyunun içindeki yazıları **yalnız bellekte**, oyun açılırken düzeltir (okunur renk, çocuk dili, dokunmatikte tuş adı yok).
   `Build/` içindeki dosyalar değişmez; yeni derlemede bir metin bulunamazsa oyun o yazıyı kendi hâliyle gösterir.

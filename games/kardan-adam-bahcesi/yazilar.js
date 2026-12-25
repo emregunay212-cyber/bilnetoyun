@@ -52,9 +52,9 @@
     const DOKUNMATIK = [
         ["Kar Topları: 0/3", boy(38, "Kar Topları: 0")],
         ["Kar Topları: {0}/{1}", boy(38, "Kar Topları: {0}")],
-        ["Kar Topu Yap", boy(38, "Kar Topu Yap")],
-        ["Kardan Adamı Kur", boy(38, "Üst Üste Koy")],                   // uzunu büyüyünce düğmesine sığmıyor
-        ["Süsle!", boy(38, "Süsle!")],
+        ["Kar Topu Yap", boy(46, "Kar Topu Yap")],                       // üst düğmeler 0,84 kat küçük çizilir
+        ["Kardan Adamı Kur", boy(46, "Üst Üste Koy")],                   // uzunu büyüyünce düğmesine sığmıyor
+        ["Süsle!", boy(46, "Süsle!")],
         ["Karakterini Seç", boy(38, "Karakterini Seç")],
         ["Küçük top", boy(38, "Küçük top")], ["Orta top", boy(38, "Orta top")], ["BÜYÜK TOP!", boy(38, "BÜYÜK TOP!")],
         ["KAR TOPU düğmesine basılı tut ve yürü. Kar topun büyüsün!", ""],
