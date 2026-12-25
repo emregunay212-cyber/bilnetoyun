@@ -68,7 +68,7 @@ test('kelimeyi bil, hemen English\'e bas: kendi kelimen görünür, İngilizce c
     await expect(page.locator('.cell')).toHaveCount(30);
     const [tr, en] = await page.evaluate(() => [todaysWord('tr')[0], todaysWord('en')[0]]);
     // Ş, İ gibi harfler Playwright'ın klavyesinde tuş değildir: ekrandaki tuşlara basılır
-    for (const h of [...tr, 'GİR']) await page.locator('.key').getByText(h, { exact: true }).click();
+    for (const h of [...tr, 'GİR']) await page.locator('#kb').getByText(h, { exact: true }).click();
     await page.locator('.modeBtn[data-m="en"]').click();
     await expect(page.locator('#endVeil')).toBeVisible();
     await expect(page.locator('#endTitle')).toHaveText('1. denemede buldun!');
