@@ -338,7 +338,7 @@ const Matematik = (() => {
             const s = M.sayilacak(T.soru).includes(i);
             g.kok.tabIndex = -1;
             g.kok.setAttribute('aria-label', (x === 'a' || x === 'b' ? 'Dolu göz' : 'Boş göz') + (rakam[i] !== '' ? ', ' + rakam[i] : ''));
-            g.kok.disabled = !s && x !== 'a' && x !== 'b';
+            g.kok.disabled = !T.acik || (!s && x !== 'a' && x !== 'b');                                     // kapalı panjurun ardındaki göze klavyeyle de ulaşılmaz
         }
     }
     function gozYap(i, x, sayi, canli) {
@@ -552,6 +552,7 @@ const Matematik = (() => {
         T.kapakAc(); ses('whoosh'); elGizle();
         el.kovan.querySelectorAll('.mt-panjur').forEach((p) => { p.classList.add('acik', 'kayar'); p.disabled = true; });
         el.kovan.querySelectorAll('.mt-anlat').forEach((p) => { p.disabled = false; });
+        gozler.forEach((_, i) => gozBoya(i));
         if (document.activeElement && document.activeElement.classList.contains('mt-panjur')) el.kok.focus({ preventScroll: true });
         soruda(() => onlukGoster(true), sakin ? 0 : 380);
         bosta();

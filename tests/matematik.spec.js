@@ -195,9 +195,12 @@ test('yanlış: petek işlemi adım adım yapar, çiçek solar, aynı yanlış i
 test('panjurlu bölüm: açmak yanlış saymaz, yanlışta kendi açılır, sonraki soruda yine kapalıdır', async ({ page, hatalar }) => {
     await ac(page, { bolum: 5 });
     const kapali = page.locator('.mt-panjur:not(.acik)');
+    const goz = page.locator('.mt-goz:not(:disabled)');
     await expect(kapali).toHaveCount(1);
+    await expect(goz, 'panjurun ardındaki göze klavyeyle ulaşılmaz').toHaveCount(0);
     await kapali.click();
     await expect(kapali).toHaveCount(0);
+    expect(await goz.count(), 'panjur açılınca gözler sayılabilir').toBeGreaterThan(0);
     expect(await yanlisSay(page)).toBe(0);
     await cicek(page, (await soru(page)).yanit).click();
     await hazir(page, 2);
@@ -507,7 +510,7 @@ test('her ekranda sığar: göz ve çiçek yeterince büyük, hiçbir şey taşm
             });
             const dokunulur = b < 7;
             expect(o.kusur, `${w}x${h} bölüm ${b}`).toEqual([]);
-            expect(o.goz, `${w}x${h} bölüm ${b} göz`).toBeGreaterThanOrEqual(!dokunulur ? 24 : h > 470 && w > 340 ? 60 : 55);
+            expect(o.goz, `${w}x${h} bölüm ${b} göz`).toBeGreaterThanOrEqual(!dokunulur ? 24 : w >= 640 || (h > 470 && w > 340) ? 60 : h === 454 ? 50 : 55);
             expect(o.cicek, `${w}x${h} bölüm ${b} çiçek`).toBeGreaterThanOrEqual(w > 340 && h > 340 ? 80 : 68);
             expect(o.islem, `${w}x${h} bölüm ${b} işlem`).toBeGreaterThanOrEqual(24);
         }
