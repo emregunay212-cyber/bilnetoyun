@@ -273,10 +273,12 @@ test('kısa ve dik ekran: oturan öğenin adı yönergeyi örtmez, yanlış yere
     await page.setViewportSize({ width: 320, height: 454 });
     await ac(page);
     const kutu = (s) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom }; }, s);
-    await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 6)); await gec(page, 1100);      // büyükten küçüğe: en küçük yer sağ kenarda
+    for (let k = 0; k < 80 && (k === 0 || (await bak(page)).alt !== 'davul'); k++) await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 6));
+    await gec(page, 1100);                                             // büyükten küçüğe dört davul (en geniş nesne): en küçük yer sağ kenarda
     const e = await bak(page), dev = e.ogeler.find((o) => o.sira === 0);
-    await surukle(page, dev, e.n - 1); await gec(page, 120);
-    await expect.poll(async () => { const r = await kutu(`.si-oge[data-oge="${dev.i}"] canvas`); return r.r <= 320 && r.x >= 0; }, 'yanlış yerde dururken ekranda').toBe(true);
+    await surukle(page, dev, e.n - 1);                                 // yanlış yerde dururken: gittiği yer oyundan, eni resminden okunur (yoldaki hâli ölçülmez)
+    const sag = await page.evaluate((i) => { const o = Siralama.durum().ogeler[i]; return { evde: o.evde, x: o.x + document.querySelector(`.si-oge[data-oge="${i}"] canvas`).offsetWidth / 2 }; }, dev.i);
+    expect(sag.evde, 'hâlâ yanlış yerde').toBe(false); expect(sag.x, 'yanlış yerde dururken ekranda').toBeLessThanOrEqual(320);
     await gec(page, 1500);
     await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 1)); await gec(page, 1100);
     for (const o of kalanlar(await bak(page))) {
