@@ -22,7 +22,8 @@ const yaz = (s, yol, v) => s.p.evaluate(([y, d]) => window.__rtdb.set(y, d), [yo
 const hatasiz = (S) => expect(S.flatMap((s) => s.hatalar), 'JS hatası yok').toEqual([]);
 
 /* ---- kelime oyunları: iki çocuk da kelimesini ekrandaki klavyeyle yazar ---- */
-async function harfler(p, kelime) { for (const h of kelime) await p.locator(`.kb-key[data-key="${h}"]`).click(); }
+const tus = (p, h) => p.locator(`#game-area [data-harf="${h}"], #game-area .kb-key[data-key="${h}"]`).first();     // P1 ya da oyunun kendi eski klavyesi
+async function harfler(p, kelime) { for (const h of kelime) await tus(p, h).click(); }
 async function kelimeler(A, B) {
     for (const [s, k] of [[A, 'KAR'], [B, 'ELM']]) { await s.p.waitForSelector('.word-setup'); await harfler(s.p, k); await s.p.locator('.word-setup .lobby-submit-btn').click(); }
 }
@@ -109,7 +110,7 @@ const OYUNLAR = {
     },
     'harf-tahmin': {
         ayar: ucHarf, once: kelimeler, hazir: '.mp-game',
-        async sur(A, B) { await A.p.locator('.kb-key[data-key="Z"]').click(); await expect(B.p.locator('.mp-turn-badge')).toHaveClass(/your-turn/); },
+        async sur(A, B) { await tus(A.p, 'Z').click(); await expect(B.p.locator('.mp-turn-badge')).toHaveClass(/your-turn/); },
         ayrildi: (s) => expect(s.p.locator('.lobby-error-toast')).toHaveText('Rakip oyundan ayrıldı!'),
         kendiDoner: true,
     },

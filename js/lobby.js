@@ -388,50 +388,46 @@ const Lobby = (() => {
     let currentWord = '';
 
     const no = ekran(`
-      <div class="word-setup">
+      <div class="word-setup" data-oyun="${escapeHTML(currentGameType)}">
         <h2>${TR.mp.writeWord}</h2>
         <p class="word-setup-info">${TR.mp.writeWordDesc.replace('{n}', wordLength)}</p>
         <p class="word-setup-opponent">${TR.mp.opponent}: <strong>${escapeHTML(opponentName || '?')}</strong></p>
         <div class="word-boxes">${Array(wordLength).fill('<div class="word-box"></div>').join('')}</div>
-        <div class="tr-keyboard">
-          ${TURKISH_KEYBOARD.map(row => `<div class="kb-row">${row.map(k =>
-            `<button class="kb-key" data-key="${k}">${k}</button>`
-          ).join('')}</div>`).join('')}
-        </div>
-        <button class="lobby-btn lobby-btn-create lobby-submit-btn" disabled>${TR.mp.send}</button>
-        <div class="word-setup-status"></div>
+        <div class="word-klavye"></div>
+        <div class="word-gir"></div>
+        <div class="word-setup-status" role="status"></div>
       </div>`);
 
     const boxes = container.querySelectorAll('.word-box');
-    const submitBtn = container.querySelector('.lobby-submit-btn');
     const statusEl = container.querySelector('.word-setup-status');
+
+    // Harf klavyesi (js/harf-klavyesi.js, games.json `files`): ekran değişince kendini kapatır
+    const klavye = window.HarfKlavyesi.kur(container.querySelector('.word-klavye'), {
+      gir: TR.mp.send,
+      girKabi: container.querySelector('.word-gir'),
+      onHarf: (h) => { if (currentWord.length < wordLength) { currentWord += h; updateBoxes(); } },
+      onSil: () => { currentWord = currentWord.slice(0, -1); updateBoxes(); },
+      onGir: gonder
+    });
+    const submitBtn = klavye.girDugme;
+    submitBtn.className = 'lobby-btn lobby-btn-create lobby-submit-btn';
 
     function updateBoxes() {
       boxes.forEach((b, i) => {
         b.textContent = currentWord[i] || '';
         b.classList.toggle('filled', !!currentWord[i]);
       });
-      submitBtn.disabled = currentWord.length !== wordLength;
+      klavye.girAcik(currentWord.length === wordLength);
     }
+    updateBoxes();
 
-    container.querySelectorAll('.kb-key').forEach(key => {
-      key.onclick = () => {
-        const k = key.dataset.key;
-        if (k === '⌫') {
-          currentWord = currentWord.slice(0, -1);
-        } else if (currentWord.length < wordLength) {
-          currentWord += k;
-        }
-        updateBoxes();
-      };
-    });
-
-    submitBtn.onclick = () => {
+    // Kelime gidince klavye kapanır: kutudaki yazı rakibin aradığı kelimeyle aynı kalır
+    function gonder() {
       if (currentWord.length !== wordLength) return;
-      Multiplayer.send('SET_WORD', { word: currentWord });
-      submitBtn.disabled = true;
+      klavye.kapat(true);
       submitBtn.textContent = TR.mp.waiting;
-    };
+      Multiplayer.send('SET_WORD', { word: currentWord });
+    }
 
     Multiplayer.on('WORD_ACCEPTED', () => {
       statusEl.textContent = TR.mp.wordAccepted;
@@ -444,13 +440,14 @@ const Lobby = (() => {
 
     Multiplayer.on('GAME_START', (data) => {
       Multiplayer.offAll();
+      klavye.yoket();
       if (onGameStart) onGameStart(data);
     });
 
     Multiplayer.on('ERROR', (data) => {
       statusEl.textContent = data.message;
       statusEl.className = 'word-setup-status error';
-      submitBtn.disabled = false;
+      klavye.kapat(false);
       submitBtn.textContent = TR.mp.send;
     });
 
