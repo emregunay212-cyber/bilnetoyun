@@ -165,3 +165,6 @@
     text-align: center;
     padding: 0.5rem 1rem;
 }
+
+/* Bildirim (js/errors.js): dar telefonda yarım ekrana sıkışıp dev bir yuvarlağa dönüyor, düğmeleri örtüyordu */
+body[data-active-game="emoji-yapici"] #app-toast { width: max-content; border-radius: 22px; }

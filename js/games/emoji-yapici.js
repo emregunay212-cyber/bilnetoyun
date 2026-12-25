@@ -297,7 +297,7 @@ const EmojiYapici = (() => {
 
         const title = document.createElement('div');
         title.className = 'game-instruction';
-        title.textContent = `${HEDEF} farklı yüz yap! Her yüzde en az ${EMEK} parçayı kendin seç.`;
+        title.textContent = `${HEDEF} farklı yüz yap, parçaları sen seç!`;
         wrap.appendChild(title);
 
         previewWrap = document.createElement('div');
@@ -461,7 +461,7 @@ const EmojiYapici = (() => {
 
     function addToCollection() {
         const kimlik = yuzKimligi(state);
-        const engel = collection.some(st => yuzKimligi(st) === kimlik) ? 'Bu yüz koleksiyonunda var. Bir parçasını değiştir, yeni yüz olsun!'
+        const engel = collection.some(st => yuzKimligi(st) === kimlik) ? 'Bu yüz koleksiyonunda var. Bir parçasını değiştir!'
             // Eskiden 25. yüz en eskisini habersiz siliyordu
             : collection.length >= MAX_COLLECTION ? `Koleksiyonun doldu: ${MAX_COLLECTION} yüz. Yenisi için birini sil!` : '';
         if (engel) {
@@ -481,7 +481,7 @@ const EmojiYapici = (() => {
         yeniYuz++;
         if (emekli) emekliYuz++;
         if (yeniYuz < HEDEF) {
-            if (!emekli) soyle(`Yüzün eklendi! 3 yıldız için en az ${EMEK} parçayı kendin seç.`);
+            if (!emekli) soyle(`Yüzün eklendi! 3 yıldız için en az ${EMEK} parçayı sen seç.`);
             return;
         }
         try { AudioManager.play('levelComplete'); } catch (e) {}
