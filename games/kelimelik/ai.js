@@ -34,8 +34,12 @@ const KelimelikAI = (() => {
             if (sums[from + word.length] === sums[from]) continue; // mevcut taşlara değmiyor
             if (!fits(word, letters, from, rackLetters)) continue;
             const placed = [];
-            for (let i = 0; i < word.length; i++) {
-              if (!letters[from + i]) placed.push(horiz ? { r: no, c: from + i, letter: word[i] } : { r: from + i, c: no, letter: word[i] });
+            for (let i = 0, used = 0; i < word.length; i++) {
+              if (letters[from + i]) continue;
+              const tile = findTile(rackLetters, word[i], used), p = horiz ? { r: no, c: from + i, letter: word[i] } : { r: from + i, c: no, letter: word[i] };
+              used |= 1 << tile;
+              if (rackLetters[tile] === '*') p.joker = true;   // jokerin puanı 0
+              placed.push(p);
             }
             if (!crossesOk(board, placed, horiz, common)) continue;
             const res = E.evaluateMove(board, placed);

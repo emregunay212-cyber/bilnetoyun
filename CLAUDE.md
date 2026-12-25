@@ -391,6 +391,14 @@ const ModulAdi = (() => {
 - Mevsim harfleri g/y/r/b kodda kalır. Söz eklemek gerekirse `masalar.js`'e hazır kalıp yazılır, ek üretilmez. Marka benzerliği yasak: eğik oval, siyah kart, dört renkli +4, ters köşe sayısı yok.
 - Masanın kartı ya da rakibi değişince `tests/son-kart-motor.mjs` kazanma oranlarını yeniden ölçer. **Test:** `npm run test:son-kart`.
 
+### Kelimelik (`games/kelimelik/`, çevrim içi 2 kişi + robot + tek başına; 25 Ara 2026 onarıldı)
+- `dict.js` sözlük · `engine.js` yerleşim ve puan · `mac.js` maç kuralları (DOM ve ağ yok) · `ai.js` robot · `net.js` oda · `game.js` ekran. Üç kip aynı `oda` nesnesini ve `mac.js` işlevlerini kullanır; yeni kural `mac.js`'e yazılır.
+- `words.txt yaygin.txt suzgec.txt` birlikte üretilir, elle düzeltilmez; değişince `dict.js` `SURUM` artar.
+- `isValid` yalnız çocuğun kendi yazdığını denetler. Ekrana, iletiye, odaya sözcük yazmadan önce `gosterilebilir` sorulur; geçmezse yalnız puan yazılır. Geri çevrilen sözcük yazıyla yinelenmez, tahtada işaretlenir. Robot yalnız yaygın listeden oynar.
+- `rooms/kelimelik/{kod}` alan adları DEĞİŞMEZ (spec eski dosyaları `88afcfc`'den alıp iki yönde maç oynatır). Sonradan eklenen isteğe bağlı alanlar: `board[].j` (joker, puanı 0), `koptu/{pid}` (sunucu saati), `bitis`. Her yazı `net.islem` (transaction).
+- Kopma: bekleyen kurucunun odası silinir; maçta `koptu/{pid}` ile `leftBy` birlikte yazılır (eski sürüm "ayrıldı" görür), 30 sn içinde dönen siler ve sürer. Ana sayfa oyunu kapatırken `kelimelik-cik` olayını yollar: bilerek çıkıştır, beklenmez.
+- Odadan gelen oyun her değişimde `mac.denetle`'den geçer; geçmezse çizilmez, maç biter. **Test:** `npm run test:kelimelik`.
+
 ### Okuma bilmeyen çocuk: `js/oyun-oku.js` (`OyunOku`, 24 Ara 2026)
 - `OyunOku.soyle(metin)` yönergeyi cihazın kendi (yerel) Türkçe sesiyle okur; ses yoksa ya da site sesi kapalıysa susar. `OyunOku.dugme(() => metin, sinif)` dinleme düğmesi verir, Türkçe ses yoksa gizli kalır. Ses listesi sonradan gelebilir: düğme sonradan belirir. Yeni anaokulu oyunu bunu kullanır.
 

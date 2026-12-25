@@ -30,3 +30,8 @@
 @media (max-height: 560px) {
     .zo-iframe { height: calc(100vh - 62px); height: calc(100dvh - 62px); min-height: 0; }
 }
+/* Kelimelik, dik telefon: çerçeve ekranı doldurur ki tahta, raf ve "Oyna" kaydırmadan birlikte sığsın (öteki iframe oyunlarının ölçüsü) */
+@media (max-width: 768px) and (orientation: portrait) {
+    .kl-cerceve { width: calc(100% + 20px); max-width: none; margin: -10px -10px 0; height: calc(100vh - 68px); height: calc(100dvh - 68px); }
+    .is-fullscreen .kl-cerceve { width: 100%; margin: 0; }
+}
