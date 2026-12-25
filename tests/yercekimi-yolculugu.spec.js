@@ -497,6 +497,12 @@ test('geçilen gezegenlerin listesi her ekranda boş yerdedir: göstergeye, yaz�
         const kutu = (e) => { const k = e.getBoundingClientRect(); return [k.left, k.top, k.right, k.bottom]; };
         const biner = (a, b) => a[0] < b[2] - 0.5 && a[2] > b[0] + 0.5 && a[1] < b[3] - 0.5 && a[3] > b[1] + 0.5;
         const liste = document.getElementById('yy-ozet');
+        {   // kutu 1 px dar kalıp son adı boşuna alt satıra atmasın (offsetWidth aşağı yuvarlar)
+            const enCok = liste.style.maxWidth, yuk = liste.offsetHeight;
+            liste.style.maxWidth = parseFloat(enCok) + 1 + 'px';
+            if (liste.offsetHeight < yuk) r.push('1 px yüzünden fazladan satır');
+            liste.style.maxWidth = enCok;
+        }
         for (const aralik of ['0', '.02em']) {
             liste.style.letterSpacing = aralik;
             const parca = { liste: kutu(liste) };
@@ -513,7 +519,7 @@ test('geçilen gezegenlerin listesi her ekranda boş yerdedir: göstergeye, yaz�
     }, seviye);
     for (const [w, h] of [[2400, 1130], [1334, 675], [1334, 540], [828, 328], [784, 438], [536, 240], [736, 860], [358, 518], [288, 442], [288, 354]]) {
         await page.setViewportSize({ width: w, height: h });
-        for (const [seviye, n] of [[4, 9], [6, 9], [6, 3]]) {
+        for (const [seviye, n] of [[4, 9], [4, 3], [6, 9], [6, 3]]) {
             await page.keyboard.press(String(seviye));
             await durum(page).toBe('hazir ' + seviye);
             await otursun(page, w, h);
