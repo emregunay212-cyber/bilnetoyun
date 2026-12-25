@@ -9,6 +9,7 @@
 
 const { test, expect } = require('@playwright/test');
 const { ikiSayfa, odaKur, disariKapali } = require('./helpers/iki-sayfa');
+const BANKA = require('../js/sozcuk-bankasi.js');
 
 const TR = Array.from('ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ');
 /* İki oyun giysisi örneği: gazete kâğıdı ve gece tabelası */
@@ -365,7 +366,10 @@ test.describe('ana sayfada "Kelimeni yaz" ekranı', () => {
 
     test('yan yatık ve alçak telefonda sekiz harf kutusuna sığar, "Gönder" ve bütün tuşlar ekranda', async ({ context }) => {
         const [A, B] = await ikiSayfa(context, 'kelime-tahmin', { width: 667, height: 375 });
-        await odaKur(A, B, 'oda', (p) => p.locator('.pill-selector[data-name="wordLength"] .pill[data-value="8"]').click());
+        await odaKur(A, B, 'oda', async (p) => {
+            await p.locator('.pill-selector[data-name="wordLength"] .pill[data-value="8"]').click();
+            await p.evaluate(() => { const E = (window.LobiEk || {})['kelime-tahmin']; if (E) delete E.yazma; });      // ölçülen ortak sade ekran; oyunun kendi ekranını oyunun testi ölçer
+        });
         await A.p.waitForSelector('.word-setup'); await A.p.bringToFront(); await A.p.keyboard.type('merdiven');
         for (const [w, h] of [[844, 390], [740, 360], [736, 414], [667, 375], [640, 360], [568, 320], [568, 274], [375, 553], [320, 490], [320, 454]]) {
             await A.p.setViewportSize({ width: w, height: h });
@@ -392,7 +396,7 @@ test.describe('ana sayfada "Kelimeni yaz" ekranı', () => {
             await odaKur(A, B, 'oda');
             for (const s of [B, A]) {      // kurucu en son gönderir: ilk sıra onundur
                 await s.p.waitForSelector('.word-setup');
-                for (const t of 'KARPUZLU'.slice(0, await s.p.locator('.word-box').count())) await s.p.locator(`.word-setup [data-harf="${t}"]`).click();
+                for (const t of BANKA.liste({ dil: 'tr', harf: await s.p.locator('.word-box').count() })[0].duz) await s.p.locator(`.word-setup [data-harf="${t}"]`).click();
                 if (s === B) { await s.p.locator('.word-setup .lobby-submit-btn').click(); await expect(s.p.locator('.word-setup [data-harf="A"]')).toHaveAttribute('aria-disabled', 'true'); }
             }
             const durum = () => A.p.evaluate(() => [...Object.entries(Object.values(window.__rtdb.get('lobbies'))[0]).filter(([k]) => /guess|turn/i.test(k)), [...document.querySelectorAll('.guess-cell')].map((e) => e.textContent).join('')]);
