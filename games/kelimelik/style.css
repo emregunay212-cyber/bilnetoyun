@@ -49,7 +49,6 @@ body {
 .kl-cell.center::after { content: '★'; font-size: clamp(11px, 2.4vw, 18px); color: #fff; }
 .kl-cell.has-tile::after { content: none; }     /* taş varsa etiket gizlenir */
 .kl-cell.drop-ok { outline: 2px solid #ffd56b; outline-offset: -2px; }
-.kl-cell.hatali .kl-tile { box-shadow: 0 0 0 3px #ff5c72, 0 2px 5px rgba(0,0,0,.5); z-index: 1; }   /* sözlükte olmayan sözcük */
 .kl-board:focus { outline: none; }                /* harf penceresi kapanınca odak buraya döner */
 
 /* ── Taş (ahşap) ── */
@@ -67,6 +66,8 @@ body {
 /* Joker: mor çerçeve, puanı 0. Seçilen harf okunur kalır */
 .kl-tile.joker { color: #5b2f94; box-shadow: inset 0 0 0 2px #8b5cc9, 0 2px 3px rgba(0,0,0,.45); }
 .kl-tile.joker.neu { box-shadow: inset 0 0 0 2px #8b5cc9, 0 0 0 2px #ffd56b, 0 2px 5px rgba(0,0,0,.5); }
+/* Sözlükte olmayan sözcük: jokerin kurallarından SONRA durur, o taş da kırmızı olsun */
+.kl-cell.hatali .kl-tile, .kl-cell.hatali .kl-tile.joker { box-shadow: 0 0 0 3px #ff5c72, 0 2px 5px rgba(0,0,0,.5); z-index: 1; }
 
 /* ── Istaka (rack) ── */
 .kl-rack {
@@ -75,7 +76,9 @@ body {
   border: 2px solid #3a2613; border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.45);
 }
 .kl-slot { aspect-ratio: 1 / 1; border-radius: 5px; background: rgba(0,0,0,.22); }
-.kl-slot .kl-tile { font-size: clamp(15px, 5vw, 26px); cursor: grab; }
+.kl-slot .kl-tile { font-size: clamp(15px, 5vw, 26px); cursor: grab; touch-action: none; -webkit-touch-callout: none; }   /* parmak taşı sürükler, sayfayı kaydırmaz */
+.kl-tile.suruluyor { opacity: .35; }
+.kl-golge { position: fixed; left: 0; top: 0; z-index: 9; width: 48px; height: 48px; font-size: 24px; pointer-events: none; }
 .kl-slot .kl-tile.sel { outline: 3px solid #ffd56b; outline-offset: 1px; transform: translateY(-3px); }
 
 /* ── Butonlar ── */
@@ -109,7 +112,10 @@ body {
 .kl-joinrow .kl-mbtn { flex: 0 0 auto; padding: 13px 18px; }
 .kl-or { color: #6b7c96; font-size: .85rem; margin: 4px 0; }
 .kl-warn { color: #ffb86b; font-size: .9rem; }
-.kl-menuerr { color: #ff8a9c; min-height: 18px; font-weight: 700; font-size: .9rem; }
+/* Durum ve hata cümlesi tanıtım satırının üstüne yazılır: bir ya da iki satır olsun, düğmeler kaymaz */
+.kl-bilgi { position: relative; }
+.kl-menuerr { position: absolute; left: 0; right: 0; top: calc(50% - 6px); transform: translateY(-50%); margin: 0; color: #ff8a9c; font-weight: 700; font-size: .9rem; line-height: 18px; text-wrap: balance; }
+.kl-bilgi:has(.kl-menuerr:not(:empty)) .kl-sub { visibility: hidden; }
 .kl-bigcode { font-size: clamp(40px, 15vw, 76px); font-weight: 900; letter-spacing: 10px; color: #ffd56b; background: rgba(0,0,0,.25); border-radius: 16px; padding: 12px; }
 .kl-exit { margin-top: 6px; background: none; border: none; color: #9fb0c8; font-family: inherit; font-size: .9rem; cursor: pointer; align-self: center; min-height: 44px; padding: 0 12px; }
 .kl-board.locked { opacity: .82; }
@@ -122,6 +128,7 @@ body {
 .kl-harfler { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
 .kl-harf { height: 44px; padding: 0; border: 1px solid #c9a86a; border-radius: 8px; background: linear-gradient(160deg, #f3e2bd, #e3c486); color: #4a3210; font-family: inherit; font-weight: 900; font-size: 1.25rem; cursor: pointer; touch-action: manipulation; }
 .kl-harf:active { transform: translateY(1px); }
+.kl-pencere.yeni button { pointer-events: none; }   /* çift dokunuşun ikincisi harf seçmesin (game.js CIFT_DOKUNUS) */
 .kl-harf:focus-visible, .kl-vazgec:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 .kl-vazgec { width: 100%; margin-top: 8px; padding: 8px; min-height: 44px; }
 @media (min-aspect-ratio: 5/4) { .kl-pencere { width: min(100%, 526px); } }
@@ -161,6 +168,7 @@ body {
   .kl-menu > :not(.kl-mbtn) { grid-column: 1 / -1; }
   .kl-title { font-size: 32px; }
   .kl-sub { margin: -4px 0 0; }
+  .kl-menuerr { top: calc(50% - 2px); }
   .kl-mbtn { padding: 11px; }
   .kl-or { margin: 0; }
 }

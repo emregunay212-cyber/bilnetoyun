@@ -3,7 +3,7 @@
      KELIMELIK_SURUM=<commit>   oyunun o sürümdeki dosyalarını sınar (kusurun eski kodda kırmızı olduğunu göstermek için)
      FOTO=<klasör>              ekran resimlerini oraya yazar */
 'use strict';
-/* global KelimelikEngine, KelimelikAI */
+/* global KelimelikEngine, KelimelikAI, KelimelikNet */
 
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -119,6 +119,18 @@ async function misafirOl(s, kod) { await s.f.locator('#kl-joincode').fill(kod); 
 const odaToplami = (o) => (o.bag || []).length + Object.values(o.racks || {}).flat().length + (o.board || []).length;
 const tahtaya = (soz) => [...soz].map((l, i) => ({ r: 7, c: 7 + i, l }));
 const evDugmesi = (s) => s.p.locator('#btn-home').evaluate((b) => b.click());
+const menuYazisi = (s) => s.f.locator('.kl-menu');
+/** Kilitlenen telefon: ağ gitmiş, iki yönde de ileti yok, sunucu henüz fark etmemiş. Dönen işlev: sunucu kopmayı fark eder */
+function sessizKes(s, sunucu) {
+    const L = [...s.hat.baglar], asil = sunucu.istek; s.hat.kesik = true;
+    for (const b of L) { b.veri = () => {}; b.sessiz = true; }
+    if (!Object.hasOwn(sunucu, 'istek')) sunucu.istek = function (b, d) { return b.sessiz ? undefined : asil.call(this, b, d); };
+    return () => { for (const b of L) b.kapat(); };
+}
+/** Koptuğu anı geri çeker: 30 saniyelik bekleme kısalır */
+const kopmayiEskit = (ev, yol, kim, ms) => ev.sunucu.koy(`${yol}/koptu/${kim}`, Date.now() - ms);
+/** Öğe çerçevenin görünen yerinde mi: dışarı taşan piksel (0: bütünüyle görünür) */
+const tasma = (s, secici) => s.f.evaluate((q) => { const k = document.querySelector(q).getBoundingClientRect(); return Math.round(Math.max(0, -k.top, k.bottom - innerHeight, -k.left, k.right - innerWidth)); }, secici);
 
 /* ── 1. Joker ── */
 for (const [en, boy] of BOYLAR) test(`joker ${en}x${boy}: pencere ve Oyna kaydırmadan görünür; seçilen harf 0 puanla oynanır, geri alınınca yine joker`, async ({ ev }) => {
@@ -178,6 +190,49 @@ test('joker sürüklenerek konunca da harf sorulur', async ({ ev }) => {
     await expect(pencere(s)).toBeVisible();
     await bas(s, pencere(s).getByRole('button', { name: 'Ş', exact: true }));
     await expect(kare(s, 7, 7).locator('.kl-tile')).toHaveText('Ş0');
+});
+
+for (const [ad, baglam] of [['dokunma', { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }], ['fare', {}]]) test(`joker seçiliyken kareye çift ${ad}: ikinci basış harf seçmez, pencere açık kalır, sonra seçim çalışır`, async ({ ev }) => {
+    const s = await ev.cocuk('Ada', { ...baglam });
+    await eller(s, ['KED*ABA']); await tekBasina(s);
+    for (const [r, c] of [[7, 7], [5, 7], [9, 8]]) {
+        await bas(s, tas(s, '*'));
+        const k = await kare(s, r, c).boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
+        if (s.dokun) { await s.p.touchscreen.tap(x, y); await s.p.waitForTimeout(120); await s.p.touchscreen.tap(x, y); } else await s.p.mouse.dblclick(x, y, { delay: 40 });
+        await s.p.waitForTimeout(100);
+        await expect(pencere(s), `${r},${c}`).toBeVisible(); expect((await durum(s)).tahta).toEqual([]);
+        await bas(s, dug(s, 'Vazgeç')); await expect(pencere(s)).toHaveCount(0);
+    }
+    await koy(s, '*'); await bas(s, pencere(s).getByRole('button', { name: 'M', exact: true })); await expect(kare(s, 7, 7).locator('.kl-tile')).toHaveText('M0');
+});
+
+/** Parmakla sürükler: Chromium'da gerçek dokunma olayları, öteki motorlarda sayfaya verilen pointer olayları */
+async function parmakla(s, l, hedef) {
+    const orta = async (x) => { const k = await x.boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; }, [x0, y0] = await orta(l), [x1, y1] = hedef.boundingBox ? await orta(hedef) : hedef;
+    const yol = Array.from({ length: 9 }, (_, i) => [x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8]);
+    if (s.c.browser().browserType().name() === 'chromium') {
+        const cdp = await s.c.newCDPSession(s.p), yolla = (type, P) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: P ? [{ x: P[0], y: P[1], id: 1 }] : [] });
+        await yolla('touchStart', yol[0]); for (const P of yol.slice(1)) { await yolla('touchMove', P); await s.p.waitForTimeout(16); } await yolla('touchEnd'); await cdp.detach(); return;
+    }
+    const [dx, dy] = await s.p.locator('iframe.zo-iframe').evaluate((e) => { const k = e.getBoundingClientRect(); return [k.x + e.clientLeft, k.y + e.clientTop]; });
+    await s.f.evaluate(async (P) => {
+        const yolla = (tur, [x, y], el) => el.dispatchEvent(new PointerEvent(tur, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
+        const el = document.elementFromPoint(...P[0]).closest('.kl-tile'); yolla('pointerdown', P[0], el);
+        for (const p of P.slice(1)) { yolla('pointermove', p, document.body); await new Promise((r) => setTimeout(r, 16)); }
+        yolla('pointerup', P[P.length - 1], document.body);
+    }, yol.map(([x, y]) => [x - dx, y - dy]));
+}
+test('parmakla sürükleme: taş bırakıldığı kareye konur, jokerde harf sorulur, dışarı bırakılan rafa döner', async ({ ev }) => {
+    const s = await ev.cocuk('Ada', { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+    await eller(s, ['KED*ABA']); await tekBasina(s);
+    await parmakla(s, tas(s, 'K'), kare(s, 7, 7)); await expect(kare(s, 7, 7).locator('.kl-tile')).toHaveText('K1');
+    await parmakla(s, tas(s, 'E'), kare(s, 7, 7)); expect((await durum(s)).tahta, 'dolu kareye konmaz').toHaveLength(1);
+    await parmakla(s, tas(s, 'E'), s.f.locator('.kl-hud')); expect((await durum(s)).el.sort().join('')).toBe('*AABDE');
+    await parmakla(s, tas(s, 'E'), kare(s, 7, 8)); await parmakla(s, tas(s, 'D'), kare(s, 7, 9));
+    await parmakla(s, tas(s, '*'), kare(s, 7, 10)); await expect(pencere(s)).toBeVisible(); await bas(s, pencere(s).getByRole('button', { name: 'İ', exact: true }));
+    await expect(s.f.locator('.kl-golge, .drop-ok, .suruluyor')).toHaveCount(0);
+    await oyna(s); await expect(ileti(s)).toHaveText(/puan! \(KEDİ\)/);
+    await bas(s, tas(s, 'A')); await expect(s.f.locator('#kl-rack .kl-tile.sel'), 'kaymayan parmak dokunuştur').toHaveCount(1);
 });
 
 test('joker çevrim içi: odaya gerçek harf ve ayrı işaret yazılır, rakip harfi ve 0 puanı görür', async ({ ev }) => {
@@ -250,7 +305,133 @@ test('bekleyen kurucu koparsa odası silinir; bilerek çıkan hemen "ayrıldı" 
     }
 });
 
+for (const [ad, sessiz] of [['telefonu kilitliyken', true], ['tam o anda ağı koparken', false]]) test(`${ad} rakibi çıkan çocuk, dönünce "Rakip ayrıldı" görür; oda kalmaz`, async ({ ev }) => {
+    test.setTimeout(60000);
+    const { A, B, al, pb } = await oda(ev);
+    if (sessiz) { const farkEt = sessizKes(B, ev.sunucu); await gec(A); await bas(A, dug(A, 'Menü')); await expect.poll(() => al().leftBy).toBe(al().pids[0]); farkEt(); }
+    else { ev.sunucu.gecikme = 150; await bas(A, dug(A, 'Menü')); await A.p.waitForTimeout(60); B.hat.kes(); }
+    await expect.poll(() => al().leftBy, 'kopma sözü, çıkanın adını ezdi').toBe(pb);
+    ev.sunucu.gecikme = 0; B.hat.ac();
+    await expect(menuYazisi(B)).toContainText('Rakip ayrıldı', { timeout: 40000 }); await expect.poll(al).toBeNull();
+});
+
+test('hamlesinin yanıtı ya da rakibin hamlesi yoldayken ana sayfaya dönen çocuğun çıkışı kaybolmaz', async ({ ev }) => {
+    test.setTimeout(90000);
+    for (const [gecikme, ara, kim] of [[300, 100, 'A'], [600, 400, 'A'], [300, 100, 'B']]) {
+        ev.sunucu.gecikme = 0;
+        const { A, B, al } = await oda(ev), oynayan = kim === 'A' ? A : B;
+        if (kim === 'B') { await gec(A); await expect(ileti(B)).toHaveText(/Sıra sende/); }
+        ev.sunucu.gecikme = gecikme;
+        await dug(oynayan, /Geç$/).evaluate((b) => b.click()); await A.p.waitForTimeout(ara); await evDugmesi(A);
+        await expect(menuYazisi(B), `${gecikme} ms gecikmede ${ara} ms sonra`).toContainText('Rakip ayrıldı', { timeout: 5000 });
+        await expect.poll(al, 'oda kalmaz').toBeNull();
+        await kapatHepsi([A, B]);
+    }
+});
+
+test('oyunu bitiren hamle sunucuya varmadıysa kazanan ilan edilmez; tek kazanan olur', async ({ ev }) => {
+    test.setTimeout(90000);
+    const { sunucu } = ev, { A, B, yol, al, pa, pb } = await oda(ev);
+    sunucu.koy(yol, { ...al(), passes: 3, scores: { [pa]: 50, [pb]: 10 } }); await expect(A.f.locator('#kl-me')).toHaveText('50');
+    const farkEt = sessizKes(A, sunucu);
+    await gec(A); await expect(ileti(A)).toHaveText('Gönderiliyor...'); await expect(dug(A, /Geç$/)).toBeDisabled();
+    await A.p.waitForTimeout(1000); await expect(menuYazisi(A)).toHaveCount(0);
+    farkEt(); A.hat.ac();
+    await expect(ileti(A), 'yazılmayan pas geri gelir').toHaveText(/Sıra sende/, { timeout: 40000 }); await expect(menuYazisi(B)).toHaveCount(0);
+    await gec(A);
+    await expect(menuYazisi(A)).toContainText('Kazandın'); await expect(menuYazisi(B)).toContainText('Kaybettin');
+});
+
+test('kopan tam süre dolarken dönerse iki kazanan çıkmaz, oyun sürer', async ({ ev }) => {
+    test.setTimeout(60000);
+    const { sunucu } = ev, { A, B, yol, al } = await oda(ev);
+    A.hat.kes(); await expect(ileti(B)).toHaveText(/bekleniyor/);
+    // A bağlandı ama yazıları B'nin "süre doldu" yazısından hemen önce sunucuya varıyor; B bunu yanıt gelene kadar bilmiyor
+    const asil = sunucu.istek, bekleyen = []; let tut = true;
+    sunucu.istek = function (b, d) { return tut && A.hat.baglar.has(b) ? bekleyen.push([b, d]) : asil.call(this, b, d); };
+    A.hat.ac(); await expect.poll(() => bekleyen.length, { timeout: 40000 }).toBeGreaterThan(0);
+    const ilkYazi = new Promise((r) => { sunucu.istek = function (b, d) {
+        if (tut && A.hat.baglar.has(b)) return bekleyen.push([b, d]);
+        if (tut && d.a === 'p' && !A.hat.baglar.has(b)) { tut = false; sunucu.istek = asil; sunucu.koy(yol, { ...al(), koptu: null, leftBy: null }); for (const [x, y] of bekleyen) asil.call(this, x, y); r(); }
+        return asil.call(this, b, d);
+    }; });
+    sunucu.gecikme = 250; await ilkYazi; await B.p.waitForTimeout(1500); sunucu.gecikme = 0;
+    for (const s of [A, B]) await expect(menuYazisi(s), s.ad).toHaveCount(0);
+    expect(al().state).toBe('PLAYING'); await expect(ileti(A)).toHaveText('Sıra sende.', { timeout: 20000 }); await expect(ileti(B)).toHaveText('Rakip oynuyor...');
+});
+
+test('ağ yokken sayfasını yenileyen çocuk koltuğunu kaybetmez: ağ gelince döner', async ({ ev }) => {
+    test.setTimeout(90000);
+    const { A, B, yol, al, pa } = await oda(ev);
+    await A.p.reload(); A.hat.kes(); await ac(A); await cerceve(A);
+    await expect(menuYazisi(A)).toContainText('Oyununa dönülüyor');
+    await expect(menuYazisi(A)).toContainText('Bağlanılamadı. İnternetini denetle, sonra yeniden dene.', { timeout: 12000 }); await expect(dug(A, 'Yeniden dene')).toBeVisible();
+    await foto(A, 'donus-baglanti-yok');
+    kopmayiEskit(ev, yol, pa, 2000); A.hat.ac();
+    await A.f.waitForSelector('.kl-board', { timeout: 25000 }); await expect(ileti(A)).toHaveText('Sıra sende.'); await expect(ileti(B)).toHaveText('Rakip oynuyor...'); expect(al().pids[0]).toBe(pa);
+    // Vazgeçen çocuk için kayıt silinir
+    await A.p.reload(); A.hat.kes(); await ac(A); await cerceve(A); await bas(A, dug(A, 'Vazgeç')); await expect(dug(A, 'Hızlı Eşleş')).toBeVisible();
+    expect(await A.f.evaluate(() => sessionStorage.getItem('kl_oda'))).toBeNull();
+});
+
+test('yenilenen sayfaya bağlantı kitaplığı inmezse koltuk kaydı silinmez: "Yeniden dene" oyuna döndürür', async ({ ev }) => {
+    const { A, B } = await oda(ev); let inmez = true;
+    await A.c.route(/firebase-(app|database)-compat\.js/, (r) => (inmez && r.request().frame().url().includes('/games/kelimelik/') ? r.fulfill({ contentType: 'text/javascript', body: '' }) : r.fallback()));
+    await A.p.reload(); await ac(A); await cerceve(A); await expect(dug(A, 'Yeniden dene')).toBeVisible();
+    inmez = false; await bas(A, dug(A, 'Yeniden dene')); await cerceve(A);
+    await A.f.waitForSelector('.kl-board'); await expect(ileti(A)).toHaveText('Sıra sende.'); await expect(ileti(B)).toHaveText('Rakip oynuyor...');
+});
+
 /* ── 3. Çift dokunuş, bağlantı yok, vazgeçme ── */
+for (const [en, boy] of [[1366, 625], [1280, 600], [320, 568], [360, 560], [667, 331], [568, 274]]) test(`menüdeki durum ve hata cümlesi görünür yerde ${en}x${boy}: düğmeler ve ana sayfa kaymaz`, async ({ ev }) => {
+    const s = await ev.cocuk('Ada', { viewport: { width: en, height: boy }, ...(en < 1000 ? { hasTouch: true, isMobile: true } : {}) });
+    const yerler = () => s.f.evaluate(() => [...document.querySelectorAll('.kl-menu button')].map((b) => Math.round(b.getBoundingClientRect().top + document.scrollingElement.scrollTop)));
+    const once = await yerler(), sayfa = await s.p.evaluate(() => scrollY), hata = s.f.locator('#kl-menuerr');
+    ev.sunucu.gecikme = 400;
+    for (const [i, kod] of ['KLMN', 'ZZZZ'].entries()) {
+        if (i) await s.f.evaluate(() => { document.scrollingElement.scrollTop = 9999; });          // çocuk menüyü aşağı kaydırmış
+        await misafirOl(s, kod); await expect(hata).toHaveText('Katılınıyor...'); expect(await tasma(s, '#kl-menuerr'), 'Katılınıyor...').toBe(0);
+        await expect(hata).toHaveText('Oda bulunamadı.'); expect(await tasma(s, '#kl-menuerr'), 'Oda bulunamadı.').toBe(0);
+        expect(await yerler(), 'düğmeler yerinde').toEqual(once);
+    }
+    // En uzun cümle iki satır olur: o da görünür ve yer değiştirmez
+    s.hat.kes(); await dug(s, 'Oda Kur').evaluate((b) => b.click()); await expect(hata).toHaveText(/^Bağlanılamadı/, { timeout: 11000 });
+    expect(await tasma(s, '#kl-menuerr'), 'Bağlanılamadı').toBe(0); expect(await s.f.evaluate(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(); return y('.kl-menuerr').bottom <= y('.kl-menu button').top && getComputedStyle(document.querySelector('.kl-sub')).visibility; }), 'cümle düğmeye ve tanıtım satırına binmez').toBe('hidden');
+    expect(await yerler()).toEqual(once); expect(await s.p.evaluate(() => scrollY)).toBe(sayfa);
+    await foto(s, `menu-hata-${en}x${boy}`);
+});
+
+/** Misafir Katıl'a bastı, sunucu yazdı, yanıt yolda: nasil(B) o anda olur */
+async function yoldaKatil(ev, nasil) {
+    const A = await ev.cocuk('Ada'), B = await ev.cocuk('Bora'); await bas(A, dug(A, 'Oda Kur')); const kod = await A.f.locator('.kl-bigcode').textContent();
+    ev.sunucu.gecikme = 400; await misafirOl(B, kod);
+    await expect.poll(() => (ev.odalar()[kod].pids || []).length, { intervals: [20] }).toBe(2);
+    await nasil(B); ev.sunucu.gecikme = 0;
+    return { A, B, al: () => ev.odalar()[kod] };
+}
+test('katılırken ağı kopan misafir ağ gelince oyununa girer', async ({ ev }) => {
+    test.setTimeout(60000);
+    const { A, B } = await yoldaKatil(ev, (b) => b.hat.kes());
+    await expect(ileti(A)).toHaveText(/bekleniyor/); B.hat.ac();
+    await B.f.waitForSelector('.kl-board', { timeout: 20000 }); await expect(ileti(A)).toHaveText('Sıra sende.'); await gec(A); await expect(ileti(B)).toHaveText('Rakip pas geçti. Sıra sende.');
+});
+test('katılırken ağı kopup 10 saniye gelmeyen misafir, ağ gelince yeniden Katıl deyip aynı koltuğa oturur', async ({ ev }) => {
+    test.setTimeout(90000);
+    const { A, B, al } = await yoldaKatil(ev, (b) => b.hat.kes()), hata = B.f.locator('#kl-menuerr');
+    await expect(hata).toHaveText(/^Bağlanılamadı/, { timeout: 12000 }); B.hat.ac();
+    await expect.poll(() => (al() || {}).state, { timeout: 25000, message: 'kurucu yeniden bekler' }).toBe('WAITING'); await expect(A.f.locator('.kl-bigcode')).toBeVisible();
+    await misafirOl(B, await A.f.locator('.kl-bigcode').textContent()); await B.f.waitForSelector('.kl-board'); await expect(ileti(A)).toHaveText('Sıra sende.');
+});
+test('katılırken sekmesini kapatan misafir hayalet koltuk bırakmaz: kurucuya 30 saniyede söylenir', async ({ ev }) => {
+    test.setTimeout(90000);
+    const { A } = await yoldaKatil(ev, (b) => b.p.goto('about:blank'));
+    await expect(ileti(A)).toHaveText(/bekleniyor/); await expect(menuYazisi(A)).toContainText('Arkadaşın geri dönmedi. Kazandın!', { timeout: 40000 });
+});
+test('katılırken ana sayfaya dönen misafir, kurucuyu bekletmez', async ({ ev }) => {
+    const { A, al } = await yoldaKatil(ev, evDugmesi);
+    await expect(menuYazisi(A)).toContainText('Rakip ayrıldı'); await expect.poll(al).toBeUndefined();
+});
+
 test('çift dokunuş tek oda açar, tek koltuk alır; düğmeler ilk dokunuştan sonra kapalıdır', async ({ ev }) => {
     ev.sunucu.gecikme = 300;
     const A = await ev.cocuk('Ada'), B = await ev.cocuk('Bora'), C = await ev.cocuk('Can');
@@ -321,6 +502,27 @@ test('aynı anda iki misafir: biri oynar, öteki "Oda dolu" görür; Hızlı Eş
     expect(Object.values(ev.odalar()).map((o) => o.pids.length).sort()).toEqual([1, 2, 2]);
 });
 
+for (const kac of [2, 4]) test(`bekleyen oda yokken ${kac} çocuk aynı anda Hızlı Eşleş'e basar: hepsi eşleşir, boş oda kalmaz`, async ({ ev }) => {
+    test.setTimeout(90000);
+    const S = []; for (let i = 0; i < kac; i++) S.push(await ev.cocuk(['Ada', 'Bora', 'Can', 'Deniz'][i]));
+    ev.sunucu.gecikme = 100;
+    await Promise.all(S.map((s) => dug(s, 'Hızlı Eşleş').evaluate((d) => d.click())));
+    await expect.poll(() => Object.values(ev.odalar()).map((o) => o.pids.length).join(), { timeout: 30000 }).toBe(Array(kac / 2).fill(2).join());
+    for (const s of S) await s.f.waitForSelector('.kl-board');
+    ev.sunucu.gecikme = 0;
+    const [kod, o] = Object.entries(ev.odalar())[0], sahibi = async (kim) => { for (const s of S) if (await s.f.evaluate((k) => KelimelikNet.myId() === k, kim)) return s; };
+    await gec(await sahibi(o.turn)); await expect.poll(() => ev.odalar()[kod].passes).toBe(1); await expect(ileti(await sahibi(ev.odalar()[kod].turn))).toHaveText('Rakip pas geçti. Sıra sende.');
+});
+
+test('bozuk bekleyen odalar Hızlı Eşleş\'i kapatmaz: atlanır, sağlam oda bulunur; sağlam oda yoksa yenisi açılır', async ({ ev }) => {
+    const bozuk = (pids) => ({ state: 'WAITING', createdAt: Date.now(), pids, bag: ['A'] });
+    ev.sunucu.koy(YOL, { AAAA: bozuk(['a.b/c']), AAAB: bozuk([{ x: 1 }]), AAAC: bozuk([5]), AAAD: bozuk(['a#']), AAAE: bozuk(['a[1]']), AAAF: bozuk(['']) });
+    const A = await ev.cocuk('Ada'), B = await ev.cocuk('Bora');
+    await bas(A, dug(A, 'Hızlı Eşleş')); await A.f.waitForSelector('.kl-bigcode');
+    await bas(B, dug(B, 'Hızlı Eşleş')); for (const s of [A, B]) await s.f.waitForSelector('.kl-board');
+    await misafirOl(await ev.cocuk('Can'), 'AAAA'); expect(ev.odalar().AAAA.state, 'bozuk odaya yazılmaz').toBe('WAITING');
+});
+
 test('olmayan ve bitmiş odanın kodu: anlaşılır cümle, düğmeler yeniden açılır, odaya bir şey yazılmaz', async ({ ev }) => {
     const s = await ev.cocuk('Ada'), hata = s.f.locator('#kl-menuerr');
     await misafirOl(s, 'KLMN'); await expect(hata).toHaveText('Oda bulunamadı.'); await expect(dug(s, 'Katıl')).toBeEnabled(); expect(ev.odalar()).toEqual({});
@@ -377,7 +579,25 @@ test('sözlük inmezse söylenir ve yeniden denenir; oyun ancak sözlükle başl
     await koy(s, 'KEDİ'); await oyna(s); await expect(ileti(s)).toHaveText(/düşünüyor|Yapay Zeka/); expect((await durum(s)).ben).toBeGreaterThan(0);
 });
 
+test('sözlük isteği yanıtsız asılı kalırsa kesilir: "Yeniden dene" yeni istek yollar ve oyun açılır', async ({ ev }) => {
+    test.setTimeout(60000);
+    let asili = true, istek = 0;
+    const s = await ev.cocuk('Ada', { hazirla: (c) => c.route(/\/games\/kelimelik\/words[^/]*\.txt/, (r) => { istek++; if (!asili) r.fallback(); }) });
+    await bas(s, dug(s, 'Tek Başına')); await expect(menuYazisi(s)).toContainText('Sözlük iniyor...');
+    await expect(menuYazisi(s)).toContainText('Sözlük inmedi.', { timeout: 26000 }); expect(istek).toBe(1);
+    asili = false; await bas(s, dug(s, 'Yeniden dene')); await s.f.waitForSelector('.kl-board', { timeout: 8000 }); expect(istek).toBe(2);
+});
+
 /* ── 9-10. Yabancıdan gelen veri, gizli sözcük ── */
+test('harfsiz joker noktalı çizilmez: sözcüğü tamamlayan harf ve joker işareti görünür', async ({ ev }) => {
+    const { sunucu } = ev, { B, yol, al, pb } = await oda(ev);
+    for (const [soz, gorunen] of [['K*Dİ', 'KEDİ'], ['KED*', 'KEDİ'], ['EV*ER', 'EVLER']]) {
+        sunucu.koy(yol, { ...al(), turn: pb, board: tahtaya(soz) });
+        await expect.poll(async () => (await durum(B)).tahta.map((t) => t.letter).join('')).toBe(gorunen);
+        expect((await durum(B)).tahta.filter((t) => t.joker).map((t) => t.c - 7)).toEqual([soz.indexOf('*')]);
+    }
+});
+
 test('rakibin gizli sözcüğü iletide yazılmaz, yalnız puanı yazılır; uzun ad kesilir', async ({ ev }) => {
     const { sunucu } = ev, { B, yol, al, pa, pb } = await oda(ev);
     const yaz = (words, soz) => sunucu.koy(yol, { ...al(), names: { [pa]: 'A'.repeat(24), [pb]: 'Bora' }, board: tahtaya(soz), turn: pb, last: { by: pa, name: 'Ada', words, score: 14 } });
@@ -403,6 +623,12 @@ test('kendi yazdığı gizli sözcük iletide yinelenmez; sözlükte olmayan yaz
     await expect(ileti(s)).toHaveText('İşaretli sözcük sözlükte yok.'); await expect(s.f.locator('.kl-cell.hatali')).toHaveCount(4);
     await foto(s, 'sozlukte-yok');
     await bas(s, dug(s, 'Geri Al')); await expect(s.f.locator('.kl-cell.hatali')).toHaveCount(0);
+    // Yanlış sözcükteki joker de kırmızı çerçeve alır
+    const j = await ev.cocuk('Can'); await eller(j, ['KTR*AAA']); await tekBasina(j);
+    await koy(j, 'KTR'); await koy(j, '*', 7, 10); await bas(j, pencere(j).getByRole('button', { name: 'Ğ', exact: true })); await oyna(j); await expect(j.f.locator('.kl-cell.hatali')).toHaveCount(4);
+    const golgeler = await j.f.evaluate(() => [...document.querySelectorAll('.kl-cell.hatali .kl-tile')].map((t) => getComputedStyle(t).boxShadow));
+    expect(golgeler[0]).toContain('rgb(255, 92, 114)'); expect([...new Set(golgeler)], 'joker de öteki taşlar gibi').toHaveLength(1);
+    await foto(j, 'sozlukte-yok-joker');
     await koy(s, 'KIRIM'); await oyna(s); await expect(ileti(s)).toHaveText(/^\+\d+ puan!$/);
 });
 
@@ -464,9 +690,19 @@ for (const eskiKurucu of [true, false]) test(`eski sürümü açık çocukla ma�
     test.setTimeout(150000);
     test.skip(!eskiDosya(CANLI, 'index.html') || !!SURUM, 'depo geçmişi yok');
     const { son } = await uzunMac(ev, eskiKurucu ? { a: { surum: CANLI }, beyin: 'B', eski: true } : { b: { surum: CANLI }, beyin: 'A', eski: true });
-    const eskiAlan = ['code', 'state', 'createdAt', 'hostId', 'pids', 'names', 'scores', 'racks', 'bag', 'board', 'turn', 'passes', 'last', 'winner', 'leftBy'];
+    const eskiAlan = ['code', 'state', 'createdAt', 'hostId', 'pids', 'names', 'scores', 'racks', 'bag', 'board', 'turn', 'passes', 'last', 'winner', 'leftBy', 'cikti'];
     for (const a of ['state', 'names', 'pids', 'scores', 'winner']) expect(son[a], a).toBeTruthy();
     expect(Object.keys(son).filter((a) => ![...eskiAlan, 'bitis'].includes(a))).toEqual([]);
+});
+
+test('eski sürümün harfsiz jokeri: yeni sürüm harfini görür, sözcüğe ekleyebilir; harf odaya da yazılır', async ({ ev }) => {
+    test.skip(!eskiDosya(CANLI, 'index.html') || !!SURUM, 'depo geçmişi yok');
+    const { A, B, yol, al, pa, pb } = await oda(ev, {}, { surum: CANLI });
+    ev.sunucu.koy(yol, { ...al(), turn: pb, racks: { [pa]: [...'LERABAT'], [pb]: [...'KED*ABA'] } }); await expect.poll(async () => (await durum(B)).el.join('')).toBe('KED*ABA');
+    await koy(B, 'KED'); await koy(B, '*', 7, 10); await oyna(B);
+    await expect(ileti(A)).toHaveText(/^Rakibin \d+ puan aldı\. Sıra sende\.$/); expect((await durum(A)).tahta.map((t) => t.letter).join('')).toBe('KEDİ');
+    await koy(A, 'LER', 7, 11); await oyna(A); await expect(ileti(A)).toHaveText('Rakip oynuyor...');
+    expect(al().board[3]).toEqual({ r: 7, c: 10, l: 'İ', j: 1 }); await expect.poll(async () => (await durum(B)).tahta.map((t) => t.letter).join('')).toBe('KEDİLER');
 });
 
 test('eski sürümü açık çocuk, yeni sürümdeki arkadaşı kopunca "ayrıldı" görür', async ({ ev }) => {

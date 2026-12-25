@@ -7,11 +7,13 @@
 const KelimelikGame = (() => {
   const E = KelimelikEngine, M = KelimelikMac, D = KelimelikDict, NET = (typeof KelimelikNet !== 'undefined' ? KelimelikNet : null);
   const BEN = 'ben', ROBOT = 'robot', AG_SURE = 10000, SOZLUK_SURE = 25000, ODA_KEY = 'kl_oda';
+  const CIFT_DOKUNUS = 450, KAYMA = 10;                  // ms: harf penceresi açılınca dokunuş sayılmayan süre · px: bundan çok kayan parmak taşı sürükler
   const BAGLANAMADI = 'Bağlanılamadı. İnternetini denetle, sonra yeniden dene.', SOZLUK_YOK = 'Sözlük inmedi. İnternetini denetle, sonra yeniden dene.';
   const HATA = { 'not-found': 'Oda bulunamadı.', full: 'Oda dolu.', over: 'Bu oyun bitmiş.', bitti: 'Önceki oyunun bitti.', sozluk: SOZLUK_YOK };
   // tahta, sozler: odanın çizilen hâli ve tahtada duran sözcükler. placed: henüz oynanmamış taşlar { r, c, id, letter, joker }
   let root, mode = null, room = null, tahta, sozler, myRack = [], placed = [], selId = null, cellEls, ui, uidC = 0;
   let aiDifficulty = 'orta', robotT = 0, kopmaT = 0;
+  let yollaniyor = false;                                // çevrim içi hamle sunucuda: onaylanana kadar yenisi yapılamaz
   let isNo = 0;                                          // ekran değişince artar: yarıda kalan iş (oda kurma, sözlük) sonradan ekrana dokunmaz
 
   const $ = id => document.getElementById(id);
@@ -26,7 +28,9 @@ const KelimelikGame = (() => {
     try { if (NET) NET.init(); } catch (e) { console.warn('[Kelimelik] bağlantı kurulamadı:', e); }
     window.addEventListener('kelimelik-cik', birak);     // ana sayfa oyunu kapatıyor (js/games/kelimelik.js): bilerek çıkıştır
     const oda = odaOku();
-    if (oda && NET && NET.hasDB()) donusEkrani(oda); else showMenu();
+    if (!oda) showMenu();
+    else if (NET && NET.hasDB()) donusEkrani(oda);
+    else hataEkrani(BAGLANAMADI, () => location.reload(), 'Vazgeç');       // SDK inmedi: koltuk kaydı silinmez
   }
   /** Sürmekte olan her şeyi bırakır: oda, robotun sayacı, harf penceresi, yarıda kalan iş */
   function birak() {
@@ -35,7 +39,7 @@ const KelimelikGame = (() => {
     pencereKapat();
     odaSil();
     if (NET) NET.leave();
-    mode = null; room = null;
+    mode = null; room = null; yollaniyor = false;
   }
 
   // Maç sürerken sayfası yenilenen çocuk aynı koltuğa döner; kayıt yalnız bu sekmededir
@@ -65,6 +69,9 @@ const KelimelikGame = (() => {
   function showMenu(ileti) {
     birak();
     const w = menuEkrani('KELİMELİK', 'Türkçe Kelime Oyunu');
+    // Durum ve hata cümlesi başlığın altında, tanıtım satırının yerinde durur: alçak ekranda da görünür, düğmeleri kaydırmaz
+    const bilgi = document.createElement('div'); bilgi.className = 'kl-bilgi'; bilgi.appendChild(w.lastChild); w.appendChild(bilgi);
+    const er = document.createElement('p'); er.className = 'kl-menuerr'; er.id = 'kl-menuerr'; er.setAttribute('role', 'status'); er.textContent = ileti || ''; bilgi.appendChild(er);
     if (NET && NET.hasDB()) {
       const cevrimIci = [mk('⚡ Hızlı Eşleş', 'primary', onQuick), mk('🏠 Oda Kur', null, onCreate)];
       cevrimIci.forEach(b => w.appendChild(b));
@@ -79,9 +86,21 @@ const KelimelikGame = (() => {
     const or = document.createElement('div'); or.className = 'kl-or'; or.textContent = '— veya —'; w.appendChild(or);
     w.appendChild(mk('🤖 Yapay Zekaya Karşı', 'ai', showAIDiff));
     w.appendChild(mk('🎯 Tek Başına Alıştır', null, () => sozlukle(startSolo)));
-    const er = document.createElement('p'); er.className = 'kl-menuerr'; er.id = 'kl-menuerr'; er.setAttribute('role', 'status'); er.textContent = ileti || ''; w.appendChild(er);
   }
-  const menuErr = t => { const e = $('kl-menuerr'); if (e) e.textContent = t || ''; };
+  function menuErr(t) {
+    const e = $('kl-menuerr');
+    if (!e) return;
+    e.textContent = t || '';
+    const k = e.getBoundingClientRect(), sayfa = document.scrollingElement;
+    if (t && (k.top < 0 || k.bottom > window.innerHeight)) sayfa.scrollTop += k.top - 8;      // menüyü aşağı kaydırmış çocuk da görsün
+  }
+  /** Olmadı: neden, "Yeniden dene" ve çıkış */
+  function hataEkrani(ileti, tekrar, cikis) {
+    const w = menuEkrani('KELİMELİK', ileti);
+    w.lastChild.setAttribute('role', 'status');
+    w.appendChild(mk('Yeniden dene', 'primary', tekrar));
+    w.appendChild(cikisDugmesi(cikis));
+  }
 
   /** Sözlük inmeden oyun başlamaz: yoksa doğru sözcük "yok" denip geri çevrilir, robot da hep pas geçerdi */
   function sozlukle(basla) {
@@ -91,11 +110,7 @@ const KelimelikGame = (() => {
     menuEkrani('KELİMELİK', 'Sözlük iniyor...').appendChild(cikisDugmesi('← Menü'));
     sureli(D.load(), SOZLUK_SURE).catch(() => false).then(oldu => {
       if (n !== isNo) return;
-      if (oldu) { basla(); return; }
-      const w = menuEkrani('KELİMELİK', SOZLUK_YOK);
-      w.lastChild.setAttribute('role', 'status');
-      w.appendChild(mk('Yeniden dene', 'primary', () => sozlukle(basla)));
-      w.appendChild(cikisDugmesi('← Menü'));
+      if (oldu) basla(); else hataEkrani(SOZLUK_YOK, () => sozlukle(basla), '← Menü');
     });
   }
   function sureli(is, ms) {
@@ -133,6 +148,7 @@ const KelimelikGame = (() => {
     }
     root.appendChild(boardEl);
     const rackEl = document.createElement('div'); rackEl.className = 'kl-rack'; rackEl.id = 'kl-rack'; root.appendChild(rackEl);
+    for (const el of [boardEl, rackEl]) el.addEventListener('contextmenu', e => e.preventDefault());      // uzun basınca tarayıcı menüsü açılmasın
     const btns = document.createElement('div'); btns.className = 'kl-buttons';
     const dugme = (ico, label, cls, fn) => { const b = document.createElement('button'); b.className = 'kl-btn' + (cls ? ' ' + cls : ''); const i = document.createElement('span'); i.className = 'ico'; i.textContent = ico; const t = document.createElement('span'); t.textContent = label; b.appendChild(i); b.appendChild(t); b.addEventListener('click', fn); return b; };
     ui.undo = dugme('↩', 'Geri Al', '', undoAll);
@@ -172,6 +188,8 @@ const KelimelikGame = (() => {
         el.setAttribute('draggable', 'true');
         el.addEventListener('click', e => { e.stopPropagation(); if (!canPlay()) return; selId = (selId === t.id ? null : t.id); renderRack(); });
         el.addEventListener('dragstart', () => { if (canPlay()) selId = t.id; });
+        el.addEventListener('pointerdown', e => surukle(e, t, el));
+        el.addEventListener('touchmove', e => e.preventDefault(), { passive: false });      // hızlı bırakışı tarayıcı "kaydırma savurması" sayıp sonraki dokunuşu yutmasın
         slot.appendChild(el);
       }
       rackEl.appendChild(slot);
@@ -179,7 +197,7 @@ const KelimelikGame = (() => {
   }
 
   /* ---------------- GİRDİ ---------------- */
-  function canPlay() { return !!room && room.state === 'PLAYING' && room.turn === myId() && (mode === 'solo' || NET.bagli()); }
+  function canPlay() { return !!room && room.state === 'PLAYING' && room.turn === myId() && (mode === 'solo' || (NET.bagli() && !yollaniyor)); }
   function canDrop(r, c) { return canPlay() && !tahta[r][c] && !provAt(r, c) && selId; }
   function placeSel(r, c) {
     const t = myRack.find(x => x.id === selId); if (!t) return;
@@ -199,6 +217,41 @@ const KelimelikGame = (() => {
   }
   function undoAll() { placed = []; selId = null; ciz(); }
 
+  /* Parmakla sürükleme (farenin sürüklemesi tarayıcınındır, dokunmatikte çalışmaz). Taş parmağın üstünde görünür, parmağın
+     kalktığı kareye konur. Her parmak kendi numarasıyla izlenir: tableti tutan el karışmaz */
+  let suruyor = false;
+  function surukle(bas, t, el) {
+    el.draggable = bas.pointerType === 'mouse';
+    if (bas.pointerType === 'mouse' || (suruyor && !bas.isPrimary) || !canPlay()) return;
+    let golge = null, hedef = null;
+    const altinda = e => {
+      const k = document.elementFromPoint(e.clientX, e.clientY), r = cellEls.findIndex(s => s.includes(k));
+      return r >= 0 && canDrop(r, cellEls[r].indexOf(k)) ? { r, c: cellEls[r].indexOf(k), el: k } : null;
+    };
+    const birakildi = h => { if (hedef) hedef.el.classList.remove('drop-ok'); hedef = h; if (hedef) hedef.el.classList.add('drop-ok'); };
+    const kay = e => {
+      if (e.pointerId !== bas.pointerId) return;
+      if (!golge) {
+        if (Math.hypot(e.clientX - bas.clientX, e.clientY - bas.clientY) < KAYMA || !canPlay()) return;
+        selId = t.id; el.classList.add('suruluyor');
+        golge = tileEl(t.letter); golge.classList.add('kl-golge'); document.body.appendChild(golge);
+      }
+      golge.style.transform = `translate(${e.clientX - 24}px, ${e.clientY - 66}px)`;
+      birakildi(altinda(e));
+    };
+    const bitti = e => {
+      if (e.pointerId !== bas.pointerId) return;
+      const h = e.type === 'pointerup' && golge ? altinda(e) : null;
+      birakildi(null); suruyor = false;
+      for (const [ad, f] of [['pointermove', kay], ['pointerup', bitti], ['pointercancel', bitti]]) document.removeEventListener(ad, f);
+      if (!golge) return;                                  // kaymadı: dokunuştur, click gelir
+      golge.remove();
+      if (h) placeSel(h.r, h.c); else if (room) { selId = null; ciz(); }
+    };
+    suruyor = true;
+    for (const [ad, f] of [['pointermove', kay], ['pointerup', bitti], ['pointercancel', bitti]]) document.addEventListener(ad, f);
+  }
+
   /* Joker: hangi harf olsun? 29 harf, alfabe sırasıyla. sec(harf), vazgeçince sec(null) */
   let pencere = null;
   function pencereKapat() {
@@ -214,6 +267,7 @@ const KelimelikGame = (() => {
     kutu.setAttribute('role', 'dialog'); kutu.setAttribute('aria-modal', 'true'); kutu.setAttribute('aria-labelledby', 'kl-joker-baslik');
     const h = document.createElement('h2'); h.id = 'kl-joker-baslik'; h.textContent = 'Joker hangi harf olsun?'; kutu.appendChild(h);
     const harfler = document.createElement('div'); harfler.className = 'kl-harfler'; kutu.appendChild(harfler);
+    kutu.classList.add('yeni'); setTimeout(() => kutu.classList.remove('yeni'), CIFT_DOKUNUS);      // kareye çift dokunanın ikinci dokunuşu harf seçmesin
     const bitir = harf => { pencereKapat(); sec(harf); document.querySelector('.kl-board').focus({ preventScroll: true }); };
     const dugmeler = [...E.ALFABE].map(l => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kl-harf'; b.textContent = l; b.addEventListener('click', () => bitir(l)); harfler.appendChild(b); return b; });
     const vaz = mk('Vazgeç', 'kl-vazgec', () => bitir(null)); vaz.type = 'button'; kutu.appendChild(vaz); dugmeler.push(vaz);
@@ -272,7 +326,7 @@ const KelimelikGame = (() => {
     if (bad) { renderBoard(); bad.cells.forEach(c => cellEls[c.r][c.c].classList.add('hatali')); setMsg('İşaretli sözcük sözlükte yok.', 'err'); return; }
     const konan = placed;
     placed = []; selId = null;
-    if (mode === 'online') { onlineYaz(oda => M.hamle(oda, NET.myId(), konan, NET.myName(), D.gosterilebilir)); return; }
+    if (mode === 'online') { onlineYaz(oda => M.hamle(M.harfle(oda, tahta), NET.myId(), konan, NET.myName(), D.gosterilebilir)); return; }
     room = M.hamle(room, BEN, konan);
     if (yerelBitti()) return;
     yerelCiz(); setMsg(M.benimSozum(res.score, res.words.map(w => w.word), D.gosterilebilir), 'ok');
@@ -281,7 +335,7 @@ const KelimelikGame = (() => {
   function onPass() {
     if (!canPlay()) return;
     placed = []; selId = null;
-    if (mode === 'online') { onlineYaz(oda => M.gec(oda, NET.myId(), NET.myName())); return; }
+    if (mode === 'online') { onlineYaz(oda => M.gec(M.harfle(oda, tahta), NET.myId(), NET.myName())); return; }
     const torba = room.bag.length;
     room = M.gec(room, BEN, '', robotlu() ? 7 : 0);
     if (yerelBitti()) return;
@@ -325,12 +379,12 @@ const KelimelikGame = (() => {
     const n = ++isNo;
     sureli(D.load().then(oldu => { if (!oldu) throw new Error('sozluk'); return n === isNo ? is() : null; }), AG_SURE)
       .then(() => { if (n === isNo) { mode = 'online'; NET.subscribe(onRoom, () => { if (room) onRoom(room); }); } })
-      .catch(e => { if (n === isNo) dustu(HATA[e && e.message] || BAGLANAMADI); });
+      .catch(e => { if (n === isNo) { isNo++; NET.uyandir(); dustu(HATA[e && e.message] || BAGLANAMADI, e && e.message); } });
   }
   function menudenAg(soz, is) {
     const kapat = k => document.querySelectorAll('[data-ag]').forEach(b => { b.disabled = k; });
     kapat(true); menuErr(soz);
-    agIsi(is, ileti => { isNo++; NET.leave(); kapat(false); menuErr(ileti); });
+    agIsi(is, ileti => { NET.leave(); kapat(false); menuErr(ileti); });
   }
   const onCreate = () => menudenAg('Oda kuruluyor...', () => NET.create(M.bekleme));
   const onQuick = () => menudenAg('Eşleşiliyor...', () => NET.quick(M.bekleme));
@@ -338,9 +392,16 @@ const KelimelikGame = (() => {
     if (!code || code.length < 4) { menuErr('4 haneli oda kodu gir.'); return; }
     menudenAg('Katılınıyor...', () => NET.join(code));
   }
-  function donusEkrani({ kod, ben }) {
+  /** Koltuk kaydı yalnız oyun bitmişse ya da çocuk vazgeçince silinir: ağ yokken yenileyen, ağ gelince kendiliğinden döner */
+  function donusEkrani(oda) {
     menuEkrani('KELİMELİK', 'Oyununa dönülüyor...').appendChild(cikisDugmesi('Vazgeç'));
-    agIsi(() => NET.don(kod, ben), showMenu);
+    agIsi(() => NET.don(oda.kod, oda.ben), (ileti, neden) => {
+      if (neden === 'bitti') { showMenu(ileti); return; }
+      const n = isNo, yine = () => { if (n === isNo) donusEkrani(oda); };
+      NET.leave();
+      hataEkrani(ileti, yine, 'Vazgeç');
+      if (!NET.bagli()) NET.baglan().then(yine);
+    });
   }
 
   function onRoom(oda) {
@@ -349,13 +410,14 @@ const KelimelikGame = (() => {
     const me = myId();
     if (!M.dizi(oda.pids).includes(me)) { showMenu('Oda dolu.'); return; }        // eski sürümden biri aynı anda koltuğa yazdı
     if (oda.state === 'WAITING') { renderWaiting(); return; }
-    const d = M.denetle(oda, me, D.isValid);
+    const d = M.denetle(oda, me, D.isValid, D.gosterilebilir);
     if (!d) { sonuc('Oyun burada bitti.', 'Arkadaşının sayfası eski kalmış olabilir. İkiniz de sayfayı yenileyip yeni oyun açın.'); return; }
     tahta = d.tahta; sozler = d.sozler;
     if (oda.state === 'OVER') { onlineBitti(oda, me); return; }
     if (!document.querySelector('.kl-board')) { buildGameUI(); odaYaz(); }
     if (kopmaBak()) { ciz(); turnMsg(); }
   }
+  let bitiriliyor = false;
   /** Rakip duruyor mu. Koptuysa saniyede bir yeniden bakılır; süre dolunca ya da bilerek çıktıysa oyun biter → false */
   function kopmaBak() {
     clearTimeout(kopmaT);
@@ -363,9 +425,10 @@ const KelimelikGame = (() => {
     if (durum === 'ayrildi') { skorlu('🏆 Rakip ayrıldı — kazandın!', ''); return false; }
     if (durum === 'oynuyor') return true;
     kopmaT = setTimeout(kopmaBak, 1000);
-    if (durum === 'koptu' || !NET.bagli()) return true;
-    NET.islem(oda => M.kopmaylaBitir(oda, me, NET.simdi(), NET.geldim()));       // sonucu onRoom gösterir
-    return false;
+    if (durum === 'koptu' || !NET.bagli() || bitiriliyor) return true;
+    bitiriliyor = true;                                    // sonuç sunucu onaylayınca onRoom'dan gelir; rakip o an dönmüşse oyun sürer
+    NET.islem(oda => M.kopmaylaBitir(oda, me, NET.simdi(), NET.geldim())).then(() => { bitiriliyor = false; });
+    return true;
   }
   function onlineBitti(oda, me) {
     if (oda.bitis === 'koptu') skorlu(oda.winner === me ? 'Arkadaşın geri dönmedi. Kazandın!' : 'Bağlantın uzun süre koptu, oyun sensiz bitti.', '');
@@ -374,13 +437,19 @@ const KelimelikGame = (() => {
   function skorlu(baslik, neden) { const me = myId(); sonuc(baslik, neden, 'Sen: ' + M.puani(room, me) + '  •  Rakip: ' + M.puani(room, M.rakip(room, me))); }
 
   async function onlineYaz(fn) {
-    setMsg('Gönderiliyor...', 'info');
-    const oda = room, oldu = await NET.islem(fn);
-    if (!oldu && mode === 'online' && room === oda) onRoom(room);                  // yazılamadı: taşlar elde, sıra yine bende
+    const oda = room, n = isNo;
+    yollaniyor = true;
+    const giden = NET.islem(fn);
+    if (room === oda) { renderHud(); setMsg('Gönderiliyor...', 'info'); }          // çoğu hamle ekrana hemen işler (net.js islem)
+    const oldu = await giden;
+    if (n !== isNo) return;
+    yollaniyor = false;
+    if (mode === 'online' && room) { if (!oldu && room === oda) onRoom(room); else if (document.querySelector('.kl-board')) renderHud(); }      // yazılamadıysa taşlar elde, sıra yine bende
   }
   function turnMsg() {
     const me = myId();
     if (!NET.bagli()) { setMsg('Bağlantın koptu, yeniden bağlanılıyor...', 'err'); return; }
+    if (yollaniyor && room.turn === me) { setMsg('Gönderiliyor...', 'info'); return; }
     const sira = canPlay() ? 'Sıra sende.' : '';
     if (M.rakipDurumu(room, me, NET.simdi(), NET.geldim()) !== 'oynuyor') setMsg('Arkadaşının bağlantısı koptu, bekleniyor. ' + sira, 'info');
     else if (sira) setMsg((room.last && room.last.by !== me ? M.rakipSozu(room.last, sozler, D.gosterilebilir) : '') + sira, 'ok');
@@ -388,7 +457,7 @@ const KelimelikGame = (() => {
   }
 
   function renderWaiting() {
-    odaSil();
+    odaSil(); pencereKapat(); clearTimeout(kopmaT);        // katılan vazgeçtiyse oyundan buraya dönülür
     const w = menuEkrani('ODA HAZIR', 'Arkadaşına bu kodu ver:');
     const code = document.createElement('div'); code.className = 'kl-bigcode'; code.textContent = NET.code() || '----'; w.appendChild(code);
     const dots = document.createElement('p'); dots.className = 'kl-warn'; dots.textContent = 'Rakip bekleniyor...'; w.appendChild(dots);

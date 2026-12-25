@@ -403,13 +403,32 @@ const KelimelikDict = (() => {
   const betik = typeof document !== 'undefined' && document.currentScript && document.currentScript.src;
   const TABAN = betik ? betik.replace(/[^/]*$/, '') : '';
 
+  const SESSIZLIK = 15000; // ms: bu kadar süre tek bayt gelmeyen istek asılı kalmıştır. Yavaş ama ilerleyen indirme kesilmez
+  async function indir(ad, kes) {
+    let t;
+    const uzat = () => { clearTimeout(t); t = setTimeout(() => kes.abort(), SESSIZLIK); };
+    try {
+      uzat();
+      const r = await fetch(`${TABAN}${ad}?v=${SURUM}`, { signal: kes.signal });
+      if (!r.ok) throw new Error(ad);
+      if (!r.body) return await r.text();
+      const oku = r.body.getReader(), coz = new TextDecoder();
+      let s = '';
+      for (;;) {
+        uzat();
+        const { done, value } = await oku.read();
+        if (done) return s + coz.decode();
+        s += coz.decode(value, { stream: true });
+      }
+    } finally { clearTimeout(t); }
+  }
   function load() {
     if (loaded) return Promise.resolve(true);
     if (loading) return loading;
-    const al = (ad) => fetch(`${TABAN}${ad}?v=${SURUM}`).then(r => { if (!r.ok) throw new Error(ad); return r.text(); });
-    loading = Promise.all([al('words.txt'), al('yaygin.txt'), al('suzgec.txt')])
+    const kes = new AbortController();
+    loading = Promise.all(['words.txt', 'yaygin.txt', 'suzgec.txt'].map(ad => indir(ad, kes)))
       .then(([s, y, z]) => kur(s, y, z))
-      .catch(() => false)
+      .catch(() => { kes.abort(); return false; })
       .then(oldu => { if (!oldu) loading = null; return oldu; }); // inmediyse sonraki çağrı yeniden dener
     return loading;
   }

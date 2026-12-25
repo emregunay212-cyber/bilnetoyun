@@ -169,6 +169,22 @@ await dene('katılırken vazgeçen: oynanmadıysa oda beklemeye döner; oynandı
   assert.equal(kopya(M.katilmaktanVazgec(mac({ board: tasla('AT') }), 'b')).leftBy, 'b');
   assert.equal(kopya(M.katilmaktanVazgec(mac({ koptu: { a: 5 }, leftBy: 'a' }), 'b')).state, 'PLAYING', 'kurucusu kopuk oda beklemeye dönmez');
   assert.equal(M.katilmaktanVazgec(mac({ leftBy: 'a' }), 'b'), null, 'ikisi de çıktı: oda silinir');
+  assert.equal(kopya(M.katilmaktanVazgec(mac({ koptu: { b: 5 }, leftBy: 'b' }), 'b')).state, 'WAITING', 'katılırken kopan, dönünce vazgeçerse kurucu yine bekler');
+});
+await dene('katılma yazısının yanıtı kaybolduysa yeniden deneme aynı koltuğu bulur; odadaki eski misafirin izi oyuna geçmez', () => {
+  const y = kopya(M.misafirOl(mac({ koptu: { b: 5 }, leftBy: 'b' }), 'b', 'Bora'));
+  assert.deepEqual([y.state, y.pids, y.koptu, y.leftBy, toplam(y)], ['PLAYING', ['a', 'b'], undefined, undefined, 100]);
+  const izli = Object.assign(kopya(M.bekleme('ABCD', 'a', 'Ada', 1)), { koptu: { eski: 5 }, cikti: { eski: 1 }, leftBy: 'eski', hizli: 1 }), z = kopya(M.misafirOl(izli, 'c', 'Can'));
+  assert.deepEqual([z.state, z.koptu, z.cikti, z.leftBy, z.hizli], ['PLAYING', undefined, undefined, undefined, undefined]);
+  assert.equal(M.rakipDurumu(z, 'a', 99999, 0), 'oynuyor');
+});
+await dene('bozuk bekleyen oda: kurucunun kimliği alan adı olamayacaksa katılınmaz, hata da fırlamaz', () => {
+  const kotu = [['a.b/c'], [{ x: 1 }], [5], [''], ['x'.repeat(60)], ['a', 'b'], [], 'metin', undefined];
+  for (const pids of kotu) {
+    const o = { state: 'WAITING', createdAt: 1, pids, bag: ['A'] };
+    assert.equal(M.katilabilir(o), false, JSON.stringify(pids)); assert.equal(M.misafirOl(o, 'b', 'Bora'), undefined, JSON.stringify(pids));
+  }
+  assert.equal(M.katilabilir(null), false); assert.equal(M.katilabilir(mac()), false); assert.equal(M.katilabilir(kopya(M.bekleme('ABCD', 'pab12_-', 'Ada', 1))), true);
 });
 
 /* ── Kopma ── */
@@ -195,6 +211,17 @@ await dene('bilerek çıkan hemen "ayrıldı"; ikisi de çıkınca ya da bekleye
   assert.equal(M.ayril(M.bekleme('ABCD', 'a', 'Ada', 1), 'a'), null); assert.equal(M.ayril(mac(), 'z'), undefined);
   assert.equal(M.rakipDurumu(mac({ leftBy: 'b' }), 'a', 0, 0), 'ayrildi', 'eski sürüm koparsa yalnız leftBy yazar');
 });
+await dene('çıkış izi ezilmez: çıkandan sonra kopan (sunucu leftBy\'ı değiştirir) dönünce rakibinin gittiğini görür, oda silinir', () => {
+  const cikti = kopya(M.ayril(mac(), 'a')), ezildi = kopya(Object.assign(cikti, { koptu: { b: 5000 }, leftBy: 'b' }));       // b'nin kopma sözü
+  const y = kopya(M.dondu(ezildi, 'b'));
+  assert.deepEqual([y.koptu, y.leftBy], [undefined, undefined]);
+  assert.equal(M.rakipDurumu(y, 'b', 999999, 0), 'ayrildi'); assert.equal(M.ayril(y, 'b'), null);
+  assert.equal(M.kopmaylaBitir(kopya(Object.assign(mac(), { cikti: { b: 1 }, koptu: { b: 1 }, leftBy: 'b' })), 'a', 999999, 0), undefined, 'çıkanın kopması beklenmez');
+});
+await dene('odada oturmayan birinin adı leftBy\'a yazılırsa oyun sürer', () => {
+  assert.equal(M.rakipDurumu(mac({ leftBy: 'yabanci', koptu: { yabanci: 5 } }), 'a', 99999, 0), 'oynuyor');
+  assert.equal(kopya(M.ayril(mac({ leftBy: 'yabanci' }), 'a')).leftBy, 'a');
+});
 
 /* ── Yabancıdan gelen oda ── */
 await dene('denetim: kare dışı, harf olmayan, üst üste, kopuk ya da sözlükte olmayan taş geri çevrilir', () => {
@@ -211,10 +238,34 @@ await dene('denetim: kare dışı, harf olmayan, üst üste, kopuk ya da sözlü
   assert.equal(M.denetle(mac({ board: { 0: { r: 7, c: 7, l: 'A' }, 5: { r: 7, c: 8, l: 'T' } } }), 'a', D.isValid).sozler.has('AT'), true, 'seyrek dizi nesne gelir');
 });
 await dene('eski sürümün harfi sorulmamış jokeri: bir harfle sözcük oluyorsa oyun sürer, iletide yalnız puan yazılır; ikiden çok joker taşı olmaz', () => {
-  const bak = (soz) => M.denetle(mac({ board: tasla(soz) }), 'a', D.isValid);
+  const bak = (soz) => M.denetle(mac({ board: tasla(soz) }), 'a', D.isValid, D.gosterilebilir);
   for (const s of ['EV*', 'KED*', '*V', 'K*D*']) assert.ok(bak(s), s);
   for (const s of ['KT*B', 'E*V*L*R', '*'.repeat(8)]) assert.equal(bak(s), null, s);
   assert.equal(M.rakipSozu({ by: 'b', words: ['EV*'], score: 9 }, bak('EV*').sozler, D.gosterilebilir), 'Rakibin 9 puan aldı. ');
+});
+await dene('harfsiz joker, geçtiği BÜTÜN sözcükleri geçerli yapan harfle çizilir; noktalı yarım sözcük hiç gösterilmez', () => {
+  const bak = (board) => M.denetle(mac({ board }), 'a', D.isValid, D.gosterilebilir), okunan = (d, t) => d.tahta[t.r][t.c];
+  assert.deepEqual([...bak(tasla('K*Dİ')).sozler], ['KEDİ']); assert.deepEqual(okunan(bak(tasla('KED*')), { r: 7, c: 10 }), { letter: 'İ', joker: true });
+  // KED* yatay, *T dikey: tek başına ikisine de uyan harfler ayrı olabilir, seçilen ikisine birden uyar
+  const kesen = bak([...tasla('KED*'), { r: 8, c: 10, l: 'T' }]); assert.deepEqual([...kesen.sozler].sort(), ['KEDİ', 'İT'].sort());
+  assert.equal(bak([...tasla('KED*'), { r: 8, c: 10, l: 'J' }]), null, 'ikisine birden uyan harf yok');
+  // Her uzunlukta sözcüğün her harfi gizlenir: ya geçerli bir sözcük çizilir ya oda geri çevrilir
+  const sozler = oku('words.txt').split('\n').map((w) => w.trim()).filter((w) => w.length > 1 && w.length < 7); let n = 0, tercihli = 0;
+  for (let k = 0; k < sozler.length; k += 97) for (let i = 0; i < sozler[k].length; i++) {
+    const w = sozler[k], d = bak(tasla(w.slice(0, i) + '*' + w.slice(i + 1)));
+    if (!d) continue;
+    const [s] = d.sozler; n++;
+    assert.ok(!s.includes('*') && D.isValid(s), 'çizilen sözcük geçersiz'); assert.ok(d.tahta.flat().every((t) => !t || t.letter !== '*'));
+    if (D.gosterilebilir(w)) { tercihli++; assert.ok(D.gosterilebilir(s), 'gösterilebilir seçenek varken gizlisi çizildi'); }
+  }
+  assert.ok(n > 300 && tercihli > 200, n + ' / ' + tercihli);
+  return n + ' gizlenmiş harf';
+});
+await dene('harfsiz jokere eklenen hamle: çizilen harf odaya da yazılır, sözcük herkeste aynı okunur', () => {
+  const o = elVer(mac({ board: tasla('KED*') }), 'a', [...'LERAAAA']), d = M.denetle(o, 'a', D.isValid, D.gosterilebilir), konan = yatay('LER', 11);
+  assert.equal(E.evaluateMove(d.tahta, konan).words[0].word, 'KEDİLER');
+  const y = kopya(M.hamle(M.harfle(o, d.tahta), 'a', konan, 'Ada', D.gosterilebilir));
+  assert.deepEqual(y.board[3], { r: 7, c: 10, l: 'İ', j: 1 }); assert.equal(y.scores.a, E.evaluateMove(d.tahta, konan).score); assert.ok(M.denetle(y, 'b', D.isValid).sozler.has('KEDİLER'));
 });
 await dene('ileti: gösterilemeyen, tahtada durmayan sözcük yazılmaz, yalnız puan yazılır', () => {
   const T = new Set(['KEDİ', 'EVLER', 'KIRIM']), g = D.gosterilebilir, s = (words, score = 14) => M.rakipSozu({ by: 'b', words, score }, T, g);

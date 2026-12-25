@@ -6,6 +6,8 @@
    sürüm görmezden gelir:
      board[].j   1: bu taş jokerdi, puanı 0 (l gerçek harftir)
      koptu/{kim} bağlantısı koptuğu an (sunucu saati); yanında leftBy de yazılır ki eski sürüm "ayrıldı" desin. Dönünce ikisi silinir
+     cikti/{kim} 1: bilerek çıktı, dönmeyecek. leftBy tek yerdir, ötekinin kopması onu ezebilir; bu alan ezilmez, dönen de silmez
+     hizli       1: Hızlı Eşleş'in açtığı oda (net.js komsuyaBak)
      bitis       'tas' bir taraf taşını bitirdi · 'pas' dört pas · 'koptu' kopan geri dönmedi
    Odayı değiştiren işlevler yeni odayı döner; hamle artık geçerli değilse undefined (işlem böylece yazmadan biter).
    ============================================ */
@@ -21,6 +23,8 @@ const KelimelikMac = (() => {
   const rakip = (oda, ben) => dizi(oda.pids).find(p => p !== ben);
   const puani = (oda, kim) => { const n = (oda.scores || {})[kim]; return puanMi(n) ? n : 0; };
   const koptuMu = (oda, kim) => typeof (oda.koptu || {})[kim] === 'number';
+  /** Bilerek çıktı mı. Eski sürüm yalnız leftBy yazar; onu koptu ile birlikte yazılmışsa kopmadır */
+  const ciktiMi = (oda, kim) => !!kim && (!!(oda.cikti || {})[kim] || (oda.leftBy === kim && !koptuMu(oda, kim)));
   const eli = (oda, kim) => dizi((oda.racks || {})[kim]);
 
   /* ── Başlangıç ── */
@@ -33,17 +37,24 @@ const KelimelikMac = (() => {
   const yeni = (pids) => dagit(pids, E.newBag());
 
   /* ── Odaya katılma ── */
+  /** Bekleyen ve kurucusu sağlam oda. Bozuk kimlik (nokta, nesne) alan adı olamaz: işlem içinde hata fırlatıp eşleşmeyi kilitlerdi */
+  function katilabilir(oda) {
+    const P = dizi((oda || {}).pids);
+    return !!oda && oda.state === 'WAITING' && P.length === 1 && typeof P[0] === 'string' && /^[\w-]{1,40}$/.test(P[0]);
+  }
   function misafirOl(oda, ben, ad) {
     const P = dizi(oda.pids);
-    if (oda.state !== 'WAITING' || P.length !== 1 || P[0] === ben) return undefined;
+    if (oda.state === 'PLAYING' && P[1] === ben) return dondu(oda, ben) || oda;      // önceki yazım varmış, yanıtı yolda kaybolmuş
+    if (!katilabilir(oda) || P[0] === ben) return undefined;
     const bag = dizi(oda.bag), saglam = bag.length === TAS && bag.every(tasMi);
+    for (const eski of ['koptu', 'cikti', 'leftBy', 'hizli']) delete oda[eski];       // katılırken kopmuş önceki misafirin izi
     return Object.assign(oda, dagit([P[0], ben], saglam ? bag : E.newBag()), { names: Object.assign({}, oda.names, { [ben]: ad }) });
   }
   const nedenKatilamaz = (oda) => (!oda || !oda.state ? 'not-found' : oda.state === 'PLAYING' ? 'full' : 'over');
   /** Katılırken vazgeçti: hiç oynanmadıysa kurucu beklemeyi sürdürür */
   function katilmaktanVazgec(oda, ben) {
     const P = dizi(oda.pids), kurucu = P[0];
-    if (oda.state !== 'PLAYING' || P[1] !== ben || dizi(oda.board).length || oda.passes || koptuMu(oda, kurucu) || oda.leftBy) return ayril(oda, ben);
+    if (oda.state !== 'PLAYING' || P[1] !== ben || dizi(oda.board).length || oda.passes || koptuMu(oda, kurucu) || ciktiMi(oda, kurucu)) return ayril(oda, ben);
     return bekleme(oda.code, kurucu, (oda.names || {})[kurucu] || 'Oyuncu', oda.createdAt);
   }
 
@@ -100,12 +111,12 @@ const KelimelikMac = (() => {
   }
   /** Odadan gelen oyun çizilebilir mi: → { tahta, sozler } ya da null. Kare sınırı, tek Türkçe harf, taşlar ortadan birbirine
       bağlı, yan yana duran her dizi geçerli sözcük, el ve torba yalnız taş. Eski sürüm jokeri harfini sormadan '*' yazar (en çok
-      iki tane olur): yerine bir harf konunca geçerli sözcük çıkıyorsa yeter, eski sekmedeki çocuk boşuna atılmaz. */
-  function denetle(oda, ben, gecerli) {
+      iki tane olur): geçtiği bütün sözcükleri geçerli yapan harfle doldurulur, öyle çizilir (noktalı yarım sözcük gösterilmez).
+      tercih(sozcuk): birkaç harf uyuyorsa önce bunun geçirdiği seçilir. Uyan harf yoksa oda geçersizdir. */
+  function denetle(oda, ben, gecerli, tercih) {
     const T = dizi(oda.board), el = eli(oda, ben), bag = dizi(oda.bag), B = E.newBoard();
     if (T.length > TAS || el.length > EL || bag.length > TAS || !el.every(tasMi) || !bag.every(tasMi)) return null;
     if (T.filter(t => t && t.l === '*').length > E.DIST['*']) return null;
-    const gecer = (s) => gecerli(s) || (s.includes('*') && [...E.ALFABE].some(h => gecer(s.replace('*', h))));
     for (const t of T) {
       if (!t || !kareMi(t.r) || !kareMi(t.c) || !tasMi(t.l) || B[t.r][t.c]) return null;
       B[t.r][t.c] = { letter: t.l, joker: !!t.j || t.l === '*' };
@@ -121,15 +132,29 @@ const KelimelikMac = (() => {
       }
       if (gorulen.size !== T.length) return null;
     }
-    const sozler = new Set();
+    const diziler = [];
     for (const [dr, dc] of [[0, 1], [1, 0]]) for (const { r, c } of T) {
       if (dolu(r - dr, c - dc)) continue;                        // dizinin başı değil
-      let s = '';
-      for (let i = r, k = c; dolu(i, k); i += dr, k += dc) s += B[i][k].letter;
-      if (s.length > 1) sozler.add(s);
+      const d = [];
+      for (let i = r, k = c; dolu(i, k); i += dr, k += dc) d.push(B[i][k]);
+      if (d.length > 1) diziler.push(d);
     }
-    for (const s of sozler) if (!gecer(s)) return null;
-    return { tahta: B, sozler };
+    const oku = (d) => d.map(t => t.letter).join(''), harfsiz = diziler.filter(d => oku(d).includes('*'));
+    if (!diziler.every(d => harfsiz.includes(d) || gecerli(oku(d)))) return null;
+    const joker = T.map(t => B[t.r][t.c]).filter(t => t.letter === '*');
+    const doldur = (i, uyar) => i === joker.length || [...E.ALFABE].some(h => {
+      joker[i].letter = h;
+      if (harfsiz.every(d => !d.includes(joker[i]) || oku(d).includes('*') || uyar(oku(d))) && doldur(i + 1, uyar)) return true;
+      joker[i].letter = '*';
+      return false;
+    });
+    if (!(tercih && doldur(0, s => gecerli(s) && tercih(s))) && !doldur(0, gecerli)) return null;
+    return { tahta: B, sozler: new Set(diziler.map(oku)) };
+  }
+  /** Eski sürümün harfsiz jokerlerine, bu ekranda çizilen harfi yazar: sıradaki hamle herkes için aynı sözcüğe eklenir */
+  function harfle(oda, B) {
+    oda.board = dizi(oda.board).map(t => (t.l === '*' && B[t.r][t.c] ? { r: t.r, c: t.c, l: B[t.r][t.c].letter, j: 1 } : t));
+    return oda;
   }
   /** Eldeki taşların kimliğini ve çocuğun dizdiği sırayı koruyarak yeni eli kurar */
   function elBirlestir(eskiEl, harfler, kimlik) {
@@ -143,8 +168,9 @@ const KelimelikMac = (() => {
       kesildiyse önce dönen, ötekine de tam süre tanır */
   function rakipDurumu(oda, ben, simdi, geldim) {
     const r = rakip(oda, ben);
+    if (ciktiMi(oda, r)) return 'ayrildi';
     if (koptuMu(oda, r)) return simdi - Math.max(oda.koptu[r], geldim || 0) >= KOPMA_MS ? 'donmedi' : 'koptu';
-    return oda.leftBy && oda.leftBy !== ben ? 'ayrildi' : 'oynuyor';
+    return 'oynuyor';
   }
   function kopmaylaBitir(oda, ben, simdi, geldim) {
     if (oda.state !== 'PLAYING' || rakipDurumu(oda, ben, simdi, geldim) !== 'donmedi') return undefined;
@@ -159,10 +185,9 @@ const KelimelikMac = (() => {
   /** Bilerek çıkan. Bekleyen kurucunun odası ve öteki oyuncunun da çıkmış olduğu oda silinir (null) */
   function ayril(oda, ben) {
     if (!dizi(oda.pids).includes(ben)) return undefined;
-    if (oda.state === 'WAITING' || (oda.leftBy && oda.leftBy !== ben && !koptuMu(oda, oda.leftBy))) return null;
+    if (oda.state === 'WAITING' || ciktiMi(oda, rakip(oda, ben))) return null;
     if (oda.koptu) delete oda.koptu[ben];
-    oda.leftBy = ben;
-    return oda;
+    return Object.assign(oda, { leftBy: ben, cikti: Object.assign({}, oda.cikti, { [ben]: 1 }) });
   }
 
   /* ── Sözler ── */
@@ -189,7 +214,7 @@ const KelimelikMac = (() => {
   }
 
   return {
-    KOPMA_MS, bekleme, yeni, misafirOl, nedenKatilamaz, katilmaktanVazgec, hamle, gec, tahta, denetle, elBirlestir, rakip, puani, eli,
+    KOPMA_MS, bekleme, yeni, katilabilir, misafirOl, nedenKatilamaz, katilmaktanVazgec, hamle, gec, tahta, denetle, harfle, elBirlestir, rakip, puani, eli,
     rakipDurumu, kopmaylaBitir, dondu, ayril, benimSozum, rakipSozu, bitisSozu, oyuncuAdi, dizi,
   };
 })();
