@@ -223,9 +223,12 @@ const EmojiYapici = (() => {
     const HEDEF = 4;
     const EMEK = 3;                 // 3 yıldız: her yüzde en az bu kadar parçayı çocuk kendi seçer (Sürpriz sayılmaz)
     let bilinen = new Set();        // kayıttaki ve bu girişte eklenen yüzler: aynı yüz ikinci kez sayılmaz, silinse de
-    let secilen = new Set();        // yapılan yüzde çocuğun seçtiği parça türleri
+    let secilen = new Set();        // ekrandaki yüzde çocuğun seçtiği parça türleri; yüz eklenince durur, Sürpriz ve Sıfırla siler
     let yeniYuz = 0;
     let emekliYuz = 0;
+    const CIFT_DOKUNUS_MS = 600;
+    let sonEklenen = { kimlik: '', an: 0 };
+    let yonerge = null;
     let previewWrap = null;
     let optionsRow = null;
     let collectionRow = null;
@@ -285,6 +288,7 @@ const EmojiYapici = (() => {
         bilinen = new Set(collection.map(yuzKimligi));
         secilen = new Set();
         yeniYuz = emekliYuz = 0;
+        sonEklenen = { kimlik: '', an: 0 };
         try { GameEngine.setTotal(HEDEF); } catch (e) {}
         render();
     }
@@ -295,10 +299,10 @@ const EmojiYapici = (() => {
         const wrap = document.createElement('div');
         wrap.className = 'ey-wrap';
 
-        const title = document.createElement('div');
-        title.className = 'game-instruction';
-        title.textContent = `${HEDEF} farklı yüz yap, parçaları sen seç!`;
-        wrap.appendChild(title);
+        yonerge = document.createElement('div');
+        yonerge.className = 'game-instruction';
+        yonergeYaz();
+        wrap.appendChild(yonerge);
 
         previewWrap = document.createElement('div');
         previewWrap.className = 'ey-preview';
@@ -367,6 +371,10 @@ const EmojiYapici = (() => {
         renderCollection();
 
         container.appendChild(wrap);
+    }
+
+    function yonergeYaz() {
+        yonerge.textContent = `${HEDEF} yeni yüz yap (${yeniYuz}/${HEDEF}). Her yüzde ${EMEK} parça seç!`;
     }
 
     function renderPreview() {
@@ -461,7 +469,10 @@ const EmojiYapici = (() => {
 
     function addToCollection() {
         const kimlik = yuzKimligi(state);
-        const engel = collection.some(st => yuzKimligi(st) === kimlik) ? 'Bu yüz koleksiyonunda var. Bir parçasını değiştir!'
+        const duruyor = collection.some(st => yuzKimligi(st) === kimlik);
+        // Hızlı çift dokunuş: yüz az önce eklendi, "koleksiyonunda var" demek çocuğa eklenmemiş gibi görünüyordu
+        if (duruyor && kimlik === sonEklenen.kimlik && performance.now() - sonEklenen.an < CIFT_DOKUNUS_MS) return;
+        const engel = duruyor ? 'Bu yüz koleksiyonunda var. Bir parçasını değiştir!'
             // Eskiden 25. yüz en eskisini habersiz siliyordu
             : collection.length >= MAX_COLLECTION ? `Koleksiyonun doldu: ${MAX_COLLECTION} yüz. Yenisi için birini sil!` : '';
         if (engel) {
@@ -473,15 +484,18 @@ const EmojiYapici = (() => {
         saveCollection();
         try { AudioManager.play('success'); } catch (e) {}
         renderCollection();
+        sonEklenen = { kimlik, an: performance.now() };
 
-        const emekli = secilen.size >= EMEK;
-        secilen.clear();
-        if (yeniYuz >= HEDEF || bilinen.has(kimlik)) return;
+        if (yeniYuz >= HEDEF) return;
+        if (bilinen.has(kimlik)) { soyle('Bu yüzü daha önce yapmıştın, sayı artmadı. Yeni bir yüz yap!'); return; }
         bilinen.add(kimlik);
         yeniYuz++;
+        const emekli = secilen.size >= EMEK;
         if (emekli) emekliYuz++;
+        yonergeYaz();
         if (yeniYuz < HEDEF) {
-            if (!emekli) soyle(`Yüzün eklendi! 3 yıldız için en az ${EMEK} parçayı sen seç.`);
+            // Sayı burada da yazar: dar ekranda düğmeye inen çocuk yönergeyi görmüyor
+            soyle(`Yüzün eklendi (${yeniYuz}/${HEDEF}).` + (emekli ? '' : ` Her yüzde en az ${EMEK} parçayı sen seç!`));
             return;
         }
         try { AudioManager.play('levelComplete'); } catch (e) {}
@@ -492,7 +506,7 @@ const EmojiYapici = (() => {
 
     function destroy() {
         clear(container);
-        previewWrap = optionsRow = collectionRow = null;
+        previewWrap = optionsRow = collectionRow = yonerge = null;
     }
 
     return { id, levels, init, destroy };

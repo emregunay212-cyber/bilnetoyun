@@ -1,5 +1,5 @@
 /* Emoji Yapıcı: oyun 4 farklı yüzle biter ve "Tekrar Oyna"dan sonra yine biter; dolu koleksiyon korunur ve çocuğa söylenir.
-   Kural ve yıldız: tests/emoji-yapici-motor.mjs */
+   Kaç yüz yapıldığı yönergede yazar; bildirim "Koleksiyona Ekle"yi örtmez. Kural ve yıldız: tests/emoji-yapici-motor.mjs */
 'use strict';
 
 const { hubTesti, oyunuAc, expect } = require('./helpers/hub-oyunu');
@@ -7,7 +7,14 @@ const { hubTesti, oyunuAc, expect } = require('./helpers/hub-oyunu');
 const test = hubTesti('emoji-yapici');
 const KAYIT = 'emojiyapici_save';
 const kayit = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]'), KAYIT);
-const ekle = (page) => page.getByRole('button', { name: 'Koleksiyona Ekle' }).click();
+const ekleDugmesi = (page) => page.getByRole('button', { name: 'Koleksiyona Ekle' });
+const ekle = (page) => ekleDugmesi(page).click();
+const bildirim = (page) => page.locator('#app-toast');
+/** Aynı yüzü, uyarı çıkana dek yeniden ekler: eklemeden hemen sonraki basış çift dokunuş sayılıp sessiz geçer */
+const ayniYuz = (page) => expect(async () => {
+    await ekle(page);
+    await expect(bildirim(page)).toContainText('koleksiyonunda var', { timeout: 200 });
+}).toPass();
 async function yap(page, n) {
     for (const [i, ad] of ['Göz', 'Ağız', 'Aksesuar'].entries()) {
         await page.locator('.ey-tab', { hasText: ad }).click();
@@ -18,19 +25,42 @@ async function yap(page, n) {
 
 test('emoji-yapici: aynı yüz sayılmaz; 4 farklı yüz bitirir, "Tekrar Oyna" sonrası yine bitirir', async ({ page }) => {
     await oyunuAc(page, 'emoji-yapici');
-    const pencere = page.locator('#level-complete');
-    for (let i = 0; i < 5; i++) await ekle(page);
+    const pencere = page.locator('#level-complete'), yonerge = page.locator('.game-instruction');
+    await expect(yonerge).toContainText('(0/4)');
+    await ekleDugmesi(page).dblclick();
     await expect(page.locator('.ey-coll-item')).toHaveCount(1);
-    await expect(page.locator('#app-toast')).toContainText('koleksiyonunda var');
+    await expect(bildirim(page)).toContainText('Yüzün eklendi (1/4)');
+    await ayniYuz(page);
+    await expect(page.locator('.ey-coll-item')).toHaveCount(1);
 
-    // İlk turda bir yüz (beş kez basılan) sayıldı, üçü daha bitirir; ikinci turda kayıtta 4 yüz varken dördü yeniden yapılır
+    // İlk turda bir yüz (birkaç kez basılan) sayıldı, üçü daha bitirir; ikinci turda kayıtta 4 yüz varken dördü yeniden yapılır
     for (const [tur, adet] of [[0, 3], [1, 4]]) {
         await expect(pencere).toBeHidden();
+        await expect(yonerge).toContainText(`(${4 - adet}/4)`);
         for (let i = 0; i < adet; i++) await yap(page, tur * 4 + i);
         await expect(pencere).toBeVisible();
         if (!tur) await page.locator('#btn-replay').click();
     }
     expect(await kayit(page)).toHaveLength(8);
+});
+
+test('emoji-yapici: bildirim hiçbir ekranda düğmeleri ve araç çubuğunu örtmez', async ({ page }) => {
+    await oyunuAc(page, 'emoji-yapici');
+    await yap(page, 3);
+    await page.setViewportSize({ width: 1366, height: 625 });
+    await page.locator('.game-instruction').evaluate((e) => { e.style.letterSpacing = '.02em'; });   // Linux ve Android yazıyı geniş çizer
+    expect((await page.locator('.game-instruction').boundingBox()).height, 'yönerge tek satır: düğmeler aşağı itilmez').toBeLessThanOrEqual(50);
+    for (const [width, height] of [[1366, 625], [844, 390], [390, 664], [320, 568]]) {
+        await page.setViewportSize({ width, height });
+        await ayniYuz(page);
+        const b = await bildirim(page).boundingBox(), boy = `${width}x${height}`;
+        expect(b.x, boy).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width, boy).toBeLessThanOrEqual(width);
+        for (const l of [page.locator('.game-toolbar'), ...await page.locator('.ey-btn').all()]) {
+            const k = await l.boundingBox();
+            expect(k.y + k.height <= b.y || k.y >= b.y + b.height, `${boy} ${await l.textContent()}`).toBe(true);
+        }
+    }
 });
 
 test.describe('telefon', () => {
@@ -40,7 +70,7 @@ test.describe('telefon', () => {
         await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [KAYIT, JSON.stringify(dolu)]);
         await oyunuAc(page, 'emoji-yapici');
         await yap(page, 3);
-        const toast = page.locator('#app-toast');
+        const toast = bildirim(page);
         await expect(toast).toHaveText('Koleksiyonun doldu: 24 yüz. Yenisi için birini sil!');
         expect(await kayit(page)).toEqual(dolu);
         expect((await toast.boundingBox()).height, 'uyarı düğmeleri örtmez').toBeLessThanOrEqual(90);
