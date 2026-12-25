@@ -112,6 +112,7 @@ test('300 günlük sözcüğün cümlesi, ipucu ve anlamı yedi boyda gazeteye s
                 const cift = g.classList.contains('cift'), dugme = document.getElementById('bYuz');
                 if (g.scrollHeight > g.clientHeight + 1 || m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1) k.push(`${boy} ${satir.s}: cümle sığmıyor`);
                 for (let x = 0; cift && x < 3; x++) { dugme.click(); if (g.dataset.yuz === 'manset') break; if (g.scrollHeight > g.clientHeight + 1 || m.offsetHeight) k.push(`${boy} ${satir.s}: ipucu yüzü ${x} sığmıyor`); }
+                if (innerWidth === 320 && document.getElementById('kunduz').getBoundingClientRect().bottom > m.getBoundingClientRect().top + 1) k.push(`${boy} ${satir.s}: Kunduz cümleye biniyor`);
                 if (g.dataset.yuz !== 'manset') k.push(`${boy} ${satir.s}: cümleye dönmüyor`);
                 // Harf dizilince satır düzeni değişmez: cevap ve en geniş harf
                 const once = yer();

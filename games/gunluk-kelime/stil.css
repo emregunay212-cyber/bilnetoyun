@@ -320,8 +320,9 @@ html:not(.g-el) #el::before { width: 40px; height: 40px; left: -20px; top: -20px
   #yan .oy-dugme { min-height: 44px; font-size: 18px; padding: 4px 22px 8px; } #hatirla { padding: 5px 10px 8px; } #hSoru { margin: 0 0 3px; font-size: 16px; } #hSecenek { gap: 4px; } .secenek { font-size: 14.5px; line-height: 1.12; padding-block: 3px; }
 }
 @media (max-width: 539px) and (max-height: 689px) { .bitti #oyun { height: auto; min-height: 100%; } #bitti { grid-template-rows: minmax(min-content, 1fr) auto; gap: 7px; } #sayfaYeri .sayfa { min-height: 164px; } .sayfa { padding: 4px 13px 10px; } .sayfa .sAlt { margin-top: 2px; } }
-/* 320 px telefon: Hatırla köşesi sıkışır, basılan sayfanın anlamına yer kalır */
-@media (max-width: 539px) and (max-height: 560px) { #bitti, #yan { gap: 5px; } #yan .oy-dugme { min-height: 44px; font-size: 18px; padding: 4px 24px 8px; } #hatirla { padding: 4px 10px 8px; } #hSoru { margin: 0 0 3px; font-size: 16px; } #hSecenek { gap: 4px; } .secenek { padding: 3px 10px; line-height: 1.15; } .sayfa { padding: 3px 12px 8px; } .sManset { margin: .2em 0; } .sGovde { padding: .2em 0; } }
+/* 320 px telefon: Kunduz küçülür; Hatırla köşesi sıkışır, basılan sayfanın anlamına yer kalır */
+@media (max-width: 539px) and (max-height: 560px) { #kunduz { width: 50px; height: 45px; top: -14px; } #konuSira { margin-right: 50px; } #balon { right: 56px; }   /* ayağı cümlenin harfine değmez */
+  #bitti, #yan { gap: 5px; } #yan .oy-dugme { min-height: 44px; font-size: 18px; padding: 4px 24px 8px; } #hatirla { padding: 4px 10px 8px; } #hSoru { margin: 0 0 3px; font-size: 16px; } #hSecenek { gap: 4px; } .secenek { padding: 3px 10px; line-height: 1.15; } .sayfa { padding: 3px 12px 8px; } .sManset { margin: .2em 0; } .sGovde { padding: .2em 0; } }
 @media (prefers-reduced-motion: reduce) {
   .otur, .salla, .hopla, .prova.yeni, .prova.yeni i, .bitti #sayfaYeri .sayfa, #bBas.hazir, #el::before, .yeniSatir .ip { animation: sol 160ms !important; }
   @keyframes sol { from { opacity: .3; } }
