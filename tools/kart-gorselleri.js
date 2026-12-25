@@ -63,6 +63,7 @@ const ODAK = {
     'altin-avi': { x: 0.73, y: 0.97, olcek: 0.5 },           // açık sandık ve altınlar
     'bilgi-takimi': { x: 0.04, y: 0.72, olcek: 0.62 },       // çadır, tahta taşıyan Burak, Zıp
     'kelime-balonu': { x: 0.648, y: 1, olcek: 0.4 },           // leğendeki Zıp ve halkası
+    'hafiza-kartlari': { x: 0.395, y: 0.92, olcek: 0.88 },   // üç sıra kapı: papatya, kaplumbağa, top
     'bilgi-madencisi': { x: 0.47, y: 0.22, olcek: 0.52 },      // çıkrıktaki Zıp + pençe
     'hava-hokeyi': { x: 0.05, y: 0.6, olcek: 0.9 },          // Zıp + masa + uçan disk
     'son-kart': { x: 0.62, y: 0.9, olcek: 0.92 },       // deste, sonbahar 9, levha ve uyan kartlar
@@ -72,11 +73,11 @@ const ODAK = {
     // Açık zeminli arayüzlerde içerik küçük kalıyordu: yakınlaştır
     'harf-tanima': { x: 0.34, y: 0, olcek: 0.7 },             // resim kartları
     'on-parmak': { x: 0.5, y: 0.37, olcek: 0.6 },             // basılacak tuş
-    'hece-birlestirme': { x: 0.5, y: 0.4, olcek: 0.8 },       // hece kutuları
-    'desen': { x: 0.5, y: 0, olcek: 0.75 },                   // desen sırası + seçenekler
+    'hece-birlestirme': { x: 0.26, y: 1, olcek: 0.7 },       // Kirpi, "ke" ve sudaki "bek"
+    'desen': { x: 0.44, y: 0, olcek: 0.7 },   // sevinen Panda + boncuk dizisi
     'sayi-sayma': { x: 0.19, y: 0.94, olcek: 0.62 },          // vagonda sayılmış yolcular
     'kelime-kurtarma': { x: 0, y: 1, olcek: 0.86 },       // balonlu sepet + tavşanlı ada
-    'matematik': { x: 0.5, y: 0, olcek: 0.8 },                // işlem + cevaplar
+    'matematik': { x: 0, y: 0.45, olcek: 0.85 },                // çatıda Arı Vız + sayılmış petek
 };
 
 const args = process.argv.slice(2);

@@ -80,7 +80,7 @@ const TR = {
 
     // Oyun yönergeleri
     instructions: {
-        'hafiza-kartlari': 'Eşleşen kartları bul!',
+        'hafiza-kartlari': 'Kapıları aç, ikiz komşuları bul!',
         'renk-eslestirme': 'Bulutun istediği rengi bul, gökkuşağını boya!',
         'sayi-sayma': 'Yolcuları say, doğru bileti seç!',
         'harf-tanima': '"{letter}" harfi ile başlayan resmi bul!',
@@ -93,10 +93,10 @@ const TR = {
         'siralama': 'Nesneleri küçükten büyüğe sırala!',
         'kod-macerasi': 'Köpük\'ü sandığa götür!',
         'satranc': 'Taşları öğren, rakibini mat et!',
-        'matematik': 'Topla ve çıkar!',
-        'hece-birlestirme': 'Heceleri birleştir!',
+        'matematik': 'Peteğe bak, doğru sayılı çiçeğe dokun!',
+        'hece-birlestirme': 'Heceleri sırala, köprüyü kur, Kirpi karşıya geçsin!',
         'jigsaw': 'Parçaları birleştir!',
-        'desen': 'Deseni tamamla!',
+        'desen': 'Kuralı bul, eksik boncuğu tak!',
         'lego-macerasi': 'Vinci programla, parçaları yerine koy, kasabanı kur!',
         'lego-world': '3D dünyayı keşfet!',
         'penalti': 'Kaleye şut çek!',

@@ -72,6 +72,10 @@
     "test:bilgi-takimi": "node tests/bilgi-takimi-motor.mjs && playwright test tests/bilgi-takimi.spec.js",
     "test:space-waves": "node tests/space-waves-motor.mjs && playwright test tests/space-waves.spec.js",
     "test:kelime-balonu": "node tests/kelime-balonu-motor.mjs && playwright test tests/kelime-balonu.spec.js",
+    "test:desen": "node tests/desen-motor.mjs && playwright test tests/desen.spec.js",
+    "test:matematik": "node tests/matematik-motor.mjs && playwright test tests/matematik.spec.js",
+    "test:hafiza-kartlari": "node tests/hafiza-kartlari-motor.mjs && playwright test tests/hafiza-kartlari.spec.js",
+    "test:hece": "node tests/hece-birlestirme-motor.mjs && playwright test tests/hece-birlestirme.spec.js",
     "test:fizik": "node tests/fizik-firlatma-motor.mjs && playwright test tests/fizik-firlatma.spec.js",
     "test:ritim": "node tests/ritim-kosusu-bot.mjs",
     "test:obur": "node tests/obur-delik-bot.mjs"
