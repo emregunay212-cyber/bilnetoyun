@@ -101,6 +101,9 @@
     border: 2px solid var(--kk-kenar);
 }
 [data-bicim="genis"] .kk-instruction { min-height: 48px; }
+:is([data-bicim="dik"], [data-bicim="yan"]) .kk-ust { gap: 6px; }
+:is([data-bicim="dik"], [data-bicim="yan"]) .kk-instruction { padding-inline: 3px; }          /* 320 px: en uzun söz iki satır */
+[data-bicim="dik"] .kk-instruction { font-size: clamp(1rem, 2.9vw, 1.7rem); }          /* tablet */
 @media (min-width: 1700px) {                     /* akıllı tahta, büyük ekran: sayaç uzaktan da okunur */
     [data-bicim="genis"] .kk-progress { flex-direction: row; gap: 8px; height: 48px; padding: 0 14px; }
     [data-bicim="genis"] .kk-progress__label { font-size: clamp(1.1rem, 1.1vw, 1.7rem); }
@@ -248,7 +251,7 @@
 [data-bicim="yan"].kk-game--serit .kk-foto { grid-area: kart; justify-self: start; align-self: center; margin: 0 0 0 8px; }
 [data-bicim="yan"].kk-game--serit:not(.kk-game--fotosuz) .kk-card { padding-left: 98px; }
 [data-bicim="yan"].kk-game--serit .kk-ust { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; align-content: space-between; }
-[data-bicim="yan"].kk-game--serit .kk-instruction { order: 3; flex: 1 0 100%; min-height: 0; height: 38px; font-size: 0.875rem; padding: 0 4px; }
+[data-bicim="yan"].kk-game--serit .kk-instruction { order: 3; flex: 1 0 100%; min-height: 0; height: 38px; font-size: 0.875rem; padding: 0 1px; }
 
 .kk-letter { display: flex; align-items: baseline; gap: 0.34em; font-weight: 700; line-height: 1; color: var(--murekkep); }
 .kk-letter__es { color: #5B6E7D; }
@@ -456,6 +459,11 @@
 .kk-pop { animation: kkBelir 160ms var(--egri-out); }
 @keyframes kkBelir { from { transform: scale(0.94); opacity: 0.3; } }
 
+/* Shift basılıyken Shift yanmaz, basılı durur (yeşil): sıra işaretin tuşundadır */
+.kk-game--shift .kk-key--shift:is(.is-target, .is-hint) { background: #DDF3F0; box-shadow: inset 0 -4px 0 #B4DBD6, 0 0 0 1px #7FB5AF; }
+.kk-game--shift .kk-key--shift:is(.is-target, .is-hint)::before { content: none; }
+.kk-game--shift .kk-key--shift:is(.is-on, .is-down) { background: var(--kk-yesil); color: white; box-shadow: inset 0 -2px 0 #125A55, 0 0 0 1px #125A55; }
+
 /* Gösteren el: aynı tuşta ikinci yanlışta */
 .kk-el { position: absolute; z-index: 5; width: 0; height: 0; pointer-events: none; }
 .kk-el canvas { position: absolute; left: -8px; top: 0; animation: kkEl 0.8s ease-in-out infinite alternate; }
@@ -502,6 +510,12 @@
 .kk-zor { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; font-size: clamp(1rem, 1.5vw, 1.6rem); }
 [data-bicim="dik"] .kk-zor__soz { flex: 1 0 100%; }          /* dar kartta tuşlar yazının altında tek sırada */
 .kk-zor__tus { min-width: 44px; height: 44px; padding: 0 10px 3px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9px; background: var(--kk-sari); box-shadow: inset 0 -4px 0 #E0A800, 0 0 0 1px #B98900; font-weight: 700; font-size: 1.4rem; }
+/* Dik ekran: şerit kart eninde, satırlar alt alta; yazı ekranla büyür (tablet) */
+[data-bicim="dik"] .kk-banner { flex-flow: column nowrap; gap: 6px; width: 100%; padding-inline: 10px; }
+[data-bicim="dik"].kk-game--deftersiz .kk-banner { gap: 2px; padding-block: 4px; }     /* defter sığmayan küçük ekran: yer yalnız kart kadar */
+[data-bicim="dik"] .kk-banner__title { font-size: clamp(1.3rem, min(5.4vw, 4vh), 3rem); }
+[data-bicim="dik"] :is(.kk-banner__sub, .kk-zor) { font-size: clamp(1rem, min(3.4vw, 2.5vh), 1.8rem); }
+[data-bicim="dik"] .kk-zor__tus { min-width: clamp(44px, min(8vw, 6vh), 64px); height: clamp(44px, min(8vw, 6vh), 64px); font-size: clamp(1.4rem, min(4.4vw, 3.3vh), 2.2rem); }
 
 /* Kısım bitti: durağın büyük fotoğrafı */
 .kk-game .kk-banner.is-kisim {
@@ -642,7 +656,7 @@
     .kk-picker__ac { padding: 0 1px 3px; }
 }
 @media (max-width: 359px) {
-    [data-bicim="dik"] .kk-instruction { font-size: 0.9375rem; line-height: 1.05; padding: 1px 6px; }
+    [data-bicim="dik"] .kk-instruction { font-size: 0.9375rem; line-height: 1.05; padding: 1px 3px; }
 }
 
 .kk-picker__bolumler { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; padding: 8px; background: rgba(31, 58, 77, 0.45); }

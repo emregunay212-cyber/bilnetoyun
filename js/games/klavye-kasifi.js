@@ -10,7 +10,8 @@
    Açılışta başlangıç seçici: durak ya da bölüm numarası → motor o kısımla yeniden başlatılır, modül seçilen bölümden başlar.
    Yıldız: bölümün son harfinde HEMEN yazılır (çıkan çocuk yitirmez); her bölümün EN İYİ yıldızı saklanır, yalnız yükselir.
    Süre/can/hız baskısı yok. Gerçek klavye birincil giriş; ekran klavyesi (TR Q) hem dokunmatik giriş hem "tuş nerede" haritasıdır.
-   Hız: yeni hedef 120 ms'de gelir, arada basılan tuş sıraya girer (hızlı yazan harf yitirmez).
+   Hız: yeni hedef 120 ms'de gelir, arada basılan tuş sıraya girer (hızlı yazan harf yitirmez). Doğru tuşa çift basmak yanlış
+   değildir: seken basış sessizce düşer (KlavyeKasifiMotor.ciftBasis).
    Resimler inmezse oyun sözcükle oynanır (OyunGorsel yoksa da çalışır).
    ============================================ */
 
@@ -81,6 +82,9 @@ const KlavyeKasifi = (() => {
     let shiftOn = false;    // ekran klavyesinde Shift açık
     let shiftPointer = null;     // Shift'in üstünde duran parmak
     let shiftOffOnUp = false;    // o parmak kalkınca Shift kapansın mı
+    let shiftAn = 0;             // ekrandaki Shift'in açıldığı an (çift dokunuş onu geri kapatmasın)
+    let shiftBasili = false;     // gerçek klavyede Shift basılı
+    let sonDogru = null;         // son doğru basış { tus, an }: aynı tuş hemen yeniden gelirse çift basıştır
     let pointerTyped = false;    // basış pointerdown'da işlendi: ardından gelen click yazmaz
     let keyRects = null;    // karakter düğmesi → kutu (dokunuş isabeti); yerleşim değişince silinir
     let dinleyen = [];      // [hedef, olay, işlev, seçenek]: destroy söker
@@ -88,6 +92,8 @@ const KlavyeKasifi = (() => {
     let speechOn = false;
     let yazEl = 0;          // Tıkır'ın sıradaki eli
     let tikirZaman = null;
+    let acan = null;        // ekranı değiştiren dokunuş { x, y, an }: hemen ardından aynı yere gelen, altından çıkan düğmeye sayılmaz
+    let tikirAra = 0;       // resmi inmeyen Tıkır bu andan önce yeniden istenmez
     let pendingStart = null; // seçiciden: { stage } — GameEngine.startGame ile gelen sıradaki init'te tüketilir
 
     function later(fn, ms) {
@@ -106,6 +112,8 @@ const KlavyeKasifi = (() => {
     function reducedMotion() {
         try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
     }
+    const ekranAcan = (e) => { acan = e.detail ? { x: e.clientX, y: e.clientY, an: performance.now() } : null; };   // detail 0: klavye ya da kod bastı, yeri yok
+    const cifteDokundu = (e) => !!acan && performance.now() - acan.an < M.CIFT_MS && Math.hypot(e.clientX - acan.x, e.clientY - acan.y) < 30;
     // Sınıfı baştan oynat: art arda basışta sarsıntı yeniden başlasın
     function replay(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
 
@@ -115,7 +123,7 @@ const KlavyeKasifi = (() => {
         container = gameArea;
         callbacks = cbs;
         sectionIdx = Math.min(Math.max(level, 1), levels.length) - 1;
-        stageIdx = 0; target = null; shiftOn = false; shiftPointer = null; pointerTyped = false; pending = [];
+        stageIdx = 0; target = null; shiftOn = false; shiftBasili = false; shiftPointer = null; pointerTyped = false; sonDogru = null; pending = [];
         const start = pendingStart;
         pendingStart = null;
 
@@ -225,7 +233,8 @@ const KlavyeKasifi = (() => {
             x.clearRect(0, 0, c.width, c.height);
             g.ciz(x, 'tikir_' + poz, ax * TK, ay * TK, TK);
         };
-        if (g.resim('tikir')) ciz(); else g.yukle('tikir').then(ciz, () => {});
+        if (g.resim('tikir')) ciz();
+        else if (performance.now() >= tikirAra) g.yukle('tikir').then(ciz, () => { tikirAra = performance.now() + 4000; });
     }
     // Poz verir, süresi bitince beklemeye döner; boşta arada göz kırpar
     function tikirPoz(poz, ms) {
@@ -244,6 +253,7 @@ const KlavyeKasifi = (() => {
     function buildPicker() {
         container.innerHTML = '';
         const root = el('div', 'kk-picker');
+        root.addEventListener('click', (e) => { if (cifteDokundu(e)) e.stopPropagation(); }, true);
         const bas = el('div', 'kk-picker__bas');
         bas.appendChild(el('h2', 'kk-picker__title', 'Nereden başlayalım?'));
         bas.appendChild(el('p', 'kk-picker__sub', 'Tıkır fotoğraf çeker, altını sen yazarsın.'));
@@ -275,7 +285,7 @@ const KlavyeKasifi = (() => {
             main.appendChild(resim);
             const last = no + sec.stages.length - 1;
             main.setAttribute('aria-label', sec.durak + ' durağı: ' + sec.name + ', bölüm ' + no + '–' + last + ', baştan başla');
-            main.addEventListener('click', () => startFrom(si, 0));
+            main.addEventListener('click', (e) => startFrom(si, 0, e));
             card.appendChild(main);
             // Alt sıra: ad (dokunulursa o da başlatır; ekran okuyucu düğmenin etiketini okur) ve bölüm düğmesi yan yana
             const alt = el('div', 'kk-picker__alt');
@@ -283,7 +293,7 @@ const KlavyeKasifi = (() => {
             ad.setAttribute('aria-hidden', 'true');
             ad.appendChild(el('div', 'kk-picker__ad', sec.name));
             ad.appendChild(el('div', 'kk-picker__ornek', sec.sample));
-            ad.addEventListener('click', () => startFrom(si, 0));
+            ad.addEventListener('click', (e) => startFrom(si, 0, e));
             alt.appendChild(ad);
             const ac = el('button', 'kk-picker__ac', 'Bölüm');
             ac.appendChild(el('span', 'kk-picker__aralik', no + '–' + last));
@@ -315,24 +325,25 @@ const KlavyeKasifi = (() => {
                 b.appendChild(el('span', 'kk-picker__no', String(no)));
                 b.appendChild(el('span', 'kk-picker__bolumad', st.name));
                 b.setAttribute('aria-label', 'Bölüm ' + no + ': ' + st.name);
-                b.addEventListener('click', () => startFrom(si, ti));
+                b.addEventListener('click', (e) => startFrom(si, ti, e));
                 liste.appendChild(b);
                 no++;
             });
             kagit.appendChild(liste);
             sayfa.appendChild(kagit);
             root.appendChild(sayfa);
-            const goster = (acik) => {
+            const goster = (acik, e) => {
+                ekranAcan(e);
                 sayfa.hidden = !acik;
                 grid.inert = acik;                      // liste açıkken arkadaki duraklara basılmaz, Tab gitmez
                 ac.setAttribute('aria-expanded', String(acik));
                 AudioManager.play('flip');
                 try { (acik ? liste.children[0] : ac).focus({ preventScroll: true }); } catch (e) { /* yok say */ }
             };
-            ac.addEventListener('click', () => goster(true));
-            kapa.addEventListener('click', () => goster(false));
-            sayfa.addEventListener('click', (e) => { if (e.target === sayfa) goster(false); });
-            sayfa.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); goster(false); } });
+            ac.addEventListener('click', (e) => goster(true, e));
+            kapa.addEventListener('click', (e) => goster(false, e));
+            sayfa.addEventListener('click', (e) => { if (e.target === sayfa) goster(false, e); });
+            sayfa.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); goster(false, e); } });
             kartlar.push(card);
         });
         container.appendChild(root);
@@ -355,10 +366,13 @@ const KlavyeKasifi = (() => {
         try { kartlar[0].children[0].focus({ preventScroll: true }); } catch (e) { /* yok say */ }
     }
 
-    function startFrom(si, ti) {
+    function startFrom(si, ti, e) {
         AudioManager.play('tap');
         pendingStart = { stage: ti };
         GameEngine.startGame(GameEngine.getCurrentGame(), si + 1);   // araç çubuğu + yıldız kaydı seçilen kısma
+        // Seçerken çift basan ya da çift dokunan çocuğun ikinci basışı ilk harfe yanlış yazılmasın
+        ekranAcan(e);
+        sonDogru = { tus: 'Space', an: performance.now() };
     }
 
     // ── Oyun ekranı ──
@@ -478,7 +492,9 @@ const KlavyeKasifi = (() => {
                 sahneB = 0; sahneE = 0; fotoB = fotolu ? metinB + 2 : 0;
             } else {
                 const ustB = 40;
-                defB = kisa ? 0 : kis(32, H * 0.13, 56);
+                // Rakam sırası da varken defter incelir (en az 32): tuşun boyu 44'ün altına inmesin
+                const defYer = H - 2 * pay - 2 * bos - ustB - 2 * dolgu - (satir - 1) * ara - satir * 44.05;
+                defB = kisa ? 0 : kis(32, Math.min(H * 0.13, defYer), 56);
                 tusB = kis(26, (H - 2 * pay - (defB ? 2 : 1) * bos - ustB - defB - 2 * dolgu - (satir - 1) * ara) / satir, 60);
                 const klvB = klavyeBoyu();
                 sutun = n; defSatir = 1;
@@ -525,7 +541,7 @@ const KlavyeKasifi = (() => {
         S('--sutun', String(sutun)); S('--def-satir', String(defSatir));
         S('--foto-b', Math.max(0, fotoB)); S('--sahne-b', sahneB); S('--metin-b', metinB); S('--metin-e', metinE);
         S('--tikir-b', Math.max(0, Math.min(sahneB * (B === 'yan' ? 0.84 : 0.97), (B === 'yan' ? sahneE - fotoB * 0.62 : sahneE * (B === 'genis' ? 0.86 : 0.62)) * 118 / 128)));
-        els.metin = [metinE, metinB];
+        els.metin = [metinE, B === 'yan' ? metinB - (serit ? 6 : 12) : metinB];   // yatıkta metinB kartın bütün boyu: kenarlık ve nefes payı düşer
         els.sutun = sutun;
         parcalariKes(els.shelf);
         parcalariKes(els.cam, true);
@@ -537,7 +553,7 @@ const KlavyeKasifi = (() => {
     // Cümleye gereken yer: 17 px yazıyla kaç satır tutarsa
     function cumleBoyu(en) {
         const uzun = Math.max(...queue.map((o) => (Array.isArray(o) ? o[0] : o).length));
-        return Math.ceil(uzun * 9.9 / en) * 26 + 16;
+        return Math.ceil(uzun * 9.9 / (en - 24)) * 26 + 16;     // 24: sözcük bölünmez, satır sonu boş kalır
     }
 
     // Yazı boyunu kartın içine sığdırır (en az 16 px)
@@ -549,7 +565,8 @@ const KlavyeKasifi = (() => {
         if (stage.kind === 'word') {
             // Boşluk kutusu ya harflerin altında ya yanında durur: hangisinde harfler büyük kalıyorsa
             const ara = Math.max(2, Math.min(8, E * 0.012));
-            const alt = Math.min((E - n * ara) / n, (B - 8) / 1.62, (B - 38) / 1.16, 150), yan = Math.min((E - (n + 2) * ara) / (n + 2.1), (E - 72 - (n + 2) * ara) / n, (B - 4) / 1.16, 150);
+            // Altta: harf 1,16 k + iki satır aralığı 12 + Boşluk kutusu (yazısı 0,32 k ama en az 14 px; 1,3 satır + 7 px dolgu ve kenar)
+            const alt = Math.min((E - n * ara) / n, (B - 19) / 1.58, (B - 38) / 1.16, 150), yan = Math.min((E - (n + 2) * ara) / (n + 2.1), (E - 72 - (n + 2) * ara) / n, (B - 4) / 1.16, 150);
             m.classList.toggle('kk-word--yan', yan > alt);
             const k = Math.max(20, alt, yan);
             m.style.setProperty('--kutu', Math.floor(k) + 'px');
@@ -617,8 +634,16 @@ const KlavyeKasifi = (() => {
         return b;
     }
     function setShift(acik) {
+        if (acik && !shiftOn) shiftAn = performance.now();
         shiftOn = acik;
         shiftEls.forEach((b) => { b.classList.toggle('is-on', acik); b.setAttribute('aria-pressed', String(acik)); });
+        shiftGoster();
+    }
+    // Shift basılıyken (ekranda ya da gerçek klavyede) ışık ve el Shift'ten işaretin tuşuna geçer
+    function shiftGoster() {
+        if (!els.root) return;
+        els.root.classList.toggle('kk-game--shift', shiftOn || shiftBasili);
+        if (els.hand && !els.hand.hidden) eliKoy();
     }
 
     // ── Dokunma: tuş parmak değince yazar; her parmak ayrı (duran avuç ötekini kesmez). Shift On Parmak'taki gibi:
@@ -646,13 +671,14 @@ const KlavyeKasifi = (() => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();                            // odak düğmeye geçmesin: fiziksel Boşluk onu ikinci kez tetiklerdi
         pointerTyped = true;
+        if (cifteDokundu(e)) return;
         const b = enYakin(e.clientX, e.clientY, e.target && e.target.closest && e.target.closest('.kk-key'));
         if (!b) return;
         b.classList.add('is-down');
         later(() => b.classList.remove('is-down'), DOWN_MS);
         if (shiftEls.includes(b)) {
             shiftPointer = e.pointerId;
-            shiftOffOnUp = shiftOn;
+            shiftOffOnUp = shiftOn && performance.now() - shiftAn >= M.CIFT_MS;
             setShift(true);
             return;
         }
@@ -681,7 +707,7 @@ const KlavyeKasifi = (() => {
     }
     // Ekran tuşu → karakter. Dar tuşta beklenenin dokunma alanı 44 px'e büyür; komşunun ortası yine komşudur
     function tusaBas(b, x, y) {
-        const ust = shiftOn;
+        const ust = shiftOn, basis = { tus: b, an: performance.now() };
         if (shiftPointer !== null) shiftOffOnUp = true; else if (shiftOn) setShift(false);
         yaz(() => {
             let t = b;
@@ -690,8 +716,8 @@ const KlavyeKasifi = (() => {
                 const K = kutular();
                 if (K.get(bek) && M.beklenenMi(x, y, K.get(bek), K.get(b))) t = bek;
             }
-            if (t === keyEls[SPACE]) { press(SPACE); return; }
-            press(ust && t.dataset.ust ? t.dataset.ust : t.dataset.key);
+            if (t === keyEls[SPACE]) { press(SPACE, basis); return; }
+            press(ust && t.dataset.ust ? t.dataset.ust : t.dataset.key, basis);
         });
     }
 
@@ -722,23 +748,27 @@ const KlavyeKasifi = (() => {
         if (e.key === 'Shift') {               // ekrandaki Shift de çöker: "Shift nerede" eşlemesi
             const b = shiftEls[e.code === 'ShiftRight' ? 1 : 0];
             if (b) b.classList.add('is-down');
+            shiftBasili = true;
+            shiftGoster();
             return;
         }
         if (enter) { yaz(enterBasildi); return; }
-        const basis = { key: e.key, code: e.code, shiftKey: e.shiftKey };
-        const gorunen = isSpace ? SPACE : resolveKey(basis);
+        const tus = { key: e.key, code: e.code, shiftKey: e.shiftKey }, basis = { tus: e.code || e.key, an: performance.now() };
+        const gorunen = isSpace ? SPACE : resolveKey(tus);
         if (!gorunen) return;
         e.preventDefault();
         if (shiftOn && shiftPointer === null) setShift(false);   // gerçek klavyeye geçen çocuğun ekranda açık kalan Shift'i
         flashKey(gorunen);
-        yaz(() => press(isSpace ? SPACE : resolveKey(basis)));
+        yaz(() => press(isSpace ? SPACE : resolveKey(tus), basis));
     }
     function onKeyUp(e) {
         if (e.key !== 'Shift') return;
         const b = shiftEls[e.code === 'ShiftRight' ? 1 : 0];
         if (b) b.classList.remove('is-down');
+        shiftBasili = false;
+        shiftGoster();
     }
-    function shiftleriKaldir() { shiftEls.forEach((b) => b.classList.remove('is-down')); }
+    function shiftleriKaldir() { shiftEls.forEach((b) => b.classList.remove('is-down')); shiftBasili = false; shiftGoster(); }
 
     // Enter Boşluk değildir: sıra Boşluk'taysa onu yakar, yanlış sayılmaz
     function enterBasildi() {
@@ -935,23 +965,27 @@ const KlavyeKasifi = (() => {
         shiftEls.forEach((s) => s.classList.remove('is-target', 'is-hint'));
         if (els.hand) els.hand.hidden = true;
     }
-    // Aynı tuşta ikinci yanlış: el doğru tuşu gösterir (Shift gerekiyorsa ve kapalıysa önce Shift'i)
+    // Aynı tuşta ikinci yanlış: el doğru tuşu gösterir (Shift gerekiyorsa önce onu, basılınca işaretin tuşunu)
     function eliKoy() {
         const key = expectedKey();
-        const b = needsShift(key) && !shiftOn ? shiftEls[0] : keyEls[key];
+        const b = needsShift(key) && !shiftOn && !shiftBasili ? shiftEls[0] : keyEls[key];
         if (!b || !els.hand) return;
         const r = b.getBoundingClientRect(), o = els.root.getBoundingClientRect();
-        els.hand.style.left = r.left - o.left + r.width / 2 + 'px';
+        const x = r.left - o.left + r.width / 2;
+        els.hand.style.left = x + 'px';
+        els.hand.style.transform = x + 56 > o.width ? 'scaleX(-1)' : '';     // sağ kenarda el soldan gösterir, ekrandan taşmaz
         els.hand.style.top = r.top - o.top + r.height * 0.62 + 'px';
         els.hand.hidden = false;
     }
 
     // ── Giriş ──
-    function press(key) {
+    function press(key, basis) {
         if (durum !== 'oyna' || !target || !key) return;
-        AudioManager.play('tap');
         const exp = expectedKey();
+        if (key !== exp && M.ciftBasis(sonDogru, basis)) return;
+        AudioManager.play('tap');
         if (key !== exp) { if (!missedKey) hardKeys[exp] = (hardKeys[exp] || 0) + 1; missedKey++; wrong(key); return; }
+        sonDogru = basis;
         stageKeys++;
         if (!missedKey) stageKeysRight++;
         const yanlisti = missedKey > 0;
@@ -979,6 +1013,7 @@ const KlavyeKasifi = (() => {
         if (pos < target.harfler.length) {
             cells[pos].classList.add('is-current');
             if (yanlisti) soyle(stage.kind === 'word' ? 'Doğru! Yazmaya devam et.' : 'Doğru! Cümleye devam et.');
+            if (stage.tip && needsShift(target.harfler[pos])) soyle(stage.tip);   // sıra işarete geldi: bölümün Shift sözü yeniden yazar
             armHint();
         } else if (stage.kind === 'sentence') {
             correct(key);                        // cümle son karakterle biter
@@ -1063,7 +1098,7 @@ const KlavyeKasifi = (() => {
         tikirPoz('gozluk', 1100);
         showHint();                              // yanlıştan sonra çocuk asla takılı kalmaz
         const kucuk = stage.kapak === 'iki' && (stage.kind === 'key' || target.metin[pos] !== target.harfler[pos]);
-        soyle(M.yanlisSozu(key, expectedKey(), kucuk));
+        soyle(M.yanlisSozu(key, expectedKey(), kucuk, SHIFT_OF));
         if (missedKey >= 2) eliKoy();
         speak(els.instruction.textContent);
     }

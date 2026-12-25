@@ -234,6 +234,15 @@ async function startAt(page, no) {
     await expect(game(page)).toHaveAttribute('data-bolum', no + '/40');
 }
 
+// Gösteren elin ucundaki tuş: 'Shift' ya da kapağın üstündeki karakter
+const elinYeri = (page) => page.evaluate(() => {
+    const e = document.querySelector('.kk-el');
+    if (e.hidden) return null;
+    const r = e.getBoundingClientRect();
+    const b = [...document.querySelectorAll('.kk-key')].find((x) => { const q = x.getBoundingClientRect(); return r.left > q.left && r.left < q.right && r.top > q.top && r.top < q.bottom; });
+    return !b ? 'boşlukta' : b.classList.contains('kk-key--shift') ? 'Shift' : b.dataset.ust || b.dataset.key;
+});
+
 // Turun kalanını beklenen tuşlarla yazar (tek evaluate); dönüş: yazılan vuruş sayısı
 const typeRound = (page, layout = 'tr') => page.evaluate((lay) => {
     const root = document.querySelector('.kk-game');
@@ -360,11 +369,38 @@ test.describe('Klavye Kâşifi — canlı akış', () => {
         await expect(page.locator('.kk-key--shift-left')).toHaveClass(/is-target/);
         await keyBtn.click();
         expect(await page.evaluate(() => GameEngine.getScore())).toMatchObject({ correct: 8, wrong: 1 });
+        // Tuş doğru, eksik olan Shift: söz bunu der. İkincide el Shift'i gösterir; Shift açılınca el de ışık da işaretin tuşuna geçer
+        await expect(page.locator('.kk-instruction')).toHaveText("Tuş doğru! Shift'i basılı tut, yeniden bas.");
+        await keyBtn.click();
+        await page.clock.fastForward(500);                             // yanlış tuşun turuncusu geçsin
+        const isik = (sel) => page.locator(sel).evaluate((e) => getComputedStyle(e).backgroundColor), sari = await isik('.kk-key--shift-left');
+        expect(await elinYeri(page)).toBe('Shift');
+        await page.locator('.kk-key--shift-left').click();
+        await expect(page.locator('.kk-key--shift-left')).toHaveAttribute('aria-pressed', 'true');
+        expect(await elinYeri(page)).toBe(ch);
+        expect(await isik('.kk-key--shift-left'), 'açık Shift yanmaz').not.toBe(sari);
+        expect(await isik(`.kk-key[data-ust="${ch}"]`)).toBe(sari);
+        // Shift'e çift dokunan onu geri kapatmaz
         await page.locator('.kk-key--shift-left').click();
         await expect(page.locator('.kk-key--shift-left')).toHaveAttribute('aria-pressed', 'true');
         await keyBtn.click();
         expect(await page.evaluate(() => GameEngine.getScore())).toMatchObject({ correct: 9, wrong: 1 });
         await expect(page.locator('.kk-key--shift-left')).toHaveAttribute('aria-pressed', 'false');
+        errors.assertClean();
+    });
+
+    test('gerçek klavyede Shift basılıyken el işaretin tuşuna geçer, bırakınca Shift\'e döner', async ({ page, errors }) => {
+        await openGame(page);
+        await startAt(page, 33);
+        const ch = await game(page).getAttribute('data-beklenen'), taban = ch === '?' ? 'Minus' : 'Digit1';
+        for (let i = 0; i < 2; i++) await page.evaluate(([k, c]) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: c, bubbles: true, cancelable: true })), [ch === '?' ? '*' : '1', taban]);
+        expect(await elinYeri(page)).toBe('Shift');
+        await page.keyboard.down('Shift');
+        expect(await elinYeri(page)).toBe(ch);
+        await page.keyboard.up('Shift');
+        expect(await elinYeri(page)).toBe('Shift');
+        await typeRound(page);
+        expect(await page.evaluate(() => GameEngine.getScore())).toMatchObject({ correct: 1, wrong: 1 });
         errors.assertClean();
     });
 
@@ -496,6 +532,36 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
             errors.assertClean();
         });
 
+        test('çift dokunuş yanlış sayılmaz: seçicide de, on bir harfin hepsinde de; bölüm 3 yıldız', async ({ page, browserName, errors }) => {
+            await page.goto('/?oyun=' + SLUG);
+            await expect(picker(page)).toBeVisible();
+            const P = await parmaklar(page, browserName), cift = async (x, y, ara) => { await P.dokun(x, y); await page.waitForTimeout(ara); await P.dokun(x, y); };
+            // "Bölüm" listesi açık kalır: ikinci dokunuş onu kapatmaz, altına gelen numarayı başlatmaz
+            const l = await page.locator('.kk-picker__ac').first().boundingBox();
+            for (let i = 0; i < 2; i++) { await page.mouse.click(l.x + l.width / 2, l.y + l.height / 2); await page.waitForTimeout(60); }
+            await expect(page.locator('.kk-picker__bolum:visible')).toHaveCount(6);
+            await page.locator('.kk-picker__kapa:visible').click();
+            // Liman durağı klavyenin üstüne gelir: ikinci dokunuş altından çıkan tuşa yazmaz
+            const d = await page.locator('.kk-picker__kart[data-kisim="noktalama"] .kk-picker__kisim').boundingBox();
+            if (browserName === 'chromium') await cift(d.x + d.width / 2, d.y + d.height / 2, 60);
+            else { await page.mouse.click(d.x + d.width / 2, d.y + d.height / 2); await P.dokun(d.x + d.width / 2, d.y + d.height / 2); }
+            await expect(game(page)).toHaveAttribute('data-bolum', '32/40');
+            await page.waitForTimeout(150);
+            expect(await puan(page)).toMatchObject({ correct: 0, wrong: 0 });
+
+            await startAt(page, 1);
+            for (let i = 1; i <= 11; i++) {
+                await expect.poll(() => game(page).getAttribute('data-beklenen')).not.toBe('');
+                const k = await kutu(page, await game(page).getAttribute('data-beklenen'));
+                await cift(k.x + k.w / 2, k.y + k.h / 2, [20, 60, 110, 160][i % 4]);
+                await expect.poll(async () => (await puan(page)).correct).toBe(i);
+                await page.waitForTimeout(150);
+            }
+            expect((await puan(page)).wrong).toBe(0);
+            expect(await page.evaluate(() => Progress.getSettings().kkBolumYildiz)).toEqual({ k1b1: 3 });
+            errors.assertClean();
+        });
+
         test('dar tuşta komşunun kenarı beklenene sayılır, komşunun ortası yanlıştır; uzun basış menüsü açılmaz', async ({ page, browserName, errors }) => {
             await page.setViewportSize({ width: 320, height: 568 });
             await oynaAc(page, 1, () => { Math.random = () => 0.999; });       // ilk harf A
@@ -510,10 +576,10 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
         });
     });
 
-    for (const [w, h] of [[1366, 625], [844, 390], [390, 664], [320, 568]]) {
-        test(`kaydırmasız sığar: ${w}x${h}, uzun kelime ve en uzun paragraf`, async ({ page, errors }) => {
+    for (const [w, h] of [[1366, 625], [844, 390], [667, 375], [390, 664], [320, 568]]) {
+        test(`kaydırmasız sığar: ${w}x${h}, hece, sayı, uzun kelime ve en uzun paragraf`, async ({ page, errors }) => {
             await page.setViewportSize({ width: w, height: h });
-            for (const no of [17, 40]) {
+            for (const no of [7, 30, 17, 40]) {
                 await oynaAc(page, no);
                 const o = await page.evaluate(() => {
                     const k = document.querySelector('.kk-game'), R = k.getBoundingClientRect(), dis = [];
@@ -522,13 +588,15 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
                         if (r.width && (r.left < R.left - 1 || r.right > R.right + 1 || r.top < R.top - 1 || r.bottom > R.bottom + 1)) dis.push(e.className);
                     });
                     const q = k.querySelector('.kk-key[data-key="Q"]').getBoundingClientRect(), kart = k.querySelector('.kk-card'), ana = k.querySelector('.kk-word, .kk-line');
-                    return { dis, en: q.width, boy: q.height, kart: ana.scrollHeight - kart.clientHeight, kaydi: k.scrollHeight - k.clientHeight, punto: Math.min(...[...k.querySelectorAll('.kk-instruction, .kk-key__cap, .kk-tile, .kk-ch')].map((e) => parseFloat(getComputedStyle(e).fontSize))) };
+                    const ic = kart.getBoundingClientRect(), kenar = [...ana.querySelectorAll('.kk-tile, .kk-bosluk, .kk-ch')].map((e) => e.getBoundingClientRect());
+                    return { pay: Math.min(...kenar.map((x) => Math.min(x.top - ic.top, ic.bottom - x.bottom, x.left - ic.left, ic.right - x.right))), dis, en: q.width, boy: q.height, kart: ana.scrollHeight - kart.clientHeight, kaydi: k.scrollHeight - k.clientHeight, punto: Math.min(...[...k.querySelectorAll('.kk-instruction, .kk-key__cap, .kk-tile, .kk-ch')].map((e) => parseFloat(getComputedStyle(e).fontSize))) };
                 });
                 expect(o.dis, 'ekran dışında').toEqual([]);
                 expect(o.kart, 'metin kartına sığar').toBeLessThanOrEqual(1);
+                expect(o.pay, no + '. bölüm: harfler ve Boşluk kutusu kartın kenarlığına değmez').toBeGreaterThanOrEqual(2);
                 expect(o.kaydi).toBeLessThanOrEqual(1);
                 expect(o.punto).toBeGreaterThanOrEqual(14);
-                expect(o.boy).toBeGreaterThanOrEqual(w === 844 && no === 40 ? 40 : 44);
+                if (h !== 375) expect(o.boy).toBeGreaterThanOrEqual(w === 844 && no === 40 ? 40 : 44);
                 if (w === 1366) expect(o.en).toBeGreaterThanOrEqual(56);
                 if (w === 844) expect(o.en).toBeGreaterThanOrEqual(44);
             }
@@ -537,7 +605,7 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
     }
 
     test('bölüm şeridi klavyeyi örtmez, zor tuş hem şeritte hem klavyede yanar', async ({ page, errors }) => {
-        for (const [w, h] of [[1366, 625], [844, 390], [320, 568]]) {
+        for (const [w, h] of [[1366, 625], [844, 390], [320, 568], [768, 1024]]) {
             await page.setViewportSize({ width: w, height: h });
             await oynaAc(page, 1);
             const tur = await page.locator('.kk-slot').count();
@@ -552,10 +620,18 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
                 yanan: [...document.querySelectorAll('.kk-key.is-hint')].map((e) => e.dataset.key),
                 alt: document.querySelector('.kk-banner').offsetTop + document.querySelector('.kk-banner').offsetHeight,
                 sag: document.querySelector('.kk-banner').offsetLeft + document.querySelector('.kk-banner').offsetWidth,
+                kart: [document.querySelector('.kk-card').offsetLeft, document.querySelector('.kk-card').offsetWidth], yer: [document.querySelector('.kk-banner').offsetLeft, document.querySelector('.kk-banner').offsetWidth],
+                satir: ['.kk-banner__title', '.kk-zor__soz', '.kk-zor__tus', '.kk-banner__sub'].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.bottom)]),
+                punto: ['.kk-banner__title', '.kk-zor__soz', '.kk-banner__sub'].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)),
                 ust: document.querySelector('.kk-keyboard').offsetTop, sol: document.querySelector('.kk-keyboard').offsetLeft,
             }));
             expect(o.yanan).toEqual([o.serit]);
             expect(o.alt <= o.ust + 1 || o.sag <= o.sol + 1, `${w}x${h}: ${JSON.stringify(o)}`).toBe(true);
+            if (w < h) {                                                   // dik ekran: kart eninde, satırlar alt alta
+                expect(o.yer, `${w}x${h}`).toEqual(o.kart);
+                o.satir.slice(1).forEach((s, i) => expect(s[0], `${w}x${h}: ${JSON.stringify(o.satir)}`).toBeGreaterThanOrEqual(o.satir[i][1] - 1));
+            }
+            if (w === 768) { expect(o.punto[0]).toBeGreaterThanOrEqual(32); expect(Math.min(...o.punto)).toBeGreaterThanOrEqual(24); }
         }
         errors.assertClean();
     });

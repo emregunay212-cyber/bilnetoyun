@@ -11,7 +11,10 @@ window.KlavyeKasifiMotor = (() => {
     const kucuk = (s) => s.toLocaleLowerCase('tr-TR');
     const basBuyuk = (s) => buyuk(s.charAt(0)) + s.slice(1);
 
-    const ISARET = { '.': 'nokta', ',': 'virgül', '?': 'soru işareti', '!': 'ünlem' };
+    const ISARET = {
+        '.': 'nokta', ',': 'virgül', '?': 'soru işareti', '!': 'ünlem', ':': 'iki nokta', ';': 'noktalı virgül', "'": 'kesme işareti', '^': 'şapka işareti',
+        '+': 'artı', '%': 'yüzde', '&': 've işareti', '/': 'eğik çizgi', '(': 'parantez', ')': 'parantez', '=': 'eşittir', '*': 'yıldız',
+    };
     // Harf adı (sesli okuma)
     const HARF_ADI = {
         A: 'a', B: 'be', C: 'ce', Ç: 'çe', D: 'de', E: 'e', F: 'fe', G: 'ge', Ğ: 'yumuşak ge', H: 'he',
@@ -58,16 +61,28 @@ window.KlavyeKasifiMotor = (() => {
     }
     const vurus = (bolum, oge) => [...(Array.isArray(oge) ? oge[0] : oge)].length + (bolum.kind === 'word' ? 1 : 0);
 
-    /* Yanlışta yönerge farkı öğretir. basilan / beklenen: büyük harf ya da işaret; kucukYaz: kapakta iki harf varken hedef küçükse küçük yaz */
-    function yanlisSozu(basilan, beklenen, kucukYaz) {
+    /* Yanlışta yönerge farkı öğretir. basilan / beklenen: büyük harf ya da işaret; kucukYaz: kapakta iki harf varken hedef küçükse küçük yaz;
+       taban: Shift'li işaret → aynı tuşun Shift'siz hâli ('?' → '*'). Tuş doğru, yalnız Shift yanlışsa söylenen odur. */
+    function yanlisSozu(basilan, beklenen, kucukYaz, taban) {
+        const T = taban || {};
+        if (T[beklenen] === basilan) return "Tuş doğru! Shift'i basılı tut, yeniden bas.";
+        if (T[basilan] === beklenen) return "Tuş doğru! Bu kez Shift'e basmadan.";
         const yaz = (h) => (ISARET[h] ? ISARET[h] : h === BOSLUK ? 'Boşluk' : kucukYaz ? kucuk(h) : h);
-        if (beklenen === BOSLUK) return 'Bu ' + yaz(basilan) + '. Şimdi yanan Boşluk tuşuna bas.';
         const es = ES[basilan] && ES[basilan][0] === beklenen;
-        const bu = 'Bu ' + (es ? ES[basilan][1] + ' ' : '') + yaz(basilan) + '. ';
+        // "Bu 3. 8 yanan tuşta" üçüncü ya da 3.8 diye okunur: sayının yanında "tuşu" yazar
+        const bu = 'Bu ' + (es ? ES[basilan][1] + ' ' : '') + yaz(basilan) + (/\d/.test(basilan) ? ' tuşu' : '') + '. ';
+        const kisa = ISARET[basilan] ? '' : bu;          // işaretin adı uzun: dar ekranda söz iki satırı aşmasın
+        if (beklenen === BOSLUK) return kisa + 'Şimdi yanan Boşluk tuşuna bas.';
+        if (T[beklenen]) return kisa + "Shift'i basılı tut, yanan tuşa bas.";
         if (es) return bu + basBuyuk(ES[beklenen][1]) + ' ' + yaz(beklenen) + ' yanan tuşta.';
         if (ISARET[beklenen]) return bu + basBuyuk(ISARET[beklenen]) + ' yanan tuşta.';
         return bu + yaz(beklenen) + ' yanan tuşta.';
     }
+
+    /* Çift basış: doğru yazılan tuş hemen ardından yeniden gelirse parmak sekmiştir, çocuk yeni harfi daha görmedi.
+       son / basis: { tus: basılan düğme (Shift'li, Shift'siz aynı), an: ms }. Sıradaki harf o tuşsa çağrılmaz, yazılır. */
+    const CIFT_MS = 400;
+    const ciftBasis = (son, basis) => !!son && !!basis && son.tus === basis.tus && basis.an - son.an < CIFT_MS;
 
     // Bölümde ilk basışta bilinemeyen tuşlar: en çok üç tane, en çok takılandan başlayarak
     function zorTuslar(sayac, enCok) {
@@ -90,5 +105,5 @@ window.KlavyeKasifiMotor = (() => {
         return n === 9 ? 3 : 4;
     }
 
-    return { BOSLUK, ISARET, buyuk, kucuk, bolumYildizi, kisimYildizi, anahtar, karistir, hedefKur, vurus, yanlisSozu, zorTuslar, beklenenMi, izgara };
+    return { BOSLUK, ISARET, buyuk, kucuk, bolumYildizi, kisimYildizi, anahtar, karistir, hedefKur, vurus, yanlisSozu, CIFT_MS, ciftBasis, zorTuslar, beklenenMi, izgara };
 })();

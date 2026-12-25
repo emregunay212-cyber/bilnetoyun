@@ -1,7 +1,7 @@
 /* Klavye Kâşifi (Tıkır'ın Gezi Defteri) — tarayıcısız deneyler (CI'a kendiliğinden girer: *-motor.mjs). Çalıştırma: node tests/klavye-kasifi-motor.mjs
    Fotoğraflar: çocuk sözcüğü resimden öğrenir → fotoğrafın sözü metinde geçmeli, emoji hiç yok.
    Küçük harf: büyüğü gösterilmeden sorulmaz. Yıldız: bölüm bittiği ANDA yazılır, kısımda oynanan bölüm payıyladır, pay girişler
-   arasında birikir, ölçü ilk basışta doğru tuştur. */
+   arasında birikir, ölçü ilk basışta doğru tuştur. Doğru tuşa çift basmak yanlış sayılmaz. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -97,7 +97,31 @@ dene('yanlışta fark söylenir', () => {
     assert.equal(S('S', 'Ş'), 'Bu çengelsiz S. Çengelli Ş yanan tuşta.');
     assert.equal(S('A', ' '), 'Bu A. Şimdi yanan Boşluk tuşuna bas.');
     assert.equal(S(' ', 'A'), 'Bu Boşluk. A yanan tuşta.');
-    assert.equal(S('A', '?'), 'Bu A. Soru işareti yanan tuşta.');
+    assert.equal(S('?', '.'), 'Bu soru işareti. Nokta yanan tuşta.');
+    // "Bu 3. 8 yanan tuşta" üçüncü ya da 3.8 diye okunurdu
+    assert.equal(S('3', '8'), 'Bu 3 tuşu. 8 yanan tuşta.');
+    assert.equal(S('3', 'A'), 'Bu 3 tuşu. A yanan tuşta.');
+});
+dene("Shift'li işarette tuş doğruysa söylenen Shift'tir; işaretlerin hepsinin adı var", () => {
+    const T = {}, ad = (h) => M.ISARET[h] || h, isaret = [];
+    ac().al('KlavyeDizilim').kasifi.satirlar().flat().forEach((k) => { if (Array.isArray(k)) { T[k[1]] = k[0]; isaret.push(k[0], k[1]); } });
+    const S = (b, i) => M.yanlisSozu(b, i, false, T);
+    assert.equal(S('*', '?'), "Tuş doğru! Shift'i basılı tut, yeniden bas.");
+    assert.equal(S('1', '!'), "Tuş doğru! Shift'i basılı tut, yeniden bas.");
+    assert.equal(S('M', '?'), "Bu M. Shift'i basılı tut, yanan tuşa bas.");
+    assert.equal(S('=', '?'), "Shift'i basılı tut, yanan tuşa bas.");
+    assert.equal(S(':', '.'), "Tuş doğru! Bu kez Shift'e basmadan.");
+    assert.equal(S('!', '1'), "Tuş doğru! Bu kez Shift'e basmadan.");
+    assert.equal(S(';', '.'), 'Bu noktalı virgül. Nokta yanan tuşta.');
+    assert.deepEqual(isaret.filter((h) => !/\d/.test(h) && ad(h) === h), [], 'adı olmayan işaret');
+});
+dene('çift basış yalnız hemen ardından gelen aynı tuştur', () => {
+    const C = M.ciftBasis, son = { tus: 'KeyK', an: 1000 };
+    assert.equal(C(son, { tus: 'KeyK', an: 1030 }), true);
+    assert.equal(C(son, { tus: 'KeyK', an: 1330 }), true);
+    assert.equal(C(son, { tus: 'KeyK', an: 1400 }), false, 'yeni harfi görecek kadar bekledi');
+    assert.equal(C(son, { tus: 'KeyL', an: 1030 }), false);
+    assert.equal(C(null, { tus: 'KeyK', an: 1030 }), false);
 });
 dene('dar tuşta beklenenin alanı 44 pikseldir, komşunun ortası yine komşudur', () => {
     const b = { x: 100, y: 0, w: 24, h: 48 }, k = { x: 127, y: 0, w: 24, h: 48 };
@@ -117,15 +141,17 @@ dene('zor tuşlar en çok üç, en çok takılan önde; ızgara', () => {
 // ── Yıldız ──
 const bolumNo = (kisim, bolum) => icerik.slice(0, kisim).reduce((n, k) => n + k.stages.length, 0) + bolum + 1;
 const TUSLAR = [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZQWX '];
-/* Çocuk: p = basışın doğru olma olasılığı; rastgele = tuşlara gelişigüzel basar. dur() true dönünce bırakır. */
-function oyna(H, { p = 1, r = Math.random, rastgele = false, dur }) {
+/* Çocuk: p = basışın doğru olma olasılığı; rastgele = tuşlara gelişigüzel basar; cift = her tuşa bu kadar ms arayla iki kez basar.
+   dur() true dönünce bırakır. */
+function oyna(H, { p = 1, r = Math.random, rastgele = false, cift = 0, dur }) {
     for (let i = 0; i < 400000; i++) {
         if (dur()) return i;
         const b = H.kok().dataset.beklenen;
         if (!b) { H.ilerlet(100); continue; }
-        H.tus({ key: rastgele ? TUSLAR[Math.floor(r() * TUSLAR.length)] : r() < p ? b : (b === 'A' ? 'S' : 'A'), code: '' });
+        const key = rastgele ? TUSLAR[Math.floor(r() * TUSLAR.length)] : r() < p ? b : (b === 'A' ? 'S' : 'A');
+        H.tus({ key, code: '' });
         if (dur()) return i;                 // bölümün son harfi: saat ilerletilmeden bak
-        H.ilerlet(150);
+        if (cift) { H.ilerlet(cift); H.tus({ key, code: '' }); if (dur()) return i; H.ilerlet(420); } else H.ilerlet(150);
     }
     throw new Error('bölüm bitmedi');
 }
@@ -169,6 +195,44 @@ dene('hızlı yazan harf yitirmez: turlar arasında basılan tuşlar sıraya gir
     }
     assert.equal(basilan, 15);
 });
+dene('ikiz harf hızla yazılır: dört harfli 12 kelime (SAAT dahil) 20 ms arayla, yanlış 0', () => {
+    const H = ac();
+    sec(H, 2, 1);
+    for (let i = 0; i < 12; i++) { while (H.kok().dataset.beklenen) { H.tus({ key: H.kok().dataset.beklenen, code: '' }); H.ilerlet(20); } H.ilerlet(130); }
+    assert.deepEqual([H.GameEngine.getScore().correct, H.GameEngine.getScore().wrong], [12, 0]);
+});
+dene('doğru tuşa çift basan yanlış yapmış sayılmaz; aynı tuşa sonradan basmak yanlıştır, takılı da kalmaz', () => {
+    const H = ac(), harf = () => H.kok().dataset.beklenen, yanlis = () => H.GameEngine.getScore().wrong;
+    sec(H, 0, 0);
+    const ilk = harf();
+    H.tus({ key: ilk, code: '' });
+    H.ilerlet(60); H.tus({ key: ilk, code: '' });      // sırada beklerken
+    H.ilerlet(200); H.tus({ key: ilk, code: '' });     // yeni harf geldikten sonra
+    assert.notEqual(harf(), ilk);
+    assert.equal(yanlis(), 0);
+    H.ilerlet(200); H.tus({ key: ilk, code: '' });
+    assert.equal(yanlis(), 1, 'aynı tuşa basıp duran çocuğa doğrusu gösterilir');
+});
+dene("Shift'i unutan çocuğa Shift söylenir; cümlede sıra işarete gelince bölümün Shift sözü yeniden yazar", () => {
+    const H = ac(), harf = () => H.kok().dataset.beklenen, soz = () => H.kok().querySelector('.kk-instruction').textContent, taban = { '?': '*', '!': '1' };
+    sec(H, 5, 1);                                     // 33. bölüm: tek tuş
+    H.tus({ key: taban[harf()], code: '' });
+    assert.equal(soz(), "Tuş doğru! Shift'i basılı tut, yeniden bas.");
+    H.cik(); H.ac(1); sec(H, 5, 3);                   // 35. bölüm: soru cümleleri
+    H.tus({ key: 'x', code: '' });
+    while (harf() !== '?') { H.tus({ key: harf(), code: '' }); H.ilerlet(150); if (harf() !== '?') assert.match(soz(), /^Doğru!/); }
+    assert.equal(soz(), 'Soru işareti için Shift tuşunu basılı tut!');
+    H.tus({ key: '*', code: '' });
+    assert.equal(soz(), "Tuş doğru! Shift'i basılı tut, yeniden bas.");
+});
+dene('durağı Boşluk\'la seçerken çift basan ilk harfte yanlış yapmış sayılmaz', () => {
+    const H = ac(), yanlis = () => H.GameEngine.getScore().wrong;
+    sec(H, 0, 0);
+    H.ilerlet(150); H.tus({ key: ' ', code: 'Space' });
+    assert.equal(yanlis(), 0);
+    H.ilerlet(400); H.tus({ key: ' ', code: 'Space' });
+    assert.equal(yanlis(), 1);
+});
 dene('Enter Boşluk değildir: Boşluk yanar, yanlış sayılmaz', () => {
     const H = ac();
     sec(H, 1, 0);
@@ -194,6 +258,14 @@ dene('kısmın tamamı hatasız → her kısımda 3 yıldız; yalnız kendi kıs
         const H = kisimOyna(i, 0, {});
         assert.equal(H.yildiz(i + 1), 3, k.name);
         assert.equal(H.toplam(), 3, k.name + ': başka kısma yıldız gitmedi');
+    });
+});
+dene('her tuşa çift basan kusursuz çocuk da 3 yıldız alır: altı kısım, 30-330 ms arayla', () => {
+    icerik.forEach((k, i) => {
+        const H = kisimOyna(i, 0, { cift: [30, 100, 180, 250, 330, 140][i] });
+        assert.equal(H.yildiz(i + 1), 3, k.name);
+        const y = H.Progress.getSettings().kkBolumYildiz;
+        assert.deepEqual(Object.values(y), Array.from(k.stages, () => 3), k.name + ': her bölüm 3');
     });
 });
 dene('yalnız son bölümü oynayan bütün kısmın yıldızını almaz (eskiden 6 bölümle 18 yıldız)', () => {
