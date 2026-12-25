@@ -37,7 +37,8 @@ const LabirentDunyasi = (() => {
        ust: true → modelin ÜSTÜ y'de (zemin karesi), değilse tabanı. y: yükseklik kayması. adet: 4 → karede 2×2 dizilir.
        renk: modelin tek düz rengi (dokusu varsa atılır) · renkler: { malzeme adı: renk } · carp: [k, y, m] dokulu modelin rengini çarpar (doğrusal, 1'den büyük
        olabilir). Dosya değişmez, malzemenin kopyası boyanır; güneşteki renk yazılandan açık görünür (ışık toplamı yaklaşık 1,6).
-       kontur: koyu kenar çizgisinin kalınlığı (kare) · bak: true → eşya kameraya dönük yatar (dik duran yıldız yukarıdan baklava görünüyordu).
+       kontur: koyu kenar çizgisinin kalınlığı (kare) · kay: kare ortasından x kayması · bak: true → eşya kameraya dönük yatar (dik duran yıldız yukarıdan baklava görünüyordu).
+       harita: true → yalnız Kuş Bakışı'nda büyür ve kameraya yatar, sise karışmaz (varılacak bayrak).
        don: true → 90°'lik rastgele dönüş. zemin: labirent karelerinin zemini; disZemin: çevre şeridinin zemini (yoksa zemin).
        cit: duvar kareleri arasına çit. ada: labirentin altına tek büyük kum adası + çevrede deniz. kusEgim: Kuş Bakışı açısı (°). */
     const SU = { m: 'nature/ground_riverOpen', en: 1, der: 1, boy: 0.05, ust: true, renk: 0x58a2bf };
@@ -137,7 +138,7 @@ const LabirentDunyasi = (() => {
     // Bütün temalarda ortak eşyalar
     const ORTAK = {
         yildiz: { m: 'platformer/star', en: 0.74, bak: true, kontur: 0.05, parilti: 0.47 },
-        bayrak: { m: 'platformer/flag', boy: 1.35 },
+        bayrak: { m: 'platformer/flag', boy: 1.35, kay: -0.12, kontur: 0.055, parilti: 0.47, harita: true },
         anahtar: { m: 'platformer/key', en: 0.8, bak: true, kontur: 0.05, parilti: 0.47 },
         kilit: { m: 'platformer/lock', en: 0.5, bak: true, kontur: 0.045 },
         kapi: { m: 'platformer/door-rotate', en: 1, der: 0.2, boy: 1.15, don: true },
@@ -368,24 +369,26 @@ const LabirentDunyasi = (() => {
         const P = parcalar(gltf);
         const o = olcu(spec, P.kutu);
         const ic = gltf.scene.clone(true);
-        ic.position.set(-o.cx * o.sx, -o.y0 * o.sy, -o.cz * o.sz);
+        ic.position.set(-o.cx * o.sx + (spec.kay || 0), -o.y0 * o.sy, -o.cz * o.sz);
         ic.scale.set(o.sx, o.sy, o.sz);
         const etler = [];
         ic.traverse((m) => { if (m.isMesh) etler.push(m); });
         etler.forEach((m) => {
             m.castShadow = true; m.receiveShadow = !spec.kontur;
+            if (spec.harita) m.material = ortak('harita-' + spec.m, () => Object.assign(m.material.clone(), { fog: false }));   // uzaktan bakınca sise karışmasın
             if (spec.kontur) { m.renderOrder = SIRA_KARAKTER; konturEkle(m, spec.kontur / o.sx); }
         });
         const g = new THREE_.Group();
-        if (spec.bak) {   // kameraya dönük yatar; salınımı `yatik` grubu yapar
+        if (spec.bak || spec.harita) {   // kameraya dönük yatar; salınımı `yatik` grubu yapar. harita: yalnız Kuş Bakışı'nda yatar (bayrakYatir)
             const yatik = new THREE_.Group();
             const yari = (P.kutu.max.y - P.kutu.min.y) / 2 * o.sy;
             ic.position.y -= yari;
             yatik.position.y = yari;
-            yatik.rotation.x = 0.12 - THREE_.MathUtils.degToRad(lab.tema.oyunEgim || 60);
+            if (spec.bak) yatik.rotation.x = 0.12 - THREE_.MathUtils.degToRad(lab.tema.oyunEgim || 60);
             yatik.add(ic);
             g.add(yatik);
             g.userData.yatik = yatik;
+            g.userData.yari = yari;
         } else g.add(ic);
         if (spec.parilti) { const p = daire(0, spec.parilti, 0xfff8e1, 'parilti'); p.position.y = 0.02 - y; g.add(p); }
         g.position.set(x, y, z);
@@ -551,7 +554,7 @@ const LabirentDunyasi = (() => {
                     const j = lab.k.meyveler.indexOf(i);
                     isler.push(tekNesne({ m: meyveler[j % meyveler.length], en: 0.56, kontur: 0.04, parilti: 0.44 }, x, 0.22, z).then((g) => { if (!canli()) return; sahne.add(g); esyalar.push({ tur: 'meyve', i, nesne: g, x, z, bit: 1 << j }); }));
                 } else if (ch === 'F') {
-                    isler.push(tekNesne(ORTAK.bayrak, x - 0.12, 0, z).then((g) => { if (!canli()) return; sahne.add(g); lab.bayrak = g; }));
+                    isler.push(tekNesne(ORTAK.bayrak, x, 0, z).then((g) => { if (!canli()) return; sahne.add(g); lab.bayrak = g; }));
                     if (lab.k.meyveler.length) isler.push(tekNesne(ORTAK.kilit, x, 1.5, z).then((g) => { if (!canli()) return; sahne.add(g); bayrakKilit = g; }));
                 } else if (ch === 'A') {
                     const a = acikKomsu(r, c);
@@ -1024,6 +1027,7 @@ const LabirentDunyasi = (() => {
             if (kl.salla > 0) { kl.salla -= dt; kl.yatik.rotation.z = kl.salla > 0 ? Math.sin(kl.salla * 40) * 0.35 * kl.salla : 0; }   // kapalı kapıya dayanınca kilit sallanır
             else if (!azHareket) kl.yatik.rotation.y = Math.sin(saat * 2) * 0.35;
         }
+        if (lab && lab.bayrak) bayrakYatir(Math.min(1, dt * 8));
         if (halka) {
             const b = kamKip === 'kus' ? 1.5 + (azHareket ? 0 : Math.sin(saat * 4) * 0.2) : 1;
             halka.scale.setScalar(halka.scale.x + (b - halka.scale.x) * Math.min(1, dt * 8));
@@ -1046,6 +1050,16 @@ const LabirentDunyasi = (() => {
             if (saat > ipucuBitis) ipucuTemizle();
         }
         if (kamera && lab) kamYerlestir(azHareket ? 1 : 1 - Math.exp(-dt * 5));
+    }
+
+    /** Kuş Bakışı'nda bayrak büyür, duvarların üstüne kalkar ve yüzünü çocuğa çevirir: tepeden bakınca ince bir çubuk kalıyordu (telefonda bir kare 12 px). */
+    function bayrakYatir(oran) {
+        const u = lab.bayrak.userData;
+        u.harita = (u.harita || 0) + ((kamKip === 'kus' ? 1 : 0) - (u.harita || 0)) * oran;
+        lab.bayrak.scale.setScalar(1 + 0.5 * u.harita);
+        u.yatik.position.y = u.yari + 0.5 * u.harita;
+        u.yatik.rotation.x = -u.harita;
+        if (bayrakKilit) bayrakKilit.position.y = 1.5 + u.harita;
     }
 
     /* ───────── Arayüz ───────── */
@@ -1323,6 +1337,38 @@ const LabirentDunyasi = (() => {
         alan.addEventListener('pointercancel', kolBitir);
         alan.addEventListener('lostpointercapture', kolBitir);
         kok.addEventListener('contextmenu', (e) => e.preventDefault());   // uzun basınca menü açılıp yürüyüşü kesmesin
+        dugmeDinle('addEventListener');
+    }
+    function dugmeDinle(is) {
+        for (const tur of ['pointerdown', 'pointerup', 'pointercancel']) document[is](tur, dugmeParmak, true);
+        document[is]('click', ikizTik, true);
+    }
+    /* Düğmeye dokunuş. Tarayıcı "click"i yalnız ekranda tek parmak varken yollar; bir parmak dururken ya da yürütürken öteki elle basılan
+       düğmenin tıkını oyun üretir. Tek parmak, fare ve klavye tarayıcının kendi tıkıyla çalışır. */
+    const DINLENEN = 1500;    // ms: düğmenin üstünde bundan uzun kalan parmak basmıyor, orada dinleniyor (tableti tutan başparmak)
+    const basanlar = new Map();   // pointerId → { d: üstüne bastığı oyun düğmesi, t, cok: o sırada ekranda başka parmak da var }
+    let uretilen = null;      // oyunun ürettiği son tıkın yeri ve ânı
+    function dugmeParmak(e) {
+        if (e.pointerType === 'mouse') return;
+        if (e.type === 'pointerdown') {
+            const d = kok.contains(e.target) ? e.target.closest('button') : null;
+            if (d) d.classList.add('ld-basili');
+            basanlar.forEach((q) => { q.cok = true; });
+            basanlar.set(e.pointerId, { d, t: e.timeStamp, cok: basanlar.size > 0 || !e.isPrimary });
+            return;
+        }
+        const q = basanlar.get(e.pointerId);
+        basanlar.delete(e.pointerId);
+        if (!q || !q.d) return;
+        q.d.classList.remove('ld-basili');
+        if (e.type !== 'pointerup' || !q.cok || e.timeStamp - q.t > DINLENEN || !q.d.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+        basanlar.forEach((o) => { if (o.d === q.d) o.d = null; });   // iki parmakla aynı düğme: tek basış
+        uretilen = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+        q.d.click();
+    }
+    /** Tarayıcı aynı dokunuş için kendi tıkını da yollarsa iki kez sayılmaz. */
+    function ikizTik(e) {
+        if (e.isTrusted && uretilen && e.timeStamp - uretilen.t < 400 && Math.hypot(e.clientX - uretilen.x, e.clientY - uretilen.y) < 24) { e.stopImmediatePropagation(); e.preventDefault(); }
     }
     function tuslariBirak() { tuslar.clear(); parmaklar.clear(); if (kol) kolBirak(); }
     /* Sürükleme kolu. Her parmak kendi kimliğiyle izlenir; kolu tek parmak tutar. Duran parmak (tableti tutan başparmak) kolu
@@ -1433,12 +1479,12 @@ const LabirentDunyasi = (() => {
         kayit.levels = H.yildizTasi(kayit.levels);
         Progress.saveSetting(AYAR_SIRA, SIRA_SURUM);
     }
-    /** Karttan girince (seviye 1 istenir) kaldığı labirent: son açılan; o bitmişse ondan sonraki ilk yıldızsız. Hepsi bitmişse 1. */
+    /** Karttan girince (seviye 1 istenir) kaldığı labirent: son açılan; o bitmişse ondan sonraki ilk yıldızsız. Hepsi bitmişse 1.
+        Son açılanı bilinmeyen (eski) kayıtta 1'den aranır: "en son yıldızlı"dan aramak, sıra değişince ortadaki labirentleri atlatıp Kale'ye götürüyordu. */
     function kaldigiYer(istenen) {
         if (istenen !== 1 || cb.otomatik) return istenen;
         const yildiz = levels.map((_, j) => Progress.getLevelStars(id, j + 1));
-        const enSon = yildiz.reduce((a, y, j) => (y ? j + 1 : a), 0);
-        const son = Math.min(levels.length, Progress.getSettings()[AYAR_SON] || enSon || 1);
+        const son = Math.min(levels.length, Progress.getSettings()[AYAR_SON] || 1);
         for (let j = 0; j < levels.length; j++) { const n = (son - 1 + j) % levels.length + 1; if (!yildiz[n - 1]) return n; }
         return 1;
     }
@@ -1500,6 +1546,7 @@ const LabirentDunyasi = (() => {
         if (tusDinleyici) document.removeEventListener('keydown', tusDinleyici);
         if (tusBirakDinleyici) document.removeEventListener('keyup', tusBirakDinleyici);
         window.removeEventListener('blur', tuslariBirak);
+        dugmeDinle('removeEventListener');
         if (gorunurlukDinleyici) document.removeEventListener('visibilitychange', gorunurlukDinleyici);
         tusDinleyici = tusBirakDinleyici = gorunurlukDinleyici = null;
         if (gozlemci) { gozlemci.disconnect(); gozlemci = null; }
@@ -1515,7 +1562,7 @@ const LabirentDunyasi = (() => {
             renderer = null;
         }
         clearTimeout(bilgiSayac); clearTimeout(bastanSayac);
-        tuslar.clear(); parmaklar.clear(); kol = null; bosDokunus = 0; bastanSoru = 0;
+        tuslar.clear(); parmaklar.clear(); basanlar.clear(); uretilen = null; kol = null; bosDokunus = 0; bastanSoru = 0;
         halka = null; kamAlan = null; kamKay = { x: 0, y: 0 };
         esyalar = []; ipucuNesneler = []; kapiNesne = null; bayrakKilit = null;
         lab = null; oy = null; hud = null; pano = null; bilgiKutu = null; kamHedef = null;

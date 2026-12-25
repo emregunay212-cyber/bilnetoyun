@@ -18,7 +18,7 @@
    - çip ile labirent seçme (araç çubuğu da geçer), karakter seçme (kayıt, yeni açılışta hatırlanır);
    - dokunmatik telefon: parmakla sürükleyince yürür (sanal kol görünür); 320 px'te pano ve düğmeler sığar;
    - 24 Ara 2026 onarımı: karakter / ok / yıldız / duvar / su / buz zeminden renkçe ayrılır (her labirentte ekrandan ölçülür), köprü geçiş yönünde,
-     çit dışarı taşmaz, iki parmak, kaldığı labirentten açılma, eski kaydın yıldızları doğru labirentte, bayrak ânında kayıt, kilitli kapı sözü,
+     çit dışarı taşmaz, iki parmak (yürüme ve düğmeler), kaldığı labirentten açılma, eski kaydın yıldızları doğru labirentte, bayrak ânında kayıt, kilitli kapı sözü,
      Baştan başla onayı, Kuş Bakışı'nda örtülmeyen harita, yatay telefonda görünen Başla, 14 px yazı;
    - oyundan çıkınca dinleyici, döngü ve WebGL bağlamı kalmaz; yeniden başlatınca tek sahne olur;
    - bölüm bitince kendiliğinden gelen labirentte yönerge okunur, "Başla"ya basılmadan başlar.
@@ -244,6 +244,26 @@ async function baslat(page) {
     await expect(ld(page)).toHaveAttribute('data-durum', 'oyun');
 }
 
+/** Çok parmaklı dokunma: Chromium'da gerçek dokunuş (CDP), öteki motorlarda her parmağın kendi PointerEvent'i. */
+async function parmaklar(page, browserName) {
+    const P = new Map();                                                    // parmak → [x, y]
+    let ilk = null;                                                         // ekrana önce değen parmak (isPrimary)
+    const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+    const yolla = (type, l = [...P]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([id, [x, y]]) => ({ id, x, y })) });
+    const olay = (tur, id) => page.evaluate(({ tur, id, x, y, isPrimary }) => {
+        const tutulan = (window.__tutulan ||= new Map());                   // dokunmada olaylar parmağın ilk değdiği yere gider
+        if (tur === 'pointerdown') tutulan.set(id, document.elementFromPoint(x, y));
+        const h = tutulan.get(id);
+        (h.isConnected ? h : document.body).dispatchEvent(new PointerEvent(tur, { pointerId: id + 10, pointerType: 'touch', isPrimary, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    }, { tur, id, x: P.get(id)[0], y: P.get(id)[1], isPrimary: id === ilk });
+    const bas = async (id, x, y) => { if (!P.size) ilk = id; P.set(id, [x, y]); await (cdp ? yolla('touchStart') : olay('pointerdown', id)); };
+    const kay = async (id, x, y) => { P.set(id, [x, y]); await (cdp ? yolla('touchMove') : olay('pointermove', id)); };
+    // touchEnd listesi KALKAN parmaktır (kalanlar yazılırsa Chromium yanlış parmağı kaldırır); son parmakta liste boştur
+    const kaldir = async (id) => { const q = P.get(id); if (!cdp) await olay('pointerup', id); P.delete(id); if (cdp) await yolla('touchEnd', P.size ? [[id, q]] : []); };
+    const orta = async (sec) => { const k = await page.locator(sec).boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; };
+    return { bas, kay, kaldir, orta, dokun: async (id, sec) => { await bas(id, ...(await orta(sec))); await kaldir(id); } };
+}
+
 /* Rotayı sayfanın içinde sürer: gerçek ok tuşu olayları (oyunun document dinleyicisi) + oyun saati elle (__adim, 1/60 sn adım;
    yazılım WebGL'de kare hızından bağımsız ve belirlenimci). Dönüşten önce hedef karenin ortasına tam oturulur. */
 function rotaSur(page, adimlar) {
@@ -299,8 +319,8 @@ function rotaSur(page, adimlar) {
     }, adimlar);
 }
 
-/* Karakter, ipucu oku, yıldız ve duvar bu dünyanın zemininden ayrılır (24 Ara 2026: Mısır, Meyve, Buz ve Orman'da turuncu tavşan turuncu
-   yolda kayboluyordu; ok ve yıldız da zemin rengindeydi). Karakter ve ok oyun kamerasında, duvar ve yıldız kuş bakışında ölçülür. */
+/* Karakter, ipucu oku, yıldız, bayrak ve duvar bu dünyanın zemininden ayrılır (24 Ara 2026: Mısır, Meyve, Buz ve Orman'da turuncu tavşan turuncu
+   yolda kayboluyordu; ok ve yıldız da zemin rengindeydi). Karakter ve ok oyun kamerasında, ötekiler kuş bakışında ölçülür. */
 async function renklerAyrik(page, n) {
     const L = LAB[n - 1], k = K.oku(L.harita);
     const duvarBoy = { cim: 1.2, bahce: 0.1, misir: 1.1, kumsal: 0.5, kar: 1.05, meyve: 1.1, buz: 1, ay: 0.7, orman: 1.1, kale: 1.15 }[L.tema];
@@ -321,13 +341,17 @@ async function renklerAyrik(page, n) {
     await page.keyboard.press('KeyM');
     await page.evaluate(() => LabirentDunyasi.__adim(0.05, 40));
     await kareCiz(page);
-    const kus = await renkOku(page, { zemin: await yer(kareler('.', 0), 0.25), duvar: await yer(kareler('#', duvarBoy), 0.25), yildiz: await yer(kareler('*', 0.45), 0.1), su: await yer(kareler('~', 0), 0.25), buz: await yer(kareler('_', 0), 0.25) });
+    const kus = await renkOku(page, { zemin: await yer(kareler('.', 0), 0.25), duvar: await yer(kareler('#', duvarBoy), 0.25), yildiz: await yer(kareler('*', 0.45), 0.1), bayrak: await yer([[((k.F / k.sut) | 0) - 0.52, k.F % k.sut, 2.09]], 0.12), su: await yer(kareler('~', 0), 0.25), buz: await yer(kareler('_', 0), 0.25) });
     await page.keyboard.press('KeyM');
     await page.evaluate(() => LabirentDunyasi.__adim(0));
     ayrik(oyunda.karakter, oyunda.zemin, `${L.ad}: karakter / zemin`);
     ayrik(oyunda.ok, oyunda.zemin, `${L.ad}: ipucu oku / zemin`);
     ayrik(kus.duvar, kus.zemin, `${L.ad}: duvar / zemin`);
     ayrik(kus.yildiz, kus.zemin, `${L.ad}: yıldız / zemin`);
+    // Varılacak bayrak haritanın en seçilen eşyası olmalı: kumaşı kameraya dönük, sise karışmamış (25 Ara 2026: Ay Üssü'nde ve Kale'de soluk bir lekeydi)
+    ayrik(kus.bayrak, kus.zemin, `${L.ad}: bayrak / zemin`);
+    ayrik(kus.bayrak, kus.duvar, `${L.ad}: bayrak / duvar`);
+    expect(kus.bayrak[0], `${L.ad}: bayrağın kırmızısı canlı (${kus.bayrak})`).toBeGreaterThan(Math.max(150, 1.6 * kus.bayrak[1]));
     if (kus.su) ayrik(kus.su, kus.zemin, `${L.ad}: su / zemin`);
     if (kus.buz) { ayrik(kus.buz, kus.zemin, `${L.ad}: buz / zemin`); ayrik(kus.buz, kus.duvar, `${L.ad}: buz / duvar`); }
 }
@@ -736,9 +760,13 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
         expect(await ac(() => { for (const n of [2, 3]) Progress.setLevelStars('labirent-dunyasi', n, 2); Progress.saveSetting('labirentSon', 5); }), 'yarım bırakılan 5. labirent').toBe(5);
         expect(await ac(() => Progress.setLevelStars('labirent-dunyasi', 5, 1)), '5 bitti → 6').toBe(6);
         expect(await ac(() => { for (let n = 1; n <= 10; n++) Progress.setLevelStars('labirent-dunyasi', n, 3); }), 'hepsi bitmiş → baştan').toBe(1);
-        // Eski sıradaki kayıt (sürüm damgası yok): 6 Meyve ile 9 Orman bir kez yer değiştirir, toplam aynı kalır, ikinci açılışta yine taşınmaz
-        const eski = { version: 2, totalStars: 6, lastPlayed: {}, settings: { soundEnabled: true, teacherUnlocks: { 'labirent-dunyasi': true } }, games: { 'labirent-dunyasi': { totalStars: 6, levels: { 1: { stars: 3 }, 6: { stars: 1 }, 7: { stars: 2 } } } } };
-        expect(await ac((k) => Progress.replaceAll(k), eski), 'son yıldızlı (Meyve, artık 9.) → sıradaki yıldızsız').toBe(10);
+        // Eski sıradaki kayıt (sürüm damgası ve "son açılan" yok): 6 Meyve ile 9 Orman bir kez yer değiştirir, toplam aynı kalır, ikinci açılışta yine taşınmaz
+        const eskiKayit = (levels) => ({ version: 2, totalStars: Object.values(levels).reduce((a, l) => a + l.stars, 0), lastPlayed: {}, settings: { soundEnabled: true, teacherUnlocks: { 'labirent-dunyasi': true } }, games: { 'labirent-dunyasi': { totalStars: Object.values(levels).reduce((a, l) => a + l.stars, 0), levels } } });
+        const eskiAc = (levels) => ac((k) => Progress.replaceAll(k), eskiKayit(levels));
+        // Sırayla oynamış çocuk sıradaki labirentten sürer. 25 Ara 2026: 6. labirenti (Meyve, artık 9.) bitirmiş çocuk 10. Kale'ye atılıyordu
+        for (const son of [5, 6, 7, 8]) expect(await eskiAc(Object.fromEntries(Array.from({ length: son }, (_, j) => [j + 1, { stars: 3 }]))), `eski sırada 1-${son} bitmiş → 6. Orman`).toBe(temaNo('orman'));
+        expect(await ac(() => {}), 'bir sonraki girişte de aynı labirent').toBe(temaNo('orman'));
+        expect(await eskiAc({ 1: { stars: 3 }, 6: { stars: 1 }, 7: { stars: 2 } }), 'atlayarak oynamış → ilk yıldızsız').toBe(2);
         const oku = () => page.evaluate(() => [1, 6, 7, 9].map((n) => Progress.getLevelStars('labirent-dunyasi', n)).concat(Progress.getGameTotalStars('labirent-dunyasi')));
         expect(await oku()).toEqual([3, 0, 2, 1, 6]);
         await ac(() => {});
@@ -769,7 +797,7 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
 
     test('oyundan çıkınca dinleyici, döngü ve WebGL bağlamı kalmaz; yeniden başlatınca tek sahne olur', async ({ page }) => {
         await page.addInitScript(() => {
-            const canli = { keydown: new Set(), keyup: new Set(), visibilitychange: new Set() };
+            const canli = Object.fromEntries(['keydown', 'keyup', 'visibilitychange', 'pointerdown', 'pointerup', 'pointercancel', 'click'].map((t) => [t, new Set()]));
             const ekle = document.addEventListener.bind(document);
             const kaldir = document.removeEventListener.bind(document);
             document.addEventListener = (tur, fn, ...a) => {
@@ -777,7 +805,7 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
                 return ekle(tur, fn, ...a);
             };
             document.removeEventListener = (tur, fn, ...a) => { if (canli[tur]) canli[tur].delete(fn); return kaldir(tur, fn, ...a); };
-            window.__ldDinleyici = () => ({ keydown: canli.keydown.size, keyup: canli.keyup.size, visibilitychange: canli.visibilitychange.size });
+            window.__ldDinleyici = () => Object.fromEntries(Object.entries(canli).map(([t, l]) => [t, l.size]));
             // Açılan WebGL bağlamları: kaybedilmeyen kalmasın
             const baglamlar = [];
             const asil = HTMLCanvasElement.prototype.getContext;
@@ -790,7 +818,7 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
         });
         await oyunuAc(page);
         const oyunda = await page.evaluate(() => window.__ldDinleyici());
-        expect(oyunda).toEqual({ keydown: 1, keyup: 1, visibilitychange: 1 });
+        expect(oyunda).toEqual({ keydown: 1, keyup: 1, visibilitychange: 1, pointerdown: 1, pointerup: 1, pointercancel: 1, click: 1 });
         expect(await page.evaluate(() => window.__ldBaglam())).toBe(1);
 
         await page.evaluate(() => GameEngine.startGame(LabirentDunyasi, 3));
@@ -802,7 +830,7 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
         await baslat(page);
         await page.locator('#game-home').click();
         await expect(ld(page)).toHaveCount(0);
-        expect(await page.evaluate(() => window.__ldDinleyici())).toEqual({ keydown: 0, keyup: 0, visibilitychange: 0 });
+        expect(Object.values(await page.evaluate(() => window.__ldDinleyici())).every((n) => n === 0), 'dinleyici kalmadı').toBe(true);
         expect(await page.evaluate(() => window.__ldBaglam()), 'WebGL bağlamı kalmadı').toBe(0);
         await page.keyboard.press('ArrowLeft');
         await sureGec(page, 400);
@@ -896,6 +924,82 @@ test.describe('iki parmak ve kısa dokunuş (390 × 664)', () => {
         await expect(page.locator('.ld-bilgi')).toHaveText('Yürümek için parmağını ekranda sürükle!');
         expect(hatalar).toEqual([]);
     });
+});
+
+// 25 Ara 2026: tarayıcı ikinci parmaktan "click" üretmez; başparmak sahnede dururken ya da yürütürken hiçbir düğme çalışmıyordu
+test.describe('ekranda bir parmak varken düğmeler', () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 664 } });
+    test.describe.configure({ timeout: 120000 });
+
+    for (const [width, height] of [[390, 664], [844, 390]]) {
+        test(`${width} × ${height}: labirent numarası, Başla, İpucu, Kuş Bakışı, Baştan başla ve Menü öteki parmakla çalışır; her basış bir kez sayılır`, async ({ page, browserName, hatalar }) => {
+            await page.setViewportSize({ width, height });
+            await page.addInitScript(() => { window.__basis = []; window.addEventListener('click', (e) => { const b = e.composedPath().find((h) => h.tagName === 'BUTTON'); if (b) window.__basis.push([...b.classList].find((s) => /^ld-(?!jole|dugme|basili)/.test(s))); }); });
+            await oyunuAc(page);
+            const D = await parmaklar(page, browserName);
+            const basilan = () => page.evaluate(() => window.__basis.splice(0));
+            // Tanıtım kartı: başparmak kenarda durur
+            await D.bas(1, 5, height / 2);
+            await D.dokun(2, '.ld-cip[data-seviye="2"]');
+            await expect(ld(page)).toHaveAttribute('data-seviye', '2');
+            await expect(ld(page)).toHaveAttribute('data-durum', 'tanitim', { timeout: YUKLEME });
+            await D.dokun(2, '.ld-basla');
+            await expect(ld(page)).toHaveAttribute('data-durum', 'oyun');
+            await D.kaldir(1);
+            expect(await basilan()).toEqual(['ld-cip', 'ld-basla']);
+            // Sahnede duran başparmak
+            await D.bas(1, 40, 250);
+            await D.dokun(2, '.ld-ipucu');
+            await expect.poll(async () => (await durum(page)).ipucu, 'ipucu okları').toBeGreaterThan(0);
+            await D.dokun(2, '.ld-kus');
+            await expect(page.locator('.ld-kus')).toHaveAttribute('aria-pressed', 'true');
+            await D.dokun(2, '.ld-kus');
+            await expect(page.locator('.ld-kus')).toHaveAttribute('aria-pressed', 'false');
+            await D.kaldir(1);
+            // Yürüten parmak: düğmeye basılırken ve sonrasında yürüyüş sürer (saat elle ilerler: ölçü kare hızına bağlı değil)
+            const yuru = (sn) => page.evaluate((k) => LabirentDunyasi.__adim(0.02, k), Math.round(sn * 50));
+            const yon = { ArrowUp: [0, -60], ArrowDown: [0, 60], ArrowLeft: [-60, 0], ArrowRight: [60, 0] }[acikYon(2)];
+            const yol = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
+            const s0 = await yuru(0.02);
+            await D.bas(1, 110, 250);
+            await D.kay(1, 110 + yon[0], 250 + yon[1]);
+            const s1 = await yuru(0.3);
+            expect(yol(s0, s1), 'yürüyor').toBeGreaterThan(0.6);
+            const [ix, iy] = await D.orta('.ld-ipucu');
+            await D.bas(2, ix, iy);
+            await expect(page.locator('.ld-ipucu'), 'düğme basıldığı anda çöker').toHaveClass(/ld-basili/);
+            await D.kaldir(2);
+            await expect(page.locator('.ld-ipucu')).not.toHaveClass(/ld-basili/);
+            const s2 = await yuru(0.2);
+            expect(s2.ipucu).toBeGreaterThan(0);
+            expect(yol(s1, s2), 'düğmeye basılırken yürüyüş kesilmez').toBeGreaterThan(0.4);
+            await D.dokun(2, '.ld-menu');
+            await expect(ld(page)).toHaveAttribute('data-durum', 'tanitim');
+            await D.dokun(2, '.ld-basla');
+            await expect(ld(page)).toHaveAttribute('data-durum', 'oyun');
+            await D.kaldir(1);
+            const s3 = await yuru(0.1), s4 = await yuru(0.4);
+            expect(yol(s3, s4), 'parmak kalkınca durur').toBeLessThan(0.05);
+            expect(await basilan()).toEqual(['ld-ipucu', 'ld-kus', 'ld-kus', 'ld-ipucu', 'ld-menu', 'ld-basla']);
+            // Düğmenin üstünde dinlenen başparmak kalkınca Menü açılmaz; düğmeden kayıp çıkan parmak da basmış sayılmaz
+            await D.bas(1, ...(await D.orta('.ld-menu')));
+            await sureGec(page, 1700);
+            await D.bas(2, 110, 250);
+            await D.kaldir(1);
+            const [bx, by] = await D.orta('.ld-ipucu');
+            await D.bas(3, bx, by);
+            await D.kay(3, bx, by - 150);
+            await D.kaldir(3);
+            await D.kaldir(2);
+            // Tek parmak: tarayıcının kendi tıkı, bir kez
+            await page.locator('.ld-kus').tap();
+            await expect(page.locator('.ld-kus')).toHaveAttribute('aria-pressed', 'true');
+            expect(await basilan()).toEqual(['ld-kus']);
+            await expect(ld(page)).toHaveAttribute('data-durum', 'oyun');
+            await page.evaluate(() => LabirentDunyasi.__adim(0));
+            expect(hatalar).toEqual([]);
+        });
+    }
 });
 
 test.describe('Kuş Bakışı ve yatay telefon', () => {

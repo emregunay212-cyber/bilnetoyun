@@ -52,7 +52,7 @@
 }
 .ld-jole::before, .ld-dugme::before { top: 6px; background-color: rgba(250, 250, 250, 0.68); }
 .ld-jole::after, .ld-dugme::after { bottom: 6px; background-color: rgba(250, 250, 250, 0.14); }
-.ld-jole:active, .ld-dugme:active { transform: scale(0.95); }
+.ld-jole:active, .ld-dugme:active, .ld-jole.ld-basili, .ld-dugme.ld-basili { transform: scale(0.95); }   /* .ld-basili: ikinci parmak :active almaz */
 .ld-jole[aria-pressed="true"], .ld-dugme[aria-pressed="true"], .ld-basla {
     --jole-golge: 0 10px 10px #C7A9FF inset, 0 5px 10px rgba(5, 5, 5, 0.21), 0 -10px 10px #6A2BEA inset;
     background-color: #7E48F0;
