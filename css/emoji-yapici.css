@@ -163,6 +163,8 @@
 .b-genis.uzun .ey-options { height: calc(300px * var(--u)); }
 .b-genis.uzun .ey-koala { height: min(58%, calc(360px * var(--u))); }
 .b-genis.uzun .ey-kutusu { display: none; }
+.b-genis.sik .ey-soz:not([data-tur='dogru']) { flex-wrap: wrap; justify-content: space-between; }
+.b-genis.sik .ey-soz:not([data-tur='dogru']) .ey-metin { order: 5; flex: 1 0 100%; }
 
 /* ---------------- telefon: panel */
 .b-dik .ey-pano, .b-yatik .ey-pano, .b-dik .ey-kutu, .b-yatik .ey-kutu { display: none; }

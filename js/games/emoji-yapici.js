@@ -172,7 +172,7 @@ const EmojiYapici = (() => {
     // ---------------------------------------------------------------- yerleşim: üç düzen (css sınıfı), yüz sahneyi doldurur
     function boyla() {
         const L = O.el, w = L.kok.clientWidth || 1000, h = L.kok.clientHeight || 600;
-        const duzen = h > w * 1.02 ? 'dik' : h < 430 ? 'yatik' : 'genis';
+        const duzen = h > w * 1.02 ? 'dik' : h < 430 || w < 980 ? 'yatik' : 'genis';
         if (duzen !== O.duzen || !L.kok.classList.contains('b-' + duzen)) {
             for (const k of ['dik', 'yatik', 'genis']) L.kok.classList.toggle('b-' + k, k === duzen);
             O.duzen = duzen;
@@ -181,12 +181,13 @@ const EmojiYapici = (() => {
         const u = duzen === 'genis' ? Math.min(w / 1366, h / 569) : duzen === 'dik' ? Math.min(w / 390, h / 608) : Math.min(w / 844, h / 344);
         L.kok.style.setProperty('--u', Math.max(duzen === 'genis' ? 0.72 : 0.8, Math.min(2.4, u)).toFixed(3));
         L.kok.classList.toggle('dar', w < 350);
+        L.kok.classList.toggle('sik', duzen === 'genis' && w < 1200);   // dar geniş ekran: balonun sözü alt satıra iner
         L.kok.classList.toggle('uzun', duzen === 'genis' && w < h * 1.7);   // 4:3 tablet
         L.kok.classList.toggle('kisa', (duzen === 'dik' && h < 470) || (duzen === 'yatik' && h < 256));
         L.kok.style.setProperty('--h', h + 'px');
         const sh = L.sahne.clientHeight || 300, birim = Math.max(0.72, Math.min(2.4, u));
         // genişte kasnağın vidası panonun ceplerine değmesin (büyük ekranda boşluk aynı kalır, kasnak büyür)
-        const sw = L.sahne.clientWidth || 300, s = Math.floor(duzen === 'genis' ? Math.min((sw - 54 * birim) / 1.04, sh * 0.97, (sh * 0.515 + 14 * birim) / 0.585) : Math.min(sw, sh));
+        const sw = L.sahne.clientWidth || 300, s = Math.floor(duzen === 'genis' ? Math.min((sw - 54 * birim) / 1.04, sh * 0.97, (sh * 0.515 + 14 * birim) / 0.585) : L.kok.classList.contains('kisa') ? Math.min(sw, sh) : Math.min((sw - 80 * birim) / 1.04, sh));   // yanda sıra noktalarının yeri
         if (duzen === 'genis') kutuDuzen(birim);
         L.kok.style.setProperty('--s', s + 'px');
         const px = Math.round(s * 0.985);
