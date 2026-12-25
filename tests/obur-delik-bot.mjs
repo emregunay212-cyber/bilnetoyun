@@ -1,4 +1,5 @@
 // Obur Delik — çekirdek doğrulaması (tarayıcısız). npm run test:obur
+// Yıldız, biber, kayıt kuralları ve çocuk robotları: tests/obur-delik-motor.mjs
 // Her bölüm: (1) hiç kıpırdamayan oyuncu yıldız ALAMAZ, (2) otomatik pilot (rakiplerle aynı beyin, tam hız)
 // en az 2 yıldız alır, (3) yarım güçle oynayan "çocuk pilotu" en az 1 yıldız alır,
 // (4) değişmezler: puan = yutulanların puanı, delik yalnız kendinden küçüğü yutar, harita aynı tohumla aynı.
@@ -25,9 +26,8 @@ function oyna(no, pilot) {
         }
         C.adim(s, g, DT);
         for (const e of s.olaylar) {
-            // acı biber: oyuncu rakip biberiyle hapşırırsa puan kaybeder (bedel yalnız biber atınca; pilot atmaz)
+            // acı biber: oyuncu rakip biberiyle hapşırırsa puan kaybeder (biber atmanın bedeli yok)
             if (e.tur === 'hapsu' && e.delik === ben) yutulanPuan -= e.kayip;
-            if (e.tur === 'biber' && e.delik === ben) yutulanPuan -= e.maliyet;
             if (e.tur !== 'yut') continue;
             if (e.delik === ben) yutulanPuan += e.nesne.p;
             // yutma anında delik büyümüş olabilir; nesne eski yarıçaptan küçük olmalı → büyümüş hâli de geçer
