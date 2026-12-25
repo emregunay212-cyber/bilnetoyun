@@ -628,7 +628,7 @@ const ModulAdi = (() => {
 ### Labirent Dünyası (3B labirent — `js/games/labirent-dunyasi.js` + `-kurallar.js` + `-haritalar.js` + `css/labirent-dunyasi.css`, 9 Ara 2026)
 
 - **Ne:** yukarıdan eğik bakılan 3B labirentte karakteri yürütüp bayrağa ulaşmak; 10 labirent = 10 dünya (Çim, Çiçek Bahçesi, Mısır Tarlası,
-  Kumsal Adası, Kar, Meyve Bahçesi, Buz Gölü, Ay Üssü, Orman, Kale). Her labirentte 3 yıldız; yıldız puanı = toplanan yıldız (en az 1).
+  Kumsal Adası, Kar, Orman, Buz Gölü, Ay Üssü, Meyve Bahçesi, Kale). Her labirentte 3 yıldız; yıldız puanı = toplanan yıldız (en az 1).
   Kaybetme, süre, düşman yok (içerik sınırı). Karakter 8 hazır hayvan (Kenney Cube Pets), seçim `Progress` ayarı `labirentKarakter`.
   **Karakter seti kullanıcı seçimi (9 Ara 2026):** Cube Pets, gerçek oyunda Kenney Mini Characters (insan) ve Platformer Kit astronotlarıyla
   yan yana karşılaştırıldı; yukarıdan bakan kamerada en okunaklı olan hayvanlar kaldı. Set değiştirmeden önce yine oyunda karşılaştırılıp sorulur.
@@ -648,14 +648,19 @@ const ModulAdi = (() => {
   kurallarla işler. `coz` (tüm durumlar: çözülür mü, kilitlenme, en kısa yol, yıldızlar) ve `yolBul` (İpucu okları) aynı `hamle`yi kullanır.
 - **Harita kuralları (test denetler):** kapalı çerçeve, tek S / F, 3 yıldız, halkalar çift, anahtar ile kapı birlikte; çözülür, **hiçbir durumda
   kilitlenme yok**, üç yıldız alınır (bayrak bitiştir), ilk labirent yalnız yürüyüş; tempo testere dişi (`tur`: ogret / dinlen / sina / zirve,
-  `yogunluk`): en çok iki ağır bölüm üst üste, zirveden önce soluklanma (Orman), mekanikle ilk tanışma ağır olmayan bölümde. Harita değişince
-  `npm run test:labirent-dunyasi`. (9 Ara 2026: 5 haritada bayrak iki yollu köşedeydi, yıldızın biri ancak bayrağın üstünden geçilerek alınıyordu;
+  `yogunluk`): en çok iki ağır bölüm üst üste, ortada soluklanma (Orman, 6.), sonra Kale'ye dek basamak basamak, mekanikle ilk tanışma ağır olmayan bölümde.
+  `yogunluk` elle verilmez: haritayı görmeyen robotun ortanca süresinin logaritması (test ölçer; her bölüm öncekinin en çok 2,2 katı). Harita değişince
+  `npm run test:labirent-dunyasi`. **Sıra değişirse** `labirent-dunyasi-haritalar.js` `SIRA_DEGISIM` + `labirent-dunyasi.js` `SIRA_SURUM`: yıldızlar seviye
+  numarasıyla saklanır, eski kayıt profil başına bir kez taşınır (`Progress` ayarı `labirentSira`). `labirentSon` = son açılan labirent, karttan girince orası
+  açılır; kayıtta yoksa 1'den başlayarak ilk yıldızsız ("en son yıldızlı"dan ARANMAZ: eski çocuğu en zor labirente atıyordu). (9 Ara 2026: 5 haritada bayrak iki yollu köşedeydi, yıldızın biri ancak bayrağın üstünden geçilerek alınıyordu;
   bayrak çıkmaz sokağa alındı, en kısa yollar aynı kaldı.)
 - **Temalar** (`TEMALAR`): `zemin` / `disZemin` / `duvar` / `dis` (çevre süsü) / `ic` (yol süsü) / `cit` / `duvarUst` / `ada` (tek büyük kum adası,
-  `deniz` ile çevresi su) / `su` / `kopru` / `buz` / `kaya` / `kapi` / `isik`; model yerleşimi `{ m: 'paket/ad', en, der, boy, ust, y, adet, don, ton }`
-  (başlıktaki açıklama). `oyunEgim` / `kusEgim` kamera açıları (yüksek duvarlı dünyada dik). **Duvar ve yol rengi her dünyada belirgin farklı
+  `deniz` ile çevresi su) / `su` / `kopru` / `buz` / `kaya` / `kapi` / `isik`; model yerleşimi `{ m: 'paket/ad', en, der, boy, ust, y, adet, don }` + görünüş
+  alanları `renk` (düz renk, dokusu atılır) / `renkler` (malzeme adına göre) / `carp` (doğrusal çarpan) / `kontur` / `bak` / `parilti` (başlıktaki açıklama). `oyunEgim` / `kusEgim` kamera açıları (yüksek duvarlı dünyada dik). **Duvar ve yol rengi her dünyada belirgin farklı
   olmalı** (kullanıcı isteği 9 Ara 2026: ör. Çim'de yeşil çit + kum yol, Meyve'de yeşil ağaç + toprak yol); tema değişince 10 labirent kuş bakışı
-  ve oyun kamerasından çizilip bakılır.
+  ve oyun kamerasından çizilip bakılır. Karakter, ok, yıldız, su ve buz da zeminden ayrılır (parlaklık oranı ≥ 1,6 ya da CIEDE2000 ≥ 20); her "baştan sona"
+  testi bunu ekrandan ölçer. **Bayrak:** `harita` (Kuş Bakışı'nda büyür ve kameraya yatar, `bayrakYatir`), `kumas` (tek katlı yüzeyin açık kenarı da çizilir),
+  `kay` (kare ortasından kayma); kumaşı, kenarı ve kırmızısı on dünyada ekrandan ölçülür.
 - **Modeller:** Kenney 8 paket (Platformer, Cube Pets, Nature, Holiday, Food, Space, Castle, Pirate; CC0) `assets/models/labirent-dunyasi/<paket>/`
   — yalnız kullanılan 97 GLB + dokular + önizlemeler + `LICENSE-kenney.txt`, **değiştirilmeden**; kayıt `data/labirent-modelleri.json` (sha256, ham bayt;
   `.gitattributes` `assets/models/** -text` satır sonunu çevirmez). Nature / Space malzemeleri metal işaretli ve sRGB renkli: yüklemede bir kez
@@ -665,8 +670,9 @@ const ModulAdi = (() => {
 - **Çizim:** model parçası başına bir `InstancedMesh` (düğüm dönüşümü geometriye işlenir), eşyalar tek kopya; Hemisphere + Directional (gölge
   oyuncuyu izler), sis, `pixelRatio ≤ 1,75`. Kamera kipleri: `tanitim` / `oyun` (oyuncuyu izler) / `kus` (bütün labirent).
   **Duvar arkasındaki karakter mor silüetle görünür** (yüksek çitin arkasında yalnız kulaklar kalıyordu): her karakter parçasına aynı geometriyle
-  `MeshBasicMaterial` (`depthFunc: GreaterDepth`, derinlik yazmaz) kopya; opak çizim sırası `renderOrder` 0 duvar / süs / eşya → 1 silüet →
-  1,5 üstünde yürünen yüzeyler (zemin, dış şerit, ada, su, köprü, buz: `top.kur(dunya, tabanlar)`) → 2 karakter. Zemin silüetten sonra
+  `MeshBasicMaterial` (`depthFunc: GreaterDepth`, derinlik yazmaz) kopya; opak çizim sırası `renderOrder` 0 duvar / süs → 1 silüet →
+  1,5 üstünde yürünen yüzeyler (zemin, dış şerit, ada, su, köprü, buz: `top.kur(dunya, tabanlar)`) → 1,6 yer halkası ve parıltı → 1,7-1,8 ipucu oku
+  (derinliğe bakmaz) → 1,9 kenar çizgisi → 2 karakter ve toplananlar. Zemin silüetten sonra
   çizildiği için yere / köprüye gömülen ayak silüet vermez; karakter kendi üstüne silüet düşürmez. Saydam malzeme kullanılmaz (saydamlar opaklardan
   sonra çizilir, sıra bozulur). Model önbellekte kaldığı için silüet bir kez eklenir (`userData.ldSiluetVar`); iskeletli (skinned) modelde
   silüet aynı iskelete bağlı `SkinnedMesh` olur (r128: `skinning: true` ayrı malzeme).
@@ -675,12 +681,15 @@ const ModulAdi = (() => {
   yürüyünce yöne döner. **Oyun kamerası açısı** (`oyunEgim`): yüksek duvarlı temalarda 66-72° (Çim / Kar / Buz / Kale / Orman 70, Ay 68,
   Kumsal 66, Mısır 72, Meyve 68); 62°'de Çim'in başlangıcında karakterin yarısı çitin arkasında kalıyordu. Alçak çitli Çiçek Bahçesi 60°.
 - **Giriş:** ok tuşları / WASD (tanıtımda ok tuşu oyunu başlatır), H / İ ipucu, M / K kuş bakışı; tuval üstünde sürükleme = sanal kol (`.ld-kol`,
-  `touch-action: none`). `dialog[open]` ya da yazı kutusu varken tuşlar oyuna gitmez; pencere odağı gidince basılı tuşlar bırakılır.
+  `touch-action: none`). Her parmak kendi kimliğiyle izlenir: duran parmak kolu tutuyorsa sürüklenen devralır; kısa dokunuş "sürükle" der; `contextmenu` engelli.
+  **Düğmeler:** tarayıcı ikinci parmaktan `click` üretmez; `dugmeParmak` ekranda başka parmak varken basılan `.ld` düğmesinin tıkını kendisi üretir, `ikizTik`
+  tarayıcınınkini eler. Yeni düğme yine yalnız `click` dinler. Düğmenin üstünde 3 sn'den (`DINLENEN`) uzun kalan parmak basış sayılmaz; basılı görünüm `.ld-basili`.
+  "Baştan başla" ilerleme varsa "Emin misin?" diye sorar. Kuş Bakışı düğme ve göstergenin dışındaki boş alana sığar (`alanOlc`, `setViewOffset`). `dialog[open]` ya da yazı kutusu varken tuşlar oyuna gitmez; pencere odağı gidince basılı tuşlar bırakılır.
 - **Yaşam döngüsü:** `nesil` sayacı: `seviyeAc` / `destroy` artırır; `sahneKur` ve `karakterKur` her beklemeden sonra denetler (eski yüklemenin
   eşyası yeni sahneye karışmaz — test bunu 6 yıldız sayarak yakaladı). `destroy`: dinleyiciler, `ResizeObserver`, rAF, `renderer.dispose()` +
   `forceContextLoss()`. Durum: `.ld[data-durum=yukleniyor|tanitim|oyun|bitti][data-seviye][data-bitti][data-yildiz]`; test kancaları
-  `__durum()`, `__hizlandir(k)`, `__adim(dt, n)` (oyun saatini elle ilerletir, döngü yalnız çizer; `__adim(0)` bırakır).
-- **Test:** `npm run test:labirent-dunyasi` (25 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ayrı iş `labirent-3b`, 3 makineye bölünür): tarayıcısız harita / çözücü / karmaşıklık / tempo /
+  `__durum()`, `__hizlandir(k)`, `__adim(dt, n)` (oyun saatini elle ilerletir, döngü yalnız çizer; `__adim(0)` bırakır), `__ekran(satır, sütun, yükseklik)`, `__yerler(model)`.
+- **Test:** `npm run test:labirent-dunyasi` (37 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ayrı iş `labirent-3b`, 3 makineye bölünür): tarayıcısız harita / çözücü / karmaşıklık / tempo /
   model kaydı (sha256, CC0, kullanılmayan ya da kayıt dışı dosya yok, yasak model adı yok) / ikon / three.js kaydı; tarayıcıda açılış (sahne
   çizildi), klavye ve duvar, **10 labirent çözücünün rotasıyla baştan sona** (gerçek tuş olayları + `__adim`; buz, ışınlanma, kapı, meyve; seviye sonu
   penceresi + 3 yıldız kaydı), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol (CDP dokunuş), 320 px,
