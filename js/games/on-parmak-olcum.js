@@ -29,11 +29,12 @@
         return 1;
     }
 
-    // Bölüm yıldızlarının ortalaması, en yakın tam sayı; boş → 0.
-    function kisimYildizi(yildizlar) {
+    // Bölüm yıldızlarının ortalaması, en yakın tam sayı; boş → 0. bolumSayisi verilirse kısımdaki bütün bölümlere
+    // bölünür (oynanmayan bölüm 0 sayılır) ve en az 1: bir bölüm geçen çocuk yıldızsız kalmaz.
+    function kisimYildizi(yildizlar, bolumSayisi) {
         if (!yildizlar || !yildizlar.length) return 0;
         const toplam = yildizlar.reduce((a, b) => a + b, 0);
-        return Math.round(toplam / yildizlar.length);
+        return Math.max(1, Math.round(toplam / Math.max(yildizlar.length, bolumSayisi || 0)));
     }
 
     window.OnParmakOlcum = { dogruluk, hiz, bolumYildizi, kisimYildizi };

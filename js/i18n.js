@@ -111,7 +111,7 @@ const TR = {
         'son-kart': 'Aynı mevsimi ya da sayıyı at, elini ilk sen bitir!',
         'zindan-okcusu': 'Zıp ile zindanda oda oda ilerle: ok at, beceri seç, ekipman topla!',
         'hava-hokeyi': 'Diski duvardan sektir, gol at! Tek başına ya da arkadaşınla.',
-        'ritim-kosusu': 'Tek tuşla müziğin ritmine zıpla, uç, yerçekimini çevir — bitişe ilk sen ulaş!',
+        'ritim-kosusu': 'Tek tuşla zıpla, uç, yerçekimini çevir — bitişe ilk sen ulaş!',
         'bil-ve-fethet': 'Soruları cevapla, komşu ülkeleri fethet, tüm dünyayı ele geçir!',
         'kelime-madeni-3d': 'Kaz, üret, derine in — cevherler İngilizce soru sorar!',
         'bilgi-madencisi': 'Soruyu çöz, kancayı doğru taşa bırak, altını topla!',
@@ -252,11 +252,11 @@ const TR = {
         ],
         'M': [
             { word: 'Muz', emoji: '🍌' },
-            { word: 'Masa', emoji: '🪑' },
+            { word: 'Mantar', emoji: '🍄' },
             { word: 'Maymun', emoji: '🐒' },
         ],
         'N': [
-            { word: 'Nar', emoji: '🍎' },
+            { word: 'Nota', emoji: '🎵' },
         ],
         'O': [
             { word: 'Okul', emoji: '🏫' },

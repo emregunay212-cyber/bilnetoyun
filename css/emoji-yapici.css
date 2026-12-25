@@ -11,6 +11,11 @@
     padding-bottom: 1rem;
 }
 
+/* Yönerge sayacıyla tek satır kalsın: ikinci satır, basık ekranda düğmeleri aşağı iter */
+@media (min-width: 768px) and (min-height: 501px) {
+    .ey-wrap .game-instruction { font-size: 1.25rem; }
+}
+
 /* Önizleme */
 .ey-preview {
     display: flex;
@@ -165,3 +170,7 @@
     text-align: center;
     padding: 0.5rem 1rem;
 }
+
+/* Bildirim (js/errors.js): dar telefonda yarım ekrana sıkışıp dev bir yuvarlağa dönüyordu; altta dururken basık ekranda
+   "Koleksiyona Ekle"yi örtüyordu, o yüzden araç çubuğunun (56 px) altında çıkar */
+body[data-active-game="emoji-yapici"] #app-toast { top: 64px; bottom: auto; width: max-content; border-radius: 22px; }
