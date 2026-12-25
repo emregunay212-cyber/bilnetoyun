@@ -48,17 +48,18 @@ function createUnityInstance(canvas, ayar, ilerle) {
         const d = DUGME.find((a) => { const r = o.yer(a[0]); return a[1].includes(o.ekran) && x >= r.x && x <= r.x + r.en && y >= r.y && y <= r.y + r.boy; });
         return d || null;
     };
-    o.renk = (x, y) => {
-        const r = k(), b = birim(), d = bul(x, y), ox = x - r.width / 2, oy = y - r.height / 2;
+    const renk = (x, y, r, b) => {      // r, b: tuvalin kutusu ve birimi (her pikselde yeniden ölçülürse yavaş bilgisayarda test yetişmez)
+        const ox = x - r.width / 2, oy = y - r.height / 2;
         if ([1, 2].includes(o.ekran) && Math.hypot(ox, oy) < 10 * b) return RENK[o.nokta];
-        if (o.yazi && ox > 20 * b && ox < 120 * b && oy > 50 * b && oy < 70 * b) return RENK[o.yazi];
+        if (Math.abs(ox) < 135 * b && Math.abs(oy) < 75 * b) return o.yazi && ox > 20 * b && ox < 120 * b && oy > 50 * b && oy < 70 * b ? RENK[o.yazi] : RENK.kar;
+        const d = bul(x, y);
         return !d ? RENK.kar : typeof d[6] === 'number' ? (d[6] === o.ekran ? RENK.turuncu : RENK.yesil) : RENK[d[6]];
     };
     canvas.width = Math.round(k().width * ayar.devicePixelRatio); canvas.height = Math.round(k().height * ayar.devicePixelRatio);
     canvas.getContext = () => ({ getParameter: () => null, bindFramebuffer() {}, bindBuffer() {}, readPixels(x, y, w, h, a, c, p) {
-        const m = canvas.width / k().width;
+        const r = k(), b = birim(), m = canvas.width / r.width;
         for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-            const c = o.cizildi === false ? [0, 0, 0, 0] : [...o.renk((x + i + 0.5) / m, k().height - (y + j + 0.5) / m), 255];
+            const c = o.cizildi === false ? [0, 0, 0, 0] : [...renk((x + i + 0.5) / m, r.height - (y + j + 0.5) / m, r, b), 255];
             p.set(c, (j * w + i) * 4);
         }
     } });
@@ -182,6 +183,7 @@ test.describe('bilgisayar', () => {
             await page.mouse.up();
             await expect.poll(() => oyunda(page, 'sahne'), `${x},${y}`).toEqual(['topVar']);
             await expect.poll(() => oyunda(page, 'tamam')).toEqual(['sahne']);
+            await expect(page.locator('#yaklas'), 'alınan topta "yaklaş" sözü kalmaz').toBeHidden();
         }
     });
 

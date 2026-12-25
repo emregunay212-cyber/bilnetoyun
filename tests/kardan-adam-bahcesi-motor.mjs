@@ -84,10 +84,10 @@ bak(/^Topa yaklaş ve tıkla/.test(fare.get("Harika! Bir topa bakıp E'ye bas, s
 // Tık oyunda bir işe yaramıyorsa Ses / Bakış düğmesi basılabilir olmalı. boot.js bunu nişan yazısının renginden bilir:
 // "Yere bırak" boot.js'teki YAZI rengindedir, tıkın işe yaramadığı iki yazı ondan (eşik 36'dan) belirgin ayrıdır.
 const boot = fs.readFileSync(new URL('../games/kardan-adam-bahcesi/boot.js', import.meta.url), 'utf8');
-const YAZI = boot.match(/const YAZI = \[(\d+), (\d+), (\d+)\]/).slice(1).map(Number);
-const uzak = (m) => /<color=#(..)(..)(..)>/.exec(fare.get(m)).slice(1).reduce((t, h, i) => t + Math.abs(parseInt(h, 16) - YAZI[i]), 0);
-bak(uzak('Tıkla: Yere bırak') === 0, '"Yere bırak" boot.js\'in aradığı renkte');
-for (const m of ['Bir topun üstüne bak', 'Büyük topa yaklaş']) bak(uzak(m) > 72, `"${m}" başka renkte (${uzak(m)})`);
+const [YAZI, MOR] = ['YAZI', 'MOR'].map((ad) => new RegExp(ad + ' = \\[(\\d+), (\\d+), (\\d+)\\]').exec(boot).slice(1).map(Number));
+const uzak = (m, renk) => /<color=#(..)(..)(..)>/.exec(fare.get(m)).slice(1).reduce((t, h, i) => t + Math.abs(parseInt(h, 16) - renk[i]), 0);
+bak(uzak('Tıkla: Yere bırak', YAZI) === 0, '"Yere bırak" boot.js\'in aradığı renkte');
+for (const m of ['Bir topun üstüne bak', 'Büyük topa yaklaş']) bak(uzak(m, MOR) === 0 && uzak(m, YAZI) > 72, `"${m}" boot.js'in aradığı öbür renkte`);
 // 844x390 telefonda 38 boy = 14 px (üstteki üç adım 0,84 kat çizilir, 46 ister): oyun içinde küçük kalmış yazı yok
 const ADIM = ['Kar Topu Yap', 'Kardan Adamı Kur', 'Süsle!'];
 for (const m of [...ADIM, 'Kar Topları: 0/3', 'Kar Topları: {0}/{1}', 'Karakterini Seç', 'Küçük top', 'Orta top', 'BÜYÜK TOP!',

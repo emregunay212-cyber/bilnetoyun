@@ -227,7 +227,8 @@
     const TURUNCU = [211, 115, 42], KIRMIZI = [196, 61, 77];        // üstteki sıradaki adım, "Temizle" düğmesi
     const SARI = [255, 209, 50], BEYAZ = [255, 255, 255];           // ortadaki nokta: yere bakıyor, boş
     const TOP_VAR = [[64, 199, 102], [255, 140, 38]];               // ortadaki nokta: top alınır / konur, küçültülüp konur
-    const YAZI = [11, 31, 79];                                      // yazilar.js'deki lacivert nişan yazısı: "Yere bırak"
+    // yazilar.js'in iki nişan yazısı: lacivert "Yere bırak", mor "Bir topun üstüne bak" (elinde top var ama tıkın işi yok)
+    const YAZI = [11, 31, 79], MOR = [75, 20, 112];
     let gl = null;
     let asama = 0;                 // 1 kar topu yap, 2 üst üste koy, 3 süsle; 0 menü, kutlama ya da okunamadı
     let menude = false;            // "OYNA!" düğmesi ekranda
@@ -266,14 +267,18 @@
     }
     // Tıklayınca oyun bir şey yapacak mı (top alacak, koyacak, bırakacak), yoksa tık boşa mı gidecek?
     function oyunaGidecek() {
-        const k = canvas.getBoundingClientRect(), b = birim(k), x = k.left + k.width / 2, y = k.top + k.height / 2;
-        const nokta = pikseller(x, y, 1, 1);
-        if (benzer(nokta, 0, SARI)) return false;           // yere bakıyor: kar topu başlatmak yerine düğmeye basılır
-        if (!benzer(nokta, 0, BEYAZ)) return true;          // yeşil / turuncu: top alınır ya da konur
-        // Beyaz: ya boş, ya "Tıkla: Yere bırak" (lacivert), ya "Bir topun üstüne bak" (mor; o zaman da tıkın oyunda işi yok)
-        const p = pikseller(x, y + 48 * b, 130 * b, 24 * b);
+        if (nokta([SARI])) return false;                    // yere bakıyor: kar topu başlatmak yerine düğmeye basılır
+        return !nokta([BEYAZ]) || yaziVar(YAZI);            // yeşil / turuncu: top alınır ya da konur
+    }
+    function nokta(renkler) {
+        const k = canvas.getBoundingClientRect(), p = pikseller(k.left + k.width / 2, k.top + k.height / 2, 1, 1);
+        return renkler.some(function (r) { return benzer(p, 0, r); });
+    }
+    function yaziVar(renk) {                                // noktanın altındaki yazı bu renkte mi
+        const k = canvas.getBoundingClientRect(), b = birim(k);
+        const p = pikseller(k.left + k.width / 2, k.top + k.height / 2 + 48 * b, 130 * b, 24 * b);
         let n = 0;
-        for (let i = 0; i < p.length; i += 4) if (benzer(p, i, YAZI)) n++;
+        for (let i = 0; i < p.length; i += 4) if (benzer(p, i, renk)) n++;
         return n > 6;
     }
     // Okumak ekran kartını bekletir: saniyede dört kez, bir de imleç bakarken bir düğmenin üstündeyse her karede.
@@ -314,7 +319,7 @@
     window.addEventListener("blur", function () { yuruyen.clear(); });
     function dugmeBul(x, y) { return [KAMERA, SES].find(function (d) { return icinde(d, x, y); }) || null; }
     function dugmeHazirla(t) {
-        if (!bakis || !ustundeki || yuruyen.size || oyunaGidecek()) dugmeZamani = t;
+        if (!bakis || !ustundeki || nisan || yuruyen.size || oyunaGidecek()) dugmeZamani = t;
         hazirDugme = t - dugmeZamani > 200 ? ustundeki : null;
         const el = hazirDugme ? "pointer" : "";
         if (canvas.style.cursor !== el) canvas.style.cursor = el;
@@ -330,10 +335,6 @@
     // kadar döner; nokta topu bulunca tık orada verilir. Bulamazsa çevresine bakılır, sonra bakış geri döner.
     const GECIKME = 2;             // bakış oyuna verildikten kaç kare sonra nokta yenilenir (ölçüldü)
     let nisan = null;              // { yol, i, x, y, aday, kare, basili }
-    function nokta(renkler) {
-        const k = canvas.getBoundingClientRect(), p = pikseller(k.left + k.width / 2, k.top + k.height / 2, 1, 1);
-        return renkler.some(function (r) { return benzer(p, 0, r); });
-    }
     // İmlecin altındaki topu noktaya getiren dönüş [yatay, dikey], bakış biriminde. "Uzak" bakışta kamera çocuğun arkasında,
     // onu ortalamadan döner; ölçüler (kameranın çocuğa uzaklığı 1 sayılır) oyunun ekran resimlerinden çıkarıldı.
     const DERECE = 0.12;           // bir birim bakış
@@ -345,9 +346,9 @@
         const birimle = function (yatay, dikey) { return [yatay / der / DERECE, dikey / der / DERECE]; };
         const yakin = birimle(Math.atan2(dx, ileri), Math.atan2(dy, f));
         const t = (GOZ + s - TOP) / asagi, x = SAG + dx * t, z = ileri * t - c, r = Math.hypot(x, z);
-        if (asagi <= 0 || r > 4) return { uzak: yakin, yakin: yakin };              // ufkun üstü: yalnız yön belli
+        if (asagi <= 0 || r > 4) return { uzak: yakin, yakin: yakin, adim: 9 };     // ufkun üstü: yalnız yön belli
         const on = Math.max(0.12, Math.sqrt(Math.max(0, r * r - SAG * SAG)));
-        return { uzak: birimle(Math.atan2(x, z) - Math.asin(Math.min(1, SAG / r)), Math.atan2(GOZ - TOP, on) - a), yakin: yakin };
+        return { uzak: birimle(Math.atan2(x, z) - Math.asin(Math.min(1, SAG / r)), Math.atan2(GOZ - TOP, on) - a), yakin: yakin, adim: r };
     }
     function nisanAra(e) {
         const k = canvas.getBoundingClientRect(), yol = [];
@@ -362,7 +363,7 @@
         yol.push(d.yakin);                                // "Yakın" bakışta kamera olduğu yerde döner
         cevre(d.yakin, 36, 6);
         yol.push([d.yakin[0] / 2, d.yakin[1] / 2]);
-        nisan = { yol: yol, i: 0, x: 0, y: 0, aday: null, kare: 0, basili: true, tik: [e.clientX, e.clientY] };
+        nisan = { yol: yol, i: 0, x: 0, y: 0, aday: null, kare: 0, basili: true, tik: [e.clientX, e.clientY], adim: d.adim, bos: false };
         yaklas.hidden = true;
     }
     // Bakışı aramanın başladığı yere göre (x, y) kadar çevirir
@@ -381,10 +382,13 @@
     }
     function nisanBitir(birak) {
         nisan = null;
+        yaklas.hidden = true;
         tikla("mousedown");
         if (birak) kareSonra(3, function () { tikla("mouseup"); });
     }
-    // Oyun topu ancak bir adım öteden alır; daha uzaktaki topa tıklayan çocuk hiçbir şey olmadığını görüyordu.
+    // Oyun topu ancak bir adım öteden alır; daha uzaktaki topa tıklayan çocuk hiçbir şey olmadığını görüyordu. Uzaklık belliyse
+    // söz hemen çıkar, arama yine sürer (yavaş bilgisayarda saniyeler alıyor): top bulunursa söz kalkar.
+    const ERIM = 1.1;              // gerçek oyunda 0,63'teki top alındı, 1,5'teki alınmadı (kameranın çocuğa uzaklığı 1)
     let yaklasSaat = 0;
     function yaklasSoyle(tik) {
         const k = canvas.getBoundingClientRect();
@@ -400,6 +404,11 @@
     function nisanla() {
         const s = nisan, yesil = nokta(TOP_VAR);
         if (!bakis) { nisan = null; return; }
+        if (s.i === 0 && !s.aday) s.bos = !oyunaGidecek() && !yaziVar(MOR);     // elinde top yok
+        if (s.bos && !s.basili && s.adim > ERIM) {
+            s.adim = 0;
+            yaklasSoyle(s.tik);
+        }
         if (s.aday) {                                     // nokta topu bir an gördü: oraya dön ve yerleşmesini bekle
             if (yesil && s.kare > 0) return nisanBitir(true);
             if (++s.kare <= GECIKME) return;
