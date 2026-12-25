@@ -1576,8 +1576,8 @@
         "stars": 40
       },
       "files": {
-        "js": ["js/games/kelime-tahmin.js"],
-        "css": []
+        "js": ["js/harf-ipucu.js", "js/harf-klavyesi.js", "js/games/kelime-tahmin.js"],
+        "css": ["css/harf-klavyesi.css"]
       }
     },
     {
@@ -1605,8 +1605,8 @@
         "stars": 45
       },
       "files": {
-        "js": ["js/games/harf-tahmin.js"],
-        "css": []
+        "js": ["js/harf-ipucu.js", "js/harf-klavyesi.js", "js/games/harf-tahmin.js"],
+        "css": ["css/harf-klavyesi.css"]
       }
     },
     {
