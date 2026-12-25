@@ -38,7 +38,7 @@ const LabirentDunyasi = (() => {
        renk: modelin tek düz rengi (dokusu varsa atılır) · renkler: { malzeme adı: renk } · carp: [k, y, m] dokulu modelin rengini çarpar (doğrusal, 1'den büyük
        olabilir). Dosya değişmez, malzemenin kopyası boyanır; güneşteki renk yazılandan açık görünür (ışık toplamı yaklaşık 1,6).
        kontur: koyu kenar çizgisinin kalınlığı (kare) · kay: kare ortasından x kayması · bak: true → eşya kameraya dönük yatar (dik duran yıldız yukarıdan baklava görünüyordu).
-       harita: true → yalnız Kuş Bakışı'nda büyür ve kameraya yatar, sise karışmaz (varılacak bayrak).
+       harita: true → varılacak bayrak: Kuş Bakışı'nda büyür ve kameraya yatar (bayrakYatir), sise karışmaz. kumas: true → tek katlı yüzeyi var, kenarı da çizilir.
        don: true → 90°'lik rastgele dönüş. zemin: labirent karelerinin zemini; disZemin: çevre şeridinin zemini (yoksa zemin).
        cit: duvar kareleri arasına çit. ada: labirentin altına tek büyük kum adası + çevrede deniz. kusEgim: Kuş Bakışı açısı (°). */
     const SU = { m: 'nature/ground_riverOpen', en: 1, der: 1, boy: 0.05, ust: true, renk: 0x58a2bf };
@@ -138,7 +138,7 @@ const LabirentDunyasi = (() => {
     // Bütün temalarda ortak eşyalar
     const ORTAK = {
         yildiz: { m: 'platformer/star', en: 0.74, bak: true, kontur: 0.05, parilti: 0.47 },
-        bayrak: { m: 'platformer/flag', boy: 1.35, kay: -0.12, kontur: 0.055, parilti: 0.47, harita: true },
+        bayrak: { m: 'platformer/flag', boy: 1.35, kay: -0.12, kontur: 0.055, parilti: 0.47, harita: true, kumas: true },
         anahtar: { m: 'platformer/key', en: 0.8, bak: true, kontur: 0.05, parilti: 0.47 },
         kilit: { m: 'platformer/lock', en: 0.5, bak: true, kontur: 0.045 },
         kapi: { m: 'platformer/door-rotate', en: 1, der: 0.2, boy: 1.15, don: true },
@@ -249,8 +249,9 @@ const LabirentDunyasi = (() => {
     }
     const ortakMalzeme = {};
     function ortak(ad, kur) { return ortakMalzeme[ad] || (ortakMalzeme[ad] = kur()); }
-    /** Biçimin `pay` kadar şişmişi. Aynı noktadaki köşelerin normalleri birleşir: keskin kenarda çizgi yarılmaz. */
-    function sisir(g, pay) {
+    /** Biçimin `pay` kadar şişmişi. Aynı noktadaki köşelerin normalleri birleşir: keskin kenarda çizgi yarılmaz.
+        kumas: tek katlı yüzeyin açık kenarları kendi düzleminde de dışa itilir (normaller hep yüze dik, yoksa kenarda çizgi çıkmaz). */
+    function sisir(g, pay, kumas) {
         const ad = g.uuid + '|' + pay.toFixed(4);
         if (sisOnbellek.has(ad)) return sisOnbellek.get(ad);
         const P = g.attributes.position, N = g.attributes.normal, yonler = new Map();
@@ -259,6 +260,19 @@ const LabirentDunyasi = (() => {
             const k = kose(i), n = new THREE_.Vector3(N.getX(i), N.getY(i), N.getZ(i)).normalize();
             if (!yonler.has(k)) yonler.set(k, []);
             if (!yonler.get(k).some((m) => m.dot(n) > 0.99)) yonler.get(k).push(n);
+        }
+        if (kumas) {
+            const kenarlar = new Map(), I = g.index, V = (i) => new THREE_.Vector3().fromBufferAttribute(P, i);
+            for (let i = 0; i < I.count; i++) {
+                const u = i - i % 3, a = I.getX(i), b = I.getX(u + (i + 1) % 3), ad2 = [kose(a), kose(b)].sort().join('|');
+                kenarlar.set(ad2, kenarlar.has(ad2) ? null : [a, b, I.getX(u + (i + 2) % 3)]);   // iki üçgenin paylaştığı kenar açık değil
+            }
+            kenarlar.forEach((k) => {
+                if (!k) return;
+                const A = V(k[0]), e = V(k[1]).sub(A).normalize(), dis = A.sub(V(k[2]));
+                dis.addScaledVector(e, -dis.dot(e)).normalize();
+                [k[0], k[1]].forEach((i) => { const l = yonler.get(kose(i)); if (!l.some((m) => m.dot(dis) > 0.99)) l.push(dis); });
+            });
         }
         const itme = new Map();
         yonler.forEach((l, k) => {
@@ -277,8 +291,8 @@ const LabirentDunyasi = (() => {
     }
     /** Koyu kenar çizgisi: şişmiş biçim nesnenin kendisinden hemen önce, derinlik yazmadan çizilir → yalnız dış kenarda kalır.
         Karakter ve toplananlar her zeminde ayrılsın diye. */
-    function konturEkle(m, pay) {
-        const k = new THREE_.Mesh(sisir(m.geometry, pay), ortak('kontur', () => duzRenk(0x2b1c46, { depthWrite: false })));
+    function konturEkle(m, pay, kumas) {
+        const k = new THREE_.Mesh(sisir(m.geometry, pay, kumas), ortak('kontur', () => duzRenk(0x2b1c46, { depthWrite: false })));
         k.renderOrder = SIRA_KARAKTER - 0.1;
         k.userData.ldSiluet = true;    // silüet gibi ek parça: gölge, ikinci kontur almaz
         m.add(k);
@@ -376,10 +390,10 @@ const LabirentDunyasi = (() => {
         etler.forEach((m) => {
             m.castShadow = true; m.receiveShadow = !spec.kontur;
             if (spec.harita) m.material = ortak('harita-' + spec.m, () => Object.assign(m.material.clone(), { fog: false }));   // uzaktan bakınca sise karışmasın
-            if (spec.kontur) { m.renderOrder = SIRA_KARAKTER; konturEkle(m, spec.kontur / o.sx); }
+            if (spec.kontur) { m.renderOrder = SIRA_KARAKTER; konturEkle(m, spec.kontur / o.sx, spec.kumas); }
         });
         const g = new THREE_.Group();
-        if (spec.bak || spec.harita) {   // kameraya dönük yatar; salınımı `yatik` grubu yapar. harita: yalnız Kuş Bakışı'nda yatar (bayrakYatir)
+        if (spec.bak || spec.harita) {   // kameraya dönük yatar; salınımı `yatik` grubu yapar. harita: bayrakYatir döndürür
             const yatik = new THREE_.Group();
             const yari = (P.kutu.max.y - P.kutu.min.y) / 2 * o.sy;
             ic.position.y -= yari;
@@ -1052,14 +1066,15 @@ const LabirentDunyasi = (() => {
         if (kamera && lab) kamYerlestir(azHareket ? 1 : 1 - Math.exp(-dt * 5));
     }
 
-    /** Kuş Bakışı'nda bayrak büyür, duvarların üstüne kalkar ve yüzünü çocuğa çevirir: tepeden bakınca ince bir çubuk kalıyordu (telefonda bir kare 12 px). */
+    /** Bayrak biraz geriye yatık durur (kumaşı kameraya döner); Kuş Bakışı'nda ayrıca büyür, duvarların üstüne kalkar ve tam yatar:
+        tepeden bakınca ince bir çubuk kalıyordu (telefonda bir kare 12 px). */
     function bayrakYatir(oran) {
         const u = lab.bayrak.userData;
         u.harita = (u.harita || 0) + ((kamKip === 'kus' ? 1 : 0) - (u.harita || 0)) * oran;
         lab.bayrak.scale.setScalar(1 + 0.5 * u.harita);
-        u.yatik.position.y = u.yari + 0.5 * u.harita;
-        u.yatik.rotation.x = -u.harita;
-        if (bayrakKilit) bayrakKilit.position.y = 1.5 + u.harita;
+        u.yatik.position.set(0.22 * u.harita, u.yari + 0.5 * u.harita, 0);
+        u.yatik.rotation.x = -0.5 - 0.5 * u.harita;
+        if (bayrakKilit) { bayrakKilit.position.y = 1.5 + 0.6 * u.harita; bayrakKilit.position.z = lab.bayrak.position.z + 0.5 * u.harita; }   // kilit kumaşı örtmesin
     }
 
     /* ───────── Arayüz ───────── */

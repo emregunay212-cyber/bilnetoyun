@@ -166,7 +166,7 @@ function ayrik(x, z, ne) {
     const o = parlaklikOrani(x, z), f = renkFarki(x, z);
     expect(o >= 1.6 || f >= 20, `${ne}: parlaklık oranı ${o.toFixed(2)}, renk farkı ${f.toFixed(0)} (${x} / ${z})`).toBe(true);
 }
-/** Ekran görüntüsünden, verilen noktaların çevresinde en çok görülen renk (süs ve komşu duvar karışmasın): noktalar { ad: [{ x, y, r }] } → { ad: [r, g, b] } */
+/** Ekran görüntüsünden, verilen noktaların çevresinde en çok görülen renk (süs ve komşu duvar karışmasın): noktalar { ad: [{ x, y, r }] } (koyu: true → en koyu nokta) → { ad: [r, g, b] } */
 async function renkOku(page, noktalar) {
     const png = (await page.screenshot()).toString('base64');
     return page.evaluate(async ({ png, noktalar }) => {
@@ -181,6 +181,7 @@ async function renkOku(page, noktalar) {
         const cik = {};
         for (const [ad, l] of Object.entries(noktalar)) {
             const kova = new Map();
+            let koyu = null;
             for (const p of l) {
                 const r = Math.max(1, Math.round(p.r * oran)), x = Math.round(p.x * oran) - r, y = Math.round(p.y * oran) - r;
                 if (x < 0 || y < 0 || x + 2 * r > img.width || y + 2 * r > img.height) continue;
@@ -189,10 +190,11 @@ async function renkOku(page, noktalar) {
                     const k = (v[i] >> 4) * 256 + (v[i + 1] >> 4) * 16 + (v[i + 2] >> 4), q = kova.get(k) || [0, 0, 0, 0];
                     q[0]++; q[1] += v[i]; q[2] += v[i + 1]; q[3] += v[i + 2];
                     kova.set(k, q);
+                    if (p.koyu && (!koyu || v[i] + v[i + 1] + v[i + 2] < koyu[0] + koyu[1] + koyu[2])) koyu = [v[i], v[i + 1], v[i + 2]];
                 }
             }
             const cok = [...kova.values()].sort((m, n) => n[0] - m[0])[0];
-            cik[ad] = cok ? cok.slice(1).map((t2) => Math.round(t2 / cok[0])) : null;
+            cik[ad] = koyu || (cok ? cok.slice(1).map((t2) => Math.round(t2 / cok[0])) : null);
         }
         return cik;
     }, { png, noktalar });
@@ -341,7 +343,7 @@ async function renklerAyrik(page, n) {
     await page.keyboard.press('KeyM');
     await page.evaluate(() => LabirentDunyasi.__adim(0.05, 40));
     await kareCiz(page);
-    const kus = await renkOku(page, { zemin: await yer(kareler('.', 0), 0.25), duvar: await yer(kareler('#', duvarBoy), 0.25), yildiz: await yer(kareler('*', 0.45), 0.1), bayrak: await yer([[((k.F / k.sut) | 0) - 0.52, k.F % k.sut, 2.09]], 0.12), su: await yer(kareler('~', 0), 0.25), buz: await yer(kareler('_', 0), 0.25) });
+    const kus = await renkOku(page, { zemin: await yer(kareler('.', 0), 0.25), duvar: await yer(kareler('#', duvarBoy), 0.25), yildiz: await yer(kareler('*', 0.45), 0.1), bayrak: await yer([[((k.F / k.sut) | 0) - 0.52, k.F % k.sut + 0.28, 2.09]], 0.12), bayrakKenar: (await yer([[((k.F / k.sut) | 0) - 0.79, k.F % k.sut + 0.28, 2.26]], 0.15)).map((p) => ({ ...p, koyu: true })), su: await yer(kareler('~', 0), 0.25), buz: await yer(kareler('_', 0), 0.25) });
     await page.keyboard.press('KeyM');
     await page.evaluate(() => LabirentDunyasi.__adim(0));
     ayrik(oyunda.karakter, oyunda.zemin, `${L.ad}: karakter / zemin`);
@@ -350,7 +352,8 @@ async function renklerAyrik(page, n) {
     ayrik(kus.yildiz, kus.zemin, `${L.ad}: yıldız / zemin`);
     // Varılacak bayrak haritanın en seçilen eşyası olmalı: kumaşı kameraya dönük, sise karışmamış (25 Ara 2026: Ay Üssü'nde ve Kale'de soluk bir lekeydi)
     ayrik(kus.bayrak, kus.zemin, `${L.ad}: bayrak / zemin`);
-    ayrik(kus.bayrak, kus.duvar, `${L.ad}: bayrak / duvar`);
+    ayrik(kus.bayrakKenar, kus.duvar, `${L.ad}: bayrağın kenar çizgisi / duvar`);
+    ayrik(kus.bayrakKenar, kus.bayrak, `${L.ad}: bayrağın kenar çizgisi / kumaşı`);
     expect(kus.bayrak[0], `${L.ad}: bayrağın kırmızısı canlı (${kus.bayrak})`).toBeGreaterThan(Math.max(150, 1.6 * kus.bayrak[1]));
     if (kus.su) ayrik(kus.su, kus.zemin, `${L.ad}: su / zemin`);
     if (kus.buz) { ayrik(kus.buz, kus.zemin, `${L.ad}: buz / zemin`); ayrik(kus.buz, kus.duvar, `${L.ad}: buz / duvar`); }
@@ -973,6 +976,9 @@ test.describe('ekranda bir parmak varken düğmeler', () => {
             const s2 = await yuru(0.2);
             expect(s2.ipucu).toBeGreaterThan(0);
             expect(yol(s1, s2), 'düğmeye basılırken yürüyüş kesilmez').toBeGreaterThan(0.4);
+            await yuru(1);
+            await D.dokun(2, '.ld-bastan');
+            await expect(page.locator('.ld-bastan'), 'ilerleme var: önce sorar').toHaveText('Emin misin?');
             await D.dokun(2, '.ld-menu');
             await expect(ld(page)).toHaveAttribute('data-durum', 'tanitim');
             await D.dokun(2, '.ld-basla');
@@ -980,7 +986,7 @@ test.describe('ekranda bir parmak varken düğmeler', () => {
             await D.kaldir(1);
             const s3 = await yuru(0.1), s4 = await yuru(0.4);
             expect(yol(s3, s4), 'parmak kalkınca durur').toBeLessThan(0.05);
-            expect(await basilan()).toEqual(['ld-ipucu', 'ld-kus', 'ld-kus', 'ld-ipucu', 'ld-menu', 'ld-basla']);
+            expect(await basilan()).toEqual(['ld-ipucu', 'ld-kus', 'ld-kus', 'ld-ipucu', 'ld-bastan', 'ld-menu', 'ld-basla']);
             // Düğmenin üstünde dinlenen başparmak kalkınca Menü açılmaz; düğmeden kayıp çıkan parmak da basmış sayılmaz
             await D.bas(1, ...(await D.orta('.ld-menu')));
             await sureGec(page, 1700);
