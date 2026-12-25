@@ -1,5 +1,5 @@
 // @ts-check
-/* global Auth, BilnetMeta */
+/* global Auth, BilnetMeta, Boyama */
 /* ============================================
    Hesabın jetonu, serisi, rozetleri ve oyun kayıtları: giriş, çıkış, ikinci çocuk, misafir, yenileme.
    Kurallar: buluttaki kayıt boş ya da başkasının kaydıyla EZİLMEZ; bir çocuğun jetonu, puan kuyruğu, bölüm kaydı ötekine geçmez.
@@ -135,6 +135,35 @@ test('Tetris, Hava Hokeyi ve Son Kart ilerlemesi: çıkışta cihazdan silinir, 
     expect(await yerel(), 'sonraki çocuk').toEqual([null, null, null]);
     await cik(page); await gir(page, 'ayse');
     await expect.poll(yerel, 'sahibi döndü').toEqual(ANAHTAR.map(() => '{"kimin":"ayse"}'));
+});
+
+test('Boyama: gerçekten boyanan resim sonraki çocuğa da misafire de görünmez, sahibi dönünce geri gelir', async ({ page }) => {
+    test.slow();
+    const ayAc = async () => {
+        await page.locator('#hub .game-card[data-game="boyama"]').first().click();
+        const acik = () => page.evaluate(() => { const d = Boyama.durum(); return !!d && d.resim === 'gunes' && d.hazir && d.bolge.length > 0; });
+        await expect(async () => {                                       // oyun açılır açılmaz gelen dokunuş bilerek sayılmaz (hub kartına çift dokunan çocuk): yeniden dokunulur
+            if (!await page.evaluate(() => Boyama.durum().resim)) await page.locator('.by-kart[data-ad="gunes"]').click();
+            expect(await acik(), 'güneş açıldı').toBe(true);
+        }).toPass({ timeout: 20000 });
+    };
+    const boyali = () => page.evaluate(() => Boyama.durum().bolge.filter((b) => b.renk).map((b) => b.ad + ':' + b.renk).join());
+    const eve = async () => { await page.locator('#game-home').click(); await expect(page.locator('#hub')).toBeVisible(); };
+    await ac(page, { ayse: AYSE, can: CAN });
+    await gir(page, 'ayse'); await jetonOlur(page, 215);
+    await ayAc(); expect(await boyali(), 'başta boş').toBe('');
+    await page.locator('.by-kalem[data-kalem="5"]').click();
+    const b = await page.evaluate(() => Boyama.durum().bolge.reduce((e, z) => (z.r > e.r ? z : e)));
+    await page.mouse.click(b.x, b.y);
+    await expect.poll(boyali, 'dokunulan yer boyandı').toBe(b.ad + ':5');
+    await eve(); await cik(page);
+    await gir(page, 'can'); await expect(page.locator('#hub')).toBeVisible();
+    await ayAc(); expect(await boyali(), 'ikinci çocuk').toBe('');
+    await eve(); await cik(page); await misafir(page);
+    await ayAc(); expect(await boyali(), 'misafir').toBe('');
+    await eve(); await cik(page); await gir(page, 'ayse'); await expect(page.locator('#hub')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('boyama_resimler')), 'hesabın kaydı indi').not.toBe(null);
+    await ayAc(); expect(await boyali(), 'sahibi döndü').toBe(b.ad + ':5');
 });
 
 test("Altın Avı'nda yenilenen sekmenin yarış kaydı çıkışta silinir: sonraki çocuk öncekinin sandalına geçmez", async ({ page }) => {
