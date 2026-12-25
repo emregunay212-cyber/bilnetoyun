@@ -46,7 +46,7 @@
             harita: ['......2222..', '.....222444.', '4.4.22333444', '1.1.23355344', '111.23555344', '111.23555344', '.11.44335522', '.33.44433222', '.33314422222', '.11111111111', '.33333333333'] },
     ].map((r, i) => Object.assign(r, { no: i + 1 }));
 
-    const KISA_BASIS = 700, YABANCI = 3, DURMA = 8000;               // ms: bundan uzun duran avuç yanlış saydırmaz · çizginin durduğu yabancı yuva · ms: ipucu
+    const KISA_BASIS = 700, YABANCI = 3, DURMA = 8000, CIZIYOR = 1000; // ms: bundan uzun basış yıldızdan düşmez · çizginin durduğu yabancı yuva · ms: ipucu · ms: son adımından bu yana çizgi sürüyor sayılır
 
     // ---------------------------------------------------------------- resim → yuvalar ve bölgeler
     const cozulen = new Map();
@@ -106,10 +106,10 @@
     const deger = (y, n) => (y.tur === 'topla' ? y.a + y.b : y.tur === 'cikar' ? y.a - y.b : n);
 
     // ---------------------------------------------------------------- oyun
-    /** kayit: { t: konan taşlar, y: yanlış, s: tohum } ya da yok. Dönen O: oyunun bütün durumu. */
+    /** kayit: { t: konan taşlar, y: yanlış, s: tohum } ya da yok. Dönen O: oyunun bütün durumu. isinma: resim, vurmakta olan parmağın altına açıldı; ilk taşa kadar yanlış yıldızdan düşmez (akış açar ve kapatır). */
     function ac(no, kayit, tohum) {
         const C = coz(no), s = kayit ? kayit.s : tohum | 0;
-        const O = { no, C, konan: kayit ? tasCoz(kayit.t, C) : C.n.map(() => 0), yanlis: kayit ? kayit.y : 0, tohum: s, yazi: yazilar(no, s), ust: 0, cizgi: new Map(), parca: [], p: 0, secili: C.numara[0] };
+        const O = { no, C, konan: kayit ? tasCoz(kayit.t, C) : C.n.map(() => 0), yanlis: kayit ? kayit.y : 0, tohum: s, yazi: yazilar(no, s), ust: 0, isinma: false, cizgi: new Map(), parca: [], p: 0, secili: C.numara[0] };
         bol(O, 1, 1);
         return O;
     }
@@ -144,7 +144,7 @@
 
     function koy(O, i, olay) {
         const n = O.C.n[i], b = O.C.b[i];
-        O.konan[i] = 1; O.ust = 0;
+        O.konan[i] = 1; O.ust = 0; O.isinma = false;
         olay.push({ ad: 'tas', i, n });
         if (!O.C.bolge[b].yuva.some((q) => !O.konan[q] && icinde(O, q))) {   // bölge doldu: çizgi biter, taşan parmak yanlış saydırmaz
             olay.push({ ad: 'bolge', b, n });
@@ -160,42 +160,54 @@
             olay.push({ ad: 'parca', eski, p, secili: O.secili });
         } else { O.secili = siradaki(O, n); olay.push({ ad: 'numara', eski: n, secili: O.secili }); }
     }
-    function yanlisYaz(O, i, olay) {
-        const y = O.yazi[O.C.b[i]], bagis = !!y.ogret;
+    /** Yanlış söylenir, doğrusu gösterilir. bagis: yıldızdan düşmez (öğreten bölge, ısınma, tek parmağın uzun basışı). */
+    function yanlisYaz(O, i, olay, uzun) {
+        const y = O.yazi[O.C.b[i]], bagis = !!y.ogret || O.isinma || !!uzun;
         if (!bagis) O.yanlis++;
         O.ust++;
         olay.push({ ad: 'yanlis', i, n: O.C.n[i], elde: O.secili, yazi: y, bagis, ikinci: O.ust >= 2 });
     }
+    /** Çizgi kendi bölgesinde yeni bir yuvaya girdi. O sırada ekrana değen öteki parmak avuçtur: yanlışı yazılmaz. */
+    function ilerledi(O, c, i, t) {
+        if (c.yer === i) return;                                      // yerinde titreyen parmak çizmiyor
+        c.yer = i; c.son = t; O.cizgi.forEach((d) => { if (d !== c) d.avuc = true; });
+    }
     /** Parmak indi. i: yuva (ya da -1: krem taş, kenar). Doğruysa taş hemen konur. Dönen: olay listesi. */
     function bas(O, parmak, i, t) {
-        const olay = [], c = { b: -1, yanlisBas: -1, yabanci: new Set(), t, bitti: false };
+        const olay = [], c = { b: -1, yanlisBas: -1, yabanci: new Set(), t, bitti: false, yer: -1, son: -1e9, tek: true, avuc: false };
+        O.cizgi.delete(parmak); c.tek = !O.cizgi.size;
+        O.cizgi.forEach((d) => { d.tek = false; if (t - d.son < CIZIYOR) c.avuc = true; });
         O.cizgi.set(parmak, c);
         if (i < 0 || !O.C.n[i] || !icinde(O, i)) return olay;
-        if (O.C.n[i] === O.secili) { c.b = O.C.b[i]; if (!O.konan[i]) koy(O, i, olay); else if (!O.C.bolge[c.b].yuva.some((q) => !O.konan[q] && icinde(O, q))) c.bitti = true; }
+        if (O.C.n[i] === O.secili) { c.b = O.C.b[i]; ilerledi(O, c, i, t); if (!O.konan[i]) koy(O, i, olay); else if (!O.C.bolge[c.b].yuva.some((q) => !O.konan[q] && icinde(O, q))) c.bitti = true; }
         else if (!O.konan[i]) { c.yanlisBas = i; c.yabanci.add(i); }
         else c.bitti = true;                                          // başka numaranın hazır taşı: hiçbir şey olmaz
         return olay;
     }
-    /** Parmak i yuvasının üstünden geçti. ortada: yuvanın ortasına girdi (kenarına değmek taşma sayılmaz). */
-    function kay(O, parmak, i, ortada = true) {
+    /** Parmak i yuvasının üstünden geçti. ortada: yuvanın ortasına girdi (kenarına değmek taşma sayılmaz). t: an (ms) */
+    function kay(O, parmak, i, ortada = true, t = 0) {
         const olay = [], c = O.cizgi.get(parmak);
+        if (c && !c.bitti && c.b >= 0 && O.C.b[i] === c.b) ilerledi(O, c, i, t);
         if (!c || c.bitti || i < 0 || !O.C.n[i] || O.konan[i] || !icinde(O, i)) return olay;
         const n = O.C.n[i];
         if (n === O.secili && c.yanlisBas < 0) {
-            if (c.b < 0) c.b = O.C.b[i];                              // krem taştan başlayan çizgi: ilk girdiği doğru bölge onun bölgesidir
+            if (c.b < 0) { c.b = O.C.b[i]; ilerledi(O, c, i, t); }    // krem taştan başlayan çizgi: ilk girdiği doğru bölge onun bölgesidir
             if (c.b === O.C.b[i]) koy(O, i, olay);
             return olay;
         }
         if (n === O.secili || !ortada) return olay;                  // aynı numaranın öteki bölgesi: döşenmez, taşma da sayılmaz
         c.yabanci.add(i);
-        if (c.yabanci.size >= YABANCI) { c.bitti = true; yanlisYaz(O, i, olay); }
+        if (c.yabanci.size >= YABANCI) { c.bitti = true; if (!c.avuc || c.b >= 0) yanlisYaz(O, i, olay); }
         return olay;
     }
-    /** Parmak kalktı (iptal: tarayıcı dokunuşu kesti). Yanlış yuvaya kısa basış burada yazılır: duran avuç saydırmaz. */
+    /** Parmak kalktı (iptal: tarayıcı dokunuşu kesti). Yanlış yuvaya kısa basış burada yazılır. Uzun basış yazılmaz: ekranda başka parmak
+        varsa duran avuçtur, sessiz geçer; tek parmaksa yavaş basan çocuktur, yanlışı söylenir. */
     function kalk(O, parmak, t, iptal) {
         const olay = [], c = O.cizgi.get(parmak);
         O.cizgi.delete(parmak);
-        if (c && !c.bitti && !iptal && c.yanlisBas >= 0 && !O.konan[c.yanlisBas] && t - c.t < KISA_BASIS) yanlisYaz(O, c.yanlisBas, olay);
+        if (!c || c.bitti || iptal || c.yanlisBas < 0 || O.konan[c.yanlisBas]) return olay;
+        const uzun = t - c.t >= KISA_BASIS;
+        if (uzun ? c.tek : !c.avuc) yanlisYaz(O, c.yanlisBas, olay, uzun);
         return olay;
     }
     /** Oklar: d yönündeki en yakın aday (aynı sıradaki öne geçer). L: [{ x, y }], o: durulan yer */
@@ -243,6 +255,12 @@
         const yarim = RESIM.find((R) => R.ad === K.son) || RESIM.find((R) => K.r[R.ad]);
         if (yarim) return yarim.no;
         return biten.length ? 0 : 1;
+    }
+    /** Avluda parlayan yer: son açılan resim bitmediyse o, sonra yarım kalan, sonra sıradaki. no: son açılan (0: yok). Hepsi bittiyse 0. */
+    function isaretli(K, biten, no) {
+        if (no && !biten.includes(no)) return no;
+        const yarim = RESIM.find((R) => R.ad === K.son && K.r[R.ad]);
+        return yarim ? yarim.no : sonraki(biten, no || biten[biten.length - 1] || RESIM.length);
     }
     /** Bitenden sonra gelen: sıradaki bitmemiş resim (sona gelince başa sarar), hepsi bittiyse 0. */
     function sonraki(biten, no) {
@@ -343,5 +361,5 @@
         return { bolum, yer, b, bant, genis };
     }
 
-    return { RESIM, KISA_BASIS, YABANCI, DURMA, OKU, coz, renk, tohumlu, yazilar, deger, ac, kalan, bos, parcaBos, siradaki, icinde, bol, sec, bas, kay, kalk, yakin, gorunen, sinir, yildiz, kayit, kayitCoz, tasYaz, tasCoz, bitmis, acilis, sonraki, soz, eki, yerlesim, avlu };
+    return { RESIM, KISA_BASIS, YABANCI, DURMA, OKU, coz, renk, tohumlu, yazilar, deger, ac, kalan, bos, parcaBos, siradaki, icinde, bol, sec, bas, kay, kalk, yakin, gorunen, sinir, yildiz, kayit, kayitCoz, tasYaz, tasCoz, bitmis, acilis, isaretli, sonraki, soz, eki, yerlesim, avlu };
 });

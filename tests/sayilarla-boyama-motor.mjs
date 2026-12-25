@@ -140,8 +140,9 @@ bolum('yanlış: taş konmaz, kısa basışta bir kez, art arda ikincide yardım
     dokun(O, bir[0]); assert.equal(dokun(O, iki[1])[0].ikinci, false, 'doğru taş sayacı sıfırlar');
     // yanlış yuvadan başlayan çizgi döşemez
     const once = O.konan.filter(Boolean).length; cizgi(O, [iki[0], ...yuvalar(O, 1)]); assert.equal(O.konan.filter(Boolean).length, once);
-    // duran avuç, kesilen dokunuş, krem taş, dolu yuva: yanlış yazmaz
-    const y = O.yanlis; M.bas(O, 1, iki[0], 0); assert.deepEqual(M.kalk(O, 1, 900), []); M.bas(O, 1, iki[0], 0); assert.deepEqual(M.kalk(O, 1, 50, true), []);
+    // uzun basış yıldızdan düşmez ama karşılıksız kalmaz; kesilen dokunuş, krem taş, dolu yuva: yanlış yazmaz
+    const y = O.yanlis; M.bas(O, 1, iki[0], 0); const U = M.kalk(O, 1, 900); assert.deepEqual([U.length, U[0].ad, U[0].n, U[0].bagis, O.yanlis], [1, 'yanlis', 2, true, y], 'uzun basana da söylenir');
+    M.bas(O, 1, iki[0], 0); yuvalar(O, 1).slice(0, 3).forEach((i) => M.kay(O, 1, i, true, 500)); assert.equal(olan(M.kalk(O, 1, 1000), 'yanlis').length, 1, 'yanlış komşudan başlayan yavaş çizgi sessiz kalmaz'); assert.equal(O.yanlis, y); M.bas(O, 1, iki[0], 0); assert.deepEqual(M.kalk(O, 1, 50, true), []);
     dokun(O, 0); dokun(O, -1); M.sec(O, 2); dokun(O, bir[0]); assert.equal(O.yanlis, y);
 });
 bolum('iki parmak birbirini bozmaz', () => {
@@ -150,6 +151,19 @@ bolum('iki parmak birbirini bozmaz', () => {
     M.kay(O, 1, a.yuva[1]); M.kalk(O, 2, 60); M.kay(O, 1, a.yuva[2]); assert.ok(a.yuva.slice(0, 3).every((i) => O.konan[i]), 'ötekinin kalkması çizgiyi kesmez');
     assert.deepEqual(M.kalk(O, 3, 1500), [], 'dayanan avuç'); M.kay(O, 1, a.yuva[3]); assert.ok(O.konan[a.yuva[3]]); assert.equal(O.yanlis, 0);
     assert.deepEqual(M.kay(O, 9, a.yuva[4]), [], 'basmadan gezen fare döşemez');
+});
+bolum('öteki parmak çizerken değen avuç yanlış yazılmaz; yalnız duran parmak bunu sağlamaz', () => {
+    const yeni = () => { const O = M.ac(1, null, 1); return [O, O.C.bolge.filter((x) => x.n === 1).sort((a, b) => b.yuva.length - a.yuva.length)[0].yuva, yuvalar(O, 2)[0], yuvalar(O, 3)[0]]; };
+    let [O, a, iki, uc] = yeni(); M.bas(O, 1, a[0], 0); M.kay(O, 1, a[1], true, 200); M.bas(O, 2, iki, 300); assert.deepEqual(M.kalk(O, 2, 600), [], 'çizgi sürerken kısa değme'); assert.equal(O.yanlis, 0);
+    M.bas(O, 2, uc, 3000); assert.equal(M.kalk(O, 2, 3200).length, 1, 'birinci parmak üç saniyedir duruyor: öteki elin yanlışı yazılır'); assert.equal(O.yanlis, 1);
+    [O, a, iki, uc] = yeni(); M.bas(O, 2, iki, 0); M.bas(O, 1, a[0], 100); M.kay(O, 1, a[1], true, 200); assert.deepEqual(M.kalk(O, 2, 400), [], 'önce avuç değdi, sonra çizgi başladı');
+    [O, a, iki, uc] = yeni(); M.bas(O, 1, a[0], 0); for (let k = 1; k < a.length; k++) M.kay(O, 1, a[k], true, 100 * k); M.bas(O, 2, uc, 100 * a.length); assert.deepEqual(M.kalk(O, 2, 100 * a.length + 200), [], 'bölge yeni dolduysa da'); assert.equal(O.yanlis, 0);
+    [O, a, iki, uc] = yeni(); M.bas(O, 1, a[0], 0); for (let k = 0; k < 20; k++) M.kay(O, 1, a[0], true, 100 * k); M.bas(O, 2, uc, 2000); M.kalk(O, 2, 2100); assert.equal(O.yanlis, 1, 'yerinde titreyen parmak çizmiyor');
+});
+bolum('ısınma: vurmakta olan parmağın altına açılan resimde ilk taşa kadar yanlış yazılmaz', () => {
+    const O = M.ac(2, null, 1), iki = yuvalar(O, 2); assert.equal(O.isinma, false, 'olağan açılışta yok'); O.isinma = true;
+    const L = dokun(O, iki[0]); assert.equal(L[0].bagis, true); dokun(O, iki[1]); assert.equal(O.yanlis, 0);
+    dokun(O, yuvalar(O, 1)[0]); dokun(O, iki[0]); assert.equal(O.yanlis, 1, 'ilk taştan sonra yazılır');
 });
 bolum('öğreten bölge: yanlışı yıldızdan düşmez', () => {
     for (const no of [10, 12]) {
@@ -183,6 +197,9 @@ bolum('kayıt: yarım resim aynen döner, bozuk kayıt oyunu düşürmez', () =>
     const dolu = M.tasYaz(M.coz(1).n.map(() => 1)); assert.deepEqual(M.kayitCoz(JSON.stringify({ r: { kalp: { t: dolu, y: 0, s: 1 } } })).r, {}, 'dolu resim yarım sayılmaz');
     assert.equal(M.acilis(bos, [], 1, false), 1, 'ilk kez: Kalp'); assert.equal(M.acilis(bos, [1], 1, false), 0, 'yarım yok: avlu'); assert.equal(M.acilis(bos, [], 1, true), 1);
     assert.deepEqual(M.bitmis(bos, (n) => (n === 2 || n === 5 ? 1 : 0)), [2, 5], 'eski yıldız avluda dolu görünür');
+    // avluda parlayan yer: az önce bırakılan bitmemiş resim atlanmaz
+    const yar = M.kayitCoz(JSON.stringify({ r: { elma: M.kayit(Object.assign(M.ac(3, null, 1), { konan: M.coz(3).n.map((n, i) => (n && i < 20 ? 1 : 0)) })) }, son: 'elma' })); assert.equal(yar.son, 'elma');
+    assert.deepEqual([M.isaretli(bos, [], 0), M.isaretli(bos, [], 1), M.isaretli(bos, [1], 2), M.isaretli(bos, [1], 1), M.isaretli(bos, [1, 2, 3], 0), M.isaretli(yar, [1], 0), M.isaretli(yar, [1], 1), M.isaretli(yar, [1], 7), M.isaretli(bos, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 5)], [1, 1, 2, 2, 4, 3, 3, 7, 0]);
     assert.equal(M.sonraki([1], 1), 2); assert.equal(M.sonraki([1, 12], 12), 2); assert.equal(M.sonraki([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 4), 0);
 });
 
@@ -215,6 +232,7 @@ bolum('yerleşim: her boyda pano, kâseler, avlu düğmesi görünür ve binmez'
 
 // ---------------------------------------------------------------- robotlar: numaraya bakmayan kazanmaz, hiçbiri takılmaz
 const rnd = M.tohumlu(20261225), sayi = (n) => Math.floor(rnd() * n);
+const gez = (O, adim) => { let i = sayi(O.C.n.length); const L = [i]; for (let k = 0; k < adim; k++) { const s = Math.floor(i / O.C.en), q = i % O.C.en, a = [[0, 1], [0, -1], [1, 0], [-1, 0]][sayi(4)], s2 = s + a[0], q2 = q + a[1]; if (s2 >= 0 && s2 < O.C.boy && q2 >= 0 && q2 < O.C.en) { i = s2 * O.C.en + q2; L.push(i); } } return L; };
 const ROBOTLAR = {
     dokunan(O, t) { if (rnd() < 0.15) M.sec(O, O.C.numara[sayi(O.C.numara.length)]); dokun(O, sayi(O.C.n.length), t); },
     karalayan(O, t, D) {                                              // satır satır, bir o yana bir bu yana; arada kâse değiştirir
@@ -223,7 +241,13 @@ const ROBOTLAR = {
     },
     gezinen(O, t) {                                                   // parmağını kaldırmadan dolaşır
         if (rnd() < 0.3) M.sec(O, O.C.numara[sayi(O.C.numara.length)]);
-        let i = sayi(O.C.n.length); const L = [i]; for (let k = 0; k < 12; k++) { const s = Math.floor(i / O.C.en), q = i % O.C.en, a = [[0, 1], [0, -1], [1, 0], [-1, 0]][sayi(4)], s2 = s + a[0], q2 = q + a[1]; if (s2 >= 0 && s2 < O.C.boy && q2 >= 0 && q2 < O.C.en) { i = s2 * O.C.en + q2; L.push(i); } } cizgi(O, L, t);
+        cizgi(O, gez(O, 12), t);
+    },
+    ikiEl(O, t) {                                                     // iki elle birden karalar: avuç bağışı bunu kazandırmaz
+        if (rnd() < 0.2) M.sec(O, O.C.numara[sayi(O.C.numara.length)]);
+        const A = gez(O, sayi(6)), B = gez(O, sayi(6)); M.bas(O, 1, A[0], t); M.bas(O, 2, B[0], t + 20);
+        for (let k = 1; k < 7; k++) { if (A[k] >= 0) M.kay(O, 1, A[k], true, t + 60 * k); if (B[k] >= 0) M.kay(O, 2, B[k], true, t + 60 * k + 20); }
+        M.kalk(O, 1, t + 420); M.kalk(O, 2, t + 440);
     },
 };
 bolum('robotlar', () => {
