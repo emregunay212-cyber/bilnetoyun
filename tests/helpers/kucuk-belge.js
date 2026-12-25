@@ -6,6 +6,7 @@
    - tus(key, ek) gerçek klavye olayıdır; ekrandaki harf klavyesi (js/harf-klavyesi.js) de bu belgede kurulur. bas(öğe) parmakla basar.
    - index.html okunur, id'li ve data-m / data-mode / data-pool'lu öğeler kurulur; yerleşim yoktur (yukseklik: #gridWrap'in kalan boyu).
    - saat.ilerle(ms) setTimeout / setInterval işlerini sırayla koşar; Date de bu saati gösterir.
+   - ac(null) oyunsuz, boş belge açar: ortak parça tek başına sınanır (betiğini ev() ile yükle).
    - KOK=<klasör> başka bir sürümü sınar (denetimin eski kodda düştüğünü görmek için).
    ============================================ */
 'use strict';
@@ -61,7 +62,7 @@ const BOS = new Set(['META', 'LINK', 'INPUT', 'BR', 'IMG']);
 function ac(oyun, { store = {}, now = new Date(2026, 11, 25, 12).getTime(), en = 1000, yukseklik = 1000, tohum = 0 } = {}) {
     const belge = { hidden: false, dinle: {}, activeElement: null }, govde = new Oge('body', belge), hatalar = [];
     // Etiketler iç içe kurulur: olay kabarması ve closest gerçeğe uysun
-    const sayfa = fs.readFileSync(path.join(KOK, 'games', oyun, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->|<style>[\s\S]*?<\/style>/g, ''), html = sayfa.split(/<body[^>]*>/)[1];
+    const sayfa = (oyun ? fs.readFileSync(path.join(KOK, 'games', oyun, 'index.html'), 'utf8') : '<body></body>').replace(/<!--[\s\S]*?-->|<style>[\s\S]*?<\/style>/g, ''), html = sayfa.split(/<body[^>]*>/)[1];
     let su = govde;
     for (const m of html.matchAll(/<(\/?)([a-z]\w*)([^>]*)>/gi)) {
         const ad = m[2].toUpperCase();
@@ -112,7 +113,7 @@ function ac(oyun, { store = {}, now = new Date(2026, 11, 25, 12).getTime(), en =
     };
     g.window = g; vm.createContext(g);
     const betikler = [...sayfa.matchAll(/<script[^>]*\ssrc="([^"?#]+)[^"]*"/g)].map((m) => path.posix.join('games', oyun, m[1]));
-    if (!betikler.length) throw new Error(`games/${oyun}/index.html içinde betik yok`);
+    if (oyun && !betikler.length) throw new Error(`games/${oyun}/index.html içinde betik yok`);
     for (const p of betikler) vm.runInContext(fs.readFileSync(path.join(KOK, p), 'utf8'), g, { filename: p });
 
     const gonder = (l, ev) => (l || []).slice().forEach((f) => guvenli(() => f(ev)));

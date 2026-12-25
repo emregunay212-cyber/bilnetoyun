@@ -24,6 +24,18 @@ await dene('İngilizce düzende yazan çocuk: ; \' [ ] , . tuşları Ş İ Ğ Ü
   assert.equal(c('tr', '.', 'Slash'), null); assert.equal(c('tr', ',', 'Backslash'), null); assert.equal(c('tr', ',', ''), null);
   assert.equal(c('tr', 'ş', 'Semicolon'), 'Ş'); assert.equal(c('tr', 'i', 'Quote'), 'İ');
 });
+await dene('Türkçe F klavye: harfin yeri düzeni söyler; F düzeninde nokta tuşu Ç yazmaz, Q ve İngilizce düzende konum çevirisi sürer', () => {
+  const SIRA = ['KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft BracketRight', 'KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon Quote Backslash', 'KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period Slash'].flatMap((s) => s.split(' '));
+  const DUZEN = { F: ['fgğıodrnhpqw', 'uieaütkmlyşx', 'jövcçzsb.,'], Q: ['qwertyuıopğü', 'asdfghjklşi,', 'zxcvbnmöç.'], EN: ["qwertyuiop[]", "asdfghjkl;'\\", 'zxcvbnm,./'] };
+  for (const [ad, S] of Object.entries(DUZEN)) for (const buyuk of [false, true]) [...S.join('')].forEach((k, i) => {
+    const y = HK.ingilizceYer({ key: !buyuk ? k : ad === 'EN' ? k.toUpperCase() : k.toLocaleUpperCase('tr'), code: SIRA[i] });
+    assert.ok(ad === 'F' ? y !== true : y !== false, `${ad}: ${k} (${SIRA[i]}) → ${y}`);
+    if (ad === 'F' && /[fgıodrnhuieatkmjvczsbyqwx]/.test(k)) assert.equal(y, false, `F: ${k}`);
+    if (ad !== 'F' && /[qwertyuoasdfghjkzxcvbnm]/.test(k)) assert.equal(y, true, `${ad}: ${k}`);
+  });
+  assert.deepEqual([{ key: 'a', code: '' }, { key: 'Shift', code: 'ShiftLeft' }, { key: '5', code: 'Digit5' }, {}].map(HK.ingilizceYer), [null, null, null, null], 'telefon klavyesi ve harf olmayan tuş');
+  assert.equal(HK.cevir({ key: '.', code: 'Period' }, 'tr', false), null); assert.equal(HK.cevir({ key: 'ç', code: 'KeyB' }, 'tr', false), 'Ç');
+});
 await dene('İngilizce: 26 harf; i, ı, I, İ dördü de I', () => {
   assert.equal(HK.HARFLER.en.length, 26);
   for (const h of HK.HARFLER.en) { assert.equal(c('en', h), h); assert.equal(c('en', h.toLowerCase()), h); }
@@ -39,6 +51,13 @@ await dene('Yerleşim: 6, 8, 11 sütun; tuşlar gözleri boşluksuz doldurur, hi
     const D = HK.dagit(n, s, e); let goz = n;
     assert.equal(D.ek.length, e); D.ek.forEach((g) => { assert.ok(g >= 1 && g <= s); assert.ok((goz % s) + g <= s, `${n}/${s}/${e} sıra atladı`); goz += g; });
     assert.equal(goz, D.sira * s, `${n}/${s}/${e} boş göz`);
+  }
+  // Yazısı bir göze sığmayan tuş (en az göz sayısı verilir): sıkışmaz, yeni sıra açar
+  assert.deepEqual(HK.dagit(29, 8, [1, 2, 2]), { sira: 5, ek: [1, 2, 8] }); assert.deepEqual(HK.dagit(29, 6, [2]), { sira: 6, ek: [6] }); assert.deepEqual(HK.dagit(29, 11, [1, 1, 2]), { sira: 3, ek: [1, 1, 2] }); assert.deepEqual(HK.dagit(29, 11, []), { sira: 3, ek: [] });
+  for (const n of [26, 29]) for (const s of [6, 8, 11]) for (let m = 0; m < 125; m++) {
+    const enAz = [1 + m % 5, 1 + Math.floor(m / 5) % 5, 1 + Math.floor(m / 25)], D = HK.dagit(n, s, enAz); let yer = n;
+    D.ek.forEach((g, i) => { assert.ok(g >= enAz[i], `${n}/${s}/${enAz} dar`); if ((yer % s) + g > s) { assert.ok(yer <= n, 'boş göz yalnız harflerden sonra'); yer = Math.ceil(yer / s) * s; } yer += g; });
+    assert.equal(yer, D.sira * s, `${n}/${s}/${enAz} sıra dolmadı`);
   }
 });
 
@@ -65,9 +84,7 @@ await dene('Tuş işareti harfin en iyi sonucudur; "başka yerde" çıkan harf s
 });
 
 await dene('Klavye küçük sahte belgede kurulur: parmak ve gerçek klavye yazar, Enter gönderir, işaret ve kilit tuşa gider', async () => {
-  const a = ac('lingo'); await a.bekle();
-  // Oyunun kendi dinleyicileri karışmasın: yalnız klavye ölçülür
-  a.belge.dinle.keydown = [];
+  const a = ac(null);
   for (const p of ['js/harf-ipucu.js', 'js/harf-klavyesi.js']) a.ev(fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
   a.ev(`var Y = '', G = 0, kap = document.createElement('div'); document.body.appendChild(kap);
         var k = HarfKlavyesi.kur(kap, { gir: 'Gir', onHarf: (h, n) => { Y += h; }, onSil: () => { Y = Y.slice(0, -1); }, onGir: () => { G++; } });`);
@@ -83,6 +100,8 @@ await dene('Klavye küçük sahte belgede kurulur: parmak ve gerçek klavye yaza
   a.ev("Y = ''; k.durumlar({ A: 'yok' }, { yok: 'bu tabelada yok' })"); assert.equal(T('A').getAttribute('aria-label'), 'A, bu tabelada yok'); assert.equal(T('B').getAttribute('aria-label'), 'B'); assert.equal(T('B').dataset.durum, undefined);
   a.yaz('çca'); a.bas(T('C')); assert.equal(Y(), 'A', 'kilitli harf yazmaz, "yok" harfi yazar');
   a.ev('k.kapat(true)'); a.yaz('a'); a.bas(T('A')); assert.equal(Y(), 'A'); a.ev('k.kapat(false)'); a.yaz('b'); assert.equal(Y(), 'AB');
+  a.ev("Y = ''; k.kilitle('')"); a.tus('.', { code: 'Period' }); a.tus('f', { code: 'KeyQ' }); a.tus('.', { code: 'Period' }); assert.equal(Y(), 'ÇF', 'F klavyede yazılan ilk harften sonra nokta Ç değildir');
+  a.tus('f', { code: 'KeyF' }); a.tus('.', { code: 'Period' }); assert.equal(Y(), 'ÇFFÇ', 'düzen değişince çeviri geri gelir');
   a.ev("Y = ''; k.dil('en')"); assert.equal(kap.children[0].children[0].children.length, 28); a.yaz('iIıİxqş'); assert.equal(Y(), 'IIIIXQ');
   a.ev("k.yoket()"); a.yaz('a'); assert.equal(Y(), 'IIIIXQ'); assert.equal(kap.children.length, 0); assert.equal((a.belge.dinle.keydown || []).length, 0, 'dinleyici kalmadı');
   assert.deepEqual(a.hatalar, []);
