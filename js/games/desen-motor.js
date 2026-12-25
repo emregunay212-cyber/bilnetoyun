@@ -5,10 +5,10 @@
    DOM'suz: tarayıcıda window.DesenMotor, Node'da require (tests/desen-motor.mjs).
      const O = DesenMotor.baslat(1);     // bölümün bütün kolyeleri baştan kurulur
      O.soru                              // { tip: 'dizi'|'sarkac'|'boy'|'kur', dizi: [boncuk], bosluk: [yer], secenek: [boncuk], … }
-     O.dene(sec, yuva)                   // { sonuc: 'dogru'|'yanlis'|'sonuk'|'yok', say: 'dogru'|'yanlis'|null, turBitti, puanBitti, fark: 'renk'|'sekil'|… }
+     O.dene(sec, yuva)                   // yuva verilmezse boncuk onu bekleyen boşluğa gider → { sonuc: 'dogru'|'yanlis'|'sonuk'|'yok', say: 'dogru'|'yanlis'|null, turBitti, puanBitti, fark: 'renk'|'sekil'|… }
      O.sonraki()                         // sıradaki soru ya da null (bölüm bitti)
    Boncuk: { s: biçim, r: renk, n: sarkaçtaki sayısı, b: boyu 1-4 }.
-   Süre, can, kaybetme yok. Yanlış seçilen o yuvada söner; ikinci yanlışta (ya da sönene yeniden dokununca) doğrusu parlar.
+   Süre, can, kaybetme yok. Yanlış seçilen söner (öteki boşluğa gerekiyorsa sönmez); ikinci yanlışta (ya da sönene yeniden dokununca) doğrusu parlar.
    Her soruda kural en az iki kez tam görünür: yanıt tektir (test bağımsız bir çözücüyle bakar).
    ============================================ */
 'use strict';
