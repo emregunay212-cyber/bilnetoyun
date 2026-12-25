@@ -389,6 +389,40 @@ test.describe('ana sayfada "Kelimeni yaz" ekranı', () => {
         expect([...A.hatalar, ...B.hatalar]).toEqual([]);
     });
 
+    for (const harf of [8, 5]) {
+        test(`${harf} harf, uzun rakip adı: tuşlar ve ileti hiçbir boyda ekranın altında kalmaz, "Gönder" kutuların yanında`, async ({ context }) => {
+            const S = await ikiSayfa(context, 'kelime-tahmin', { width: 390, height: 664 }), [A, B] = S;
+            A.ad = 'Muhammed Abdurrahman'; B.ad = 'Ayşegül Karabulutlar';
+            await odaKur(A, B, 'oda', async (p) => {
+                await p.locator(`.pill-selector[data-name="wordLength"] .pill[data-value="${harf}"]`).click();
+                await p.evaluate(() => { const E = (window.LobiEk || {})['kelime-tahmin']; if (E) delete E.yazma; });      // yalnız ortak sade ekran
+            });
+            const olc = (p) => p.evaluate(async () => {
+                await document.fonts.ready; for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+                const W = document.querySelector('.word-setup'), alan = document.getElementById('game-area').getBoundingClientRect(), n = [], R = (q) => [...W.querySelectorAll(q)].map((e) => e.getBoundingClientRect());
+                const ekranda = (r) => r.top >= alan.top - 0.5 && r.bottom <= innerHeight + 0.5 && r.left > -0.5 && r.right < innerWidth + 0.5;
+                const gitti = W.querySelector('.accepted'), kutu = R('.word-box'), [gonder] = R('.lobby-submit-btn'), r = document.createRange();
+                if (!ekranda(gonder)) n.push('Gönder');
+                if (!gitti && !R('[data-harf]').every(ekranda)) n.push('tuş');
+                if (gitti) { r.selectNodeContents(gitti); if (!ekranda(gitti.getBoundingClientRect()) || r.getClientRects().length !== 1) n.push('ileti'); }
+                if (innerWidth < 740 && innerWidth > innerHeight && !(gonder.left - kutu.at(-1).right > 0 && gonder.left - kutu.at(-1).right < 24 && gonder.top < kutu[0].bottom)) n.push('Gönder kutudan uzak');
+                return n;
+            });
+            const bak = async (sayfalar, durum) => {
+                for (const [w, h] of [[320, 454], [320, 568], [360, 570], [480, 320], [480, 331], [480, 345], [540, 320], [640, 304], [667, 375], [740, 286], [844, 390]]) {
+                    for (const s of sayfalar) { await s.p.setViewportSize({ width: w, height: h }); await expect.poll(() => olc(s.p), { message: `${durum}, ${s.ad} ${w}x${h}` }).toEqual([]); }
+                }
+            };
+            await A.p.waitForSelector('.word-setup'); await B.p.waitForSelector('.word-setup');
+            await bak([B], 'iki çocuk da yazıyor');
+            for (const t of harf === 8 ? 'MERDİVEN' : 'KALEM') await A.p.locator(`.word-setup [data-harf="${t}"]`).click();
+            await A.p.locator('.word-setup .lobby-submit-btn').click();
+            await expect(B.p.locator('.word-setup-status')).toHaveText('Rakip hazır!');
+            await bak(S, 'biri gönderdi');
+            expect(S.flatMap((s) => s.hatalar)).toEqual([]);
+        });
+    }
+
     for (const [slug, w, h, yer] of [['harf-tahmin', 390, 664, 0.5], ['harf-tahmin', 390, 664, 0.25], ['kelime-tahmin', 320, 568, 0.25]]) {
         test(`${slug} ${w}x${h}: "Gönder"e basılı tutan çocuk (%${yer * 100}) açılan oyunda harf atmaz`, async ({ browser, browserName, baseURL }) => {
             const context = await browser.newContext({ baseURL, hasTouch: true, locale: 'tr-TR', reducedMotion: 'reduce' });
