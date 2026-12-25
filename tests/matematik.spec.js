@@ -418,6 +418,17 @@ test('sesli sayma yarıda kesilmez; Türkçe ses yoksa anlatım yavaşlamaz', as
 
 test('konuşma balonunun kuyruğu yazıyı kesmez', async ({ page, hatalar }) => {
     await ac(page);
+    /** İki resimde belirgin değişen piksel sayısı (harf kenarındaki yumuşatma farkı sayılmaz). */
+    const fark = (a, b) => page.evaluate(async (L) => {
+        const [x, y] = await Promise.all(L.map(async (s) => {
+            const r = await createImageBitmap(new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))], { type: 'image/png' })), t = document.createElement('canvas');
+            t.width = r.width; t.height = r.height; t.getContext('2d').drawImage(r, 0, 0);
+            return t.getContext('2d').getImageData(0, 0, r.width, r.height).data;
+        }));
+        let n = 0;
+        for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - y[i]) > 60) n++;
+        return n;
+    }, [a, b].map((r) => r.toString('base64')));
     let binen = 0;
     for (const [w, h] of [[320, 568], [360, 640], [390, 664]]) {
         await page.setViewportSize({ width: w, height: h });
@@ -436,8 +447,8 @@ test('konuşma balonunun kuyruğu yazıyı kesmez', async ({ page, hatalar }) =>
                 return r;
             };
             const varken = await resim(''), yokken = await resim('visibility: hidden !important;'), ustte = await resim('z-index: 1 !important;');
-            if (!ustte.equals(yokken)) binen++;
-            expect(varken.equals(yokken), `${w}x${h} bölüm ${b}: kuyruk yazının üstünde`).toBe(true);
+            if (await fark(ustte, yokken) > 5) binen++;
+            expect(await fark(varken, yokken), `${w}x${h} bölüm ${b}: kuyruk yazının üstünde`).toBeLessThan(3);
         }
     }
     expect(binen, 'kuyruk öne alınınca harf kesiliyor: ölçüm kusuru görüyor').toBeGreaterThan(2);
@@ -473,7 +484,7 @@ test('Türkçe ses geç gelince düğme belirir, soruyu okur, kart taşmaz', asy
     expect(hatalar).toEqual([]);
 });
 
-const EKRANLAR = [[1366, 768], [1280, 720], [1366, 625], [1920, 945], [2560, 1300], [1024, 768], [768, 1024], [800, 700], [390, 780], [390, 664], [360, 640], [320, 568], [320, 454], [844, 390], [780, 314], [667, 331], [568, 320], [568, 274]];
+const EKRANLAR = [[1366, 768], [1280, 720], [1366, 625], [1920, 945], [2560, 1300], [1024, 768], [768, 1024], [800, 700], [390, 780], [390, 664], [360, 640], [320, 568], [320, 454], [844, 390], [780, 314], [740, 360], [667, 331], [640, 360], [568, 320], [568, 274]];
 test('her ekranda sığar: göz ve çiçek yeterince büyük, hiçbir şey taşmaz, çiçekler peteğe binmez', async ({ page, hatalar }) => {
     test.setTimeout(180000);
     await ac(page);

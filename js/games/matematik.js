@@ -218,8 +218,8 @@ const Matematik = (() => {
             R.viz.y = Math.max(R.viz.y, tavan + ustB + 112 * vk);                                   // duyargası karttaki yazıya değmez
             R.ufuk = H * 0.34; R.cimY = cy0 + 6;
         } else {
-            const u = R.u = sinirla(H / 344, 0.7, 1.35), genis = E > 700;
-            const dar = E < 600 && S.goz === 10;                                       // küçük telefonda gözler parmağa yetsin: kart biraz daralır, kovanın yan çıtaları (petek değil) kenarda kalır
+            const u = R.u = sinirla(H / 344, 0.7, 1.35), genis = E * 0.64 - 96 * u > 418;          // kavanoz kovanın yanına sığıyor, gözler yine 64 px
+            const dar = E < 660 && S.goz === 10;                                       // küçük telefonda gözler parmağa yetsin: kart biraz daralır, kovanın yan çıtaları (petek değil) kenarda kalır
             const cw = sinirla(E * 0.36, dar ? 226 : 236, 380), orta_ = genis ? 96 * u : 0, kh = sinirla(H * 0.29, 74, 118);
             const solW = E - cw - 10 - orta_, gor = kat * KAT + CATI + 14;            // ayaklar ekranın altında kalabilir
             const k = R.k = Math.min((H - 6) / gor, (solW - 4) / (dar ? 584 : K.en + 8), 1.5);
