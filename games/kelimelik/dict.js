@@ -22,7 +22,7 @@ const KelimelikDict = (() => {
     'SÜT','BAL','YAĞ','TUZ','BUZ','YOL','TOP','NAR','KEDİ','OKUL','MASA','KAPI','ELMA','ÇİÇEK','AĞAÇ',
     'ORMAN','DENİZ','GÜNEŞ','KALEM','KİTAP','OYUN','ARABA','EKMEK','ŞEKER','KUŞ','BALIK','ANNE','BABA',
     'ÇOCUK','MAVİ','SARI','YEŞİL','BÜYÜK','KÜÇÜK','GÜZEL','YENİ','ESKİ','MUTLU','DİL'];
-  const SURUM = '5';
+  const SURUM = '6';
   const kume = (yazi) => new Set(yazi.trim().split(/\s+/));
 
   let SET = new Set(YEDEK), YAYGIN = new Set(YEDEK), FIIL = new Set();

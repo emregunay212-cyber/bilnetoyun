@@ -95,7 +95,7 @@ await dene('words.txt biçimi: satır başına bir büyük harfli sözcük, yine
 });
 
 await dene('listede çocuğa uygun olmayan sözcük yok; süzgeç gerçekten dolu', () => {
-  assert.ok(suzgec.A.size > 1400 && suzgec.F.size > 145 && suzgec.B.size > 5450);
+  assert.ok(suzgec.A.size > 1400 && suzgec.F.size > 145 && suzgec.B.size > 5850);
   bosOlmali(sozcukler.filter(yasak), 'uygunsuz sözcük listede');
   bosOlmali(sozcukler.filter((w) => D.isValid(w) !== true), 'listedeki sözcük geçersiz sayılıyor');
   // Kaba hitap ünleminin kısa, uzun ve yöresel yazımları: süzgeç yeniden üretilirken düşmesin (özet olarak durur)
@@ -326,6 +326,34 @@ await dene('gizli olması gereken örnekler: çocuk yazarsa geçerli, yabancıya
   const cekimli = 'ayılar ayıyı beni beyi belim gidiyor pusulam dağlar kanatlar ellerim koçsa ablacım kediler geldim'.split(' ');
   assert.deepEqual(cekimli.filter((w) => !D.isValid(w) || D.gosterilebilir(w)), []);
   assert.equal(D.isYaygin('AYI'), false);
+});
+
+// Gizli bir sözcüğün listedeki doğrudan türevi (çoğul, -li, -lik, -siz, -ci, -ce, nispet i'si; fiilde -en, -iş, -ici) de gizlidir.
+// Süzgece yeni sözcük eklenip kardeşi unutulursa burada düşer. Aşağıdakiler ayrı bir kökten gelen ya da günlük ve masum olanlar:
+const MASUM_TUREV = `BARİ BECERİ BECERİLİ DELİCİ DELİCİLİK DELİKLİ DELİKSİZ DÜZEN KANCA KANİ KAVGASIZ KAVGASIZLIK KAZASIZ KAZASIZLIK KELLİ KOÇAN KORKULUK KORKUSUZ
+  KORKUSUZLUK KURŞUNİ MALİ MESTÇİ MESTÇİLİK PİSİ SEKİ SIĞIRCI SIĞIRCILIK SIKÇA SIKICA SIKILIK SIKLIK SIKMALIK SİNİ SÜREKLİ SÜREKSİZ SÜREKSİZLİK VURMALI ÇAKILI ÇAKIŞ ÇAPARİ ÇORLU GİDİCİ GİDİCİLİK`.split(/\s+/);
+await dene('kardeşi gizli olan sözcük de gizli: türevler ve eş anlamlılar', () => {
+  const turevler = (w) => {
+    const v = [...w].reverse().find((h) => 'AEIİOÖUÜ'.includes(h)), son = w.at(-1); if (!v) return [];
+    const i = { A: 'I', I: 'I', O: 'U', U: 'U', E: 'İ', İ: 'İ', Ö: 'Ü', Ü: 'Ü' }[v], a = 'AIOU'.includes(v) ? 'A' : 'E', c = 'FSTKÇŞHP'.includes(son) ? 'Ç' : 'C';
+    const o = [`L${a}R`, `L${i}`, `L${i}K`, `S${i}Z`, `S${i}ZL${i}K`, c + i, `${c}${i}L${i}K`, c + a, ...('AEIİOÖUÜ'.includes(son) ? [] : ['İ'])].map((e) => w + e);
+    if (/M[AE]K$/.test(w)) { const k = w.slice(0, -3), y = 'AEIİOÖUÜ'.includes(k.at(-1)) ? 'Y' : ''; o.push(`${k}${y}${a}N`, `${k}${y}${i}Ş`, `${k}${y}${i}C${i}`); }
+    return o;
+  };
+  const bakilan = new Set(), kalan = new Set(), masum = new Set(MASUM_TUREV);
+  for (const w of sozcukler) if (w.length > 2 && gizli(w)) for (const t of turevler(w)) if (S.has(t)) { bakilan.add(t); if (D.gosterilebilir(t) && !masum.has(t)) kalan.add(t); }
+  assert.deepEqual([...kalan], [], 'kökü gizli, türevi gösteriliyor');
+  assert.ok(bakilan.size > 700, 'örnek az: ' + bakilan.size);
+  assert.deepEqual(MASUM_TUREV.filter((w) => !D.gosterilebilir(w)), [], 'günlük sözcük gereksiz gizlenmiş');
+  // Türevle bulunamayan eş anlamlılar: soldaki gizliyse sağdakiler de gizli
+  const es = `avcı avcılar|melez metis|topal aksak aksamak|halvet halveti|kıyım kırım kıyımlı|sövmek söven söve|salgın kırcın|veba sakağı sakağılı yenirce incitmebeni|deli tecennün hezeyan
+    delirmek çıldırmak|çatlaklık çatlak|kabakulak kızamık kızamıkçık|nevralji siyatik|neşter bisturi|amnezi paramnezi|gardiyan başgardiyan|hapishane tevkifhane tevkif|pranga bukağı|kırbaç usturpa
+    istilacı müstevli|deprem heyelan yangın|nefret kin buğuz|dinsiz tanrısız|ikiyüzlü riyakar|dalkavuk yardakçı|suratlı suratsız|komünist antikomünist|faşist diktatör despot|dolandırıcı tefeci düzmeci`.split(/[|\n]/).map((s) => s.trim().split(' '));
+  assert.deepEqual(es.flat().filter((w) => !D.isValid(w)), [], 'çocuk yazarsa geçerli kalmalı');
+  assert.deepEqual(es.flat().filter((w) => D.gosterilebilir(w) || D.isYaygin(w.replace(/i/g, 'İ').toLocaleUpperCase('tr'))), [], 'eş anlamlısı gizliyken gösteriliyor');
+  // Aynı harflerle başlayan masum komşuları gizlenmedi
+  assert.deepEqual('aksakal aksam aksan aksaray kinaye kinin sürekli delikli kırgın kıranta çakıl kurşuni diktafon asil asit asistan söz düzen sekter bezmek korkusuz korkuluk'.split(' ').filter((w) => !D.gosterilebilir(w)), []);
+  return `${bakilan.size} türev, ${es.length} eş anlamlı küme`;
 });
 
 await dene('bölünmüş yazım: yan yana iki masum sözcük bitişince uygunsuz olan gösterilmez', () => {
