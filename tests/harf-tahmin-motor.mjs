@@ -24,6 +24,11 @@ assert.ok(M.havuz(0).includes('ARABA') && M.havuz(0).every((w) => say(w) < 5), '
 assert.ok(M.havuz(3).every((w) => /[ÇĞIÖŞÜ]/.test(w)) && M.havuz(2).every((w) => !/[ÇĞIÖŞÜ]/.test(w)), 'özel harfler Kitapçı\'da yok, Çiçekçi\'de var');
 assert.deepEqual(M.kalip('ÇİÇEK'), [false, true, false, true, false]);
 assert.deepEqual([...M.UNLULER].filter(M.unlu).length, 8);
+// Dükkân sözleri bankadan sayılana uyar: en sık iki ünlü A ve E, en sık dört ünsüz K R N T
+assert.deepEqual(M.sik().filter(M.unlu).slice(0, 2), ['A', 'E']);
+assert.deepEqual(M.sik().filter((h) => !M.unlu(h)).slice(0, 4).sort(), ['K', 'N', 'R', 'T']);
+assert.match(M.DUKKANLAR[2].soz, /A ve E/);
+assert.match(M.DUKKANLAR[4].soz, /K, R, N, T/);
 
 /* ---- kurallar ---- */
 {

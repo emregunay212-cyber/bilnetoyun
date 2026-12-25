@@ -24,6 +24,8 @@ const Lobby = (() => {
     'penalti-mp': '5\'er penaltı atışı + seri penaltı'
   };
   const OZET = { 'penalti-mp': '5 atış', 'ates-buz': '20 bölüm', 'hava-hokeyi': 'İlk 7 gol', 'zipla-topla-coop': '12 bölüm, birlikte', satranc: 'Satranç' };
+  // Harf Tahmin'in lobiye eklediği parçalar (js/games/harf-tahmin.js `lobi`): ana(yer, api) menüye, yaz(ekran, api) "Kelimeni yaz" ekranına
+  const harfLobisi = () => (currentGameType === 'harf-tahmin' ? HarfTahmin.lobi : null);
   const BAGLANTI_YOK = 'Bağlanılamadı. İnternetini kontrol edip tekrar dene.';
   const LISTE_MS = 4000;          // oda listesi bu aralıkla kendiliğinden yenilenir
 
@@ -32,6 +34,7 @@ const Lobby = (() => {
   let ekranNo = 0;
   function ekran(html) {
     container.innerHTML = html;
+    if (harfLobisi() && container.firstElementChild) container.firstElementChild.dataset.oyun = 'harf-tahmin';      // css/harf-tahmin.css
     // Alçak ekranda aşağı kaydırıp basan çocuk yeni ekranı başından görsün
     for (let e = container; e; e = e.parentElement) e.scrollTop = 0;
     return ++ekranNo;
@@ -93,6 +96,7 @@ const Lobby = (() => {
           <h2>${gameName}</h2>
           <span class="lobby-badge" style="font-size:14px">2 Oyuncu</span>
         </div>
+        ${harfLobisi() ? '<div class="lobby-ek"></div>' : ''}
         <div class="lobby-name-row">
           <label for="lobby-ad">${TR.mp.yourName}</label>
           <input type="text" id="lobby-ad" class="lobby-name-input" maxlength="20" placeholder="Adını yaz..." value="${escapeHTML(localStorage.getItem('mp_name') || '')}">
@@ -104,6 +108,9 @@ const Lobby = (() => {
         </div>
         <button class="lobby-back-btn" data-action="back">← ${TR.mp.back}</button>
       </div>`);
+
+    // Ağsız oyun da GAME_START ile aynı yoldan açılır: App oyunu bilir, çıkınca temizler
+    if (harfLobisi()) harfLobisi().ana(container.querySelector('.lobby-ek'), { oyna: (veri) => { saveName(); if (onGameStart) onGameStart(veri); } });
 
     container.querySelector('[data-action="create"]').onclick = () => connectAndDo(renderCreateForm);
     container.querySelector('[data-action="join"]').onclick = () => connectAndDo(renderLobbyList);
@@ -422,6 +429,9 @@ const Lobby = (() => {
       klavye.girAcik(currentWord.length === wordLength);
     }
     updateBoxes();
+
+    // Öneri yalnız kelime gönderilmemişken konur (düğme hâlâ "Gönder" derken)
+    if (harfLobisi()) harfLobisi().yaz(container.querySelector('.word-setup'), { uzunluk: wordLength, koy: (k) => { if (submitBtn.textContent === TR.mp.send) { currentWord = k; updateBoxes(); } } });
 
     // Kelime gidince klavye kapanır: kutudaki yazı rakibin aradığı kelimeyle aynı kalır
     function gonder() {

@@ -53,6 +53,29 @@ function kap(yazilanlar) {
 
 const DOSYA = { Multiplayer: 'js/multiplayer.js', KelimeTahmin: 'js/games/kelime-tahmin.js', HarfTahmin: 'js/games/harf-tahmin.js' };
 const yeniKaynak = (p) => fs.readFileSync(path.join(KOK, p), 'utf8');
+/** Harf Tahmin'in ekranı (js/games/harf-tahmin-sahne.js) ve klavyesi yerine: yazılanı, yanan harfleri ve klavyenin açıklığını tutar.
+    Gerçek ekran tests/harf-tahmin.spec.js ve tests/tahmin-ag.spec.js'te */
+function harfEkrani(c, g, pencere) {
+    const motor = path.join(KOK, 'js/games/harf-tahmin-motor.js');
+    if (!fs.existsSync(motor)) return;                                    // eski sürüm sınanıyor
+    vm.runInContext(fs.readFileSync(motor, 'utf8'), g);
+    const oge = () => Object.assign(c.kap.oge(), { setAttribute() {}, append() {}, focus() {} }), yaz = (...a) => c.yazilanlar.push(JSON.stringify(a));
+    g.HarfTahminSahne = {
+        AZ: () => true, h: (e, s, u, yazi) => { yaz(yazi); return oge(); }, resim: oge, ortak: () => '',
+        kur(kap, A) {
+            yaz(A); kap.yanan = { buyuk: A.kalip.map(() => null), kucuk: A.kalip.map(() => null) };
+            return {
+                klavye: Object.assign(oge(), { kap }), kok: oge(), kalan: yaz, sira: yaz, soz: yaz, poz() {}, el() {}, sonuc() {}, yoket() {}, later: (f, ms) => g.setTimeout(f, ms),
+                yak(yan, harfler) { yaz(harfler); let yeni = 0; harfler.forEach((h, i) => { if (h && !kap.yanan[yan][i]) { kap.yanan[yan][i] = h; yeni++; } }); return yeni; },
+            };
+        },
+    };
+    pencere.HarfKlavyesi = { kur(yer, { onHarf }) {
+        let kapali = false, kilit = '';
+        yer.kap.bas = (h) => { const olur = !kapali && !kilit.includes(h); if (olur) onHarf(h, 'ekran'); return olur; };
+        return { durumlar() {}, kilitle(k) { kilit = k; }, kapat(k) { kapali = k; }, yoket() {} };
+    } };
+}
 /** genis: geniş sözcük listesi indi mi · banka: false → sözcük bankası hiç yok */
 function cihaz(ad, kaynak = yeniKaynak, { genis = true, banka = true } = {}) {
     const c = { ad, olaylar: [], yazilanlar: [], saatler: [], hub: 0, kapi: null };
@@ -72,6 +95,7 @@ function cihaz(ad, kaynak = yeniKaynak, { genis = true, banka = true } = {}) {
     vm.createContext(g);
     vm.runInContext(yeniKaynak('js/i18n.js') + ';this.TR=TR;', g);
     for (const [ad2, p] of Object.entries(DOSYA)) vm.runInContext(`${kaynak(p)};this.${ad2}=${ad2};`, g, { filename: p });
+    harfEkrani(c, g, pencere);
     c.M = g.Multiplayer; c.g = g;
     /** ms sürelik saatler (iptal edilmemişse) çalar */
     c.saat = (ms) => { const L = c.saatler.filter((s) => s.f && s.ms === ms); L.forEach((s) => { const f = s.f; s.f = null; f(); }); return L.length; };
@@ -206,8 +230,7 @@ denet('kopma, harf-tahmin: birlikte gelen iki doğru harfin ikisi de açılır (
     rtdb.set('lobbies/' + m.oda, { ...m.oku(), guestGuesses: [{ letter: 'K', hit: true, positions: [0] }, { letter: 'A', hit: true, positions: [3] }], guestRevealed: [0, 3] }); await tik();
     const L = olay(A, 'LETTER_RESULT').filter((d) => d.guesser === 'guest');
     assert.deepEqual(L.map((d) => [d.letter, d.revealed && [...d.revealed].map((h) => h || '·').join('')]), [['K', 'K····'], ['A', 'K··A·']]);
-    assert.equal(A.kap.parca['#op-reveal'].innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), 'K · · A ·');
-    assert.match(A.kap.ilerleme[1].textContent, /2\/5/);
+    assert.deepEqual([...A.kap.yanan.kucuk].map((h) => h || '·').join(' '), 'K · · A ·');      // kendi tabelasında yanan
     await son(A, B, m);
 });
 

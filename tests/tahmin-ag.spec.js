@@ -39,7 +39,8 @@ const sirada = (s) => expect(s.p.locator('.mp-turn-badge'), `${s.ad} sırada`).t
 const tahmin = async (s, k) => { await sirada(s); await yazHarf(s, k); await s.p.locator('#mp-guess-btn, [data-harf="Gir"]').first().click(); };
 const harf = async (s, h) => { await sirada(s); await tus(s, h).click(); };
 const sonuc = (s, y) => expect(s.p.locator('.mp-game-over'), `${s.ad} sonucu`).toContainText(y, { timeout: 15000 });
-const satir = (s, q) => s.p.locator(q).evaluate((e) => [...e.children].map((k) => k.textContent.trim()).join(''));
+// Harf Tahmin'de yalnız YANAN ampulün harfi sayılır (kendi tabelanın harfleri sönükken de okunur); sönük: ·
+const satir = (s, q) => s.p.locator(q).evaluate((e) => [...e.children].map((k) => (k.matches('.it-ampul:not(.yanik)') ? '·' : k.textContent.trim())).join(''));
 const hatasiz = (S) => expect(S.flatMap((s) => s.hatalar), 'JS hatası yok').toEqual([]);
 
 /** Ada kurar, Bora katılır, ikisi de kelimesini yazar. Döner: oda kodu */
@@ -118,7 +119,7 @@ test('harf-tahmin: ilk harfini son hakkında bulan kazanır, iki ekran da aynıs
     await harf(B, 'K');
     // Yeni kuralda doğru harf hak yemez: Bora sürdürür, son yanlışında sayılır. Eski kod burada "Berabere" yazıyordu
     await harf(B, 'V');
-    await sonuc(A, 'Kaybettin');
+    await sonuc(A, 'Bora önde bitirdi!');
     await sonuc(B, 'Kazandın');
     hatasiz([A, B]);
     await kapatHepsi([A, B]);
@@ -174,7 +175,7 @@ test.describe('eski sürümü açık kalmış çocukla', () => {
         await harf(A, 'Z');
         await harf(B, 'Z');
         await harf(A, 'Ğ');
-        await expect.poll(() => satir(A, '#my-reveal')).toBe('••••?');
+        await expect.poll(() => satir(A, '#my-reveal')).toBe('••••·');
         await harf(A, 'J');
         await sonuc(A, 'Kazandın');
         await sonuc(B, 'Kaybettin');

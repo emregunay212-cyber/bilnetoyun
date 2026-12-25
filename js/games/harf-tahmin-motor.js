@@ -30,9 +30,9 @@
     const DUKKANLAR = [
         { ad: 'Fırın', usta: 0.30, enCok: 4, soz: 'Harf seç. Varsa yanar, yine sen seç.', uyar: (w) => w.length === 5 && ayri(w) < 5 && ayri(w) >= 3, ilk: 'ARABA' },
         { ad: 'Manav', usta: 0.36, enCok: 5, soz: 'Yuvarlak ampul ünlü, köşeli ampul ünsüz.', uyar: (w) => w.length === 4 && ayri(w) === 4 },
-        { ad: 'Kitapçı', usta: 0.42, enCok: 5, soz: 'Bu tabelada beş harf var.', uyar: (w) => w.length === 5 && ayri(w) >= 4 && !OZEL.test(w) },
+        { ad: 'Kitapçı', usta: 0.42, enCok: 5, soz: 'Önce ünlüleri dene. En sık A ve E geçer.', uyar: (w) => w.length === 5 && ayri(w) >= 4 && !OZEL.test(w) },
         { ad: 'Çiçekçi', usta: 0.46, enCok: 5, soz: 'Ç Ğ I Ö Ş Ü: en az biri burada!', uyar: (w) => (w.length === 4 || w.length === 5) && ayri(w) >= 4 && OZEL.test(w) },
-        { ad: 'Oyuncakçı', usta: 0.50, enCok: 4, soz: 'Altı harfli bir kelime. Önce ünlüleri dene.', uyar: (w) => w.length === 6 && ayri(w) >= 5 },
+        { ad: 'Oyuncakçı', usta: 0.50, enCok: 4, soz: 'Altı harfli bir kelime. K, R, N, T de sık geçer.', uyar: (w) => w.length === 6 && ayri(w) >= 5 },
         { ad: 'Sinema', usta: 0.55, enCok: 4, soz: 'En uzun tabela! Sık geçen harflerle başla.', uyar: (w) => (w.length === 7 || w.length === 8) && ayri(w) >= 5 },
     ];
 

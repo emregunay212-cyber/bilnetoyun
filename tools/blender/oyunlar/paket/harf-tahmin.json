@@ -1,0 +1,9 @@
+{
+  "_aciklama": "bkz. ../paket.json; hepsi tek dosya: CSS arka planı ve <img>. a, b, c kendi çekimimiz (harf-tahmin.py), hazir kitaplıktan: harf-tanima (k_ekmek, k_elma, k_cicek, k_robot), balon-labirenti (s_kitap, el), bilgi-kulesi (kasaba_gece), matematik-patlatma (zemin), matematik-kafe (sus_lamba), ortak (ampul)",
+  "kontur": { "zip_*": [1.0, "#4a2413"], "top_*": [1.0, "#26305a"], "v_*": [1.0, "#3b2a4a"], "el": [1.0, "#2c4a7a"] },
+  "tek": {
+    "ampul_*": [82, 220], "levha": [82, 640], "kasa": [80, 320], "tugla": [66, 360], "tente1": [80, 224], "tente2": [80, 224],
+    "vitrin": [80, 600], "merdiven": [80, 190], "v_*": [80, 190], "dukkan_*": [80, 300], "zip_*": [82, 320], "top_*": [82, 320],
+    "kasaba": [74, 1536], "zemin": [70, 960], "isikdizi": [80, 480], "yedek": [82, 64], "el": [82, 130]
+  }
+}

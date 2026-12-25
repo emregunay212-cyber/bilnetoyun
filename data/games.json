@@ -1605,8 +1605,8 @@
         "stars": 45
       },
       "files": {
-        "js": ["js/harf-ipucu.js", "js/harf-klavyesi.js", "js/sozcuk-bankasi.js", "js/games/harf-tahmin.js"],
-        "css": ["css/harf-klavyesi.css"]
+        "js": ["js/oyun-gorsel.js", "js/gorsel/harf-tahmin.js", "js/harf-ipucu.js", "js/harf-klavyesi.js", "js/sozcuk-bankasi.js", "js/games/harf-tahmin-motor.js", "js/games/harf-tahmin-sahne.js", "js/games/harf-tahmin.js"],
+        "css": ["css/harf-klavyesi.css", "css/harf-tahmin.css"]
       }
     },
     {
