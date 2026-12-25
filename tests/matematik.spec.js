@@ -378,19 +378,20 @@ test('ekran dönünce soru, sayılanlar, yanlışlar ve bal yerinde kalır: soru
     expect(hatalar).toEqual([]);
 });
 
+/** Sahte cihaz sesi: söz 0,1 sn geç başlar, sayı bu bilgisayarda ölçülen en uzun süre kadar sürer; bitmeden iptal edilirse kesik sayılır. */
+const sesTak = (context) => context.addInitScript(() => {
+    const L = (window.sozler = []);
+    let simdi = null;
+    const S = {
+        getVoices: () => (window.sessiz ? [] : [{ lang: 'tr-TR', localService: true, name: 'deneme' }]), addEventListener() {}, removeEventListener() {},
+        speak: (u) => { const s = { soz: u.text, kesik: false }; L.push(s); simdi = { s, t: setTimeout(() => { simdi = null; }, 100 + (/ /.test(u.text) ? 730 : 550)) }; },
+        cancel: () => { if (simdi) { clearTimeout(simdi.t); simdi.s.kesik = true; simdi = null; } },
+    };
+    Object.defineProperty(window, 'speechSynthesis', { value: S, configurable: true });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+});
 test('sesli sayma yarıda kesilmez; Türkçe ses yoksa anlatım yavaşlamaz', async ({ page, context, hatalar }) => {
-    // sahte cihaz sesi: söz 0,1 sn geç başlar, sayı bu bilgisayarda ölçülen en uzun süre kadar sürer; bitmeden iptal edilirse kesik sayılır
-    await context.addInitScript(() => {
-        const L = (window.sozler = []);
-        let simdi = null;
-        const S = {
-            getVoices: () => (window.sessiz ? [] : [{ lang: 'tr-TR', localService: true, name: 'deneme' }]), addEventListener() {}, removeEventListener() {},
-            speak: (u) => { const s = { soz: u.text, kesik: false }; L.push(s); simdi = { s, t: setTimeout(() => { simdi = null; }, 100 + (/ /.test(u.text) ? 730 : 550)) }; },
-            cancel: () => { if (simdi) { clearTimeout(simdi.t); simdi.s.kesik = true; simdi = null; } },
-        };
-        Object.defineProperty(window, 'speechSynthesis', { value: S, configurable: true });
-        window.SpeechSynthesisUtterance = function (t) { this.text = t; };
-    });
+    await sesTak(context);
     await ac(page);
     const anlat = async (bolum, ilk) => {
         await bolumAc(page, bolum, ilk);
@@ -419,7 +420,8 @@ test('sesli sayma yarıda kesilmez; Türkçe ses yoksa anlatım yavaşlamaz', as
     expect(hatalar).toEqual([]);
 });
 
-test('konuşma balonunun kuyruğu yazıyı kesmez', async ({ page, hatalar }) => {
+test('konuşma balonunun kuyruğu yazıyı kesmez', async ({ page, context, hatalar }) => {
+    await sesTak(context);                                                           // dinle düğmesi yazıyı sola, kuyruğun üstüne iter: en kötü hâl
     await ac(page);
     /** İki resimde belirgin değişen piksel sayısı (harf kenarındaki yumuşatma farkı sayılmaz). */
     const fark = (a, b) => page.evaluate(async (L) => {
