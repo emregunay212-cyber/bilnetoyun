@@ -8,8 +8,13 @@
    hücreden dallanma → daha çok kavşak); her labirent 1-2 hücre büyüdü, bayrağa giden en kısa yoldaki
    kavşak (yön seçimi) çoğunda 3-4'ten 12-18'e (en az 7: Çim), en kısa yol 16-72'den 28-116 hamleye
    çıktı. Tohum, hedef uzunluk bandı içinde en çok kavşaklı olandan seçildi.
-   Tempo testere dişi (tur: ogret / dinlen / sina / zirve; yogunluk 0-1): yeni mekanik hafif bir
-   bölümde tanıtılır, en çok iki ağır bölüm üst üste gelir, zirveden önce soluklanma (Orman).
+   Tempo testere dişi (tur: ogret / dinlen / sina / zirve; yogunluk 0-1): yeni mekanik ağır olmayan
+   bölümde tanıtılır, en çok iki ağır bölüm üst üste gelir, ortada soluklanma (Orman), sonra Kale'ye dek
+   basamak basamak yükselir. yogunluk elle verilmez, ÖLÇÜLÜR: haritayı görmeden gezen robotun ortanca
+   süresi (sn), 0,10 (Çim) - 1,00 (Kale) arasına logaritmayla yayılır; test robotu koşturup karşılaştırır.
+   3. sıra (24 Ara 2026): robot Meyve Bahçesi'ni 181 sn, Orman'ı 65 sn ölçtü ama 6. ile 9. sıradaydılar
+   (Orman'dan Kale'ye 5,2 kat sıçrama); ikisi yer değiştirdi, haritaların kendisi değişmedi.
+   Yıldızlar seviye numarasıyla saklanır: SIRA_DEGISIM ile eski kaydın yıldızları da taşınır.
    Bölüm değişince: npm run test:labirent-dunyasi (çözücü + tempo + yıldız + kilitlenme).
    ============================================ */
 (function (kok) {
@@ -18,7 +23,7 @@
     const LABIRENTLER = [
         {
             ad: "Çim Labirenti", tema: "cim", mekanik: "yuru", tur: "ogret", yogunluk: 0.10,
-            yonerge: "Ok tuşlarıyla ya da parmağınla yürü, bayrağa ulaş. Yıldızları da topla!",
+            yonerge: "Ok tuşlarına bas ya da parmağını ekranda sürükle, bayrağa ulaş. Yıldızları da topla!",
             harita: [
                 "#############",
                 "#*#.......#F#",
@@ -36,7 +41,7 @@
             ],
         },
         {
-            ad: "Çiçek Bahçesi", tema: "bahce", mekanik: "dongu", tur: "dinlen", yogunluk: 0.15,
+            ad: "Çiçek Bahçesi", tema: "bahce", mekanik: "dongu", tur: "dinlen", yogunluk: 0.32,
             yonerge: "Çitler alçak, karşısı görünüyor. Bayrağa giden birden çok yol var!",
             harita: [
                 "#################",
@@ -59,7 +64,7 @@
             ],
         },
         {
-            ad: "Mısır Tarlası", tema: "misir", mekanik: "yuksek", tur: "sina", yogunluk: 0.40,
+            ad: "Mısır Tarlası", tema: "misir", mekanik: "yuksek", tur: "sina", yogunluk: 0.46,
             yonerge: "Mısırlar çok uzun! Yolu kaybedersen Kuş Bakışı düğmesine bas.",
             harita: [
                 "#####################",
@@ -86,7 +91,7 @@
             ],
         },
         {
-            ad: "Kumsal Adası", tema: "kumsal", mekanik: "su", tur: "ogret", yogunluk: 0.30,
+            ad: "Kumsal Adası", tema: "kumsal", mekanik: "su", tur: "ogret", yogunluk: 0.48,
             yonerge: "Sudan geçemezsin. Karşıya geçmek için köprüleri bul!",
             harita: [
                 "###################",
@@ -111,7 +116,7 @@
             ],
         },
         {
-            ad: "Kar Labirenti", tema: "kar", mekanik: "anahtar", tur: "ogret", yogunluk: 0.55,
+            ad: "Kar Labirenti", tema: "kar", mekanik: "anahtar", tur: "ogret", yogunluk: 0.61,
             yonerge: "Bayrağın önündeki kapı kilitli. Önce altın anahtarı bul!",
             harita: [
                 "#####################",
@@ -138,32 +143,32 @@
             ],
         },
         {
-            ad: "Meyve Bahçesi", tema: "meyve", mekanik: "topla", tur: "dinlen", yogunluk: 0.45,
-            yonerge: "Dört meyvenin hepsini topla, sonra bayrağa koş!",
+            ad: "Orman", tema: "orman", mekanik: "yuru", tur: "dinlen", yogunluk: 0.42,
+            yonerge: "Ormanda sakin bir yürüyüş. Üç yıldızın hepsini bul!",
             harita: [
                 "###################",
-                "#.......#.....#..F#",
-                "#.#.#.#.#.###.#.###",
-                "#*#.#m#...#m#.#...#",
-                "###.###.#.#.#.###.#",
-                "#.....#.#...#...#.#",
-                "###.#.#.#.#####.#.#",
-                "#.#*#.#...#...#...#",
-                "#.###.#.#.#.#.#.###",
-                "#.#m....#.#.#.#...#",
-                "#.#####.#.###.###.#",
-                "#.#.....#...#.#...#",
-                "#.#.#####.#.#.#.###",
-                "#.....#...#*.....m#",
-                "#####.#.#.#.#.#####",
-                "#...#...#.#.#.....#",
-                "#.#.###.#.###.#.#.#",
-                "#S#.......#.......#",
+                "#.....#...#.#...#F#",
+                "###.#.#.#.#.#.#.#.#",
+                "#...#.........#...#",
+                "#.###.###.###.###.#",
+                "#..*....#.#*#.#.#.#",
+                "###.#.#.#.#.#.#.#.#",
+                "#.#.#.#.....#.....#",
+                "#.#.#.###.#####.#.#",
+                "#...#.......#...#.#",
+                "###.#####.#.#.###.#",
+                "#.......#.#.....#.#",
+                "#.#####.#.#####.#.#",
+                "#.....#.....#*#.#.#",
+                "###.#######.#.#.#.#",
+                "#.....#.....#.#...#",
+                "#.#.#.#.#.#.#.###.#",
+                "#S..#.....#.......#",
                 "###################",
             ],
         },
         {
-            ad: "Buz Gölü", tema: "buz", mekanik: "buz", tur: "sina", yogunluk: 0.70,
+            ad: "Buz Gölü", tema: "buz", mekanik: "buz", tur: "sina", yogunluk: 0.49,
             yonerge: "Buzda kayarsın! Bir kayaya ya da duvara çarpınca durursun.",
             harita: [
                 "#####################",
@@ -190,7 +195,7 @@
             ],
         },
         {
-            ad: "Ay Üssü", tema: "ay", mekanik: "isik", tur: "sina", yogunluk: 0.75,
+            ad: "Ay Üssü", tema: "ay", mekanik: "isik", tur: "sina", yogunluk: 0.57,
             yonerge: "Işık halkasına gir, öbür halkadan çık. Halkalar seni bayrağa götürür!",
             harita: [
                 "#######################",
@@ -219,33 +224,33 @@
             ],
         },
         {
-            ad: "Orman", tema: "orman", mekanik: "yuru", tur: "dinlen", yogunluk: 0.35,
-            yonerge: "Ormanda sakin bir yürüyüş. Üç yıldızın hepsini bul!",
+            ad: "Meyve Bahçesi", tema: "meyve", mekanik: "topla", tur: "sina", yogunluk: 0.78,
+            yonerge: "Dört meyvenin hepsini topla, sonra bayrağa koş!",
             harita: [
                 "###################",
-                "#.....#...#.#...#F#",
-                "###.#.#.#.#.#.#.#.#",
-                "#...#.........#...#",
-                "#.###.###.###.###.#",
-                "#..*....#.#*#.#.#.#",
-                "###.#.#.#.#.#.#.#.#",
-                "#.#.#.#.....#.....#",
-                "#.#.#.###.#####.#.#",
-                "#...#.......#...#.#",
-                "###.#####.#.#.###.#",
-                "#.......#.#.....#.#",
-                "#.#####.#.#####.#.#",
-                "#.....#.....#*#.#.#",
-                "###.#######.#.#.#.#",
-                "#.....#.....#.#...#",
-                "#.#.#.#.#.#.#.###.#",
-                "#S..#.....#.......#",
+                "#.......#.....#..F#",
+                "#.#.#.#.#.###.#.###",
+                "#*#.#m#...#m#.#...#",
+                "###.###.#.#.#.###.#",
+                "#.....#.#...#...#.#",
+                "###.#.#.#.#####.#.#",
+                "#.#*#.#...#...#...#",
+                "#.###.#.#.#.#.#.###",
+                "#.#m....#.#.#.#...#",
+                "#.#####.#.###.###.#",
+                "#.#.....#...#.#...#",
+                "#.#.#####.#.#.#.###",
+                "#.....#...#*.....m#",
+                "#####.#.#.#.#.#####",
+                "#...#...#.#.#.....#",
+                "#.#.###.#.###.#.#.#",
+                "#S#.......#.......#",
                 "###################",
             ],
         },
         {
             ad: "Kale", tema: "kale", mekanik: "hepsi", tur: "zirve", yogunluk: 1.00,
-            yonerge: "Anahtar uzaktaki kulede. Işık halkasıyla oraya git, anahtarı al, kale kapısını aç!",
+            yonerge: "Anahtar duvarların ardında. Işık halkasına gir, anahtarı al, kale kapısını aç!",
             harita: [
                 "#########################",
                 "#.....#*#...#........A.F#",
@@ -276,6 +281,15 @@
         },
     ];
 
-    const api = { LABIRENTLER };
+    /* Sıra 2: eski 6 (Meyve Bahçesi) → 9, eski 9 (Orman) → 6 */
+    const SIRA_DEGISIM = { 6: 9, 9: 6 };
+    /** Eski sıradaki kaydın ({ seviye: { stars } }; buluttan dizi de gelebilir) yıldızları yeni sıraya: her yıldız kendi labirentinde kalır. */
+    function yildizTasi(kayit) {
+        const yeni = {};
+        Object.keys(kayit || {}).forEach((n) => { if (kayit[n]) yeni[SIRA_DEGISIM[n] || n] = kayit[n]; });
+        return yeni;
+    }
+
+    const api = { LABIRENTLER, SIRA_DEGISIM, yildizTasi };
     kok.LabirentDunyasiHaritalar = api;
 })(typeof window !== 'undefined' ? window : globalThis);

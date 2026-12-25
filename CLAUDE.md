@@ -170,13 +170,20 @@ const ModulAdi = (() => {
 ### Kardan Adam Bahçesi (Unity WebGL iframe oyunu — `games/kardan-adam-bahcesi/`, 30 Kas 2026)
 - Dış depodan alınmış ikinci Unity oyunu: github.com/Halilibrahimeris/kardan-adam-bahcesi (Halil İbrahim Eriş). Kaynak/lisans: `games/kardan-adam-bahcesi/KAYNAK.md`
   (Kenney CC0 modeller/sesler, Fredoka OFL). Unity kaynak projesi bu depoda YOK; `Build/` derleme çıktısıdır, elle düzenlenmez (eslint `ignores`'ta).
-- Yerçekimi Yolculuğu düzeni: `index.html` + `boot.js` (özgün satır içi betikten taşındı — CSP) + `style.css` (özgün TemplateData, değişmedi);
+- Yerçekimi Yolculuğu düzeni: `index.html` + `boot.js` (özgün satır içi betikten taşındı — CSP) + `style.css` (özgün TemplateData + yükleme kartı,
+  ipucu kutusu, Temizle sorusu) + `yazilar.js`;
   dosya adları sabit `kardan-adam-bahcesi.*`. **Brotli** + loader içi `decompress.js` (Content-Encoding başlığı gerekmez).
 - **Fare hiç kilitlenmez** (sahip, 22 Ara 2026: "fare bırakma konusunda çocuklar bulamıyor"): `boot.js` tarayıcı kilidini istemez, oyun kilitli sanır (`document.pointerLockElement` sarılır);
   imleç hep görünür, çocuk tuş bilmeden ev düğmesine gider. Bakış imlecin yerinden `window.KardanAdamLock.dx/dy`'ye yazılır: altta yer, üstte ufuk, sağ / sol kenarda dönmeye devam.
   Esc duraklatır; "Süsle!" aşamasında fare zaten serbesttir. Yeni `Build/*` gelince `npm run test:kardan-adam` ilk testi fare katmanının değişmediğini denetler.
 - Güncelleme: dış depodan yeni `Build/*` gelince hash'li adları `kardan-adam-bahcesi.*` olarak kopyala; `boot.js` adları sabit kullanır.
 - Hub: `section: yaratici`, `stars: 0`; dikey telefonda iframe 70dvh, oyun içi "telefonu yan çevir" notu çıkar.
+- **`yazilar.js`** oyunun içindeki yazıları açılışta yalnız BELLEKTE düzeltir (`global-metadata.dat` dizin tablosu; `Build/` değişmez). Yeni derlemede bulunamayan metin olduğu gibi kalır;
+  `tests/kardan-adam-bahcesi-motor.mjs` her metnin derlemede olduğunu denetler. Buradaki lacivert ve mor nişan yazıları `boot.js`'teki `YAZI` / `MOR` ile aynı renk kalmalı: elde top var mı, tıkın oyunda işi var mı oradan okunur.
+- **`boot.js` aşamayı ve nişan noktasını oyunun çizdiği pikselden okur;** düğme yerleri (`KAMERA`, `SES`, `TEMIZLE`, `OYNA`, `NASIL` …) ve topa uzanma payı (`ERIM`) ekrandan ölçülmüş sabitlerdir.
+  Yeni `Build/*` gelince bu sabitler ve renkler gerçek oyunda yeniden ölçülür.
+- **Nişan yardımı:** kurarken imlecin gösterdiği topa bakış kendisi döner, tık orada verilir; top uzaktaysa "Topa biraz yaklaş, sonra tıkla!" çıkar. iPad oyuna "Mobile" diye bildirilir.
+  Temizle önce sorar; "Evet" tıkı odak döndükten 6 kare sonra verilir (Unity o karelerde girişi saymaz). Dokunuşun konumu yerinde değiştirilmez (Safari saymaz): olay durdurulur, oyuna düzeltilmiş kopyası gönderilir.
 
 ### Yerçekimi Yolculuğu (Unity WebGL iframe oyunu — `games/yercekimi-yolculugu/`, 5 Kas 2026)
 
@@ -190,7 +197,8 @@ const ModulAdi = (() => {
   6 seviye oyunun İÇİNDE (1-6 tuşları, M ses); hub'a `levels: 1` (modülün `levels` uzunluğu). Seviye değerleri basit oto-pilot simülasyonuyla dengelendi.
 - Görünüm (6 Kas 2026, sahibin isteği "çocuk oyunu ama gerçekçi"): gezegenler gerçek dokulu ve ışıklandırılmış Güneş Sistemi cisimleri
   (Solar System Scope dokuları, CC BY 4.0 — oyunun kaynak satırında yazılı; Unity projesi `Tools/make_real_planets.py`), roket ve ISS benzeri üs
-  Blender'da modellenip Cycles ile render edildi (`Tools/uzay_araclari.blend`), gerçekçi yıldız alanı + soluk bulutsu (`Tools/make_real_space.py`). Çarpma: gerçekçi ateş topu dizisi + ateş/duman/metal kıymık parçacıkları (`Tools/make_explosion.py`).
+  Blender'da modellenip Cycles ile render edildi (`Tools/uzay_araclari.blend`), gerçekçi yıldız alanı + soluk bulutsu (`Tools/make_real_space.py`).
+  **Çarpmada kimse incinmez** (24 Ara 2026): ateş topu yok; roket seker, yıldızlar döner, toz kalkar.
   Arka plan müziği "Yıldız Ninnisi": kodla bestelenmiş sakin pentatonik müzik kutusu + pad döngüsü (50 sn, `Tools/make_music.py`); hoparlör düğmesi müziği de kapatır, bilgi kartı okunurken müzik kısılır.
   Arayüz kokpit göstergesi tarzında (sahibin isteği: "çok çocuksu" bulundu): koyu cam paneller, ince camgöbeği çerçeve, rütbe şeridi seviye
   simgeleri, dilimli enerji çubuğu, cam daire yön düğmeleri (`Tools/make_hud.py` → `HUD_*.png`); yazısız düzen ve büyük düğmeler korunur. Gezegene çarpınca bilgi kartı (resim, ad, iki kısa bilgi) açılır ve
@@ -205,6 +213,15 @@ const ModulAdi = (() => {
   roket alt düğme bandının üstünde durur (`UiScale`/`ButtonSize` OnGUI ile ortak), kaynak satırı en altta tam genişlik, bilgi kartı açıkken yön düğmeleri gizli.
   Doğrulama: Unity'de oto-pilot testi (`Tools/test/pilot.cs`, Unity projesinde) — dokunmayan 0/8, pilot 8/8 (seviye 1, 3, 6; oran 0.56 ve 0.46).
   Liste: Unity projesinde `Assets/Game/CREDITS.md`.
+- **Sayfa katmanı** (24 Ara 2026): kart, mola, seviye seçme, kayıt (`yercekimi_ilerleme`), ses ve bütün yön girişi Unity'de değil sayfadadır. `kural.js` DOM'suz kurallar, `boot.js` bağlar.
+  Dokunuş ve fare tuvale gitmez; hakem (son basan parmak kazanır) oyuna yalnız ok tuşu yollar. Üstteki kırmızı ok gezegenin GELDİĞİ yanı gösterir.
+  **Olaylar** Unity'nin "[Yerçekimi] …" konsol satırlarından okunur (`console.log` sarılır; `ayar.print`'e DÜŞMEZLER): satır metni değişirse `kural.js` `olayCoz` ve motor testi birlikte değişir.
+  **`kopru.js` geçicidir:** eski derlemede (Yapı 1) gelen gezegeni wasm belleğinden okur, ters dönen oku gizler; tanıyamazsa kurulmaz. Yeni derleme "[Yerçekimi] Yapı 2" yazar, köprü o zaman
+  çalışmaz; `kopru.js` ile `boot.js`'teki `yapi < 2` dalları birlikte silinir. (Yeni derleme için Unity Hub oturumu gerekir; sahibi 25 Ara 2026'da "şimdilik kalsın" dedi.)
+  Mola boyunca `performance.now` ve `Date.now` donar (yalnız bu iframe'de): yoksa dönüşte Unity geçen süreyi tek karede ekler. Tuvalin kabı grid'dir, satırı AÇIKÇA %100'dür: `auto` kalırsa
+  tuval kendi çizim oranından büyür, geniş pencerede roket ekranın altında kalır. Safari: ses bağlamı ve okuma yalnız giriş olayının içinde açılır (`agiz`); `window.chrome` boş nesnesi
+  silinmez, yoksa müzik Safari'de hiç çalmaz.
+  Test: `npm run test:yercekimi-yolculugu`; yeni `Build/` gelince ayrıca `GERCEK=1 npx playwright test tests/yercekimi-yolculugu.spec.js -g "gerçek derleme"`.
 
 ### Ritim Koşusu (tek tuşlu müzikli engel koşusu — `games/ritim-kosusu/`, 12 Kas 2026)
 
@@ -233,16 +250,17 @@ const ModulAdi = (() => {
 - Tür mekaniği (kendinden küçüğü yutup büyüyen delik) serbest; ad, karakter (gözlü mor girdaplı delik), görseller, bölümler ve sesler ÖZGÜN. Başka bir oyunun adı/görseli (sayfa başlığı, meta, SEO dahil) KULLANILMAZ.
   Savaş yok: delikler birbirini YUTMAZ (yalnız yumuşak itişme), canlı yutulmaz (yalnız eşya, araç, bina).
 - Dosyalar: `core.js` (ObCore — SAF: DOM/zaman/`Math.random` yok, tohumlu harita, 60 Hz sabit adım; Node'da `require`), `game.js` (three.js r128 3D — oyun klasöründe yerel `three.min.js` (kelime-madeni-3d ile aynı dosya; cdnjs DEĞİL: CI CSP provası `script-src 'self'` dış betiği engeller); girdi: fare deliğin ekran konumuna göre / dokunmatik kol / ok-WASD,
-  menü, ses, kayıt `obur_ilerleme` → `js/auth.js GAME_SAVE_KEYS`), `index.html`/`style.css`. Hub sarmalayıcı `js/games/obur-delik.js` (`OburDelik`, iframe, `levels: 1`; 6 bölüm oyunun içinde, bir önceki bölümden 1 yıldız sonrakini açar).
+  menü, ses, kayıt `obur_ilerleme` → `js/auth.js GAME_SAVE_KEYS`), `index.html`/`style.css`. Hub sarmalayıcı `js/games/obur-delik.js` (`OburDelik`, iframe, `levels: 1`; 6 bölüm oyunun içinde; bir önceki bölümden 1 yıldız YA DA bölümü oynayıp bitirmek (en az 10 lokma, `C.LOKMA`) sonrakini açar; kayıt kuralları core'da saftır: `kayitCoz` / `kayitIsle` / `acikMi` / `siradaki`; kayıtta `acik` = yıldızsız açılan en ileri bölüm).
 - 3D çizim: delik gerçek kesik — delik diski (`MASKE_MAT`, renderOrder −10) stencil'e 1 yazar, tüm zemin malzemeleri `stencilli()` ile stencil ≠ 1'e çizilir; iç duvar (BackSide silindir) + dip + girdap zeminin altında, yalnız delikten görünür.
   Nesneler (tür, değişke) başına `InstancedMesh` (opak + cam; parçalar köşe renkli tek geometride, zemine yakın köşeler koyu = sahte AO); düşen nesneye `dusmeBasla` kenardan devrilme + yer çekimi uygular (core'un kaldırmasından bağımsız).
   Işık: sıcak güneş + PMREM gökyüzü ortamı, ACES, yumuşak gölge (gölge kamerası oyuncuyu izler). Bütçe: bölüm 6 ≈ 470 bin üçgen / ~100 çizim çağrısı (`__ob.olc(n)` GPU dahil kare ms ölçer; RTX'te 2,4 ms). Küçük küre/silindirlerde az bölüm — model eklerken koru.
-- Kurallar: hız büyüdükçe AZALIR (`hiz(r) = 225·(16/r)^0,15`: r=16 → 225, r=168 → 157; kamera da uzaklaştığından ekranda belirgin ağırlaşır — bu türün beklentisi). Delik r = 16 + 2,6·√puan; nesne.r < delik.r · 0,88 ise ve büyük kısmı deliğin içindeyse düşer (puan hemen). Yıldız = haritadaki toplam puanın yüzdesi (`hedef` üçlüsü); rakipli bölümde 3. yıldız ayrıca birincilik ister.
+- Kurallar: hız büyüdükçe AZALIR (`hiz(r) = 225·(16/r)^0,15`: r=16 → 225, r=168 → 157; kamera da uzaklaştığından ekranda belirgin ağırlaşır — bu türün beklentisi). Delik r = 16 + 2,6·√puan; nesne.r < delik.r · 0,88 ise ve büyük kısmı deliğin içindeyse düşer (puan hemen). Yıldız = haritadaki toplam puanın yüzdesi (`hedef` üçlüsü); rakipli bölümde 3. yıldız ayrıca birincilik ister. Turda ulaşılan EN YÜKSEK paya bakılır (`s.enOran`): eşik geçildiği anda `yildiz` olayıyla kaydedilir, geri düşmez.
 - **Bölüm/sabit değişince `npm run test:obur`**: her bölümde kıpırdamayan oyuncu 0★, otomatik pilot (rakiplerle aynı beyin, tam hız) ≥ 2★, "çocuk pilotu" (%75 güç, zamanın üçte biri boşta) ≥ 1★; puan tutarlılığı ve büyük nesne yutulmaması denetlenir.
+  Kural ve kayıt testi `tests/obur-delik-motor.mjs` (küçük çocuk robotları: dalgın çocuk 10 oyunda en az 4 kez 1. yıldızı alır, karalayan en çok 2; 1. yıldız eşikleri 30/18/11/11/5/5); tarayıcı testi `tests/obur-delik.spec.js`. `__ob.tur()` süren turun durumunu verir.
   Eşikler bu ölçümlerle ayarlandı (rakip hızı 0,48 / 0,47 / 0,50 / 0,44 / 0,42 (bölüm 2–6; küçük rakip yeni hız eğrisinde görece hızlı kaldığı için ileri bölümlerde düşük); botlar 45 tıkta bir karar verir, yeni hedef 1,4× iyi değilse fikrini değiştirmez — sık yön değiştirme rakibi "hızlı" gösteriyordu; harita ızgarası 4 → 9 blok). Test kancası `window.__ob` (`oyna(n)` **0 tabanlı**, `oto(true)`, `hizlandir(sn)`, `olc(n)`, `durum()` kamera dahil) yalnız geliştirme içindir.
-- Görsel/his kuralları (ajan testleriyle bulundu): kamera harita sınırına kenetlenir (dış zemini gösterme); cam malzemesi pürüzlü (0,32) — düşük pürüzde tepeden beyaz parlar, çatılar opak; delik malzemeleri renk başına önbellekte (her bölümde yeniden derleme takılma yapar); küçük eşyalar gölge düşürmez; HUD yalnız değişince yazar; fare deliğin ekran konumuna göre sürer (imleç delikteyse durur); dokunmatikte ikinci parmak kolu devralır.
+- Görsel/his kuralları (ajan testleriyle bulundu): kamera harita sınırına kenetlenir (dış zemini gösterme); cam malzemesi pürüzlü (0,32) — düşük pürüzde tepeden beyaz parlar, çatılar opak; delik malzemeleri renk başına önbellekte (her bölümde yeniden derleme takılma yapar); küçük eşyalar gölge düşürmez; HUD yalnız değişince yazar; fare deliğin ekran konumuna göre sürer (imleç delikteyse durur); dokunmatik kolun kuralı core'da saftır (`kolKur`, eşikler `KOL`): her parmağın kendi kolu var, delik tek parmağı dinler; kolu tutan parmak dururken kayan öteki parmak boştaki koldan (16 px'ten az itilmiş) 8 px, itilmiş koldan 30 px kayınca devralır; süre sayacı yok; kolunu iterken kaptıran parmak öteki kalkınca kaldığı itişle sürer (öteki 47 px'ten uzun kaydıysa yeniden kaydırmak gerekir); delik binanın ardındaysa `iz` halkası (`GreaterDepth`) binanın üstünden görünür; sıradaki lokma ve biber resmi `kucukResim()` ile oyunun kendi modellerinden bir kez çekilir.
 - Tür araştırmasından (yalnız ortak mekanikler, başka oyunun içeriği değil): sığmayan nesneye ilk temasta `carp` olayı → "tonk" sesi + belirgin sallanma; 3+ zincirde görünür "Kombo ×n" (puan bonusu YOK — yıldız dengesi bozulmasın); yutma sesi delik büyüdükçe kalınlaşır; harita tamamen yutulursa tur erken biter (`s.temiz`, "Şehir tertemiz!" kutlaması). `__ob.dongu(n, dt)` kare döngüsünü elle ilerletir (gizli panelde rAF durur).
-- Yetenekler (yalnız oyuncu; botlar kullanmaz — kimse oyuncuyu cezalandırmasın): **Atıl** (Boşluk/⚡) 1,2 sn ×1,6 hız, 5 sn bekleme. **Acı biber** (E/🌶️; rakipsiz bölümde gizli) puanın %10'u bedel, ileri fırlatılır, 14 sn yerde durur; değen rakip "Hapşu!": 0,9 sn neredeyse durur, puanının %25'i en çok 14 eşya olarak etrafa püskürür (`C.SACILAN` türleri; game.js her tür için 30 yedek örnek yuvası ayırır, düşünce yuva geri döner). Botlar biberi %50 fark eder: fark ederse kaçmaya çalışır, etmezse yoluna devam eder — **bot asla bibere yönelmez** (kullanıcı hata saydı). Nişan: biber nişan çizgisine, hedefin uzaklığına düşer; yardım sapmanın yalnız yarısını düzeltir → **tam ortadan nişan alan kesin vurur**, kenardan vurulan kaçabilir. Rakipler de seyrek atar (ilk en erken 12 sn, sonra 14–24 sn'de bir, yalnız önünde biri varken, eli titreyerek); oyuncu hapşırırsa %18 kaybeder (bot %25). Havadaki biberin iniş noktası parlar (kaçma şansı). Ölçüm (`node` 8 tohum, çocuk pilotu hiç kaçmaz): oyun başına ~0,6 rakip atışı, her bölümde ≥1★. Şiddet yok: patlama değil hapşırık.
+- Yetenekler (yalnız oyuncu; botlar kullanmaz — kimse oyuncuyu cezalandırmasın): **Atıl** (Boşluk/⚡) 1,2 sn ×1,6 hız, 5 sn bekleme. **Acı biber** (E/🌶️; rakipsiz bölümde gizli) bedeli yok, 8 sn bekleme; menzilde ve önünde (±35°) rakip yoksa ATILMAZ (`biberDurum`: hazir / bekle / hedefsiz / yok); rakip önde ve ekranda ama uzaksa "Rakip uzakta, yaklaş!" denir (`uzakRakip`). İleri fırlatılır, 14 sn yerde durur; değen rakip "Hapşu!": 0,9 sn neredeyse durur, puanının %25'i en çok 14 eşya olarak etrafa püskürür (`C.SACILAN` türleri; game.js her tür için 30 yedek örnek yuvası ayırır, düşünce yuva geri döner). Botlar biberi %50 fark eder: fark ederse kaçmaya çalışır, etmezse yoluna devam eder — **bot asla bibere yönelmez** (kullanıcı hata saydı). Nişan: biber nişan çizgisine, hedefin uzaklığına düşer; yardım sapmanın yalnız yarısını düzeltir → **tam ortadan nişan alan kesin vurur**, kenardan vurulan kaçabilir. Rakipler de seyrek atar (ilk en erken 12 sn, sonra 14–24 sn'de bir, yalnız önünde biri varken, eli titreyerek); oyuncu hapşırırsa %18 kaybeder (bot %25). Havadaki biberin iniş noktası parlar (kaçma şansı). Ölçüm (`node` 8 tohum, çocuk pilotu hiç kaçmaz): oyun başına ~0,6 rakip atışı, her bölümde ≥1★. Şiddet yok: patlama değil hapşırık.
 
 ### Fizik Fırlatma (`games/fizik-firlatma/`, 23 Ara 2026 baştan yazıldı: 12 bölüm)
 
@@ -685,7 +703,7 @@ const ModulAdi = (() => {
 ### Labirent Dünyası (3B labirent — `js/games/labirent-dunyasi.js` + `-kurallar.js` + `-haritalar.js` + `css/labirent-dunyasi.css`, 9 Ara 2026)
 
 - **Ne:** yukarıdan eğik bakılan 3B labirentte karakteri yürütüp bayrağa ulaşmak; 10 labirent = 10 dünya (Çim, Çiçek Bahçesi, Mısır Tarlası,
-  Kumsal Adası, Kar, Meyve Bahçesi, Buz Gölü, Ay Üssü, Orman, Kale). Her labirentte 3 yıldız; yıldız puanı = toplanan yıldız (en az 1).
+  Kumsal Adası, Kar, Orman, Buz Gölü, Ay Üssü, Meyve Bahçesi, Kale). Her labirentte 3 yıldız; yıldız puanı = toplanan yıldız (en az 1).
   Kaybetme, süre, düşman yok (içerik sınırı). Karakter 8 hazır hayvan (Kenney Cube Pets), seçim `Progress` ayarı `labirentKarakter`.
   **Karakter seti kullanıcı seçimi (9 Ara 2026):** Cube Pets, gerçek oyunda Kenney Mini Characters (insan) ve Platformer Kit astronotlarıyla
   yan yana karşılaştırıldı; yukarıdan bakan kamerada en okunaklı olan hayvanlar kaldı. Set değiştirmeden önce yine oyunda karşılaştırılıp sorulur.
@@ -705,14 +723,19 @@ const ModulAdi = (() => {
   kurallarla işler. `coz` (tüm durumlar: çözülür mü, kilitlenme, en kısa yol, yıldızlar) ve `yolBul` (İpucu okları) aynı `hamle`yi kullanır.
 - **Harita kuralları (test denetler):** kapalı çerçeve, tek S / F, 3 yıldız, halkalar çift, anahtar ile kapı birlikte; çözülür, **hiçbir durumda
   kilitlenme yok**, üç yıldız alınır (bayrak bitiştir), ilk labirent yalnız yürüyüş; tempo testere dişi (`tur`: ogret / dinlen / sina / zirve,
-  `yogunluk`): en çok iki ağır bölüm üst üste, zirveden önce soluklanma (Orman), mekanikle ilk tanışma ağır olmayan bölümde. Harita değişince
-  `npm run test:labirent-dunyasi`. (9 Ara 2026: 5 haritada bayrak iki yollu köşedeydi, yıldızın biri ancak bayrağın üstünden geçilerek alınıyordu;
+  `yogunluk`): en çok iki ağır bölüm üst üste, ortada soluklanma (Orman, 6.), sonra Kale'ye dek basamak basamak, mekanikle ilk tanışma ağır olmayan bölümde.
+  `yogunluk` elle verilmez: haritayı görmeyen robotun ortanca süresinin logaritması (test ölçer; her bölüm öncekinin en çok 2,2 katı). Harita değişince
+  `npm run test:labirent-dunyasi`. **Sıra değişirse** `labirent-dunyasi-haritalar.js` `SIRA_DEGISIM` + `labirent-dunyasi.js` `SIRA_SURUM`: yıldızlar seviye
+  numarasıyla saklanır, eski kayıt profil başına bir kez taşınır (`Progress` ayarı `labirentSira`). `labirentSon` = son açılan labirent, karttan girince orası
+  açılır; kayıtta yoksa 1'den başlayarak ilk yıldızsız ("en son yıldızlı"dan ARANMAZ: eski çocuğu en zor labirente atıyordu). (9 Ara 2026: 5 haritada bayrak iki yollu köşedeydi, yıldızın biri ancak bayrağın üstünden geçilerek alınıyordu;
   bayrak çıkmaz sokağa alındı, en kısa yollar aynı kaldı.)
 - **Temalar** (`TEMALAR`): `zemin` / `disZemin` / `duvar` / `dis` (çevre süsü) / `ic` (yol süsü) / `cit` / `duvarUst` / `ada` (tek büyük kum adası,
-  `deniz` ile çevresi su) / `su` / `kopru` / `buz` / `kaya` / `kapi` / `isik`; model yerleşimi `{ m: 'paket/ad', en, der, boy, ust, y, adet, don, ton }`
-  (başlıktaki açıklama). `oyunEgim` / `kusEgim` kamera açıları (yüksek duvarlı dünyada dik). **Duvar ve yol rengi her dünyada belirgin farklı
+  `deniz` ile çevresi su) / `su` / `kopru` / `buz` / `kaya` / `kapi` / `isik`; model yerleşimi `{ m: 'paket/ad', en, der, boy, ust, y, adet, don }` + görünüş
+  alanları `renk` (düz renk, dokusu atılır) / `renkler` (malzeme adına göre) / `carp` (doğrusal çarpan) / `kontur` / `bak` / `parilti` (başlıktaki açıklama). `oyunEgim` / `kusEgim` kamera açıları (yüksek duvarlı dünyada dik). **Duvar ve yol rengi her dünyada belirgin farklı
   olmalı** (kullanıcı isteği 9 Ara 2026: ör. Çim'de yeşil çit + kum yol, Meyve'de yeşil ağaç + toprak yol); tema değişince 10 labirent kuş bakışı
-  ve oyun kamerasından çizilip bakılır.
+  ve oyun kamerasından çizilip bakılır. Karakter, ok, yıldız, su ve buz da zeminden ayrılır (parlaklık oranı ≥ 1,6 ya da CIEDE2000 ≥ 20); her "baştan sona"
+  testi bunu ekrandan ölçer. **Bayrak:** `harita` (Kuş Bakışı'nda büyür ve kameraya yatar, `bayrakYatir`), `kumas` (tek katlı yüzeyin açık kenarı da çizilir),
+  `kay` (kare ortasından kayma); kumaşı, kenarı ve kırmızısı on dünyada ekrandan ölçülür.
 - **Modeller:** Kenney 8 paket (Platformer, Cube Pets, Nature, Holiday, Food, Space, Castle, Pirate; CC0) `assets/models/labirent-dunyasi/<paket>/`
   — yalnız kullanılan 97 GLB + dokular + önizlemeler + `LICENSE-kenney.txt`, **değiştirilmeden**; kayıt `data/labirent-modelleri.json` (sha256, ham bayt;
   `.gitattributes` `assets/models/** -text` satır sonunu çevirmez). Nature / Space malzemeleri metal işaretli ve sRGB renkli: yüklemede bir kez
@@ -722,8 +745,9 @@ const ModulAdi = (() => {
 - **Çizim:** model parçası başına bir `InstancedMesh` (düğüm dönüşümü geometriye işlenir), eşyalar tek kopya; Hemisphere + Directional (gölge
   oyuncuyu izler), sis, `pixelRatio ≤ 1,75`. Kamera kipleri: `tanitim` / `oyun` (oyuncuyu izler) / `kus` (bütün labirent).
   **Duvar arkasındaki karakter mor silüetle görünür** (yüksek çitin arkasında yalnız kulaklar kalıyordu): her karakter parçasına aynı geometriyle
-  `MeshBasicMaterial` (`depthFunc: GreaterDepth`, derinlik yazmaz) kopya; opak çizim sırası `renderOrder` 0 duvar / süs / eşya → 1 silüet →
-  1,5 üstünde yürünen yüzeyler (zemin, dış şerit, ada, su, köprü, buz: `top.kur(dunya, tabanlar)`) → 2 karakter. Zemin silüetten sonra
+  `MeshBasicMaterial` (`depthFunc: GreaterDepth`, derinlik yazmaz) kopya; opak çizim sırası `renderOrder` 0 duvar / süs → 1 silüet →
+  1,5 üstünde yürünen yüzeyler (zemin, dış şerit, ada, su, köprü, buz: `top.kur(dunya, tabanlar)`) → 1,6 yer halkası ve parıltı → 1,7-1,8 ipucu oku
+  (derinliğe bakmaz) → 1,9 kenar çizgisi → 2 karakter ve toplananlar. Zemin silüetten sonra
   çizildiği için yere / köprüye gömülen ayak silüet vermez; karakter kendi üstüne silüet düşürmez. Saydam malzeme kullanılmaz (saydamlar opaklardan
   sonra çizilir, sıra bozulur). Model önbellekte kaldığı için silüet bir kez eklenir (`userData.ldSiluetVar`); iskeletli (skinned) modelde
   silüet aynı iskelete bağlı `SkinnedMesh` olur (r128: `skinning: true` ayrı malzeme).
@@ -732,12 +756,15 @@ const ModulAdi = (() => {
   yürüyünce yöne döner. **Oyun kamerası açısı** (`oyunEgim`): yüksek duvarlı temalarda 66-72° (Çim / Kar / Buz / Kale / Orman 70, Ay 68,
   Kumsal 66, Mısır 72, Meyve 68); 62°'de Çim'in başlangıcında karakterin yarısı çitin arkasında kalıyordu. Alçak çitli Çiçek Bahçesi 60°.
 - **Giriş:** ok tuşları / WASD (tanıtımda ok tuşu oyunu başlatır), H / İ ipucu, M / K kuş bakışı; tuval üstünde sürükleme = sanal kol (`.ld-kol`,
-  `touch-action: none`). `dialog[open]` ya da yazı kutusu varken tuşlar oyuna gitmez; pencere odağı gidince basılı tuşlar bırakılır.
+  `touch-action: none`). Her parmak kendi kimliğiyle izlenir: duran parmak kolu tutuyorsa sürüklenen devralır; kısa dokunuş "sürükle" der; `contextmenu` engelli.
+  **Düğmeler:** tarayıcı ikinci parmaktan `click` üretmez; `dugmeParmak` ekranda başka parmak varken basılan `.ld` düğmesinin tıkını kendisi üretir, `ikizTik`
+  tarayıcınınkini eler. Yeni düğme yine yalnız `click` dinler. Düğmenin üstünde 3 sn'den (`DINLENEN`) uzun kalan parmak basış sayılmaz; basılı görünüm `.ld-basili`.
+  "Baştan başla" ilerleme varsa "Emin misin?" diye sorar. Kuş Bakışı düğme ve göstergenin dışındaki boş alana sığar (`alanOlc`, `setViewOffset`). `dialog[open]` ya da yazı kutusu varken tuşlar oyuna gitmez; pencere odağı gidince basılı tuşlar bırakılır.
 - **Yaşam döngüsü:** `nesil` sayacı: `seviyeAc` / `destroy` artırır; `sahneKur` ve `karakterKur` her beklemeden sonra denetler (eski yüklemenin
   eşyası yeni sahneye karışmaz — test bunu 6 yıldız sayarak yakaladı). `destroy`: dinleyiciler, `ResizeObserver`, rAF, `renderer.dispose()` +
   `forceContextLoss()`. Durum: `.ld[data-durum=yukleniyor|tanitim|oyun|bitti][data-seviye][data-bitti][data-yildiz]`; test kancaları
-  `__durum()`, `__hizlandir(k)`, `__adim(dt, n)` (oyun saatini elle ilerletir, döngü yalnız çizer; `__adim(0)` bırakır).
-- **Test:** `npm run test:labirent-dunyasi` (25 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ayrı iş `labirent-3b`, 3 makineye bölünür): tarayıcısız harita / çözücü / karmaşıklık / tempo /
+  `__durum()`, `__hizlandir(k)`, `__adim(dt, n)` (oyun saatini elle ilerletir, döngü yalnız çizer; `__adim(0)` bırakır), `__ekran(satır, sütun, yükseklik)`, `__yerler(model)`.
+- **Test:** `npm run test:labirent-dunyasi` (37 test, 1 işçi — iki yazılım WebGL tarayıcısı aynı anda yavaşlayıp zaman aşımına düşüyordu; CI'da ayrı iş `labirent-3b`, 3 makineye bölünür): tarayıcısız harita / çözücü / karmaşıklık / tempo /
   model kaydı (sha256, CC0, kullanılmayan ya da kayıt dışı dosya yok, yasak model adı yok) / ikon / three.js kaydı; tarayıcıda açılış (sahne
   çizildi), klavye ve duvar, **10 labirent çözücünün rotasıyla baştan sona** (gerçek tuş olayları + `__adim`; buz, ışınlanma, kapı, meyve; seviye sonu
   penceresi + 3 yıldız kaydı), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol (CDP dokunuş), 320 px,
@@ -758,18 +785,18 @@ const ModulAdi = (() => {
   yıldız HEMEN motora gider (`cbs.onLevelRepeat`: yaş seviyesi aynı kalır) — çocuk beklemeden çıksa da kaybolmaz; sıradaki resmin
   parça sayısı yaş bandının içinde ayarlanır (yukarıdaki basamak kuralı). `BITIS_MS` (350) sonra resim bütünleşir ve tepsinin yerinde **bitiş panosu** çıkar (`.yb-altyazi`: ad + yapan +
   `.yb-yildizlar` + `.yb-sonraki` düğmesi); konfeti + `complete` sesini modül çalar. `BEKLE_MS` (4 sn) sonra `sonrakineGec` → sahne `SOLMA_MS` solar →
-  `yapbozBaslat(d.sonraki)`. **Sıradaki resim** (`sonrakiResim`) = resim seçme ekranındaki sıranın bir sonraki kartı; grup çipi seçiliyse o grubun içinde kalır,
+  `yapbozBaslat(d.sonraki)`. **Sıradaki resim** (`sonrakiResim`) = resim seçme ekranındaki sıranın bir sonraki BİTMEMİŞ kartı (hepsi bittiyse bir sonraki); grup çipi seçiliyse o grubun içinde kalır,
   sonuncudan başa döner. Düğme hem haber verir (sıradaki resmin küçüğü + `--bekle` süresince dolan şerit) hem kestirme (basan beklemez). Çocuk "Resimler"e /
   hub'a dönerse `durum` değişir, bekleyen zamanlayıcılar hiçbir şey yapmaz. Pano tepsiye SIĞMALI: `yerlestir` tepsinin boyuna göre sınıf verir
   (`yb-kisa` < 236 px: süs ikonu yok · `yb-siki` < 176: küçük ölçüler · `yb-minik` < 132: yapan satırı yok · `yb-dar` < 250 px en: düğmede yazı yok) — testte ölçülür.
   `.yb-sonraki` `click`e ek olarak `pointerup`la da çalışır: dokunmatik Chromium'da parça SAVRULARAK bırakılınca (parmak hareket ederken kalkınca) ardından gelen
-  ilk dokunuş `click` üretmiyor (benzetimde ölçüldü; parmak durup kalkınca üretiyor). `.yb-geri` / `.yb-ornek` yalnız `click` dinler (pointerup'ta DOM'u hemen
-  değiştirmek hayalet tıklama doğurur) — aynı durumda ilk dokunuş boşa gidebilir; gerçek telefonda doğrulanmadı.
+  ilk dokunuş `click` üretmiyor (benzetimde ölçüldü; parmak durup kalkınca üretiyor). Üç düğme de (`.yb-sonraki`, `.yb-geri`, `.yb-ornek`)
+  `dugmeBagla` ile bağlıdır: click + pointerup, geç gelen click yutulur.
 - Kesim: parçalar DOSYA DEĞİL. Tek JPG'den çalışma anında `Path2D` + `clip()` ile kesilir; her iç kenar üç kübik Bézier (boyun + yuvarlak kulak), tohumlu rastgele
   (`<resim id>:<sut>x<sat>` → aynı resim + seviye hep aynı kesilir). Komşular aynı kenarı ileri/geri dolaşır → boşluksuz oturur (test alanla ölçer). `KULAK`/`OYNAMA` değişirse `PAY` ≥ 3·KULAK + OYNAMA kalmalı.
 - Girdi: Pointer Events sahnede (`.yb-sahne`, `touch-action: none`), parçalar `pointer-events: none` (saydam kenar payı komşuyu kapatmasın) — tepside isabet YUVAYA göre hesaplanır.
   Sürükle-bırak + dokun-seç/dokun-yerleştir. Doğru hücre ya da yuvanın 0,6 hücre yakını = oturur; tahtada yanlış hücre = hata (parça tepsiye döner); tahta dışına bırakmak hata değil.
-  Dokunmatikte parça parmağın 0,55 hücre üstünde taşınır. Yıldız: hata ≤ ⌈n/4⌉ → 3, ≤ n → 2, yoksa 1 (`onComplete(yildiz)`).
+  Dokunmatikte parça parmağın en çok `PARMAK_PAYI` (44 px) üstünde taşınır; bırakınca parmağın YA DA parçanın gözü doğruysa oturur, hata yalnız ikisi de tahtada ve yanlış gözdeyken sayılır (`birakmaKarari`). Her parmak ayrı izlenir (`d.tutan`: pointerId → parça); duran parmağın kalkması seçim sayılmaz; ikinci parmağın düğme/kart dokunuşunu `ikinciParmak` tıklamaya çevirir. Yıldız: hata ≤ ⌈n/4⌉ → 3, ≤ n → 2, yoksa 1 (`onComplete(yildiz)`).
 - Yerleşim (`olc`): geniş ekranda tepsi sağda (%36), dik ekranda altta. Tepsideki parçanın kısa kenarı `TEPSI_HEDEF` (48 px) altına düşecekse hepsi dizilmez:
   sığdığı kadarı görünür, kalanı SIRADA bekler (`.yb-sirada`, "+N" etiketi); parça oturunca boşalan yuvaya sıradaki gelir. Sıra oyunu kilitlemez (her parça her an konabilir).
   Tepside iki dikdörtgen var: `geo.tg` = görünen kesikli çerçeve, `geo.te` = yuvaların dizildiği alan (çerçeveden kulak payı kadar içeride: kenardaki parçanın kulağı
@@ -790,10 +817,16 @@ const ModulAdi = (() => {
   (içerik sınırı) → `npm run yapboz:check`. Geniş tek renk alanı olan resim (gece göğü, düz duvar) üst seviyelerde ayırt edilemeyen parça üretir; seçerken dikkat.
   Kaynakta çerçeve/boş köşe varsa `kirp`. **Yeni grup** = "gruplar"a kayıt + `data/icons.json` "dosyalar"a `assets/images/oyun/yapboz/grup-<id>.svg` (Plush adıyla) + `npm run icons`
   + `css/yapboz.css`'te grubun dört rengi (yoksa varsayılan mavi kalır); ikon eksikse `yapboz:check` durur. Commons art arda çok istekte 429 döner: araç bekleyip sürdürür.
-- Test: `npm run test:yapboz` (12 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = yaş seviyesi,
+- **Kayıt (`Progress` ayarları):** `yapbozYas` (son yaş) · `yapbozBiten` `{ <resim id>: '0300' }` = her yaş seviyesinde o resmin en iyi yıldızı · `yapbozYarim` `{ '<resim id>_<yaş>': '<basamak>.<hata>.<yerleşen parça no,…>' }`.
+  Kesim tohumlu olduğu için parça numarası (satır × sütun sayısı + sütun) yeter; her yerleşmede anında yazılır, bitince silinir, bozuk kayıt yok sayılır (`yarimCoz`). Kesim ya da `levels[].basamak` değişirse eski yarım kayıtlar
+  başka parçayı gösterir: anahtarın adını değiştir. Kartta bitince yıldızlar (`.yb-kart-bitti`), yarımken "12 / 30" hapı (`.yb-kart-yarim`), grup başlığında "5 / 18" (`.yb-grup-sayi`); hepsi seçili yaşa göre (`isaretle`).
+- **Klavye:** sahne odaklanır; oklar tepside gezer, Enter / boşluk alır, oklar göze götürür, Enter koyar; tahtanın tepsiye bakan kenarından çıkınca tepsiye döner (`tus`, `imlecCiz`, `.yb-imlec`). Galeride Enter sıradaki resmi açar (`galeriTus`).
+- **Ağ:** önce 400 px'lik küçük resimle başlar, büyüğü inince parçalar yeniden çizilir; ikisi de inmezse "Bir daha dene" düğmesi + `TEKRAR_MS` aralıkla ve ağ dönünce kendiliğinden. Düğme simgeleri menü açılınca iner ve bellekte tutulur; inmeyenin yerinde kırık resim çıkmaz. WebKit aynı `src` yeniden yazılınca istek ATMAZ: önce `removeAttribute('src')`.
+- **Üst çubuk:** `js/engine.js` küçük yaşları "bitti" yeşili yapıp bitişte yıldızı boşaltıyor; `ustCubuk(yildiz)` bunu yalnız Yapboz ekranında düzeltir.
+- Test: `npm run test:yapboz` (24 test; `Yapboz.__durum()` test kancası parça/hedef konumlarını ekran koordinatında verir, ayrıca `seviye` = yaş seviyesi,
   `basamak`, `sonrakiParca` = SIRADAKİ yapbozun parça sayısı, `sonraki` = bitince gelecek resmin kimliği, `bekle`). `Yapboz.__basamak(b)` yaş bandının basamağını
   doğrudan kurar (30 parçayı iki resim çözmeden denemek için). `Yapboz.__bekle(ms)` biten resmin ekranda kalma süresini değiştirir: pano / kesim ölçen test
-  süreyi UZATIR (denetimler yavaş makinede geçişle yarışmasın), yalnız geçişi deneyen kısaltır. Kayıt: yalnız `Progress` ayarı `yapbozYas` (ilerleme motorun yıldızlarında).
+  süreyi UZATIR (denetimler yavaş makinede geçişle yarışmasın), yalnız geçişi deneyen kısaltır. Kural testi: `node tests/yapboz-motor.mjs`.
   Test fikstürü (`tests/helpers/guest-seed.js`) her sayfa yüklemesinde ilerlemeyi yeniden yazar → kalıcılık sayfa yenileyerek DEĞİL, `GameEngine.startGame(Yapboz, 1)` ile denenir.
 
 ### Altın Avı (online, kendi lobisi — `js/games/altin-avi.js`, `rooms/altin-avi/<KOD>`)

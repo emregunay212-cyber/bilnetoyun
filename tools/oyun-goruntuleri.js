@@ -333,7 +333,7 @@ const ADIMLAR = {
               await new Promise((r) => setTimeout(r, 600));
               document.querySelector('.chess-cell[data-kare="c3"]').click();
             })()` },
-    'obur-delik': { tikla: ['.bolum-kart'], sonra: 8500 },      // 3B sahne + geri sayım
+    'obur-delik': { tikla: ['.bolum-kart'], sabir: 20000, sonra: 8500 },      // 3B sahne + geri sayım; yazılım WebGL'de tıklama 3 sn'yi bulur
     'on-parmak': { tikla: ['.op-picker__bolum'] },
     'ritim-kosusu': { tikla: ['.bolum-kart'], sonra: 700 },     // koşu kendiliğinden başlar; ilk engelden önce
     'yapboz': { tikla: ['.yb-kart'], sonra: 900 },             // ilk resim seçilsin, parçalar tepsiye dizilsin
@@ -472,7 +472,7 @@ async function main() {
                 for (const sel of plan.tikla || []) {
                     const el = kok.locator(sel).first();
                     if (!(await el.count())) continue;
-                    await el.click({ timeout: 3000 }).then(() => { tiklandi = true; }).catch(() => {});
+                    await el.click({ timeout: plan.sabir || 3000 }).then(() => { tiklandi = true; }).catch(() => {});
                     await page.waitForTimeout(plan.ara || 900);
                 }
                 if (plan.kur) { const f = page.frames().find((x) => x.url().includes('/games/' + g.slug + '/')) || page.mainFrame(); await f.evaluate(plan.kur); await page.waitForTimeout(700); }

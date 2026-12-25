@@ -1,10 +1,118 @@
-html, body { margin: 0; height: 100%; background: #05050f; overflow: hidden; }
-#yy-kap { position: relative; width: 100%; height: 100%; }
-#unity-canvas { display: block; width: 100%; height: 100%; background: #05050f; outline: none; }
-#yy-yukleme { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 14px; background: #05050f; color: #fff; font-family: system-ui, "Segoe UI", sans-serif; }
+:root { --cam: rgba(10, 15, 36, .92); --cizgi: #5fc3e6; --yazi: #dbebff; --kehribar: #ffb03b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #05050f; overflow: hidden; overscroll-behavior: none; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { font-family: Nunito, system-ui, "Segoe UI", sans-serif; color: var(--yazi); }
+[hidden] { display: none !important; }
+/* Satır açıkça %100: "auto" kalırsa tuvalin height: 100% değeri kendi çizim oranından büyür, geniş pencerede roket ekranın altında kalır */
+#yy-kap { position: relative; width: 100%; height: 100%; display: grid; grid-template: 100% / 100%; place-items: center; }
+#unity-canvas { display: block; width: 100%; height: 100%; background: #05050f; outline: none; touch-action: none; }
+.yy-gizli-yazi { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Yükleme */
+#yy-yukleme { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 12px; background: #05050f; color: #fff; }
 #yy-yukleme.gizli { display: none; }
-.yy-baslik { font-size: clamp(20px, 4vw, 34px); font-weight: 700; }
-.yy-cubuk { width: min(70%, 360px); height: 12px; border-radius: 6px; background: rgba(255,255,255,.15); overflow: hidden; }
+.yy-baslik { font: 700 clamp(22px, 5vw, 36px) Fredoka, Nunito, sans-serif; text-align: center; }
+.yy-cubuk { width: min(70%, 360px); height: 14px; border-radius: 7px; background: rgba(255, 255, 255, .15); overflow: hidden; }
 #yy-dolu { width: 0; height: 100%; background: #4cd964; transition: width .2s; }
-#yy-mesaj { font-size: 15px; opacity: .85; text-align: center; padding: 0 16px; }
+#yy-mesaj { font-size: 17px; text-align: center; }
+.yy-kaynak { margin: 0; font-size: 14px; line-height: 1.3; color: #a9bcd8; text-align: center; }
+
+/* Düğmeler */
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:focus { outline: none; }
+.klavye button:focus { outline: 3px solid #fff; outline-offset: 2px; }   /* parmakla oynayan çocuk çerçeve görmesin */
+.yy-dugmeler button { border-radius: 14px; }
+.yy-sag-ust { position: absolute; z-index: 2; width: 48px; height: 48px; border-radius: 50%; transform: translate(-50%, -50%); }
+#yy-duraklat { display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(13, 18, 40, .8); box-shadow: inset 0 0 0 2px var(--cizgi); }
+#yy-duraklat i { width: 6px; height: 18px; border-radius: 2px; background: #fff; }
+.yy-dugmeler { display: flex; justify-content: center; align-items: flex-start; gap: 22px; }
+.yy-dugmeler button { display: grid; justify-items: center; gap: 2px; min-width: 76px; font-weight: 800; font-size: 16px; line-height: 1.2; }
+.yy-dugmeler img { display: block; width: 60px; height: 60px; object-fit: contain; transition: transform .12s ease-out; }
+.yy-dugmeler .yy-orta img { width: 46px; height: 46px; margin: 7px; }
+.yy-dugmeler button:active img { transform: scale(.92); }
+
+/* Gelen gezegen: ok hep gezegenin geldiği yanı gösterir */
+#yy-gelen { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; border-radius: 23px; pointer-events: none;
+    background: var(--cam); box-shadow: inset 0 0 0 2px var(--cizgi); font-size: 19px; font-weight: 800; white-space: nowrap; color: #fff; }
+#yy-gelen img { display: block; height: 34px; width: 34px; object-fit: contain; }
+#yy-gelen #yy-gelen-ok { width: 52px; height: 22px; animation: yy-goster .7s ease-in-out infinite alternate; }
+#yy-gelen.sol { flex-direction: row; }
+#yy-gelen.sol #yy-gelen-ok { --yon: -1; }
+#yy-gelen.sag { flex-direction: row-reverse; }
+@media (min-width: 900px) and (min-height: 560px) {
+    #yy-gelen { gap: 12px; height: 60px; padding: 0 20px; border-radius: 30px; font-size: 26px; }
+    #yy-gelen img { width: 46px; height: 46px; }
+    #yy-gelen #yy-gelen-ok { width: 78px; height: 30px; }
+}
+@keyframes yy-goster { from { transform: scaleX(var(--yon, 1)); } to { transform: translateX(calc(var(--yon, 1) * 5px)) scaleX(var(--yon, 1)); } }
+
+/* Seviye düğmeleri */
+#yy-secim { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+#yy-secim button { width: 44px; height: 44px; border-radius: 12px; font: 800 20px Nunito, sans-serif; background: var(--cam); box-shadow: inset 0 0 0 2px var(--cizgi); color: #fff; }
+#yy-secim button:not(:disabled):active, #yy-duraklat:active { background: #24508a; }
+#yy-secim button.gecti { color: var(--kehribar); box-shadow: inset 0 0 0 2px var(--kehribar); }
+#yy-secim button.simdi { background: var(--cizgi); color: #0a0f24; }
+#yy-secim button:disabled { color: #8494b0; box-shadow: inset 0 0 0 2px #3c4a68; cursor: default; }
+#yy-secim.yan { transform: none; flex-wrap: wrap; width: 144px; }   /* yatayda oyun bitince: sol göstergenin altında üçerli iki sıra */
+#yy-mola-secim #yy-secim { position: static; transform: none; justify-content: center; flex-wrap: wrap; }
+@media (max-width: 310px) { #yy-secim { gap: 2px; } }   /* 320 px telefonda çerçeve 288 px: altı düğme sığsın */
+
+/* Mola, geri sayım, kart */
+.yy-perde { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 8px; background: rgba(5, 7, 20, .6); }
+.yy-panel { display: grid; gap: 14px; max-width: 100%; max-height: 100%; padding: 18px 20px; border-radius: 18px; background: linear-gradient(#1c2740, #0f1630); box-shadow: inset 0 0 0 2px var(--cizgi), 0 8px 30px rgba(0, 0, 0, .5); }
+.yy-panel h2 { margin: 0; font: 700 32px/1.1 Fredoka, Nunito, sans-serif; color: var(--kehribar); text-align: center; }
+#yy-say { position: absolute; z-index: 5; pointer-events: none; font: 700 clamp(90px, 26vmin, 190px)/1 Fredoka, Nunito, sans-serif; color: #fff; text-shadow: 0 0 18px #0a0f24, 0 4px 0 #0a0f24; }
+.yy-uzay { background: radial-gradient(1px 1px at 12% 22%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 82% 14%, #ffe9b8 99%, transparent), radial-gradient(1px 1px at 68% 78%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 24% 84%, #cfe2ff 99%, transparent), radial-gradient(1px 1px at 45% 8%, #fff 99%, transparent), radial-gradient(1px 1px at 93% 58%, #fff 99%, transparent), linear-gradient(#1b1446, #2a1f66 55%, #1b1446); }
+.yy-gezegen { width: min(100%, 420px); justify-items: center; }
+.yy-gezegen h2 { font-size: 34px; }
+.yy-gezegen ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 19px; font-weight: 700; line-height: 1.25; text-align: center; }
+
+/* Roket gezegene yumuşakça değer, geri seker, başı döner; toz kalkar */
+.yy-sahne { position: relative; width: min(100%, 300px); height: clamp(96px, 30vh, 210px); }
+#yy-kart-resim { position: absolute; right: 4%; top: 0; height: 100%; width: 66%; object-fit: contain; animation: yy-esne .5s ease-out; }
+.yy-roket { position: absolute; left: 6%; bottom: 4%; height: 62%; aspect-ratio: 192 / 420; transform: rotate(-14deg); animation: yy-sek 1.1s cubic-bezier(.2, .7, .3, 1), yy-suzul 2.6s 1.1s ease-in-out infinite; }
+.yy-roket > img { display: block; height: 100%; }
+.yy-yildizlar { position: absolute; left: 50%; top: -4%; width: 0; height: 0; transform: scaleY(.42); }
+.yy-yildizlar img { position: absolute; width: 26px; height: 26px; margin: -13px; animation: yy-don 1.5s linear infinite; }
+.yy-yildizlar img:nth-child(2) { animation-delay: -.5s; }
+.yy-yildizlar img:nth-child(3) { animation-delay: -1s; }
+.yy-toz { position: absolute; left: 34%; top: 52%; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, rgba(236, 228, 214, .95), rgba(236, 228, 214, 0) 70%); opacity: 0; animation: yy-toz 1.1s .12s ease-out; }
+.yy-toz:nth-of-type(2) { --x: -30px; --y: -34px; }
+.yy-toz:nth-of-type(3) { --x: -42px; --y: 16px; }
+.yy-toz:nth-of-type(4) { --x: 6px; --y: 44px; }
+@keyframes yy-sek { 0% { transform: translate(70%, -6%) rotate(24deg); } 45% { transform: translate(-22%, 4%) rotate(-34deg); } 75% { transform: translate(6%, 0) rotate(-6deg); } 100% { transform: rotate(-14deg); } }
+@keyframes yy-suzul { 50% { transform: translateY(-5%) rotate(-7deg); } }
+@keyframes yy-don { from { transform: rotate(0) translateX(38px) rotate(0) scaleY(2.38); } to { transform: rotate(360deg) translateX(38px) rotate(-360deg) scaleY(2.38); } }
+@keyframes yy-toz { 0% { opacity: .95; transform: scale(.4); } 100% { opacity: 0; transform: translate(var(--x, 14px), var(--y, -44px)) scale(1.7); } }
+@keyframes yy-esne { 0% { transform: scale(.94, 1.04); } 60% { transform: scale(1.03, .98); } 100% { transform: none; } }
+
+/* Geçilen gezegenlerin adları (seviye bitince): üstte, göstergelerin yanında ya da altında; orası istasyondan, roketten ve düğmelerden boştur.
+   Yeri, eni ve yazı boyu: boot.js yerlestir */
+#yy-ozet { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); width: max-content; min-width: min-content; margin: 0; padding: .2em .7em; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .7em;
+    border-radius: 1em; background: var(--cam); box-shadow: inset 0 0 0 2px var(--cizgi); font-weight: 800; line-height: 1.35; color: #fff; }
+#yy-ozet.yan { left: auto; transform: none; }
+#yy-ozet li { display: flex; align-items: center; gap: .25em; white-space: nowrap; }
+#yy-ozet img { width: calc(var(--resim) * 1.15); height: var(--resim); object-fit: contain; }
+
+/* Alçak ekran (yatay telefon): resim solda, yazı sağda */
+@media (orientation: landscape) and (max-height: 520px) {
+    .yy-gezegen { width: min(100%, 620px); grid-template-columns: minmax(150px, 42%) 1fr; align-items: center; gap: 6px 14px; padding: 10px 14px; }
+    .yy-gezegen .yy-sahne { grid-row: span 2; width: 100%; height: min(58vh, 200px); }
+    .yy-gezegen h2, .yy-gezegen ul { text-align: left; }
+    .yy-gezegen .yy-yazi { justify-self: start; }
+    #yy-mola .yy-panel { gap: 8px; padding: 10px 16px; }
+}
+@media (max-height: 380px) {
+    .yy-panel { gap: 8px; padding: 10px 12px; }
+    .yy-panel h2, .yy-gezegen h2 { font-size: 26px; }
+    .yy-gezegen ul { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .yy-roket, #yy-kart-resim, .yy-yildizlar img, .yy-toz, #yy-gelen #yy-gelen-ok { animation: none; }
+    #yy-gelen #yy-gelen-ok { transform: scaleX(var(--yon, 1)); }
+    .yy-yildizlar img { transform: translateX(-34px) scaleY(2.38); }
+    .yy-yildizlar img:nth-child(2) { transform: translate(0, -30px) scaleY(2.38); }
+    .yy-yildizlar img:nth-child(3) { transform: translateX(34px) scaleY(2.38); }
+}
