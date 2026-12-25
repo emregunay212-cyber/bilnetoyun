@@ -50,6 +50,8 @@ const Lobby = (() => {
     container = gameArea;
     onGameStart = callbacks?.onGameStart;
     Multiplayer.durumIzle(baglantiSeridi);
+    // Kelime oyunları: temiz sözcük listesi çocuk kelimesini yazmadan insin
+    if (!HEMEN_BASLAR.includes(gameType) && window.SozcukBankasi && window.SozcukBankasi.hazirla) Promise.resolve(window.SozcukBankasi.hazirla()).catch(() => {});
     renderMainMenu();
   }
 

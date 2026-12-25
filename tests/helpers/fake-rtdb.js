@@ -24,7 +24,7 @@ function fakeFirebaseScript(opts = {}) {
         const serverNow = () => Date.now() + OFFSET;
         const TS = { '.sv': 'timestamp' };
         let tree = {};
-        const listeners = [];   // { path, cb }
+        const listeners = [];   // { path, duz, cb }
         const writes = [];      // { path, value }
         const clone = (v) => (v === undefined || v === null ? null : JSON.parse(JSON.stringify(v)));
         const split = (p) => String(p).split('/').filter(Boolean);
@@ -34,7 +34,7 @@ function fakeFirebaseScript(opts = {}) {
                 if (v['.sv'] === 'timestamp') return serverNow();
                 const o = Array.isArray(v) ? [] : {};
                 for (const k of Object.keys(v)) { const r = resolve(v[k]); if (r !== null) o[k] = r; }
-                return o;
+                return Object.keys(o).length ? o : null;      // gerçek RTDB boş nesne ve boş dizi saklamaz: okuyan null görür
             }
             return v === undefined ? null : v;
         };
@@ -58,7 +58,8 @@ function fakeFirebaseScript(opts = {}) {
                 if (Object.keys(chain[i]).length === 0) delete chain[i - 1][ks[i - 1]]; else break;
             }
         };
-        const related = (a, b) => { a = split(a).join('/'); b = split(b).join('/'); return a === b || a === '' || b === '' || a.startsWith(b + '/') || b.startsWith(a + '/'); };
+        const duz = (p) => split(p).join('/');
+        const related = (a, b) => a === b || a === '' || b === '' || a.startsWith(b + '/') || b.startsWith(a + '/');
         const snap = (path) => ({
             key: split(path).slice(-1)[0] || null,
             val: () => clone(getAt(path)),
@@ -70,8 +71,9 @@ function fakeFirebaseScript(opts = {}) {
             },
         });
         const notify = (path) => {
+            const yol = duz(path);
             for (const l of listeners.slice()) {
-                if (!related(l.path, path)) continue;
+                if (!related(l.duz, yol)) continue;
                 Promise.resolve().then(() => { if (listeners.includes(l)) l.cb(snap(l.path)); });
             }
         };
@@ -104,7 +106,7 @@ function fakeFirebaseScript(opts = {}) {
                 key: split(path).slice(-1)[0] || null,
                 child: (p) => makeRef(join(path, p)),
                 on(ev, cb) {
-                    const l = { path, cb };
+                    const l = { path, duz: duz(path), cb };
                     listeners.push(l);
                     const sp = special(path);
                     Promise.resolve().then(() => { if (listeners.includes(l)) cb(sp !== undefined ? { val: () => sp, exists: () => true } : snap(path)); });

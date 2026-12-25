@@ -269,6 +269,7 @@ const Multiplayer = (() => {
         hostGuesses: [], guestGuesses: [],
         hostRevealed: [], guestRevealed: [],
         hostGuessedWord: false, guestGuessedWord: false,
+        ...(gameType === 'harf-tahmin' ? { hostKural: HARF_KURALI } : {}),
         createdAt: firebase.database.ServerValue.TIMESTAMP
       };
     }
@@ -383,7 +384,8 @@ const Multiplayer = (() => {
       if (oda.state !== 'WAITING' || !oda.presence || !oda.presence.host) return undefined;
       if (oda.guestId && oda.guestId !== ben) { neden = 'LOBBY_FULL'; return undefined; }
       neden = null;
-      return Object.assign({}, oda, { guestId: ben, guestName: playerName, state: KELIME_OYUNU.includes(oda.gameType) ? 'WORD_SETUP' : 'PLAYING' });
+      return Object.assign({}, oda, { guestId: ben, guestName: playerName, state: KELIME_OYUNU.includes(oda.gameType) ? 'WORD_SETUP' : 'PLAYING' },
+        oda.gameType === 'harf-tahmin' ? { guestKural: HARF_KURALI } : {});
     }, undefined, false);
     // Koltuk alındı ama çocuk o arada çıktı: oda kapanır, kurucu boş maçta beklemez
     soz.then((s) => {
@@ -485,161 +487,173 @@ const Multiplayer = (() => {
   }
 
   // ── Kelime/Harf Tahmin ──
+  // Olay ve alan sözleşmesi, eski sürümle uyum: tests/tahmin-ag-motor.mjs başlığı.
+
+  // Harf Tahmin'in yeni kuralı: yalnız YANLIŞ harf hak yer; kurucu önce bitirirse katılan son sırasını oynar. Yalnız iki taraf da
+  // odaya bu numarayı yazdıysa geçerlidir: eski sürümü açık kalmış çocukla eski kural oynanır, iki ekran aynı şeyi görür
+  const HARF_KURALI = 2;
+  const yeniHarfKurali = (lobby) => lobby.gameType === 'harf-tahmin' && Number(lobby.hostKural) >= 2 && Number(lobby.guestKural) >= 2;
+
+  const dizi = (v) => Object.values(v || {});      // Firebase boş diziyi saklamaz
+  const oteki = (rol) => (rol === 'host' ? 'guest' : 'host');
+  const temizle = (s) => trUpper(String(s || '').trim());
+
+  // ── Süzgeç: tanımadığı çocuğun ekranına yalnız temiz listedeki sözcük çıkar (js/sozcuk-bankasi.js) ──
+  const banka = () => window.SozcukBankasi || null;
+  /** Banka "evet" demiyorsa (ya da hiç inmediyse) hayır */
+  const gosterilir = (kelime) => !!(kelime && banka() && banka().gosterilebilir(kelime) === true);
+  const ortu = (kelime) => '•'.repeat(Math.min(String(kelime || '').length, 8));
+
+  /** Geniş liste hâlâ iniyorsa kısa süre beklenir; inmezse yalnız bankadaki sözcükler geçer */
+  function bankaBekle() {
+    if (!banka() || !banka().hazirla) return Promise.resolve();
+    return Promise.race([Promise.resolve(banka().hazirla()).catch(() => {}), new Promise((coz) => { setTimeout(coz, 4000); })]);
+  }
+
+  /** Listede olmayan tahmin hak yemez. Liste inmediyse ya da saklanan sözcük listede yoksa (eski sürüm) denetim kalkar: yoksa hiç bulunamazdı */
+  function tahminOlur(tahmin, gizli) {
+    const b = banka();
+    if (!b || tahmin === gizli || b.gecerliMi(gizli) === false) return true;
+    const gecerli = b.gecerliMi(tahmin);
+    return gecerli === null || (gecerli === true && gosterilir(tahmin));
+  }
 
   async function setWord(word) {
-    if (!currentLobbyId) return;
-    const ref = db.ref('lobbies/' + currentLobbyId);
-    const cleanWord = trUpper((word || '').trim());
+    const oda = currentLobbyId, ben = currentRole;
+    if (!oda) return;
+    const kelime = temizle(word);
+    if (!gosterilir(kelime)) await bankaBekle();
+    if (oda !== currentLobbyId) return;      // beklerken çocuk çıktı
+    if (!gosterilir(kelime)) return emit('ERROR', { code: 'WORD_NOT_LISTED', message: 'Bu kelimeyi listemizde bulamadık. Başka bir kelime yaz.' });
 
-    const field = currentRole === 'host' ? 'hostWord' : 'guestWord';
-    await ref.child(field).set(cleanWord);
+    const ref = db.ref('lobbies/' + oda);
+    await ref.child(ben + 'Word').set(kelime);
     emit('WORD_ACCEPTED', {});
 
-    // İki kelime de girildi mi kontrol et
-    const snap = await ref.once('value');
-    const lobby = snap.val();
-    if (lobby && lobby.hostWord && lobby.guestWord) {
-      await ref.update({ state: 'PLAYING', currentTurn: 'host', turnNumber: 1 });
+    // İki kelime de girildiyse maç başlar. İkisi aynı anda yazınca iki taraf da başlatır: geç gelen yazı, o arada oynanmış
+    // hamlenin sırasını geri almasın diye currentTurn yazılmaz (oda zaten 'host' ile kurulur)
+    const lobby = (await ref.once('value')).val();
+    if (lobby && lobby.state === 'WORD_SETUP' && lobby.hostWord && lobby.guestWord) {
+      await ref.update({ state: 'PLAYING', turnNumber: 1 });
     }
   }
 
+  /** Sıra bu çocuktaysa odanın o anki hâli; değilse null (sıra ötekindeyse söylenir) */
+  async function siradaki() {
+    const oda = currentLobbyId, ben = currentRole;
+    if (!oda) return null;
+    const ref = db.ref('lobbies/' + oda);
+    const lobby = (await ref.once('value')).val();
+    if (!lobby || lobby.state !== 'PLAYING' || oda !== currentLobbyId) return null;      // rakip çıktı, oda silindi ya da maç bitti
+    if (lobby.currentTurn !== ben) {
+      emit('ERROR', { code: 'NOT_YOUR_TURN', message: 'Senin sıran değil' });
+      return null;
+    }
+    const o = oteki(ben);
+    return { ref, lobby, ben, o, gizli: String(lobby[o + 'Word'] || ''), benim: dizi(lobby[ben + 'Guesses']), onun: dizi(lobby[o + 'Guesses']) };
+  }
+
+  /** Sırayı karşıya geçirir */
+  function siraVer(updates, lobby, kime) {
+    updates.currentTurn = kime;
+    if (kime === 'host') updates.turnNumber = (lobby.turnNumber || 0) + 1;
+  }
+  const bitir = (updates, kazanan) => Object.assign(updates, { state: 'FINISHED', winner: kazanan });
+
   async function guessWord(guess) {
-    if (!currentLobbyId) return;
-    const ref = db.ref('lobbies/' + currentLobbyId);
-    const snap = await ref.once('value');
-    const lobby = snap.val();
-    if (!lobby) return;      // rakip çıktı, oda silindi
+    const s = await siradaki();
+    if (!s) return;
+    const { ref, lobby, ben, o, gizli, benim, onun } = s;
+    const tahmin = temizle(guess);
+    if (!tahminOlur(tahmin, gizli)) return emit('ERROR', { code: 'INVALID_GUESS', message: 'Bunu listemizde bulamadık, başka dene.' });
 
-    if (lobby.currentTurn !== currentRole) {
-      return emit('ERROR', { code: 'NOT_YOUR_TURN', message: 'Senin sıran değil' });
-    }
+    const bildi = tahmin === gizli, oBildi = !!lobby[o + 'GuessedWord'];
+    benim.push({ guess: tahmin, results: harfDurumu(tahmin, gizli) });
+    const updates = { [ben + 'Guesses']: benim };
+    if (bildi) updates[ben + 'GuessedWord'] = true;
 
-    const cleanGuess = trUpper((guess || '').trim());
-    const targetWord = currentRole === 'host' ? lobby.guestWord : lobby.hostWord;
-    const results = [];
-    let allCorrect = true;
-
-    for (let i = 0; i < cleanGuess.length; i++) {
-      if (cleanGuess[i] === targetWord[i]) {
-        results.push({ letter: cleanGuess[i], status: 'green' });
-      } else {
-        results.push({ letter: cleanGuess[i], status: 'red' });
-        allCorrect = false;
-      }
-    }
-
-    // Tahmini kaydet
-    const guessField = currentRole === 'host' ? 'hostGuesses' : 'guestGuesses';
-    const guesses = lobby[guessField] || [];
-    guesses.push({ guess: cleanGuess, results });
-
-    const updates = { [guessField]: guesses };
-
-    if (allCorrect) {
-      updates[currentRole === 'host' ? 'hostGuessedWord' : 'guestGuessedWord'] = true;
-    }
-
-    // Sıra değiştir
-    const otherRole = currentRole === 'host' ? 'guest' : 'host';
-    const otherGuessed = otherRole === 'host' ? (lobby.hostGuessedWord || false) : (lobby.guestGuessedWord || false);
-
-    if (allCorrect && otherGuessed) {
-      updates.state = 'FINISHED';
-      updates.winner = 'draw';
-    } else if (allCorrect) {
-      updates.state = 'FINISHED';
-      updates.winner = currentRole; // Ilk bilen kazanir
-    } else if (otherGuessed) {
-      updates.state = 'FINISHED';
-      updates.winner = otherRole;
-    } else {
-      const hostG = guessField === 'hostGuesses' ? guesses : (lobby.hostGuesses || []);
-      const guestG = guessField === 'guestGuesses' ? guesses : (lobby.guestGuesses || []);
-      if (hostG.length >= lobby.maxTurns && guestG.length >= lobby.maxTurns) {
-        updates.state = 'FINISHED';
-        updates.winner = 'draw';
-      } else {
-        updates.currentTurn = currentRole === 'host' ? 'guest' : 'host';
-        if (updates.currentTurn === 'host') updates.turnNumber = (lobby.turnNumber || 0) + 1;
-      }
-    }
+    if (bildi && oBildi) bitir(updates, 'draw');
+    // Hep kurucu başlar: önce o bulursa katılan son hakkını oynar. Eski sürüm de bu odayı doğru bitirir (öteki bulmuşsa ilk tahminde biter)
+    else if (bildi && ben === 'host' && onun.length < benim.length) siraVer(updates, lobby, o);
+    else if (bildi) bitir(updates, ben);
+    else if (oBildi) bitir(updates, o);
+    else if (benim.length >= lobby.maxTurns && onun.length >= lobby.maxTurns) bitir(updates, 'draw');
+    else siraVer(updates, lobby, o);
 
     await ref.update(updates);
   }
 
   async function guessLetter(letter) {
-    if (!currentLobbyId) return;
-    const ref = db.ref('lobbies/' + currentLobbyId);
-    const snap = await ref.once('value');
-    const lobby = snap.val();
-    if (!lobby) return;      // rakip çıktı, oda silindi
-
-    if (lobby.currentTurn !== currentRole) {
-      return emit('ERROR', { code: 'NOT_YOUR_TURN', message: 'Senin sıran değil' });
-    }
-
-    const cleanLetter = trUpper((letter || '').trim());
-    const targetWord = currentRole === 'host' ? lobby.guestWord : lobby.hostWord;
-    const myRevealed = currentRole === 'host' ? (lobby.hostRevealed || []) : (lobby.guestRevealed || []);
-    const myGuesses = currentRole === 'host' ? (lobby.hostGuesses || []) : (lobby.guestGuesses || []);
-
-    if (myGuesses.some(g => g.letter === cleanLetter)) {
+    const s = await siradaki();
+    if (!s) return;
+    const { ref, lobby, ben, o, gizli, benim, onun } = s;
+    const harf = temizle(letter);
+    if (harf.length !== 1) return;
+    if (benim.some((g) => g.letter === harf)) {
       return emit('ERROR', { code: 'ALREADY_GUESSED', message: 'Bu harfi zaten tahmin ettin' });
     }
 
-    const positions = [];
-    for (let i = 0; i < targetWord.length; i++) {
-      if (targetWord[i] === cleanLetter) {
-        positions.push(i);
-        if (!myRevealed.includes(i)) myRevealed.push(i);
-      }
-    }
+    const yeni = yeniHarfKurali(lobby), positions = yerler(harf, gizli), hit = positions.length > 0;
+    benim.push({ letter: harf, hit, positions });
+    const acilan = acikYerler(benim, gizli);
+    const updates = { [ben + 'Guesses']: benim, [ben + 'Revealed']: acilan };
 
-    const hit = positions.length > 0;
-    myGuesses.push({ letter: cleanLetter, hit, positions });
+    const hepsi = acilan.length >= gizli.length, oHepsi = !!lobby[o + 'GuessedWord'];
+    const hakkiBitti = harcanan(benim, yeni) >= lobby.maxTurns, onunHakkiBitti = harcanan(onun, yeni) >= lobby.maxTurns;
+    if (hepsi) updates[ben + 'GuessedWord'] = true;
 
-    const allRevealed = myRevealed.length >= targetWord.length;
-
-    const guessField = currentRole === 'host' ? 'hostGuesses' : 'guestGuesses';
-    const revealedField = currentRole === 'host' ? 'hostRevealed' : 'guestRevealed';
-    const guessedField = currentRole === 'host' ? 'hostGuessedWord' : 'guestGuessedWord';
-
-    const updates = {
-      [guessField]: myGuesses,
-      [revealedField]: myRevealed,
-    };
-
-    if (allRevealed) updates[guessedField] = true;
-
-    const otherRole = currentRole === 'host' ? 'guest' : 'host';
-    const otherGuessed = otherRole === 'host' ? (lobby.hostGuessedWord || false) : (lobby.guestGuessedWord || false);
-
-    if (allRevealed && otherGuessed) {
-      updates.state = 'FINISHED';
-      updates.winner = 'draw';
-    } else if (allRevealed) {
-      updates.state = 'FINISHED';
-      updates.winner = currentRole; // Ilk tamamlayan kazanir
-    } else if (otherGuessed) {
-      updates.state = 'FINISHED';
-      updates.winner = otherRole;
-    } else {
-      const hostG = guessField === 'hostGuesses' ? myGuesses : (lobby.hostGuesses || []);
-      const guestG = guessField === 'guestGuesses' ? myGuesses : (lobby.guestGuesses || []);
-      if (hostG.length >= lobby.maxTurns && guestG.length >= lobby.maxTurns) {
-        updates.state = 'FINISHED';
-        const hr = (lobby.hostRevealed || []).length;
-        const gr = (lobby.guestRevealed || []).length;
-        updates.winner = hr > gr ? 'host' : gr > hr ? 'guest' : 'draw';
-      } else if (!hit) {
-        // Yanlış tahmin: sıra karşıya geçer
-        updates.currentTurn = currentRole === 'host' ? 'guest' : 'host';
-        if (updates.currentTurn === 'host') updates.turnNumber = (lobby.turnNumber || 0) + 1;
-      }
-      // Doğru tahmin (hit): sıra değişmez, aynı oyuncu devam eder
-    }
+    if (hepsi && oHepsi) bitir(updates, 'draw');
+    else if (hepsi && yeni && ben === 'host' && !onunHakkiBitti) siraVer(updates, lobby, o);      // katılan son sırasını oynar
+    else if (hepsi) bitir(updates, ben);
+    else if (oHepsi) { if (!yeni || !hit) bitir(updates, o); }      // son sıra: doğru bildikçe sürer
+    else if (hakkiBitti && onunHakkiBitti) {
+      // Çok harf açan kazanır. Kendi harflerim ŞİMDİ sayılır: odadaki kayıt bu tahminden öncekidir (yanlış kazanan buradan çıkıyordu)
+      const fark = acilan.length - acikYerler(onun, String(lobby[ben + 'Word'] || '')).length;
+      bitir(updates, fark > 0 ? ben : fark < 0 ? o : 'draw');
+    } else if (!hit && !(yeni && onunHakkiBitti)) siraVer(updates, lobby, o);      // doğru harfte sıra sürer; hakkı biten bekler
 
     await ref.update(updates);
+  }
+
+  // ── Tahminlerden okunanlar (iki tarafta aynı hesap) ──
+  const yerler = (harf, kelime) => [...kelime].flatMap((h, i) => (h === harf ? [i] : []));
+  const acikYerler = (tahminler, kelime) => [...kelime].flatMap((h, i) => (tahminler.some((g) => g.letter === h) ? [i] : []));
+  const harfDurumu = (tahmin, gizli) => [...tahmin].map((letter, i) => ({ letter, status: letter === gizli[i] ? 'green' : 'red' }));
+  const harcanan = (tahminler, yeni) => (yeni ? tahminler.filter((g) => !g.hit) : tahminler).length;
+
+  /** Her kelime oyunu olayına eklenen: sıra kimde, son hak mı, kaç hak kaldı (sınırsız odada null) */
+  function durumBilgisi(lobby) {
+    const kalan = (rol) => (lobby.maxTurns >= 999 ? null : Math.max(0, lobby.maxTurns - harcanan(dizi(lobby[rol + 'Guesses']), yeniHarfKurali(lobby))));
+    const suruyor = lobby.state === 'PLAYING';
+    return {
+      siraSende: suruyor && lobby.currentTurn === currentRole,
+      sonHak: suruyor && !!lobby.hostGuessedWord,
+      kalan: { sen: kalan(currentRole), rakip: kalan(oteki(currentRole)) }
+    };
+  }
+
+  /**
+   * Yeni gelen HER tahmini sırasıyla bir kez bildirir (kısa kopmadan sonra ikisi birden gelir). Döner: görülen tahmin sayısı.
+   * Listede olmayan yabancı sözcük olaya hiç girmez, yerine '•' gider: oyun onu yanlışlıkla ekrana yazamaz.
+   */
+  function tahminleriBildir(lobby, kim, gorulen) {
+    const L = dizi(lobby[kim + 'Guesses']), benim = kim === currentRole;
+    const gizli = String(lobby[oteki(kim) + 'Word'] || ''), gizliAcik = !benim || gosterilir(gizli);      // benim olmayan tahmin benim kelimeme yapılır
+    for (let i = gorulen; i < L.length; i++) {
+      const ortak = { guesser: kim, turnNumber: lobby.turnNumber, ...durumBilgisi(lobby) };
+      if (lobby.gameType === 'harf-tahmin') {
+        const letter = String(L[i].letter || '').slice(0, 1), positions = yerler(letter, gizli), acik = acikYerler(L.slice(0, i + 1), gizli);
+        emit('LETTER_RESULT', { letter, hit: positions.length > 0, positions, revealed: [...gizli].map((h, j) => (acik.includes(j) ? (gizliAcik ? h : '•') : null)), ...ortak });
+      } else {
+        const ham = String(L[i].guess || ''), guess = benim || gosterilir(ham) ? ham : ortu(ham), sonuc = harfDurumu(ham, gizli);
+        emit('GUESS_RESULT', {
+          guess, results: sonuc.map((r, j) => ({ letter: guess[j], status: r.status })),
+          isaret: window.HarfIpucu ? window.HarfIpucu.degerlendir(ham, gizli) : null,
+          gizli: gizliAcik ? gizli : ortu(gizli), ...ortak
+        });
+      }
+    }
+    return L.length;
   }
 
   // ── Penaltı MP ──
@@ -901,12 +915,54 @@ const Multiplayer = (() => {
     let prevHostWord = null;
     let prevGuestWord = null;
     let prevTurn = null;
-    let prevHostGuesses = 0;
-    let prevGuestGuesses = 0;
+    const gorulen = { host: 0, guest: 0 };      // kelime oyunları: bildirilen tahmin sayısı
+    let sonOda = null;
     let prevLastMove = null;
     // Maç bittiyse ayrılan olmaz: biten odayı iki taraf da siler (5 sn sonra ya da çıkınca), öteki çocuğun
     // sonuç kartı "Rakip ayrıldı, sen kazandın"a dönmesin
-    const rakipAyrildi = (reason) => { if (prevState !== 'FINISHED') emit('OPPONENT_LEFT', { reason }); };
+    const rakipAyrildi = (reason) => {
+      if (prevState === 'FINISHED') return;
+      // Kurucu kelimeyi bulmuştu, katılan son hakkını oynamadan çıktı: maç boşa gitmez, kurucu kazanır
+      if (sonOda && KELIME_OYUNU.includes(sonOda.gameType) && currentRole === 'host' && sonOda.hostGuessedWord) return macBitti({ ...sonOda, winner: 'host' }, 'ayrildi');
+      emit('OPPONENT_LEFT', { reason });
+    };
+    const macBitti = (lobby, neden) => {
+      const kelimeli = KELIME_OYUNU.includes(lobby.gameType);
+      const kelime = (rol) => (kelimeli && rol !== currentRole && !gosterilir(lobby[rol + 'Word']) ? ortu(lobby[rol + 'Word']) : lobby[rol + 'Word']);
+      const payload = {
+        winner: lobby.winner,
+        winReason: lobby.winReason || null,   // yalnız satranç yazar: 'checkmate' | 'stalemate' (her beraberlik)
+        hostWord: kelime('host'),
+        guestWord: kelime('guest'),
+        hostGuesses: dizi(lobby.hostGuesses).length,
+        guestGuesses: dizi(lobby.guestGuesses).length,
+        hostScore: lobby.hostScore || 0,
+        guestScore: lobby.guestScore || 0,
+        gameType: lobby.gameType,
+        yourRole: currentRole
+      };
+      if (kelimeli) {
+        // 'ikisi' ikisi de buldu · 'buldu' yalnız kazanan · 'hak' tahmin hakları bitti · 'ayrildi' katılan son hakkını oynamadan çıktı
+        payload.neden = neden || (lobby.hostGuessedWord && lobby.guestGuessedWord ? 'ikisi' : lobby.hostGuessedWord || lobby.guestGuessedWord ? 'buldu' : 'hak');
+        payload.hostRevealed = dizi(lobby.hostRevealed).length;
+        payload.guestRevealed = dizi(lobby.guestRevealed).length;
+      }
+      emit('GAME_OVER', payload);
+
+      // Oyun bitti - lobiyi 5 sn sonra sil (iki taraf da GAME_OVER alsın).
+      // Biten lobinin id'si YAKALANIR: 5 sn dolmadan "Tekrar Oyna" ile yeni lobiye girilirse
+      // eski zamanlayıcı yeni lobiyi silip dinleyiciyi kapatıyordu (iki oyuncu da kopuyordu).
+      const finishedId = currentLobbyId;
+      setTimeout(() => {
+        if (finishedId) db.ref('lobbies/' + finishedId).remove().catch(() => {});
+        if (currentLobbyId === finishedId) {
+          stopListening();
+          currentLobbyId = null;
+          currentRole = null;
+          durumBildir();
+        }
+      }, 5000);
+    };
 
     lobbyListener = lobbyRef.on('value', (snapshot) => {
       const lobby = snapshot.val();
@@ -958,56 +1014,24 @@ const Multiplayer = (() => {
             wordLength: lobby.wordLength,
             maxTurns: lobby.maxTurns,
             currentTurn: lobby.currentTurn,
-            gameType: lobby.gameType
+            gameType: lobby.gameType,
+            yourWord: lobby[currentRole + 'Word'],
+            yeniKural: yeniHarfKurali(lobby),
+            ...durumBilgisi(lobby)
           });
           if (lobby.currentTurn === currentRole) emit('YOUR_TURN', {});
           else emit('WAIT_TURN', {});
         }
 
-        // Tahmin sonucu (kelime-tahmin)
-        if (lobby.gameType === 'kelime-tahmin') {
-          const hg = (lobby.hostGuesses || []).length;
-          const gg = (lobby.guestGuesses || []).length;
-          if (hg > prevHostGuesses && prevHostGuesses >= 0) {
-            const lastGuess = lobby.hostGuesses[hg - 1];
-            emit('GUESS_RESULT', { guess: lastGuess.guess, results: lastGuess.results, guesser: 'host', turnNumber: lobby.turnNumber });
-          }
-          if (gg > prevGuestGuesses && prevGuestGuesses >= 0) {
-            const lastGuess = lobby.guestGuesses[gg - 1];
-            emit('GUESS_RESULT', { guess: lastGuess.guess, results: lastGuess.results, guesser: 'guest', turnNumber: lobby.turnNumber });
-          }
-          prevHostGuesses = hg;
-          prevGuestGuesses = gg;
-        }
-
-        // Tahmin sonucu (harf-tahmin)
-        if (lobby.gameType === 'harf-tahmin') {
-          const hg = (lobby.hostGuesses || []).length;
-          const gg = (lobby.guestGuesses || []).length;
-          if (hg > prevHostGuesses && prevHostGuesses >= 0) {
-            const last = lobby.hostGuesses[hg - 1];
-            const revealedWord = [];
-            const targetWord = lobby.guestWord;
-            const hostRev = lobby.hostRevealed || [];
-            for (let i = 0; i < targetWord.length; i++) revealedWord.push(hostRev.includes(i) ? targetWord[i] : null);
-            emit('LETTER_RESULT', { letter: last.letter, hit: last.hit, positions: last.positions, revealed: revealedWord, guesser: 'host', turnNumber: lobby.turnNumber });
-          }
-          if (gg > prevGuestGuesses && prevGuestGuesses >= 0) {
-            const last = lobby.guestGuesses[gg - 1];
-            const revealedWord = [];
-            const targetWord = lobby.hostWord;
-            const guestRev = lobby.guestRevealed || [];
-            for (let i = 0; i < targetWord.length; i++) revealedWord.push(guestRev.includes(i) ? targetWord[i] : null);
-            emit('LETTER_RESULT', { letter: last.letter, hit: last.hit, positions: last.positions, revealed: revealedWord, guesser: 'guest', turnNumber: lobby.turnNumber });
-          }
-          prevHostGuesses = hg;
-          prevGuestGuesses = gg;
+        if (KELIME_OYUNU.includes(lobby.gameType)) {
+          for (const kim of ['host', 'guest']) gorulen[kim] = tahminleriBildir(lobby, kim, gorulen[kim]);
         }
 
         // Sıra değişti
         if (lobby.currentTurn && lobby.currentTurn !== prevTurn && lobby.state === 'PLAYING') {
-          if (lobby.currentTurn === currentRole) emit('YOUR_TURN', { turnNumber: lobby.turnNumber });
-          else emit('WAIT_TURN', { turnNumber: lobby.turnNumber });
+          const bilgi = { turnNumber: lobby.turnNumber, ...(KELIME_OYUNU.includes(lobby.gameType) ? durumBilgisi(lobby) : {}) };
+          if (lobby.currentTurn === currentRole) emit('YOUR_TURN', bilgi);
+          else emit('WAIT_TURN', bilgi);
         }
       }
 
@@ -1110,36 +1134,9 @@ const Multiplayer = (() => {
       }
 
       // Oyun bitti
-      if (lobby.state === 'FINISHED' && prevState !== 'FINISHED') {
-        const payload = {
-          winner: lobby.winner,
-          winReason: lobby.winReason || null,   // yalnız satranç yazar: 'checkmate' | 'stalemate' (her beraberlik)
-          hostWord: lobby.hostWord,
-          guestWord: lobby.guestWord,
-          hostGuesses: (lobby.hostGuesses || []).length,
-          guestGuesses: (lobby.guestGuesses || []).length,
-          hostScore: lobby.hostScore || 0,
-          guestScore: lobby.guestScore || 0,
-          gameType: lobby.gameType,
-          yourRole: currentRole
-        };
-        emit('GAME_OVER', payload);
+      if (lobby.state === 'FINISHED' && prevState !== 'FINISHED') macBitti(lobby);
 
-        // Oyun bitti - lobiyi 5 sn sonra sil (iki taraf da GAME_OVER alsın).
-        // Biten lobinin id'si YAKALANIR: 5 sn dolmadan "Tekrar Oyna" ile yeni lobiye girilirse
-        // eski zamanlayıcı yeni lobiyi silip dinleyiciyi kapatıyordu (iki oyuncu da kopuyordu).
-        const finishedId = currentLobbyId;
-        setTimeout(() => {
-          if (finishedId) db.ref('lobbies/' + finishedId).remove().catch(() => {});
-          if (currentLobbyId === finishedId) {
-            stopListening();
-            currentLobbyId = null;
-            currentRole = null;
-            durumBildir();
-          }
-        }, 5000);
-      }
-
+      sonOda = lobby;
       prevState = lobby.state;
       prevHostWord = lobby.hostWord;
       prevGuestWord = lobby.guestWord;

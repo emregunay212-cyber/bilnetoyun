@@ -9,6 +9,7 @@ const KelimeTahmin = (() => {
   let opponentGuessCount = 0;
   let isMyTurn = false;
   let gameOver = false;
+  let donusSaati = null;      // rakip çıkınca ana sayfaya dönüş
 
   // Güvenlik (XSS): ağdan gelen metni (ad/kelime/harf) HTML'e basmadan önce kaçışla
   function escapeHTML(s){
@@ -154,6 +155,7 @@ const KelimeTahmin = (() => {
       if (data.guesser === gameData.yourRole) {
         myGuesses.push({ guess: data.guess, results: data.results });
         currentGuess = '';
+        isMyTurn = data.siraSende;
         AudioManager.play(data.results.every(r => r.status === 'green') ? 'complete' : 'pop');
       } else {
         opponentGuessCount++;
@@ -184,7 +186,8 @@ const KelimeTahmin = (() => {
     Multiplayer.on('OPPONENT_LEFT', () => {
       gameOver = true;
       showToast(TR.mp.opponentLeft);
-      setTimeout(() => App.showHub(), 3000);
+      clearTimeout(donusSaati);
+      donusSaati = setTimeout(() => App.showHub(), 3000);
     });
 
     Multiplayer.on('ERROR', (data) => {
@@ -258,6 +261,7 @@ const KelimeTahmin = (() => {
   }
 
   function destroy() {
+    clearTimeout(donusSaati);      // çocuk o arada başka oyun açtıysa oradan atılmasın
     Multiplayer.offAll();
     if (container) container.innerHTML = '';
   }

@@ -14,6 +14,10 @@ const { test, expect } = require('@playwright/test');
 const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
 const { seedGuest } = require('./helpers/guest-seed');
 const { disariKapali, ikiSayfa, oyunuAc, odaKur, say } = require('./helpers/iki-sayfa');
+const { sahteBanka } = require('./helpers/sahte-banka');
+
+// Kelime oyunları yalnız temiz listedeki sözcüğü rakibe yollar; oyunun kendi bankası inerse bunun yerine geçer
+test.beforeEach(({ context }) => context.addInitScript(sahteBanka, { genis: true }));
 
 test.describe.configure({ timeout: 120000 });      // iki sayfa, WebKit yoğun makinede bir dakikayı buluyor
 
@@ -24,7 +28,7 @@ const hatasiz = (S) => expect(S.flatMap((s) => s.hatalar), 'JS hatası yok').toE
 /* ---- kelime oyunları: iki çocuk da kelimesini ekrandaki klavyeyle yazar ---- */
 async function harfler(p, kelime) { for (const h of kelime) await p.locator(`.kb-key[data-key="${h}"]`).click(); }
 async function kelimeler(A, B) {
-    for (const [s, k] of [[A, 'KAR'], [B, 'ELM']]) { await s.p.waitForSelector('.word-setup'); await harfler(s.p, k); await s.p.locator('.word-setup .lobby-submit-btn').click(); }
+    for (const [s, k] of [[A, 'KAR'], [B, 'BAL']]) { await s.p.waitForSelector('.word-setup'); await harfler(s.p, k); await s.p.locator('.word-setup .lobby-submit-btn').click(); }
 }
 const ucHarf = (p) => p.locator('.pill-selector[data-name="wordLength"] .pill[data-value="3"]').click();
 
@@ -135,7 +139,7 @@ for (const [slug, o] of Object.entries(OYUNLAR)) {
         if (o.kendiDoner) await hubda(A); else await anaSayfa(A);
         // Aynı iki çocuk yeniden: bu kez Hızlı Oyun
         for (const s of S) await oyunuAc(s, slug);
-        const ayarli = { ...o, ayar: undefined, once: o.once && (async () => { for (const [s, k] of [[A, 'KALEM'], [B, 'ELMAS']]) { await s.p.waitForSelector('.word-setup'); await harfler(s.p, k); await s.p.locator('.word-setup .lobby-submit-btn').click(); } }) };
+        const ayarli = { ...o, ayar: undefined, once: o.once && (async () => { for (const [s, k] of [[A, 'KALEM'], [B, 'KİTAP']]) { await s.p.waitForSelector('.word-setup'); await harfler(s.p, k); await s.p.locator('.word-setup .lobby-submit-btn').click(); } }) };
         expect(await macaGir(S, ayarli, 'hizli'), 'yeni oda').not.toBe(oda);
         for (const s of S) expect((await say(s)).kurulum, `${s.ad}: ikinci maçta kurulum`).toBe(2);
         hatasiz(S);
@@ -196,14 +200,28 @@ test('kod-macerasi: son turdan sonra iki sonuç da kalır', async ({ context }) 
     hatasiz(S);
 });
 
+/** Kurucu önce buldu: maç bitmez, katılan son hakkını oynar */
+async function sonHak(A, B) {
+    await expect(B.p.locator('.mp-turn-badge')).toHaveClass(/your-turn/);
+    for (const s of [A, B]) await expect(s.p.locator('.mp-game-over')).toHaveCount(0);
+}
+
 for (const [slug, bitir, kart, sozler, tekrar] of [
     ['penalti-mp', async (A, B, oda) => {
         const L = (gol) => Array.from({ length: 4 }, () => ({ zone: 1, keeperZone: gol ? 3 : 1, goal: gol }));
         for (const [k, v] of Object.entries({ hostShots: L(true), guestShots: L(false), hostScore: 4, currentRound: 5 })) await yaz(A, `lobbies/${oda}/${k}`, v);
         await atis(A, B, true, 0, 8);
     }, '.pen-mp-son', ['Kazandın!', 'Kaybettin!'], '#mp-play-again'],
-    ['kelime-tahmin', async (A) => { await harfler(A.p, 'ELM'); await A.p.locator('#mp-guess-btn').click(); }, '.mp-game-over', ['Kazandın', 'Kaybettin'], '#mp-play-again'],
-    ['harf-tahmin', async (A) => { for (const h of 'ELM') { await harfler(A.p, h); await expect(A.p.locator('#my-reveal')).toContainText(h); } }, '.mp-game-over', ['Kazandın', 'Kaybettin'], '#mp-play-again'],
+    ['kelime-tahmin', async (A, B) => {
+        await harfler(A.p, 'BAL'); await A.p.locator('#mp-guess-btn').click();
+        await sonHak(A, B);
+        await harfler(B.p, 'GÜL'); await B.p.locator('#mp-guess-btn').click();
+    }, '.mp-game-over', ['Kazandın', 'Kaybettin'], '#mp-play-again'],
+    ['harf-tahmin', async (A, B) => {
+        for (const h of 'BAL') { await harfler(A.p, h); await expect(A.p.locator('#my-reveal')).toContainText(h); }
+        await sonHak(A, B);
+        await harfler(B.p, 'Z');
+    }, '.mp-game-over', ['Kazandın', 'Kaybettin'], '#mp-play-again'],
 ]) {
     test(`${slug}: iki sonuç da kalır; "Tekrar Oyna" ile kurulan yeni oda eski maçın saatiyle kapanmaz`, async ({ context }) => {
         const S = await ikiSayfa(context, slug), [A, B] = S, o = OYUNLAR[slug], oda = await macaGir(S, o, 'oda');
