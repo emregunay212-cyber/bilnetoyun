@@ -118,11 +118,11 @@ function target(){ return todaysWord(mode)[0]; }
 
 /* Kutu boyu hem ene hem boya bakar: tahta düğmelerin ve klavyenin üstüne binmez. En küçük kutu 24 px;
    ona da yer yoksa (yan tutulan telefon) sayfa kayar (index.html: #gridWrap en az boyu). */
-const GAP = 6, MIN_CS = 24, MAX_CS = 58;
+const GAP = 6, MIN_CS = 24, MAX_CS = 58, PAY = 8;   // PAY: üstte ve altta 4'er px nefes
 function fitGrid(){
   const L = wordLen(), g = $('grid');
   const en = Math.floor((Math.min(innerWidth,480) - 40) / L) - GAP;
-  const boy = Math.floor(($('gridWrap').clientHeight - (CONFIG.TRIES-1)*GAP) / CONFIG.TRIES);
+  const boy = Math.floor(($('gridWrap').clientHeight - PAY - (CONFIG.TRIES-1)*GAP) / CONFIG.TRIES);
   const cs = Math.max(MIN_CS, Math.min(MAX_CS, en, boy));
   g.style.setProperty('--cs', cs+'px');
   g.style.gridTemplateColumns = `repeat(${L}, ${cs}px)`;

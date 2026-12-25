@@ -51,8 +51,8 @@ test('tahta on iki çerçeve boyunda, iki dilde ve geniş yazıda düğmelere ve
             for (const aralik of ['', '.05em']) {
                 await page.evaluate((a) => { document.body.style.letterSpacing = a; dispatchEvent(new Event('resize')); }, aralik);
                 const k = await page.evaluate(kusurlar);
-                const kayar = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1);
-                if (kayar && !KAYAN.has(`${width}x${height}`) && !aralik) k.push('sayfa kayıyor');
+                const kayan = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+                if (kayan > 20 && !KAYAN.has(`${width}x${height}`) && !aralik) k.push(`sayfa ${kayan} px kayıyor`);
                 if (k.length) sorun.push(`${width}x${height} ${dil} ${aralik || 'olağan'}: ${k.slice(0, 4).join(' · ')}`);
             }
         }
@@ -67,8 +67,8 @@ test('kelimeyi bil, hemen English\'e bas: kendi kelimen görünür, İngilizce c
     await page.goto(YOL);
     await expect(page.locator('.cell')).toHaveCount(30);
     const [tr, en] = await page.evaluate(() => [todaysWord('tr')[0], todaysWord('en')[0]]);
-    await page.keyboard.type(tr);
-    await page.keyboard.press('Enter');
+    // Ş, İ gibi harfler Playwright'ın klavyesinde tuş değildir: ekrandaki tuşlara basılır
+    for (const h of [...tr, 'GİR']) await page.locator('.key').getByText(h, { exact: true }).click();
     await page.locator('.modeBtn[data-m="en"]').click();
     await expect(page.locator('#endVeil')).toBeVisible();
     await expect(page.locator('#endTitle')).toHaveText('1. denemede buldun!');

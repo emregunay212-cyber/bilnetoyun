@@ -198,6 +198,7 @@ test.describe('seri akışı (/games/lingo/)', () => {
                 await takim.click();
                 await expect(soru).toBeVisible();
                 await expect(page.locator('#soruDevam')).toBeFocused();
+                await page.evaluate(() => Promise.all(document.querySelector('#soru .sumCard').getAnimations().map((a) => a.finished)));   // kart büyüyerek gelir
                 const kusur = await page.evaluate(() => {
                     const o = [], k = document.querySelector('#soru .sumCard').getBoundingClientRect();
                     if (k.top < 0 || k.left < 0 || k.right > innerWidth || k.bottom > innerHeight) o.push(`kart taşıyor ${JSON.stringify(k)}`);
