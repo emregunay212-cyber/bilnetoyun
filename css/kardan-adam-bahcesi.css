@@ -8,3 +8,7 @@
 @media (orientation: portrait) {
     .kab-iframe { aspect-ratio: auto; height: 70vh; height: 70dvh; max-height: none; }
 }
+/* Dikey tablet: genişlik yeter, oyun yatay oranında açılır (uzun çerçevede oyunun düğmeleri ipucuna ve çubuğa biniyordu) */
+@media (orientation: portrait) and (min-width: 600px) {
+    .kab-iframe { aspect-ratio: 16 / 9; height: auto; }
+}
