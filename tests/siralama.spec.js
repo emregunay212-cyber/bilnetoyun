@@ -227,28 +227,41 @@ test('iki parmak: duran parmak varken öteki çalışır, iki öğe aynı anda t
     expect((await motor(page)).puan).toMatchObject({ correct: 2, wrong: 0 });
 });
 
-test('tableti tutan başparmak bir öğenin üstünde: öteki parmağın seçtiği değişmez, aynı öğe de alınıp taşınır; tek parmakla uzun basış yine seçer', async ({ page }) => {
+test('tableti tutan başparmak bir öğenin üstünde, durduğu yerde biraz kayar: öteki parmağın seçtiği değişmez, aynı öğe de alınıp taşınır; tek parmakla uzun basış yine seçer', async ({ page }) => {
     await ac(page, { seviye: 2 });
-    const d = await bak(page), S = [...d.ogeler].sort((a, b) => a.sira - b.sira), [fare, , koyun, fil] = S;
-    const olay = (L) => page.evaluate((K) => { for (const [tur, id, x, y] of K) { const e = tur === 'down' ? document.elementFromPoint(x, y) : document.querySelector('.si-kap'); e.dispatchEvent(new PointerEvent('pointer' + tur, { pointerId: id, pointerType: 'touch', isPrimary: id === 21, bubbles: true, cancelable: true, clientX: x, clientY: y, button: tur === 'move' ? -1 : 0 })); } }, L);
-    const secili = async () => (await bak(page)).secili;
+    const d = await bak(page), S = [...d.ogeler].sort((a, b) => a.sira - b.sira), [fare, orta, koyun, fil] = S, olay = (L) => page.evaluate((K) => { for (const [tur, id, x, y] of K) { const e = tur === 'down' ? document.elementFromPoint(x, y) : document.querySelector('.si-kap'); e.dispatchEvent(new PointerEvent('pointer' + tur, { pointerId: id, pointerType: 'touch', isPrimary: id === 21, bubbles: true, cancelable: true, clientX: x, clientY: y, button: tur === 'move' ? -1 : 0 })); } }, L);
+    const secili = async () => (await bak(page)).secili, dokun = async (x, y) => { await olay([['down', 22, x, y]]); await gec(page, 70); await olay([['up', 22, x, y]]); await gec(page, 100); };
+    const [fx, fy] = [fil.x + 16, fil.y + 8];                                                              // başparmak filin üstünde durur, 18 px kayar
     await altinda(page, fil); await altinda(page, fare);
-    await olay([['down', 21, fil.x, fil.y]]); await gec(page, 900);                                        // başparmak file dayalı duruyor
-    await olay([['down', 22, fare.x, fare.y]]); await gec(page, 70); await olay([['up', 22, fare.x, fare.y]]); await gec(page, 100);
+    await olay([['down', 21, fil.x, fil.y]]); await gec(page, 700); await olay([['move', 21, fx, fy]]); await gec(page, 200);
+    await dokun(fare.x, fare.y);
     expect(await secili(), 'öteki parmak fareyi seçti').toBe(fare.i);
-    await olay([['up', 21, fil.x, fil.y]]); await gec(page, 100);
-    expect(await secili(), 'başparmak kalkınca seçim değişmez').toBe(fare.i);
-    await olay([['down', 23, d.yerler[0].x, d.yerler[0].cy], ['up', 23, d.yerler[0].x, d.yerler[0].cy]]); await gec(page, 300);
-    expect((await motor(page)).puan).toMatchObject({ correct: 1, wrong: 0 });
+    await olay([['up', 21, fx, fy]]); await gec(page, 100);
+    expect.soft(await secili(), 'önceden kaymış başparmak kalkınca seçim değişmez').toBe(fare.i);
+    await altinda(page, fil); await altinda(page, koyun);
+    await olay([['down', 21, fil.x, fil.y]]); await gec(page, 700);
+    await dokun(koyun.x, koyun.y);
+    await olay([['move', 21, fx, fy]]); await gec(page, 100);
+    expect.soft(await secili(), 'öğe seçiliyken kayan başparmak seçimi silmez').toBe(koyun.i);
+    await olay([['up', 21, fx, fy]]); await gec(page, 100);
+    expect.soft(await secili(), 'kalkınca da değiştirmez').toBe(koyun.i);
+    await altinda(page, fil);
+    await olay([['down', 21, fil.x, fil.y]]); await gec(page, 700); await olay([['move', 21, fx, fy]]); await gec(page, 100);
+    expect.soft(await secili(), 'koyun seçildikten sonra konan başparmak da silmez').toBe(koyun.i);
+    await dokun(d.yerler[2].x, d.yerler[2].cy); await gec(page, 200); await olay([['up', 21, fx, fy]]); await gec(page, 100);
+    expect((await motor(page)).puan).toMatchObject({ correct: 1, wrong: 0 }); expect(await secili()).toBe(null);
     await altinda(page, fil);
     await olay([['down', 21, fil.x - 12, fil.y]]); await gec(page, 900);                                   // ikisi de filin üstünde: öteki parmak onu alıp götürür
     const h = d.yerler[3];
     await olay([['down', 22, fil.x + 12, fil.y], ['move', 22, (fil.x + h.x) / 2, (fil.y + h.cy) / 2], ['move', 22, h.x, h.cy], ['up', 22, h.x, h.cy]]); await gec(page, 300);
     await olay([['up', 21, fil.x - 12, fil.y]]); await gec(page, 100);
     expect((await motor(page)).puan).toMatchObject({ correct: 2, wrong: 0 }); expect(await secili()).toBe(null);
-    await altinda(page, koyun);
-    await olay([['down', 21, koyun.x, koyun.y]]); await gec(page, 900); await olay([['up', 21, koyun.x, koyun.y]]); await gec(page, 100);
-    expect(await secili(), 'yavaş basan küçük çocuk da seçer').toBe(koyun.i);
+    await altinda(page, fare);
+    await olay([['down', 21, fare.x, fare.y]]); await gec(page, 900); await olay([['up', 21, fare.x, fare.y]]); await gec(page, 100);
+    expect(await secili(), 'yavaş basan küçük çocuk da seçer').toBe(fare.i);
+    await olay([['down', 24, orta.x, orta.y], ['move', 24, orta.x + 40, orta.y - 6]]);                     // başka öğeyi gerçekten taşımaya başlayan çocuk seçimden vazgeçmiştir
+    expect(await secili()).toBe(null);
+    await olay([['up', 24, orta.x + 40, orta.y - 6]]);
 });
 
 test('bayrak direği ve kalem gövdesi lekesiz boyanır; altın top, kaide, bilezik ve ahşap uç kendi renginde kalır', async ({ page }) => {
@@ -273,13 +286,16 @@ test('kısa ve dik ekran: oturan öğenin adı yönergeyi örtmez, yanlış yere
     await page.setViewportSize({ width: 320, height: 454 });
     await ac(page);
     const kutu = (s) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom }; }, s);
-    for (let k = 0; k < 80 && (k === 0 || (await bak(page)).alt !== 'davul'); k++) await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 6));
-    await gec(page, 1100);                                             // büyükten küçüğe dört davul (en geniş nesne): en küçük yer sağ kenarda
-    const e = await bak(page), dev = e.ogeler.find((o) => o.sira === 0);
-    await surukle(page, dev, e.n - 1);                                 // yanlış yerde dururken: gittiği yer oyundan, eni resminden okunur (yoldaki hâli ölçülmez)
-    const sag = await page.evaluate((i) => { const o = Siralama.durum().ogeler[i]; return { evde: o.evde, x: o.x + document.querySelector(`.si-oge[data-oge="${i}"] canvas`).offsetWidth / 2 }; }, dev.i);
-    expect(sag.evde, 'hâlâ yanlış yerde').toBe(false); expect(sag.x, 'yanlış yerde dururken ekranda').toBeLessThanOrEqual(320);
-    await gec(page, 1500);
+    for (const s of [6, 1]) {                                          // davul (en geniş nesne): 6. bölümde büyükten küçüğe, en küçük yer sağ kenarda; 1. bölümde küçükten büyüğe, sol kenarda
+        for (let k = 0; k < 80 && (k === 0 || (await bak(page)).alt !== 'davul'); k++) await page.evaluate((b) => GameEngine.startGame(GameEngine.getCurrentGame(), b), s);
+        await gec(page, 1100);
+        const e = await bak(page), dev = e.ogeler.reduce((a, o) => (o.bh > a.bh ? o : a));
+        expect([e.alt, dev.sira]).toEqual(['davul', s === 6 ? 0 : e.n - 1]);
+        await surukle(page, dev, e.n - 1 - dev.sira);                  // yanlış yerde dururken: gittiği yer oyundan, eni resminden okunur (yoldaki hâli ölçülmez)
+        const q = await page.evaluate((i) => { const o = Siralama.durum().ogeler[i], y = document.querySelector(`.si-oge[data-oge="${i}"] canvas`).offsetWidth / 2; return { evde: o.evde, sol: o.x - y, sag: o.x + y }; }, dev.i);
+        expect(q.evde, 'hâlâ yanlış yerde').toBe(false); expect(q.sag, 'sağdan taşmaz').toBeLessThanOrEqual(320); expect(q.sol, 'soldan taşmaz').toBeGreaterThanOrEqual(0);
+        await gec(page, 1500);
+    }
     await page.evaluate(() => GameEngine.startGame(GameEngine.getCurrentGame(), 1)); await gec(page, 1100);
     for (const o of kalanlar(await bak(page))) {
         await surukle(page, o, o.sira);

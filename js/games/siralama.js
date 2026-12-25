@@ -23,7 +23,8 @@ const Siralama = (() => {
     const id = 'siralama', M = SiralamaMotor;
     const levels = M.BOLUMLER.map(() => ({}));
     const KIPIR = 10;                                                 // px: bundan az kayan parmak öğeyi sürüklemeye başlamaz
-    const DOKUN = 24;                                                 // px: bir yere bırakılmadan bu kadar oynayan parmak yine dokunuştur
+    const DOKUN = 24;                                                 // px: kalkana dek bundan az oynayan parmak yine dokunuştur (en dar telefonda bile yer öğeden 30 px ötede)
+    const KAYMA = 32;                                                 // px: tableti tutan başparmak durduğu yerde bu kadar kayabilir
     const CIFT = 450;                                                 // ms: hızlı çift dokunuşun ikincisi seçimi geri almaz
     const PAY = 28;                                                   // px: yerin bu kadar dışına bırakılan öğe de o yere gider
     const SAYFA = { 1: ['boy'], 2: ['hayvan'], 3: ['uzun'], 4: ['sayi'], 5: ['olay', 'hayvan'], 6: ['boy', 'hayvan', 'uzun', 'sayi'] };
@@ -314,8 +315,8 @@ const Siralama = (() => {
     // ---------------------------------------------------------------- giriş: parmak, fare, klavye
     const vOf = (e) => { const b = e.closest && e.closest('.si-oge'); return b ? V.find((v) => v.el === b) : null; };
     const nokta = (o) => { const r = el.kok.getBoundingClientRect(); return [o.clientX - r.left, o.clientY - r.top]; };
-    /** Tableti tutan başparmak: öğenin üstünde kıpırdamadan durur. Taşımıyordur; ötekiler oynarken kalkması da dokunuş sayılmaz. */
-    const durgun = (t) => !t.oynadi && performance.now() - t.an > CIFT;
+    /** Tableti tutan başparmak: öğenin üstünde durur, en çok biraz kayar. Taşımıyordur; ötekiler oynarken kalkması da dokunuş ya da bırakış sayılmaz. */
+    const durgun = (t) => performance.now() - t.an > CIFT && t.uzak < KAYMA;
     const tasiyan = () => [...parmak.values()].some((v) => v.tut && !durgun(v.tut));
     function bas(o) {
         if (o.button) return;
@@ -329,7 +330,7 @@ const Siralama = (() => {
             if (v.tut && durgun(v.tut)) { parmak.forEach((q, n) => { if (q === v) parmak.delete(n); }); v.tut = null; }      // başparmağın durduğu öğeyi öteki parmak alır
             if (v.o.yer !== null || v.tut || v.mesgul || parmak.has(o.pointerId)) return;
             hamle();
-            v.tut = { x0: x, y0: y, dx: v.x - x, dy: v.y - y - (o.pointerType === 'touch' ? 14 : 0), oynadi: false, uzak: 0, an: performance.now(), arada: false };
+            v.tut = { x0: x, y0: y, dx: v.x - x, dy: v.y - y - (o.pointerType === 'touch' ? 14 : 0), uzak: 0, an: performance.now(), arada: false };
             parmak.set(o.pointerId, v);
             try { v.el.setPointerCapture(o.pointerId); } catch (e) { /* yakalama yoksa kap olayları yeter */ }
             v.el.classList.add('havada'); tasi(v, v.x, v.y, 1.06);
@@ -345,7 +346,8 @@ const Siralama = (() => {
     function kay(o) {
         const v = parmak.get(o.pointerId); if (!v || !v.tut) return;
         const [x, y] = nokta(o), t = v.tut; t.uzak = Math.max(t.uzak, Math.hypot(x - t.x0, y - t.y0));
-        if (!t.oynadi) { if (t.uzak < KIPIR) return; t.oynadi = true; if (secili && secili !== v) secimSil(); }
+        if (t.uzak < KIPIR) return;
+        if (secili !== v && !t.arada && t.uzak >= KAYMA) secimSil();      // başka öğeyi taşımaya başlayan çocuk seçimden vazgeçmiştir; kayan başparmak ya da öteki elin seçtiği değil
         tasi(v, Math.max(8, Math.min(L.E - 8, x + t.dx)), Math.max(v.bh * 0.5, Math.min(L.Y - 2, y + t.dy)), 1.06);
         const b = hedef(v); if (v.yakin !== b) { v.yakin = b; yakinSil(); if (b >= 0) el.yer[b].classList.add('yakin'); }
     }
@@ -356,11 +358,10 @@ const Siralama = (() => {
         parmak.delete(o.pointerId);
         const t = v.tut; v.tut = null; v.yakin = -1; yakinSil();
         if (!t || gecis) return;
-        if (iptal) { dur(v); return; }
-        if (!t.oynadi) { if (t.arada && durgun(t)) { dur(v); return; } v.el.classList.remove('havada'); dokun(v, false); return; }
+        if (iptal || (t.arada && durgun(t))) { dur(v); return; }
+        if (t.uzak < DOKUN) { v.el.classList.remove('havada'); dokun(v, false); return; }
         const b = hedef(v);
         if (b >= 0) { dene(v, b); return; }
-        if (t.uzak < DOKUN) { v.el.classList.remove('havada'); dokun(v, false); return; }
         if (secili === v) secimSil(); dur(v); ses('whoosh'); bostaKur();
     }
     const yakinSil = () => (el.yer || []).forEach((e) => e.classList.remove('yakin'));
@@ -427,7 +428,7 @@ const Siralama = (() => {
     function olmadi(v, y, s, tus) {
         if (s.yeni) cb.onWrong(); else ses('whoosh');
         secimSil(); v.mesgul = true; v.el.classList.remove('havada');
-        const q = L.yuvalar[y], k = T.tur === 'hayvan' ? q.bh / v.bh : v.ky; tasi(v, Math.min(q.x, L.E - v.bw * k / 2 - 4), q.y, k);      // büyük öğe kenardaki küçük yerde ekrandan taşmaz
+        const q = L.yuvalar[y], k = T.tur === 'hayvan' ? q.bh / v.bh : v.ky, y2 = v.bw * k / 2 + 4; tasi(v, Math.max(y2, Math.min(q.x, L.E - y2)), q.y, k);      // büyük öğe kenardaki küçük yerde ekrandan taşmaz
         v.el.classList.add('olmaz'); el.yer[y].classList.add('hayir');
         el.canli.textContent = T.tur === 'olay' ? 'Burası onun sırası değil.' : s.yon === 'buyuk' ? 'Buraya büyük geldi.' : 'Buraya küçük geldi.';
         zipOyna('dusun');
