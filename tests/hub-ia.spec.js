@@ -24,7 +24,7 @@ const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'game
 const LOCKED_SLUG = 'tetris';                 // yıldız eşiği (stars:10) → kilitli
 const ADMIN_LOCKED_SLUG = 'jigsaw';           // adminConfig.locks 'lock' → "şimdilik kapalı"
 const SOON_SLUG = 'kelime-madeni-3d';         // active:false → "Yakında"
-const ONLINE_SLUG = 'kelimelik';              // yalnız online (age 7-10 → 1-2, 3-4, 5-6 rafları)
+const ONLINE_SLUG = 'kelime-tahmin';          // yalnız online (age 7-10 → 1-2, 3-4, 5-6 rafları)
 const KEYBOARD_OPEN_COUNT = 5;
 
 const { solo, online } = getActiveSlugs();

@@ -4,6 +4,13 @@
   "buildCommand": "node tools/build.js --check",
   "outputDirectory": ".",
   "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/games/kelimelik/(.*)",
+      "destination": "/oyunlar/kelimelik/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
