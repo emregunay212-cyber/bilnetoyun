@@ -98,13 +98,13 @@
 .ds-slot.sark .ds-soru { top: calc(var(--b) * .56); }
 .ds-slot.sark .ds-yuva::before { content: ''; position: absolute; left: 50%; top: calc(var(--b) * -.06); width: 3px; height: calc(var(--b) * .3); margin-left: -1.5px; background: #F0C878; }
 /* 5. bölüm "kaç tane" ve "hangi boy" sorar: kesik çizgili bir delik yanlış sayıyı ya da boyu gösterirdi. Kenarı belirsiz bir "?" ne sayı söyler ne boy */
-.ds-kap[data-tip="sarkac"] .ds-soru, .ds-kap[data-tip="boy"] .ds-soru { border-color: transparent; background: radial-gradient(circle, #1A2150 34%, transparent 70%); font-size: calc(var(--b) * .66); box-shadow: none; }
-.ds-kap[data-tip="sarkac"] .aktif .ds-soru, .ds-kap[data-tip="boy"] .aktif .ds-soru { animation-name: dsSoru; }
+.ds-kap[data-tip="sarkac"] .ds-yuva .ds-soru, .ds-kap[data-tip="boy"] .ds-yuva .ds-soru { border-color: transparent; background: radial-gradient(circle, #1A2150 34%, transparent 70%); font-size: calc(var(--b) * .66); box-shadow: none; }
+.ds-kap[data-tip="sarkac"] .ds-yuva.aktif .ds-soru, .ds-kap[data-tip="boy"] .ds-yuva.aktif .ds-soru { animation-name: dsSoru; }
 @keyframes dsSoru { 50% { scale: 1.2; text-shadow: 0 0 .35em rgba(255, 224, 138, .75); } }
 .ds-yuva.aktif .ds-soru { border-color: var(--ds-isik); color: var(--ds-isik); box-shadow: 0 0 0 0 rgba(255, 224, 138, .55); animation: dsNabiz 1.5s ease-in-out infinite; }
 @keyframes dsNabiz { 50% { box-shadow: 0 0 0 max(5px, calc(var(--b) * .12)) rgba(255, 224, 138, .22); scale: 1.05; } }
 .ds-yuva.ustunde .ds-soru { background: #46539E; scale: 1.14; animation: none; border-style: solid; }
-.ds-kap[data-tip="sarkac"] .ustunde .ds-soru, .ds-kap[data-tip="boy"] .ustunde .ds-soru { background: radial-gradient(circle, #5B69BD 34%, transparent 70%); animation: none; }
+.ds-kap[data-tip="sarkac"] .ds-yuva.ustunde .ds-soru, .ds-kap[data-tip="boy"] .ds-yuva.ustunde .ds-soru { background: radial-gradient(circle, #5B69BD 34%, transparent 70%); animation: none; }
 .ds-yuva.vur { animation: dsHopla .42s var(--ds-cik); }
 
 /* ---- seçenekler: porselen gözler ---- */
