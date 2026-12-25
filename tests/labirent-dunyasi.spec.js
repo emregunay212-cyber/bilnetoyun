@@ -701,14 +701,13 @@ test.describe('oyun (/?oyun=labirent-dunyasi)', () => {
         expect(await durum(page)).toMatchObject({ durum: 'oyun', yildiz: s.d.yildiz, kare: s.d.kare });
         await expect(dugme, 'soru kendiliğinden kapanır').toHaveText('Baştan başla', { timeout: 8000 });
         expect((await durum(page)).yildiz, 'vazgeçince hiçbir şey silinmez').toBe(s.d.yildiz);
-        // Sor → (koruma süresinden sonra) onayla. Soru 4 sn'de kapanır; yük altında ikinci basış gecikirse yeniden sorulur
-        await expect.poll(async () => {
-            const d = await durum(page);
-            if (d.durum !== 'oyun' || d.yildiz !== s.d.yildiz) return 'yeniden başladı';
-            await dugme.click();
-            await sureGec(page, 500);
-            return 'bekliyor';
-        }, { timeout: YUKLEME, intervals: [0] }).toBe('yeniden başladı');
+        // Sor → (koruma süresinden sonra) onayla. Soru 4 sn'de kapanır: yavaş sunucuda iki gerçek tık arası bunu aşıyordu, iki basış sayfanın içinden yapılır
+        await page.evaluate(() => new Promise((r) => {
+            const d = document.querySelector('.ld-bastan'), t0 = performance.now();
+            d.click();
+            const bak = () => { if (performance.now() - t0 > 500) { d.click(); r(); } else setTimeout(bak, 50); };
+            bak();
+        }));
         await expect.poll(async () => { const d = await durum(page); return d.durum === 'oyun' && d.yildiz === 0 && d.kare; }, { timeout: YUKLEME }).toBe(K.oku(LAB[0].harita).S);
     });
 

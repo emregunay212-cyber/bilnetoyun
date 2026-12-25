@@ -527,6 +527,7 @@
     // Menünün "Nasıl Oynanır?" kartı, yalnız dokunmatikte: telefonda oyununkinin düğme adları 9 px. Bizimki aynı yerde durur;
     // yazısı 14 px'ten küçülmez, sığmazsa kart sola büyür.
     const NASIL = { sag: 50, en: 560, boy: 520, asagi: 40 };        // oyunun kartı; asagi: ortasının tuval ortasına uzaklığı
+    const OYNA_YARI = 223;                                          // "OYNA!" ortada, yarı eni
     function nasilYaz() {
         nasil.hidden = !(dokunmatik && menude);
         if (nasil.hidden) return;
@@ -534,6 +535,8 @@
         s.fontSize = Math.max(14, 38 * b) + "px";
         s.minWidth = NASIL.en * b + 2 + "px";
         s.minHeight = NASIL.boy * b + 2 + "px";
+        // Sola büyürken "OYNA!"nın üstüne binmesin: harfleri geniş çizen telefonda sığmayan söz alt satıra iner
+        s.maxWidth = k.width / 2 - (NASIL.sag + OYNA_YARI) * b - 3 + "px";
         s.right = innerWidth - k.right + NASIL.sag * b - 1 + "px";
         s.top = k.top + k.height / 2 + NASIL.asagi * b - nasil.offsetHeight / 2 + "px";
     }

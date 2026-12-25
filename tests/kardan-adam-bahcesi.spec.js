@@ -400,7 +400,7 @@ test.describe('telefon', () => {
             const nasil = page.locator('#nasil');
             await expect(nasil).toBeVisible();
             await expect.poll(async () => { const r = await nasil.boundingBox(); return r.y + r.height <= h; }).toBe(true);
-            for (const aralik of ['normal', '0.02em']) {
+            for (const aralik of ['normal', '0.02em', '0.08em', '0.14em']) {                 // yazı tipi cihaza göre değişir: Linux ve Android'de harfler daha geniş
                 await page.evaluate((a) => { document.body.style.letterSpacing = a; }, aralik);
                 await page.waitForTimeout(600);
                 const r = await nasil.boundingBox(), ad = `${w}x${h} ${aralik}`, oyna = await yer(page, 'OYNA');
@@ -409,7 +409,7 @@ test.describe('telefon', () => {
                 expect(r.y, `${ad} üst`).toBeGreaterThanOrEqual(0);
                 expect(r.x >= oyna.x + oyna.en || r.y + r.height <= oyna.y, `${ad}: OYNA! açıkta`).toBe(true);
                 const alt = page.locator('#ipucu');
-                if (w > 800) await expect(alt, `${ad}: alt başlık yazıyor`).toBeVisible();
+                if (w > 800 && !/0\.[01][48]/.test(aralik)) await expect(alt, `${ad}: alt başlık yazıyor`).toBeVisible();   // çok geniş harfte bilerek gizlenir
                 if (await alt.isVisible()) { const a = await alt.boundingBox(); expect(a.x + a.width <= r.x || a.y + a.height <= r.y, `${ad}: alt başlık açıkta`).toBe(true); }
                 const kotu = await nasil.evaluate((n) => {
                     const K = n.getBoundingClientRect(), L = [];

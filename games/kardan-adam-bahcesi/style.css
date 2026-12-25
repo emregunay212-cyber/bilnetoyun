@@ -254,7 +254,6 @@ html, body {
   color: #fff;
   font-weight: 500;
   line-height: 1.25;
-  white-space: nowrap;
   pointer-events: none;
 }
 
@@ -275,6 +274,8 @@ html, body {
 
 #nasil b {
   box-sizing: border-box;
+  flex: none;
+  white-space: nowrap;
   min-width: 5.8em;
   padding: 1px 6px;
   border-radius: 1em;
