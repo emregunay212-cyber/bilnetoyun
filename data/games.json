@@ -58,7 +58,7 @@
       "levels": 6,
       "anlat": ["harf", "kelime"],
       "gorunus": ["buyuk harf", "kucuk harf", "harfleri ogren", "a be ce", "abece", "hangi harf"],
-      "teaches": "Harf tanıma, ilk ses, harf çizme ve büyük-küçük harf eşleme",
+      "teaches": "Harf tanıma, ilk ses, harf çizme ve büyük-küçük eşleme",
       "short": "Harfi kumda bul, parmağınla çiz, kaleyi yap!",
       "about": "Harf Tanıma'da sincap Top ile sabah kumsalındasın: harf ıslak kuma yazılır, sen o sesle başlayan resmi bulursun, dalga gelir siler. Altı bölümde ünlüleri ve ünsüzleri tanıma, harfi parmakla kuma çizme, büyük harfi küçüğüyle eşleme ve resmin ilk harfini bulma var; her doğru yanıt kumdan kaleye bir parça ekler. 4-7 yaş için sesli, süresiz ve ücretsiz; okuma bilmek gerekmez.",
       "players": "Tek kişilik",
