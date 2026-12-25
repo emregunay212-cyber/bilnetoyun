@@ -170,13 +170,20 @@ const ModulAdi = (() => {
 ### Kardan Adam Bahçesi (Unity WebGL iframe oyunu — `games/kardan-adam-bahcesi/`, 30 Kas 2026)
 - Dış depodan alınmış ikinci Unity oyunu: github.com/Halilibrahimeris/kardan-adam-bahcesi (Halil İbrahim Eriş). Kaynak/lisans: `games/kardan-adam-bahcesi/KAYNAK.md`
   (Kenney CC0 modeller/sesler, Fredoka OFL). Unity kaynak projesi bu depoda YOK; `Build/` derleme çıktısıdır, elle düzenlenmez (eslint `ignores`'ta).
-- Yerçekimi Yolculuğu düzeni: `index.html` + `boot.js` (özgün satır içi betikten taşındı — CSP) + `style.css` (özgün TemplateData, değişmedi);
+- Yerçekimi Yolculuğu düzeni: `index.html` + `boot.js` (özgün satır içi betikten taşındı — CSP) + `style.css` (özgün TemplateData + yükleme kartı,
+  ipucu kutusu, Temizle sorusu) + `yazilar.js`;
   dosya adları sabit `kardan-adam-bahcesi.*`. **Brotli** + loader içi `decompress.js` (Content-Encoding başlığı gerekmez).
 - **Fare hiç kilitlenmez** (sahip, 22 Ara 2026: "fare bırakma konusunda çocuklar bulamıyor"): `boot.js` tarayıcı kilidini istemez, oyun kilitli sanır (`document.pointerLockElement` sarılır);
   imleç hep görünür, çocuk tuş bilmeden ev düğmesine gider. Bakış imlecin yerinden `window.KardanAdamLock.dx/dy`'ye yazılır: altta yer, üstte ufuk, sağ / sol kenarda dönmeye devam.
   Esc duraklatır; "Süsle!" aşamasında fare zaten serbesttir. Yeni `Build/*` gelince `npm run test:kardan-adam` ilk testi fare katmanının değişmediğini denetler.
 - Güncelleme: dış depodan yeni `Build/*` gelince hash'li adları `kardan-adam-bahcesi.*` olarak kopyala; `boot.js` adları sabit kullanır.
 - Hub: `section: yaratici`, `stars: 0`; dikey telefonda iframe 70dvh, oyun içi "telefonu yan çevir" notu çıkar.
+- **`yazilar.js`** oyunun içindeki yazıları açılışta yalnız BELLEKTE düzeltir (`global-metadata.dat` dizin tablosu; `Build/` değişmez). Yeni derlemede bulunamayan metin olduğu gibi kalır;
+  `tests/kardan-adam-bahcesi-motor.mjs` her metnin derlemede olduğunu denetler. Buradaki lacivert ve mor nişan yazıları `boot.js`'teki `YAZI` / `MOR` ile aynı renk kalmalı: elde top var mı, tıkın oyunda işi var mı oradan okunur.
+- **`boot.js` aşamayı ve nişan noktasını oyunun çizdiği pikselden okur;** düğme yerleri (`KAMERA`, `SES`, `TEMIZLE`, `OYNA`, `NASIL` …) ve topa uzanma payı (`ERIM`) ekrandan ölçülmüş sabitlerdir.
+  Yeni `Build/*` gelince bu sabitler ve renkler gerçek oyunda yeniden ölçülür.
+- **Nişan yardımı:** kurarken imlecin gösterdiği topa bakış kendisi döner, tık orada verilir; top uzaktaysa "Topa biraz yaklaş, sonra tıkla!" çıkar. iPad oyuna "Mobile" diye bildirilir.
+  Temizle önce sorar; "Evet" tıkı odak döndükten 6 kare sonra verilir (Unity o karelerde girişi saymaz). Dokunuşun konumu yerinde değiştirilmez (Safari saymaz): olay durdurulur, oyuna düzeltilmiş kopyası gönderilir.
 
 ### Yerçekimi Yolculuğu (Unity WebGL iframe oyunu — `games/yercekimi-yolculugu/`, 5 Kas 2026)
 
