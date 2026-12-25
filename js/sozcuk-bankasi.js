@@ -31,131 +31,131 @@
 
     // sözcük | konu | ipucu | anlam | cümle
     const TR = `
-AD|İ|Herkesin vardır, seslenirken söylenir
-AĞ|E|Örümcek örer, balıkçı denize atar
-AT|H|Dört nala koşar, kişner
-ET|Y|Köfte ve kebap bundan yapılır
-OK|T|Yön gösteren sivri işaret
-UÇ|O|Kalemin yazan sivri yeri
-AY|D|Gece gökte parlar, bazen yarım görünür
-İŞ|İ|Büyükler para kazanmak için yapar
-EV|T|İçinde ailemizle otururuz
-SU|D|Musluktan akar, rengi yoktur
-ÜÇ|O|İki ile dördün arasındaki sayı
-İP|E|Düğüm atılır, üstünden atlanır
-OY|İ|Seçimde sandığa atılır
-İZ|D|Karda yürüyünce arkamızda kalır
-UN|Y|Ekmek hamurunun beyaz tozu
-ÖN|T|Arkanın tam karşıtı
-ON|O|İki elin parmak sayısı
-OT|D|Keçi ve inek çayırda bunu yer
-EL|İ|Beş parmağı vardır, eşyayı onunla tutarız
-İÇ|T|Dışın karşıtı
-ŞAL|E|Omza örtülen geniş, yumuşak örtü
-NOT|O|Öğretmen sınav kâğıdına yazar
-BUZ|D|Suyun donmuş hâli
-KUŞ|H|Kanatlı ve tüylü, yuvada yaşar
-KÖY|T|Şehirden küçük, çevresi tarla
-SÜT|Y|İnekten sağılan beyaz içecek
-TOP|S|Yuvarlaktır, oyunda peşinden koşulur
-DİZ|İ|Bacağın ortasından bükülen yer
-KUM|D|Sahilde bununla kale yaparız
-CAM|E|Pencerede durur, arkası görünür
-KOL|İ|Omuzdan ele kadar uzanır
-ARI|H|Vızıldar, kovanda bal yapar
-YAĞ|Y|Ekmeğe sürülür, tavada erir
-TAŞ|D|Kayanın elde tutulan küçük parçası
-KAŞ|İ|Gözün üstündedir, kızınca çatılır
-ZİL|E|Kapıya gelen buna basar
-BAL|Y|Arıların yaptığı tatlı yiyecek
-YAZ|D|En sıcak mevsim
-KAZ|H|Ördekten iri, bahçede tıslar
-MUZ|Y|Sarı, uzun, kabuğu soyulan meyve
-DİŞ|İ|Ağızdadır, her gün fırçalanır
-DAĞ|D|Tepeden yüksek, doruğu karlı
-MUM|E|Doğum günü pastasında üflenir
-AYI|H|Kış boyu uyur, balı çok sever
-SAZ|S|Türkü söylerken çalınan telli çalgı
-ÇAM|D|Kozalaklı, iğne yapraklı ağaç
-NAR|Y|İçi kırmızı tane dolu meyve
-YOL|T|Arabalar üstünde gider
-SAÇ|İ|Başta uzar, taranır
-BEŞ|O|Bir eldeki parmak sayısı
-PİL|E|Oyuncağa takılır, bitince değişir
-KIŞ|D|En soğuk mevsim
-ÇAY|Y|Demlenir, ince belli bardakta içilir
-YÜZ|İ|Sabah yıkarız, aynada bakarız
-ÇAN|E|Kulede sallanıp dan dan diye çalar
-FİL|H|Uzun hortumlu, koca kulaklı
-KAR|D|Kışın gökten lapa lapa iner
-GÖZ|İ|Yüzde iki tanedir, görmeye yarar
-TUZ|Y|Beyazdır, yemeğe bir tutam atılır
-GÖL|D|Dört yanı kara olan durgun su
-DİL|İ|Ağızdadır, tadı onunla alırız
-KOÇ|H|Koyunun kıvrık boynuzlu erkeği
-RAF|E|Duvarda durur, üstüne eşya dizilir
-KEK|Y|Fırında kabarır, yumuşacık dilimlenir
-GÜL|D|Dikenli, mis kokulu çiçek
-GECE|D|Güneş batınca başlar, uyuruz
-KULE|T|İnce ve çok yüksek yapı
-HARF|O|Alfabede yirmi dokuz tane var
-KURT|H|Ormanda uluyan gri hayvan
-AYAK|İ|Çorabın içine girer, adım atar
-VAZO|E|Çiçekler içinde suda durur
-ŞİİR|S|Dizeleri kafiyeli, duygulu yazı
-TOST|Y|İki dilim ekmek arası sıcak peynir
-KAPI|E|Odaya girerken açılır, kolu vardır
-DANS|S|Müzikle yapılan adımlar ve dönüşler
-UÇAK|T|Kanatlı taşıt, bulutların üstünde gider
-KEDİ|H|Miyavlar, sevilince mırıldar
-KAYA|D|Çok büyük ve çok sert taş
-ELMA|Y|Kırmızı ya da yeşil, kütür kütür meyve
-AMCA|İ|Babanın erkek kardeşi
-İNEK|H|Çiftlikte süt verir, möö der
-DERS|O|Zil çalınca başlar, teneffüste biter
-ATEŞ|D|Kampta yakılır, çevresinde ısınılır
-BOYA|S|Fırçayla sürülür, renk verir
-KOVA|E|Kulplu, su taşınan derin kap
-ÜZÜM|Y|Salkım salkım yetişen meyve
-OKUL|O|Sabah çantayla gidilen yer
-DEDE|İ|Annenin ya da babanın babası
-OTEL|T|Tatilde anahtarlı odasında kalınır
-MASA|E|Dört ayaklıdır, üstünde yemek yeriz
-ÇALI|D|Ağaçtan kısa, bol dallı bitki
-FARE|H|Peyniri sever, kediden kaçar
-KALP|İ|Göğsün solunda küt küt atar
-AYVA|Y|Sarı, tüylü ve sert kış meyvesi
-KEÇİ|H|Sakallı, inatçı, kayaya tırmanır
-KORO|S|Hep birlikte şarkı söyleyen topluluk
-ABLA|İ|Senden büyük kız kardeş
-PİDE|Y|Ramazanda fırından sıcak alınır
-HECE|O|Kelimenin bir solukta okunan parçası
-AĞAÇ|D|Gövdesi, dalları ve yaprakları var
-SAAT|E|Akrebi ve yelkovanı vardır
-PARK|T|Salıncak ve kaydırak burada
-NOTA|S|Do, re, mi: müziğin yazısı
-DEVE|H|Çölde yürür, sırtında hörgücü var
-TURP|Y|Toprak altında büyüyen acı kök sebze
-ANNE|İ|Dayının ve teyzenin kız kardeşi
-AYNA|E|Bakınca kendini görürsün
-SORU|O|Cevap bekleyen cümle
-TREN|T|Raylar üstünde vagon vagon gider
-LALE|D|Baharda soğandan çıkan zarif çiçek
-FİLM|S|Sinemada patlamış mısırla izlenir
-DANA|H|Buzağıdan büyük, inekten küçük
-HALI|E|Yere serilen dokunmuş, desenli örtü
-ERİK|Y|Yeşil ve ekşi, tuza batırılan meyve
-DERE|D|Irmaktan küçük, şırıl şırıl akar
-BABA|İ|Amcanın ve halanın erkek kardeşi
-KUZU|H|Koyunun yavrusu
-FLÜT|S|Üflenir, delikleri parmakla kapanır
-KİVİ|Y|Dışı kahverengi tüylü, içi yeşil meyve
-ÖDEV|O|Öğretmen verir, evde yapılır
-KUĞU|H|Gölde süzülen uzun boyunlu beyaz kuş
-ÇENE|İ|Ağzın altında, konuşurken oynar
-KUTU|E|Karton ve kapaklı, hediye konur
-GEMİ|T|Denizde giden büyük taşıt
-KIYI|D|Denizle karanın buluştuğu yer
+AD|İ|Herkesin vardır, seslenirken söylenir|Bir kimseyi ya da şeyi çağırmaya yarayan söz|Yavru kediye güzel bir ad bulduk.
+AĞ|E|Örümcek örer, balıkçı denize atar|İplerin düğümlenmesiyle yapılan delikli örgü|Balıkçılar denize ağ attı.
+AT|H|Dört nala koşar, kişner|Binmeye ve yük çekmeye yarayan yeleli hayvan|Çiftlikte beyaz bir at sevdim.
+ET|Y|Köfte ve kebap bundan yapılır|Hayvanlardan elde edilen besin|Kasaptan yarım kilo et aldık.
+OK|T|Yön gösteren sivri işaret|Yön gösteren, ucu sivri çizgi işareti|Duvardaki ok çıkışı gösteriyor.
+UÇ|O|Kalemin yazan sivri yeri|Bir şeyin en ileri, sivrilen noktası|Kalemime yeni bir uç taktım.
+AY|D|Gece gökte parlar, bazen yarım görünür|Dünyanın çevresinde dönen, geceleri ışık yansıtan gök cismi|Bu gece ay yusyuvarlak.
+İŞ|İ|Büyükler para kazanmak için yapar|Emek vererek yapılan çalışma|Oyuncakları toplamak kolay bir iş değil.
+EV|T|İçinde ailemizle otururuz|İnsanların barındığı yapı|Kartondan küçük bir ev yaptım.
+SU|D|Musluktan akar, rengi yoktur|Bütün canlıların yaşamak için içtiği saydam sıvı|Koşudan sonra bol bol su içtim.
+ÜÇ|O|İki ile dördün arasındaki sayı|İkiden sonra gelen sayı|Dondurmam tam üç top.
+İP|E|Düğüm atılır, üstünden atlanır|Bir şeyi bağlamaya yarayan bükülmüş uzun lif|Teneffüste ip atladık.
+OY|İ|Seçimde sandığa atılır|Seçimde kullanılan, kimi istediğimizi gösteren karar|Sınıf başkanı için oy verdik.
+İZ|D|Karda yürüyünce arkamızda kalır|Bir şeyin geçtiği yerde bıraktığı belirti|Karda minik bir iz gördük.
+UN|Y|Ekmek hamurunun beyaz tozu|Buğdayın öğütülmesiyle elde edilen toz|Kek için iki bardak un gerekiyor.
+ÖN|T|Arkanın tam karşıtı|Bir şeyin yüzümüze bakan, ileride kalan yanı|Sinemada ön sırada oturduk.
+ON|O|İki elin parmak sayısı|Dokuzdan sonra gelen sayı|Saklambaçta on saniye saydım.
+OT|D|Keçi ve inek çayırda bunu yer|Yerde biten, gövdesi odunsuz küçük yeşil bitki|Tavşan sabahtan beri ot yiyor.
+EL|İ|Beş parmağı vardır, eşyayı onunla tutarız|Kolun ucunda, tutmaya ve dokunmaya yarayan bölüm|Soruyu bilen el kaldırdı.
+İÇ|T|Dışın karşıtı|Bir şeyin sınırları arasında kalan bölüm|Ceketimin bir de iç cebi var.
+ŞAL|E|Omza örtülen geniş, yumuşak örtü|Omuzlara atılan ya da boyna dolanan geniş dokuma|Ninem omzuna mor bir şal aldı.
+NOT|O|Öğretmen sınav kâğıdına yazar|Bir şeyi unutmamak için yazılan kısa yazı|Buzdolabına küçük bir not yapıştırdım.
+BUZ|D|Suyun donmuş hâli|Sıfır derecede katılaşan su|Bardağıma iki parça buz attım.
+KUŞ|H|Kanatlı ve tüylü, yuvada yaşar|Yumurtlayan, gagalı ve iki ayaklı uçan hayvan|Dalda sarı bir kuş ötüyor.
+KÖY|T|Şehirden küçük, çevresi tarla|Az evli, halkı çoğunlukla çiftçi olan yerleşim yeri|Dağın eteğinde küçük bir köy var.
+SÜT|Y|İnekten sağılan beyaz içecek|Memeli hayvanların yavrularını beslediği sıvı|Yatmadan önce ılık süt içtim.
+TOP|S|Yuvarlaktır, oyunda peşinden koşulur|İçi hava dolu, spor yaparken kullanılan yuvarlak araç|Bahçeye bir top daha kaçtı.
+DİZ|İ|Bacağın ortasından bükülen yer|Uylukla baldırın birleştiği eklem|Düşünce iki diz birden çamur oldu.
+KUM|D|Sahilde bununla kale yaparız|Kayaların ufalanmasıyla oluşan ince taneler|Ayakkabımın içine kum doldu.
+CAM|E|Pencerede durur, arkası görünür|Işığı geçiren, kolay kırılan saydam madde|Topum çarptı ama cam kırılmadı.
+KOL|İ|Omuzdan ele kadar uzanır|Bedenin iki yanında, omuzla bilek arasındaki bölüm|Robotumun bir kol parçası eksik.
+ARI|H|Vızıldar, kovanda bal yapar|Çiçeklerden özsu toplayan, iğneli küçük böcek|Çiçeğin üstünde bir arı dolaşıyor.
+YAĞ|Y|Ekmeğe sürülür, tavada erir|Bitkilerden ya da sütten elde edilen kaygan besin|Tavaya bir kaşık yağ koyduk.
+TAŞ|D|Kayanın elde tutulan küçük parçası|Doğada bulunan sert ve katı madde|Göle yassı bir taş attım, üç kez sekti.
+KAŞ|İ|Gözün üstündedir, kızınca çatılır|Alnın altındaki kısa kıllardan oluşan çizgi|Palyaço iki kaş çizdi, biri havada!
+ZİL|E|Kapıya gelen buna basar|Haber vermek için ses çıkaran küçük araç|Ders bitti, zil çaldı.
+BAL|Y|Arıların yaptığı tatlı yiyecek|Çiçek özünden yapılan koyu, sarı, tatlı madde|Ekmeğime bal sürdüm.
+YAZ|D|En sıcak mevsim|Haziranda başlayan, okulların kapalı olduğu mevsim|Bu yaz yüzmeyi öğrendim.
+KAZ|H|Ördekten iri, bahçede tıslar|Perdeli ayaklı, uzun boyunlu iri kümes kuşu|Bahçede gezen kaz bize tısladı.
+MUZ|Y|Sarı, uzun, kabuğu soyulan meyve|Sıcak ülkelerde hevenk hevenk yetişen uzun meyve|Beslenme çantama bir muz koydum.
+DİŞ|İ|Ağızdadır, her gün fırçalanır|Yiyecekleri ısırıp çiğnemeye yarayan sert, beyaz parça|Kardeşimin ağzında yeni bir diş çıktı.
+DAĞ|D|Tepeden yüksek, doruğu karlı|Çevresinden çok yüksek olan yeryüzü parçası|Karşıda karlı bir dağ görünüyor.
+MUM|E|Doğum günü pastasında üflenir|Ortasındaki fitili yakılınca ışık veren çubuk|Pastama sekiz mum diktiler.
+AYI|H|Kış boyu uyur, balı çok sever|Kalın postlu, iri yapılı, tabanına basarak yürüyen hayvan|Hayvanat bahçesinde boz bir ayı gördüm.
+SAZ|S|Türkü söylerken çalınan telli çalgı|Halk ozanlarının çaldığı uzun saplı, telli çalgı|Dedem akşamları saz çalar.
+ÇAM|D|Kozalaklı, iğne yapraklı ağaç|Kışın da yeşil kalan, reçineli ağaç|Bahçedeki çam karla kaplandı.
+NAR|Y|İçi kırmızı tane dolu meyve|Güzün olgunlaşan, içi sulu taneli meyve|Bir nar ayıkladım, taneleri saçıldı.
+YOL|T|Arabalar üstünde gider|Bir yerden başka yere gitmek için kullanılan şerit|Okula giden en kısa yol bu.
+SAÇ|İ|Başta uzar, taranır|Kafamızın üstünü kaplayan kıllar|Bebeğin başında bir tutam saç var.
+BEŞ|O|Bir eldeki parmak sayısı|Dörtten sonra gelen sayı|Tam beş dakika erken geldik.
+PİL|E|Oyuncağa takılır, bitince değişir|Küçük araçlara elektrik sağlayan parça|Kumandaya iki yeni pil taktım.
+KIŞ|D|En soğuk mevsim|Aralıkta başlayan, günlerin en kısa olduğu mevsim|Bu kış iki kardan adam yaptık.
+ÇAY|Y|Demlenir, ince belli bardakta içilir|Kurutulmuş yapraklarından sıcak içecek yapılan bitki|Babam sabahları iki bardak çay içer.
+YÜZ|İ|Sabah yıkarız, aynada bakarız|Başın ön yanı; alın, yanak ve çene burada|Kâğıda gülen bir yüz çizdim.
+ÇAN|E|Kulede sallanıp dan dan diye çalar|İçindeki tokmak vurunca ses veren metal araç|Kuledeki çan saat başı çalar.
+FİL|H|Uzun hortumlu, koca kulaklı|Karada yaşayan hayvanların en büyüğü|Yavru fil annesinin kuyruğunu tuttu.
+KAR|D|Kışın gökten lapa lapa iner|Havadaki suyun donup beyaz taneler hâlinde yağması|Uyandık ki her yere kar yağmış!
+GÖZ|İ|Yüzde iki tanedir, görmeye yarar|Işığı ve renkleri algılayan organ|Kardan adama iki düğme göz taktık.
+TUZ|Y|Beyazdır, yemeğe bir tutam atılır|Denizden ya da kayadan çıkarılan, yemeğe tat veren madde|Haşlanmış yumurtaya biraz tuz ektim.
+GÖL|D|Dört yanı kara olan durgun su|Karaların ortasında toplanmış büyük su|Kışın göl bile dondu.
+DİL|İ|Ağızdadır, tadı onunla alırız|Konuşmaya ve tat almaya yarayan organ|Aynaya bakıp dil çıkardım.
+KOÇ|H|Koyunun kıvrık boynuzlu erkeği|Kuzuların babası olan boynuzlu hayvan|Sürünün önünde iri bir koç yürüyordu.
+RAF|E|Duvarda durur, üstüne eşya dizilir|Eşya koymak için duvara ya da dolaba takılan düz tahta|Bilyelerim için küçük bir raf yaptık.
+KEK|Y|Fırında kabarır, yumuşacık dilimlenir|Un, yumurta ve şekerle yapılıp pişirilen yumuşak tatlı|Ninemle havuçlu bir kek yaptık.
+GÜL|D|Dikenli, mis kokulu çiçek|Bahçelerde yetişen, katmerli yapraklı süs bitkisi|Vazoda kırmızı bir gül var.
+GECE|D|Güneş batınca başlar, uyuruz|Günün, gökte yıldızların göründüğü karanlık bölümü|Dün gece çok güzel bir düş gördüm.
+KULE|T|İnce ve çok yüksek yapı|Çevreyi yüksekten görmeye yarayan dar ve uzun yapı|Küplerden boyum kadar bir kule yaptım.
+HARF|O|Alfabede yirmi dokuz tane var|Seslerin yazıdaki karşılığı olan işaret|Adımın başındaki harf büyük yazılır.
+KURT|H|Ormanda uluyan gri hayvan|Köpeğe benzeyen, sürüyle gezen yabani hayvan|Masaldaki kurt sonunda iyi biri oldu.
+AYAK|İ|Çorabın içine girer, adım atar|Bacağın yere basan ucu|Islak kumda beş ayak izi saydım.
+VAZO|E|Çiçekler içinde suda durur|Süslü, ağzı dar ya da geniş çiçek kabı|Masada mavi bir vazo duruyor.
+ŞİİR|S|Dizeleri kafiyeli, duygulu yazı|Ölçülü ve uyaklı sözlerle duyguları anlatan yapıt|Törende bahar üstüne bir şiir okudum.
+TOST|Y|İki dilim ekmek arası sıcak peynir|Arasına peynir konup iki yanı kızartılan ekmek|Teneffüste kaşarlı tost yedim.
+KAPI|E|Odaya girerken açılır, kolu vardır|Bir yere girip çıkmaya yarayan açılır kapanır bölüm|Rüzgâr esince kapı küt diye kapandı.
+DANS|S|Müzikle yapılan adımlar ve dönüşler|Müziğe uyarak bedeni oynatma sanatı|Yıl sonu için bir dans hazırladık.
+UÇAK|T|Kanatlı taşıt, bulutların üstünde gider|Motorla havalanan, gökte yolculuk yaptıran taşıt|Pencereden küçük bir uçak gördüm.
+KEDİ|H|Miyavlar, sevilince mırıldar|Bıyıklı, tırnaklarını saklayabilen, fare yakalayan evcil hayvan|Kucağımda bir kedi uyuyor.
+KAYA|D|Çok büyük ve çok sert taş|Yerinden oynatılamayan iri, sert kütle|Kertenkele sıcak bir kaya üstünde uyudu.
+ELMA|Y|Kırmızı ya da yeşil, kütür kütür meyve|Dalda yetişen, çekirdekli, sert ve sulu meyve|Ağaçtan kıpkırmızı bir elma kopardım.
+AMCA|İ|Babanın erkek kardeşi|Babamızın ağabeyi ya da küçük erkek kardeşi|Bakkal amca bize gülümsedi.
+İNEK|H|Çiftlikte süt verir, möö der|Sütünden peynir ve yoğurt yapılan büyükbaş hayvan|Ahırda benekli bir inek var.
+DERS|O|Zil çalınca başlar, teneffüste biter|Öğretmenin belli sürede işlediği konu|İlk ders resim, ne güzel!
+ATEŞ|D|Kampta yakılır, çevresinde ısınılır|Yanan şeylerin çıkardığı ısı ve ışık|Kampta büyükler ateş yaktı.
+BOYA|S|Fırçayla sürülür, renk verir|Bir yüzeyi renklendiren madde|Parmağıma yeşil boya bulaştı.
+KOVA|E|Kulplu, su taşınan derin kap|Üstü açık, sapı olan, sıvı taşımaya yarayan kap|Kumsala bir kova ile kürek götürdüm.
+ÜZÜM|Y|Salkım salkım yetişen meyve|Asmada yetişen, kurutulunca da yenen taneli meyve|Bağdan bir salkım üzüm kestik.
+OKUL|O|Sabah çantayla gidilen yer|Eğitim ve öğretim yapılan yer|Eylülde okul yeniden açıldı.
+DEDE|İ|Annenin ya da babanın babası|Torunu olan erkek|Parkta bir dede kuşlara yem veriyor.
+OTEL|T|Tatilde anahtarlı odasında kalınır|Yolcuların para verip gecelediği yer|Deniz kıyısında küçük bir otel bulduk.
+MASA|E|Dört ayaklıdır, üstünde yemek yeriz|Üzerinde yazı yazılan, yemek yenen ayaklı eşya|Yuvarlak bir masa etrafında oturduk.
+ÇALI|D|Ağaçtan kısa, bol dallı bitki|Dalları dibinden ayrılan, bodur ve sık bitki|Tavşan bir çalı arkasına saklandı.
+FARE|H|Peyniri sever, kediden kaçar|Uzun kuyruklu, kemirgen küçük hayvan|Minik fare peyniri kapıp kaçtı.
+KALP|İ|Göğsün solunda küt küt atar|Kanı bütün bedene pompalayan organ|Koşunca kalp daha hızlı çarpar.
+AYVA|Y|Sarı, tüylü ve sert kış meyvesi|Güzün olgunlaşan, reçeli yapılan sarı ve tüylü meyve|Isırdığım ayva dilimi damağımı kamaştırdı.
+KEÇİ|H|Sakallı, inatçı, kayaya tırmanır|Kıvrak, boynuzlu, dik yamaçlara çıkabilen hayvan|Kayanın tepesine bir keçi çıkmış.
+KORO|S|Hep birlikte şarkı söyleyen topluluk|Birlikte söyleyen müzik grubu|Törende koro iki türkü söyledi.
+ABLA|İ|Senden büyük kız kardeş|Kardeşler arasında yaşça büyük olan kız|Ben artık bir abla oldum!
+PİDE|Y|Ramazanda fırından sıcak alınır|İnce ve yassı pişirilen, mayalı hamur yiyeceği|Akşama kıymalı pide yedik.
+HECE|O|Kelimenin bir solukta okunan parçası|Ağzımızdan bir çırpıda çıkan ses ya da ses topluluğu|Bu şiirde her dize yedi hece.
+AĞAÇ|D|Gövdesi, dalları ve yaprakları var|Uzun yıllar yaşayan, gövdesi odunlu büyük bitki|Bahçemizde yaşlı bir ağaç var.
+SAAT|E|Akrebi ve yelkovanı vardır|Zamanı gösteren araç|Duvardaki saat tik tak ediyor.
+PARK|T|Salıncak ve kaydırak burada|Çocukların oynadığı, ağaçlı açık alan|Evimizin yanına yeni bir park açıldı.
+NOTA|S|Do, re, mi: müziğin yazısı|Müzikte bir sesi gösteren işaret|Defterime sekiz nota yazdım.
+DEVE|H|Çölde yürür, sırtında hörgücü var|Uzun süre susuz kalabilen, çölde yük taşıyan hayvan|Masaldaki deve çölü geçti.
+TURP|Y|Toprak altında büyüyen acı kök sebze|Kırmızı, beyaz ya da siyah olan, salataya giren kök|Salataya rendelenmiş turp ekledik.
+ANNE|İ|Dayının ve teyzenin kız kardeşi|Çocuğu olan kadın|Yavru ördekler anne ördeği izledi.
+AYNA|E|Bakınca kendini görürsün|Karşısındakinin görüntüsünü yansıtan cam|Kedim ayna karşısında şaşırdı.
+SORU|O|Cevap bekleyen cümle|Bir şeyi öğrenmek için söylenen söz|Parmak kaldırıp bir soru sordum.
+TREN|T|Raylar üstünde vagon vagon gider|Lokomotif ve arkasındaki bölümlerden oluşan taşıt|İstasyona uzun bir tren girdi.
+LALE|D|Baharda soğandan çıkan zarif çiçek|İstanbul'da baharda parkları süsleyen soğanlı bitki|Parkta sarı bir lale açmış.
+FİLM|S|Sinemada patlamış mısırla izlenir|Art arda gösterilen hareketli görüntülerden oluşan yapıt|Dün komik bir film izledik.
+DANA|H|Buzağıdan büyük, inekten küçük|Süt emmeyi bırakmış genç sığır|Çayırda benekli bir dana otluyor.
+HALI|E|Yere serilen dokunmuş, desenli örtü|Yünden dokunup zemine yayılan kalın yaygı|Kedi yeni halı üstünde kıvrıldı.
+ERİK|Y|Yeşil ve ekşi, tuza batırılan meyve|Baharda ham, yazın olgun yenen tek çekirdekli meyve|Yeşil erik yerken yüzüm ekşidi.
+DERE|D|Irmaktan küçük, şırıl şırıl akar|Yazın suyu azalan küçük akarsu|Taşlara basa basa dere geçtik.
+BABA|İ|Amcanın ve halanın erkek kardeşi|Çocuğu olan erkek|Penguenlerde yumurtayı baba ısıtır.
+KUZU|H|Koyunun yavrusu|Henüz bir yaşına gelmemiş, yünlü çiftlik yavrusu|Minik kuzu annesinin yanından ayrılmadı.
+FLÜT|S|Üflenir, delikleri parmakla kapanır|İnce uzun, üflemeli çalgı|Müzik dersinde flüt çaldık.
+KİVİ|Y|Dışı kahverengi tüylü, içi yeşil meyve|C vitamini bol, minik siyah çekirdekli yeşil meyve|Ortadan kesilen kivi güneşe benziyor.
+ÖDEV|O|Öğretmen verir, evde yapılır|Öğrencinin sınıf dışında yapması gereken çalışma|Bugün yalnız bir ödev kaldı.
+KUĞU|H|Gölde süzülen uzun boyunlu beyaz kuş|Boynu S harfine benzeyen, zarif su kuşu|Gölde bembeyaz bir kuğu süzülüyor.
+ÇENE|İ|Ağzın altında, konuşurken oynar|Yüzün alt ucundaki, dişleri taşıyan kemikli bölüm|Çok gülmekten çene kaslarım yoruldu.
+KUTU|E|Karton ve kapaklı, hediye konur|İçine eşya konan, tahta ya da kartondan kap|Kapıda kocaman bir kutu bizi bekliyordu.
+GEMİ|T|Denizde giden büyük taşıt|Yolcu ve yük taşıyan, çok büyük su taşıtı|Ufukta beyaz bir gemi göründü.
+KIYI|D|Denizle karanın buluştuğu yer|Kara ile suyun birleştiği yer|Yürüdüğümüz kıyı midye doluydu.
 HAVUÇ|Y|Tavşanın sevdiği turuncu sebze|Kökü yenen, göze iyi gelen vitaminli sebze|Kardan adama burun diye havuç taktık.
 ÇAMUR|D|Toprakla yağmur karışınca olur|Sulu, yumuşak ve yapışkan toprak|Çizmelerim diz boyu çamur oldu.
 ROBOT|E|Metalden, komutla çalışan yardımcı|İnsanın yaptığı işleri yapabilen programlı makine|Kutulardan kocaman bir robot yaptık.
@@ -336,151 +336,151 @@ ZEBRA|H|Ata benzer, siyah beyaz çizgili|Afrika'da sürüyle yaşayan, derisi ç
 ÇAKIL|D|Kumsaldaki küçük yuvarlak taş|Suyun yuvarlaklaştırdığı küçük taş parçası|Dereden cebime beyaz bir çakıl koydum.
 ÇORAP|E|Ayakkabıdan önce giyilir, çifttir|Ayağı ve bacağın altını saran örgü giysi|Çekmecede tek kalmış bir çorap var.
 TORUN|İ|Dedenin çocuğunun çocuğu|Bir kimsenin çocuğunun dünyaya getirdiği çocuk|Bu bahçeyi dede ile torun birlikte ekti.
-DİRSEK|İ|Kolun ortasından büküldüğü yer
-MAYMUN|H|Daldan dala atlar, muz sever
-KASABA|T|Köyden büyük, şehirden küçük
-YILDIZ|D|Gece gökte göz kırpar
-PİYANO|S|Siyah beyaz tuşlu büyük çalgı
-KARPUZ|Y|Dışı yeşil, içi kırmızı yaz meyvesi
-CETVEL|O|Düz çizgi çizer, santimi gösterir
-GÖZLÜK|E|İki camlı, burna oturur, kulağa takılır
-BALİNA|H|Dünyanın en büyük hayvanı
-ZEYTİN|Y|Kahvaltıda yenir; siyahı, yeşili olur
-BARDAK|E|Su içmek için elimize alırız
-TOPRAK|D|Bitkilerin köklendiği kahverengi yer
-DOKTOR|İ|Hastaları iyileştiren kişi
-SİNEMA|S|Karanlıkta dev perdede film izlenir
-KAMYON|T|Kasasında ağır yük taşır
-SÖZLÜK|O|Kelimelerin anlamı burada yazar
-KOLTUK|E|Salonda, içine gömülüp televizyon izlenir
-ZÜRAFA|H|Boynu en uzun hayvan
-KAKTÜS|D|Çölde yetişen dikenli bitki
-FINDIK|Y|Giresun'un kabuklu ünlü yemişi
-BALKON|T|Evin açık havaya çıkan korkuluklu yeri
-KARDEŞ|İ|Aynı anne babanın öteki çocuğu
-LEYLEK|H|Bacada yuva yapar, uzun gagalı
-HİKÂYE|O|Kısa anlatı; başı, ortası, sonu var
-HEYKEL|S|Taştan yontulan, meydana dikilen sanat
-YAĞMUR|D|Şemsiye açtıran damlalar
-YOĞURT|Y|Sütten mayalanır, kâsede yenir
-TERLİK|E|Evde ayağa giyilir
-SEKSEK|S|Yere çizilir, tek ayakla zıplanır
-MUTFAK|T|Yemeklerin piştiği oda
-PARMAK|İ|Yüzük buna takılır
-SALATA|Y|Marul ve domates doğranarak yapılır
-DEFTER|O|Çizgili ya da kareli yapraklarına yazılır
-SİNCAP|H|Gür kuyruklu, fındık saklar
-RÜZGÂR|D|Uçurtmayı havalandırır, görünmez
-GÖMLEK|E|Yakalı, önü düğmeli giysi
-BAYKUŞ|H|Gece uyumaz, kocaman yuvarlak gözlü
-KAPTAN|İ|Geminin dümenindeki kişi
-YASTIK|E|Uyurken başın altına konur
-OTOBÜS|T|Durağa gelen, çok koltuklu taşıt
-HARİTA|O|Ülkeleri ve yolları kuş bakışı gösterir
-FUTBOL|S|On bir kişiyle oynanır, gol atılır
-PEYNİR|Y|Kahvaltının beyaz, tuzlu dilimi
-YAPRAK|D|Dalda yeşil, sonbaharda sararır
-TAVŞAN|H|Uzun kulaklı, zıplar, havuç kemirir
-MENEKŞE|D|Saksıda durur, mor çiçekleriyle ünlü
-KURBAĞA|H|Göl kıyısında vrak vrak der
-ISPANAK|Y|Koyu yeşil yapraklı, demir dolu sebze
-TRAMVAY|T|Cadde ortasında, rayda gider
-MİSAFİR|İ|Evimize gelir, ona ikram ederiz
-ÖĞRENCİ|O|Sırada oturur, ders dinler
-ELDİVEN|E|Kışın parmakları sıcak tutar
-TİYATRO|S|Sahnede canlı oynanan oyun
-BAKLAVA|Y|Fıstıklı, şerbetli, ince yufkalı tatlı
-AHTAPOT|H|Denizin sekiz kollu hayvanı
-ANAHTAR|E|Kilidi açar, cepte taşınır
-GEZEGEN|D|Mars ve Jüpiter bunlardan ikisi
-UÇURTMA|S|Kuyruklu, ipiyle rüzgârda yükselir
-HASTANE|T|Doktorların çalıştığı bina
-KARINCA|H|Yazın yiyecek taşıyan minik çalışkan
-MAKARNA|Y|Haşlanır; burgu ya da çubuk olur
-TENCERE|E|İki kulplu, kapaklı pişirme kabı
-ARKADAŞ|İ|Birlikte oynadığın, sırrını bilen kişi
-OKYANUS|D|Denizden de büyük su
-ŞEFTALİ|Y|Kabuğu tüylü, sulu yaz meyvesi
-TEBEŞİR|O|Kara tahtaya yazan beyaz çubuk
-SATRANÇ|S|Şah, vezir ve at ile oynanır
-PAPAĞAN|H|Renkli kuş, duyduğunu tekrarlar
-TELEFON|E|Çalınca "Alo" deriz
-FIRTINA|D|Çok sert eser, ağaçları sallar
-LOKANTA|T|Menüden seçip yemek yenen yer
-DOMATES|Y|Kırmızı; salçası yapılır
-KELEBEK|H|Kozadan renkli kanatlarla çıkar
-HEMŞİRE|İ|Hastanede doktora yardım eder
-BULMACA|S|Kutulara harf yazarak çözülür
-SÜPÜRGE|E|Saplı; yerdeki tozu toplar
-PATATES|Y|Toprakta büyür, kızartması çok sevilir
-PAPATYA|D|Ortası sarı, yaprakları beyaz çiçek
-ŞEMSİYE|E|Yağmurda açılır, ıslanmayı önler
-PENGUEN|H|Buzda paytak yürür, uçamayan kuş
-FOTOĞRAF|S|"Gülümse" denir, sonra çekilir
-ASTRONOT|İ|Uzaya giden, özel giysili kişi
-ÇİKOLATA|Y|Kakaodan yapılır, ağızda erir
-ANAOKULU|O|Birinci sınıftan önce gidilir
-DENİZATI|H|Suda dik yüzer, kuyruğu kıvrıktır
-YANARDAĞ|D|Tepesinden lav çıkar
-MERDİVEN|E|Basamak basamak çıkılır
-İSTASYON|T|Trenler burada durur
-KURABİYE|Y|Fırından çıkan, çayın yanındaki lokma
-SALINCAK|S|Zincirle asılı, ileri geri gider
-SANDALYE|E|Arkalıklı, masanın yanında durur
-LAHMACUN|Y|İnce hamur, üstü kıymalı; dürülür
-LABİRENT|S|Yolları karışık, çıkışı zor bulunur
-FLAMİNGO|H|Tek ayak üstünde duran pembe kuş
-ÖĞRETMEN|İ|Sınıfta dersi anlatan kişi
-SONBAHAR|D|Okullar açılır, yapraklar dökülür
-PATLICAN|Y|Mor; karnıyarığı yapılır
-BİSİKLET|T|İki tekerli, pedal çevrilir
-KAYDIRAK|S|Parkta basamakla çıkılır, hızla inilir
-PORTAKAL|Y|Dilimli, suyu sıkılan kış meyvesi
-KÖSTEBEK|H|Toprak altında tünel kazar
-KİTAPLIK|E|Romanlar raflarında dizilidir
-MERCİMEK|Y|Kırmızısından sarı bir çorba olur
-VOLEYBOL|S|Top elle filenin üstünden atılır
-DONDURMA|Y|Külahta, yalanarak yenir
-MATEMATİK|O|Toplama, çıkarma, çarpma dersi
-HAMBURGER|Y|Yuvarlak ekmek arasında köfte
-KARİKATÜR|S|Güldüren abartılı çizim
-BUZDOLABI|E|Mutfakta durur, yiyecekleri soğuk tutar
-VETERİNER|İ|Hayvanların doktoru
-KIRLANGIÇ|H|Baharda gelen, çatal kuyruklu kuş
-DENİZALTI|T|Suyun derininde giden taşıt
-GÖKKUŞAĞI|D|Yağmurdan sonra çıkan yedi renkli yay
-KÜTÜPHANE|O|Sessizce okunan, kitap ödünç veren yer
-BASKETBOL|S|Top potaya atılır
-HAVAALANI|T|Uçaklar buraya iner
-BATTANİYE|E|Üşüyünce sarınılan yumuşak örtü
-BÖĞÜRTLEN|Y|Dikenli çalıda yetişen mor meyve
-İTFAİYECİ|İ|Kırmızı araçla gelir, yangını söndürür
-SALYANGOZ|H|Evini sırtında taşır, çok yavaştır
-ÇAYDANLIK|E|İki katlı; üstünde demlik durur
-JİMNASTİK|S|Takla, köprü ve denge yapılan spor
-LOKOMOTİF|T|Trenin en öndeki çeken parçası
-MANDALİNA|Y|Portakaldan küçük, elle kolay soyulur
-MİKROSKOP|O|Gözle görülmeyeni büyütür
-KAHVERENGİ|S|Kırmızı, sarı ve mavi karışınca olur
-MOTOSİKLET|T|İki tekerli, kask takılarak binilir
-DİKDÖRTGEN|O|Kapı ve defter bu şekildedir
-SİVRİSİNEK|H|Yaz gecesi vızıldar, ısırır, kaşındırır
-TERMOMETRE|E|Sıcaklığı ölçer, derece gösterir
-ELEKTRİKÇİ|İ|Kabloyu ve prizi onarır
-KARNABAHAR|Y|Beyaz çiçeğe benzeyen kış sebzesi
-BİLGİSAYAR|E|Ekranı, klavyesi ve faresi var
-DONDURMACI|İ|Külaha top top koyan satıcı
-KOLEKSİYON|S|Pul ya da taş biriktirince olur
-KALEMTIRAŞ|E|Körelen ucu döndürerek sivriltir
-HELİKOPTER|T|Tepesindeki pervaneyle havalanır
-VOLEYBOLCU|İ|Smaç ve manşetle oynayan sporcu
-ZEYTİNYAĞI|Y|Salataya dökülen altın sarısı sıvı
-ÜNİVERSİTE|O|Liseden sonra gidilir
-KAPLUMBAĞA|H|Kabuklu, yavaş; masalda tavşanı geçer
-TELEVİZYON|E|Kumandayla kanalı değişir
-ÇARKIFELEK|S|Çevrilir, hangi dilimde duracak?
-FOTOĞRAFÇI|İ|"Gülümseyin" der, düğmeye basar
-KARTPOSTAL|E|Tatilden pulla yollanır, önü resimli
+DİRSEK|İ|Kolun ortasından büküldüğü yer|Üst kolla ön kolu birleştiren eklem|Masaya dirsek dayamadan otur.
+MAYMUN|H|Daldan dala atlar, muz sever|El ve ayaklarıyla tutunabilen, çok akıllı hayvan|Küçük maymun bize el salladı.
+KASABA|T|Köyden büyük, şehirden küçük|Birkaç bin insanın yaşadığı küçük yerleşim yeri|Bu kasaba kirazıyla ünlü.
+YILDIZ|D|Gece gökte göz kırpar|Uzayda ısı ve ışık saçan gök cismi|Kayan bir yıldız gördük, dilek tuttum.
+PİYANO|S|Siyah beyaz tuşlu büyük çalgı|Tuşlarına basınca içindeki tellere vurulan çalgı|Okulun salonunda eski bir piyano var.
+KARPUZ|Y|Dışı yeşil, içi kırmızı yaz meyvesi|Yerde yetişen, çok sulu, çekirdekli iri meyve|Yazın soğuk karpuz gibisi yok.
+CETVEL|O|Düz çizgi çizer, santimi gösterir|Uzunluk ölçmeye yarayan, kenarı düz araç|Masamı otuz santimlik cetvel ile ölçtüm.
+GÖZLÜK|E|İki camlı, burna oturur, kulağa takılır|İyi göremeyenlerin taktığı çerçeveli camlar|Kitap okurken mavi bir gözlük takarım.
+BALİNA|H|Dünyanın en büyük hayvanı|Denizde yaşayan, tepesinden su püskürten dev memeli|Kocaman balina suyun üstüne çıktı.
+ZEYTİN|Y|Kahvaltıda yenir; siyahı, yeşili olur|Yağı da çıkarılan, Ege'de çok yetişen küçük meyve|Kahvaltıda beş zeytin yedim.
+BARDAK|E|Su içmek için elimize alırız|Bir şey içmeye yarayan cam ya da plastik kap|Bir bardak soğuk süt istedim.
+TOPRAK|D|Bitkilerin köklendiği kahverengi yer|Yeryüzünün, içinde bitki yetişen üst bölümü|Yağmurdan sonra toprak mis gibi kokar.
+DOKTOR|İ|Hastaları iyileştiren kişi|Hastalıkları bulup tedavi eden kimse|Güler yüzlü doktor bana çıkartma verdi.
+SİNEMA|S|Karanlıkta dev perdede film izlenir|Büyük perdeye görüntü yansıtılan salon|Cumartesi günü sinema için bilet aldık.
+KAMYON|T|Kasasında ağır yük taşır|Eşya ve yük götüren büyük kara taşıtı|Koca kamyon kum taşıyor.
+SÖZLÜK|O|Kelimelerin anlamı burada yazar|Kelimeleri alfabe sırasıyla açıklayan kitap|Bilmediğim kelime için sözlük açtım.
+KOLTUK|E|Salonda, içine gömülüp televizyon izlenir|Kol dayayacak yeri olan, geniş oturma eşyası|Dedemin oturduğu koltuk pencerenin yanında.
+ZÜRAFA|H|Boynu en uzun hayvan|Afrika'da yaşayan, uzun bacaklı, benekli hayvan|Benekli zürafa en üstteki yaprağı yedi.
+KAKTÜS|D|Çölde yetişen dikenli bitki|Gövdesinde su biriktiren, susuzluğa dayanıklı bitki|Penceremdeki kaktüs pembe çiçek açtı.
+FINDIK|Y|Giresun'un kabuklu ünlü yemişi|Karadeniz kıyısında yetişen, çikolataya konan yemiş|Kurabiyenin üstüne bir fındık koyduk.
+BALKON|T|Evin açık havaya çıkan korkuluklu yeri|Yapının dışına taşan, çevresi parmaklıklı bölüm|Yazın balkon bizim yemek odamız olur.
+KARDEŞ|İ|Aynı anne babanın öteki çocuğu|Anne ve babası bir olan çocuklardan her biri|İki kardeş bir çikolatayı bölüştü.
+LEYLEK|H|Bacada yuva yapar, uzun gagalı|Baharda gelip güzün göçen, uzun bacaklı beyaz kuş|Bacaya bir leylek yuva yaptı.
+HİKÂYE|O|Kısa anlatı; başı, ortası, sonu var|Yaşanmış ya da uydurulmuş bir olayı anlatan yazı|Öğretmenimiz bize komik bir hikâye okudu.
+HEYKEL|S|Taştan yontulan, meydana dikilen sanat|Taş, tunç ya da kilden yapılan üç boyutlu sanat yapıtı|Kilden küçük bir heykel yaptım.
+YAĞMUR|D|Şemsiye açtıran damlalar|Buluttan yere düşen su damlaları|Birden yağmur başladı, koşa koşa eve girdik.
+YOĞURT|Y|Sütten mayalanır, kâsede yenir|Sütün mayalanmasıyla oluşan koyu besin|Mantının üstüne yoğurt döktük.
+TERLİK|E|Evde ayağa giyilir|Arkası açık, hafif ayakkabı|Kapının önünde iki çift terlik var.
+SEKSEK|S|Yere çizilir, tek ayakla zıplanır|Çizilmiş karelere taş atılarak oynanan çocuk oyunu|Kaldırıma tebeşirle seksek çizdik.
+MUTFAK|T|Yemeklerin piştiği oda|Ocağın, lavabonun ve tencerelerin bulunduğu bölüm|Bütün mutfak kek koktu.
+PARMAK|İ|Yüzük buna takılır|Elin ya da ayağın ucundaki uzantılardan her biri|Bir şey sormak için parmak kaldırdım.
+SALATA|Y|Marul ve domates doğranarak yapılır|Çiğ sebzelere yağ ve limon katılarak yapılan yiyecek|Akşam yemeğine renkli bir salata yaptım.
+DEFTER|O|Çizgili ya da kareli yapraklarına yazılır|Yazı yazmak için birbirine tutturulmuş boş sayfalar|Matematik için kareli defter aldık.
+SİNCAP|H|Gür kuyruklu, fındık saklar|Ağaçta yaşayan, kuyruğu kabarık kemirgen|Parkta bir sincap elimden ceviz aldı.
+RÜZGÂR|D|Uçurtmayı havalandırır, görünmez|Havanın yer değiştirmesiyle oluşan esinti|Sert rüzgâr şemsiyemi ters çevirdi.
+GÖMLEK|E|Yakalı, önü düğmeli giysi|Üst bedene giyilen, ince kumaştan giysi|Bayramda beyaz bir gömlek giydim.
+BAYKUŞ|H|Gece uyumaz, kocaman yuvarlak gözlü|Karanlıkta iyi gören, sessiz uçan gece hayvanı|Yaşlı ağaçta bir baykuş yaşıyor.
+KAPTAN|İ|Geminin dümenindeki kişi|Gemiyi yöneten ya da takıma başkanlık eden kimse|Yaşlı kaptan bize dümeni gösterdi.
+YASTIK|E|Uyurken başın altına konur|İçi pamuk ya da yün dolu, başı destekleyen eşya|Kanepeye kedi biçiminde bir yastık koyduk.
+OTOBÜS|T|Durağa gelen, çok koltuklu taşıt|Şehirde çok sayıda yolcu taşıyan uzun kara taşıtı|Gezi için sarı bir otobüs geldi.
+HARİTA|O|Ülkeleri ve yolları kuş bakışı gösterir|Yeryüzünün küçültülerek kâğıda çizilmiş hâli|Hazineyi bulmak için eski bir harita açtık.
+FUTBOL|S|On bir kişiyle oynanır, gol atılır|İki takımın ayakla oynadığı top oyunu|Okuldan sonra futbol oynadık.
+PEYNİR|Y|Kahvaltının beyaz, tuzlu dilimi|Mayalanan sütün suyu süzülerek yapılan besin|Sandviçime bir dilim peynir koydum.
+YAPRAK|D|Dalda yeşil, sonbaharda sararır|Bitkilerin ışıktan besin yapan ince, yeşil bölümü|Defterimin arasında kuru bir yaprak var.
+TAVŞAN|H|Uzun kulaklı, zıplar, havuç kemirir|Arka bacakları güçlü, uzun kulaklı, hızlı hayvan|Şapkadan beyaz bir tavşan çıktı.
+MENEKŞE|D|Saksıda durur, mor çiçekleriyle ünlü|Beş yapraklı, güzel kokulu küçük süs çiçeği|Ninemin penceresinde mor bir menekşe var.
+KURBAĞA|H|Göl kıyısında vrak vrak der|Hem suda hem karada yaşayan, zıplayan küçük hayvan|Nilüfer yaprağında bir kurbağa oturuyor.
+ISPANAK|Y|Koyu yeşil yapraklı, demir dolu sebze|Kışın yenen, vitamin deposu yapraklı sebze|Ninem yoğurtlu ıspanak yaptı.
+TRAMVAY|T|Cadde ortasında, rayda gider|Şehir içinde elektrikle ve demir yolunda giden taşıt|Kırmızı tramvay çan çalarak geçti.
+MİSAFİR|İ|Evimize gelir, ona ikram ederiz|Bir yere kısa süre için gelen konuk|Bu akşam bize misafir gelecek.
+ÖĞRENCİ|O|Sırada oturur, ders dinler|Bilgi edinmek için okula giden kimse|Sınıfa yeni bir öğrenci geldi.
+ELDİVEN|E|Kışın parmakları sıcak tutar|Soğuktan ya da kirden korunmak için parmaklara geçirilen giysi|Kartopu oynamadan önce eldiven giydim.
+TİYATRO|S|Sahnede canlı oynanan oyun|Oyuncuların seyirci önünde canlandırdığı sanat|Okulda küçük bir tiyatro kurduk.
+BAKLAVA|Y|Fıstıklı, şerbetli, ince yufkalı tatlı|Bayramlarda yapılan, cevizli ya da fıstıklı hamur tatlısı|Bayramda ninem tepsi tepsi baklava açtı.
+AHTAPOT|H|Denizin sekiz kollu hayvanı|Kollarında vantuzları olan, mürekkep püskürten deniz canlısı|Sekiz kollu ahtapot kayanın altına saklandı.
+ANAHTAR|E|Kilidi açar, cepte taşınır|Kilitleri açıp kapamaya yarayan metal araç|Paspasın altında bir anahtar bulduk.
+GEZEGEN|D|Mars ve Jüpiter bunlardan ikisi|Bir yıldızın çevresinde dönen büyük gök cismi|Halkalı gezegen hangisi, bilir misin?
+UÇURTMA|S|Kuyruklu, ipiyle rüzgârda yükselir|Çıta ve kâğıttan yapılan, ipe bağlı rüzgâr oyuncağı|Tepeden kırmızı bir uçurtma saldık.
+HASTANE|T|Doktorların çalıştığı bina|İnsanların iyileşmek için gittiği sağlık kurumu|Yeni hastane evimize çok yakın.
+KARINCA|H|Yazın yiyecek taşıyan minik çalışkan|Yer altında kalabalık yuvalar kuran çok küçük böcek|Bir karınca kendinden büyük kırıntı taşıyor.
+MAKARNA|Y|Haşlanır; burgu ya da çubuk olur|Buğday unundan yapılan, kurutulmuş hamur yiyeceği|Bugün öğle yemeğinde makarna var.
+TENCERE|E|İki kulplu, kapaklı pişirme kabı|Yemek pişirmeye yarayan derin metal kap|Ocakta kocaman bir tencere çorba kaynıyor.
+ARKADAŞ|İ|Birlikte oynadığın, sırrını bilen kişi|Birbirini seven, birlikte vakit geçiren kişilerden her biri|Yeni okulumda hemen bir arkadaş buldum.
+OKYANUS|D|Denizden de büyük su|Kıtaları birbirinden ayıran çok geniş su kütlesi|Gemi kocaman bir okyanus aştı.
+ŞEFTALİ|Y|Kabuğu tüylü, sulu yaz meyvesi|Pembe yanaklı, çekirdeği iri ve pürüzlü meyve|Bursa'dan bir kasa şeftali geldi.
+TEBEŞİR|O|Kara tahtaya yazan beyaz çubuk|Tahtaya yazı yazmak için kullanılan yumuşak kireç çubuk|Yere mavi tebeşir ile balina çizdim.
+SATRANÇ|S|Şah, vezir ve at ile oynanır|Altmış dört karede, on altışar taşla oynanan zekâ oyunu|Dedemle satranç oynadım, berabere kaldık.
+PAPAĞAN|H|Renkli kuş, duyduğunu tekrarlar|Eğri gagalı, sesleri taklit edebilen tüylü hayvan|Yeşil papağan bana günaydın dedi.
+TELEFON|E|Çalınca "Alo" deriz|Uzaktaki kişilerle konuşmayı sağlayan araç|Ninem aradı, telefon uzun uzun çaldı.
+FIRTINA|D|Çok sert eser, ağaçları sallar|Yağmur ya da karla gelen çok güçlü rüzgâr|Gece çıkan fırtına sabaha dindi.
+LOKANTA|T|Menüden seçip yemek yenen yer|Pişmiş yemek satılan ve yenen iş yeri|Köşedeki lokanta mercimek çorbasıyla ünlü.
+DOMATES|Y|Kırmızı; salçası yapılır|Çiğ de pişmiş de yenen, sulu yaz sebzesi|Tarladan kopardığımız domates çok lezzetliydi.
+KELEBEK|H|Kozadan renkli kanatlarla çıkar|Dört kanadı pul pul renkli, çiçekten çiçeğe konan böcek|Elime sarı bir kelebek kondu.
+HEMŞİRE|İ|Hastanede doktora yardım eder|Hastalara bakan, ilaçlarını veren sağlık görevlisi|Tatlı dilli hemşire elimi tuttu.
+BULMACA|S|Kutulara harf yazarak çözülür|Soruların yanıtı boş karelere yazılan zekâ oyunu|Dergideki bulmaca çok zordu ama çözdüm.
+SÜPÜRGE|E|Saplı; yerdeki tozu toplar|Yerleri temizlemeye yarayan araç|Dökülen kırıntılar için süpürge getirdim.
+PATATES|Y|Toprakta büyür, kızartması çok sevilir|Yumruları yenen, nişastalı bitki|Közde patates pişirdik.
+PAPATYA|D|Ortası sarı, yaprakları beyaz çiçek|Kırlarda baharda açan, çayı da yapılan çiçek|Kırdan topladığım papatya bardakta duruyor.
+ŞEMSİYE|E|Yağmurda açılır, ıslanmayı önler|Yağmurdan ya da güneşten koruyan, açılıp kapanan eşya|Bir şemsiye altında üç kişi yürüdük.
+PENGUEN|H|Buzda paytak yürür, uçamayan kuş|Güney yarım kürede yaşayan, çok iyi yüzen deniz kuşu|Tombul penguen buzda kaydı.
+FOTOĞRAF|S|"Gülümse" denir, sonra çekilir|Makineyle elde edilen durağan görüntü|Bütün sınıf bir fotoğraf çektirdik.
+ASTRONOT|İ|Uzaya giden, özel giysili kişi|Uzay aracında görev yapan yolcu|Büyüyünce astronot olmak istiyorum.
+ÇİKOLATA|Y|Kakaodan yapılır, ağızda erir|Süt, şeker ve kakaodan yapılan tatlı yiyecek|Son parça çikolata kardeşimin oldu.
+ANAOKULU|O|Birinci sınıftan önce gidilir|Üç-altı yaş arası çocukların oynayarak öğrendiği yer|Kardeşimin gittiği anaokulu bahçeli.
+DENİZATI|H|Suda dik yüzer, kuyruğu kıvrıktır|Başı satrançtaki bir taşa benzeyen küçük balık|Akvaryumda minik bir denizatı vardı.
+YANARDAĞ|D|Tepesinden lav çıkar|Yerin altındaki erimiş kayaları püskürten yükselti|Karton ve sirkeyle bir yanardağ yaptık.
+MERDİVEN|E|Basamak basamak çıkılır|Yukarı çıkıp aşağı inmeye yarayan basamaklar|Asansör yerine merdiven kullandık.
+İSTASYON|T|Trenler burada durur|Yolcuların trene binip indiği yer|Eski istasyon şimdi müze oldu.
+KURABİYE|Y|Fırından çıkan, çayın yanındaki lokma|Un, yağ ve şekerle yapılan küçük, kuru tatlı|Yıldız biçiminde kurabiye yaptık.
+SALINCAK|S|Zincirle asılı, ileri geri gider|İki iple ya da zincirle asılan eğlence oturağı|Ağacın dalına bir salıncak kurduk.
+SANDALYE|E|Arkalıklı, masanın yanında durur|Bir kişinin oturduğu, sırt dayanan hafif eşya|Misafir için bir sandalye daha getirdim.
+LAHMACUN|Y|İnce hamur, üstü kıymalı; dürülür|Harç sürülüp fırında pişirilen ince hamur yemeği|Bol limonlu lahmacun yedik.
+LABİRENT|S|Yolları karışık, çıkışı zor bulunur|Çıkmaz geçitlerle dolu, içinde yön bulması güç yer|Mısır tarlasında kocaman bir labirent vardı.
+FLAMİNGO|H|Tek ayak üstünde duran pembe kuş|Uzun bacaklı, eğri gagalı su kuşu|Tuz Gölü'nde binlerce flamingo gördük.
+ÖĞRETMEN|İ|Sınıfta dersi anlatan kişi|Bir bilgiyi ya da beceriyi başkasına kazandıran kimse|Yeni öğretmen bize bir oyun anlattı.
+SONBAHAR|D|Okullar açılır, yapraklar dökülür|Yazdan sonra, kıştan önce gelen mevsim|En sevdiğim mevsim sonbahar, her yer turuncu.
+PATLICAN|Y|Mor; karnıyarığı yapılır|Yazın yetişen, parlak kabuklu uzun sebze|Mangalda patlıcan közledik.
+BİSİKLET|T|İki tekerli, pedal çevrilir|Ayakla çevrilerek giden, motorsuz taşıt|Kaskımı takıp bisiklet sürdüm.
+KAYDIRAK|S|Parkta basamakla çıkılır, hızla inilir|Üstünden aşağı süzülerek inilen eğik oyun aracı|Parktaki yeni kaydırak çok uzun.
+PORTAKAL|Y|Dilimli, suyu sıkılan kış meyvesi|C vitamini bol, turuncu, kalın kabuklu meyve|Kahvaltı için üç portakal sıktık.
+KÖSTEBEK|H|Toprak altında tünel kazar|Gözleri az gören, yer altında yaşayan küçük hayvan|Bahçeyi gece bir köstebek kazmış.
+KİTAPLIK|E|Romanlar raflarında dizilidir|Okunacak eserlerin sıralandığı raflı mobilya|Sınıfımıza küçük bir kitaplık kurduk.
+MERCİMEK|Y|Kırmızısından sarı bir çorba olur|Yeşili, sarısı ve kırmızısı olan küçük taneli baklagil|Annem çorba için mercimek ayıkladı.
+VOLEYBOL|S|Top elle filenin üstünden atılır|Altışar kişilik iki takımın ağ üstünden oynadığı oyun|Bugün beden dersinde voleybol oynadık.
+DONDURMA|Y|Külahta, yalanarak yenir|Süt ya da meyveyle yapılıp soğutularak katılaştırılan tatlı|Sıcakta dondurma çabucak eridi.
+MATEMATİK|O|Toplama, çıkarma, çarpma dersi|Sayıları, şekilleri ve ölçüleri inceleyen bilim|En eğlenceli ders bence matematik!
+HAMBURGER|Y|Yuvarlak ekmek arasında köfte|Arasına ızgara et, marul ve domates konan yuvarlak sandviç|Evde kendi elimizle hamburger yaptık.
+KARİKATÜR|S|Güldüren abartılı çizim|Bir olayı ya da kişiyi gülünç gösteren resim|Dergideki karikatür beni çok güldürdü.
+BUZDOLABI|E|Mutfakta durur, yiyecekleri soğuk tutar|Besinlerin bozulmasını önleyen elektrikli eşya|Yeni buzdolabı kapıdan zor geçti.
+VETERİNER|İ|Hayvanların doktoru|Kedi, köpek, kuş gibi canlıları iyileştiren hekim|Köpeğimize veteriner baktı, artık çok iyi.
+KIRLANGIÇ|H|Baharda gelen, çatal kuyruklu kuş|Çamurdan yuva yapan, çok hızlı uçan göçmen hayvan|Saçağın altına bir kırlangıç yuva yaptı.
+DENİZALTI|T|Suyun derininde giden taşıt|Suyun dibine inip yol alabilen kapalı gemi|Sarı bir denizaltı balıkların arasından geçti.
+GÖKKUŞAĞI|D|Yağmurdan sonra çıkan yedi renkli yay|Güneş ışığının su damlalarında kırılmasıyla oluşan renkler|Tarlanın üstünde bir gökkuşağı belirdi.
+KÜTÜPHANE|O|Sessizce okunan, kitap ödünç veren yer|Okurların yararlanması için eserlerin toplandığı yer|Mahallemizdeki kütüphane cumartesi de açık.
+BASKETBOL|S|Top potaya atılır|Beşer kişiyle, topu çembere sokarak oynanan spor|Boyum uzadı, artık basketbol oynuyorum.
+HAVAALANI|T|Uçaklar buraya iner|Yolcuların kanatlı taşıtlara bindiği, pisti olan yer|Yeni havaalanı şehrin dışında.
+BATTANİYE|E|Üşüyünce sarınılan yumuşak örtü|Yünden ya da pamuktan, kalın yatak örtüsü|Kanepede bir battaniye altına sığıştık.
+BÖĞÜRTLEN|Y|Dikenli çalıda yetişen mor meyve|Yol kenarlarında kendiliğinden yetişen, koyu renkli yemiş|Yolda böğürtlen toplayıp dilimizi boyadık.
+İTFAİYECİ|İ|Kırmızı araçla gelir, yangını söndürür|Yangına ve kazalara koşup insanları kurtaran görevli|Cesur itfaiyeci yavru kediyi ağaçtan indirdi.
+SALYANGOZ|H|Evini sırtında taşır, çok yavaştır|Sırtı sarmal kabuklu, yumuşak gövdeli küçük hayvan|Yağmurdan sonra bir salyangoz bulduk.
+ÇAYDANLIK|E|İki katlı; üstünde demlik durur|Su kaynatmaya yarayan, emzikli ve kulplu kap|Ocakta çaydanlık fokur fokur kaynıyor.
+JİMNASTİK|S|Takla, köprü ve denge yapılan spor|Bedeni güçlendiren ve esneten hareketler|Her sabah on dakika jimnastik yaparım.
+LOKOMOTİF|T|Trenin en öndeki çeken parçası|Vagonları peşinden götüren motorlu araç|Kara lokomotif buharlar saçarak geldi.
+MANDALİNA|Y|Portakaldan küçük, elle kolay soyulur|Kabuğu ince, dilimleri kolay ayrılan turuncu meyve|Çantama iki mandalina koydum.
+MİKROSKOP|O|Gözle görülmeyeni büyütür|Çok küçük şeyleri mercekle inceleme aracı|Soğan zarına mikroskop altında baktık.
+KAHVERENGİ|S|Kırmızı, sarı ve mavi karışınca olur|Toprakta, fındıkta ve ağaç gövdesinde görülen koyu ton|Ayımın tüyleri kahverengi ve yumuşacık.
+MOTOSİKLET|T|İki tekerli, kask takılarak binilir|Benzinle ya da elektrikle giden, iki tekerlekli taşıt|Kırmızı motosiklet kapının önünde duruyor.
+DİKDÖRTGEN|O|Kapı ve defter bu şekildedir|Karşılıklı kenarları eşit, köşeleri kare gibi olan şekil|Defterimin kapağı bir dikdörtgen biçiminde.
+SİVRİSİNEK|H|Yaz gecesi vızıldar, ısırır, kaşındırır|İnce uzun hortumlu, küçük uçan böcek|Bütün gece bir sivrisinek vızıldadı.
+TERMOMETRE|E|Sıcaklığı ölçer, derece gösterir|Havanın ya da bedenin ne kadar sıcak olduğunu gösteren araç|Bu sabah termometre sıfırı gösterdi.
+ELEKTRİKÇİ|İ|Kabloyu ve prizi onarır|Lamba, priz ve kabloları takan usta|Lambamız yanmayınca elektrikçi çağırdık.
+KARNABAHAR|Y|Beyaz çiçeğe benzeyen kış sebzesi|Lahanaya benzeyen, yenen bölümü beyaz ve kıvırcık sebze|Annem fırında karnabahar pişirdi.
+BİLGİSAYAR|E|Ekranı, klavyesi ve faresi var|Yazı, resim ve oyun için kullanılan elektronik araç|Ödevimi hazırlarken bilgisayar kullandım.
+DONDURMACI|İ|Külaha top top koyan satıcı|Yazın serinleten tatlıyı yapan ya da satan kimse|Köşedeki dondurmacı külahı ters çevirdi.
+KOLEKSİYON|S|Pul ya da taş biriktirince olur|Merakla toplanıp saklanan benzer şeylerin tümü|Deniz kabuklarından bir koleksiyon yaptım.
+KALEMTIRAŞ|E|Körelen ucu döndürerek sivriltir|İçindeki küçük bıçakla uç açan okul aracı|Ucu kırıldı, bana bir kalemtıraş verir misin?
+HELİKOPTER|T|Tepesindeki pervaneyle havalanır|Olduğu yerde havalanıp inebilen hava taşıtı|Bir helikopter tarlaya indi.
+VOLEYBOLCU|İ|Smaç ve manşetle oynayan sporcu|Altı kişilik takımda fileye karşı oynayan sporcu|Uzun boylu voleybolcu topu yere çaktı.
+ZEYTİNYAĞI|Y|Salataya dökülen altın sarısı sıvı|Ege'de yetişen bir meyvenin sıkılmasıyla elde edilen besin|Salataya limon ve zeytinyağı ekledim.
+ÜNİVERSİTE|O|Liseden sonra gidilir|Bir meslek için en ileri eğitimin verildiği okul|Ablam bu yıl üniversite için şehir değiştirdi.
+KAPLUMBAĞA|H|Kabuklu, yavaş; masalda tavşanı geçer|Sert kabuğunun içine çekilebilen, uzun ömürlü sürüngen|Yolu geçen kaplumbağa için durduk.
+TELEVİZYON|E|Kumandayla kanalı değişir|Uzaktan gelen görüntü ve sesi gösteren araç|Akşam televizyon yerine kitap seçtik.
+ÇARKIFELEK|S|Çevrilir, hangi dilimde duracak?|Dilimlere ayrılmış, döndürülerek oynanan yuvarlak tahta|Şenlikte çarkıfelek çevirip balon kazandım.
+FOTOĞRAFÇI|İ|"Gülümseyin" der, düğmeye basar|Makinesiyle insanların ve yerlerin resmini çeken kimse|Düğünde fotoğrafçı herkesi güldürdü.
+KARTPOSTAL|E|Tatilden pulla yollanır, önü resimli|Arkasına yazı yazılıp postayla yollanan resim|Ninemden deniz resimli bir kartpostal geldi.
 `;
 
     // sözcük | konu | ipucu | Türkçesi | İngilizce cümle | cümlenin Türkçesi
