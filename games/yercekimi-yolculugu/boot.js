@@ -363,7 +363,7 @@
         }
         const yuk = l.offsetHeight;
         let g = Math.min(en, l.offsetWidth);
-        do { g -= 8; l.style.maxWidth = g + "px"; } while (g > 80 && l.offsetHeight === yuk && l.scrollWidth <= l.clientWidth);
+        do { g -= 8; l.style.maxWidth = g + "px"; } while (g > 80 && l.offsetHeight === yuk);
         l.style.maxWidth = g + 8 + "px";
     }
     window.addEventListener("resize", () => {

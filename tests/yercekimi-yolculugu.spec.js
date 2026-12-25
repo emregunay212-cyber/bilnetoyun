@@ -36,8 +36,9 @@ function createUnityInstance(canvas, ayar, ilerle) {
     (function kare() {
         requestAnimationFrame(kare);
         if (!o.dongu) return;
-        if (canvas.width !== canvas.clientWidth) canvas.width = canvas.clientWidth;
-        if (canvas.height !== canvas.clientHeight) canvas.height = canvas.clientHeight;
+        const w = canvas.clientWidth, h = canvas.clientHeight;                 // ikisi birlikte okunur: biri yazılınca tuvalin kendi oranı değişir
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
         if (o.seviye && Math.abs(canvas.width / canvas.height - oran) > 0.02) kur(o.seviye);
     })();
     // Sahne kimi zaman örnek verildikten sonra, açılış logosu bitince başlar (gecSahne: test başlatır)
