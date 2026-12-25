@@ -34,6 +34,11 @@ const KALITE = 0.8;
 const ODAK = {
     'ates-buz': { x: 0.094, y: 1, olcek: 0.3 },               // Ateş ve Buz yan yana
     'space-waves': { x: 0.1, y: 0.45, olcek: 0.42 },   // roket ve ışık izi
+    'obur-delik': { x: 0.5, y: 0.6, olcek: 0.55 },            // gözlü delik, yaya geçidi ve arabalar
+    'kardan-adam-bahcesi': { x: 0.57, y: 0.52, olcek: 0.55 }, // karakter ve karlı çamlar
+    'labirent-dunyasi': { x: 0.42, y: 0.48, olcek: 0.6 },     // karakter, çim duvar ve ağaçlar
+    'yercekimi-yolculugu': { x: 0.485, y: 0.88, olcek: 0.6 }, // roket
+    'yapboz': { x: 0.086, y: 1, olcek: 0.8 },                 // kızıl pandanın yüzü, parça çizgileri
     'ritim-kosusu': { x: 0.3 },                                // küp + engel
     'sayi-ninja': { x: 0.38, y: 0.02, olcek: 0.6 },   // fenere konmuş Zıp + yanan 15 ve 40
     'zipla-topla': { x: 0.34, y: 0.51, olcek: 0.5 },          // sincap Zıp + palamutlar
