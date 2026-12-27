@@ -862,29 +862,28 @@
         "sakin"
       ],
       "anahtar": [
-        "kedi",
+        "sincap",
         "pati",
         "sudoku"
       ],
       "gorunus": [
-        "kedi",
-        "kedicik",
-        "miyav",
+        "sincap",
+        "sincapcik",
         "pati",
         "renkli kare",
         "renkli kutu",
         "carpi",
         "carpi koy",
-        "balik",
+        "palamut",
         "satir",
         "sutun",
-        "saklanan kedi",
+        "saklanan sincap",
         "mantik",
-        "kedileri bul"
+        "sincaplari bul"
       ],
       "teaches": "Mantık yürütme, eleme yaparak sonuca ulaşma, satır-sütun ve bölge ilişkisi, dikkat",
-      "short": "Her satıra, sütuna ve renge bir kedi yerleştir; kediler birbirine değmesin! 4×4'ten 10×10'a 600 bölüm.",
-      "about": "Patidoku bir kedi mantık bulmacasıdır. Tahta renkli bölgelere ayrılmıştır: her satırda, her sütunda ve her renkte tam bir kedi olmalı, kediler köşeden bile birbirine değmemelidir. Kedi olamayacak karelere çarpı koyarak elersin, tek yer kalınca kediyi yerleştirirsin. Her bölümün tek çözümü vardır ve tahmin gerekmez. 4×4'lük kolay tahtalardan 10×10'luk uzman tahtalarına 600 bölüm vardır. Takılınca İpucu düğmesi nedenini anlatarak yardım eder; yanlış denemede üç balıktan biri gider, balıklar bitince bölüm yeniden denenir. Süre baskısı yoktur. Renkleri ayırt etmekte zorlananlar ayarlardan renklere şekil ekleyebilir. Telefonda ve tablette dokunarak, bilgisayarda fare ya da klavyeyle oynanır; ilerlemen ve yarım kalan bölümlerin saklanır. Mantık yürütmeyi, eleme yapmayı ve dikkati geliştirir. Ücretsiz, üyeliksiz.",
+      "short": "Her satıra, sütuna ve renge bir sincap yerleştir; sincaplar birbirine değmesin! 4×4'ten 10×10'a 600 bölüm.",
+      "about": "Patidoku, sincap Zıp ile oynanan bir mantık bulmacasıdır. Tahta renkli bölgelere ayrılmıştır: her satırda, her sütunda ve her renkte tam bir sincap olmalı, sincaplar köşeden bile birbirine değmemelidir. Sincap olamayacak karelere çarpı koyarak elersin, tek yer kalınca Zıp'ı yerleştirirsin. Her bölümün tek çözümü vardır ve tahmin gerekmez. 4×4'lük kolay tahtalardan 10×10'luk uzman tahtalarına 600 bölüm vardır. Takılınca İpucu düğmesi nedenini anlatarak yardım eder; yanlış denemede üç palamuttan biri gider, palamutlar bitince bölüm yeniden denenir. Süre baskısı yoktur. Renkleri ayırt etmekte zorlananlar ayarlardan renklere şekil ekleyebilir. Telefonda ve tablette dokunarak, bilgisayarda fare ya da klavyeyle oynanır; ilerlemen ve yarım kalan bölümlerin saklanır. Mantık yürütmeyi, eleme yapmayı ve dikkati geliştirir. Ücretsiz, üyeliksiz.",
       "players": "Tek kişilik",
       "players_range": [
         1,

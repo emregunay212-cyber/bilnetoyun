@@ -27,7 +27,7 @@ LEVELS.forEach((t, i) => {
     }
     const coz = Logic.solve(n, b, 2);
     say(coz.length === 1, `${ad}: ${coz.length} çözüm`);
-    let verilen = -1;                                              // ilk on bölüm bir kediyle açılır (game.js load)
+    let verilen = -1;                                              // ilk on bölüm bir sincapla açılır (game.js load)
     if (i < 10) { const s = i * 2 % n; verilen = s * n + coz[0][s]; }
     say(Logic.grade(n, b, verilen), `${ad}: tahmin gerekiyor`);
     if (i) say(DIFF[i] >= DIFF[i - 1], `${ad}: zorluk basamağı geri gidiyor`);

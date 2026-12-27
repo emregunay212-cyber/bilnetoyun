@@ -1,4 +1,4 @@
-/* OYUN: Patidoku — kedi mantık bulmacası (her satıra, sütuna ve renge birbirine değmeyen bir kedi; 600 bölüm)
+/* OYUN: Patidoku — sincap mantık bulmacası (her satıra, sütuna ve renge birbirine değmeyen bir sincap; 600 bölüm)
    Bağımsız HTML oyunu (games/patidoku/), iframe ile gömülür. Bölümler oyunun içindedir.
    Kayıt: `patidoku_ilerleme` (hesapla gezer, js/auth.js GAME_SAVE_KEYS) + `patidoku_yarim` (yarım tahtalar, yalnız bu cihaz). */
 

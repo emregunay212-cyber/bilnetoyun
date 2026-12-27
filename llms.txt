@@ -38,7 +38,7 @@
 - [Eşleştirme Ustası](https://bilnetoyun.com/oyunlar/eslestirme-ustasi/): Postacı Zıp ile zarfları aç, birbiriyle ilgili iki mektubu bul: "7 × 8" ile "56", "cat" ile kedi!
 - [Labirent Avcısı](https://bilnetoyun.com/oyunlar/labirent-avcisi/): Resme bak, kelimenin harflerini labirentte sırayla topla. Unutkanlık Bulutu değerse son harfin uçar!
 - [Labirent Dünyası](https://bilnetoyun.com/oyunlar/labirent-dunyasi/): Çimenden, mısırdan, kardan ve aydan yapılmış 3B labirentlerde yolunu bul; yıldızları topla, bayrağa ulaş.
-- [Patidoku](https://bilnetoyun.com/oyunlar/patidoku/): Her satıra, sütuna ve renge bir kedi yerleştir; kediler birbirine değmesin! 4×4'ten 10×10'a 600 bölüm.
+- [Patidoku](https://bilnetoyun.com/oyunlar/patidoku/): Her satıra, sütuna ve renge bir sincap yerleştir; sincaplar birbirine değmesin! 4×4'ten 10×10'a 600 bölüm.
 - [Renk Eşleştirme](https://bilnetoyun.com/oyunlar/renk-eslestirme/): Bulutun istediği rengi bul, gökkuşağını tamamla!
 - [Boyama](https://bilnetoyun.com/oyunlar/boyama/): Kalemini seç, dokun, boya! 20 resim, bitince canlanıyor.
 - [Tuval](https://bilnetoyun.com/oyunlar/tuval/): Kendi piksel resmini çiz, damgala, canlandır.
