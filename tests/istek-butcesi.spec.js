@@ -22,13 +22,8 @@ async function ac(page, yol) {
     return istekler;
 }
 
-/** Yatay raylar dahil bütün kartları görünür alana getirir (tembel resimler istensin). */
-const hepsiniGez = (page) => page.evaluate(async () => {
-    for (const k of document.querySelectorAll('#hub-grid .game-card')) {
-        k.scrollIntoView({ block: 'center', inline: 'center' });
-        await new Promise((t) => { requestAnimationFrame(t); });
-    }
-});
+/** Tembel resimleri de istetir (~140 kartı tek tek kaydırmak 20 sn sürüyordu). */
+const hepsiniIste = (page) => page.evaluate(() => { document.querySelectorAll('#hub-grid .game-card img').forEach((r) => { r.loading = 'eager'; }); });
 
 test.beforeEach(async ({ context, page }) => {
     await seedGuest(context, []);
@@ -40,7 +35,7 @@ for (const yol of ['/', '/3-4-sinif/']) {
         const istekler = await ac(page, yol);
         const derlenmis = await page.evaluate(() => /[?&]h=/.test(document.querySelector('script[src*="js/catalog.js"]').src));
         test.skip(!derlenmis, 'yalnız hash\'li çıktıda (SITE_ROOT=.build-check)');
-        await hepsiniGez(page);
+        await hepsiniIste(page);
         const kirik = () => page.evaluate(() => [...document.querySelectorAll('#hub-grid .game-card img, .hub-nav-chip img, .zip-cip img')]
             .filter((r) => r.checkVisibility() && !(r.complete && r.naturalWidth > 0)).map((r) => r.dataset.yol));
         await expect.poll(kirik, 'her kart ve ikon resmi yüklenmeli').toEqual([]);
