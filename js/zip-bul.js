@@ -371,7 +371,7 @@ const ZipBul = (() => {
 
     function kavramPuani(o, id, yeni) {
         if (id === 'arkadas') return cokKisilik(o) ? (o.online ? 5 : 4) : 0;
-        if (id === 'yeni') return yeni.includes(kimlik(o)) ? 5 : 0;
+        if (id === 'yeni') { const i = yeni.indexOf(kimlik(o)); return i < 0 ? 0 : 5 - i / 100; }   // en yeni en başta
         const k = dizin(o).anlat.indexOf(id);                                        // en belirgin özellik başta
         return k < 0 ? 0 : Math.max(4, 10 - k);
     }

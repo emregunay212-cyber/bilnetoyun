@@ -10,6 +10,8 @@
    Ayrıca kökte `surum.json` yazar ({"surum": js/catalog.js'in hash'i}): açık kalmış eski sekme oyun açarken buna
    bakar, sürüm değiştiyse kendini yeniler (js/loader.js → tazele).
 
+   Taramadan önce ana sayfanın küçük resimlerini iki dosyada toplar (tools/lib/hub-paket.js): ~130 istek yerine 2.
+
    Kullanım:
      node tools/build.js                      # yerinde (Vercel buildCommand)
      node tools/build.js --check              # yerinde + çıktıyı doğrula (hata → çıkış 1)
@@ -29,6 +31,7 @@ const fs = require('fs');
 const path = require('path');
 const site = require('./lib/site');
 const refs = require('./lib/refs');
+const hubPaket = require('./lib/hub-paket');
 
 const MARKER = '.bilnetoyun-build.json';       // --out hedefinin bu araca ait olduğunun kanıtı
 const SURUM_DOSYASI = 'surum.json';
@@ -181,6 +184,7 @@ function main() {
     const outRoot = opts.out || opts.root;
     const skipDirs = new Set(opts.out && opts.out.startsWith(opts.root + path.sep) ? [opts.out] : []);
 
+    for (const p of hubPaket.yaz(opts.root)) console.log(`[build] paket: ${p.cikti} · ${p.adet} resim · ${Math.round(p.boyut / 1024)} KB`);
     const scan = site.scanSite(opts.root, { skipDirs });
     if (scan.errors.length) {
         for (const e of scan.errors) console.error(`[build] HATA: ${e}`);

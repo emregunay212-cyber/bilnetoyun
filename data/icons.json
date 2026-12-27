@@ -279,6 +279,10 @@
     "labirent-dunyasi": {
       "ad": "route",
       "sha256": "Tk+ds6bCHAHTbJLqQePF8zzh0olByInqzPlDsobPAfA="
+    },
+    "patidoku": {
+      "ad": "paw-print",
+      "sha256": "Vjftz8+zgtQcl7ORW7VNGbMwuEAd8PFpiQq5kD+0gLY="
     }
   },
   "dosyalar": {

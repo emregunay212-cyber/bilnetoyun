@@ -220,10 +220,11 @@ test.describe('1b) Yeni Oyunlar (GAME_NEW: added tarihine göre en yeni 5)', () 
         await openHub(page);
         const expected = newestOf();
         expect(expected.length).toBe(NEW_LIMIT);
-        expect(expected[0]).toBe('labirent-dunyasi');                        // 9 Ara 2026'da eklendi (en yeni)
-        expect(expected[1]).toBe('donanim-dagi');                            // 8 Ara 2026
-        expect(expected[2]).toBe('yapboz');                                  // 7 Ara 2026
-        expect(expected[3]).toBe('kardan-adam-bahcesi');                     // 30 Kas 2026
+        expect(expected[0]).toBe('patidoku');                                // 28 Ara 2026'da eklendi (en yeni)
+        expect(expected[1]).toBe('labirent-dunyasi');                        // 9 Ara 2026
+        expect(expected[2]).toBe('donanim-dagi');                            // 8 Ara 2026
+        expect(expected[3]).toBe('yapboz');                                  // 7 Ara 2026
+        expect(expected[4]).toBe('kardan-adam-bahcesi');                     // 30 Kas 2026
         expect(expected).not.toContain('lingo');                             // 5 Kas 2026: ondan sonra 5 oyun eklendi → yeni rafından düştü
         const yeni = page.locator('#hub-grid .raf[data-yeni]');
         await expect(yeni).toHaveCount(1);
@@ -474,7 +475,7 @@ test.describe('4) Kart durumları korunur', () => {
         await openHub(page);
         const kartlar = await page.evaluate(() => [...document.querySelectorAll('#hub-grid .game-card[data-game]')].map((k) => ({
             id: k.dataset.game, gorsel: k.hasAttribute('data-gorsel'),
-            src: k.querySelector('.kart-gorsel img') ? k.querySelector('.kart-gorsel img').getAttribute('src') : null,
+            src: k.querySelector('.kart-gorsel img') ? k.querySelector('.kart-gorsel img').dataset.yol : null,   // yayında src paketten gelir (AssetLoader.resim)
         })));
         for (const k of kartlar) {
             expect(k.gorsel, `${k.id}: kart görseli dosyası varsa kartta da olmalı (js/catalog.js kart)`).toBe(gorselli.has(k.id));

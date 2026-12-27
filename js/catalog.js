@@ -7,7 +7,7 @@
                    yas = görünen etiket. Oyun age aralığı ages ile kesişiyorsa o rafa girer (js/hub-ia.js).
    GAME_SECTIONS : hub bölümleri, görünüm sırasıyla; icon = js/app.js categoryIcons anahtarı,
                    color = css/tokens.css --kat-<id> gelene kadar yedek renk.
-   GAME_CATALOG  : 67 kayıt (60 solo + 11 online), hub sırası; about gibi yalnız
+   GAME_CATALOG  : 68 kayıt (61 solo + 11 online), hub sırası; about gibi yalnız
                    SEO üreticide (seo/build_seo.py) kullanılan alanlar burada yok.
    GAME_MODULES  : modül adı → tembel referans. Üst düzey const modüller window'a bağlanmaz
                    (window[ad] çalışmaz), eval CSP'yi kırar — tek güvenli yol bu thunk tablosudur.
@@ -61,6 +61,7 @@ const GAME_CATALOG = [
     {"slug":"eslestirme-ustasi","name":"Eşleştirme Ustası","module":"EslestirmeUstasi","section":"bulmaca","cat":"Hafıza","subject":"genel","age":[6,12],"minutes":5,"levels":1,"teaches":"Hafıza + işlem/kelime/fen bilgisi bir arada","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-06-13","anlat":["hafiza","kart","ingilizce","matematik","fen","soru"],"gorunus":["esi","esini","esle","kedi","resm","cift","cevap","acip","ters","cevir","esles","kelimeyle resm"],"files":{"js":["js/games/eslestirme-ustasi.js"],"css":["css/eslestirme-ustasi.css"]},"kart":true},
     {"slug":"labirent-avcisi","name":"Labirent Avcısı","module":"LabirentAvcisi","section":"bulmaca","cat":"Kelime / Labirent","subject":"turkce","age":[7,12],"minutes":5,"levels":1,"teaches":"Doğru yazım, harf sırası, planlama ve yön bulma","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-06-13","anlat":["labirent","harf","kelime","topla","hizli"],"anahtar":["pacman","bulut","sincap"],"gorunus":["nokta","harf topla","sis","yiye","kacarak","kacma","hayalet"],"files":{"js":["js/games/labirent-avcisi.js"],"css":["css/labirent-avcisi.css"]},"kart":true},
     {"slug":"labirent-dunyasi","name":"Labirent Dünyası","module":"LabirentDunyasi","section":"bulmaca","cat":"Labirent / 3D","subject":"strateji","age":[5,12],"minutes":6,"levels":10,"teaches":"Yön bulma ve uzamsal düşünme, plan yapma, harita okuma (kuş bakışı), ok tuşlarıyla ya da dokunarak yönlendirme","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-12-09","anlat":["labirent","ucboyut","macera","topla","kis","ciftlik","uzay"],"anahtar":["misir","orman","kumsal","ada"],"gorunus":["cim","duvar","kum","tarla","ayda","aya","bayrak","yolumu","yurum","yuruy","cicek","meyve","buz","kopru","kar","yol","anahtar","kapi"],"files":{"js":["js/lib/three.r128.min.js","js/lib/GLTFLoader.r128.js","js/games/labirent-dunyasi-kurallar.js","js/games/labirent-dunyasi-haritalar.js","js/games/labirent-dunyasi.js"],"css":["css/labirent-dunyasi.css"]},"kart":true},
+    {"slug":"patidoku","name":"Patidoku","module":"Patidoku","section":"bulmaca","cat":"Mantık","subject":"matematik","age":[7,12],"minutes":5,"levels":1,"teaches":"Mantık yürütme, eleme yaparak sonuca ulaşma, satır-sütun ve bölge ilişkisi, dikkat","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-12-28","anlat":["bulmaca","hayvan","renk","sakin"],"anahtar":["sincap","pati","sudoku"],"gorunus":["sincap","sincapcik","pati","renkli kare","renkli kutu","carpi","carpi koy","palamut","satir","sutun","saklanan sincap","mantik","sincaplari bul"],"files":{"js":["js/games/patidoku.js"],"css":["css/patidoku.css"]},"kart":true},
     {"slug":"renk-eslestirme","name":"Renk Eşleştirme","module":"RenkEslestirme","section":"yaratici","cat":"Okul Öncesi","subject":"sanat","age":[4,7],"minutes":6,"levels":6,"teaches":"Renk tanıma, eşleştirme, gruplama ve renk karıştırma","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","anlat":["renk","boya","hafiza"],"gorunus":["kirmizi","mavi","sari","yesil","ayni renk","birles"],"files":{"js":["js/oyun-gorsel.js","js/oyun-oku.js","js/gorsel/renk-eslestirme.js","js/games/renk-eslestirme-motor.js","js/games/renk-eslestirme.js"],"css":["css/renk-eslestirme.css"]},"kart":true},
     {"slug":"boyama","name":"Boyama","module":"Boyama","section":"yaratici","cat":"Sanat","subject":"sanat","age":[3,8],"minutes":5,"levels":10,"teaches":"Yaratıcılık ve renk bilgisi","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","anlat":["boya","resim","renk","sakin","hayvan"],"gorunus":["kalem","kitab","kirmizi","hazir resim","sablon"],"files":{"js":["js/oyun-gorsel.js","js/gorsel/ortak.js","js/gorsel/boyama.js","js/gorsel/boyama-resim.js","js/oyun-oku.js","js/games/boyama-motor.js","js/games/boyama.js"],"css":["css/boyama.css"]},"kart":true},
     {"slug":"tuval","name":"Tuval","module":"Tuval","section":"yaratici","cat":"Sanat","subject":"sanat","age":[5,10],"minutes":10,"levels":1,"teaches":"Piksel sanatı ve yaratıcılık","players":"Tek kişilik","players_range":[1,1],"active":true,"stars":0,"added":"2026-03-31","anlat":["resim","boya","tasarla","renk","sakin"],"gorunus":["cizgi","kare","piksel","pixel","kendi resm","kendim ciz","firca","bos sayfa","cizm"],"files":{"js":["js/oyun-gorsel.js","js/gorsel/tuval.js","js/games/tuval-veri.js","js/games/tuval-motor.js","js/games/tuval-kagit.js","js/games/tuval-damgalar.js","js/games/tuval-gonder.js","js/games/tuval.js"],"css":["css/tuval.css","css/tuval-gonder.css"]},"kart":true},
@@ -130,6 +131,7 @@ const GAME_MODULES = {
     EslestirmeUstasi: () => EslestirmeUstasi,
     LabirentAvcisi: () => LabirentAvcisi,
     LabirentDunyasi: () => LabirentDunyasi,
+    Patidoku: () => Patidoku,
     RenkEslestirme: () => RenkEslestirme,
     Boyama: () => Boyama,
     Tuval: () => Tuval,
@@ -169,4 +171,4 @@ const GAME_MODULES = {
     AltinAvi: () => AltinAvi,
     Kelimelik: () => Kelimelik,
 };
-const GAME_NEW = ["labirent-dunyasi","donanim-dagi","yapboz","kardan-adam-bahcesi","obur-delik"];
+const GAME_NEW = ["patidoku","labirent-dunyasi","donanim-dagi","yapboz","kardan-adam-bahcesi"];
