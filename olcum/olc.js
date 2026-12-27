@@ -3,8 +3,8 @@ const root=process.argv[2],out=process.argv[3];const vj=JSON.parse(fs.readFileSy
 const port=8123,S=sunucu(root,vj,port),B='http://localhost:'+port;
 const grup=l=>{const g={};for(const x of l){const k=x.p.endsWith('/')?'html':x.p.startsWith('/assets/images/')?x.p.split('/').slice(3,x.p.startsWith('/assets/images/oyun')?5:4).join('/'):(/\.[a-z0-9]+$/.exec(x.p)||['?'])[0];g[k]=(g[k]||0)+1;}return g;};
 (async()=>{
-  const b=await chromium.launch();
-  const yeni=async(o)=>{const c=await b.newContext(o||{viewport:{width:1366,height:768}});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());return c;};
+  const b=await chromium.launch({args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost']});
+  const yeni=async(o)=>{const c=await b.newContext(o||{viewport:{width:1366,height:768}});return c;};
   const say=async(f)=>{const n=S.log.length;await f();return S.log.slice(n);};
   const res={};
   // 1) ana sayfa

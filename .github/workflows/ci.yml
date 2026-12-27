@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parca: [1, 2, 3, 4]
+        parca: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,6 +21,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build:check
       - run: node olcum/olc.js "$PWD/.build-check" "$PWD/sonuc.json"
-        env: { PARCA: "${{ matrix.parca }}/4" }
+        env: { PARCA: "${{ matrix.parca }}/8" }
       - uses: actions/upload-artifact@v4
         with: { name: "olcum-${{ matrix.parca }}", path: "sonuc.json*", retention-days: 7 }
