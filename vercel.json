@@ -4,11 +4,7 @@
   "buildCommand": "node tools/build.js --check",
   "outputDirectory": ".",
   "git": {
-    "deploymentEnabled": {
-      "**": false,
-      "master": true,
-      "onizleme/**": true
-    }
+    "deploymentEnabled": false
   },
   "trailingSlash": true,
   "redirects": [
@@ -84,8 +80,5 @@
         }
       ]
     }
-  ],
-  "git": {
-    "deploymentEnabled": false
-  }
+  ]
 }
