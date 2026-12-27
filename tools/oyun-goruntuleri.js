@@ -72,7 +72,7 @@ const ADIMLAR = {
         kur: `(async () => { const { basla, ilerlet } = window.__ab; basla(8); window.__ab.dur(true); ilerlet(66);
               const k = window.__ab.d.p; k[0].f = k[1].f = 0; ilerlet(1); document.getElementById('ab-ipucu').hidden = true; })()` },
     'bil-ve-fethet': { tikla: ['#btnSingle'] },
-    'patidoku': { sayfa: '/games/patidoku/index.html', boy: [1200, 630],      // 7×7 bir bölüm: dört kedi bulunmuş, birkaç çarpı konmuş (geniş ekran düzeni)
+    'patidoku': { sayfa: '/games/patidoku/index.html', boy: [1200, 630],      // 9×9 bir bölüm: dört kedi bulunmuş, birkaç çarpı konmuş (geniş ekran düzeni)
         kur: `(async () => {
               const B = (ms) => new Promise((f) => setTimeout(f, ms)), S = (q) => document.querySelector(q), no = 30;
               S('#hMap').click(); S('[data-l="' + no + '"]').click(); await B(2600);
