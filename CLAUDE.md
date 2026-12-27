@@ -903,7 +903,11 @@ README "Yeni oyun ekleme" (B2a sonrası) güncel; kısa sıra:
 
 ## Çalışma kuralları
 - Tüm `*.md` `.vercelignore` ile yayın dışı; `oyunlar/**`, `sitemap.xml`, `llms.txt`, `js/catalog.js`, yaş sayfaları (`anaokulu/`, `1-2-sinif/`, `3-4-sinif/`, `5-6-sinif/`) ve `index.html` altbilgi grupları üretilir, elle dokunulmaz (CI `catalog:check` + SEO tazelik kontrolüyle kırmızıya döner).
-- Dal → PR → Vercel önizleme → kabul geçidi (Adım 3) → CI yeşil → **Claude merge eder** (sahip kararı,
+- **Vercel ücretsiz plan sınırları (28 Ara 2026):** ayda 1.000.000 istek (dolunca bütün projeler DURUR, kendiliğinden açılmaz) ve 10 GB dağıtım deposu (her dağıtım ~98 MB).
+  - Küçük resim ızgarası tek tek istek olmaz: ana sayfanın kart/ikon resimleri yayında iki pakette gelir (`tools/lib/hub-paket.js` → `AssetLoader.resim(img, yol)`; `img.src = 'assets/images/hub|kart|categories/…'` YAZILMAZ).
+    Paketler deploy anında üretilir, depoya girmez. Bütçe testi: `npm run test:istek` (`tests/istek-butcesi.spec.js`; ana sayfanın ilk açılışı).
+  - Önizleme dağıtımı KAPALI (`vercel.json git.deploymentEnabled`): yalnız `master` yayınlanır. Bir dalın Vercel önizlemesi gerekiyorsa dal adı `onizleme/…` olur. Denetim CI'da hash'li çıktı üzerinde koşar.
+- Dal → PR → kabul geçidi (Adım 3) → CI yeşil → **Claude merge eder** (sahip kararı,
   16 Eyl 2026: "merge dahil GitHub işlemlerini sen yap"). `master`'a doğrudan push yok; birleştirme yalnız PR üzerinden.
 - Aynı depoda iki oturum paralel çalışmaz (`EGITSEL-FAZ-DURUM.md` dersi); çalışma ağacı kirliyse
   yeni iş ayrı worktree'de dallanır.

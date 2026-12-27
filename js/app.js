@@ -152,7 +152,7 @@ const App = (() => {
     function withIconFallback(card, fallbackSrc) {
         const img = card.querySelector('.card-icon img');
         if (!img) return;
-        img.onerror = () => { img.onerror = null; img.src = fallbackSrc; };
+        img.onerror = () => { img.onerror = null; window.AssetLoader.resim(img, fallbackSrc); };
     }
 
     // Tek path'li bir SVG ikonu DOM ile güvenli şekilde üretir (innerHTML yok)
@@ -730,10 +730,10 @@ const App = (() => {
         if (opts && opts.icon) {
             const img = document.createElement('img');
             img.className = 'chip-icon';
-            img.src = opts.icon;
             img.alt = '';                                   // dekoratif: etiket adı taşır
             img.width = 26; img.height = 26;
             img.draggable = false;
+            window.AssetLoader.resim(img, opts.icon);
             btn.appendChild(img);
         }
         const lbl = document.createElement('span');
@@ -952,12 +952,12 @@ const App = (() => {
             gorsel.className = 'kart-gorsel';
             gorsel.setAttribute('aria-hidden', 'true');
             const gImg = document.createElement('img');
-            gImg.src = 'assets/images/kart/' + id + '.webp';
             gImg.alt = '';
             gImg.width = 256; gImg.height = 256;
             gImg.loading = 'lazy';
             gImg.decoding = 'async';
             gImg.draggable = false;
+            window.AssetLoader.resim(gImg, 'assets/images/kart/' + id + '.webp');   // yayında paketten (js/loader.js)
             gorsel.appendChild(gImg);
             card.appendChild(gorsel);
         }
@@ -965,12 +965,12 @@ const App = (() => {
         const icon = document.createElement('div');
         icon.className = 'card-icon';
         const img = document.createElement('img');
-        img.src = 'assets/images/hub/' + id + '.svg';
         img.alt = '';
         img.width = 128; img.height = 128;
         img.loading = 'lazy';
         img.decoding = 'async';
         img.draggable = false;
+        window.AssetLoader.resim(img, 'assets/images/hub/' + id + '.svg');
         icon.appendChild(img);
         card.appendChild(icon);
 

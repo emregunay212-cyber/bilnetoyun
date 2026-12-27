@@ -475,7 +475,7 @@ test.describe('4) Kart durumları korunur', () => {
         await openHub(page);
         const kartlar = await page.evaluate(() => [...document.querySelectorAll('#hub-grid .game-card[data-game]')].map((k) => ({
             id: k.dataset.game, gorsel: k.hasAttribute('data-gorsel'),
-            src: k.querySelector('.kart-gorsel img') ? k.querySelector('.kart-gorsel img').getAttribute('src') : null,
+            src: k.querySelector('.kart-gorsel img') ? k.querySelector('.kart-gorsel img').dataset.yol : null,   // yayında src paketten gelir (AssetLoader.resim)
         })));
         for (const k of kartlar) {
             expect(k.gorsel, `${k.id}: kart görseli dosyası varsa kartta da olmalı (js/catalog.js kart)`).toBe(gorselli.has(k.id));

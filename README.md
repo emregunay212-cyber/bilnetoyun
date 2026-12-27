@@ -83,7 +83,7 @@ python seo/test_build_seo.py            # üretici birim testleri
 
 - **Site:** `master`'a push → Vercel otomatik deploy. Yapılandırma `vercel.json` (güvenlik başlıkları, CSP **Report-Only**, önbellek, `trailingSlash`; `buildCommand: node tools/build.js --check` yerinde hash ekler, `outputDirectory: "."`, install yok); yayın dışı dosyalar `.vercelignore` (tek kaynak — `firebase.json`'daki ignore listesi Vercel'de geçersiz; `tools/` yayında kalmalı, build oradan koşar). Önbellek: js/css `public, max-age=31536000, immutable` (URL hash'li), görseller 1 hafta, HTML varsayılan (`max-age=0, must-revalidate`).
 - **Veritabanı kuralları:** `database.rules.json` → `firebase deploy --only database` (proje `childsplaylogic`, `.firebaserc`). Git Bash'te `MSYS_NO_PATHCONV=1` ön eki şart. `firebase.json` hosting bloğu yalnız isteğe bağlı `childsplaylogic.web.app` yansısı içindir.
-- PR akışı: dal → PR → Vercel önizleme → geçit incelemesi → sahip merge'ü (`plans/bilnetoyun-duzeltme-2026-09-15.md` "Değişmezler").
+- PR akışı: dal → PR → CI (hash'li çıktı üzerinde; Vercel önizlemesi kapalı, gerekiyorsa dal adı `onizleme/…`, bkz. `vercel.json git.deploymentEnabled`) → geçit incelemesi → sahip merge'ü (`plans/bilnetoyun-duzeltme-2026-09-15.md` "Değişmezler").
 
 ## Yeni oyun ekleme
 

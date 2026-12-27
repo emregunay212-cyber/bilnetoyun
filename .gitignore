@@ -8,6 +8,8 @@ test-results/
 playwright-report/
 .build-check/
 surum.json
+js/gorsel/hub-ikon-paket.js
+js/gorsel/hub-kart-paket.js
 
 # Ham tasarim zip dosyalari (design/ altinda cozulmus hali izlenir)
 desing/
