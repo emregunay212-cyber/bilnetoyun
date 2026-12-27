@@ -23,7 +23,7 @@ const E = [['tel-kucuk', 360, 584, 1], ['tel', 390, 788, 1], ['tel-yan', 844, 34
     await p.locator('#hint').click(); await p.waitForTimeout(300); if (await p.locator('#say .go').isVisible()) await p.locator('#say .go').click(); await p.waitForTimeout(500); await cek('6ipucu'); await p.locator('#apply').click(); await p.waitForTimeout(1500);
     for (const k of s) if (!/kedi$/.test(await kare(k).getAttribute('aria-label'))) { await kedi(k); await p.waitForTimeout(450); }
     await p.waitForTimeout(4600); await cek('7son');
-    await p.locator('#eT').click(); await p.locator('#end [data-do=map]').click(); await p.waitForTimeout(500); await cek('8bolumler');
+    await p.locator('#end p').click(); await p.locator('#end [data-do=map]').click(); await p.waitForTimeout(500); await cek('8bolumler');
     await c.close();
   }), ...[['hub-dizustu', 1366, 768, 0], ['hub-masaustu', 1920, 1080, 0], ['hub-tel', 390, 844, 1]].map(async ([ad, w, h, t]) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!t, isMobile: !!t, locale: 'tr-TR', reducedMotion: 'reduce' }), p = await c.newPage(); await seedGuest(c, ['patidoku']);

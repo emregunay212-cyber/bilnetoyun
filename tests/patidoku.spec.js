@@ -45,7 +45,7 @@ for (const [ad, w, h, enAz] of EKRANLAR) {
         expect(tahta.width).toBeGreaterThanOrEqual(enAz);
         expect(Math.abs(tahta.width - tahta.height), 'tahta kare').toBeLessThan(2);
         expect(tahta.y + tahta.height, 'tahta ekrana sığar').toBeLessThanOrEqual(h);
-        for (const s of ['.bar', '#lives', '#rules', '.tools', '#found']) {
+        for (const s of ['.bar', '#lives', '#rules', '.tools', '#found', ...(w > 820 && h > 440 ? ['#how'] : [])]) {
             const b = await page.locator(s).boundingBox();
             expect(b.x >= -1 && b.x + b.width <= w + 1 && b.y >= -1 && b.y + b.height <= h + 1, `${s} ekranda`).toBe(true);
             if (s !== '#found') expect(kesisir(b, tahta), `${s} tahtayı örtmez`).toBe(false);
@@ -54,7 +54,7 @@ for (const [ad, w, h, enAz] of EKRANLAR) {
         await expect(page.locator('#say .go')).toBeVisible();
         const not = await page.locator('#say').boundingBox();
         expect(not.y + not.height).toBeLessThanOrEqual(h + 1);
-        if (w > 820) expect(kesisir(not, tahta), 'not tahtayı örtmez').toBe(false);
+        if (w > 820) { expect(kesisir(not, tahta), 'not tahtayı örtmez').toBe(false); if (h > 440) expect(kesisir(not, await page.locator('.tools').boundingBox()), 'not düğmeleri örtmez').toBe(false); }
         await page.locator('#hint').click(); await page.locator('#say .go').click();
         for (const s of ['#tip', '#apply']) { await expect(page.locator(s)).toBeVisible(); const b = await page.locator(s).boundingBox(); expect(b.x >= -1 && b.x + b.width <= w + 1 && b.y >= -1 && b.y + b.height <= h + 1, `${s} ekranda`).toBe(true); expect(s === '#tip' && kesisir(b, tahta), 'ipucu yazısı tahtayı örtmez').toBe(false); }
         await page.locator('#apply').click();
@@ -95,7 +95,7 @@ test('sonuç ekranında tuşa basınca ya da dokununca sayım durur', async ({ p
     await basla(page);
     await bitir(page, (k) => kare(page, k).click({ button: 'right' }));
     await expect(page.locator('#end .go i')).toBeVisible({ timeout: 6000 });
-    await page.locator('#eT').click();
+    await page.locator('#end p').click();
     await expect(page.locator('#end .go i')).toHaveCount(0);
     await page.waitForTimeout(7500);
     await expect(page.locator('#end')).toBeVisible();

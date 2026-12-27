@@ -121,7 +121,7 @@ h1,h2,p{margin:0}h2{font-size:24px;font-weight:900}
 #end h2{font-size:46px;line-height:1;color:#ffd75a;-webkit-text-stroke:8px #7a3c08;paint-order:stroke fill;animation:in .6s .15s backwards cubic-bezier(.3,1.6,.5,1)}
 #end p{color:#fff1a8;font-size:18px;max-width:300px}
 .stage{position:relative;width:min(290px,70vw);height:min(330px,42dvh);display:grid;grid-template:100%/100%;place-items:center}
-.stage::before{content:"";position:absolute;inset:-28%;background:repeating-conic-gradient(#ffd83d 0 9deg,#ffd83d00 14deg 24deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 66%);mask:radial-gradient(circle,#000 12%,transparent 66%);animation:spin 16s linear infinite}
+.stage::before{content:"";pointer-events:none;position:absolute;inset:-28%;background:repeating-conic-gradient(#ffd83d 0 9deg,#ffd83d00 14deg 24deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 66%);mask:radial-gradient(circle,#000 12%,transparent 66%);animation:spin 16s linear infinite}
 .lose .stage::before{display:none}
 .stage>svg{position:relative;height:100%;width:100%;overflow:visible}
 .lose .stage{height:min(210px,30dvh)}
@@ -210,7 +210,7 @@ body:has(#say:not([hidden])) #how{visibility:hidden}
 .hinting #apply{position:absolute;left:auto;right:calc(100% + 24px);top:auto;bottom:8px;width:calc(min(860px,100vw) - 56px - var(--w))}
 #set{padding:10px 18px}#set label{min-height:42px}#set .top{margin:0}#home #hGear{grid-column:auto;right:16px}
 #home:not([hidden]){display:grid;grid-template-columns:auto auto;column-gap:48px;align-content:center;justify-content:center;justify-items:center;min-height:100dvh;padding:8px}#home>*{grid-column:2}#home #hero{grid-column:1;grid-row:1/span 6;align-self:center;width:min(280px,72dvh);height:auto}#home h1{font-size:48px;margin:0}
-.stage,.lose .stage{height:min(88px,23dvh)}#end h2{font-size:26px;margin:0}#end{gap:4px;padding:6px}#end p{margin:0;font-size:15px;max-width:560px}
+.stage,.lose .stage{height:min(88px,23dvh)}#end h2{font-size:26px;margin:0}#end{gap:4px;padding:6px;justify-content:safe center}#end .go{min-height:44px;font-size:18px;padding:6px 22px}.got svg{width:36px;height:25px}dl div{padding:3px 16px}#end .row{margin-top:2px}#end p{margin:0;font-size:15px;max-width:560px}
 }
 /* ── Tahta düz dursun diye dik tablette biraz büyür ── */
 @media(min-width:600px) and (min-height:800px) and (max-aspect-ratio:1/1){
@@ -253,13 +253,17 @@ kbd{font:inherit;font-weight:900;background:var(--card);border-radius:7px;paddin
 #map{width:min(920px,calc(100vw - 48px))}#lv{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}#lv button{min-height:62px}
 #end p{max-width:460px}
 }
+/* İki sütunda not (soru) düğmelerin altına sığsın */
+@media(min-width:820px) and (max-width:1079px) and (min-height:440px){
+#play #rules li{padding:6px 9px;font-size:15px}#play #rules svg{width:38px;height:38px}#play #say,body>#say:not([hidden]):has(.go){gap:8px;padding:10px 12px}
+}
 /* Üç sütun: sığan her bilgisayar ekranı */
 @media(min-width:1080px) and (min-height:440px){
 #play:not([hidden]){--yan:clamp(236px,21vw,320px);--w:max(300px,min(calc(100dvh - 98px),calc(100vw - 2*var(--yan) - 2*var(--ara) - 48px),900px));grid-template-columns:var(--yan) var(--w) var(--yan)}
 #play .tools{grid-column:3;grid-row:1/span 4;align-self:start;grid-template-columns:1fr}
 .tools button{height:60px;grid-template-columns:40px 1fr auto;padding:0 14px;gap:12px}.tools svg{width:40px;height:40px}.tools button::after{font-size:18px}
 .tools span{position:static;order:3;font-size:15px;padding:4px 10px}.tools button::after{order:2}
-#play #how{grid-column:3;grid-row:5;align-self:start;background:#fff8;border-radius:16px;padding:12px 14px}
+#play #how{grid-column:3;grid-row:1/-1;align-self:end;margin-bottom:12px;background:#fff8;border-radius:16px;padding:12px 14px}
 .hinting #tip,.hinting #apply{right:auto;left:calc(100% + var(--ara))}
 }
 @media(min-width:1080px) and (min-height:440px) and (hover:hover) and (pointer:fine){

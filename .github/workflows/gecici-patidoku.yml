@@ -24,8 +24,6 @@ jobs:
           cp assets/images/ekran/patidoku.jpg /tmp/c/arac-ekran.jpg; cp assets/images/kart/patidoku.webp /tmp/c/arac-kart.webp
           npm run catalog >> /tmp/c/arac.txt 2>&1
           npx playwright test tests/patidoku.spec.js > /tmp/c/test1.txt 2>&1 || true
-          npx playwright test tests/smoke.spec.js tests/edu-kit.spec.js tests/oyun-cercevesi.spec.js -g patidoku > /tmp/c/test2.txt 2>&1 || true
-          npx playwright test tests/hub-ia.spec.js tests/zip.spec.js > /tmp/c/test3.txt 2>&1 || true
       - run: |
           cd /tmp/c && echo '{"git":{"deploymentEnabled":false}}' > vercel.json && git init -q -b gecici/patidoku-gorsel && git config user.name bot && git config user.email bot@users.noreply.github.com && git add -A && git commit -qm "gecici goruntuler"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gecici/patidoku-gorsel
