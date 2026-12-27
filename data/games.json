@@ -843,6 +843,66 @@
       }
     },
     {
+      "slug": "patidoku",
+      "name": "Patidoku",
+      "module": "Patidoku",
+      "section": "bulmaca",
+      "cat": "Mantık",
+      "subject": "matematik",
+      "age": [
+        7,
+        12
+      ],
+      "minutes": 5,
+      "levels": 1,
+      "anlat": [
+        "bulmaca",
+        "hayvan",
+        "renk",
+        "sakin"
+      ],
+      "anahtar": [
+        "kedi",
+        "pati",
+        "sudoku"
+      ],
+      "gorunus": [
+        "kedi",
+        "kedicik",
+        "miyav",
+        "pati",
+        "renkli kare",
+        "renkli kutu",
+        "carpi",
+        "carpi koy",
+        "balik",
+        "satir",
+        "sutun",
+        "saklanan kedi",
+        "mantik",
+        "kedileri bul"
+      ],
+      "teaches": "Mantık yürütme, eleme yaparak sonuca ulaşma, satır-sütun ve bölge ilişkisi, dikkat",
+      "short": "Her satıra, sütuna ve renge bir kedi yerleştir; kediler birbirine değmesin! 4×4'ten 10×10'a 600 bölüm.",
+      "about": "Patidoku bir kedi mantık bulmacasıdır. Tahta renkli bölgelere ayrılmıştır: her satırda, her sütunda ve her renkte tam bir kedi olmalı, kediler köşeden bile birbirine değmemelidir. Kedi olamayacak karelere çarpı koyarak elersin, tek yer kalınca kediyi yerleştirirsin. Her bölümün tek çözümü vardır ve tahmin gerekmez. 4×4'lük kolay tahtalardan 10×10'luk uzman tahtalarına 600 bölüm vardır. Takılınca İpucu düğmesi nedenini anlatarak yardım eder; yanlış denemede üç balıktan biri gider, balıklar bitince bölüm yeniden denenir. Süre baskısı yoktur. Renkleri ayırt etmekte zorlananlar ayarlardan renklere şekil ekleyebilir. Telefonda ve tablette dokunarak, bilgisayarda fare ya da klavyeyle oynanır; ilerlemen ve yarım kalan bölümlerin saklanır. Mantık yürütmeyi, eleme yapmayı ve dikkati geliştirir. Ücretsiz, üyeliksiz.",
+      "players": "Tek kişilik",
+      "players_range": [
+        1,
+        1
+      ],
+      "active": true,
+      "stars": 0,
+      "added": "2026-12-28",
+      "files": {
+        "js": [
+          "js/games/patidoku.js"
+        ],
+        "css": [
+          "css/patidoku.css"
+        ]
+      }
+    },
+    {
       "slug": "renk-eslestirme",
       "name": "Renk Eşleştirme",
       "module": "RenkEslestirme",

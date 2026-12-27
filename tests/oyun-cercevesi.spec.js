@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, '..');
 const oku = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const { games } = JSON.parse(oku('data/games.json'));
 const OYUNLAR = ['son-kart', 'kelimelik', 'zindan-okcusu', 'fizik-firlatma', 'cevap-kosusu', 'bilgi-ciftligi', 'bilgi-savunmasi', 'bilgi-madencisi',
-    'labirent-avcisi', 'kelime-kurtarma', 'sayi-ninja', 'bilgi-yilani', 'bilim-dedektifi', 'matematik-kafe', 'kelime-canavarlari', 'ritim-sorulari', 'eslestirme-ustasi', 'matematik-patlatma', 'bilgi-kulesi', 'kesir-2048', 'bilgi-takimi', 'kelime-balonu']
+    'labirent-avcisi', 'kelime-kurtarma', 'sayi-ninja', 'bilgi-yilani', 'patidoku', 'bilim-dedektifi', 'matematik-kafe', 'kelime-canavarlari', 'ritim-sorulari', 'eslestirme-ustasi', 'matematik-patlatma', 'bilgi-kulesi', 'kesir-2048', 'bilgi-takimi', 'kelime-balonu']
     .filter((s) => games.find((g) => g.slug === s).active);   // kapalı oyun (active: false) açılmaz
 const EKRANLAR = [[1366, 768], [390, 780], [844, 390]];
 
@@ -156,6 +156,7 @@ function sahteYonetici() {
 }
 const SESLI = {   // biri ortak kitin sesini kullanır, öteki kendi AudioContext'ini kurar
     'sayi-ninja': { basla: async (o) => { await o.locator('#bOyna').click(); }, cal: () => window.__olc(() => window.EduKit.tone(440, 0.2)) },
+    'patidoku': { basla: async (o) => { await o.locator('#hero').click(); }, cal: () => window.__olc(() => document.getElementById('hero').click()) },   // kitin bağlamına kendi sesini bağlar
     'zindan-okcusu': { basla: async (o, f) => { await o.locator('#goMapBtn').click(); await f.evaluate('startChapter(0)'); }, cal: () => window.__olc(() => window.beep(440, 0.2)) },
 };
 for (const [oyun, S] of Object.entries(SESLI)) {

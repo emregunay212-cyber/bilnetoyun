@@ -72,6 +72,7 @@ const ADIMLAR = {
         kur: `(async () => { const { basla, ilerlet } = window.__ab; basla(8); window.__ab.dur(true); ilerlet(66);
               const k = window.__ab.d.p; k[0].f = k[1].f = 0; ilerlet(1); document.getElementById('ab-ipucu').hidden = true; })()` },
     'bil-ve-fethet': { tikla: ['#btnSingle'] },
+    'patidoku': { tam: true, tikla: ['#start'], sonra: 1500 },
     'cevap-kosusu': { tam: true, tikla: ['#bPlay'], sonra: 3600 },
     'bilgi-ciftligi': { tam: true,                             // yeni çiftlik boş: ekili ve hasada hazır yataklar görünsün
         kur: `const D = ['mat', 'fen', 'en', 'tr']; F.plots = {};
