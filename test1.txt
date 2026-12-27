@@ -1,0 +1,18 @@
+
+Running 13 tests using 4 workers
+
+  ✓   2 [chromium] › tests/patidoku.spec.js:38:5 › dik tablet (768×968): tahta büyük, hiçbir şey taşmaz, düğmeler ve not tahtayı örtmez (2.8s)
+  ✓   1 [chromium] › tests/patidoku.spec.js:38:5 › yan telefon (844×344): tahta büyük, hiçbir şey taşmaz, düğmeler ve not tahtayı örtmez (2.9s)
+  ✓   3 [chromium] › tests/patidoku.spec.js:38:5 › küçük telefon (360×584): tahta büyük, hiçbir şey taşmaz, düğmeler ve not tahtayı örtmez (2.9s)
+  ✓   4 [chromium] › tests/patidoku.spec.js:38:5 › telefon (390×788): tahta büyük, hiçbir şey taşmaz, düğmeler ve not tahtayı örtmez (2.9s)
+  ✓   5 [chromium] › tests/patidoku.spec.js:38:5 › yan tablet (992×676): tahta büyük, hiçbir şey taşmaz, düğmeler ve not tahtayı örtmez (2.4s)
+  ✓   6 [chromium] › tests/patidoku.spec.js:38:5 › dizüstü (1334×558): tahta büyük, hiçbir şey taşmaz, düğmeler ve not tahtayı örtmez (2.7s)
+  ✓   7 [chromium] › tests/patidoku.spec.js:38:5 › masaüstü (1888×870): tahta büyük, hiçbir şey taşmaz, düğmeler ve not tahtayı örtmez (3.1s)
+  ✓   8 [chromium] › tests/patidoku.spec.js:38:5 › akıllı tahta (1920×1080): tahta büyük, hiçbir şey taşmaz, düğmeler ve not tahtayı örtmez (3.0s)
+  ✓  12 [chromium] › tests/patidoku.spec.js:107:1 › klavye: oklar, Boşluk, Enter, harf tuşları; fareye hiç dokunmadan bölüm biter (5.6s)
+  ✓  11 [chromium] › tests/patidoku.spec.js:138:5 › dokunma (telefon): dokun çarpı, çift dokun sincap, bölüm biter (10.6s)
+  ✓  10 [chromium] › tests/patidoku.spec.js:92:1 › sonuç ekranında tuşa basınca ya da dokununca sayım durur (12.7s)
+  ✓   9 [chromium] › tests/patidoku.spec.js:66:1 › fare: tık çarpı, sağ tık ve çift tık sincap; bölüm biter, sıradaki kendiliğinden gelir, kayıt kalır (14.0s)
+  ✓  13 [chromium] › tests/patidoku.spec.js:138:5 › dokunma (dik tablet): dokun çarpı, çift dokun sincap, bölüm biter (10.4s)
+
+  13 passed (23.2s)

@@ -1,0 +1,6 @@
+
+> bilnetoyun@1.0.0 goruntuler
+> node tools/oyun-goruntuleri.js --only patidoku
+
+[goruntu] patidoku (89 KB)
+[goruntu] çekilen 1, atlanan (zaten var) 0, hata 0
