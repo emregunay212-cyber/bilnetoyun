@@ -41,6 +41,7 @@ for (const [ad, w, h, enAz] of EKRANLAR) {
         for (const s of ['#hero', '#start', '#hMap', '#hGear']) { const b = await page.locator(s).boundingBox(); expect(b.x >= 0 && b.x + b.width <= w && b.y >= 0 && b.y + b.height <= h, `ana ekran ${s}`).toBe(true); }
         await basla(page);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'yana kayma').toBeLessThanOrEqual(0);
+        if (w > 820 && h > 440) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), 'aşağı kayma (gereksiz kaydırma çubuğu)').toBeLessThanOrEqual(0);
         const tahta = await page.locator('#board').boundingBox();
         expect(tahta.width).toBeGreaterThanOrEqual(enAz);
         expect(Math.abs(tahta.width - tahta.height), 'tahta kare').toBeLessThan(2);
