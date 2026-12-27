@@ -215,7 +215,7 @@ kbd{font:inherit;font-weight:900;background:var(--card);border-radius:7px;paddin
 @media(min-width:1000px) and (min-height:440px),(min-width:820px) and (min-height:561px) and (min-aspect-ratio:1/1){
 #play:not([hidden]){--yan:clamp(236px,23vw,320px);--ara:clamp(24px,2.6vw,44px);--w:max(300px,min(calc(100dvh - 98px),calc(100vw - var(--yan) - var(--ara) - 48px),900px));
  grid-template-columns:var(--yan) var(--w);grid-template-rows:auto auto auto auto minmax(0,1fr);justify-content:center;align-content:start;justify-items:stretch;gap:12px var(--ara);
- min-height:0;padding:0 24px;margin-block:max(12px,calc((100dvh - var(--w) - 66px)/2)) 0}
+ min-height:0;padding:max(12px,calc((100dvh - var(--w) - 78px)/2)) 24px 0}
 #play>*{grid-column:1;width:auto}
 #play #wrap{grid-column:2;grid-row:1/-1;width:var(--w);margin:66px 0 12px;align-self:start}
 #board{border-radius:20px;box-shadow:0 6px 26px #74403a26}
