@@ -700,6 +700,15 @@ const ModulAdi = (() => {
   ekran klavyesi, 320 px son seviye, yatay telefon, 1920 px, pencere boyutu, çıkışta dinleyici / zamanlayıcı temizliği. Yapılandırma hareket azaltmayı AÇIK
   koşar; hareketli yol `test.use({ reducedMotion: 'no-preference' })` bloğunda. Zamana bağlı her denetim sahte saatle yapılır (260 ms'lik duruş gerçek saatte kaçar).
 
+### Patidoku (sincap mantık bulmacası — `games/patidoku/`, 28 Ara 2026)
+- Kural: her satır, sütun ve renkte bir sincap; sincaplar köşeden de değmez. 600 bölüm (`bolumler.js`, satır başına bir tahta), hepsi tek çözümlü ve tahminsiz (`tests/patidoku-motor.mjs`; tahta değişince koştur).
+  Dosyalar: `mantik.js` (kural, ipucu, zorluk; DOM'suz) → `bolumler.js` → `cizim.js` (Zıp, parçacıklar) → `game.js` (akış, girdi, kayıt) + `style.css`.
+- İki düzen: telefon (tek sütun, oyunun ilk hâli) ve geniş ekran (`style.css` "Geniş ekran": tahta ortada, bilgiler solda, düğmeler sağda; 1080 px altında iki sütun). Koşul `game.js` `GENIS` ile `style.css`'te **aynı** yazılır.
+- Fare: tık çarpı, sürükle çarpılar, çift tık / sağ tık sincap. Klavye: oklar, Boşluk, Enter; İ ipucu, F fare, B Zıp bul, G geri al. "Önce sor" ayarı hepsinde geçerli (`sincap`).
+- Zıp'ın yüzleri ve sevinen hâli `assets/images/oyun/patidoku/` (`tools/blender/oyunlar/patidoku.py` → `patidoku-paketle.py`; sıra ve oranlar `cizim.js` `YUZ` / `kare` ile aynı). Karelerdeki yüzün krem kenarı silinmez: Zıp turuncu ve kırmızı karede kayboluyordu. Haklar palamut (`zipla-topla/palamut.webp`).
+- Kayıt: `patidoku_ilerleme` (hesapla gezer) + `patidoku_yarim` (yarım tahtalar; her hamlede değiştiği için buluta GİTMEZ, girişte / çıkışta `js/auth.js clearGameSaves` siler).
+- Bölüm bitince kutlama ekranı 6 saniye sayar, sıradaki kendiliğinden açılır; dokunmak / tuş sayımı durdurur. Başka bir oyunun adı, görseli, bölümü (sayfa başlığı, meta, SEO dahil) KULLANILMAZ.
+
 ### Labirent Dünyası (3B labirent — `js/games/labirent-dunyasi.js` + `-kurallar.js` + `-haritalar.js` + `css/labirent-dunyasi.css`, 9 Ara 2026)
 
 - **Ne:** yukarıdan eğik bakılan 3B labirentte karakteri yürütüp bayrağa ulaşmak; 10 labirent = 10 dünya (Çim, Çiçek Bahçesi, Mısır Tarlası,

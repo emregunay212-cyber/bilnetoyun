@@ -37,6 +37,7 @@ const ODAK = {
     'obur-delik': { x: 0.5, y: 0.6, olcek: 0.55 },            // gözlü delik, yaya geçidi ve arabalar
     'kardan-adam-bahcesi': { x: 0.57, y: 0.52, olcek: 0.55 }, // karakter ve karlı çamlar
     'labirent-dunyasi': { x: 0.42, y: 0.48, olcek: 0.6 },     // karakter, çim duvar ve ağaçlar
+    'patidoku': { x: 0.436, y: 0.19, olcek: 0.5 },            // üç Zıp, çarpılar ve renkli kareler
     'yercekimi-yolculugu': { x: 0.485, y: 0.88, olcek: 0.6 }, // roket
     'yapboz': { x: 0.086, y: 1, olcek: 0.8 },                 // kızıl pandanın yüzü, parça çizgileri
     'ritim-kosusu': { x: 0.3 },                                // küp + engel

@@ -72,6 +72,16 @@ const ADIMLAR = {
         kur: `(async () => { const { basla, ilerlet } = window.__ab; basla(8); window.__ab.dur(true); ilerlet(66);
               const k = window.__ab.d.p; k[0].f = k[1].f = 0; ilerlet(1); document.getElementById('ab-ipucu').hidden = true; })()` },
     'bil-ve-fethet': { tikla: ['#btnSingle'] },
+    'patidoku': { sayfa: '/games/patidoku/index.html', boy: [1200, 630],      // 9×9 bir bölüm: dört sincap bulunmuş, birkaç çarpı konmuş (geniş ekran düzeni)
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), S = (q) => document.querySelector(q), no = 30;
+              S('#hMap').click(); S('[data-l="' + no + '"]').click(); await B(2600);
+              const b = [...LEVELS[no]].map(Number), n = Math.sqrt(b.length), c = Logic.solve(n, b, 1)[0], kare = document.querySelectorAll('#board .c');
+              const bas = (k, d) => { const r = kare[k].getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', button: d, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; kare[k].dispatchEvent(new PointerEvent('pointerdown', o)); window.dispatchEvent(new PointerEvent('pointerup', o)); };
+              for (const r of [0, 2, 3, 5]) { bas(r * n + c[r], 2); await B(900); }
+              for (let k = 0, a = 0; k < n * n && a < 12; k++) if (k % n !== c[Math.floor(k / n)] && !/sincap$/.test(kare[k].getAttribute('aria-label')) && [0, 2, 3, 5].some((r) => Logic.attacks(n, b, k, r * n + c[r]))) { bas(k, 0); a++; await B(60); }
+              await B(3600);
+            })()` },
     'cevap-kosusu': { tam: true, tikla: ['#bPlay'], sonra: 3600 },
     'bilgi-ciftligi': { tam: true,                             // yeni çiftlik boş: ekili ve hasada hazır yataklar görünsün
         kur: `const D = ['mat', 'fen', 'en', 'tr']; F.plots = {};
