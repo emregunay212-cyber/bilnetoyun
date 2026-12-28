@@ -16,7 +16,7 @@ const Kelimelik = (() => {
     container = gameArea;
     clear(gameArea);
     iframe = document.createElement('iframe');
-    iframe.src = 'games/kelimelik/index.html?v=5';
+    iframe.src = 'games/kelimelik/index.html?v=6';
     iframe.className = 'zo-iframe kl-cerceve';   // tam-boy iframe stili (Zindan ile ortak: css/zindan-okcusu.css)
     iframe.setAttribute('allow', 'fullscreen');
     iframe.setAttribute('tabindex', '0');

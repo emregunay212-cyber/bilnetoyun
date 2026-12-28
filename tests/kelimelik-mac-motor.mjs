@@ -28,10 +28,15 @@ const mac = (ek = {}) => {
 };
 const yatay = (soz, c = 7, r = 7) => [...soz].map((letter, i) => ({ r, c: c + i, letter }));
 const tasla = (soz, c = 7, r = 7) => yatay(soz, c, r).map((p) => ({ r: p.r, c: p.c, l: p.letter }));
-/** Eli verilen harflere çevirir, toplam 100 kalır */
+/** Eli verilen harflere çevirir, toplam 100 kalır. Harfi rakip çekmişse (iki joker de onda olabilir) torbadan bir taşla değişir */
 function elVer(o, kim, harfler) {
-  const bag = M.dizi(o.bag).concat(M.eli(o, kim));
-  for (const l of harfler) { const i = bag.indexOf(l); assert.ok(i >= 0, 'torbada yok: ' + l); bag.splice(i, 1); }
+  const bag = M.dizi(o.bag).concat(M.eli(o, kim)), oteki = M.rakip(o, kim), rakipte = [...M.eli(o, oteki)];
+  for (const l of harfler) {
+    const i = bag.indexOf(l), j = rakipte.indexOf(l);
+    if (i >= 0) bag.splice(i, 1);
+    else { assert.ok(j >= 0, 'torbada ve rakipte yok: ' + l); rakipte[j] = null; }
+  }
+  o.racks[oteki] = rakipte.map((l) => l ?? bag.pop());
   o.bag = bag; o.racks[kim] = [...harfler];
   return o;
 }
