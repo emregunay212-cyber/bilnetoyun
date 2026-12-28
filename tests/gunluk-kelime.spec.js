@@ -94,13 +94,12 @@ test('cümle, yuvalar, BAS, kasa ve beş kâğıt her boyda birlikte; hiçbir ş
     expect(sorun).toEqual([]);
 });
 
-test('300 günlük sözcüğün cümlesi, ipucu ve anlamı on boyda gazeteye sığar', async ({ page }) => {
-    test.setTimeout(90000);
-    await ac(page);
-    const sorun = [];
-    for (const [width, height] of [[1334, 533], [390, 608], [844, 344], [360, 744], [375, 611], [320, 512], [568, 274], [320, 434], [360, 484], [375, 497]]) {   // son üçü: tarayıcı çubukları açık küçük telefon
-        await page.setViewportSize({ width, height });
-        sorun.push(...await page.evaluate((boy) => {
+// Her boy ayrı test: tek testte on boy, yavaş bilgisayarda WebKit'e bir buçuk dakikaya sığmıyor. Son üçü: tarayıcı çubukları açık küçük telefon
+for (const [width, height] of [[1334, 533], [390, 608], [844, 344], [360, 744], [375, 611], [320, 512], [568, 274], [320, 434], [360, 484], [375, 497]]) {
+    test(`300 günlük sözcüğün cümlesi, ipucu ve anlamı gazeteye sığar: ${width}x${height}`, async ({ page }) => {
+        test.setTimeout(60000);
+        await ac(page, { width, height });
+        const sorun = await page.evaluate((boy) => {
             const k = [], g = document.getElementById('gazete'), m = document.getElementById('manset'), gun = o.bugun();
             const tas = () => g.scrollHeight > g.clientHeight + 1 || m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1;
             const yer = () => { const L = [], w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT); while (w.nextNode()) { if (w.currentNode.parentNode.closest('.bosluk')) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); for (const c of r.getClientRects()) L.push(Math.round(c.left), Math.round(c.top)); } return L.join(); };
@@ -120,10 +119,10 @@ test('300 günlük sözcüğün cümlesi, ipucu ve anlamı on boyda gazeteye sı
                 ui.cur = [];
             }
             ui.eski = null; ciz(); return k;
-        }, `${width}x${height}`));
-    }
-    expect(sorun.slice(0, 12), `${sorun.length} sorun`).toEqual([]);
-});
+        }, `${width}x${height}`);
+        expect(sorun.slice(0, 12), `${sorun.length} sorun`).toEqual([]);
+    });
+}
 
 test('bil, hemen İngilizceye geç: kendi sonucun yazılıdır, öteki cevap görünmez; hemen kapatan ve iki kez basan tek puan alır', async ({ page }) => {
     await ac(page);
