@@ -75,6 +75,25 @@ test('fındık bölümü: dost yok, sayaç her fındıkta dolar, kazada boşalı
     await expect(kap(page)).toHaveAttribute('data-bolum', '10');
 });
 
+test('iki hayvan: biri yiyeceğini almadan bölüm bitmez; ikisine de sevdiği götürülünce geçer', async ({ page }) => {
+    const n = 16;
+    await page.addInitScript((k) => localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 4: k }, b: {} })), n);
+    await yasSec(page, 4);
+    await expect(kap(page)).toHaveAttribute('data-bolum', String(n + 1));
+    const b = await page.evaluate((k) => { const T = MinikMotor.kur(4, k); return { ister: T.dostlar.map((d) => T.esyalar[d.ister].ad), sever: T.dostlar.map((d) => MinikMotor.SEVER[d.ad]) }; }, n);
+    expect(b.ister).toHaveLength(2);
+    expect(b.ister).toEqual(b.sever);
+    expect(b.ister[0]).not.toBe(b.ister[1]);
+    const yol = await cozum(page);
+    for (const [i, y] of yol.entries()) {
+        await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+        await expect(kap(page)).toHaveAttribute('data-bolum', String(n + 1));
+        await page.keyboard.press(TUS[y]);
+        await expect(page.locator('.mk-kod')).toHaveCount(i + 1);
+    }
+    await expect(kap(page)).toHaveAttribute('data-bolum', String(n + 2));
+});
+
 for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1536, 730]]) {
     test(`masaüstü ${w}×${h}: tuşlar ekranda ve büyük, birbirine binmez; ekranda yazı yok`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });
