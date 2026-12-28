@@ -2,9 +2,9 @@
    kare: ad → [sayfa, sx, sy, sw, sh, ox, oy, w, h] (ox/oy/w/h çizim pikseli, (0,0) parçanın dayanak noktası);
    tek: ad → [dosya genişliği, yüksekliği, w, h, ax, ay]. */
 (window.OYUN_GORSEL = window.OYUN_GORSEL || {})['minik-kodcu'] = {
-    surum: '98d9a9d20b',
+    surum: '02b13d8082',
     sayfalar: ["dost", "esya", "kare", "yiyecek", "zip"],
-    tek: {"zemin_bahce": [640, 640, 360, 360, 180, 180], "dis_bahce": [540, 540, 360, 360, 180, 180], "zemin_oyuncak": [640, 640, 360, 360, 180, 180], "dis_oyuncak": [540, 540, 360, 360, 180, 180], "zemin_kar": [640, 640, 360, 360, 180, 180], "dis_kar": [540, 540, 360, 360, 180, 180]},
+    tek: {"dis_bahce": [540, 540, 360, 360, 180, 180], "dis_oyuncak": [540, 540, 360, 360, 180, 180], "dis_kar": [540, 540, 360, 360, 180, 180]},
     kare: {
         "balik": ["yiyecek", 214, 0, 212, 248, -35.33, -47.33, 70.67, 82.67],
         "balon": ["esya", 0, 0, 194, 321, -30.37, -50.18, 60.74, 100.5],

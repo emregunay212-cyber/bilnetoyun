@@ -131,9 +131,8 @@ def main():
     kareler.update(sayfa('kare', tahta, HEDEF, kal=78))
     tek = {}
     for d in DUNYA:
-        for ad, en, kal, olcu in ((f'zemin_{d}', 640, 70, [640, 640, 360, 360, 180, 180]), (f'dis_{d}', 540, 70, [540, 540, 360, 360, 180, 180])):
-            C[ad][0].convert('RGB').resize((en, en), Image.LANCZOS).save(os.path.join(HEDEF, ad + '.webp'), quality=kal, method=6)
-            tek[ad] = olcu
+        C[f'dis_{d}'][0].convert('RGB').resize((540, 540), Image.LANCZOS).save(os.path.join(HEDEF, f'dis_{d}.webp'), quality=70, method=6)
+        tek[f'dis_{d}'] = [540, 540, 360, 360, 180, 180]
     ozet = hashlib.sha256()
     for f in sorted(os.listdir(HEDEF)):
         ozet.update(open(os.path.join(HEDEF, f), 'rb').read())

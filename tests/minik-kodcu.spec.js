@@ -70,6 +70,23 @@ test('4 yaş: engele giden Zıp başa döner ve şerit boşalır; sonra klavyeyl
     await expect(kap(page)).toHaveAttribute('data-bolum', '2');
 });
 
+test('tahtalar resimden gelir: sayfa geç inerse önce düz kare görünür, inince yerini yaprağa bırakır', async ({ page }) => {
+    let birak;
+    const kapi = new Promise((r) => { birak = r; });
+    await page.route(/minik-kodcu\/kare[^/]*\.webp/, async (r) => { await kapi; await r.continue(); });
+    await yasSec(page, 3);
+    // Düz karenin rengindeki piksel sayısı (js/games/minik-kodcu.js DUZ.bahce)
+    const duz = () => page.evaluate(() => {
+        const t = document.querySelector('.mk-kap canvas'), p = t.getContext('2d').getImageData(0, 0, t.width, t.height).data;
+        let n = 0;
+        for (let i = 0; i < p.length; i += 4) if (p[i] === 0x8C && p[i + 1] === 0xCB && p[i + 2] === 0x5A) n++;
+        return n;
+    });
+    await expect.poll(duz).toBeGreaterThan(2000);
+    birak();
+    await expect.poll(duz).toBeLessThan(200);
+});
+
 test('fındık bölümü: dost yok, sayaç her fındıkta dolar, kazada boşalır, son fındıkta biter', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 4: 8 }, b: {} })));
     await yasSec(page, 4);

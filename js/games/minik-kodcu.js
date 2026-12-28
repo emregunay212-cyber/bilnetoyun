@@ -20,8 +20,8 @@ const MinikKodcu = (() => {
     const DOSTA = { tavsan: 'tavşana', penguen: 'penguene', kedi: 'kediye', kaplumbaga: 'kaplumbağaya', panda: 'pandaya', koala: 'koalaya', kopek: 'köpeğe', rakun: 'rakuna', kuzu: 'kuzuya', baykus: 'baykuşa' };
     const SEVDIGI = { havuc: 'havucu', kemik: 'kemiği', balik: 'balığı', okaliptus: 'yaprağı', sut: 'sütü', marul: 'marulu', tirtil: 'tırtılı' };
     const ENGEL_EN = { cali: 0.86, mantar: 0.72, top_cali: 0.72, kupler: 0.88, davul_sari: 0.66, davul_kirmizi: 0.66, cam: 0.82, buz: 0.62, kaya: 0.9, kristal: 0.76 };   // karenin kaçta kaçı
-    const DUZ = { bahce: ['#7DBF5B', '#EBDDBB'], oyuncak: ['#83BEDD', '#F0DDB4'], kar: ['#A9C0DE', '#F3F7FC'] };     // resim inmezse: [dış, yol]
-    const GOLGE = { bahce: '#A98F5E', oyuncak: '#B58B52', kar: '#7E9CC4' };           // yol taşının kalınlığı
+    const DUZ = { bahce: ['#45B0AE', '#8CCB5A'], oyuncak: ['#4C9FE2', '#F0DDB4'], kar: ['#5E9AD6', '#F3F7FC'] };     // resim inmezse: [su, tahta]
+    const GOLGE = { bahce: '#5E9A3A', oyuncak: '#B58B52', kar: '#7E9CC4' };           // düz tahtanın kalınlığı
     const SURE = { yuru: 0.30, carp: 0.17, sersem: 0.60, don: 0.55, uzan: 0.42, sevinc: 2.1 };   // saniye
     const BOSTA = { 3: 5, 4: 8, 5: 12 }, YARDIM = { 3: 1, 4: 2, 5: 3 };                // el: bu kadar saniye beklenince · bu kadar kazadan sonra hemen
 
@@ -298,7 +298,7 @@ const MinikKodcu = (() => {
 
     // ------------------------------------------------------------ sahne
     function desenAl(dunya) {
-        for (const ad of ['dis_' + dunya, 'zemin_' + dunya]) if (G && !desen[ad]) G.yukle(ad).then(() => { desen[ad] = true; zemin = false; ciz(); }, () => {});
+        for (const ad of ['dis_' + dunya, 'kare']) if (G && !desen[ad]) G.yukle(ad).then(() => { desen[ad] = true; zemin = false; ciz(); }, () => {});
     }
     function doldur(x, ad, duz, k) {                                                   // k: desenin ekrandaki eni (css pikseli)
         const r = G && G.resim(ad);
@@ -316,16 +316,19 @@ const MinikKodcu = (() => {
         const dunya = T.dunya;
         x.fillStyle = doldur(x, 'dis_' + dunya, DUZ[dunya][0], Math.max(250, c * 2.6));
         x.fillRect(0, 0, D.W, D.H);
-        const tas = doldur(x, 'zemin_' + dunya, DUZ[dunya][1], Math.max(230, c * 2.4)), p = c * 0.035, r = c * 0.2;
+        const p = c * 0.035, r = c * 0.2;
         for (let j = 0; j < T.boy; j++) {
             for (let i = 0; i < T.en; i++) {
                 const k = T.kare(i, j);
                 if (k === '#' || (k === 'e' && T.yas !== 5)) continue;
                 const a = D.x + i * c + p, b = D.y + j * c + p, w = c - 2 * p;
-                x.fillStyle = 'rgba(40, 45, 70, .16)'; kutu(x, a, b + c * 0.10, w, w, r); x.fill();
-                x.fillStyle = GOLGE[dunya]; kutu(x, a, b + c * 0.055, w, w, r); x.fill();
-                x.fillStyle = tas; kutu(x, a, b, w, w, r); x.fill();
-                x.lineWidth = Math.max(1.5, c * 0.02); x.strokeStyle = 'rgba(255, 255, 255, .7)'; kutu(x, a + c * 0.02, b + c * 0.02, w - c * 0.04, w - c * 0.04, r * 0.9); x.stroke();
+                // Suda tek tek duran tahta: nilüfer yaprağı, kum adacığı, buz parçası (üçer çeşit). Resim inmediyse düz kare
+                if (!(G && G.ciz(x, `kare_${dunya}_${(i * 2 + j) % 3}`, D.x + (i + 0.5) * c, D.y + (j + 0.47) * c, c / 100))) {
+                    x.fillStyle = 'rgba(40, 45, 70, .16)'; kutu(x, a, b + c * 0.10, w, w, r); x.fill();
+                    x.fillStyle = GOLGE[dunya]; kutu(x, a, b + c * 0.055, w, w, r); x.fill();
+                    x.fillStyle = DUZ[dunya][1]; kutu(x, a, b, w, w, r); x.fill();
+                    x.lineWidth = Math.max(1.5, c * 0.02); x.strokeStyle = 'rgba(255, 255, 255, .7)'; kutu(x, a + c * 0.02, b + c * 0.02, w - c * 0.04, w - c * 0.04, r * 0.9); x.stroke();
+                }
                 if ('SHAB'.includes(k)) {                                          // nereden, nereye
                     x.lineWidth = c * 0.05; x.strokeStyle = k === 'S' ? '#2FB5A6' : '#F2A51F';
                     x.beginPath(); x.ellipse(a + w / 2, b + w * 0.60, w * 0.36, w * 0.25, 0, 0, 7); x.stroke();
