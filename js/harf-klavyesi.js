@@ -14,6 +14,8 @@
    k.kilitle('ABC')   yalnız bu harfler kilitli (öncekiler açılır)      k.girAcik(evet)   giriş tuşu ve Enter
    k.kapat(evet)      klavye kapalı: YALNIZ rakibin sırasında ve oyun bitince. Kutular dönerken kapatma: hızlı yazanın harfi yiter
    k.dil('en')        harfleri değiştirir, işaret ve kilitleri siler     k.yoket()         her şeyi kaldırır
+   k.olc()            kabın yeni enine HEMEN yerleşir. Boy değişimini klavye kendi de görür ama bir sonraki karede: yerleşimi kendisi
+                      değiştiren oyun (ekran dönünce) çağırırsa yavaş aygıtta tuşlar o arada taşmaz
    Kap belgeden çıkarsa klavye kendini kapatır. Ses çalmaz, aygıtın kendi klavyesini açmaz.
 
    Tuşlarda data-harf ("A", "Sil", "Gir", "Bosluk"), ünlülerde ek data-unlu. Yerleşim kabın enine bakar:
@@ -346,6 +348,7 @@
                 dil = y; durum = {}; kilitli = new Set();
                 harfleriKur();
             },
+            olc() { if (!bitti && govde.isConnected) boyla(); },
             yoket,
         };
     }

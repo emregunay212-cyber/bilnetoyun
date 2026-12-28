@@ -27,7 +27,8 @@ const test = temel.extend({
     hatalar: [async ({ page }, use) => {
         const h = [];
         page.on('pageerror', (e) => h.push(String(e)));
-        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) h.push(m.text()); });
+        // "access control checks": WebKit, inmesi süren liste yenilemede yarım kalınca böyle yazar
+        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|\/games\/kelimelik\/\S+ due to access control checks/.test(m.text())) h.push(m.text()); });
         await use(h);
         expect.soft(h, 'hata yok').toEqual([]);
     }, { auto: true }],

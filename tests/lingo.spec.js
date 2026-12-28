@@ -38,7 +38,8 @@ const sonraki = async (f) => { const b = f.locator('#nextBtn'); await expect(b).
 test.beforeEach(async ({ page }) => {
     const hata = page['hatalar'] = [];
     page.on('pageerror', (e) => hata.push(String(e)));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|firebase/i.test(m.text())) hata.push(m.text()); });
+    // "access control checks": WebKit, inmesi süren liste yenilemede yarım kalınca böyle yazar
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|firebase|\/games\/kelimelik\/\S+ due to access control checks/i.test(m.text())) hata.push(m.text()); });
 });
 test.afterEach(({ page }) => { expect(page['hatalar'], 'JS hatası / console.error').toEqual([]); });
 
@@ -404,6 +405,19 @@ test('süre: isteğe bağlı; gizli sekmede ve mola açıkken işlemez, dolunca 
     expect((await oku(page, 'lingo_used')).sure).toBeUndefined();
 });
 
+test('ekran dönünce klavye oyunla aynı karede yerleşir: boy gözcüsü gecikse de tuş taşmaz', async ({ page }) => {
+    await page.addInitScript(() => { window.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } }; });      // haberi hiç gelmeyen gözcü: en yavaş aygıt
+    await page.goto('/games/lingo/');
+    await expect(page.locator('#kb .hk-tus').first()).toBeVisible();
+    for (const [width, height, sutun] of [[1334, 533, 11], [390, 608, 8], [844, 344, 8], [768, 968, 11], [780, 268, 8], [320, 512, 6], [844, 344, 8]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => page.evaluate(() => {
+            const T = [...document.querySelectorAll('#kb .hk-tus')].map((e) => e.getBoundingClientRect());
+            return { sutun: T.filter((r) => Math.abs(r.top - T[0].top) < 1).length, tasan: T.some((r) => r.left < 0 || r.right > innerWidth), binen: T.some((r, i) => i && Math.abs(r.top - T[i - 1].top) < 1 && r.left < T[i - 1].right) };
+        }), { message: `${width}x${height}`, timeout: 3000 }).toEqual({ sutun, tasan: false, binen: false });
+    }
+});
+
 test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; harf kutuları ve tuşlar yeterince büyük', async ({ page }) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -416,8 +430,8 @@ test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; har
         await page.evaluate(() => document.fonts.load('700 20px Fredoka', 'SŞ'));
         for (const [width, height, enAz] of BOY) {
             await page.setViewportSize({ width, height });
-            await page.waitForTimeout(250);
-            const kusur = await page.evaluate((enAzBogum) => {
+            await page.waitForTimeout(250);      // harfler yeni boya çoğunlukla 30 ms'de oturur; yavaş makinede 350 ms sürebilir: oturana dek yeniden ölçülür
+            await expect.poll(() => page.evaluate((enAzBogum) => {
                 const o = [], k = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : new DOMRect(); }, icinde = (ad, r) => { if (r.width < 1 || r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) o.push(`${ad} dışarıda ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); };
                 const mini = document.body.classList.contains('mini'), T = [...document.querySelectorAll('.tirtil .tile')].map((e) => e.getBoundingClientRect()), K = [...document.querySelectorAll('.hk-tus')].map((e) => e.getBoundingClientRect()), P = [...document.querySelectorAll('#board .row')].map((e) => e.getBoundingClientRect());
                 const ip = k('#ipucu'), kb = k('#kb'), il = k('#msg');
@@ -437,8 +451,7 @@ test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; har
                 P.forEach((r) => { if (kes(r, kb) || (!mini && kes(r, il)) || T.some((t) => kes(t, r))) o.push('yaprağın üstüne biniyor'); });
                 if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) o.push('kaydırma çıktı');
                 return o;
-            }, enAz);
-            expect(kusur, `${n} harf, ${width}x${height}`).toEqual([]);
+            }, enAz), { message: `${n} harf, ${width}x${height}`, timeout: 3000 }).toEqual([]);
         }
     }
     // Pano açılınca "Sonraki" bütün boylarda ekranda, 44 px ve aynı yerde kalır

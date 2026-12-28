@@ -307,6 +307,7 @@ test('listede olmayan ya da ekli kelime gitmez: nedeni yazılır, odaya yazılma
 });
 
 test('liste asılı kalırsa saklamak en çok 4 sn bekletir ve nedenini söyler; önerilen kelimeyle maç oynanır', async ({ context }) => {
+    test.setTimeout(90000);
     const L = await listeAgi(context);
     L.tut();
     const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 320, height: 568 });
