@@ -60,6 +60,16 @@ const kare = (s, r, c) => s.f.locator('.kl-cell').nth(r * 15 + c);
 const tas = (s, h) => s.f.locator('#kl-rack .kl-tile', { hasText: new RegExp('^' + (h === '*' ? '·' : h) + '\\d*$') }).first();
 const ileti = (s) => s.f.locator('#kl-msg');
 const pencere = (s) => s.f.getByRole('dialog', { name: 'Joker hangi harf olsun?' });
+/** Aynı yere `kac` kez çabucak basar; öğe beklenmez, sonrakiler o an orada ne varsa ona gider */
+async function cift(s, x, y, kac = 2) {
+    for (let i = 1; i <= kac; i++) {
+        if (i > 1) await s.p.waitForTimeout(110);
+        if (s.dokun) await s.p.touchscreen.tap(x, y); else { await s.p.mouse.move(x, y); await s.p.mouse.down({ clickCount: i }); await s.p.mouse.up({ clickCount: i }); }
+    }
+}
+const orta = async (l) => { const k = await l.boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; };
+/** Ekran yeni çıktıysa dokunuş almaya başlamasını bekler (Playwright'ın kendi beklemesi yalnız l.tap ve l.click içindir) */
+const hazir = (s) => s.f.waitForFunction(() => !document.querySelector('.yeni'));
 const foto = async (s, ad) => { if (FOTO) await s.p.screenshot({ path: `${FOTO}/${ad}.png` }); };
 
 async function koy(s, harfler, r = 7, c = 7) { for (const [i, h] of [...harfler].entries()) { await bas(s, tas(s, h)); await bas(s, kare(s, r, c + i)); } }
@@ -197,8 +207,7 @@ for (const [ad, baglam] of [['dokunma', { viewport: { width: 390, height: 664 },
     await eller(s, ['KED*ABA']); await tekBasina(s);
     for (const [r, c] of [[7, 7], [5, 7], [9, 8]]) {
         await bas(s, tas(s, '*'));
-        const k = await kare(s, r, c).boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
-        if (s.dokun) { await s.p.touchscreen.tap(x, y); await s.p.waitForTimeout(120); await s.p.touchscreen.tap(x, y); } else await s.p.mouse.dblclick(x, y, { delay: 40 });
+        await cift(s, ...await orta(kare(s, r, c)));
         await s.p.waitForTimeout(100);
         await expect(pencere(s), `${r},${c}`).toBeVisible(); expect((await durum(s)).tahta).toEqual([]);
         await bas(s, dug(s, 'Vazgeç')); await expect(pencere(s)).toHaveCount(0);
@@ -206,33 +215,127 @@ for (const [ad, baglam] of [['dokunma', { viewport: { width: 390, height: 664 },
     await koy(s, '*'); await bas(s, pencere(s).getByRole('button', { name: 'M', exact: true })); await expect(kare(s, 7, 7).locator('.kl-tile')).toHaveText('M0');
 });
 
-/** Parmakla sürükler: Chromium'da gerçek dokunma olayları, öteki motorlarda sayfaya verilen pointer olayları */
-async function parmakla(s, l, hedef) {
-    const orta = async (x) => { const k = await x.boundingBox(); return [k.x + k.width / 2, k.y + k.height / 2]; }, [x0, y0] = await orta(l), [x1, y1] = hedef.boundingBox ? await orta(hedef) : hedef;
-    const yol = Array.from({ length: 9 }, (_, i) => [x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8]);
-    if (s.c.browser().browserType().name() === 'chromium') {
-        const cdp = await s.c.newCDPSession(s.p), yolla = (type, P) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: P ? [{ x: P[0], y: P[1], id: 1 }] : [] });
-        await yolla('touchStart', yol[0]); for (const P of yol.slice(1)) { await yolla('touchMove', P); await s.p.waitForTimeout(16); } await yolla('touchEnd'); await cdp.detach(); return;
-    }
+for (const [en, boy] of [[844, 390], [390, 664], [1366, 625]]) test(`harf penceresi kapanırken çift dokunuş ${en}x${boy}: ikincisi alttaki düğmeye ya da taşa geçmez`, async ({ ev }) => {
+    test.setTimeout(90000);
+    const s = await ev.cocuk('Ada', { viewport: { width: en, height: boy }, ...(en < 1000 ? { hasTouch: true, isMobile: true } : {}) });
+    await eller(s, ['KED*ABA', 'ALTINSE']); await robotla(s, 'Orta'); await koy(s, 'KED'); await koy(s, '*', 7, 10);
+    // Pencerenin hangi düğmesinin altında neye basılabiliyor: her birine bir nokta
     const [dx, dy] = await s.p.locator('iframe.zo-iframe').evaluate((e) => { const k = e.getBoundingClientRect(); return [k.x + e.clientLeft, k.y + e.clientTop]; });
-    await s.f.evaluate(async (P) => {
-        const yolla = (tur, [x, y], el) => el.dispatchEvent(new PointerEvent(tur, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
-        const el = document.elementFromPoint(...P[0]).closest('.kl-tile'); yolla('pointerdown', P[0], el);
-        for (const p of P.slice(1)) { yolla('pointermove', p, document.body); await new Promise((r) => setTimeout(r, 16)); }
-        yolla('pointerup', P[P.length - 1], document.body);
-    }, yol.map(([x, y]) => [x - dx, y - dy]));
+    const noktalar = await s.f.evaluate(() => {
+        const P = [...document.querySelectorAll('[role=dialog] button')].map((b) => [b.textContent, b.getBoundingClientRect()]);
+        return [...document.querySelectorAll('.kl-buttons button, .kl-exit, #kl-rack .kl-tile, .kl-cell.has-tile')].flatMap((a) => {
+            const k = a.getBoundingClientRect(); let ortak = null;
+            for (const [ad, p] of P) {
+                const x0 = Math.max(k.left, p.left), x1 = Math.min(k.right, p.right), y0 = Math.max(k.top, p.top), y1 = Math.min(k.bottom, p.bottom), alan = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+                if (x1 - x0 > 6 && y1 - y0 > 6 && (!ortak || alan > ortak.alan)) ortak = { ad, alt: a.textContent, alan, x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+            }
+            return ortak ? [ortak] : [];
+        }).sort((a, b) => /Geç$/.test(b.alt) - /Geç$/.test(a.alt));       // önce sırayı götürebilecek olan
+    });
+    expect(noktalar.length, 'pencerenin altında basılacak bir şey var').toBeGreaterThan(0);
+    const once = await durum(s);
+    for (const n of noktalar) {
+        await s.p.waitForTimeout(500);                       // pencere yeni açıldı: ilk dokunuş da sayılmaz
+        await cift(s, n.x + dx, n.y + dy); await s.p.waitForTimeout(150);
+        const d = await durum(s), harf = n.ad === 'Vazgeç' ? '' : n.ad, ad = `"${n.ad}" (altında ${n.alt})`;
+        expect([d.tahta.map((t) => t.letter).join(''), d.el.sort().join(''), d.ileti, d.torba, d.sirada], ad).toEqual(['KED' + harf, harf ? 'AAB' : '*AAB', once.ileti, once.torba, true]);
+        await expect(s.f.locator('.kl-tile.sel'), ad).toHaveCount(0);
+        if (harf) await bas(s, kare(s, 7, 10));
+        await koy(s, '*', 7, 10);
+    }
+    // Yalnız dokunulan yer kapanır: harfi seçip hemen Oyna'ya basan (ya da taş sürükleyen) beklemez
+    await s.p.waitForTimeout(500);
+    const [hx, hy] = await orta(pencere(s).getByRole('button', { name: 'İ', exact: true })), [ox, oy] = await orta(dug(s, /Oyna$/));
+    expect(Math.max(Math.abs(hx - ox), Math.abs(hy - oy)), 'İ ile Oyna ayrı yerde').toBeGreaterThan(40);
+    await cift(s, hx, hy, 1); await cift(s, ox, oy, 1);
+    await expect.poll(async () => (await durum(s)).ben, 'hemen basılan Oyna çalışır').toBeGreaterThan(0);
+});
+
+test('taşa ve kareye çift dokunuş: ikincisi seçimi bırakmaz, konan taşı rafa yollamaz; ayrı dokunuşlar yine geri alır', async ({ ev }) => {
+    for (const baglam of [{ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }, {}]) {
+        const s = await ev.cocuk('Ada', baglam);
+        await eller(s, ['KED*ABA']); await tekBasina(s); await hazir(s);
+        await cift(s, ...await orta(tas(s, 'K'))); await expect(s.f.locator('#kl-rack .kl-tile.sel')).toHaveText('K1');
+        await cift(s, ...await orta(kare(s, 7, 7))); await expect(kare(s, 7, 7).locator('.kl-tile')).toHaveText('K1');
+        await s.p.waitForTimeout(500); await bas(s, kare(s, 7, 7)); expect((await durum(s)).tahta).toEqual([]);
+        await bas(s, tas(s, 'E')); await s.p.waitForTimeout(500); await bas(s, tas(s, 'E')); await expect(s.f.locator('.kl-tile.sel')).toHaveCount(0);
+    }
+});
+
+/** Parmakla sürükler: Chromium'da gerçek dokunma olayları, öteki motorlarda sayfaya verilen pointer olayları. hedef [x, y] ise parmak oraya
+    gider; bir kareyse çocuk gibi TAŞA bakar: taş o karenin üstünde görünene dek parmağını düzeltir (parmak ekrandan çıkamaz).
+    basla: taşın neresinden tutulur (ortadan px) · kay: karenin ortasından kaç px kaçık bırakılır · duran: bu sırada başka bir parmağın üstünde
+    durduğu taş. → parmak kalkmadan önce taşın göründüğü kare ("r,c") ya da null */
+async function parmakla(s, l, hedef, { basla = [0, 0], kay = [0, 0], duran } = {}) {
+    await hazir(s);
+    const [a, b] = await orta(l), D = duran && await orta(duran), ekran = s.p.viewportSize(), cdp = s.c.browser().browserType().name() === 'chromium' ? await s.c.newCDPSession(s.p) : null;
+    const [dx, dy] = await s.p.locator('iframe.zo-iframe').evaluate((e) => { const k = e.getBoundingClientRect(); return [k.x + e.clientLeft, k.y + e.clientTop]; });
+    /** tur: 'Start' | 'Move' | 'End'; ikinci parmak (duran) hep yerinde */
+    const yolla = async (tur, P, id = 7) => {
+        if (cdp) return cdp.send('Input.dispatchTouchEvent', { type: 'touch' + tur, touchPoints: [...(D ? [{ x: D[0], y: D[1], id: 6 }] : []), ...(id === 7 && tur !== 'End' ? [{ x: P[0], y: P[1], id: 7 }] : [])] });
+        return s.f.evaluate(([t, x, y, i, tek]) => (t === 'pointerdown' ? document.elementFromPoint(x, y).closest('.kl-tile') : document.body).dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: i, pointerType: 'touch', isPrimary: tek, clientX: x, clientY: y })), [{ Start: 'pointerdown', Move: 'pointermove', End: 'pointerup' }[tur], P[0] - dx, P[1] - dy, id, id === 6 || !D]);
+    };
+    const git = async (A, B) => { for (let i = 1; i <= 8; i++) { await yolla('Move', [A[0] + (B[0] - A[0]) * i / 8, A[1] + (B[1] - A[1]) * i / 8]); await s.p.waitForTimeout(16); } return B; };
+    const taslak = () => s.f.evaluate(() => {                   // taşın görünen ortası ve üstünde durduğu kare
+        const g = document.querySelector('.kl-golge'); if (!g) return { kare: null };
+        const k = g.getBoundingClientRect(), x = k.left + k.width / 2, y = k.top + k.height / 2;
+        const i = [...document.querySelectorAll('.kl-cell')].findIndex((e) => { const c = e.getBoundingClientRect(); return x >= c.left - 1 && x <= c.right + 1 && y >= c.top - 1 && y <= c.bottom + 1; });
+        return { x, y, kare: i < 0 ? null : `${Math.floor(i / 15)},${i % 15}` };
+    });
+    if (D) await yolla('Start', D, 6);
+    let P = [a + basla[0], b + basla[1]]; await yolla('Start', P);
+    if (!hedef.boundingBox) P = await git(P, hedef);
+    else {
+        const k = await hedef.boundingBox(), H = [k.x + k.width / 2 + kay[0], k.y + k.height / 2 + kay[1]], icinde = (n, en) => Math.max(4, Math.min(en - 4, n));
+        P = await git(P, [icinde(H[0], ekran.width), icinde(H[1] + 42, ekran.height)]);
+        for (let i = 0; i < 10; i++) {
+            const g = await taslak(); if (!g.kare && !g.x) break;
+            const fx = H[0] - dx - g.x, fy = H[1] - dy - g.y; if (Math.abs(fx) <= k.width / 2 && Math.abs(fy) <= k.height / 2) break;
+            P = await git(P, [icinde(P[0] + 0.7 * fx, ekran.width), icinde(P[1] + 0.7 * fy, ekran.height)]);
+        }
+    }
+    const { kare: nerede } = await taslak();
+    await yolla('End', P); if (D) { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await yolla('End', D, 6); }
+    if (cdp) await cdp.detach();
+    return nerede;
 }
 test('parmakla sürükleme: taş bırakıldığı kareye konur, jokerde harf sorulur, dışarı bırakılan rafa döner', async ({ ev }) => {
     const s = await ev.cocuk('Ada', { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
     await eller(s, ['KED*ABA']); await tekBasina(s);
     await parmakla(s, tas(s, 'K'), kare(s, 7, 7)); await expect(kare(s, 7, 7).locator('.kl-tile')).toHaveText('K1');
     await parmakla(s, tas(s, 'E'), kare(s, 7, 7)); expect((await durum(s)).tahta, 'dolu kareye konmaz').toHaveLength(1);
-    await parmakla(s, tas(s, 'E'), s.f.locator('.kl-hud')); expect((await durum(s)).el.sort().join('')).toBe('*AABDE');
+    await parmakla(s, tas(s, 'E'), await orta(s.f.locator('.kl-hud'))); expect((await durum(s)).el.sort().join('')).toBe('*AABDE');
     await parmakla(s, tas(s, 'E'), kare(s, 7, 8)); await parmakla(s, tas(s, 'D'), kare(s, 7, 9));
     await parmakla(s, tas(s, '*'), kare(s, 7, 10)); await expect(pencere(s)).toBeVisible(); await bas(s, pencere(s).getByRole('button', { name: 'İ', exact: true }));
     await expect(s.f.locator('.kl-golge, .drop-ok, .suruluyor')).toHaveCount(0);
     await oyna(s); await expect(ileti(s)).toHaveText(/puan! \(KEDİ\)/);
     await bas(s, tas(s, 'A')); await expect(s.f.locator('#kl-rack .kl-tile.sel'), 'kaymayan parmak dokunuştur').toHaveCount(1);
+});
+
+for (const [en, boy] of [[390, 664], [360, 640], [320, 568], [768, 1024], [844, 390]]) test(`parmakla sürüklenen taş göründüğü kareye düşer ${en}x${boy}: on beş sıranın hepsi, taş neresinden tutulursa tutulsun`, async ({ ev }) => {
+    test.setTimeout(90000);
+    const s = await ev.cocuk('Ada', { viewport: { width: en, height: boy }, hasTouch: true, isMobile: true });
+    await eller(s, ['KEDİABA']); await tekBasina(s);
+    const pay = (await kare(s, 0, 0).boundingBox()).width / 2 - 2, kotu = [];
+    for (let r = 0; r < 15; r++) {
+        const c = (r * 4 + 1) % 15;
+        const nerede = await parmakla(s, s.f.locator('#kl-rack .kl-tile').nth(r % 7), kare(s, r, c), { basla: [[0, 0], [-12, 10], [10, -12]][r % 3], kay: [r % 2 ? pay : -pay, r % 4 < 2 ? pay : -pay] });
+        const t = (await durum(s)).tahta.map((k) => `${k.r},${k.c}`).join(' ');
+        if (t !== `${r},${c}` || nerede !== t) kotu.push(`hedef ${r},${c} · göründüğü ${nerede} · düştüğü ${t || 'yok'}`);
+        await s.p.waitForTimeout(20); await bas(s, dug(s, 'Geri Al'));
+    }
+    expect(kotu).toEqual([]);
+});
+
+test('ıstakada yana ya da biraz yukarı kayan parmak taşı tahtaya koymaz; bir parmak taşın üstünde dururken öteki sürükler', async ({ ev }) => {
+    for (const [en, boy] of [[390, 664], [320, 568]]) {
+        const s = await ev.cocuk('Ada', { viewport: { width: en, height: boy }, hasTouch: true, isMobile: true });
+        await eller(s, ['KEDİABA']); await tekBasina(s);
+        const [x, y] = await orta(tas(s, 'İ'));
+        for (const [px, py, basla] of [[60, 0], [-60, -6], [90, 8], [3, -18], [0, -36, [0, -18]], [0, 40]]) { await parmakla(s, tas(s, 'İ'), [x + px, y + py], { basla: basla || [0, 0] }); expect((await durum(s)).tahta, `${px},${py}`).toEqual([]); }
+        await parmakla(s, tas(s, 'K'), kare(s, 7, 7), { duran: tas(s, 'B') });
+        await expect(kare(s, 7, 7).locator('.kl-tile')).toHaveText('K1'); await expect(s.f.locator('.kl-golge, .drop-ok')).toHaveCount(0);
+    }
 });
 
 test('joker çevrim içi: odaya gerçek harf ve ayrı işaret yazılır, rakip harfi ve 0 puanı görür', async ({ ev }) => {
@@ -448,6 +551,59 @@ test('çift dokunuş tek oda açar, tek koltuk alır; düğmeler ilk dokunuştan
     expect(kapali.map((t) => t.replace(/^\P{L}+/u, ''))).toEqual(['Hızlı Eşleş', 'Oda Kur', 'Katıl']);
     await C.f.waitForSelector('.kl-bigcode'); await C.p.waitForTimeout(1500);
     expect(Object.keys(ev.odalar())).toHaveLength(2);
+});
+
+for (const [en, boy] of [[390, 664], [320, 568], [768, 1024], [844, 390], [1366, 625]]) test(`ekran değişirken çift dokunuş ${en}x${boy}: ikincisi yeni ekranın düğmesine basmaz`, async ({ ev }) => {
+    test.setTimeout(60000);
+    const s = await ev.cocuk('Ada', { viewport: { width: en, height: boy }, ...(en < 1000 ? { hasTouch: true, isMobile: true } : {}) });
+    const cifte = async (ad) => { const l = dug(s, ad); await l.scrollIntoViewIfNeeded(); await hazir(s); await cift(s, ...await orta(l)); await s.p.waitForTimeout(600); };
+    const menude = async (neden) => { await expect(s.f.locator('.kl-title'), neden).toHaveText('KELİMELİK'); await expect(dug(s, 'Oda Kur'), neden).toBeEnabled(); await expect(s.f.locator('#kl-menuerr'), neden).toHaveText(''); expect(ev.odalar(), neden).toEqual({}); };
+    await eller(s, ['AT', 'ĞJ'], true); await robotla(s); await koy(s, 'AT'); await oyna(s); await expect(s.f.locator('.kl-title')).toHaveText('OYUN BİTTİ');
+    await cifte('Yeni Oyun'); await menude('Yeni Oyun');
+    // Hızla basmayı sürdüren çocuk: parmağı durana dek hiçbiri sayılmaz
+    await eller(s, ['AT', 'ĞJ'], true); await robotla(s); await koy(s, 'AT'); await oyna(s); await expect(s.f.locator('.kl-title')).toHaveText('OYUN BİTTİ'); await hazir(s);
+    await cift(s, ...await orta(dug(s, 'Yeni Oyun')), 7); await s.p.waitForTimeout(600); await menude('Yeni Oyun, yedi kez');
+    await cifte('Yapay Zekaya'); await expect(s.f.locator('.kl-sub'), 'zorluk çocuğa sorulur').toHaveText('Zorluk seç');
+    for (const zorluk of ['Kolay', 'Orta', 'Zor']) {
+        await cifte(zorluk); const d = await durum(s);
+        expect([d.ileti, d.sirada, d.torba], zorluk).toEqual(['İlk kelimeyi ortadaki ★ kareye koy.', true, 86]); await expect(s.f.locator('.kl-tile.sel'), zorluk).toHaveCount(0);
+        await cifte('Menü'); await menude('Menü'); await bas(s, dug(s, 'Yapay Zekaya'));
+    }
+    await cifte('Geri'); await menude('Geri');
+    await bas(s, dug(s, 'Oda Kur')); await s.f.waitForSelector('.kl-bigcode'); await cifte('İptal'); await expect.poll(() => ev.odalar()).toEqual({}); await menude('İptal');
+});
+
+test('ekranı değiştiren dokunuştan hemen sonra başka yere basmak çalışır; ekran kendiliğinden değişmişse o an basılan yer sayılmaz', async ({ ev }) => {
+    const { A, B } = await oda(ev, { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+    const s = await ev.cocuk('Can', { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }); await hazir(s);
+    const zeka = await orta(dug(s, 'Yapay Zekaya')); await cift(s, ...zeka, 1);
+    const kolay = await orta(dug(s, 'Kolay')); expect(Math.abs(kolay[1] - zeka[1])).toBeGreaterThan(40); await cift(s, ...kolay, 1); await s.f.waitForSelector('.kl-board', { timeout: 2000 });
+    // Rakip çıktığı anda çocuk tahtaya basıyor olabilir: sonuç ekranının düğmesi o an dokunuş almaz, sonra alır
+    await A.f.evaluate(() => { window.sonucAni = new Promise((r) => { new MutationObserver((_, g) => { const b = document.querySelector('.kl-menu button'); if (b) { g.disconnect(); r([b.textContent, getComputedStyle(b).pointerEvents]); } }).observe(document.querySelector('#kl-root'), { childList: true, subtree: true }); }); });
+    await bas(B, dug(B, 'Menü')); expect(await A.f.evaluate(() => window.sonucAni)).toEqual(['Yeni Oyun', 'none']); await expect(menuYazisi(A)).toContainText('Rakip ayrıldı');
+    await bas(A, dug(A, 'Yeni Oyun')); await expect(A.f.locator('.kl-title')).toHaveText('KELİMELİK');
+});
+
+test('tek başına, torba boşken Geç düğmesine çift dokunmak oyunu bitirmez; bitirmek için ayrıca basılır', async ({ ev }) => {
+    const s = await ev.cocuk('Ada', { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+    await eller(s, ['ĞJ'], true); await tekBasina(s); await hazir(s);
+    await cift(s, ...await orta(dug(s, /Geç$/))); await s.p.waitForTimeout(100);
+    await expect(ileti(s)).toHaveText('Torba boş. Bitirmek için bir kez daha Geç düğmesine bas.');
+    await gec(s); await expect(menuYazisi(s)).toContainText('OYUN BİTTİ');
+});
+
+/** 2022'den eski tablet: :has bilmez, içinde geçtiği kuralın tümünü atar */
+const hassiz = (c) => c.route(/\/games\/kelimelik\/style\.css/, async (r) => { const css = SURUM ? String(eskiDosya(SURUM, 'style.css')) : await (await r.fetch()).text(); return r.fulfill({ contentType: TUR.css, body: css.replace(/:has\(/g, ':bilinmeyen(') }); });
+for (const [en, boy] of BOYLAR) test(`:has bilmeyen eski tarayıcı ${en}x${boy}: hata cümlesi tanıtım satırına binmez, oyun ekranı aynı kalır`, async ({ ev }) => {
+    const baglam = { viewport: { width: en, height: boy }, ...(en < 1000 ? { hasTouch: true, isMobile: true } : {}) }, s = await ev.cocuk('Ada', { ...baglam, hazirla: hassiz }), yeni = await ev.cocuk('Bora', baglam);
+    await expect(s.f.locator('.kl-sub')).toBeVisible();
+    await misafirOl(s, 'ZZZZ'); await expect(s.f.locator('#kl-menuerr')).toHaveText('Oda bulunamadı.'); await expect(s.f.locator('.kl-sub')).toBeHidden();
+    await foto(s, `has-yok-menu-${en}x${boy}`);
+    const yerler = (c) => c.f.evaluate(() => [...document.querySelectorAll('.kl-board, .kl-hud, #kl-rack, .kl-buttons button, .kl-exit')].map((e) => { const k = e.getBoundingClientRect(); return [k.left, k.top, k.right, k.bottom].map(Math.round); }));
+    for (const c of [s, yeni]) { await tekBasina(c); await hazir(c); }
+    await foto(s, `has-yok-oyun-${en}x${boy}`);
+    expect(await yerler(s), 'yeni tarayıcıdakiyle aynı yerleşim').toEqual(await yerler(yeni));
+    expect(await tasma(s, '.kl-btn.play')).toBe(0); expect(await tasma(s, '.kl-exit')).toBe(0);
 });
 
 test('bağlantı yoksa 10 saniyede anlaşılır cümle; ağ gelince yeniden dokunmak yeter, kuyrukta oda kalmaz', async ({ ev }) => {
