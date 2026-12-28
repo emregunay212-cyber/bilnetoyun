@@ -275,11 +275,12 @@ dene('Yuvalarda görünen ile BAS aynı: eksik sayısı ekrandaki boş yuva kada
 });
 dene('Yuvaya dokunmak: dizilmiş harf çıkar, sıradaki harf oraya oturur, sona gelince baştaki boşa döner; açık harfe dokunmak bir şey yapmaz', () => {
   let G = ['', '', '', '', '']; const z = M.dizgi(() => G), yaz = (w) => [...w].forEach((h) => z.harf(h)), Y = () => z.yuvalar().map((h) => h || '_').join('');
-  yaz('KALEM'); assert.equal(z.sec(1), 'cikti'); assert.equal(Y(), 'K_LEM'); assert.equal(z.siradaki(), 1); yaz('O'); assert.equal(Y(), 'KOLEM'); assert.ok(!z.harf('X'), 'dolu yuvalara harf sığmaz'); z.sil(); assert.equal(Y(), 'K_LEM', 'Sil son yazılanı çıkarır'); z.sil(); assert.equal(Y(), 'K_LE_'); yaz('MA'); assert.equal(Y(), 'KALEM'); z.temizle();
+  yaz('KALEM'); assert.equal(z.sec(1), 'cikti'); assert.equal(Y(), 'K_LEM'); assert.equal(z.siradaki(), 1); yaz('O'); assert.equal(Y(), 'KOLEM'); assert.ok(!z.harf('X'), 'dolu yuvalara harf sığmaz'); z.sil(); assert.equal(Y(), 'K_LEM', 'Sil son yazılanı çıkarır'); z.sil(); assert.equal(Y(), 'K_LE_'); yaz('AM'); assert.equal(Y(), 'KALEM', 'Sil de boşaltır: yazı en soldaki boştan sürer'); z.temizle();
   assert.equal(z.sec(3), 'secildi'); yaz('ABC'); assert.equal(Y(), 'C__AB'); for (let i = 0; i < 5; i++) z.sil(); assert.equal(z.siradaki(), 0, 'hepsi silinince baştan'); assert.equal(z.sec(0), '', 'zaten sıradaki');
   yaz('DÜYNA'); z.sec(2); assert.equal(z.siradaki(), 2); z.sec(3); assert.equal(z.siradaki(), 2, 'çıkanların en soldaki'); yaz('N'); assert.equal(z.siradaki(), 3); yaz('Y'); assert.equal(Y(), 'DÜNYA');
   z.temizle(); yaz('KALEM'); z.sec(1); z.sec(3); yaz('O'); z.sec(4); yaz('AY'); assert.equal(Y(), 'KOLAY', 'yarıda bir harf daha çıkaran da soldan sürdürür'); z.temizle();
   yaz('DÜYNA'); z.sec(2); z.sec(3); assert.equal(z.sec(3), 'secildi', 'boş yuvayı seçmek yine sırayı değiştirir'); yaz('YN'); assert.equal(Y(), 'DÜNYA'); z.temizle();
+  yaz('DÜYNA'); z.sec(2); z.sil(); assert.equal(Y(), 'DÜ_N_'); assert.equal(z.siradaki(), 2, 'Sil dokunulan yuvayı unutturmaz'); z.sil(); yaz('NYA'); assert.equal(Y(), 'DÜNYA'); z.temizle();
   z.sec(4); yaz('N'); assert.equal(z.sec(4), 'cikti'); assert.equal(z.siradaki(), 4, 'seçtiği yuvadaki harfi değiştiren baştaki boşa atılmaz'); yaz('MKALE'); assert.equal(Y(), 'KALEM');
   G = ['D', '', '', '', '']; z.temizle(); assert.equal(z.sec(0), ''); assert.equal(z.sec(2), 'secildi'); yaz('NYAÜ'); assert.equal(z.oku(), 'DÜNYA');
   z.temizle(); yaz('SALGI'); assert.equal(z.sec(0), 'cikti'); assert.equal(z.oku(), 'DALGI', 'altındaki açık harf görünür'); assert.equal(z.siradaki(), 0); yaz('Ç'); assert.equal(z.oku(), 'ÇALGI');
@@ -290,6 +291,7 @@ dene('Yazarken harf açılırsa açılan görünür: akış yeniden dizilir, tam
   yaz('ÜN'); acil(0, 'D'); assert.equal(z.oku(), 'DÜN'); assert.equal(z.siradaki(), 3);
   G = G.map(() => ''); z.temizle(); yaz('KALEM'); acil(0, 'D'); assert.equal(z.oku(), 'DALEM'); assert.deepEqual(z.yuvalar(), ['', 'A', 'L', 'E', 'M']);
   G = G.map(() => ''); z.temizle(); z.sec(2); yaz('NYAKÜ'); assert.equal(z.oku(), 'KÜNYA'); acil(0, 'D'); assert.equal(z.oku(), 'DÜNYA');
+  G = G.map(() => ''); z.temizle(); yaz('DÜYNA'); z.sec(2); acil(0, 'D'); z.sec(3); yaz('NY'); assert.equal(z.oku(), 'DÜNYA', 'araya İpucu giren de soldan sürdürür');
 });
 dene('Bütün harfler açılınca iz üstünden dizilir: boş yuvayla BAS kazandırmaz, yarım yazı kâğıt yakmaz', () => {
   const o = ac({ store: { [M.SAVE]: JSON.stringify({ day: BUGUN, tr: { rows: [{ guess: 'DÜNKÜ', marks: ['g', 'g', 'g', 'x', 'x'] }, { guess: 'KAYYA', marks: ['x', 'y', 'x', 'g', 'g'] }], done: false, win: false, w: 'DÜNYA' }, en: {} }) } }), z = M.dizgi(() => o.acikHarfler('tr'), (w) => o.sozcukMu('tr', w));
