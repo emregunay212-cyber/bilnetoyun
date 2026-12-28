@@ -78,6 +78,12 @@ await test('anlam ve cümle: dolu ve boyunda; anlamda kök geçmez, cümlede sö
     assert.equal(new Set(HEPSI.map((r) => r.cumle)).size, HEPSI.length, 'aynı cümle iki sözcükte');
 });
 
+await test('cümle doğal: sözcük eksiz kalsın diye zorlanmaz ("kaya üstünde"), özne ad takımı sanılmaz ("Hakem düdüğünü")', () => {
+    const TAMAM = new Set(['MİKROSKOP', 'KARNE']);      // "mikroskop altında" ve "karne günü" yerleşik söyleyiştir
+    const sonra = (r) => (kucuk(r.cumle).split(kucuk(r.s) + ' ')[1] || '').split(' ')[0];
+    bos(TR.filter((r) => !TAMAM.has(r.duz) && /^(üst|alt|etraf|iç|yan|ön|arka|kenar)[ıiuüa]\S*nd[ae]|^\S+[^aeıioöuü](ını|ini|unu|ünü)$|^\S+(sını|sini|sunu|sünü)$/.test(sonra(r))).map((r) => `${r.s}: ${r.cumle}`));
+});
+
 await test('yazılar düzgün: çift boşluk, sonda nokta, küçük harfle başlama yok', () => {
     bos(HEPSI.flatMap((r) => [r.ipucu, r.anlam, r.cumle, r.cumleTr].filter((y) => y && (/ {2}|\s[,.;?]|^\s|\s$/.test(y) || /^[a-zçğıöşü]/.test(y))).map((y) => `${r.s}: ${y}`)));
     bos(HEPSI.filter((r) => /\.$/.test(r.ipucu)).map((r) => r.s), 'ipucu noktayla bitmez');

@@ -390,7 +390,7 @@ test.describe('ana sayfada "Kelimeni yaz" ekranı', () => {
     });
 
     for (const harf of [8, 5]) {
-        test(`${harf} harf, uzun rakip adı: tuşlar ve ileti hiçbir boyda ekranın altında kalmaz, "Gönder" kutuların yanında`, async ({ context }) => {
+        test(`${harf} harf, uzun rakip adı: tuşlar ve ileti hiçbir boyda ekranın altında kalmaz, "Rakip hazır!" klavyeyi kaydırmaz`, async ({ context }) => {
             const S = await ikiSayfa(context, 'kelime-tahmin', { width: 390, height: 664 }), [A, B] = S;
             A.ad = 'Muhammed Abdurrahman'; B.ad = 'Ayşegül Karabulutlar';
             await odaKur(A, B, 'oda', async (p) => {
@@ -404,13 +404,21 @@ test.describe('ana sayfada "Kelimeni yaz" ekranı', () => {
                 const gitti = W.querySelector('.accepted'), kutu = R('.word-box'), [gonder] = R('.lobby-submit-btn'), r = document.createRange();
                 if (!ekranda(gonder)) n.push('Gönder');
                 if (!gitti && !R('[data-harf]').every(ekranda)) n.push('tuş');
-                if (gitti) { r.selectNodeContents(gitti); if (!ekranda(gitti.getBoundingClientRect()) || r.getClientRects().length !== 1) n.push('ileti'); }
-                if (innerWidth < 740 && innerWidth > innerHeight && !(gonder.left - kutu.at(-1).right > 0 && gonder.left - kutu.at(-1).right < 24 && gonder.top < kutu[0].bottom)) n.push('Gönder kutudan uzak');
+                const ileti = W.querySelector('.word-setup-status'), I = ileti.getBoundingClientRect();
+                if (ileti.textContent && I.width > 2) { r.selectNodeContents(ileti); if (!ekranda(I) || r.getClientRects().length !== 1) n.push('ileti'); } else if (gitti) n.push('ileti yok');
+                if (innerWidth < 740 && innerHeight <= 500 && innerWidth > innerHeight && !(gonder.left - kutu.at(-1).right > 0 && gonder.left - kutu.at(-1).right < 24 && gonder.top < kutu[0].bottom)) n.push('Gönder kutudan uzak');
                 return n;
             });
+            const TUS = {}, tusYeri = (p) => p.evaluate(() => { const r = document.querySelector('.word-setup [data-harf="A"]').getBoundingClientRect(); return [r.left, r.top]; });
             const bak = async (sayfalar, durum) => {
-                for (const [w, h] of [[320, 454], [320, 568], [360, 570], [480, 320], [480, 331], [480, 345], [540, 320], [640, 304], [667, 375], [740, 286], [844, 390]]) {
-                    for (const s of sayfalar) { await s.p.setViewportSize({ width: w, height: h }); await expect.poll(() => olc(s.p), { message: `${durum}, ${s.ad} ${w}x${h}` }).toEqual([]); }
+                for (const [w, h] of [[320, 454], [320, 568], [360, 570], [480, 320], [480, 331], [480, 345], [540, 320], [563, 306], [640, 304], [667, 375], [740, 286], [844, 390],
+                    [411, 415], [412, 340], [457, 336], [457, 412], [500, 345], [512, 358], [600, 504], [740, 504], [1024, 501]]) {      // ikinci sıra: bölünmüş ekran ve alçak pencere
+                    for (const s of sayfalar) {
+                        await s.p.setViewportSize({ width: w, height: h }); await expect.poll(() => olc(s.p), { message: `${durum}, ${s.ad} ${w}x${h}` }).toEqual([]);
+                        if (s !== B) continue;      // B hep yazıyor; ikinci bakışta "Rakip hazır!" gelmiştir: tuşlar parmağının altından kaymaz
+                        const yer = await tusYeri(B.p), once = TUS[`${w}x${h}`] = TUS[`${w}x${h}`] || yer;
+                        expect(Math.hypot(yer[0] - once[0], yer[1] - once[1]), `${w}x${h}: tuşlar kaydı`).toBeLessThan(1);
+                    }
                 }
             };
             await A.p.waitForSelector('.word-setup'); await B.p.waitForSelector('.word-setup');

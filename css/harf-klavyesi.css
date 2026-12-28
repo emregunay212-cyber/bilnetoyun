@@ -180,26 +180,37 @@
   [class="word-setup"] > .word-setup-status:not(:empty) { flex: 0 1 auto; order: -1; }
   [class="word-setup"] > .word-setup-status:not(:empty, .accepted, .error) { line-height: 1.3rem; }
 }
-/* dik: başlık ile rakip tek satırda; harf sayısını kutular söyler */
-@media (max-height: 560px) and (orientation: portrait) {
+/* dik telefon ve 500 px'ten dar yarım ekran: başlık ile rakip tek satırda; harf sayısını kutular söyler */
+@media (max-height: 560px) and (orientation: portrait), (max-height: 500px) and (max-width: 499px) {
   [class="word-setup"] .word-setup-info { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* 411 px telefonun yarım ekranında da klavye dört sıraya insin (beşincisi "Gönder"i aşağı iter) */
+@media (max-height: 560px) and (orientation: portrait) {
+  [class="word-setup"] > .word-klavye { margin-inline: -4px; }
 }
 /* yan yatık küçük telefon: klavye altta enine yayılır, "Gönder" kutuların yanında */
 @media (max-height: 500px) and (max-width: 739px) and (orientation: landscape) {
   [class="word-setup"] { column-gap: 10px; padding-inline: 4px; }
-  [class="word-setup"] h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  [class="word-setup"] .word-setup-info { line-height: 1.4; }
-  [class="word-setup"] .word-setup-opponent { max-width: 32%; }
   [class="word-setup"]::after { content: ''; flex: 1 0 100%; order: 1; margin-bottom: -4px; }      /* yazıdan sonra yeni satır */
   [class="word-setup"] > .word-boxes { flex: 1 1 260px; min-width: 0; max-width: max-content; order: 2; margin-bottom: 6px; }      /* kısa kelimede de "Gönder" kutuların yanında */
   [class="word-setup"] .word-box { width: 50px; height: 46px; }
-  [class="word-setup"] > .word-gir { flex: 0 0 140px; order: 3; }
+  [class="word-setup"] > .word-gir { flex: 1 0 108px; max-width: 140px; order: 3; }
+  [class="word-setup"] .lobby-submit-btn { padding-inline: 4px; }
   [class="word-setup"] > .word-klavye { order: 4; }
   [class="word-setup"] > .word-setup-status:empty { order: 5; }
 }
-@media (max-height: 300px) and (max-width: 739px), (max-height: 355px) and (max-width: 559px) and (orientation: landscape) {
-  [class="word-setup"] > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* açıklama ile rakip HEP tek satır (açıklama 24em kadar): "Rakip hazır!" gelince satır eksilip klavye yazan çocuğun parmağı altında kaymasın */
+@media (max-height: 500px) and (min-width: 500px) and (max-width: 739px) and (orientation: landscape) {
+  [class="word-setup"] h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [class="word-setup"] :is(.word-setup-info, .word-setup-opponent) { line-height: 1.3rem; }
+  [class="word-setup"] > :is(.word-setup-opponent, .word-setup-status:not(:empty, .accepted, .error)) { max-width: calc(100% - 25em); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-@media (max-height: 300px) and (max-width: 739px), (max-height: 333px) and (max-width: 559px) and (orientation: landscape) {
-  [class="word-setup"] > .word-setup-status:not(.accepted, .error) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* en alçak ekran: üst satır hiç açılmaz, "Rakip hazır!" da açmaz. Klavye 404 px ekranda beşten dört, 564 px'te üç sıraya iner */
+@media (max-height: 300px) and (max-width: 739px), (max-height: 333px) and (max-width: 563px) and (orientation: landscape), (max-height: 381px) and (max-width: 403px) and (orientation: landscape) {
+  [class="word-setup"] > :is(h2, p), [class="word-setup"] > .word-setup-status:not(.accepted, .error) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* 500 px'in hemen üstünde her şey alt alta: ileti ekranın altında kalmasın */
+@media (min-height: 501px) and (max-height: 524px) and (orientation: landscape) {
+  [class="word-setup"] { gap: .3rem; padding-block: .3rem; }
+  [class="word-setup"] > .word-boxes { margin-top: 4px; }
 }
