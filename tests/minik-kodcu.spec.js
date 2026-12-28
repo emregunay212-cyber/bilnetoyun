@@ -74,7 +74,9 @@ test('tahtalar resimden gelir: sayfa geç inerse önce düz kare görünür, ini
     let birak;
     const kapi = new Promise((r) => { birak = r; });
     await page.route(/minik-kodcu\/kare[^/]*\.webp/, async (r) => { await kapi; await r.continue(); });
-    await yasSec(page, 3);
+    await page.goto('/?oyun=minik-kodcu', { waitUntil: 'domcontentloaded' });      // bekleyen resim sayfanın "load" olayını da bekletir
+    await page.locator('.mk-kart[data-yas="3"]').click();
+    await expect(kap(page)).toHaveAttribute('data-ekran', 'oyun');
     // Düz karenin rengindeki piksel sayısı (js/games/minik-kodcu.js DUZ.bahce)
     const duz = () => page.evaluate(() => {
         const t = document.querySelector('.mk-kap canvas'), p = t.getContext('2d').getImageData(0, 0, t.width, t.height).data;
