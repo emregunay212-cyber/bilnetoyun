@@ -110,6 +110,34 @@ test('hiç durmadan vuran çocuk da takılmaz: yeni resim yine açılır, ilk ta
     await page.mouse.click(uc.x, uc.y); expect((await kayit(page)).r.yildiz.y, 'ilk taştan sonra yazılır').toBe(1);
 });
 
+// Yeni resim açılır açılmaz başlayan çocuk: yalnız çift dokunuş payı (0,45 sn) yutulur, sonraki ilk basış taşı koyar
+const acilisIzle = (page, ad) => page.evaluate((r) => {
+    const Z = window.__ac = { bas: [] }, k = document.querySelector('.sbn-kap');
+    window.addEventListener('pointerdown', () => Z.bas.push(performance.now()), true);
+    new MutationObserver(() => { const t = performance.now(); if (!Z.ac && k.dataset.ekran === 'oyun' && k.dataset.resim === r) Z.ac = t; if (Z.ac && !Z.tas && k.querySelector('.sbn-cell[data-colored="true"]')) Z.tas = t; }).observe(k, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-resim', 'data-ekran', 'data-colored'] });
+}, ad);
+async function hemenBasla(page, ad) {
+    await page.waitForFunction(() => window.__ac.ac, null, { polling: 16, timeout: 15000 });
+    await expect(page.locator('.sbn-kap')).toHaveAttribute('data-resim', ad);
+    const bir = await yer(page, '.sbn-cell[data-num="1"]');
+    for (let k = 0; k < 20 && !(await page.evaluate(() => window.__ac.tas)); k++) { await page.mouse.click(bir[0].x, bir[0].y); await page.waitForTimeout(200); }
+    await expect(dolu(page)).toHaveCount(1);
+    const bas = await page.evaluate(() => { const Z = window.__ac; return Z.bas.filter((t) => t > Z.ac + 470 && t < Z.tas).length; });
+    expect(bas, 'perde kalkınca ilk basış taşı koyar: arada yutulan basış yok').toBeLessThanOrEqual(1);
+}
+test('avludan resim seçip hemen başlayan çocuğun basışı yutulmaz', async ({ page }) => {
+    await ac(page); await page.locator('.sbn-dugme').click(); await page.waitForTimeout(520);
+    await acilisIzle(page, 'elma'); await page.locator('.sbn-yer[data-no="3"]').click();
+    await hemenBasla(page, 'elma');
+});
+test('kendiliğinden açılan resme hemen başlayan çocuğun basışı yutulmaz; avluda bir kez dokunmak vurmak sayılmaz', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await ac(page); await dose(page); await acilisIzle(page, 'yildiz');
+    await expect(page.locator('.sbn-kap')).toHaveAttribute('data-ekran', 'avlu', { timeout: 9000 });
+    await page.mouse.click(512, 420);
+    await hemenBasla(page, 'yildiz');
+});
+
 test('kutlamada bekleyip dokunan süzülmeyi atlar; ad, geçirilse de en az bir saniye durur', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await ac(page); await dose(page); await izle(page);
@@ -169,7 +197,7 @@ test('yanlış: taş konmaz, söz söylenir, doğru kâse sallanır; ikincide pa
     expect(await yildiz(page, 2), '45 taşta 3 yanlış: iki yıldız').toBe(2);
 });
 
-test('uzun basan da yanıt alır: söz gelir, kâse sallanır, yıldızdan düşmez; yanlış komşudan başlayan yavaş çizgi de', async ({ page }) => {
+test('uzun basan da yanıt alır: söz gelir, kâse sallanır; ilk ikisi yıldızdan düşmez (yanlış komşudan başlayan yavaş çizgi de), sonrası yazılır', async ({ page }) => {
     await ac(page, 2); await dose(page, 1);
     const uc = (await yer(page, '.sbn-cell[data-num="3"]'))[0];
     await page.mouse.click(uc.x, uc.y, { delay: 800 });
@@ -181,6 +209,29 @@ test('uzun basan da yanıt alır: söz gelir, kâse sallanır, yıldızdan düş
     await expect(page.locator('.sbn-balon')).toHaveText('Bu 2. Elindeki 1.');
     await dose(page, 1);
     expect((await kayit(page)).r.yildiz.y).toBe(0);
+    await page.reload(); await expect(dolu(page)).toHaveCount(2); await page.waitForTimeout(520);   // yenilemek bağışı geri vermez
+    await page.mouse.click(uc.x, uc.y, { delay: 800 });
+    await expect(page.locator('.sbn-balon')).toHaveText('Bu 3. Elindeki 1.');
+    expect((await kayit(page)).r.yildiz.y).toBe(1);
+});
+
+/** Kâsenin sınıfı takılınca ve kalkınca, ekrana basılınca sayfa saatiyle yazılır. Bekleme süresi değil, sayfanın kendi saati ölçülür: yavaş makinede de doğru. */
+const kaseIzle = (page, sinif) => page.evaluate((s) => {
+    const Z = window.__kase = []; let var1 = false;
+    window.addEventListener('pointerdown', () => Z.push(['bas', performance.now()]), true);
+    new MutationObserver(() => { const v = !!document.querySelector('.sbn-swatch.' + s); if (v !== var1) { var1 = v; Z.push([v ? 'basla' : 'dur', performance.now()]); } }).observe(document.querySelector('.sbn-palette'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+}, sinif);
+const kaseSuresi = async (page) => { await page.waitForFunction(() => window.__kase.length && window.__kase[window.__kase.length - 1][0] === 'dur', null, { timeout: 9000 }); return page.evaluate(() => { const Z = window.__kase, son = Z.filter((z) => z[0] === 'bas').pop()[1]; return { kesilme: Z.filter((z) => z[0] === 'dur').length - 1, sonra: Z[Z.length - 1][1] - son }; }); };
+
+test('art arda basınca kâsenin sallanması da parlaması da yarıda kesilmez: süre son basıştan sayılır', async ({ page }) => {
+    await ac(page, 2);
+    const uc = (await yer(page, '.sbn-cell[data-num="3"]'))[0], sarmal = page.locator('.sbn-sarmal');
+    await kaseIzle(page, 'sbn-salla');
+    for (let k = 0; k < 5; k++) { await sarmal.click(); await page.waitForTimeout(180); }
+    const s = await kaseSuresi(page); expect(s.sonra, 'son basıştan sonra bütünü oynar').toBeGreaterThan(650);
+    await page.mouse.click(uc.x, uc.y); await kaseIzle(page, 'sbn-parla');
+    await page.mouse.click(uc.x, uc.y); await page.waitForTimeout(3000); await page.mouse.click(uc.x, uc.y);
+    const p = await kaseSuresi(page); expect(p.kesilme).toBe(0); expect(p.sonra).toBeGreaterThan(4900);
 });
 
 test('açılış yönergesi yanlışın sözünü ezmez: çocuk okuyana kadar durur', async ({ page }) => {

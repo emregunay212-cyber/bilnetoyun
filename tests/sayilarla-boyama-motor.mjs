@@ -140,10 +140,19 @@ bolum('yanlış: taş konmaz, kısa basışta bir kez, art arda ikincide yardım
     dokun(O, bir[0]); assert.equal(dokun(O, iki[1])[0].ikinci, false, 'doğru taş sayacı sıfırlar');
     // yanlış yuvadan başlayan çizgi döşemez
     const once = O.konan.filter(Boolean).length; cizgi(O, [iki[0], ...yuvalar(O, 1)]); assert.equal(O.konan.filter(Boolean).length, once);
-    // uzun basış yıldızdan düşmez ama karşılıksız kalmaz; kesilen dokunuş, krem taş, dolu yuva: yanlış yazmaz
+    // ilk uzun basışlar yıldızdan düşmez ama karşılıksız kalmaz; kesilen dokunuş, krem taş, dolu yuva: yanlış yazmaz
     const y = O.yanlis; M.bas(O, 1, iki[0], 0); const U = M.kalk(O, 1, 900); assert.deepEqual([U.length, U[0].ad, U[0].n, U[0].bagis, O.yanlis], [1, 'yanlis', 2, true, y], 'uzun basana da söylenir');
     M.bas(O, 1, iki[0], 0); yuvalar(O, 1).slice(0, 3).forEach((i) => M.kay(O, 1, i, true, 500)); assert.equal(olan(M.kalk(O, 1, 1000), 'yanlis').length, 1, 'yanlış komşudan başlayan yavaş çizgi sessiz kalmaz'); assert.equal(O.yanlis, y); M.bas(O, 1, iki[0], 0); assert.deepEqual(M.kalk(O, 1, 50, true), []);
     dokun(O, 0); dokun(O, -1); M.sec(O, 2); dokun(O, bir[0]); assert.equal(O.yanlis, y);
+});
+bolum('uzun basışın bağışı resim başına iki kezdir; vuran ve avucunu dayayan çocuk bundan harcamaz', () => {
+    const O = M.ac(2, null, 1), iki = yuvalar(O, 2), bir = yuvalar(O, 1), uzun = (i, t = 0) => dokun(O, i, t, 900);
+    O.isinma = true; for (let k = 0; k < 6; k++) assert.equal(uzun(iki[k])[0].bagis, true, 'vururken basılı tutan'); assert.equal(O.uzun, 0); dokun(O, bir[0]);
+    for (let k = 0; k < 6; k++) { M.bas(O, 2, iki[0], 0); M.bas(O, 1, bir[k + 1], 100); assert.deepEqual(M.kalk(O, 2, 5000), [], 'dayanan avuç sessizdir'); M.kalk(O, 1, 5100); }
+    assert.deepEqual([O.uzun, O.yanlis], [0, 0]);
+    assert.deepEqual([0, 1, 2, 3].map((k) => { const L = uzun(iki[k]); return [L.length, L[0].bagis, O.yanlis]; }), [[1, true, 0], [1, true, 0], [1, false, 1], [1, false, 2]], 'her seferinde söylenir, üçüncüden sonra yazılır');
+    const O2 = M.ac(2, M.kayitCoz(JSON.stringify({ r: { yildiz: M.kayit(O) } })).r.yildiz, 1); assert.deepEqual([O2.uzun, O2.yanlis], [2, 2]); assert.equal(dokun(O2, iki[4], 0, 900)[0].bagis, false, 'çıkıp dönmek bağışı yenilemez');
+    const eski = M.kayit(O); delete eski.u; assert.equal(M.ac(2, M.kayitCoz(JSON.stringify({ r: { yildiz: eski } })).r.yildiz, 1).uzun, 0, 'bağışı yazmayan kayıt da okunur');
 });
 bolum('iki parmak birbirini bozmaz', () => {
     const O = M.ac(1, null, 1), [a, b] = O.C.bolge.filter((x) => x.n === 1), iki = yuvalar(O, 2);
@@ -260,6 +269,16 @@ bolum('robotlar', () => {
             T[ad][M.yildiz(O)]++;
         }
         assert.equal(T[ad][3], 0, `${ad} robot üç yıldız aldı: ${JSON.stringify(T[ad])}`);
+    }
+    // Yazıyı hiç okumayıp yanlışta sallanan kâseyi seçen: uzun basmak ona yol açmaz (bağış sınırsızken bütün oyunlarda üç yıldız alıyordu)
+    for (const [ad, sure, enCok] of [['kısa', 120, 0.08], ['uzun', 900, 0.3]]) {
+        let uc = 0;
+        for (let no = 1; no <= N; no++) for (let k = 0; k < ROBOT; k++) {
+            const O = M.ac(no, null, sayi(1e9)); let t = 0;
+            while (M.kalan(O)) { const B = O.C.n.map((n, i) => (n && !O.konan[i] ? i : -1)).filter((i) => i >= 0), i = B[sayi(B.length)], y = olan(dokun(O, i, t += 3000, sure), 'yanlis')[0]; if (y) M.sec(O, y.n); cizgi(O, O.C.bolge[O.C.b[i]].yuva, t + 1500); }
+            if (M.yildiz(O) === 3) uc++;
+        }
+        assert.ok(uc / (N * ROBOT) <= enCok, `sallanan kâseyi seçen, hep ${ad} basan: üç yıldız %${(uc / (N * ROBOT) * 100).toFixed(1)}`); T['okumayan ' + ad] = uc;
     }
     // Eski kusur: her kâseyle bütün kâğıdın üstünden bir kez geçmek altı resmi de bitiriyordu
     for (let no = 1; no <= N; no++) { const O = M.ac(no, null, no); O.C.numara.forEach((n) => { M.sec(O, n); cizgi(O, O.C.n.map((_, i) => i)); }); assert.ok(M.kalan(O) > O.C.tas * 0.4, `${no}. resim bir geçişte bitmez`); }

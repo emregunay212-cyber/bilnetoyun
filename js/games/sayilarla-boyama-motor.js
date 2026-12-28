@@ -46,7 +46,7 @@
             harita: ['......2222..', '.....222444.', '4.4.22333444', '1.1.23355344', '111.23555344', '111.23555344', '.11.44335522', '.33.44433222', '.33314422222', '.11111111111', '.33333333333'] },
     ].map((r, i) => Object.assign(r, { no: i + 1 }));
 
-    const KISA_BASIS = 700, YABANCI = 3, DURMA = 8000, CIZIYOR = 1000; // ms: bundan uzun basış yıldızdan düşmez · çizginin durduğu yabancı yuva · ms: ipucu · ms: son adımından bu yana çizgi sürüyor sayılır
+    const KISA_BASIS = 700, UZUN_BAGIS = 2, YABANCI = 3, DURMA = 8000, CIZIYOR = 1000; // ms: bundan uzun basış yavaş basıştır · resim başına bu kadar yavaş yanlış yıldızdan düşmez · çizginin durduğu yabancı yuva · ms: ipucu · ms: son adımından bu yana çizgi sürüyor sayılır
 
     // ---------------------------------------------------------------- resim → yuvalar ve bölgeler
     const cozulen = new Map();
@@ -106,10 +106,10 @@
     const deger = (y, n) => (y.tur === 'topla' ? y.a + y.b : y.tur === 'cikar' ? y.a - y.b : n);
 
     // ---------------------------------------------------------------- oyun
-    /** kayit: { t: konan taşlar, y: yanlış, s: tohum } ya da yok. Dönen O: oyunun bütün durumu. isinma: resim, vurmakta olan parmağın altına açıldı; ilk taşa kadar yanlış yıldızdan düşmez (akış açar ve kapatır). */
+    /** kayit: { t: konan taşlar, y: yanlış, u: bağışlanan yavaş yanlış, s: tohum } ya da yok. Dönen O: oyunun bütün durumu. isinma: resim, vurmakta olan parmağın altına açıldı; ilk taşa kadar yanlış yıldızdan düşmez (akış açar ve kapatır). */
     function ac(no, kayit, tohum) {
         const C = coz(no), s = kayit ? kayit.s : tohum | 0;
-        const O = { no, C, konan: kayit ? tasCoz(kayit.t, C) : C.n.map(() => 0), yanlis: kayit ? kayit.y : 0, tohum: s, yazi: yazilar(no, s), ust: 0, isinma: false, cizgi: new Map(), parca: [], p: 0, secili: C.numara[0] };
+        const O = { no, C, konan: kayit ? tasCoz(kayit.t, C) : C.n.map(() => 0), yanlis: kayit ? kayit.y : 0, tohum: s, uzun: kayit ? kayit.u || 0 : 0, yazi: yazilar(no, s), ust: 0, isinma: false, cizgi: new Map(), parca: [], p: 0, secili: C.numara[0] };
         bol(O, 1, 1);
         return O;
     }
@@ -160,9 +160,12 @@
             olay.push({ ad: 'parca', eski, p, secili: O.secili });
         } else { O.secili = siradaki(O, n); olay.push({ ad: 'numara', eski: n, secili: O.secili }); }
     }
-    /** Yanlış söylenir, doğrusu gösterilir. bagis: yıldızdan düşmez (öğreten bölge, ısınma, tek parmağın uzun basışı). */
+    /** Yanlış söylenir, doğrusu gösterilir. bagis: yıldızdan düşmez (öğreten bölge, ısınma, tek parmağın ilk iki uzun basışı).
+        Uzun basışın bağışı sayılıdır: yoksa hep uzun basan, sallanan kâseyi seçerek hiç okumadan üç yıldız alır. */
     function yanlisYaz(O, i, olay, uzun) {
-        const y = O.yazi[O.C.b[i]], bagis = !!y.ogret || O.isinma || !!uzun;
+        const y = O.yazi[O.C.b[i]];
+        let bagis = !!y.ogret || O.isinma;
+        if (!bagis && uzun && O.uzun < UZUN_BAGIS) { O.uzun++; bagis = true; }
         if (!bagis) O.yanlis++;
         O.ust++;
         olay.push({ ad: 'yanlis', i, n: O.C.n[i], elde: O.secili, yazi: y, bagis, ikinci: O.ust >= 2 });
@@ -200,8 +203,8 @@
         if (c.yabanci.size >= YABANCI) { c.bitti = true; if (!c.avuc || c.b >= 0) yanlisYaz(O, i, olay); }
         return olay;
     }
-    /** Parmak kalktı (iptal: tarayıcı dokunuşu kesti). Yanlış yuvaya kısa basış burada yazılır. Uzun basış yazılmaz: ekranda başka parmak
-        varsa duran avuçtur, sessiz geçer; tek parmaksa yavaş basan çocuktur, yanlışı söylenir. */
+    /** Parmak kalktı (iptal: tarayıcı dokunuşu kesti). Yanlış yuvaya basış burada yazılır. Uzun basışta ekranda başka parmak varsa
+        duran avuçtur, sessiz geçer; tek parmaksa yavaş basan çocuktur: yanlışı söylenir, ilk ikisi bağışlanır. */
     function kalk(O, parmak, t, iptal) {
         const olay = [], c = O.cizgi.get(parmak);
         O.cizgi.delete(parmak);
@@ -221,14 +224,14 @@
     const sinir = (tas) => { const uc = Math.max(2, Math.floor(tas * 0.05)); return [uc, Math.max(uc + 1, Math.floor(tas * 0.15))]; };
     function yildiz(O) { const [uc, iki] = sinir(O.C.tas); return O.yanlis <= uc ? 3 : O.yanlis <= iki ? 2 : 1; }
 
-    // ---------------------------------------------------------------- kayıt: { v, r: { ad: { t, y, s } }, b: [biten adlar], son, p: son pencere görüldü }
+    // ---------------------------------------------------------------- kayıt: { v, r: { ad: { t, y, u, s } }, b: [biten adlar], son, p: son pencere görüldü }
     function tasYaz(konan) {
         let s = '';
         for (let i = 0; i < konan.length; i += 4) s += ((konan[i] ? 8 : 0) + (konan[i + 1] ? 4 : 0) + (konan[i + 2] ? 2 : 0) + (konan[i + 3] ? 1 : 0)).toString(16);
         return s;
     }
     const tasCoz = (s, C) => C.n.map((n, i) => (n && (parseInt(s[i >> 2], 16) >> (3 - (i & 3))) & 1 ? 1 : 0));
-    const kayit = (O) => ({ t: tasYaz(O.konan), y: O.yanlis, s: O.tohum });
+    const kayit = (O) => ({ t: tasYaz(O.konan), y: O.yanlis, u: O.uzun, s: O.tohum });
     /** Bozuk, eski ya da başka biçimdeki kayıt oyunu düşürmez: okunamayan parça atılır. */
     function kayitCoz(metin) {
         const K = { v: 1, r: {}, b: [], son: '', p: 0 };
@@ -240,7 +243,7 @@
             const q = r[R.ad], C = coz(R.no);
             if (!q || typeof q.t !== 'string' || q.t.length !== Math.ceil(C.n.length / 4) || /[^0-9a-f]/.test(q.t)) return;
             const konan = tasCoz(q.t, C), dolu = konan.filter(Boolean).length;
-            if (dolu && dolu < C.tas) K.r[R.ad] = { t: tasYaz(konan), y: Math.max(0, Math.min(999, Math.floor(q.y) || 0)), s: q.s | 0 };
+            if (dolu && dolu < C.tas) K.r[R.ad] = { t: tasYaz(konan), y: Math.max(0, Math.min(999, Math.floor(q.y) || 0)), u: Math.max(0, Math.min(UZUN_BAGIS, Math.floor(q.u) || 0)), s: q.s | 0 };
         });
         K.b = RESIM.map((R) => R.ad).filter((a) => Array.isArray(J.b) && J.b.includes(a));
         if (typeof J.son === 'string' && K.r[J.son]) K.son = J.son;
@@ -361,5 +364,5 @@
         return { bolum, yer, b, bant, genis };
     }
 
-    return { RESIM, KISA_BASIS, YABANCI, DURMA, OKU, coz, renk, tohumlu, yazilar, deger, ac, kalan, bos, parcaBos, siradaki, icinde, bol, sec, bas, kay, kalk, yakin, gorunen, sinir, yildiz, kayit, kayitCoz, tasYaz, tasCoz, bitmis, acilis, isaretli, sonraki, soz, eki, yerlesim, avlu };
+    return { RESIM, KISA_BASIS, UZUN_BAGIS, YABANCI, DURMA, OKU, coz, renk, tohumlu, yazilar, deger, ac, kalan, bos, parcaBos, siradaki, icinde, bol, sec, bas, kay, kalk, yakin, gorunen, sinir, yildiz, kayit, kayitCoz, tasYaz, tasCoz, bitmis, acilis, isaretli, sonraki, soz, eki, yerlesim, avlu };
 });

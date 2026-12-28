@@ -26,12 +26,12 @@ const SayilarlaBoyama = (() => {
     const SUZUL = [200, 1500], KUTLA = 3000, OTUR = 760, AVLUDA = 1500; // ms: Sarmal'ın süzülmesi · adın durduğu sürenin sonu · resmin avluya uçması · avluda duruş
     const PERDE = 450, PERDE_PAY = 48;                                // ms, px: ekran değişince aynı yere gelen ikinci dokunuş sayılmaz
     // Resim bitince çocuk sevinçle ekrana vurur. Art arda gelen vuruş istek değildir: kutlamayı atlatmaz, parıltı çıkarır, yeni resme basmış sayılmaz.
-    // ms: bu kadar sessizlikten sonra gelen dokunuş istektir · ad en az bu kadar durur · avluda son vuruştan sonra bu kadar beklenir, en çok şu kadar uzar · yeni resmin perdesi en çok bu kadar uzar · vurmayı sürdürenin yanlışı ilk taşa kadar yazılmaz
+    // ms: bu kadar sessizlikten sonra gelen dokunuş istektir · ad en az bu kadar durur · avluda son vuruştan sonra bu kadar beklenir, en çok şu kadar uzar · vurmakta olanın önüne açılan resmin perdesi en çok bu kadar uzar · vurmayı sürdürenin yanlışı ilk taşa kadar yazılmaz
     const SESSIZ = 600, AD_EN_AZ = 1000, DINSIN = 900, SABIR = 4000, PERDE_UST = 2000, ISINMA = 1500;
 
     let kap = null, cb = null, el = {}, gozcu = null, dinle = [], zaman = new Set(), oturum = 0;
     let K = M.kayitCoz(null), no = 0, O = null, q = null, ekran = '', boy = { E: 0, Y: 0, o: 1 }, kirli = false;
-    let odak = -1, temel = null, sozT = 0, yuzT = 0, kirpT = 0, bostaT = 0, parlaT = 0, tikZaman = 0, perde = null, sonBas = -1e9, yutuldu = false;
+    let odak = -1, temel = null, sozT = 0, yuzT = 0, kirpT = 0, bostaT = 0, parlaT = 0, tikZaman = 0, perde = null, sonBas = -1e9, seri = 0, yutuldu = false;
     let kare = 0, kart = null, el1 = null, kayma = null, kutla = null, ucus = null, asamaT = 0;
     const parmak = new Map(), dusen = new Map(), isilti = new Map(), donen = [], parilti = [];
 
@@ -123,7 +123,7 @@ const SayilarlaBoyama = (() => {
         parmak.clear(); animSil();
         if (window.OyunOku) OyunOku.sus();
         if (kap) kap.replaceChildren();
-        kap = null; el = {}; O = q = temel = perde = null; sonBas = -1e9; no = 0; ekran = ''; odak = -1; kirli = yutuldu = false; sozT = yuzT = kirpT = bostaT = parlaT = asamaT = 0;
+        kap = null; el = {}; O = q = temel = perde = null; sonBas = -1e9; seri = no = 0; ekran = ''; odak = -1; kirli = yutuldu = false; sozT = yuzT = kirpT = bostaT = parlaT = asamaT = 0;
     }
     function animSil() { dusen.clear(); isilti.clear(); donen.length = 0; parilti.length = 0; kart = el1 = kayma = kutla = ucus = null; }
     /** Sekme gizlenince kare çizilmez: yarım kalan küçük hareketler son hâline getirilir. */
@@ -155,12 +155,13 @@ const SayilarlaBoyama = (() => {
     }
 
     // ---------------------------------------------------------------- resim açılışı
-    function resimAc(n) {
+    /** vuran: resim, ekrana vurmayı sürdüren çocuğun önüne kendiliğinden açılıyor. Avluda yer seçen, yarım resmine dönen vurmuyordur: hemen döşer. */
+    function resimAc(n, vuran) {
         asamaT = vazgec(asamaT); animSil();
         no = n; ekran = 'oyun'; kirli = false;
         const ad = M.RESIM[n - 1].ad;
         O = M.ac(n, K.r[ad], Math.floor(Math.random() * 0x7fffffff)); O.isinma = performance.now() - sonBas < ISINMA;
-        perdeTam();                                                   // oyun kartına ya da avludaki yere çift dokunan, kutlamada vurmayı sürdüren ilk yuvaya basmış sayılmasın
+        perdeTam(vuran);                                              // oyun kartına ya da avludaki yere çift dokunan, kutlamada vurmayı sürdüren ilk yuvaya basmış sayılmasın
         if (cb.onLevelPick) cb.onLevelPick(n);
         el.oyun.hidden = false; el.avlu.hidden = true; el.ad.hidden = true; el.buyuk.hidden = true; el.avlu.replaceChildren();
         el.kok.dataset.ekran = 'oyun'; el.kok.dataset.resim = ad;
@@ -321,7 +322,9 @@ const SayilarlaBoyama = (() => {
         cizdir();
     }
     const kaseNo = (n) => el.kase.find((k) => k.n === n);
-    function salla(n) { const b = kaseNo(n).b; b.classList.remove('sbn-salla'); void b.offsetWidth; b.classList.add('sbn-salla'); sonra(() => b.classList.remove('sbn-salla'), 700); }
+    /** Kâsenin geçici hâli: ms sonra kalkar. Yeniden istenince süre baştan başlar, önceki basışın sayacı yenisini yarıda kesmez. */
+    function gecici(b, sinif, ms) { const s = b.sayac || (b.sayac = {}); vazgec(s[sinif]); b.classList.add(sinif); s[sinif] = sonra(() => b.classList.remove(sinif), ms); }
+    function salla(n) { const b = kaseNo(n).b; b.classList.remove('sbn-salla'); void b.offsetWidth; gecici(b, 'sbn-salla', 700); }   // arada ölçüm: hareket de baştan oynar
 
     /** Sarmal'a dokunmak yönergeyi yineler, eldeki kâseyi gösterir. Yuvaları göstermez: yazıyı okumak öğretilen şeydir (Kalp'te parlar). */
     function sarmalSoyle() { ses('tap'); soyle(temel); yuz('goster', 1600); salla(O.secili); if (O.C.R.parla) parlat(1500); }
@@ -351,7 +354,7 @@ const SayilarlaBoyama = (() => {
     /** Ekranı değiştiren dokunuşun ikincisi (çift dokunuş) yeni ekranda bir şeye basmasın; kutlamada sessizlikten sonra gelen dokunuş ileri geçirir. */
     function kapiBas(o) {
         const t = performance.now(), ara = t - sonBas;
-        sonBas = t; yutuldu = false;
+        sonBas = t; yutuldu = false; seri = ara < ISINMA ? seri + 1 : 1;
         if (O && ara >= ISINMA) O.isinma = false;
         if (perde && t < perde.son && (perde.her || Math.hypot(o.clientX - perde.x, o.clientY - perde.y) < PERDE_PAY)) {
             if (perde.her) { perde.son = Math.max(perde.son, Math.min(t + SESSIZ, perde.ust)); kivilcim(o); }
@@ -367,8 +370,8 @@ const SayilarlaBoyama = (() => {
         for (let i = 0; i < 5; i++) { const a = d + i * 1.257, u = Math.cos(a), v = Math.sin(a); parilti.push({ x: o.clientX - k.left + u * 14, y: o.clientY - k.top + v * 14, vx: u * 44, vy: v * 44, b: 26 + Math.random() * 14, tur: i % 3, don: a, t0, ms: 480 }); }
         cizdir();
     }
-    /** Yeni açılan resim: dokunuş sürdükçe perde uzar, sessizlikte (en çok PERDE_UST sonra) kalkar. */
-    function perdeTam() { const t = performance.now(); perde = { x: 0, y: 0, her: true, son: t + PERDE, ust: t + PERDE_UST }; }
+    /** Yeni açılan resmin perdesi PERDE kadardır. Yalnız vurmakta olan çocuğun önünde dokundukça uzar, vuruşlar dinince (en çok PERDE_UST sonra) kalkar. */
+    function perdeTam(vuran) { const t = performance.now(); perde = { x: 0, y: 0, her: true, son: t + PERDE, ust: t + (vuran ? PERDE_UST : PERDE) }; }
     function perdeKur() { const t = performance.now(); if (perde && !(perde.her && t < perde.son)) perde = { x: perde.x, y: perde.y, son: t + PERDE }; }
     let kutu = null;
     function yuvaBul(cx, cy) {
@@ -475,7 +478,7 @@ const SayilarlaBoyama = (() => {
         if (!sakin() && !document.hidden) donen.push({ i: o.i, n: o.elde, t0: t });
         kart = { i: o.i, n: o.n, Y: o.yazi, t0: t + 260 };
         salla(o.n);
-        if (o.ikinci) { const b = kaseNo(o.n).b; b.classList.add('sbn-parla'); sonra(() => b.classList.remove('sbn-parla'), 5000); }
+        if (o.ikinci) gecici(kaseNo(o.n).b, 'sbn-parla', 5000);
     }
     function parcaKay(o) {
         temel = M.soz.dose(o.secili); soyle(M.soz.parca(), 1800); yuz('mutlu', 1100); ses('whoosh');
@@ -682,7 +685,7 @@ const SayilarlaBoyama = (() => {
         ucus = null;
         if (u.hepsi) { if (cb.onLevelPick) cb.onLevelPick(M.RESIM.length); if (cb.onComplete) cb.onComplete(yildizAl(M.RESIM.length) || u.y); return; }
         const s = M.sonraki(u.biten, u.no);
-        if (s) resimAc(s); else avluIsaretle();
+        if (s) resimAc(s, seri > 1 && performance.now() - sonBas < ISINMA); else avluIsaretle();
     }
 
     // ---------------------------------------------------------------- avlu
