@@ -123,7 +123,7 @@ jobs:
     strategy:
       fail-fast: false          # bir parça düşünce ötekiler de sonucunu versin
       # Yayın sonrası tam denetim acele etmez: sıradaki PR'ın makinelerini tutmasın
-      max-parallel: ${{ github.ref == 'refs/heads/master' && 8 || 40 }}
+      max-parallel: ${{ github.ref == 'refs/heads/master' && 4 || 40 }}
       matrix:
         parca: ${{ fromJSON(needs.plan.outputs.parcalar) }}
 
