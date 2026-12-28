@@ -283,6 +283,10 @@
     "patidoku": {
       "ad": "paw-print",
       "sha256": "Vjftz8+zgtQcl7ORW7VNGbMwuEAd8PFpiQq5kD+0gLY="
+    },
+    "minik-kodcu": {
+      "ad": "footprints",
+      "sha256": "wxuGmuheHZjBkCsJR9h+fAwzGnWGWmrKQDe0eFMmAbM="
     }
   },
   "dosyalar": {

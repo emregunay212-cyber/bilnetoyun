@@ -72,6 +72,7 @@ const ADIMLAR = {
         kur: `(async () => { const { basla, ilerlet } = window.__ab; basla(8); window.__ab.dur(true); ilerlet(66);
               const k = window.__ab.d.p; k[0].f = k[1].f = 0; ilerlet(1); document.getElementById('ab-ipucu').hidden = true; })()` },
     'bil-ve-fethet': { tikla: ['#btnSingle'] },
+    'minik-kodcu': { once: 1500, kur: `(async () => { localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 4: 7 }, b: {} })); GameEngine.startGame(GameEngine.getCurrentGame(), 2, true); await new Promise((f) => setTimeout(f, 700)); document.querySelector('.mk-D').click(); await new Promise((f) => setTimeout(f, 600)); document.querySelector('.mk-R').click(); await new Promise((f) => setTimeout(f, 700)); localStorage.removeItem('minikkodcu_ilerleme'); })()` },      // 4 yaş, köşeli yol
     'patidoku': { sayfa: '/games/patidoku/index.html', boy: [1200, 630],      // 9×9 bir bölüm: dört sincap bulunmuş, birkaç çarpı konmuş (geniş ekran düzeni)
         kur: `(async () => {
               const B = (ms) => new Promise((f) => setTimeout(f, ms)), S = (q) => document.querySelector(q), no = 30;

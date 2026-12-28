@@ -331,6 +331,13 @@ const ModulAdi = (() => {
 - Yeni soru 0,4 sn kilitli açılır (çift dokunma yanıt sayılmasın); sığma testi hub'dan açar, oyunu doğrudan açıp ölçme.
 - Canavar yeniden çizilince omuz/ağız yeri `capa.json`'dan `cizim.js` CAPA tablosuna taşınır. Test: `npm run test:canavar`.
 
+### Minik Kodcu (`js/games/minik-kodcu*.js`, 28 Ara 2026: okuma bilmeyen 3, 4 ve 5 yaş, 29 bölüm)
+
+- Sahibin tarifi: yön tuşuna basınca Zıp HEMEN yürür, engele ya da yol dışına giderse başa döner; önce blok dizip çalıştırma yoktur. Ekranda yazı yoktur. **Ses yalnız sevinçtedir** (övgü sözü + melodi); yönerge okunmaz, adımda ve hatada ses eklenmez.
+- `-motor.js` DOM'suz kural ve bölümler (`MinikMotor`); bölüm değişince `node tests/minik-kodcu-motor.mjs` (`--tablo` çözümleri döker). Yaş = hub seviyesi. Kayıt `minikkodcu_ilerleme`.
+- Resimler sitedeki öteki oyunlardan toplanır: `tools/minik-kodcu-paket.py` (Pillow, Blender gerekmez). Zemin ayrı tuvalde bir kez çizilir; kımıldayan şey `ciz()`'e yazılır.
+- Şimdilik masaüstü için denendi; telefon ve tablet yerleşimi (`dik`, `basik`) var ama elden geçmedi.
+
 ### Kod Macerası (tek kişilik, 23 Ara 2026 baştan yazıldı: 6 dünya, 30 bölüm)
 
 - Kod Macerası tek kişilik (hub modülü) beş dosyadır: `-motor.js` (`KmMotor`, saf kural ve çözücü) → `-bolumler.js` (`KmBolumler`, 6×5 bölüm) → `-cizim.js` (`KmCizim.kur(tuval, secenek)`; `secenek.dost` ikinci robotu açar) → `-tezgah.js` (`KmTezgah.kur(kap, ayar, kanca)`: blok dizme, çalıştırma, sözler, klavye) → `kod-macerasi.js`. CSS `css/kod-macerasi-solo.css` (`kms-`).
