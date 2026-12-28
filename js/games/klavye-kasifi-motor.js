@@ -59,6 +59,17 @@ window.KlavyeKasifiMotor = (() => {
         } else if (bolum.kind === 'word') ad = foto ? basBuyuk(kucuk(metin)) : metin;
         return { metin, harfler, foto, ad, es: ek.es || '', yanik: !!ek.yanik, oku: bolum.kind === 'key' ? HARF_ADI[harfler[0]] || ISARET[metin] || metin : metin };
     }
+    /* Bölümde fotoğrafın altına yazılabilecek bütün sözler: çocuğun yazdığı sözcükler ve biten fotoğrafın adı (harfte her aday).
+       Fotoğrafın eni bunların en uzununa göre kurulur. */
+    function altYazilar(bolum, ogeler, FOTO, HARF) {
+        const soz = new Set();
+        ogeler.forEach((o) => {
+            const metin = Array.isArray(o) ? o[0] : o, aday = bolum.kind === 'key' && HARF[metin] ? HARF[metin].length : 1;
+            if (bolum.kind !== 'key') metin.split(BOSLUK).forEach((s) => soz.add(s));
+            for (let i = 0; i < aday; i++) soz.add(hedefKur(bolum, o, FOTO, HARF, () => (i + 0.5) / aday).ad);
+        });
+        return [...soz].filter(Boolean);
+    }
     const vurus = (bolum, oge) => [...(Array.isArray(oge) ? oge[0] : oge)].length + (bolum.kind === 'word' ? 1 : 0);
 
     /* Yanlışta yönerge farkı öğretir. basilan / beklenen: büyük harf ya da işaret; kucukYaz: kapakta iki harf varken hedef küçükse küçük yaz;
@@ -105,5 +116,5 @@ window.KlavyeKasifiMotor = (() => {
         return n === 9 ? 3 : 4;
     }
 
-    return { BOSLUK, ISARET, buyuk, kucuk, bolumYildizi, kisimYildizi, anahtar, karistir, hedefKur, vurus, yanlisSozu, CIFT_MS, ciftBasis, zorTuslar, beklenenMi, izgara };
+    return { BOSLUK, ISARET, buyuk, kucuk, bolumYildizi, kisimYildizi, anahtar, karistir, hedefKur, altYazilar, vurus, yanlisSozu, CIFT_MS, ciftBasis, zorTuslar, beklenenMi, izgara };
 })();

@@ -11,7 +11,7 @@
       yalnız SON kısımda açılır, "Tekrar Oyna" seçiciye döner; TR Q ve İngilizce dizilimde (TR kapak) fiziksel
       tuşlar; ekran klavyesinde Shift; yanlış sayımı; çıkıp girince seçici yeniden (kaldığı yerden devam yok).
    4) Dokunma, hız, sığma: 60 ms arayla yazılan üç sözcükte kayıp harf 0; ekranda bir parmak dururken öteki yazar;
-      dar tuşta isabet; dört boyda kaydırmasız; resimler inmezse sözcükle oynanır.
+      dar tuşta isabet; beş boyda kaydırmasız; fotoğrafın altındaki söz her tuşta fotoğrafın içinde; resimler inmezse sözcükle oynanır.
    Kurallar (yıldız, fotoğraf sözleri, küçük harf öğretimi) tarayıcısız: tests/klavye-kasifi-motor.mjs.
    Çalıştırma: npm run test:klavye
    ============================================ */
@@ -605,6 +605,35 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
         });
     }
 
+    // Sözcük uzadıkça altyazı fotoğraftan taşıp dar telefonda ekranın kenarında kesiliyordu ("KAPLUMBA…")
+    for (const [w, h, bolumler] of [[320, 568, [17, 24, 40]], [360, 640, [17, 24, 26]], [390, 664, [26, 36]], [844, 390, [17, 26, 40]], [1366, 625, [26]]]) {
+        test(`fotoğrafın altındaki söz sonuna kadar okunur: ${w}x${h}, bölüm ${bolumler.join(', ')}`, async ({ page, errors }) => {
+            await page.setViewportSize({ width: w, height: h });
+            for (const no of bolumler) {
+                await oynaAc(page, no);
+                const o = await page.evaluate(async () => {
+                    const kok = document.querySelector('.kk-game'), soz = kok.querySelector('.kk-foto .kk-caption'), foto = soz.closest('.kk-foto'), tasan = new Set(), yazilan = new Set();
+                    const n = kok.querySelectorAll('.kk-slot').length, r = document.createRange(), punto = parseFloat(getComputedStyle(soz).fontSize);
+                    for (let tur = 0; tur < n; tur++) {
+                        while (!kok.dataset.beklenen) await new Promise((f) => setTimeout(f, 20));
+                        while (kok.dataset.beklenen) {
+                            window.__kkType(kok.dataset.beklenen, 'tr');
+                            r.selectNodeContents(soz);
+                            const s = r.getBoundingClientRect(), k = foto.getBoundingClientRect();
+                            if (s.width) yazilan.add(soz.textContent);
+                            if (s.width && (s.left < Math.max(0, k.left) || s.right > Math.min(innerWidth, k.right) || s.bottom > k.bottom)) tasan.add(soz.textContent);
+                        }
+                    }
+                    return { tasan: [...tasan], yazilan: yazilan.size, punto, en: foto.offsetWidth };
+                });
+                expect(o.tasan, no + '. bölüm: fotoğraftan taşan söz').toEqual([]);
+                expect(o.yazilan, no + '. bölüm: ölçülen söz').toBeGreaterThan(40);
+                expect(o.punto).toBeGreaterThanOrEqual(14);
+            }
+            errors.assertClean();
+        });
+    }
+
     test('bölüm şeridi klavyeyi örtmez, zor tuş hem şeritte hem klavyede yanar', async ({ page, errors }) => {
         for (const [w, h] of [[1366, 625], [844, 390], [320, 568], [768, 1024]]) {
             await page.setViewportSize({ width: w, height: h });
@@ -646,6 +675,25 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
             expect(await typeRound(page)).toBe(5);
         }
         await expect(page.locator('.kk-slot.is-filled')).toHaveCount(2, { timeout: 10000 });
+        for (const [w, h] of [[320, 568], [844, 390], [1024, 768]]) {               // resmin yerine yazan uzun sözcük fotoğrafa da defterin gözüne de sığar
+            await page.setViewportSize({ width: w, height: h });
+            await oynaAc(page, 17);
+            const kesik = await page.evaluate(async () => {
+                const kok = document.querySelector('.kk-game'), l = new Set(), r = document.createRange();
+                for (let tur = 0; tur < kok.querySelectorAll('.kk-slot').length; tur++) {
+                    while (!kok.dataset.beklenen) await new Promise((f) => setTimeout(f, 20));
+                    kok.querySelectorAll('.kk-resim__soz').forEach((e) => {
+                        r.selectNodeContents(e);
+                        const s = r.getBoundingClientRect(), k = e.closest('.kk-foto__cam, .kk-slot').getBoundingClientRect();
+                        if (s.width && (s.left < k.left || s.right > k.right)) l.add(e.closest('.kk-slot, .kk-foto').className + ' ' + e.textContent);
+                    });
+                    while (kok.dataset.beklenen) window.__kkType(kok.dataset.beklenen, 'tr');
+                }
+                await new Promise((f) => setTimeout(f, 1600));                    // son fotoğraflar deftere kondu
+                return [...l];
+            });
+            expect(kesik, w + 'x' + h).toEqual([]);
+        }
         errors.assertClean();
     });
 

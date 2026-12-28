@@ -452,8 +452,10 @@ const KlavyeKasifi = (() => {
         const kis = (a, b, c) => Math.max(a, Math.min(b, c)), uzun = Math.max(...queue.map((o) => M.vurus(stage, o)));
         const S = (ad, deger) => root.style.setProperty(ad, typeof deger === 'number' ? Math.floor(deger * 100) / 100 + 'px' : deger);
         const pay = B === 'genis' ? kis(10, W * 0.012, 24) : kisa ? 4 : 8, bos = B === 'genis' ? 12 : kisa ? 4 : 6;
-        let tusE, tusB, ara = 3, dolgu = 4, sutun, defSatir, kolon, sira, alan, metinE, metinB, sahneB, sahneE, fotoB, defB = 1, serit = false;
+        let tusE, tusB, ara = 3, dolgu = 4, sutun, defSatir, kolon, sira, alan, metinE, metinB, sahneB, sahneE, fotoB, fotoYer = 0, defB = 1, serit = false;
         const klavyeBoyu = () => satir * tusB + (satir - 1) * ara + 2 * dolgu;
+        // Fotoğrafın altındaki söz hep tam okunur: yazısı 14 px'e kadar küçülür, yine sığmazsa fotoğraf yana genişler (bütün bölümde aynı en)
+        const soz = altYaziEni(), fotoYazi = (b) => Math.max(14, Math.min(b * 0.105, b * 0.73 / soz)), fotoEni = (b) => Math.max(b * 0.82, soz * fotoYazi(b) + b * 0.09);
         if (B === 'genis') {
             const defE = kis(210, W * 0.21, 460), solE = W - defE - 2 * pay - bos;
             ara = 5; dolgu = 10;
@@ -468,9 +470,8 @@ const KlavyeKasifi = (() => {
             const genisMetin = cumle || uzun > 8;                               // cümle ve uzun sözcük: karta yer aç
             fotoB = Math.min(genisMetin ? sahneB * 0.74 : sahneB, 400, solE * 0.3);
             sahneE = kis(180, Math.min(solE * (genisMetin ? 0.28 : 0.32), sahneB * 1.6), 620);
-            const fotoE = fotoB * 0.82;
-            metinE = solE - sahneE - fotoE - 2 * bos - 28; metinB = sahneB - 20;
-            kolon = [sahneE + 'px', fotoE + 'px', 'minmax(0,1fr)', defE + 'px'];
+            metinE = solE - sahneE - fotoEni(fotoB) - 2 * bos - 28; metinB = sahneB - 20;
+            kolon = [sahneE + 'px', fotoEni(fotoB) + 'px', 'minmax(0,1fr)', defE + 'px'];
             sira = [ustB + 'px', 'minmax(0,1fr)', klvB + 'px'];
             alan = ['ust ust ust defter', 'sahne foto kart defter', 'klavye klavye klavye defter'];
         } else if (B === 'yan') {
@@ -480,7 +481,8 @@ const KlavyeKasifi = (() => {
             serit = cumle || (stage.kind === 'word' && uzun * 26 > solE);      // cümle ve uzun sözcük: kart üstte boydan boya
             if (serit) {
                 const fotolu = !kisa;
-                metinE = W - 2 * pay - (fotolu ? 116 : 16);
+                fotoYer = fotolu ? fotoEni(106) + 11 : 0;                      // 106: fotoğrafın en boylu hâli (kart 104 + 2)
+                metinE = W - 2 * pay - (fotolu ? fotoYer + 18 : 16);
                 const gerek = cumle ? cumleBoyu(metinE) : 54, tam = H - 2 * pay - bos - 8 - 2 * dolgu - (satir - 1) * ara;
                 metinB = kis(gerek, tam - satir * 44, cumle ? 104 : 84);
                 tusB = kis(26, (tam - metinB) / satir, 60);
@@ -511,7 +513,8 @@ const KlavyeKasifi = (() => {
             tusB = kis(44, H * 0.082, 78);
             sutun = M.izgara(n, true); defSatir = Math.ceil(n / sutun);
             metinE = icE - 24;
-            const enAz = cumle ? cumleBoyu(metinE) : stage.kind === 'key' ? 84 : 58, yer = H - 2 * pay - ustB - 2 * bos;
+            const ikiSira = (uzun - 1) * 20 + uzun * 3.4 + 60 > metinE + 20;          // 320 pikselden dar ekran: Boşluk kutusu en küçük harflerin bile yanına sığmaz, altına iner
+            const enAz = cumle ? cumleBoyu(metinE) : stage.kind === 'key' ? 84 : ikiSira ? 74 : 58, yer = H - 2 * pay - ustB - 2 * bos;
             // Yer daralınca sıra: önce manzara gider, sonra defter küçülür ve gider, en son tuşların boyu
             if (yer - klavyeBoyu() < enAz) tusB = kis(30, (yer - enAz - 2 * dolgu - (satir - 1) * ara) / satir, tusB);
             let kalan = yer - klavyeBoyu(), hucre = kis(30, H * 0.078, 104);
@@ -540,8 +543,9 @@ const KlavyeKasifi = (() => {
         root.style.gridTemplateAreas = alan.map((a) => '"' + a + '"').join(' ');
         S('--tus-e', tusE); S('--tus-b', tusB); S('--ara', ara); S('--dolgu', dolgu); S('--pay', pay); S('--bos', bos);
         S('--sutun', String(sutun)); S('--def-satir', String(defSatir));
-        S('--foto-b', Math.max(0, fotoB)); S('--sahne-b', sahneB); S('--metin-b', metinB); S('--metin-e', metinE);
-        S('--tikir-b', Math.max(0, Math.min(sahneB * (B === 'yan' ? 0.84 : 0.97), (B === 'yan' ? sahneE - fotoB * 0.62 : sahneE * (B === 'genis' ? 0.86 : 0.62)) * 118 / 128)));
+        const fotoE = fotoEni(fotoB);
+        S('--foto-b', Math.max(0, fotoB)); S('--foto-e', fotoE); S('--foto-yazi', fotoYazi(fotoB)); S('--foto-yer', fotoYer); S('--sahne-b', sahneB); S('--metin-b', metinB); S('--metin-e', metinE);
+        S('--tikir-b', Math.max(0, Math.min(sahneB * (B === 'yan' ? 0.84 : 0.97), (B === 'yan' ? sahneE - fotoE * 0.76 : B === 'dik' ? Math.min(sahneE * 0.62, sahneE - fotoE - 30) : sahneE * 0.86) * 118 / 128)));
         els.metin = [metinE, B === 'yan' ? metinB - (serit ? 6 : 12) : metinB];   // yatıkta metinB kartın bütün boyu: kenarlık ve nefes payı düşer
         els.sutun = sutun;
         parcalariKes(els.shelf);
@@ -549,6 +553,15 @@ const KlavyeKasifi = (() => {
         keyRects = null;
         metniSigdir();
         if (els.hand && !els.hand.hidden) eliKoy();
+    }
+
+    // Bölümün en uzun fotoğraf altı sözü kaç em (yazı tipi yerine geniş bir yedeği gelirse de sığsın diye harfleri aralıklı ölçülür)
+    function altYaziEni() {
+        const o = el('span', 'kk-olcu', M.altYazilar(stage, queue, FOTO, HARF).join('\n'));
+        els.root.appendChild(o);
+        const en = o.offsetWidth / 100;
+        o.remove();
+        return en;
     }
 
     // Cümleye gereken yer: 17 px yazıyla kaç satır tutarsa

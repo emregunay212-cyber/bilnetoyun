@@ -133,6 +133,21 @@ dene('dar tuşta beklenenin alanı 44 pikseldir, komşunun ortası yine komşudu
     const genis = { x: 100, y: 0, w: 60, h: 50 };
     assert.equal(M.beklenenMi(163, 24, genis, { x: 165, y: 0, w: 60, h: 50 }), false, 'geniş tuş büyümez');
 });
+dene('fotoğrafın eni bölümde altına yazılabilecek her söze göre kurulur: yazılan sözcük, noktalaması, biten fotoğrafın her adayı', () => {
+    bolumler.forEach(({ b }) => {
+        const l = Array.from(M.altYazilar(b, b.items, FOTO, HARF)), eksik = new Set();
+        b.items.forEach((o) => {
+            const metin = oge(o)[0];
+            if (b.kind !== 'key') metin.split(' ').forEach((s) => { if (!l.includes(s)) eksik.add(s); });
+            for (let i = 0; i < 24; i++) { const { ad } = M.hedefKur(b, o, FOTO, HARF, () => i / 24); if (ad && !l.includes(ad)) eksik.add(ad); }
+        });
+        assert.deepEqual([...eksik], [], b.name);
+        assert.ok(l.length && l.every((s) => s && !s.includes('\n')), b.name);
+    });
+    const kelime = icerik[2].stages[5], cumle = icerik[5].stages[8];
+    assert.ok(Array.from(M.altYazilar(kelime, kelime.items, FOTO, HARF)).includes('KAPLUMBAĞA'));
+    assert.ok(Array.from(M.altYazilar(cumle, cumle.items, FOTO, HARF)).includes('yazabiliyorum.'));
+});
 dene('zor tuşlar en çok üç, en çok takılan önde; ızgara', () => {
     assert.deepEqual(Array.from(M.zorTuslar({ A: 1, B: 3, C: 0, D: 2, E: 1 })), ['B', 'D', 'A']);
     [8, 9, 10, 11, 12].forEach((n) => assert.equal(Math.ceil(n / M.izgara(n, true)), 2, n + ' fotoğraf iki sıra'));
