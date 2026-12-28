@@ -240,3 +240,16 @@ jobs:
         run: |
           echo "$SONUCLAR"
           for s in $SONUCLAR; do [ "$s" = "success" ] || exit 1; done
+
+  goruntu:
+    name: Gecici goruntu
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:check
+      - run: (node tests/static-server.js --port 8099 --root .build-check &) ; sleep 2; node olcum/goruntu.js
