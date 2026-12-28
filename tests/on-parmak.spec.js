@@ -1699,7 +1699,7 @@ test.describe('OnParmakOyunOrtak.dongu (tarayıcı, sahte saat)', () => {
         await page.clock.install({ time: 0 });
         await page.goto('/404.html');
         await page.addScriptTag({ url: '/js/games/on-parmak-oyun-ortak.js' });
-        await page.clock.pauseAt(1000);                                         // saat yalnız runFor ile akar: kare sayıları belirleyici
+        await page.clock.pauseAt(60000);                                         // saat yalnız runFor ile akar: kare sayıları belirleyici
         await page.evaluate(() => {
             window.__raf = { iste: 0, iptal: 0 };
             const r = window.requestAnimationFrame.bind(window), c = window.cancelAnimationFrame.bind(window);
@@ -1880,7 +1880,7 @@ test.describe('OnParmakOyunOrtak — canlarHud / devamKatmani / oyunKabugu (tara
             };
         });
         await page.addScriptTag({ url: '/js/games/on-parmak-oyun-ortak.js' });
-        await page.clock.pauseAt(1000);
+        await page.clock.pauseAt(60000);
     });
 
     test('svgEl / htmlEl: SVG ad alanı, öznitelik, ebeveyn; metin textContent ile (HTML yorumlanmaz)', async ({ page }) => {
