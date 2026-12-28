@@ -26,8 +26,8 @@ const test = temel.extend({
     },
     hatalar: [async ({ page }, use) => {
         const h = [];
-        page.on('pageerror', (e) => h.push(String(e)));
-        // "access control checks": WebKit, inmesi süren liste yenilemede yarım kalınca böyle yazar
+        // "access control checks": WebKit, inmesi süren liste yenilemede yarım kalınca böyle yazar; Playwright bunu kimi zaman sayfa hatası diye verir
+        page.on('pageerror', (e) => { if (!/\/games\/kelimelik\/\S+ due to access control checks/.test(String(e))) h.push(String(e)); });
         page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|\/games\/kelimelik\/\S+ due to access control checks/.test(m.text())) h.push(m.text()); });
         await use(h);
         expect.soft(h, 'hata yok').toEqual([]);
@@ -342,6 +342,7 @@ function sabitle(w) { const t = o.tahta('tr'); t.satir = SozcukBankasi.liste({ d
 const gorunen = () => [...document.querySelectorAll('.yuva')].map((y) => (y.classList.contains('dolu') ? y.textContent : y.classList.contains('iz') ? `(${y.textContent})` : '_')).join(' ');
 
 test('harfler açıkken: baştan yazan da yalnız eksikleri yazan da ilk boştan sürdüren de doğru yuvaya dizer; söz ekrandaki boşu sayar', async ({ page }) => {
+    test.setTimeout(60000);                                       // elli dokunuş: yavaş WebKit yarım dakikada yetişmiyor
     await ac(page);
     await page.evaluate(sabitle, 'DÜNYA');
     for (const w of ['ÇİÇEK', 'KİTAP', 'KÖPEK', 'BEBEK']) await yaz(page, w);   // yeşili olmayan dört yanlış: D ve Ü açıldı
@@ -373,6 +374,7 @@ test('harfler açıkken: baştan yazan da yalnız eksikleri yazan da ilk boştan
 });
 
 test('üst üste dört kez basan çocuk: BAS işaret sözünü silmez, İpucu tek kâğıt götürür (aralık 350, 450, 580 ms)', async ({ page }) => {
+    test.setTimeout(60000);
     const balon = page.locator('#balon');
     const bekle = (ms) => page.evaluate((n) => { window.saat += n; }, ms);
     for (const ara of [350, 450, 580]) {
@@ -455,6 +457,7 @@ test('klavyeyle oynayan çocuk basılan sayfadan Enter ile öteki dile geçer; s
     await ac(page, { width: 1334, height: 533 });
     await page.locator('.dil[data-m="en"]').click();              // odak farenin bıraktığı düğmede
     await page.keyboard.type((await cevap(page, 'en')).toLowerCase());
+    await page.evaluate(() => { const an = performance.now(); performance.now = () => an; });      // çift basışın aralığı makinenin hızına bağlı kalmasın
     await page.keyboard.press('Enter');
     await expect(page.locator('#bitti .sayfa')).toBeVisible();
     await page.keyboard.press('Enter');                           // çift basışın ikincisi

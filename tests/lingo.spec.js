@@ -38,8 +38,8 @@ const sonraki = async (f) => { const b = f.locator('#nextBtn'); await expect(b).
 
 test.beforeEach(async ({ page }) => {
     const hata = page['hatalar'] = [];
-    page.on('pageerror', (e) => hata.push(String(e)));
-    // "access control checks": WebKit, inmesi süren liste yenilemede yarım kalınca böyle yazar
+    // "access control checks": WebKit, inmesi süren liste yenilemede yarım kalınca böyle yazar; Playwright bunu kimi zaman sayfa hatası diye verir
+    page.on('pageerror', (e) => { if (!/\/games\/kelimelik\/\S+ due to access control checks/.test(String(e))) hata.push(String(e)); });
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|firebase|\/games\/kelimelik\/\S+ due to access control checks/i.test(m.text())) hata.push(m.text()); });
 });
 test.afterEach(({ page }) => { expect(page['hatalar'], 'JS hatası / console.error').toEqual([]); });
