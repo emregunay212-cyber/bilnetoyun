@@ -1,0 +1,285 @@
+/* ============================================
+   On Parmak — mini oyunlar 1: Ponpon Yolu (.op-balon, js/games/on-parmak-balon.js) ve Dev Yumak (.op-canavar,
+   js/games/on-parmak-canavar.js). Ortak parçalar (.op-mini*) ve renkler (--op-*) css/on-parmak.css'te.
+   Hareket JS döngüsünde; burada yalnız renk, kutu durumları, kısa geçişler. Resim inmezse altındaki düz renkler görünür.
+   ============================================ */
+
+/* ── Ponpon Yolu ── */
+.op-balon { background: linear-gradient(#fff2dc 20%, #ffdcc6 60%, #c8d6ac 82%); }
+.op-balon__svg { position: relative; }
+
+.op-balon__fon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-position: left bottom;
+    background-repeat: repeat-x;
+    background-size: auto 100%;
+    will-change: transform;
+}
+
+.op-balon__yastik-zemin { fill: #7c2f4c; }
+
+/* Renk = harfi yazan parmak (css/on-parmak.css .op-p--*). Resim bu düz rengin üstüne gelir */
+.op-balon__b--0 { --p: #ff8a75; --pk: #c9543f; }
+.op-balon__b--1 { --p: #7ccb63; --pk: #4c9639; }
+.op-balon__b--2 { --p: #ffcf4a; --pk: #c78f16; }
+.op-balon__b--3 { --p: #6fb7f5; --pk: #3a7fc0; }
+.op-balon__b--4 { --p: #bd9bf2; --pk: #7f58c4; }
+.op-balon__b--5 { --p: #f6e6c8; --pk: #c9ad7c; }
+.op-balon__govde { fill: var(--p); }
+.op-balon__kuyruk { fill: none; stroke: var(--pk); stroke-width: 3; }
+.op-balon__asma { fill: none; stroke: #b08a62; stroke-width: 2; }
+.op-balon__golge { fill: var(--op-murekkep, #2b2233); opacity: 0.2; }
+.op-balon__yama-zemin { fill: #fff4df; }
+
+.op-balon__harf {
+    fill: var(--op-murekkep, #2b2233);
+    font-family: var(--font-display);
+    font-size: 42px;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.op-balon__b:not(.is-hedef):not(.is-tamam) .op-balon__harf { fill: #6a5f70; font-size: 36px; }
+
+/* Sıradaki ponpon: yamasında kalın halka + solunda ok (renkten bağımsız iki işaret) */
+.op-balon__halka { fill: none; stroke: none; }
+.op-balon__b.is-hedef .op-balon__halka { stroke: var(--op-murekkep, #2b2233); stroke-width: 4; }
+.op-balon__ok { display: none; fill: var(--op-altin, #f2b84b); stroke: var(--op-murekkep, #2b2233); stroke-width: 3; stroke-linejoin: round; }
+.op-balon__b.is-hedef .op-balon__ok { display: inline; }
+.op-balon__tik { display: none; }
+.op-balon__b.is-tamam .op-balon__tik { display: inline; }
+
+.op-balon__hud { justify-content: flex-start; gap: var(--ara-2); }
+
+/* ── Dev Yumak ── */
+.op-canavar {
+    --iplik: #ef6a6c;
+    --iplik-koyu: #a92636;
+    background: linear-gradient(#ffd9cb 64%, #ffe3c2 64% 76%, #dda873 76%);
+    container-type: size;
+}
+
+.op-canavar[data-renk="1"] { --iplik: #ab82e0; --iplik-koyu: #5c3699; }
+.op-canavar[data-renk="2"] { --iplik: #57b4c4; --iplik-koyu: #176577; }
+.op-canavar__svg { position: relative; }
+.op-canavar__fon { position: absolute; inset: 0; background: center bottom / cover no-repeat; }
+.op-canavar__golge { fill: #5a2f1c; opacity: 0.24; }
+.op-canavar__suslar { opacity: 0.8; }
+
+/* Yün ip: koyu kontur + renk + kesik çizgiyle büküm */
+.op-canavar__ip path { fill: none; stroke-linecap: round; }
+.op-canavar__ip-alt { stroke: var(--iplik-koyu); stroke-width: 7.5; }
+.op-canavar__ip-ust { stroke: var(--iplik); stroke-width: 4.6; }
+.op-canavar__ip-bukum { stroke: var(--iplik-koyu); stroke-width: 4.6; stroke-dasharray: 1.6 6.4; opacity: 0.55; }
+.op-canavar__ip .op-canavar__ip-bukum { stroke-linecap: butt; }
+
+.op-canavar__atki-alt { fill: none; stroke: var(--iplik-koyu); stroke-width: 17; stroke-linecap: square; stroke-linejoin: round; }
+
+.op-canavar__ilmek-alt,
+.op-canavar__ilmek-ust { fill: none; stroke: var(--iplik-koyu); stroke-width: 8; }
+.op-canavar__ilmek-ust { stroke: var(--iplik); stroke-width: 4.8; }
+.op-canavar__eldeki { display: none; }
+.op-canavar__oyuncu.is-hazir .op-canavar__eldeki { display: inline; }
+
+.op-canavar__yumak-govde { fill: var(--iplik); }
+.op-canavar__yumak-iplik { fill: none; stroke: var(--iplik-koyu); stroke-width: 3; }
+
+/* Resim tablosu yoksa yalnız yumak, ip ve yazı kalır: resme bağlı gölgeler ve atkı kenarı gizlenir */
+.op-canavar.is-resimsiz :is(.op-canavar__suslar, .op-canavar__sepet, .op-canavar__atki) { display: none; }
+
+/* HUD: canlar solda, kalan yün sağda ("Yün" etiketiyle: bu sayaç ilerleme değil, kalan) */
+.op-canavar__hud { gap: var(--ara-2); }
+
+.op-canavar__guc {
+    display: flex;
+    align-items: center;
+    gap: var(--ara-2);
+    min-width: 0;
+    padding: var(--ara-1) var(--ara-3) var(--ara-1) var(--ara-2);
+    border-radius: var(--r-hap);
+    background: var(--yuzey-cam);
+    box-shadow: var(--golge-1);
+}
+
+.op-canavar__guc-simge { flex: none; width: 24px; height: 24px; }
+
+.op-canavar__guc-ad {
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--op-murekkep, #2b2233);
+}
+
+.op-canavar__cubuk {
+    display: flex;
+    gap: 2px;
+    width: clamp(64px, 12.5vw, 168px);
+    height: 14px;
+    padding: 2px;
+    border-radius: var(--r-hap);
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px var(--op-murekkep, #2b2233);
+}
+
+.op-canavar__dilim {
+    flex: 1 1 0;
+    border-radius: 2px;
+    background: #ddd3c4;
+    transition: background-color var(--sure-gecis) var(--egri-out);
+}
+
+.op-canavar__dilim:first-child { border-radius: var(--r-hap) 2px 2px var(--r-hap); }
+.op-canavar__dilim:last-child { border-radius: 2px var(--r-hap) var(--r-hap) 2px; }
+.op-canavar__dilim.is-dolu { background: var(--iplik); }
+
+.op-canavar__guc-sayi {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--op-murekkep, #2b2233);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Kelime kutuları: yönergenin altından yumağın tepesine kadar sığar (sahne alçaksa kutu küçülür).
+   --n: kutu sayısı (Boşluk 1,5 sayılır) */
+.op-canavar__kelime {
+    --ust: calc(clamp(0.95rem, var(--op-h, 600px) * 0.028, 1.35rem) * 1.35 + 24px);
+    --kutu: min(clamp(56px, 17cqh, 84px), calc((100cqw - 28px - (var(--n, 6) - 1) * 6px) / var(--n, 6)), calc((46cqh - var(--ust)) / 1.14));
+    position: absolute;
+    top: var(--ust);
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    width: max-content;
+    margin: 0 auto;
+    pointer-events: none;
+}
+
+.op-canavar__kutu {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: var(--kutu);
+    height: calc(var(--kutu) * 1.14);
+    border: max(2px, calc(var(--kutu) * 0.055)) solid #cdb68f;
+    border-radius: calc(var(--kutu) * 0.18);
+    background: #fff;
+    font-family: var(--font-display);
+    font-size: max(calc(var(--kutu) * 0.66), min(15px, calc(var(--kutu) * 0.76)));     /* yatık telefonda kutu küçülür, harf 14 px'in altına inmez */
+    font-weight: 600;
+    line-height: 1;
+    color: var(--op-murekkep, #2b2233);
+}
+
+.op-canavar__kutu.is-yazildi { border-color: #35752a; background: #e2f5da; }
+
+/* Yazılan kutuda onay rozeti (renk dışı isabet; anında): daire (::before) + onay (::after) */
+.op-canavar__kutu.is-yazildi::before,
+.op-canavar__kutu.is-yazildi::after { content: ''; position: absolute; }
+
+.op-canavar__kutu.is-yazildi { --rozet: clamp(11px, calc(var(--kutu) * 0.34), 20px); }
+
+.op-canavar__kutu.is-yazildi::before {
+    top: calc(var(--rozet) * -0.5);
+    right: calc(var(--rozet) * -0.42);
+    width: var(--rozet);
+    height: var(--rozet);
+    border-radius: 50%;
+    background: #35752a;
+}
+
+.op-canavar__kutu.is-yazildi::after {
+    top: calc(var(--rozet) * -0.3);
+    right: calc(var(--rozet) * -0.08);
+    width: calc(var(--rozet) * 0.22);
+    height: calc(var(--rozet) * 0.44);
+    border: solid #fff;
+    border-width: 0 calc(var(--rozet) * 0.14) calc(var(--rozet) * 0.14) 0;
+    transform: rotate(45deg);
+}
+
+.op-canavar__kutu.is-sira {
+    border-color: var(--op-murekkep, #2b2233);
+    background: #ffe9a8;
+    box-shadow: 0 4px 0 var(--op-murekkep, #2b2233);
+    translate: 0 -3px;
+}
+
+/* Yanlış tuş: beklenen harf büyür (renk aynı, kırmızı yok); salınımı döngü yazar */
+.op-canavar__kutu.is-yanlis { z-index: 1; scale: 1.16; }
+.op-canavar__kutu--bosluk { width: calc(var(--kutu) * 1.5); }
+
+.op-canavar__kutu--bosluk svg {
+    width: 74%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Telefon (dik ve yatık): can ile sayaç alt alta durur, ponponlara yer kalır */
+@media (max-width: 599px), (max-height: 500px) {
+    .op-balon__hud { flex-direction: column; align-items: flex-start; gap: var(--ara-1); }
+    .op-canavar__cubuk { width: 72px; }
+}
+
+/* Dik tablet: yönerge ile yün çubuğu yan yana sığsın */
+@media (min-width: 600px) and (max-width: 900px) {
+    .op-oyun[data-tur="oyun"]:has(.op-canavar) .op-yonerge { font-size: 1rem; }
+    .op-canavar__cubuk { width: 56px; }
+}
+
+/* Yatık telefon: yönerge yastıkların üstüne iner, sıradaki harfleri örtmez */
+@media (max-height: 500px) {
+    .op-oyun[data-tur="oyun"]:has(.op-balon, .op-canavar) .op-yonerge { top: auto; bottom: 2px; padding: 1px 14px; }
+}
+
+/* … kelime de canlar ile kalan yünün arasına, en üste çıkar. Yer kelimeye kalsın diye yün çubuğu gizlenir (sayısı durur);
+   276 px = canlar (10 + 104 + 8) + kalan yün (8 + 136 + 10). "bilgisayar" + Boşluk 568 px'te de sığar. */
+@media (max-height: 500px) and (min-width: 480px) {
+    .op-canavar__hud { left: 10px; right: 10px; }
+    .op-canavar__cubuk { display: none; }
+    .op-canavar__kelime {
+        --ust: 10px;
+        --kutu: min(46px, calc((100cqw - 276px - (var(--n, 6) - 1) * 4px) / var(--n, 6)), calc((50cqh - var(--ust)) / 1.14));
+        left: 122px;
+        right: 154px;
+        width: auto;
+        gap: 4px;
+    }
+}
+
+@media (max-height: 330px) and (min-width: 480px) { .op-canavar__kelime { --ust: 5px; } }
+
+/* En basık yatık telefon: ponponun harfi yamasını doldurur (sahne 90-120 px) */
+@media (max-height: 360px) {
+    .op-balon__harf,
+    .op-balon__b:not(.is-hedef):not(.is-tamam) .op-balon__harf { font-size: 52px; }
+}
+
+@media (max-width: 599px) {
+    /* Yönerge sahnenin en altında ince durur: ayakları ve yumağın altını örtmez */
+    .op-oyun[data-tur="oyun"]:has(.op-balon, .op-canavar) .op-yonerge { bottom: 2px; padding: 1px 14px; font-size: 0.9rem; }
+    .op-canavar__guc { gap: 6px; }
+    .op-canavar__guc-simge { width: 20px; height: 20px; }
+    .op-canavar__guc-sayi { font-size: 0.95rem; }
+}
+
+/* Dik telefon: kelime canların altında, kendi satırında */
+@media (max-width: 599px) and (min-height: 501px) {
+    .op-canavar__kelime { --ust: 50px; gap: 4px; }
+}
+
+@media (max-height: 290px) {
+    .op-balon__harf,
+    .op-balon__b:not(.is-hedef):not(.is-tamam) .op-balon__harf { font-size: 62px; }
+}

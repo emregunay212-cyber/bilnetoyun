@@ -21,9 +21,10 @@
      durdur(): rAF iptal + visibilitychange dinleyicisi kaldırılır (hub'a dönüşte sızıntı yok); tekrar çağrılabilir.
 
    azaltilmisHareket()  →  bool   prefers-reduced-motion: reduce açık mı (TEK kaynak: dört oyun + uyarlanirHiz bunu okur).
-   uyarlanirHiz({ taban, min, max, artis, azalis, azaltilmisHareket? })  →  { deger(), basari(), canKaybi() }
+   uyarlanirHiz({ taban, min, max, artis, azalis, azaltilmisHareket?, hizKat? })  →  { deger(), basari(), canKaybi() }
      Başlangıç = taban. basari: +artis (≤ max), canKaybi: −azalis (≥ min). azaltilmisHareket() (ya da
-     azaltilmisHareket:true) açıksa taban × 0.6 (≥ min).
+     azaltilmisHareket:true) açıksa taban × 0.6 (≥ min). hizKat (0,45-1,2): çocuğun kendi hızı; taban/min/max'ı çarpar
+     (min hiç yükselmez) → yavaş yazan çocuk da can yitirmeden bitirebilir.
 
    hedefSec(hedefler, harf, kilit?)  →  hedef | null
      hedef = { kelime, tehlike, ilerleme? } — tehlike: büyük = tehlikeye yakın (oyun kendi birimini normalize eder);
@@ -39,7 +40,7 @@
    enAcil(hedefler)  →  hedef | null   tehlikesi en yüksek hedef (eşitte ilk).
    beklenenHarf(hedefler, kilit?)  →  harf | null   çok hedefli oyunda klavye vurgusu: kilit varsa kilitli kelimenin
      sıradaki harfi (kelime[ilerleme]); yoksa en acil hedefin İLK harfi (o harf basılırsa hedefSec de aynı hedefi seçer).
-     hedefler = SEÇİLEBİLİR hedefler (ör. Elma'da yalnız sahnede görünen sincaplar).
+     hedefler = SEÇİLEBİLİR hedefler (ör. Elma'da yalnız sahnede görünen fareler).
    hedefBildirici(kok, cb?)  →  yaz(ch)   hedef değişince (yalnız o zaman) kok.dataset.hedef + cb(ch|null).
 
    rng(tohum)  →  () => [0,1)   mulberry32; aynı tohum = aynı dizi.
@@ -50,9 +51,13 @@
    tepeYolu(rnd, { x0, son, adim, taban, genlik, alt })  →  SVG yol dizgesi: x0'dan son'a adim aralıklı tepeler, alt kenarı kapalı;
      tepe başına tam bir rnd() (belirleyici).
    canlarHud(n, { ad = 'Can', yol = kalp, sinif? })  →  { el, guncelle(can) }   can hapı (.op-mini__canlar, n × .op-mini__can
-     [+ sinif]); guncelle giden canları is-gitti (içi boş) yapar ve aria-label "<ad>: c / n" yazar. Elma Bekçisi elma yoluyla çağırır.
+     [+ sinif]); guncelle giden canları is-gitti (içi boş) yapar ve aria-label "<ad>: c / n" yazar. Peynir Nöbeti peynir yoluyla çağırır.
    devamKatmani()  →  el   "Oyun durdu / Devam etmek için bir tuşa bas" (.op-mini__devam, başta hidden). Canlı bölge
      DEĞİL: duyuru modülün kalıcı aria-live bölgesine gider (oyunKabugu duyur).
+   resim(ad, ebeveyn, { x, y, olcek, aynala, don, sinif }?)  →  <g>   Blender'dan gelen parçayı (js/gorsel/on-parmak.js) SVG
+     sahnesine koyar; (0,0) parçanın dayanak noktasıdır. g.yaz({ x, y, olcek, aynala, don }) yeni konumu yazar, g.degis(ad) başka
+     parçaya geçer (poz değişimi). Tablo ya da dosya yoksa boş <g> döner: sahne düz renk ve yazıyla oynanır.
+   resimYolu(ad)  →  adres | ''   tek dosya olan fonlar için (CSS background-image).
    tikCiz(parent, attrs?)  →  g   renk dışı isabet işareti (.op-mini__tik: daire + onay çizgisi, merkezli, yarıçap 12).
 
    oyunKabugu({ kok, svg, H, devam, adim, olcu?, duyur? })  →  kabuk   — bir oyunun döngü + ölçü + durum + tutamaç kabuğu
@@ -160,8 +165,9 @@
             window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
-    function uyarlanirHiz({ taban, min, max, artis, azalis, azaltilmisHareket: azaltOpt }) {
+    function uyarlanirHiz({ taban, min, max, artis, azalis, azaltilmisHareket: azaltOpt, hizKat }) {
         const azalt = azaltOpt === undefined ? azaltilmisHareket() : azaltOpt;
+        if (hizKat > 0) { taban *= hizKat; min *= Math.min(1, hizKat); max *= hizKat; }
         let d = Math.min(max, Math.max(min, azalt ? taban * 0.6 : taban));
         return {
             deger: () => d,
@@ -233,6 +239,53 @@
         return n;
     }
     const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+    // ── Paketlenmiş resimler (OyunGorsel) ──
+    const PAKET = 'on-parmak';
+    const tablo = () => (window.OyunGorsel && window.OYUN_GORSEL && window.OYUN_GORSEL[PAKET]) || null;
+    const sayfaSozu = {};
+    // Sayfanın gerçek boyu <image> için gerekir (tabloda yok): bir kez indirilir
+    function sayfaYukle(ad) {
+        if (!sayfaSozu[ad]) {
+            sayfaSozu[ad] = new Promise((tamam, hata) => {
+                const r = new Image();
+                r.onload = () => tamam({ yol: r.src, w: r.naturalWidth, h: r.naturalHeight });
+                r.onerror = () => { delete sayfaSozu[ad]; hata(new Error('Resim yüklenemedi: ' + ad)); };
+                r.src = window.OyunGorsel.yol(PAKET, ad);
+            });
+        }
+        return sayfaSozu[ad];
+    }
+    function resimYolu(ad) { const T = tablo(); return T && T.tek[ad] ? window.OyunGorsel.yol(PAKET, ad) : ''; }
+
+    function resim(ad, ebeveyn, ayar) {
+        const g = svgEl('g', { class: 'op-res' + (ayar && ayar.sinif ? ' ' + ayar.sinif : '') }, ebeveyn);
+        const kirpik = svgEl('svg', { overflow: 'hidden', preserveAspectRatio: 'none' }, g);
+        const im = svgEl('image', { x: 0, y: 0 }, kirpik);
+        let sonAd = null;
+        g.degis = (yeni) => {
+            if (yeni === sonAd) return g;
+            sonAd = yeni;
+            g.dataset.ad = yeni;
+            const T = tablo(), p = T && T.kare[yeni];
+            if (!p) { kirpik.style.display = 'none'; return g; }
+            kirpik.style.display = '';
+            for (const [k, v] of [['viewBox', p[1] + ' ' + p[2] + ' ' + p[3] + ' ' + p[4]], ['x', p[5]], ['y', p[6]], ['width', p[7]], ['height', p[8]]]) kirpik.setAttribute(k, v);
+            sayfaYukle(p[0]).then((r) => {
+                if (sonAd !== yeni) return;
+                im.setAttribute('width', r.w); im.setAttribute('height', r.h); im.setAttribute('href', r.yol);
+            }, () => { /* resimsiz de oynanır */ });
+            return g;
+        };
+        g.yaz = (a) => {
+            const k = a.olcek === undefined ? 1 : a.olcek;
+            g.setAttribute('transform', 'translate(' + (a.x || 0).toFixed(2) + ' ' + (a.y || 0).toFixed(2) + ')' + (a.don ? ' rotate(' + a.don.toFixed(2) + ')' : '')
+                + ' scale(' + ((a.aynala ? -1 : 1) * k * (a.ex || 1)).toFixed(4) + ' ' + (k * (a.ey || 1)).toFixed(4) + ')');
+            return g;
+        };
+        g.degis(ad);
+        return g.yaz(ayar || {});
+    }
 
     function tepeYolu(rnd, { x0, son, adim, taban, genlik, alt }) {
         let d = 'M' + x0 + ' ' + alt + ' L' + x0 + ' ' + taban;
@@ -334,5 +387,5 @@
     }
 
     window.OnParmakOyunOrtak = { dongu, azaltilmisHareket, uyarlanirHiz, hedefSec, secilebilir, enAcil, beklenenHarf, hedefBildirici, rng,
-        svgEl, htmlEl, easeOut, tepeYolu, canlarHud, devamKatmani, tikCiz, oyunKabugu };
+        svgEl, htmlEl, easeOut, resim, resimYolu, tepeYolu, canlarHud, devamKatmani, tikCiz, oyunKabugu };
 })();

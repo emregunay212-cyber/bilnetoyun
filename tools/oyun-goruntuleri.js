@@ -421,7 +421,15 @@ const ADIMLAR = {
               document.querySelector('.chess-cell[data-kare="c3"]').click();
             })()` },
     'obur-delik': { tikla: ['.bolum-kart'], sabir: 20000, sonra: 8500 },      // 3B sahne + geri sayım; yazılım WebGL'de tıklama 3 sn'yi bulur
-    'on-parmak': { tikla: ['.op-picker__bolum'] },
+    'on-parmak': { sonra: 900,                                  // Bölüm 22: noktasız I tanıtımı (kukla, parmağı, kardeş tuş İ)
+        kur: `(async () => {
+              const B = (ms) => new Promise((r) => setTimeout(r, ms)), oyun = () => document.querySelector('.op-oyun');
+              document.querySelector('[data-bolum-sec="22"]').click(); await B(400);
+              for (let i = 0; i < 6 && oyun().dataset.beklenen !== 'ı'; i++) {
+                  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', code: KlavyeDizilim.tusOf(oyun().dataset.beklenen).code, bubbles: true })); await B(500);
+              }
+              await document.fonts.ready; await B(600);
+            })()` },
     'ritim-kosusu': { tikla: ['.bolum-kart'], sonra: 700 },     // koşu kendiliğinden başlar; ilk engelden önce
     'yapboz': { tikla: ['.yb-kart'], sonra: 900 },             // ilk resim seçilsin, parçalar tepsiye dizilsin
     'zipla-topla': { tut: ['ArrowRight', 900] },               // sincap ilk platformun altına yürüsün

@@ -1,32 +1,34 @@
 /* ============================================
-   On Parmak — mini oyun: Canavar Saldırısı (kelime oyunu) → window.OnParmakOyunlari.canavar
+   On Parmak — mini oyun: Dev Yumak (kelime oyunu, iç ad 'canavar') → window.OnParmakOyunlari.canavar
    --------------------------------------------
-   Spec §6.2: kelime üstte harf kutularında; sevimli, tüylü canavar sağdan yavaşça yaklaşır. Kelime bitince karakterimiz
-   KAR TOPU atar: top yay çizerek uçar, canavar "püf" diye geri seker, güç çubuğu bir dilim azalır. Canavar karaktere
-   ulaşırsa bir can gider ve canavar başa çekilir (kelime ve ilerleme korunur). Bitiş: kelimeler biter (= güç çubuğu
-   biter, canlı) ya da 3 can biter. Şiddet yok: kar topu, karlı canavar, el sallayarak uzaklaşma.
-   TypingClub "Monster Attack" yalnız işleyiş örneğidir; sahne, karakter ve canavar kendi SVG çizimimiz (createElementNS).
+   Kukla tiyatrosunun yün odası: kelime üstte harf kutularında; kocaman bir yün yumağı sağdan yuvarlanıp gelir. Kelime
+   bitince Kurbağa İPİ ÇEKER: ipte bir ilmek yumağa koşar, yumak geri yuvarlanır ve biraz küçülür, çekilen yünden Kurbağa'nın
+   atkısı uzar. Yumak Kurbağa'ya değerse Kurbağa hoplar, bir can gider ve yumak başa yuvarlanır (kelime ve ilerleme
+   korunur). Bitiş: kelimeler biter (= yün biter, atkı tamam, canlı) ya da 3 can biter.
 
-   Yazım: metin boşlukla ayrılmış kelimeler; BOŞLUK da yazılır — kelimenin son kutusu Boşluk tuşudur ve kar topunu o
-   fırlatır (son kelimede son harf). Böylece beklenen dizi = metnin kendisi (ölçüm, hız ve __opType ile birebir).
+   Yazım: metin boşlukla ayrılmış kelimeler; BOŞLUK da yazılır — kelimenin son kutusu Boşluk tuşudur ve ipi o çeker
+   (son kelimede son harf). Böylece beklenen dizi = metnin kendisi (ölçüm, hız ve __opType ile birebir).
 
-   Sözleşme (spec §6.1 + modül başlığı js/games/on-parmak.js; Balon Vadisi ile aynı):
-     baslat(alan, { metin, el, tohum }, { tus(dogruMu), bitti({ canliBitti }), hedef?(ch|null) }) → tutamaç
+   Sözleşme (spec §6.1 + modül başlığı js/games/on-parmak.js; Ponpon Yolu ile aynı):
+     baslat(alan, { metin, el, tohum, hizKat? }, { tus(dogruMu), bitti({ canliBitti }), hedef?(ch|null) }) → tutamaç
        tutamaç = { bas(ch), devamTusu() → bool, duraklat(acik) }
        - keydown dinleyicisi KURULMAZ; modül her tuşta önce devamTusu(), sonra bas(ch). duraklat(true|false) = Caps Lock
-         (açıkken canavar yürümez, can gitmez; kapanınca hemen sürer; dongu duraklat/surdur 'caps').
+         (açıkken yumak yuvarlanmaz, can gitmez; kapanınca hemen sürer; dongu duraklat/surdur 'caps').
        - tus(dogruMu) her sayılan basışta tam bir kez, bas() içinde EŞZAMANLI; son doğru basışta bitti() de eşzamanlı.
-         Can bitişi döngüden gelir. Güç çubuğu basışta (eşzamanlı) azalır; kar topunun uçuşu ve geri sekme görseldir.
+         Can bitişi döngüden gelir. Yün çubuğu basışta (eşzamanlı) azalır; ilmeğin koşusu ve geri yuvarlanma görseldir.
        - hedef(ch): beklenen karakter değişince (başta, doğru basışta; bitişte null) — ortak hedefBildirici.
        - duyuru?(metin): can kaybı (oyun sürüyorsa) ve "Oyun durdu" — modülün kalıcı aria-live bölgesine.
-   HUD sağda "Güç" etiketli çubuk + kalan/toplam: canavarın kalan gücü (her kar topunda bir dilim azalır; kazanınca 0).
-   Diğer oyunların sayacı ilerlemeyi sayar, bu güç sayar — görünür "Güç" etiketi anlamı söyler. Yazılan kutuda onay
-   işareti (renk dışı isabet; CSS, anında).
+       - hizKat: çocuğun kendi hızı (O.uyarlanirHiz).
+   HUD sağda "Yün" etiketli çubuk + kalan/toplam: yumakta kalan yün (her çekişte bir dilim azalır; kazanınca 0).
+   Diğer oyunların sayacı ilerlemeyi sayar, bu kalanı sayar — görünür "Yün" etiketi anlamı söyler. Yazılan kutuda onay
+   işareti (renk dışı isabet; CSS, anında). Yanlış tuş: sıradaki kutu büyür ve bir kez yumuşak salınır, kırmızı yok.
      durdur(): döngü + ResizeObserver durur, DOM boşalır; tekrar çağrılabilir. Ölçü/döngü/durum/tutamaç/durdur
      OnParmakOyunOrtak.oyunKabugu'nda; kalpler canlarHud, devam katmanı devamKatmani (ortak, kopya yok).
-   Belirleyicilik: canavar rengi, ağaçlar, kar taneleri rng(tohum) ile. Zaman yalnız döngünün dt'si (setTimeout yok).
-   prefers-reduced-motion: uçuş yayı, ezilme, yürüme salınımı, kar yağışı yok — top canavarda belirip söner, geri sekme
-   ve geri çekilme anında; temel hız düşük (uyarlanirHiz).
+   Belirleyicilik: yün rengi ve duvar dibindeki yumaklar rng(tohum) ile. Zaman yalnız döngünün dt'si (setTimeout yok).
+   prefers-reduced-motion: ilmek koşusu, ezilme, hoplama ve sarkma salınımı yok — çekiş anında işler, geri yuvarlanma ve
+   başa dönüş anında; temel hız düşük (uyarlanirHiz).
+   Resimler: tools/blender/oyunlar/on-parmak-ponpon.py (O.resim); inmezse düz renk yumak + yazı ile yine oynanır.
+   Çizim css/on-parmak-oyun1.css ile boyanır.
    ============================================ */
 (function () {
     'use strict';
@@ -34,113 +36,58 @@
     const O = window.OnParmakOyunOrtak;           // ortak çekirdek + sahne yardımcıları + oyun kabuğu (önce yüklenir)
     const { svgEl, htmlEl, easeOut } = O;
     const H = 320;               // sahne yüksekliği (SVG birimi); genişlik kabın en/boy oranından
-    const ZEMIN_Y = 272;         // karların üstü (ayaklar burada)
+    const ZEMIN_Y = 284;         // yol halısının ortası (ayaklar ve yumağın altı burada)
+    const DUVAR_Y = 252;         // duvar dibi (süs yumakları)
     const CAN = 3;
     const RENK_SAYISI = 3;
-    // Yaklaşma: konum m ∈ [0,1] (1 = başlangıç, sağ kenar; 0 = karaktere değdi). Hız m/sn → sahne genişliğinden bağımsız.
+    const YARI_COK = 60, YARI_AZ = 26;     // yumağın yarıçapı: yün tamken / bitince
+    const RESIM_YARI = 60;                 // yumak_* resmindeki yarıçap
+    // Yaklaşma: konum m ∈ [0,1] (1 = başlangıç, sağ kenar; 0 = Kurbağa'ya değdi). Hız m/sn → sahne genişliğinden bağımsız.
     // Taban 0,05 = yol 20 sn (azaltılmış harekette ×0,6 → 33 sn). Hedef hızda (8 kelime/dk) 6 karakterlik kelime ~9 sn:
-    // canavar ~0,45 ilerler, kar topu 0,5 geri iter → hedef hızdaki çocuk can kaybetmeden kazanır; çok yavaşlayan kaybeder.
+    // yumak ~0,45 ilerler, çekiş 0,5 geri yuvarlar → hedef hızdaki çocuk can kaybetmeden kazanır; hizKat yavaş yazana uyar.
     const HIZ = { taban: 0.05, min: 0.025, max: 0.09, artis: 0.002, azalis: 0.008 };
-    const GERI = 0.5;            // bir kar topunun geri itmesi
-    const UCUS_MS = 340;         // kar topu uçuşu: x doğrusal, y yerçekimi yayı (fiziksel)
-    const SEK_MS = 420;          // geri sekme (ease-out)
-    const CEKIL_MS = 800;        // temastan sonra başa çekilme
-    const EZIL_MS = 360;         // vuruşta ezilip toparlanma
-    const SAC_MS = 340;          // kar serpintisi
-    const ATIS_MS = 220;         // kol savurma
+    const GERI = 0.5;            // bir çekişin geri yuvarlaması
+    const UCUS_MS = 340;         // ilmeğin ipte koşusu
+    const SEK_MS = 420;          // geri yuvarlanma (ease-out)
+    const CEKIL_MS = 800;        // temastan sonra başa yuvarlanma
+    const EZIL_MS = 360;         // çekişte ezilip toparlanma
+    const SAC_MS = 520;          // uçuşan tüyler
+    const ATIS_MS = 260;         // çekiş pozu (ilmek koşarken de sürer)
     const YANLIS_MS = 280;       // yanlış kutu işareti
-    const SIRT_MS = 260;         // temasta karakterin geri sıçraması
+    const HOP_MS = 520;          // temasta Kurbağa'nın hoplaması
 
-    // Vuruş başına bir kar lekesi (gövdenin önünde; sırası sabit → belirleyici)
-    const LEKELER = [[-30, -52], [14, -76], [8, -30], [-34, -78], [24, -54], [-14, -22], [-6, -88], [30, -32]];
+    // Kurbağa pozlarında ipi tutan elin yeri (ayak ucundan; tools/blender/oyunlar/on-parmak-ponpon.py olcu.json)
+    const EL = { kurbaga_dur: [26, -33], kurbaga_cek: [18, -46], kurbaga_hop: [39, -65], kurbaga_sevin: [41, -61] };
+    // Uçuşan tüyler: yön (derece), uzaklık, boy
+    const TUYLER = [[-165, 40, 0.8], [-135, 54, 1], [-105, 44, 0.7], [-78, 58, 1.1], [-50, 46, 0.8], [-20, 40, 0.9]];
+    const ATKI_ADIM = 12.2, ATKI_OLCEK = 0.76;
+    // Boyna dolanan ön halka: pozun boyun yeri ve eğimi
+    const BOYUN = { kurbaga_dur: [1, -43, 0], kurbaga_cek: [-7, -43, -14], kurbaga_hop: [0, -43, 0], kurbaga_sevin: [0, -43, 0] };
 
     let s = null;   // etkin oyun durumu (tek örnek)
 
     const easeOutQuint = (t) => 1 - Math.pow(1 - t, 5);
 
-    // ── Çizim parçaları ──
-    // Tüylü gövde: elips çevresinde küçük tümsekler (kapalı yol)
-    function tuyYolu(cx, cy, rx, ry, n, derin) {
-        let d = '';
-        for (let i = 0; i <= n; i++) {
-            const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-            const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
-            if (i === 0) { d = 'M' + x.toFixed(1) + ' ' + y.toFixed(1); continue; }
-            const am = ((i - 0.5) / n) * Math.PI * 2 - Math.PI / 2;
-            const qx = cx + Math.cos(am) * (rx + derin), qy = cy + Math.sin(am) * (ry + derin);
-            d += ' Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1);
-        }
-        return d + ' Z';
+    // Yumak: orijin = merkez. Yün katı döner, ışık ve gölge sabit kalır (yuvarlanırken parlaklık dönmez)
+    function yumakCiz(parent, renk) {
+        const g = svgEl('g', { class: 'op-canavar__yumak' }, parent);
+        const govde = svgEl('g', {}, g);
+        const donen = svgEl('g', {}, govde);
+        svgEl('circle', { class: 'op-canavar__yumak-govde', r: RESIM_YARI - 2 }, donen);
+        svgEl('path', { class: 'op-canavar__yumak-iplik', d: 'M-52 -18 Q0 -46 52 -18 M-56 6 Q0 -20 56 6 M-48 30 Q0 6 48 30' }, donen);
+        O.resim('yumak_' + renk, donen);
+        svgEl('circle', { r: RESIM_YARI - 1, fill: 'url(#op-yumak-golge)' }, govde);
+        svgEl('circle', { r: RESIM_YARI - 1, fill: 'url(#op-yumak-isik)' }, govde);
+        return { g, govde, donen };
     }
-
-    // Canavar "Pofuduk": orijin = ayakların ortası (zemin). Sola (karaktere) bakar.
-    function canavarCiz(parent, renk) {
-        const g = svgEl('g', { class: 'op-canavar__cv op-canavar__cv--' + renk }, parent);
-        const govde = svgEl('g', { class: 'op-canavar__cv-govde' }, g);     // ezilme ölçeği bu katmanda (taban orijinli)
-        svgEl('ellipse', { class: 'op-canavar__cv-golge', cx: 0, cy: 2, rx: 40, ry: 6 }, govde);
-        svgEl('ellipse', { class: 'op-canavar__cv-ayak', cx: -16, cy: -3, rx: 12, ry: 7 }, govde);
-        svgEl('ellipse', { class: 'op-canavar__cv-ayak', cx: 18, cy: -3, rx: 12, ry: 7 }, govde);
-        svgEl('path', { class: 'op-canavar__cv-boynuz', d: 'M-26 -78 q-10 -18 -2 -26 q4 12 14 18 Z' }, govde);
-        svgEl('path', { class: 'op-canavar__cv-boynuz', d: 'M22 -80 q8 -18 0 -26 q-6 12 -14 18 Z' }, govde);
-        svgEl('path', { class: 'op-canavar__cv-tuy', d: tuyYolu(0, -46, 44, 40, 18, 5) }, govde);
-        svgEl('ellipse', { class: 'op-canavar__cv-karin', cx: -4, cy: -32, rx: 25, ry: 21 }, govde);
-        svgEl('path', { class: 'op-canavar__cv-kol', d: 'M-40 -40 q-14 4 -12 16' }, govde);
-        svgEl('path', { class: 'op-canavar__cv-kol', d: 'M40 -40 q12 6 8 18' }, govde);
-        const goz = svgEl('g', { class: 'op-canavar__cv-gozler' }, govde);
-        for (const x of [-17, 9]) {
-            svgEl('circle', { class: 'op-canavar__cv-goz', cx: x, cy: -58, r: 11 }, goz);
-            svgEl('circle', { class: 'op-canavar__cv-bebek', cx: x - 3.5, cy: -56.5, r: 5 }, goz);
-            svgEl('circle', { class: 'op-canavar__cv-isik', cx: x - 5.5, cy: -59, r: 1.8 }, goz);
-        }
-        // Vurulunca gözler sıkıca kapanır (> <) — acı değil, "üşüdüm" ifadesi
-        const kapali = svgEl('g', { class: 'op-canavar__cv-kapali' }, govde);
-        svgEl('path', { d: 'M-25 -63 l8 5 l-8 5' }, kapali);
-        svgEl('path', { d: 'M17 -63 l-8 5 l8 5' }, kapali);
-        svgEl('circle', { class: 'op-canavar__cv-yanak', cx: -27, cy: -43, r: 4.5 }, govde);
-        svgEl('circle', { class: 'op-canavar__cv-yanak', cx: 19, cy: -43, r: 4.5 }, govde);
-        svgEl('path', { class: 'op-canavar__cv-agiz', d: 'M-16 -41 q10 10 20 0' }, govde);
-        svgEl('path', { class: 'op-canavar__cv-dis', d: 'M-9 -38.6 l2.6 4.6 l2.6 -4 Z' }, govde);
-        // Üstüne yapışan kar (her vuruşta bir leke daha; kazanınca kar tutmuş canavar)
-        const kar = svgEl('g', { class: 'op-canavar__cv-kar' }, govde);
-        return { g, govde, kar };
-    }
-
-    // Karakter "Pıt" (kış hâli: bere + atkı): orijin = ayakların ortası. Sağa (canavara) bakar.
-    function karakterCiz(parent) {
-        const g = svgEl('g', { class: 'op-canavar__pit' }, parent);
-        const ic = svgEl('g', {}, g);
-        svgEl('ellipse', { class: 'op-canavar__cv-golge', cx: 0, cy: 2, rx: 24, ry: 4.5 }, ic);
-        svgEl('ellipse', { class: 'op-canavar__pit-ayak', cx: -8, cy: -3, rx: 8, ry: 4.5 }, ic);
-        svgEl('ellipse', { class: 'op-canavar__pit-ayak', cx: 9, cy: -3, rx: 8, ry: 4.5 }, ic);
-        svgEl('circle', { class: 'op-canavar__pit-govde', cx: 0, cy: -27, r: 23 }, ic);
-        svgEl('ellipse', { class: 'op-canavar__pit-karin', cx: 2, cy: -19, rx: 13, ry: 10 }, ic);
-        svgEl('path', { class: 'op-canavar__pit-atki', d: 'M-18 -38 q18 9 36 0 l0 7 q-18 9 -36 0 Z' }, ic);
-        svgEl('path', { class: 'op-canavar__pit-atki', d: 'M-12 -33 l-5 14 l7 1 l3 -13 Z' }, ic);
-        svgEl('path', { class: 'op-canavar__pit-bere', d: 'M-21 -46 q0 -24 21 -24 q21 0 21 24 Z' }, ic);
-        svgEl('rect', { class: 'op-canavar__pit-bere-kenar', x: -23, y: -50, width: 46, height: 8, rx: 4 }, ic);
-        svgEl('circle', { class: 'op-canavar__pit-ponpon', cx: 0, cy: -72, r: 6 }, ic);
-        svgEl('circle', { class: 'op-canavar__pit-goz', cx: 1, cy: -38 + 1, r: 2.8 }, ic);
-        svgEl('circle', { class: 'op-canavar__pit-goz', cx: 12, cy: -38 + 1, r: 2.8 }, ic);
-        svgEl('circle', { class: 'op-canavar__pit-yanak', cx: -4, cy: -31, r: 2.8 }, ic);
-        svgEl('circle', { class: 'op-canavar__pit-yanak', cx: 17, cy: -31, r: 2.8 }, ic);
-        svgEl('path', { class: 'op-canavar__pit-agiz', d: 'M3 -32 q4 4 8 0' }, ic);
-        svgEl('path', { class: 'op-canavar__pit-kol', d: 'M-18 -22 q-8 6 -6 14' }, ic);
-        // Atış kolu: omuzdan döner; elde (kelime bitmek üzereyken) kar topu belirir
-        const kol = svgEl('g', { class: 'op-canavar__pit-atis', transform: 'translate(16 -24)' }, ic);
-        const kolIc = svgEl('g', {}, kol);
-        svgEl('path', { class: 'op-canavar__pit-kol', d: 'M0 0 q10 2 14 -10' }, kolIc);
-        const top = svgEl('circle', { class: 'op-canavar__top op-canavar__eldeki', cx: 15, cy: -15, r: 7 }, kolIc);
-        return { g, ic, kolIc, top };
-    }
-
-    const tepeYolu = (uzunluk, rnd, taban, genlik) => O.tepeYolu(rnd, { x0: -40, son: uzunluk, adim: 160, taban, genlik, alt: H });
-
-    function agacCiz(parent, x, k) {
-        const g = svgEl('g', { class: 'op-canavar__agac', transform: 'translate(' + x.toFixed(1) + ' ' + (ZEMIN_Y - 26) + ') scale(' + k.toFixed(2) + ')' }, parent);
-        g.dataset.x = String(Math.round(x));
-        svgEl('rect', { class: 'op-canavar__agac-govde', x: -4, y: -8, width: 8, height: 12, rx: 2 }, g);
-        svgEl('path', { class: 'op-canavar__agac-yaprak', d: 'M0 -70 L22 -30 L-22 -30 Z M0 -50 L28 -6 L-28 -6 Z' }, g);
-        svgEl('path', { class: 'op-canavar__agac-kar', d: 'M0 -70 L9 -54 q-4 4 -9 0 q-5 4 -9 0 Z M0 -50 L11 -33 q-5 5 -11 0 q-6 5 -11 0 Z' }, g);
+    function isikTanimla(svg) {
+        const defs = svgEl('defs', {}, svg);
+        const gecis = (id, cx, cy, r, duraklar) => {
+            const d = svgEl('radialGradient', { id, cx, cy, r }, defs);
+            for (const [yer, renk, sayd] of duraklar) svgEl('stop', { offset: yer, 'stop-color': renk, 'stop-opacity': sayd }, d);
+        };
+        gecis('op-yumak-isik', '34%', '24%', '44%', [[0, 'white', 0.42], [1, 'white', 0]]);
+        gecis('op-yumak-golge', '40%', '30%', '76%', [[0.5, 'black', 0], [0.86, 'black', 0.22], [1, 'black', 0.4]]);
     }
 
     function baslat(alan, ayar, cbs) {
@@ -154,47 +101,64 @@
         const kok = htmlEl('div', 'op-mini op-canavar');
         kok.dataset.tohum = String(ayar.tohum);
         kok.dataset.renk = String(renk);
+        const fon = htmlEl('div', 'op-canavar__fon');
+        fon.setAttribute('aria-hidden', 'true');
+        const fonYolu = O.resimYolu ? O.resimYolu('s_yumak') : '';
+        if (fonYolu) fon.style.backgroundImage = 'url("' + fonYolu + '")';
+        kok.classList.toggle('is-resimsiz', !fonYolu);
+        kok.appendChild(fon);
         const svg = svgEl('svg', { class: 'op-mini__svg op-canavar__svg', viewBox: '0 0 800 ' + H, role: 'img', focusable: 'false',
-            'aria-label': 'Canavar Saldırısı: kelimeyi yaz, kar topuyla canavarı geri püskürt' });
+            'aria-label': 'Dev Yumak: kelimeyi yaz, Kurbağa ipi çekip yumağı geri yuvarlasın' });
         svg.setAttribute('preserveAspectRatio', 'xMinYMax meet');
         kok.appendChild(svg);
+        isikTanimla(svg);
 
-        // Arka plan: uzak karlı tepeler, çam ağaçları, yakın kar zemini
-        svgEl('path', { class: 'op-canavar__tepe op-canavar__tepe--uzak', d: tepeYolu(1700, rnd, 236, 64) }, svg);
-        const agaclar = svgEl('g', { class: 'op-canavar__agaclar' }, svg);
-        for (let x = 30 + rnd() * 60; x < 1700; x += 120 + rnd() * 170) agacCiz(agaclar, x, 0.7 + rnd() * 0.5);
-        svgEl('path', { class: 'op-canavar__tepe op-canavar__tepe--yakin', d: tepeYolu(1700, rnd, ZEMIN_Y + 4, 14) }, svg);
-        const taneler = [];
-        const taneKat = svgEl('g', { class: 'op-canavar__taneler' }, svg);
-        for (let i = 0; i < 16; i++) {
-            const t = { x: rnd() * 1600, y: rnd() * ZEMIN_Y, r: 1.6 + rnd() * 2.2, v: 10 + rnd() * 14, faz: rnd() * 6.3 };
-            t.el = svgEl('circle', { class: 'op-canavar__tane', r: t.r.toFixed(1), cx: t.x.toFixed(1), cy: t.y.toFixed(1) }, taneKat);
-            taneler.push(t);
+        // Duvar dibinde duran küçük yumaklar (tohumla dizilir)
+        const susKat = svgEl('g', { class: 'op-canavar__suslar' }, svg);
+        for (let x = 40 + rnd() * 90; x < 1600; x += 240 + rnd() * 260) {
+            const k = 0.17 + rnd() * 0.1;
+            const g = svgEl('g', { class: 'op-canavar__sus' }, susKat);
+            g.dataset.x = String(Math.round(x));
+            svgEl('ellipse', { class: 'op-canavar__golge', cx: x.toFixed(1), cy: DUVAR_Y + 1, rx: (RESIM_YARI * k * 1.05).toFixed(1), ry: 2.4 }, g);
+            O.resim('yumak_' + Math.floor(rnd() * RENK_SAYISI), g, { x, y: DUVAR_Y - RESIM_YARI * k, olcek: k, don: rnd() * 360 });
         }
 
-        const pit = karakterCiz(svg);
-        const cv = canavarCiz(svg, renk);
+        const sepet = svgEl('g', { class: 'op-canavar__sepet' }, svg);
+        svgEl('ellipse', { class: 'op-canavar__golge', cx: 0, cy: 0, rx: 36, ry: 5 }, sepet);
+        O.resim('sepet', sepet, { olcek: 0.8 });
+        const atkiKat = svgEl('g', { class: 'op-canavar__atki' }, svg);
+        const atkiAlt = svgEl('path', { class: 'op-canavar__atki-alt' }, atkiKat);     // koyu kenar: krem çizgiler krem halıda kaybolmasın
+        const golge = svgEl('ellipse', { class: 'op-canavar__golge', cy: ZEMIN_Y + 2, ry: 6 }, svg);
+        // İp, Kurbağa ile yumağın arkasında: iki ucu elin ve yumağın altında kalır
+        const ipKat = svgEl('g', { class: 'op-canavar__ip' }, svg);
+        const ipler = ['alt', 'ust', 'bukum'].map((c) => svgEl('path', { class: 'op-canavar__ip-' + c }, ipKat));
+        const oyuncu = svgEl('g', { class: 'op-canavar__oyuncu' }, svg);
+        svgEl('ellipse', { class: 'op-canavar__golge', cx: 0, cy: 1, rx: 30, ry: 5 }, oyuncu);
+        const poz = O.resim('kurbaga_dur', oyuncu);
+        const boyun = svgEl('g', { class: 'op-canavar__atki' }, oyuncu);
+        [-14, -5, 5, 14].forEach((x, i) => O.resim(i === 1 ? 'atki_k' : 'atki_' + renk, boyun, { x, y: 3 - x * x * 0.02, olcek: 0.6, don: -x * 1.6 }));
+        // Kelimenin harfleri bitince elde beliren ilmek: Boşluk onu ipte koşturur
+        const eldeki = svgEl('g', { class: 'op-canavar__eldeki' }, oyuncu);
+        ilmekCiz(eldeki);
+        const yumak = yumakCiz(svg, renk);
         const atisKat = svgEl('g', { class: 'op-canavar__atislar' }, svg);
 
-        // HUD (HTML): canlar solda, canavarın gücü sağda; kelime kutuları altında ortada
+        // HUD (HTML): canlar solda, kalan yün sağda; kelime kutuları altında ortada
         const hud = htmlEl('div', 'op-mini__hud op-canavar__hud');
         const canlar = O.canlarHud(CAN);
-        const guc = htmlEl('div', 'op-canavar__guc op-canavar__cv--' + renk);
+        const guc = htmlEl('div', 'op-canavar__guc');
         guc.setAttribute('role', 'img');
-        const yuz = svgEl('svg', { viewBox: '0 0 24 24', class: 'op-canavar__guc-yuz', 'aria-hidden': 'true', focusable: 'false' }, guc);
-        svgEl('path', { class: 'op-canavar__cv-tuy', d: tuyYolu(12, 13, 9.5, 9, 10, 1.6) }, yuz);
-        svgEl('circle', { class: 'op-canavar__cv-goz', cx: 8.5, cy: 11, r: 3 }, yuz);
-        svgEl('circle', { class: 'op-canavar__cv-goz', cx: 15.5, cy: 11, r: 3 }, yuz);
-        svgEl('circle', { class: 'op-canavar__cv-bebek', cx: 7.8, cy: 11.4, r: 1.5 }, yuz);
-        svgEl('circle', { class: 'op-canavar__cv-bebek', cx: 14.8, cy: 11.4, r: 1.5 }, yuz);
+        const simge = svgEl('svg', { viewBox: '-62 -62 124 124', class: 'op-canavar__guc-simge', 'aria-hidden': 'true', focusable: 'false' }, guc);
+        svgEl('circle', { class: 'op-canavar__yumak-govde', r: RESIM_YARI - 2 }, simge);
+        O.resim('yumak_' + renk, simge);
         const cubuk = htmlEl('div', 'op-canavar__cubuk');
         cubuk.setAttribute('aria-hidden', 'true');
         const dilimler = kelimeler.map(() => cubuk.appendChild(htmlEl('span', 'op-canavar__dilim is-dolu')));
         const gucSayi = htmlEl('span', 'op-canavar__guc-sayi');
         gucSayi.setAttribute('aria-hidden', 'true');
-        const gucAd = htmlEl('span', 'op-canavar__guc-ad', 'Güç');
-        gucAd.setAttribute('aria-hidden', 'true');      // aria-label zaten "Canavarın gücü: …"
-        guc.append(yuz, gucAd, cubuk, gucSayi);
+        const gucAd = htmlEl('span', 'op-canavar__guc-ad', 'Yün');
+        gucAd.setAttribute('aria-hidden', 'true');      // aria-label zaten "Kalan yün: …"
+        guc.append(simge, gucAd, cubuk, gucSayi);
         hud.append(canlar.el, guc);
         const kelimeKap = htmlEl('div', 'op-canavar__kelime');
         kelimeKap.setAttribute('role', 'img');
@@ -204,14 +168,22 @@
         kok.appendChild(devam);
         alan.appendChild(kok);
 
-        s = { alan, kok, svg, cbs, azalt, kelimeler, ki: 0, hi: 0, kutular: [], kelimeKap, pit, cv, atisKat, agaclar, taneler,
-            canlar, guc, dilimler, gucSayi, can: CAN, saglik: kelimeler.length, bitti: false, kazandi: false,
-            zaman: 0, W: 800, m: 1, anim: null, toplar: [], sacilar: [], ezil: 0, atis: 0, yanlis: 0, sirt: 0, kar: 0,
-            hiz: O.uyarlanirHiz(HIZ), kabuk: null };
+        s = { alan, kok, svg, cbs, azalt, renk, kelimeler, ki: 0, hi: 0, kutular: [], kelimeKap, sepet, atkiKat, atkiAlt, halkalar: [], yerler: [], golge, ipler, oyuncu, poz, boyun,
+            eldeki, yumak, atisKat, canlar, guc, dilimler, gucSayi, can: CAN, saglik: kelimeler.length, cekilen: 0, bitti: false, kazandi: false,
+            zaman: 0, W: 800, pitX: 118, kenar: 14, m: 1, anim: null, toplar: [], sacilar: [], ezil: 0, atis: 0, yanlis: 0, hop: 0,
+            yari: YARI_COK, aci: 0, sonX: null, hiz: O.uyarlanirHiz(Object.assign({ hizKat: ayar.hizKat }, HIZ)), kabuk: null };
         const benim = s;
         // Kabuk: ölçü (viewBox), ResizeObserver, döngü, durum/devam katmanı, tutamaç, durdur
         s.hedefBildir = O.hedefBildirici(kok, cbs.hedef);
-        s.kabuk = O.oyunKabugu({ kok, svg, H, devam, adim, duyur: cbs.duyuru, olcu: (W) => { benim.W = W; } });
+        s.kabuk = O.oyunKabugu({ kok, svg, H, devam, adim, duyur: cbs.duyuru, olcu: (W) => {
+            benim.W = W;
+            benim.kenar = Math.max(12, W * 0.055);                 // geniş ekranda perdenin örttüğü pay
+            benim.pitX = Math.round(Math.max(112, W * 0.145));
+            benim.sonX = null;
+            sepet.setAttribute('transform', 'translate(' + (benim.pitX - 74) + ' ' + (ZEMIN_Y - 16) + ')');
+            atkiYolu(benim);
+            if (benim.kabuk) ciz();
+        } });
         kelimeCiz();
         hudYaz();
         hedefYaz();
@@ -219,16 +191,54 @@
         return s.kabuk.baslat(bas);
     }
 
+    function ilmekCiz(g) {
+        svgEl('circle', { class: 'op-canavar__ilmek-alt', r: 9 }, g);
+        svgEl('circle', { class: 'op-canavar__ilmek-ust', r: 9 }, g);
+        return g;
+    }
+
+    // ── Atkı ── Kurbağa'nın boynundan yere, oradan sepetin önünden sola uzanır; her çekişte bir parça uzar
+    function atkiYolu(o) {
+        const x = o.pitX, N = [];
+        const y0 = ZEMIN_Y - 48, y1 = ZEMIN_Y + 6;
+        for (let i = 0; i <= 14; i++) {              // boyundan yere: yumuşak düşüş
+            const t = i / 14, u = 1 - t;
+            N.push([u * u * u * (x - 6) + 3 * u * u * t * (x - 40) + 3 * u * t * t * (x - 26) + t * t * t * (x - 54),
+                u * u * u * y0 + 3 * u * u * t * (y0 + 6) + 3 * u * t * t * (y1 - 2) + t * t * t * y1]);
+        }
+        for (let q = x - 62; q > Math.max(6, o.kenar - 10); q -= 8) N.push([q, y1 + Math.sin((x - q) / 17) * 2.6]);
+        const yerler = [];
+        let kalan = 0;
+        for (let i = 1; i < N.length; i++) {
+            const [ax, ay] = N[i - 1], [bx, by] = N[i], b = Math.hypot(bx - ax, by - ay);
+            let k = kalan;
+            for (; k < b; k += ATKI_ADIM) yerler.push([ax + (bx - ax) * k / b, ay + (by - ay) * k / b, Math.atan2(by - ay, bx - ax) * 180 / Math.PI + 180]);
+            kalan = k - b;
+        }
+        while (o.halkalar.length) o.halkalar.pop().remove();
+        o.yerler = yerler;
+        yerler.forEach(([hx, hy, aci], i) => {
+            o.halkalar.push(O.resim(i % 4 === 3 ? 'atki_k' : 'atki_' + o.renk, o.atkiKat, { x: hx, y: hy, don: aci, olcek: ATKI_OLCEK }));
+        });
+        atkiYaz(o);
+    }
+    function atkiYaz(o) {
+        const n = o.halkalar.length, ilk = Math.min(3, n);
+        const gorunen = ilk + Math.round((n - ilk) * o.cekilen / Math.max(1, o.kelimeler.length));
+        o.halkalar.forEach((h, i) => { h.style.display = i < gorunen ? '' : 'none'; });
+        o.atkiAlt.setAttribute('d', o.yerler.slice(0, gorunen).map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' '));
+    }
+
     // ── Geometri ──
-    function pitX() { return Math.max(56, Math.round(s.W * 0.13)); }
-    function temasX() { return pitX() + 74; }                 // canavar ayağının karaktere değdiği yer
-    function basX() { return s.W - 62; }
-    function canavarX(m) { return temasX() + m * (basX() - temasX()); }
+    function temasX() { return s.pitX + 40 + s.yari; }                  // yumağın Kurbağa'ya değdiği yer (merkez)
+    function basX() { return s.W - s.kenar - s.yari - 4; }
+    function yumakX(m) { return temasX() + m * (basX() - temasX()); }
     function gorunenM() {
         const a = s.anim;
         if (!a) return s.m;
         return a.m0 + (a.m1 - a.m0) * (a.tur === 'cekil' ? easeOut(a.t / a.sure) : easeOutQuint(a.t / a.sure));
     }
+    function hedefYari() { return YARI_AZ + (YARI_COK - YARI_AZ) * (1 - s.cekilen / Math.max(1, s.kelimeler.length)); }
 
     // ── Kelime kutuları (HTML; tek kelime görünür) ──
     function sonKelimeMi() { return s.ki >= s.kelimeler.length - 1; }
@@ -239,7 +249,7 @@
         const k = s.kelimeler[s.ki];
         if (!k) { kap.removeAttribute('aria-label'); return; }
         const harfler = [...k];
-        const n = harfler.length + (sonKelimeMi() ? 0 : 1.4);       // Boşluk kutusu 1,4 kutu genişliğinde
+        const n = harfler.length + (sonKelimeMi() ? 0 : 1.5);       // Boşluk kutusu 1,5 kutu genişliğinde
         kap.style.setProperty('--n', String(n));
         kap.setAttribute('aria-label', 'Yazılacak kelime: ' + k + (sonKelimeMi() ? '' : ', sonra Boşluk'));
         for (const ch of harfler) {
@@ -248,10 +258,10 @@
             s.kutular.push(b);
         }
         if (!sonKelimeMi()) {
-            // Boşluk kutusu: kar topunu fırlatır. Çizili boşluk çubuğu simgesi (glif değil)
+            // Boşluk kutusu: ipi çeker. Çizili boşluk çubuğu simgesi (glif değil)
             const b = htmlEl('span', 'op-canavar__kutu op-canavar__kutu--bosluk');
-            const ik = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, b);
-            svgEl('path', { d: 'M4 9v6h16V9' }, ik);
+            const ik = svgEl('svg', { viewBox: '0 0 24 12', 'aria-hidden': 'true', focusable: 'false' }, b);
+            svgEl('path', { d: 'M3 3v6h18V3' }, ik);
             kap.appendChild(b);
             s.kutular.push(b);
         }
@@ -272,7 +282,7 @@
         s.canlar.guncelle(s.can);
         s.dilimler.forEach((d, i) => d.classList.toggle('is-dolu', i < s.saglik));
         s.gucSayi.textContent = s.saglik + '/' + s.kelimeler.length;
-        s.guc.setAttribute('aria-label', 'Canavarın gücü: ' + s.saglik + ' / ' + s.kelimeler.length);
+        s.guc.setAttribute('aria-label', 'Kalan yün: ' + s.saglik + ' / ' + s.kelimeler.length);
     }
 
     function beklenen() {
@@ -294,6 +304,7 @@
         if (exp == null) return;
         if (ch !== exp) {
             s.cbs.tus(false);
+            if (!s) return;
             s.yanlis = YANLIS_MS;
             const b = s.kutular[s.hi];
             if (b) b.classList.add('is-yanlis');
@@ -311,14 +322,14 @@
         const atis = exp === ' ' || (s.hi >= k.length && sonKelimeMi());
         if (!atis) {
             kutuDurum();
-            if (s.hi >= k.length) s.pit.g.classList.add('is-hazir');   // harfler tamam: elde kar topu, Boşluk atar
+            if (s.hi >= k.length) s.oyuncu.classList.add('is-hazir');   // harfler tamam: elde ilmek, Boşluk çeker
             hedefYaz();
             return;
         }
-        // Kar topu: güç çubuğu hemen azalır (eşzamanlı), uçuş + geri sekme döngüde
+        // Çekiş: yün çubuğu hemen azalır (eşzamanlı), ilmeğin koşusu + geri yuvarlanma döngüde
         s.saglik -= 1;
         s.hiz.basari();
-        topAt(s.saglik === 0);
+        ipCek(s.saglik === 0);
         s.ki += 1;
         s.hi = 0;
         hudYaz();
@@ -327,37 +338,28 @@
         hedefYaz();
     }
 
-    // son = son kar topu (güç bitti): vurulur ama geri itilmez, canavar karlar içinde yerinde kalır
-    function topAt(son) {
-        s.pit.g.classList.remove('is-hazir');
+    // son = son çekiş (yün bitti): yumak küçülür ama geri yuvarlanmaz, yerinde kalır
+    function ipCek(son) {
+        s.oyuncu.classList.remove('is-hazir');
         s.atis = ATIS_MS;
-        const x0 = pitX() + 30, y0 = ZEMIN_Y - 42;
-        if (s.azalt) { vurus(son); return; }         // azaltılmış hareket: uçuş yok, top canavarda belirip söner
-        const el = svgEl('circle', { class: 'op-canavar__top', r: 9, cx: x0, cy: y0 }, s.atisKat);
-        s.toplar.push({ el, t: 0, x0, y0, son });
+        if (s.azalt) { vurus(son); return; }         // azaltılmış hareket: ilmek koşmaz, çekiş anında işler
+        const el = ilmekCiz(svgEl('g', { class: 'op-canavar__ilmek' }, s.atisKat));
+        s.toplar.push({ el, t: 0, son });
     }
 
-    // Top canavara değdi: ezilme, kapalı gözler, kar lekesi, serpinti, geri sekme (son topta yok)
+    // İlmek yumağa vardı: yumak ezilir, küçülür, tüyler uçar, geri yuvarlanır (son çekişte yerinde kalır); atkı uzar
     function vurus(son) {
-        const mx = canavarX(gorunenM());
-        const sx = mx - 22, sy = ZEMIN_Y - 54;
-        const g = svgEl('g', { class: 'op-canavar__sac', transform: 'translate(' + sx.toFixed(1) + ' ' + sy + ')' }, s.atisKat);
-        const parca = [];
-        for (let i = 0; i < 7; i++) {
-            const a = -Math.PI / 2 + (i - 3) * 0.42 + Math.PI * (i % 2 ? 0.08 : -0.08);
-            const c = svgEl('circle', { class: 'op-canavar__top', r: i === 3 ? 8 : 4.5 }, g);
-            parca.push({ c, dx: -Math.cos(a) * (i === 3 ? 8 : 36), dy: Math.sin(a) * 30 });
-        }
-        s.sacilar.push({ g, t: 0, parca });
-        if (s.kar < LEKELER.length) {
-            const [ux, uy] = LEKELER[s.kar];
-            svgEl('path', { class: 'op-canavar__kar-leke', d: 'M' + ux + ' ' + uy + ' q7 -10 15 -2 q9 -3 9 7 q-3 9 -13 7 q-11 4 -11 -12 Z' }, s.cv.kar);
-            s.kar += 1;
-        }
+        const mx = yumakX(gorunenM());
+        const g = svgEl('g', { class: 'op-canavar__sac', transform: 'translate(' + (mx - s.yari * 0.5).toFixed(1) + ' ' + (ZEMIN_Y - s.yari * 1.6).toFixed(1) + ')' }, s.atisKat);
+        s.sacilar.push({ g, t: 0, tuy: TUYLER.map(([aci, uzak, k]) => ({ el: O.resim('tiftik_y', g), k,
+            dx: Math.cos(aci * Math.PI / 180) * uzak, dy: Math.sin(aci * Math.PI / 180) * uzak * 0.7 })) });
+        s.cekilen += 1;
+        atkiYaz(s);
+        if (s.azalt) s.yari = hedefYari();
         s.ezil = EZIL_MS;
-        s.cv.g.classList.add('is-vuruldu');
+        s.yumak.g.classList.add('is-vuruldu');
         if (window.AudioManager) window.AudioManager.play('pop');
-        if (son) return;                             // son top: canavar yerinde kalır, karlar içinde zıplar
+        if (son) return;
         const m0 = gorunenM();
         s.m = Math.min(1, m0 + GERI);
         s.anim = s.azalt ? null : { tur: 'sek', m0, m1: s.m, t: 0, sure: SEK_MS };
@@ -368,6 +370,7 @@
         s.kazandi = canli;
         s.kabuk.bitir(canli ? 'canli' : 'canlar');
         kutuDurum();
+        if (canli) s.kutular.forEach((b) => b.classList.add('is-yazildi'));
         hedefYaz();
         s.cbs.bitti({ canliBitti: canli });
     }
@@ -375,7 +378,7 @@
     // ── Döngü ──
     function adim(dt) {
         s.zaman += dt;
-        // Uçan toplar (konumdan bağımsız: değince vuruş)
+        // İpte koşan ilmekler (yumağa varınca vuruş)
         s.toplar = s.toplar.filter((t) => {
             t.t += dt;
             if (t.t >= UCUS_MS) { t.el.remove(); vurus(t.son); return false; }
@@ -385,7 +388,7 @@
             s.anim.t += dt;
             if (s.anim.t >= s.anim.sure) s.anim = null;
         }
-        // Yürüyüş: top havadayken ya da geri sekerken/çekilirken durur (oyun adil: vuruş anı yakalanır)
+        // Yuvarlanma: ilmek yoldayken ya da yumak geri/başa giderken durur (oyun adil: çekiş anı yakalanır)
         if (!s.bitti && !s.anim && s.toplar.length === 0) {
             s.m -= s.hiz.deger() * dt / 1000;
             if (s.m <= 0) {
@@ -393,9 +396,11 @@
                 if (!s) return;          // modül bitti() içinde durdurduysa
             }
         }
-        if (s.ezil > 0) { s.ezil = Math.max(0, s.ezil - dt); if (s.ezil === 0) s.cv.g.classList.remove('is-vuruldu'); }
+        const hy = hedefYari();
+        s.yari = s.azalt ? hy : s.yari + (hy - s.yari) * (1 - Math.exp(-dt / 110));
+        if (s.ezil > 0) { s.ezil = Math.max(0, s.ezil - dt); if (s.ezil === 0) s.yumak.g.classList.remove('is-vuruldu'); }
         if (s.atis > 0) s.atis = Math.max(0, s.atis - dt);
-        if (s.sirt > 0) s.sirt = Math.max(0, s.sirt - dt);
+        if (s.hop > 0) s.hop = Math.max(0, s.hop - dt);
         if (s.yanlis > 0) {
             s.yanlis = Math.max(0, s.yanlis - dt);
             const b = s.kutular[s.hi];
@@ -403,17 +408,11 @@
                 if (s.yanlis === 0) { b.classList.remove('is-yanlis'); b.style.transform = ''; }
                 else if (!s.azalt) {
                     const k = s.yanlis / YANLIS_MS;
-                    b.style.transform = 'translateX(' + (Math.sin((1 - k) * Math.PI * 4) * 5 * k).toFixed(2) + 'px)';
+                    b.style.transform = 'rotate(' + (Math.sin((1 - k) * Math.PI * 2 + 0.3) * 7 * k).toFixed(2) + 'deg)';
                 }
             }
         }
         s.sacilar = s.sacilar.filter((x) => { x.t += dt; if (x.t >= SAC_MS) { x.g.remove(); return false; } return true; });
-        if (!s.azalt) {
-            for (const t of s.taneler) {
-                t.y += t.v * dt / 1000;
-                if (t.y > ZEMIN_Y) t.y -= ZEMIN_Y + 10;
-            }
-        }
         ciz();
     }
 
@@ -421,73 +420,84 @@
         s.m = 0;
         s.can -= 1;
         s.hiz.canKaybi();
-        s.sirt = SIRT_MS;
+        s.hop = HOP_MS;
         if (window.AudioManager) window.AudioManager.play('whoosh');
         hudYaz();
         if (s.can <= 0) { bitir(false); return; }
-        if (typeof s.cbs.duyuru === 'function') s.cbs.duyuru('Canavar sana ulaştı. ' + s.can + ' can kaldı.');
+        if (typeof s.cbs.duyuru === 'function') s.cbs.duyuru('Yumak seni hoplattı. ' + s.can + ' can kaldı.');
         if (!s) return;
         s.m = 1;
         s.anim = s.azalt ? null : { tur: 'cekil', m0: 0, m1: 1, t: 0, sure: CEKIL_MS };
     }
 
-    function ciz() {
-        const m = gorunenM();
-        let cx = canavarX(m);
-        let cy = ZEMIN_Y;
-        let don = 0, sx = 1, sy = 1;
-        const yuruyor = !s.bitti && !s.anim && s.toplar.length === 0;
-        if (!s.azalt) {
-            if (yuruyor) {
-                // Paytak yürüyüş: küçük sekme + yalpalama
-                cy -= Math.abs(Math.sin(s.zaman / 190)) * 4;
-                don = Math.sin(s.zaman / 190) * 3;
-            } else if (s.bitti && s.kazandi) {
-                cy -= Math.abs(Math.sin(s.zaman / 260)) * 3;     // karlar içinde neşeyle zıplar
-            } else if (s.bitti) {
-                don = Math.sin(s.zaman / 300) * 4;               // canavar kazandı: yerinde dans
+    function oyuncuCiz() {
+        let ad = 'kurbaga_dur', px = s.pitX, py = ZEMIN_Y, ey = 1;
+        if (s.bitti && s.kazandi) {
+            ad = 'kurbaga_sevin';
+            if (!s.azalt) py -= Math.abs(Math.sin(s.zaman / 220)) * 9;
+        } else if (s.hop > 0 && !(s.bitti && s.azalt)) {
+            ad = 'kurbaga_hop';
+            if (!s.azalt) {
+                const k = 1 - s.hop / HOP_MS;
+                py -= 4 * 26 * k * (1 - k);
+                ey = 1 + 0.06 * Math.sin(k * Math.PI);
             }
-            if (s.ezil > 0) {
-                const k = s.ezil / EZIL_MS;                       // 1 → 0: ezil, toparlan (hafif yaylanma)
-                const e = Math.sin(k * Math.PI) * 0.16 * k + Math.sin(k * Math.PI * 2) * 0.03;
-                sx = 1 + e; sy = 1 - e;
-            }
-        }
-        s.cv.g.setAttribute('transform', 'translate(' + cx.toFixed(2) + ' ' + cy.toFixed(2) + ') rotate(' + don.toFixed(2) + ')');
-        s.cv.govde.setAttribute('transform', sx === 1 ? '' : 'scale(' + sx.toFixed(3) + ' ' + sy.toFixed(3) + ')');
+        } else if (s.atis > 0 || s.toplar.length) {
+            ad = 'kurbaga_cek';
+        } else if (!s.azalt) ey = 1 + Math.sin(s.zaman / 420) * 0.008;       // hafif nefes
+        s.poz.degis(ad);
+        s.poz.yaz({ ex: 2 - ey, ey });
+        s.oyuncu.setAttribute('transform', 'translate(' + px.toFixed(2) + ' ' + py.toFixed(2) + ')');
+        const el = EL[ad], b = BOYUN[ad];
+        s.boyun.setAttribute('transform', 'translate(' + b[0] + ' ' + b[1] + ') rotate(' + b[2] + ')');
+        s.eldeki.setAttribute('transform', 'translate(' + (el[0] + 6) + ' ' + el[1] + ')');
+        return [px + el[0], py + el[1]];
+    }
 
-        // Karakter: temasta geri sıçrar; kazanınca sevinçle zıplar
-        let px = pitX(), py = ZEMIN_Y;
+    function ciz() {
+        const m = gorunenM(), r = s.yari;
+        const cx = yumakX(m);
+        let cy = ZEMIN_Y + 2 - r, ex = 1, ey = 1;
+        // Yuvarlanma açısı alınan yoldan: yol = açı × yarıçap (kaymadan döner)
+        if (s.sonX !== null) s.aci += (cx - s.sonX) / r * 180 / Math.PI;
+        s.sonX = cx;
         if (!s.azalt) {
-            if (s.sirt > 0) { const k = s.sirt / SIRT_MS; px -= Math.sin(k * Math.PI) * 10; py -= Math.sin(k * Math.PI) * 8; }
-            else if (s.bitti && s.kazandi) py -= Math.abs(Math.sin(s.zaman / 220)) * 6;
+            if (s.bitti && s.kazandi) cy -= Math.abs(Math.sin(s.zaman / 260)) * 5;       // küçücük kaldı, neşeyle zıplar
+            if (s.ezil > 0) {
+                const k = s.ezil / EZIL_MS;                       // 1 → 0: ezil, toparlan
+                const e = Math.sin(k * Math.PI) * 0.12 * k;
+                ex = 1 + e; ey = 1 - e;
+            }
         }
-        s.pit.g.setAttribute('transform', 'translate(' + px.toFixed(2) + ' ' + py.toFixed(2) + ')');
-        const kol = s.atis > 0 && !s.azalt ? -70 * Math.sin((1 - s.atis / ATIS_MS) * Math.PI) : 0;
-        s.pit.kolIc.setAttribute('transform', 'rotate(' + kol.toFixed(1) + ')');
+        const k = r / RESIM_YARI;
+        s.yumak.g.setAttribute('transform', 'translate(' + cx.toFixed(2) + ' ' + cy.toFixed(2) + ')');
+        s.yumak.govde.setAttribute('transform', 'translate(0 ' + (r * (1 - ey)).toFixed(2) + ') scale(' + (k * ex).toFixed(4) + ' ' + (k * ey).toFixed(4) + ')');
+        s.yumak.donen.setAttribute('transform', 'rotate(' + (s.aci % 360).toFixed(2) + ')');
+        s.golge.setAttribute('cx', cx.toFixed(1));
+        s.golge.setAttribute('rx', (r * 0.92).toFixed(1));
+
+        // İp: elden yumağın üst soluna sarkar; ilmek koşarken gerilir
+        const [ax, ay] = oyuncuCiz();
+        const bx = cx - r * 0.56, by = cy - r * 0.76;
+        const gergin = s.toplar.length ? 1 : (s.oyuncu.classList.contains('is-hazir') ? 0.5 : 0);
+        const uzun = Math.hypot(bx - ax, by - ay);
+        const enAlt = ZEMIN_Y - 6;
+        let sark = Math.min(uzun * 0.2, 54) * (1 - 0.94 * gergin);
+        if (!s.azalt && !gergin) sark += Math.sin(s.zaman / 520) * 1.6;
+        const qx = (ax + bx) / 2, orta = (ay + by) / 2;
+        const qy = orta + 2 * Math.max(0, Math.min(sark, enAlt - orta));
+        const d = 'M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' Q' + qx.toFixed(1) + ' ' + qy.toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1);
+        for (const p of s.ipler) p.setAttribute('d', d);
 
         for (const t of s.toplar) {
-            const k = t.t / UCUS_MS;
-            const x1 = cx - 24, y1 = ZEMIN_Y - 54;
-            const x = t.x0 + (x1 - t.x0) * k;
-            const y = t.y0 + (y1 - t.y0) * k - 4 * 56 * k * (1 - k);     // yerçekimi yayı, tepe 56 birim
-            t.el.setAttribute('cx', x.toFixed(1));
-            t.el.setAttribute('cy', y.toFixed(1));
+            const u = t.t / UCUS_MS, v = 1 - u;
+            const x = v * v * ax + 2 * v * u * qx + u * u * bx, y = v * v * ay + 2 * v * u * qy + u * u * by;
+            t.el.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')');
         }
         for (const x of s.sacilar) {
-            const k = x.t / SAC_MS, e = easeOut(k);
-            x.g.style.opacity = String(Math.max(0, 1 - k * k));
-            if (s.azalt) continue;
-            for (const p of x.parca) {
-                p.c.setAttribute('cx', (p.dx * e).toFixed(1));
-                p.c.setAttribute('cy', (p.dy * e + 18 * k * k).toFixed(1));
-            }
-        }
-        if (!s.azalt) {
-            for (const t of s.taneler) {
-                t.el.setAttribute('cx', (t.x + Math.sin(s.zaman / 900 + t.faz) * 8).toFixed(1));
-                t.el.setAttribute('cy', t.y.toFixed(1));
-            }
+            const q = x.t / SAC_MS, e = s.azalt ? 0.7 : easeOut(q);
+            x.g.style.opacity = String(Math.max(0, 1 - q * q));
+            for (const p of x.tuy) p.el.yaz({ x: p.dx * e, y: p.dy * e + (s.azalt ? 0 : 20 * q * q), olcek: p.k });
         }
         s.kok.dataset.m = m.toFixed(3);
     }

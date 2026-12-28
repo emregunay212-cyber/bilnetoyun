@@ -1,9 +1,31 @@
 # On Parmak — on parmak klavye oyunu tasarımı
 
-> Durum: **canlıda** (tasarım 2026-10-15'te onaylandı; Adım 3 dalı `feat/on-parmak-icerik`, 7 kısım × 102 bölüm). Uygulama planı:
+> Durum: **canlıda**; 29 Ara 2026 yenilemesi §0'da (tasarım 2026-10-15'te onaylandı; Adım 3 dalı `feat/on-parmak-icerik`, 7 kısım × 102 bölüm). Uygulama planı:
 > `plans/on-parmak-2026-10-15.md` (3 PR). Plan kararları bu belgeden saptığında burası da güncellenir.
 > Slug `on-parmak` · kategori Harfler & Kelimeler (`section: harf`, `cat: Klavye`) · yaş 6–12 · hub-içi modül (iframe değil) ·
 > 7 kısım (motor seviyesi) × ~100 bölüm · Türkçe Q.
+
+## 0. Yenileme: "On Kukla" (29 Ara 2026)
+
+Bu bölüm aşağıdakilerle çelişirse **bu bölüm geçerlidir**. İçerik (102 bölüm, metinler, tohumlar), ölçüm, yıldız ve kayıt değişmedi.
+
+**Eski oyunun kusurları** (102 bölümün hepsi gerçek tuşlarla oynanarak bulundu): kutuda bir yanlış iki kez eksiltiyordu; satırda fazladan tek bir tuş satırın
+kalanını kaydırıyor, doğru tuş gösterilmiyordu; klavye küçüktü (401 px, 11 px harf) ve eller tuşları örtüyordu; el çizimi 4-7. kısımlarda kapalıydı; tuşların üstünde küçük
+harf yazıyordu, oysa gerçek klavyede I ile İ büyük durur; seçicide 44 px'ten küçük 102 düğme vardı; yavaş yazan çocuk mini oyunlarda hep bir yıldızda kalıyordu.
+
+**Dünya:** parmak kuklası tiyatrosu. Her parmakta bir keçe kukla oturur: serçe → serçe (kuş), yüzük → kurbağa, orta → zürafa, işaret → tavşan (sol mavi, sağ mor),
+başparmak → fil. Kuklanın rengi o parmağın tuşlarının rengidir. Klavye Kâşifi'nden ayrılan yer: orada çocuk *hangi tuş*, burada *hangi parmak* sorusunu yanıtlar.
+
+| Konu | Karar |
+|---|---|
+| Yanlış basış | Her harf bir kez sayılır. İmleç bekler, doğru tuş parlar, kuklası yükselir, yönerge parmağı söyler. Kırmızı ekran, bağıran ses, can yok |
+| Satırda atlanan harf | Çocuk görmeden sürdürürse (sıradaki harf gelirse) harf atlanır; satırın kalanı kaymaz |
+| Tekrar | %80 altı aynı bölüm; ikinci tekrardan sonra metin kısalır (en çok 2 yıldız), gösteri yavaşlar |
+| I / İ | Tuş yüzünde gerçek klavyedeki büyük harf iri, yazılacak küçük harf yanında. Tanıtımda iki tuş yan yana: "I → ı yazar, noktasız", "İ → i yazar, noktalı" |
+| Eller | Klavyenin altından çıkar, harf örtmez; sıradaki tuşa bir ip uzanır. Bütün kısımlarda açık (kapatma düğmesi durur) |
+| Telefon, tablet | Fiziksel klavye yoksa tuşlar büyür, eller kalkar, ekran klavyesine dokunularak oynanır; ilk gerçek tuşta masaüstü düzenine döner |
+| Gösteriler | `balon` → Ponpon Yolu, `canavar` → Dev Yumak, `baloncuk` → Fener Gecesi, `elma` → Peynir Nöbeti (anahtarlar aynı kaldı) |
+| F klavye | Oyunda hiç yoktu, eklenmedi (15 Eki kararı) |
 
 ## 1. Amaç ve kaynak
 

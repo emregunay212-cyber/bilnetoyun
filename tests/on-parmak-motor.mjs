@@ -16,7 +16,7 @@ const bilgi = (H) => H.kok().dataset;
 const cumle = (H) => H.alan().querySelector('.op-tanitim__cumle').textContent;
 
 const klavye = (H, ch) => { const k = D.tusOf(ch); H.tus({ code: k.code, key: ch, shiftKey: k.shift }); };
-const parmakla = (H, code, o = {}) => H.alan().querySelector('.op-ekran__svg').gonder(o.tur || 'pointerdown', { button: 0, isPrimary: true, pointerId: 1, target: H.alan().querySelector(`[data-code="${code}"]`), ...o });
+const parmakla = (H, code, o = {}) => H.alan().querySelector('.op-klavye').gonder(o.tur || 'pointerdown', { button: 0, isPrimary: true, pointerId: 1, target: H.alan().querySelector(`[data-code="${code}"]`), ...o });
 const dokun = (H, ch) => { const k = D.tusOf(ch); if (k.shift) { parmakla(H, D.shiftTusuOf(ch)); parmakla(H, D.shiftTusuOf(ch), { tur: 'pointerup' }); } parmakla(H, k.code); parmakla(H, k.code, { tur: 'pointerup' }); };
 // Tanıtımın Shift ekranı: cümlenin söylediği Shift'e basılır
 const shiftKodu = (H) => (/sol Shift/.test(cumle(H)) ? 'ShiftLeft' : 'ShiftRight');
@@ -47,6 +47,7 @@ dene('yeni tuşların cümlesi tuşa basan parmağı söyler; Shift gerekiyorsa 
         while (bilgi(H).mod === 'tanitim') {
             const ch = bilgi(H).beklenen;
             if (ch === 'Shift') { H.tus({ code: shiftKodu(H), key: 'Shift', shiftKey: true }); continue; }
+            if (i === 0 && ch === ' ') { assert.match(cumle(H), /^F ve J .*işaret parmaklarını.*Boşluk’a bas\.$/); klavye(H, ch); continue; }   // oyunun başı: parmaklar yerine
             const metin = cumle(H), son = metin.slice(metin.lastIndexOf(' tuşuna ')), bas = metin.slice(0, metin.lastIndexOf(' tuşuna ')).toLocaleLowerCase('tr-TR');
             const parmak = ADI[tuslar.get(ch).parmak];
             if (!son.includes(parmak)) sorun.push(`bölüm ${i + 1} «${ch}»: "${metin}" — doğrusu ${parmak}`);
@@ -67,7 +68,7 @@ dene('ekran okuyucuya giden cümle ekrandakiyle aynı parmağı söyler', () => 
     sec(H, bolumler.findIndex((b) => b.yeni && b.yeni.includes('(')) + 1);
     H.ilerlet(40);
     assert.equal(H.alan().querySelector('.op-canli').textContent, cumle(H));
-    assert.match(cumle(H), /^Sol serçe parmağınla Shift’i tut, \( tuşuna sağ orta parmağınla bas\.$/);
+    assert.match(cumle(H), /^Sol serçe parmağınla Shift’i tut, ayraç aç tuşuna sağ orta parmağınla bas\.$/);
 });
 
 console.log('Dokunmatik');
@@ -148,6 +149,67 @@ dene('ekranda bir parmak dururken öteki parmağın bastığı tuş sayılır; s
     assert.equal(n(), 1);
     parmakla(H, D.tusOf(bilgi(H).beklenen).code, { button: 2 });
     assert.equal(n(), 1);
+});
+
+// ── Yanlış basış: çocuk cezalanmaz, doğru tuş görünür ──
+console.log('Yanlış basış');
+const SATIR = bolumler.findIndex((b) => b.tur === 'satir' && b.metin.length > 60) + 1, SM = bolumler[SATIR - 1].metin;
+const sinifli = (H, c) => H.alan().querySelector('.op-satirlar__ic').querySelectorAll('.' + c).length;
+const yazMetin = (H, m) => [...m].forEach((ch) => klavye(H, ch));
+const dogrulukYazi = (H) => H.alan().querySelector('.op-serit__alt').textContent;
+dene('satırda fazla basılan bir tuş yalnız o harfi yanlış yapar, satırın kalanı kaymaz', () => {
+    const H = ac(); sec(H, SATIR);
+    yazMetin(H, SM.slice(0, 4)); klavye(H, 'z'); yazMetin(H, SM.slice(4));
+    assert.equal(bilgi(H).mod, 'sonuc');
+    assert.deepEqual([sinifli(H, 'is-dogru'), sinifli(H, 'is-duzeltildi'), sinifli(H, 'is-yanlis')], [SM.length - 1, 1, 0]);
+    assert.match(dogrulukYazi(H), new RegExp('%' + Math.floor((SM.length - 1) * 100 / SM.length)));
+});
+dene('satırda yanlış basılan ya da atlanan harften sonra yazmayı sürdüren çocuk da yerini yitirmez', () => {
+    // i: kendisi, sonraki ve ondan sonraki harf birbirinden farklı olan ilk yer
+    const i = [...SM].findIndex((c, j) => j > 3 && c !== SM[j + 1] && c !== SM[j + 2] && SM[j + 1] !== SM[j + 2]);
+    for (const m of [SM.slice(0, i) + 'z' + SM.slice(i + 1), SM.slice(0, i) + SM.slice(i + 1)]) {
+        const H = ac(); sec(H, SATIR);
+        yazMetin(H, m);
+        assert.equal(bilgi(H).mod, 'sonuc', m);
+        assert.deepEqual([sinifli(H, 'is-dogru'), sinifli(H, 'is-yanlis')], [SM.length - 1, 1], m);
+    }
+});
+dene('yanlıştan sonra doğru tuş ve kuklası belirginleşir, cümle parmağı söyler; doğruda söner', () => {
+    const H = ac(); sec(H, 3);
+    const b = bilgi(H).beklenen, tus = () => H.alan().querySelector(`[data-code="${D.tusOf(b).code}"]`).classList.contains('is-yardim');
+    klavye(H, 'z'); klavye(H, 'z');
+    assert.equal(tus(), true);
+    assert.match(H.alan().querySelector('.op-yonerge').textContent, /burada: s(ol|ağ) işaret parmağın\.$/);
+    klavye(H, b);
+    assert.equal(tus(), false);
+    assert.doesNotMatch(H.alan().querySelector('.op-yonerge').textContent, /burada/);
+});
+dene('kutuda aynı harfe iki kez yanlış basmak bir yanlış sayılır', () => {
+    const H = ac(), no = bolumler.findIndex((b) => b.tur === 'kutu' && !b.metin.includes(' ')) + 1, n = bolumler[no - 1].metin.length;
+    sec(H, no);
+    assert.ok(oyna(H, { dur: () => bilgi(H).mod === 'kutu' }));
+    klavye(H, 'z'); klavye(H, 'z');
+    assert.ok(oyna(H, { dur: sonuc(H) }));
+    assert.match(dogrulukYazi(H), new RegExp('%' + Math.floor((n - 1) * 100 / n)));
+});
+dene('takılan çocuk: ilk tekrar aynı metin, sonra kısalır (en çok 2 yıldız); başarınca sıradaki bölüm yine tam', () => {
+    const H = ac(); sec(H, SATIR);
+    const boy = () => H.alan().querySelector('.op-satirlar__ic').torun().filter((e) => e.classList.contains('op-harf')).length, boylar = [boy()];
+    for (let i = 0; i < 3; i++) { assert.ok(oyna(H, { p: 0, dur: sonuc(H), bas: (h, c) => { klavye(h, 'z'); klavye(h, D.tusOf(bilgi(h).beklenen) ? bilgi(h).beklenen : c); } })); H.ilerlet(2600); boylar.push(boy()); }
+    assert.equal(boylar[1], boylar[0]);
+    assert.ok(boylar[2] < boylar[1] && boylar[3] < boylar[2] && boylar[3] >= 15, boylar.join(' '));
+    assert.ok(oyna(H, { dur: sonuc(H) }));
+    assert.equal(bilgi(H).sonuc, '2');
+    return boylar.join(' → ');
+});
+dene('her beş harften birinde yanılan çocuk takılmadan ilerler (20 çocuk)', () => {
+    let tekrar = 0;
+    for (let c = 1; c <= 20; c++) {
+        const H = ac(), r = rng(c * 77); let onceki = false;
+        sec(H, 1);
+        assert.ok(oyna(H, { p: 0.8, r, dur: () => { const t = bilgi(H).sonuc === 'tekrar'; if (t && !onceki) tekrar++; onceki = t; return bilgi(H).bolum === '5/' + bolumler.length; }, sinir: 9000 }), 'çocuk ' + c + ' takıldı');
+    }
+    return 'ilk 4 bölümde çocuk başına ' + (tekrar / 20).toFixed(1) + ' tekrar';
 });
 
 // ── Yıldız ──

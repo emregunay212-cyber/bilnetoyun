@@ -87,7 +87,7 @@ const ODAK = {
     'siralama': { x: 0.53, y: 0.15, olcek: 0.81 },
     // Açık zeminli arayüzlerde içerik küçük kalıyordu: yakınlaştır
     'harf-tanima': { x: 0.15, y: 1, olcek: 0.8 },             // kuma oyulmuş harf
-    'on-parmak': { x: 0.5, y: 0.37, olcek: 0.6 },             // basılacak tuş
+    'on-parmak': { x: 0.655, y: 0.95, olcek: 0.49 },        // Zürafa kukla I tuşuna uzanıyor, yanında Tavşan ve Kurbağa
     'hece-birlestirme': { x: 0.26, y: 1, olcek: 0.7 },       // Kirpi, "ke" ve sudaki "bek"
     'desen': { x: 0.44, y: 0, olcek: 0.7 },   // sevinen Panda + boncuk dizisi
     'sayi-sayma': { x: 0.19, y: 0.94, olcek: 0.62 },          // vagonda sayılmış yolcular

@@ -106,6 +106,7 @@ function hub(slug, modulAdi, { tohum = 1, kayit = {}, depo = new Map() } = {}) {
     const isler = [];
     const doc = new Dugum('document');
     doc.body = new Dugum('body'); doc.appendChild(doc.body); doc.activeElement = doc.body; doc.hidden = false; doc.visibilityState = 'visible';
+    doc.currentScript = { src: 'http://sahte/js/dosya.js' };
     doc.createElement = (x) => new Dugum(x);
     doc.createElementNS = (n, x) => new Dugum(x);
     doc.createTextNode = (x) => String(x);
@@ -115,7 +116,7 @@ function hub(slug, modulAdi, { tohum = 1, kayit = {}, depo = new Map() } = {}) {
     const sil = (kimlik) => { const i = isler.findIndex((x) => x.kimlik === kimlik); if (i >= 0) isler.splice(i, 1); };
     const pencere = [];
     const g = {
-        document: doc, console, Promise, performance: { now: () => t },
+        URL, Image: class {}, document: doc, console, Promise, performance: { now: () => t },
         Date: class extends Date { static now() { return t; } },
         setTimeout: kur, clearTimeout: sil, requestAnimationFrame: (f) => kur(f, 50), cancelAnimationFrame: sil,
         matchMedia: () => ({ matches: false }), getComputedStyle: () => ({ fontSize: '20px' }), addEventListener() {}, removeEventListener() {},

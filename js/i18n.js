@@ -85,7 +85,7 @@ const TR = {
         'sayi-sayma': 'Yolcuları say, doğru bileti seç!',
         'harf-tanima': 'Harfi kumda bul, parmağınla çiz, kaleyi yap!',
         'klavye-kasifi': 'Tıkır fotoğraf çeker, altını sen yazarsın; takılırsan yanan tuşa bak!',
-        'on-parmak': 'Parmaklarını orta sıraya koy, yanan tuşa yanan parmakla bas!',
+        'on-parmak': 'Parmaklarını orta sıraya koy, yanan tuşa aynı renkteki kuklanla bas!',
         'donanim-dagi': 'Parçanın adını klavyede yaz; tavşan bir üst basamağa zıplasın!',
         'labirent-dunyasi': 'Ok tuşlarına bas ya da parmağını sürükle; yıldızları topla, bayrağa ulaş!',
         'sekil-bulmaca': 'Tahta parçayı yerine oturt, oyuncak canlansın!',
