@@ -303,7 +303,7 @@ test.describe('Klavye Kâşifi — canlı akış', () => {
     });
 
     test('son kısım (Noktalama) bitince kutlama katmanı açılır; ? ve ! Shift ile yazılır', async ({ page, errors }) => {
-        test.setTimeout(120000);
+        test.setTimeout(240000);      // 72 tur: ekran kartsız WebKit'te tek başına 80 sn, yüklü bilgisayarda 120 sn'yi aşıyor
         await openGame(page);
         await startAt(page, 32);
         await expect(game(page)).toHaveAttribute('data-kisim', 'noktalama');
