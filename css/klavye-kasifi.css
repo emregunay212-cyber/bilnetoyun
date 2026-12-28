@@ -172,7 +172,7 @@
     align-self: center;
     justify-self: center;
     z-index: 1;
-    width: calc(var(--foto-b, 150px) * 0.82);
+    width: var(--foto-e, 123px);
     height: var(--foto-b, 150px);
     box-sizing: border-box;
     padding: calc(var(--foto-b, 150px) * 0.045) calc(var(--foto-b, 150px) * 0.045) 0;
@@ -197,10 +197,12 @@
     display: grid;
     place-items: center;
     font-weight: 700;
-    font-size: max(14px, calc(var(--foto-b, 150px) * 0.105));
+    font-size: var(--foto-yazi, 14px);
     line-height: 1;
     white-space: nowrap;
 }
+/* Bölümün sözleri alt alta: eni en uzun sözün eni (yalnız ölçülür, görünmez) */
+.kk-olcu { position: absolute; visibility: hidden; white-space: pre; font: 700 100px/1 var(--font-display); letter-spacing: 0.06em; }
 .kk-resim {
     position: absolute;
     inset: 0;
@@ -209,7 +211,9 @@
     place-items: center;
 }
 .kk-resim__tuval { grid-area: 1 / 1; width: 94%; height: 94%; object-fit: contain; }
-.kk-resim__soz { grid-area: 1 / 1; font-weight: 700; font-size: 1rem; color: var(--murekkep); }
+.kk-resim__soz { grid-area: 1 / 1; font-weight: 700; font-size: var(--foto-yazi, 14px); color: var(--murekkep); }     /* resim inmediyse: altyazıyla aynı boy, fotoğrafa sığar */
+.kk-slot .kk-resim__soz { font-size: 0.875rem; }
+:is([data-bicim="dik"], [data-bicim="yan"]) .kk-slot .kk-resim__soz { display: none; }     /* telefonda defterin gözü sözden dar */
 .kk-resim--manzara { background-color: #CFEBF7; background-repeat: no-repeat; }
 .kk-resim--tam { background-size: cover; background-position: 50% 45%; }
 .kk-resim.is-gri { filter: grayscale(1) contrast(0.7) brightness(1.18); opacity: 0.55; }
@@ -249,7 +253,7 @@
 [data-bicim="yan"]:not(.kk-game--serit) .kk-card { grid-area: sol; align-self: end; height: var(--metin-b); }
 [data-bicim="yan"].kk-game--serit .kk-sahne { display: none; }
 [data-bicim="yan"].kk-game--serit .kk-foto { grid-area: kart; justify-self: start; align-self: center; margin: 0 0 0 8px; }
-[data-bicim="yan"].kk-game--serit:not(.kk-game--fotosuz) .kk-card { padding-left: 98px; }
+[data-bicim="yan"].kk-game--serit:not(.kk-game--fotosuz) .kk-card { padding-left: var(--foto-yer, 98px); }
 [data-bicim="yan"].kk-game--serit .kk-ust { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; align-content: space-between; }
 [data-bicim="yan"].kk-game--serit .kk-instruction { order: 3; flex: 1 0 100%; min-height: 0; height: 38px; font-size: 0.875rem; padding: 0 1px; }
 
@@ -433,8 +437,15 @@
 .kk-key--shift { background: #DDF3F0; box-shadow: inset 0 -4px 0 #B4DBD6, 0 0 0 1px #7FB5AF; font-size: clamp(14px, calc(var(--tus-b) * 0.32), 28px); font-weight: 600; }
 [data-bicim="dik"] .kk-key--shift,
 [data-bicim="yan"] .kk-key--shift { font-size: clamp(14px, calc(var(--tus-e) * 0.3), 20px); }
+/* yatık telefonda tuş 29 px'e iner: işaret sağda, rakam solda; Shift yazısı kapağına sığar */
+[data-bicim="yan"] .kk-key__shift { right: 2px; }
+[data-bicim="yan"] .kk-key--dual .kk-key__cap { transform: translate(-42%, 12%); }
+[data-bicim="yan"] .kk-key--shift .kk-key__cap { letter-spacing: -0.03em; }
 @media (max-width: 599px) {
     [data-bicim="dik"] .kk-key--shift .kk-key__cap { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.9375rem; }
+    /* dar tuş: işaret üstte, rakam altta, birbirine değmez */
+    [data-bicim="dik"] .kk-key__shift { top: 1px; right: 3px; }
+    [data-bicim="dik"] .kk-key--dual .kk-key__cap { transform: translate(-16%, 34%); }
 }
 .kk-key--shift.is-on { background: var(--kk-yesil); color: white; box-shadow: inset 0 -4px 0 #125A55, 0 0 0 1px #125A55; }
 
