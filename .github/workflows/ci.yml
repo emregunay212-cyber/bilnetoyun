@@ -16,7 +16,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, "gecici/**"]
 
 # Aynı PR'a yeni push gelince eski koşuyu iptal et (runner dakikası + hız). master'da da: yeni yayının tam denetimi öncekini kapsar.
 concurrency:
