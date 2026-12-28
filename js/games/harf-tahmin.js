@@ -12,6 +12,7 @@ const HarfTahmin = (() => {
   let myMisses = new Set();
   let isMyTurn = false;
   let gameOver = false;
+  let donusSaati = null;      // rakip çıkınca ana sayfaya dönüş
 
   // Güvenlik (XSS): ağdan gelen metni (ad/kelime/harf) HTML'e basmadan önce kaçışla
   function escapeHTML(s){
@@ -179,24 +180,19 @@ const HarfTahmin = (() => {
         myGuessedLetters.push(data.letter);
         if (data.hit) {
           myHits.add(data.letter);
-          data.positions.forEach(pos => { myRevealed[pos] = data.revealed[pos]; });
-          isMyTurn = true; // Doğru bildi, sıra bende kalıyor
           AudioManager.play('success');
         } else {
           myMisses.add(data.letter);
-          isMyTurn = false; // Yanlış bildi, sıra karşıya
           AudioManager.play('error');
         }
       } else {
         // Opponent's guess on my word
         opGuessedLetters.push(data.letter);
-        if (data.hit) {
-          data.positions.forEach(pos => { opRevealed[pos] = data.revealed[pos]; });
-          isMyTurn = false; // Rakip doğru bildi, sıra onda kalıyor
-        } else {
-          isMyTurn = true; // Rakip yanlış bildi, sıra bana geçiyor
-        }
       }
+      // Açılan yerler ve sıra odadan gelir: doğru harf sırayı tutar, hakkı biten bekler, birlikte gelen iki harf yitmez
+      const ac = (acik) => acik.map((eski, i) => data.revealed[i] || eski);
+      if (data.guesser === gameData.yourRole) myRevealed = ac(myRevealed); else opRevealed = ac(opRevealed);
+      isMyTurn = data.siraSende;
       updateUI();
     });
 
@@ -220,7 +216,8 @@ const HarfTahmin = (() => {
     Multiplayer.on('OPPONENT_LEFT', () => {
       gameOver = true;
       showToast(TR.mp.opponentLeft);
-      setTimeout(() => App.showHub(), 3000);
+      clearTimeout(donusSaati);
+      donusSaati = setTimeout(() => App.showHub(), 3000);
     });
 
     Multiplayer.on('ERROR', (data) => {
@@ -290,6 +287,7 @@ const HarfTahmin = (() => {
   }
 
   function destroy() {
+    clearTimeout(donusSaati);      // çocuk o arada başka oyun açtıysa oradan atılmasın
     Multiplayer.offAll();
     if (container) container.innerHTML = '';
   }

@@ -1621,11 +1621,11 @@
       "anlat": ["kelime", "yaris", "bulmaca", "harf"],
       "anahtar": ["wordle"],
       "gorunus": ["yesil", "sari", "kutu", "gizli", "tahmin", "5 harf", "bes harf"],
-      "teaches": "Kelime bilgisi ve tümdengelim",
-      "short": "Birer kelime saklayın, sırayla tahmin edin: arkadaşının kelimesini ilk sen bul.",
-      "about": "Kelime Tahmin, arkadaşının sakladığı kelimeyi bulmaya çalıştığın iki kişilik online bir oyundur. İkiniz de birer kelime saklar, sonra sırayla birbirinizin kelimesini tahmin edersiniz. Yeri doğru olan harf yeşil olur; kelimeyi ilk bulan kazanır. Kelime dağarcığını ve mantıksal çıkarımı geliştirir. Ücretsiz, üyeliksiz online çok oyunculu.",
-      "players": "Online çok oyunculu",
-      "players_range": [2, null],
+      "teaches": "Harflerin yerinden çıkarım yapma, doğru yazım, kelime bilgisi",
+      "short": "Arkadaşının sakladığı kelimeyi bul: harfi yerindeyse saksıda çiçek açar.",
+      "about": "Kelime Tahmin, karşı balkondaki sincabın sakladığı kelimeyi harf harf bulduğun bir oyundur. Bir kelime yazıp saksılara ekersin: harf yerindeyse çiçek açar, harf kelimede var ama yeri başkaysa tomurcuk çıkar, kelimede yoksa toprak boş kalır. Bu üç işarete bakıp sonraki kelimeni seçersin. “Zıp’la oyna” yolunda altı bölüm vardır: dört harfli kelimelerle başlar, altı harflilere kadar gider; ikinci bölümden sonra sen de kelime saklarsın, Zıp arar. “Arkadaşınla” ise iki kişi sırayla birbirinin kelimesini arar; 3-8 harf ve 5, 10, 15 ya da sınırsız tahmin seçilir. Oyunun sonunda iki kelimenin anlamı ve örnek cümlesi yazar. Harflerin yerinden sonuç çıkarma, doğru yazım ve kelime bilgisi çalışılır. Ücretsiz, üyeliksiz, tarayıcıda oynanır.",
+      "players": "Tek kişilik (Zıp ile) ya da online 2 kişi",
+      "players_range": [1, 2],
       "active": true,
       "stars": 0,
       "added": "2026-03-31",
@@ -1635,8 +1635,8 @@
         "stars": 40
       },
       "files": {
-        "js": ["js/harf-ipucu.js", "js/harf-klavyesi.js", "js/sozcuk-bankasi.js", "js/games/kelime-tahmin.js"],
-        "css": ["css/harf-klavyesi.css"]
+        "js": ["js/oyun-gorsel.js", "js/gorsel/ortak.js", "js/gorsel/kelime-tahmin.js", "js/harf-ipucu.js", "js/harf-klavyesi.js", "js/sozcuk-bankasi.js", "js/games/kelime-tahmin-motor.js", "js/games/kelime-tahmin.js"],
+        "css": ["css/harf-klavyesi.css", "css/kelime-tahmin.css"]
       }
     },
     {
