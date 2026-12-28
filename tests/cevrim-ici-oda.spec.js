@@ -222,7 +222,7 @@ for (const [slug, bitir, kart, sozler, tekrar] of [
         for (const h of 'BAL') { await harfler(A.p, h); await expect(A.p.locator('#my-reveal')).toContainText(h); }
         await sonHak(A, B);
         await harfler(B.p, 'Z');
-    }, '.mp-game-over', ['Kazandın', 'Kaybettin'], '#mp-play-again'],
+    }, '.mp-game-over', ['Kazandın', 'önce yaktı'], '#mp-play-again'],
 ]) {
     test(`${slug}: iki sonuç da kalır; "Tekrar Oyna" ile kurulan yeni oda eski maçın saatiyle kapanmaz`, async ({ context }) => {
         const S = await ikiSayfa(context, slug), [A, B] = S, o = OYUNLAR[slug], oda = await macaGir(S, o, 'oda');
