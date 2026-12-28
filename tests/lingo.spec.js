@@ -264,8 +264,9 @@ test('art arda dokunuş tek dokunuştur: "Sonraki", "Devam et", pano ve takımda
     expect(await dolu(), '"Devam et"in altındaki tuş').toBe(0);
     await yaz(page, page, 'ALEM'); await page.keyboard.press('Enter');
     await expect(page.locator('#nextBtn')).toBeVisible(); await page.waitForTimeout(760);
-    await cift([60, 500]);
-    await expect(page.locator('#anlam'), 'çift dokunan da bekletir').toHaveClass(/bekler/);
+    await cift([60, 500], 4, 220);
+    await expect(page.locator('#anlam'), 'art arda dokunan da bekletir').toHaveClass(/bekler/);
+    await expect(page.locator('#nextBtn')).toBeVisible();
     await page.waitForTimeout(600);
     await sabirsiz('#nextBtn');
     await boy(page, 6);
