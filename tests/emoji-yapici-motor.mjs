@@ -45,7 +45,8 @@ const P3 = ['brow', 'eyes', 'mouth'];
     // Adı yazmayan olayda akla yatan duygu yanlış sayılmaz; iki duyguyu birden kabul eden olay ikisi bir arada olan yüzü de kabul eder
     for (const [olay, ...L] of [['Fil hortumuyla resim yaptı', 'mutlu'], ['Robotum kendi kendine dans etti', 'mutlu'], ['Kapımızı penguen çaldı', 'mutlu'], ['Havucum boyumdan uzun çıktı', 'mutlu'], ['Balkabağı ev kadar büyümüş', 'mutlu'],
         ['Cetvelimi sormadan aldılar', 'uzgun', 'kizginuzgun'], ['Muz kabuğunu yere atmışlar', 'uzgun'], ['Balonum uçtu', 'kizgin', 'saskinuzgun'], ['İlk kez trene biniyorum', 'korkmus', 'eglenceli']]) for (const d of L) assert.ok(M.OLAYLAR.find((o) => o.metin === olay).kabul.includes(d), `${olay}: ${d}`);
-    assert.ok(M.OLAYLAR.filter((o) => /Otobüs yolu|Yeni sınıfta/.test(o.metin)).every((o) => !o.adsiz), 'duygusu olaydan çıkmayan olay adsız sorulmaz');
+    assert.ok(M.OLAYLAR.filter((o) => /Otobüs yolu|Yeni sınıfta|Uçak çok|İlk kez trene/.test(o.metin)).every((o) => !o.adsiz), 'duygusu olaydan çıkmayan olay adsız sorulmaz');
+    assert.ok(M.OLAYLAR.every((o) => !o.adsiz || !(o.kabul.includes('korkmus') && o.kabul.includes('heyecanli'))), 'korkuyu da sevinci de kabul eden olay adsız sorulmaz: parçaları birbirine karışınca yüz okunmuyor');
     for (const d of M.KARISIK) assert.ok(M.OLAYLAR.filter((o) => o.duygu === d).length >= 3);
     for (const a in M.ADSIZ) assert.ok(M.OLAYLAR.some((o) => o.adsiz && o.anahtar === a), a + ': bu seçenek satırını kullanan adsız olay var');
     for (const [d, S] of [...Object.entries(M.SECENEK), ...Object.entries(M.ADSIZ)]) for (const [j, k] of P3.entries()) {   // ilk öbek örneğin parçası; "kaş yok" hiç yok
@@ -66,16 +67,26 @@ function birlesim(s) {
 /** Duyguyu doğru bilen çocuk haksız yere yanılmaz. Adsız siparişte:
     1. mutluyu ya da heyecanlıyı kabul eden olayda her gülen yüz (gülen ağız; çatık ya da kederli olmayan kaş; uykulu ya da yaşlı olmayan göz) kabul edilir
     2. parçalarının her biri kabul edilen bir duyguya uyan yüz, parçalar ayrı duygulardan gelse de kabul edilir. İki istisna, ikisi de 1-4. bölümde öğretilen fark:
-       korkulu olay (titreyen ağzın kaşı havada değil, ortası kalkıktır) ve "Balonum uçtu"da açık ağız (o şaşkınlıktır, kederli ya da çatık kaşla olmaz) */
+       korkulu olay (titreyen ağzın kaşı havada değil, ortası kalkıktır) ve "Balonum uçtu"da açık ağız (o şaşkınlıktır, kederli ya da çatık kaşla olmaz)
+    Adı yazan siparişte de:
+    3. uykulu göz ve uyuyan (6. bölümde gülümseyen) ağızla, çatık olmayan her kaş kabul edilir
+    4. yüzü o duyguya YAKIN gösteren ama tabloda olmayan parça seçeneklerde yoktur (kabul edilen başka duygununsa olur). Liste çizilmiş yüzlere bakılarak yazıldı; duygu tablosundan çıkarılamaz */
+const YAKIN = {
+    uzgun: { eyes: [2, 7], mouth: [3] }, kizgin: { eyes: [2, 7], mouth: [3] }, korkmus: { eyes: [2, 7] }, uykulu: { brow: [2, 6] }, utangac: { eyes: [7], mouth: [5] },
+    sevincten: { brow: [4] }, kizginuzgun: { eyes: [2, 7], mouth: [3] }, saskinuzgun: { brow: [5], eyes: [2, 7] },
+};
 function haksizYok(s) {
+    if (!s.sekmeler.includes('eyes')) return;
     const G = s.kabul.some((d) => d === 'mutlu' || d === 'heyecanli'), kabul = (d) => s.kabul.includes(d);
+    for (const d of s.kabul) for (const k in YAKIN[d]) for (const i of YAKIN[d][k]) assert.ok(!s.secenek[k].includes(i) || s.kabul.some((x) => M.DUYGU[x][k].includes(i)), `${s.olay.metin}, ${d}: "${M.ADLAR[k][i]}" yüzü o duyguya yakın gösterir, sunulmaz`);
     for (const brow of s.secenek.brow) for (const eyes of s.secenek.eyes) for (const mouth of s.secenek.mouth) {
         const y = { brow, eyes, mouth, accessory: kabul('utangac') ? M.YANAK : 0 }, ad = `${s.olay.metin}: kaş ${brow}, göz ${eyes}, ağız ${mouth}`;
         if (s.kabul.some((d) => M.uyar(y, d))) continue;
+        assert.ok(!(((kabul('uykulu') && [3, 5, 10].includes(mouth)) || (kabul('uykumutlu') && mouth === 0)) && eyes === 7 && brow !== 3), ad + ' uykulu yüz, yanlış sayılıyor');
+        if (s.adli) continue;                                         // adı yazan siparişte başka duygunun yüzü yanlıştır, söz onu söyler
         assert.ok(!(G && [0, 1, 4, 6, 8].includes(mouth) && ![3, 5].includes(brow) && ![7, 9].includes(eyes)), ad + ' gülen yüz, yanlış sayılıyor');
         const karisim = P3.every((k) => s.kabul.some((d) => M.DUYGU[d][k].includes(y[k])));
-        assert.ok(!(kabul('uykulu') && eyes === 7 && [3, 5, 10].includes(mouth) && brow !== 3), ad + ' uykulu yüz, yanlış sayılıyor');
-        assert.ok(!karisim || kabul('korkmus') || (kabul('uzgun') && kabul('saskin') && [3, 10].includes(mouth)), ad + ': her parçası kabul edilen bir duygunun, yüz yanlış sayılıyor');
+        assert.ok(!karisim || (kabul('korkmus') && mouth === 9 && [2, 6].includes(brow)) || (kabul('uzgun') && kabul('saskin') && [3, 10].includes(mouth)), ad + ': her parçası kabul edilen bir duygunun, yüz yanlış sayılıyor');
     }
 }
 /** Adsız siparişte kabul edilen her tek duygunun yüzü, sekmelerdeki parçalarla gerçekten dikilebilir */
@@ -106,7 +117,8 @@ function yapilir(s) {
                 const o = M.ornekYuz(s);
                 assert.deepEqual(M.DUYGULAR.filter((d) => M.uyar(o, d)), [s.duygu], ad + ': örnek yalnız o duyguya uyar');
                 for (const k of s.sekmeler) { assert.ok(s.secenek[k].includes(o[k]), ad + ': örneğin parçası seçeneklerde'); assert.equal(new Set(s.secenek[k]).size, k === 'accessory' ? 2 : 4); }
-                if (s.adli) gorulen.add(s.duygu); else { adsiz++; assert.ok(gorulen.has(s.duygu), ad + ': adsız sorulmadan önce adıyla geçti'); assert.ok(s.olay.adsiz && s.sekmeler.includes('accessory')); yapilir(s); haksizYok(s); }
+                haksizYok(s);
+                if (s.adli) gorulen.add(s.duygu); else { adsiz++; assert.ok(gorulen.has(s.duygu), ad + ': adsız sorulmadan önce adıyla geçti'); assert.ok(s.olay.adsiz && s.sekmeler.includes('accessory')); yapilir(s); }
                 assert.equal(s.adli, !(no === 5 && i >= 2), 'yalnız 5. bölümün son üçünde ad yok');
                 assert.equal(s.ornek, no === 3 || no === 4 || (no === 2 && s.duygu === 'kizgin') || (no === 5 && i < 2));
             });
@@ -169,10 +181,12 @@ const bilen = (p) => (T, r) => { if (T.yanlis || r() < p) ornekGibi(T); else { d
     console.log(`Robotlar: rastgele basanın 3 yıldız payı %${rapor.join(' · %')}; %75 bilen: %${Math.round(pay[3] * 100)} üç, %${Math.round(pay[2] * 100)} iki yıldız`);
 }
 
-{   // Unutulan yanak tek yanlıştır: yanak seçilmeden yeniden dikilmez, puan bir kez düşer. Bölüm sonunun kısa sözü çocuğun diktiği parçayı söyler.
+{   // Yanak da seçilir: sekmesine bakılmadan dikilmez, yanlış sayılmaz. "Yanak yok" utangaçta tek yanlıştır, ötekilerde doğrudur. Bölüm sonunun kısa sözü çocuğun diktiği parçayı söyler.
     let s; for (let t = 1; !s; t++) s = M.bolumKur(5, t).find((x) => !x.adli && x.duygu === 'utangac' && x.kabul.length === 1);
     const T = M.tezgah(s), o = M.ornekYuz(s);
     for (const k of P3) M.sec(T, k, o[k]);
+    assert.deepEqual([M.eksik(T), M.dik(T), T.yanlis], ['accessory', null, 0], 'bakılmayan yanak sekmesi puan düşürmez');
+    assert.ok(M.sec(T, 'accessory', 0));
     assert.deepEqual(M.dik(T).uymayan, ['accessory']);
     for (let i = 0; i < 5; i++) assert.equal(M.dik(T), null, 'yüz değişmeden yeniden dikilmez');
     assert.deepEqual([T.yanlis, M.eksik(T), M.SEC.accessory, Object.keys(T.parlak).length], [1, 'accessory', 'Yanak seç', 0]);
