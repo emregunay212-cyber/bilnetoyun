@@ -26,7 +26,8 @@
         const { banka, degerlendir } = o, rnd = o.rnd || Math.random, yaz = o.yaz || {};
         const D = o.kullanilan && typeof o.kullanilan === 'object' && !Array.isArray(o.kullanilan) ? o.kullanilan : {};
         const stats = { best: say(o.stats && o.stats.best, 540), episodes: say(o.stats && o.stats.episodes, 1e6) };
-        let S = null, kelime = null, G = [], C = [], gecti = new Set();     // C: boş boğumlara yazılan harfler; gecti: bütün kelimeyi yazarken üstünden geçilen açık harfler
+        let S = null, kelime = null, G = [], C = [];     // C: boş boğumlarda görünen harfler, soldan sağa
+        let basilan = [], yol = [], sabit = 0;                                   // basilan: kelimenin başından ya da son Sil'den beri basılanlar; yol: her birinin yeri; sabit: Sil'den sonra kalan harf sayısı
 
         const ilk = () => (S.kip === 'team' ? 1 : 0);
         const boy = () => EN_AZ + S.b;
@@ -115,33 +116,68 @@
             return r;
         }
 
-        /* ---------- yazma ---------- */
-        function yazBosalt() { C = []; gecti = new Set(); }
-        /** Harf sıradaki boş boğuma girer → { i }. Kelimeyi baştan yazan çocuk açık harfi de yazar: imleçten hemen önceki açık harf
-            bir kez "geçilir" → { atla: i }. Yalnız öndeki açık harfleri de yazdıysa: boşları dolduran çocuğun ikinci K'si (DİKKAT) boğuma girer. Yer yoksa null. */
+        /* ---------- yazma ----------
+           Açık harf dururken her çocuk başka yazar: yalnız boşları · kelimeyi baştan sona · ilk harfe basıp sonra boşları · ilk boştan ya da ilk
+           harften sonrasını… Hangisi olduğu tek harften anlaşılmaz. Bu yüzden basılan harflerin hepsi saklanır ve her basışta BAŞTAN okunur.
+           Sayılar: tests/lingo-motor.mjs "Yazma biçimleri"; bir biçim için kural eklemeden önce hepsi orada ölçülür. */
+        function yazBosalt() { C = []; basilan = []; yol = []; sabit = 0; }
+        /** Basılan harflerin boğumlara bütün dizilişleri: her açık harfe ya basılmıştır ya da atlanmıştır.
+            → { d: boş boğumlara giren harfler, yol: her harfin yeri, e: tutarsızlık (açık harflerin birine basıp ötekini atlamak) } */
+        function dizilisler(T, bos) {
+            const on = sabit ? bos[sabit - 1] + 1 : 0, bas = sabit < bos.length ? bos[sabit] : G.length, acik = G.map((_, i) => !bos.includes(i)), L = [];
+            (function yuru(p, t, d, iz, z) {                              // p: sıradaki boğum, t: sıradaki harf; on…bas: yazmaya başlanan yerdeki açık harfler, atlanması olağan
+                if (t === T.length) { L.push({ d, yol: iz, e: z.e + 2 * Math.min(z.basti, z.atladi) }); return; }
+                if (p === G.length) return;
+                if (!acik[p]) { yuru(p + 1, t + 1, [...d, T[t]], [...iz, p], z); return; }
+                if (G[p] === T[t]) yuru(p + 1, t + 1, d, [...iz, p], p >= bas ? { ...z, basti: z.basti + 1 } : z.ara ? { ...z, e: z.e + 4 } : z);
+                yuru(p + 1, t, d, iz, p >= bas ? { ...z, atladi: z.atladi + 1 } : p > on ? { ...z, ara: true } : z);
+            }(on, 0, C.slice(0, sabit), [], { basti: 0, atladi: 0, ara: false, e: 0 }));
+            return L;
+        }
+        const dogruMu = (d, bos) => d.every((x, n) => x === G[bos[n]]);
+        /** T kelimenin başındaki açık harflerle mi başlıyor */
+        const bastanMi = (T, bos) => T.slice(0, bos[0]).every((x, n) => x === G[n]);
+        /** Dizilişlerden biri, şu sırayla: gizli kelimeyi tamamlayan (doğru bilen çocuğun harfi hiçbir biçimde kaymaz) · ona giden · ekrandakini bozmadan süren · en tutarlı.
+            Boğumlar doluyken ekrandakini yalnız kelimeyi baştan yazan değiştirir: fazladan basılan tuş kelimeyi bozmaz (null). */
+        function diz(T, eski, bos) {
+            const n = bos.length, oynar = C.length < n || (T.length > bos[0] && bastanMi(T, bos));
+            let iyi = null, puan = oynar ? 1e3 : 300;
+            for (const x of dizilisler(T, bos)) {
+                const p = (dogruMu(x.d, bos) ? (x.d.length === n ? 0 : 100) : eski.every((y, i) => y === x.yol[i]) ? 200 : 300) + x.e;
+                if (p < puan) { puan = p; iyi = x; }
+            }
+            return iyi;
+        }
+        /** Harf yazar → { i: boğum } ya da { atla: basılan açık harf }; yer kalmadıysa null. Önceki harflerin yeri değişebilir: boğumlar yazilan'dan çizilir. */
         function harfYaz(h) {
             if (S.o) return null;
-            const bos = bosYer(), i = C.length < bos.length ? bos[C.length] : G.length, j = S.k.find((x) => x < i && !gecti.has(x));
-            // MUM'un son M'sini, EKMEK'in son EK'ini yazan çocuk: kelime de aynı harflerle başlar. Boğuma girer; baştan yazana da doğru kelime çıkar
-            if (i < G.length && G[i] === h && bos.every((x, n) => G[x] === G[n])) { C.push(h); return { i }; }
-            // KUKLA'da K, L, A yazan çocuk: K geçilmişti ama ardından U gelmedi, demek boşları dolduruyor: K de boğuma girer
-            if (!C.length && gecti.size && j !== undefined && G[j] !== h) { C = [...gecti].map((x) => G[x]).slice(0, bos.length - 1); gecti = new Set(); C.push(h); return { i: bos[C.length - 1] }; }
-            if (j !== undefined && j > (C.length ? bos[C.length - 1] : -1) && G[j] === h) { gecti.add(j); return { atla: j }; }
-            if (i === G.length) return null;
-            C.push(h);
-            return { i };
+            const bos = bosYer(), bas = bos[0];
+            if (bas === 1 && !C.length && h === G[0] && h !== G[1]) yazBosalt();                               // ilk harfe bir daha basan baştan başlıyordur
+            let T = [...basilan, h], X = diz(T, yol, bos);
+            // Sığmadı: baştaki açık harflere iki kez basmış olabilir (B, sonra B A L O N) → ikinci başlangıçtan okunur
+            for (let n = 1; !X && !sabit && n <= bas; n++) if (T.length > n + (bas > 1 ? 1 : 0) && bastanMi(T.slice(0, n), bos) && bastanMi(T.slice(n), bos)) { T = T.slice(n); X = diz(T, [], bos); }
+            if (!X) return null;
+            basilan = T; yol = X.yol;
+            if (!(dogruMu(X.d, bos) && dogruMu(C, bos) && C.length > X.d.length)) C = X.d;                      // doğru giden harf boğumundan geri alınmaz (EKMEK'i baştan yazan)
+            const i = yol[yol.length - 1];
+            return S.k.includes(i) ? { atla: i } : { i };
         }
+        /** Son boğumu boşaltır; kalanların yeri artık değişmez, yazı imleçten sürer */
         function sil() {
             if (!C.length || S.o) return -1;
-            const i = bosYer()[C.length - 1];
-            C.pop(); gecti = new Set([...gecti].filter((j) => j < i));
-            return i;
+            C = C.slice(0, -1); sabit = C.length; basilan = []; yol = [];
+            return bosYer()[sabit];
         }
 
         function tahmin(yazilan) {
             const bos = bosYer(), H = yazilan ? Array.from(yazilan) : C;      // yazilan: yalnız boş boğumların harfleri, soldan sağa
             if (S.o) return null;
-            if (H.length < bos.length) return { tur: 'eksik', eksik: bos.length - H.length };
+            if (H.length < bos.length) {
+                // KÖ_ dururken KÖK diyen çocuk K'ye basar, harf baştaki K sayılır. Gir "bitti" demektir: basılanlar boşları tam dolduruyorsa öyle dizilir; hak gitmez, çocuk görür, yeniden Gir'e basar
+                const x = yazilan ? null : dizilisler(basilan, bos).filter((q) => q.d.length === bos.length).sort((a, b) => a.e - b.e)[0];
+                if (x) { C = x.d; yol = x.yol; return { tur: 'dizildi' }; }
+                return { tur: 'eksik', eksik: bos.length - H.length };
+            }
             const h = G.slice(); bos.forEach((i, k) => { h[i] = H[k]; });
             const w = h.join(''), dogru = w === kelime.duz;
             if (!dogru && banka.gecerliMi(w) === false && ++S.x < 3) { sakla(); return { tur: 'gecersiz', h }; }      // kelime değil: hak gitmez; aynı hakta üçüncüsü sayılır
@@ -193,7 +229,7 @@
             ayar(ad, v) { if (v === undefined) return !!D[ad]; if (v) D[ad] = 1; else delete D[ad]; if (yaz.used) yaz.used(D); return v; },
             get kip() { return S.kip; }, get bolum() { return S.b - ilk() + 1; }, get bolumSay() { return BOLUM - ilk(); }, get boy() { return boy(); },
             get kelime() { return kelime; }, get harfler() { return G; }, get acik() { return G.map((h, i) => (S.k.includes(i) ? h : null)); }, get bos() { return bosYer(); },
-            get yazilan() { return C; },
+            get yazilan() { return C; }, get basildi() { return basilan.length > 0; },
             get gecmis() { return S.h; }, get puan() { return S.p; }, get toplam() { return toplam(); }, get sonuclar() { return S.s; }, get calma() { return S.c; }, get sira() { return S.a; },
             get bitti() { return S.o; }, get son() { return S.b === BOLUM - 1; }, get sure() { return sureSn(boy()); },
             get oynandi() { return S.s.length > 0 || S.h.length > 0; }, get seriBitti() { return !!S.o && S.b === BOLUM - 1; },

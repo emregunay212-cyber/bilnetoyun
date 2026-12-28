@@ -5,7 +5,8 @@
      • rastgele basan 1000 seride 1 yıldızı geçmez, takılmaz (kelime denetimi her tahmini geri çevirse de)
      • her hamleden sonra kapat-aç: kelime, tahminler, puan ve jeton aynı; hiçbir şey iki kez yazılmaz
      • eski kayıt okunur, yıldızı yalnız ilk açılışta verilir; yeni yıldız seri bittiği anda
-     • açık harfler, üç yanlışta açılan harf, geçersiz kelime, süre, pes, açık harfi de yazan çocuk
+     • açık harfler, üç yanlışta açılan harf, geçersiz kelime, süre, pes
+     • yazma biçimleri: yalnız eksikleri, baştan sona, ilk harften sonrasını… yazan ve silip yeniden yazan çocuk (gerçek bankanın bütün kelime ve açık harf düzenleri)
      • gerçek bankada her uzunlukta yeter kelime var, art arda yinelenmez
    ============================================ */
 import { createRequire } from 'node:module';
@@ -149,21 +150,76 @@ if (gercek && gercek.liste) dene('Gerçek banka: 2-10 harfin her birinde yeter k
     for (let t = 0; t < 40; t++) assert.equal(bilHepsi(oyun({ b: gercek, tohum: t + 1 })), 9);
     return sayi.join(' ');
 });
-if (gercek && gercek.liste) dene('Yazma, gerçek bankanın her kelimesi ve olabilecek her açık harfiyle: yalnız boşları yazanın harfi yitmez (MUM, EKMEK, KUKLA), baştan yazanınki kaymaz', () => {
-    let durum = 0; const kacan = [];
+
+/* Yazma biçimleri: açık harf dururken çocuklar kelimeyi başka başka yazar. İki tur üst üste bir biçim düzelirken öteki bozuldu: kural değişince HEPSİ burada ölçülür.
+   W: yazılmak istenen kelime, b: boş boğumlar (soldan sağa). '<' Sil, '<<' hepsini sil, '>e' imleçten sonra yalnız eksikler, '>s' imleçten kelimenin sonuna */
+const BICIM = {
+    'yalnız eksikler': (W, b) => b.map((i) => W[i]),
+    'baştan sona': (W) => W,
+    'ilk harf, sonra eksikler': (W, b) => [W[0], ...b.map((i) => W[i])],
+    'ilk boştan sona': (W, b) => W.slice(b[0]),
+    'ilk harften sonrası': (W) => W.slice(1),
+    'baştaki açıklar, sonra eksikler': (W, b) => [...W.slice(0, b[0]), ...b.map((i) => W[i])],
+    'ilk harf, sonra ilk boştan sona': (W, b) => [W[0], ...W.slice(b[0])],
+    'ilk harf, sonra baştan sona': (W) => [W[0], ...W],
+    'ortada bir açık harfe basıp ötekileri geçen': (W, b) => { let n = 0; return W.filter((_, i) => b.includes(i) || i < b[0] || !n++); },
+};
+const ANA = Object.keys(BICIM).slice(0, 5);
+for (const [n, ad] of ANA.entries()) {
+    BICIM[`${ad}; araya yanlış harf girer, siler, imleçten sürdürür`] = (W, b) => { const T = BICIM[ad](W, b), p = Math.floor(T.length / 2); return [...T.slice(0, p), '?', '<', n === 0 || n === 2 ? '>e' : '>s']; };
+    BICIM[`${ad}; sonu yanlış, hepsini siler, başka biçimde yeniden yazar`] = (W, b) => [...BICIM[ad](W, b).slice(0, -1), '?', '<<', ...BICIM[ANA[(n + 1) % 5]](W, b)];
+}
+BICIM['baştan sona; son iki boğumu siler, yeniden yazar'] = (W, b) => [...W, '<', '<', '>e'];
+const yarim = (w, k) => ({ yildiz: 1, seri: { v: 1, m: 'solo', b: w.length - 2, w: w.join(''), k, h: [], p: [0, 0], s: Array.from({ length: w.length - 2 }, () => ({ w: 'AY', r: 0, t: 0 })), r: 0, c: 0, a: 0, j: 0, x: 0, o: null } });
+/** Kelimeyi verilen biçimde yazar → boş boğumlarda görünenler. '?' kabul edilmediyse (boğumlar dolu) Sil'e de basılmaz: çocuk ekrana bakar */
+function yazdir(m, W, bicim) {
+    const b = m.bos; let girdi = true; m.yazBosalt();
+    const bas = (h) => {
+        if (h === '<') { if (girdi) m.sil(); } else if (h === '<<') { while (m.sil() >= 0); } else if (h[0] === '>') { if (m.yazilan.length < b.length) (h === '>e' ? b.slice(m.yazilan.length).map((i) => W[i]) : W.slice(b[m.yazilan.length])).forEach(bas); }
+        else girdi = !!m.harfYaz(h === '?' ? 'J' : h);
+    };
+    BICIM[bicim](W, b).forEach(bas);
+    return m.yazilan.join('');
+}
+if (gercek && gercek.liste) dene('Yazma biçimleri: gerçek bankanın her kelimesi, olabilecek her açık harfiyle, her biçimde boğumlara doğru oturur', () => {
+    let durum = 0; const kusur = {};
     for (const k of gercek.liste({ dil: 'tr' })) {
         const G = [...k.duz], n = G.length;
-        for (let m = 1; m < 2 ** n - 1; m += 2) {          // ilk harf hep açık
-            const acik = G.map((_, i) => i).filter((i) => (m >> i) & 1), seri = { v: 1, m: 'solo', b: n - 2, w: k.duz, k: acik, h: [], p: [0, 0], s: Array.from({ length: n - 2 }, () => ({ w: 'AY', r: 0, t: 0 })), r: 0, c: 0, a: 0, j: 0, x: 0, o: null };
-            const kur = () => oyun({ b: gercek, used: { yildiz: 1, seri } }).m, bos = kur(), bas = kur(), w = eksik(bos);
-            [...w].forEach((h) => bos.harfYaz(h)); G.forEach((h) => bas.harfYaz(h)); durum++;
-            assert.equal(bas.yazilan.join(''), w, `${k.duz} ${acik}: baştan yazan`);
-            if (bos.yazilan.join('') !== w) kacan.push(k.duz);
+        for (let x = 1; x < 2 ** n - 1; x += 2) {          // ilk harf hep açık
+            const m = oyun({ b: gercek, used: yarim(G, G.map((_, i) => i).filter((i) => (x >> i) & 1)) }).m, w = eksik(m); durum++;
+            for (const ad of Object.keys(BICIM).slice(0, durum % 4 ? 9 : undefined)) {      // silip yeniden yazanlar düzenlerin dörtte birinde: test kısa kalsın
+                const y = yazdir(m, G, ad); if (y !== w) (kusur[ad] = kusur[ad] || []).push(`${m.acik.map((h) => h || '_').join('')} ${k.duz}: ${y}`);
+            }
         }
     }
-    // PAPATYA'da PA açık, PATYA eksik: P, A yazan çocuk baştan mı yazıyor belli değil; harfler geçilir, yeniden yazınca girer
-    assert.ok(kacan.length <= 20, `${kacan.length} durumda harf yitti: ${[...new Set(kacan)].join(' ')}`);
-    return `${durum} durum, belirsiz ${kacan.length}: ${[...new Set(kacan)].join(' ')}`;
+    assert.deepEqual(Object.entries(kusur).map(([ad, L]) => `${ad}: ${L.length} (${L.slice(0, 3).join(', ')})`), []);
+    return `${durum} durum x ${Object.keys(BICIM).length} biçim`;
+});
+if (gercek && gercek.liste) dene('Yanlış kelime de istendiği gibi yazılır: en çok %1 kayar; eksik görünen Gir\'de yerine oturur, hak gitmez', () => {
+    const kayan = {}; let deneme = 0;
+    for (let n = 3; n <= 10; n++) {
+        const L = gercek.liste({ dil: 'tr', harf: n }).map((k) => [...k.duz]);
+        for (const G of L) for (const T of L) {
+            const ortak = G.map((_, i) => i).filter((i) => G[i] === T[i]); if (!ortak.includes(0) || ortak.length === n) continue;
+            const m = oyun({ b: gercek, used: yarim(G, ortak) }).m, w = m.bos.map((i) => T[i]).join(''); deneme++;
+            for (const ad of Object.keys(BICIM).slice(0, 9)) {
+                let y = yazdir(m, T, ad); if (y.length < w.length) { assert.equal(m.tahmin().tur, 'dizildi', `${ad}: ${G.join('')} iken ${T.join('')}`); assert.equal(m.gecmis.length, 0); y = m.yazilan.join(''); }
+                if (y !== w) (kayan[ad] = kayan[ad] || []).push(`${m.acik.map((h) => h || '_').join('')} ${T.join('')}: ${y}`);
+            }
+        }
+    }
+    for (const [ad, L] of Object.entries(kayan)) assert.ok(L.length <= deneme * 0.01, `${ad}: ${L.length}/${deneme} (${L.slice(0, 4).join(', ')})`);
+    return `${deneme} yanlış kelime, en çok ${Math.max(0, ...Object.values(kayan).map((L) => L.length))} kayan`;
+});
+dene('Yazma: denetimde bozulan örnekler (BALON, KELEBEK, TELEVİZYON, KUKLA, MUM) ve sınırlar', () => {
+    const w = (s) => ({ s, duz: s, konu: 'x', ipucu: 'x', anlam: '', cumle: '' }), b = banka(() => null, ['BALON', 'KELEBEK', 'TELEVİZYON', 'KUKLA', 'MUM', 'KÖY', 'EKMEK', 'DEDE'].map(w)), ac = (s, k) => oyun({ b, used: yarim([...s], k) }).m;
+    const gorunen = (m, yazilan) => { for (const h of yazilan) m.harfYaz(h); return m.acik.map((h, i) => h || m.yazilan[m.bos.indexOf(i)] || '_').join(''); };
+    for (const [s, k, L] of /** @type {[string, number[], string[]][]} */ ([['BALON', [0, 1], ['LON', 'BLON', 'BALON', 'ALON', 'BBALON']], ['KELEBEK', [0, 4], ['ELEEK', 'ELEBEK', 'KELEBEK', 'KELEEK', 'KKELEBEK']], ['TELEVİZYON', [0, 3, 6], ['ELVİYON', 'ELEVİZYON', 'TELEVİZYON', 'TELVİYON']], ['KUKLA', [0, 1], ['KLA', 'KUKLA', 'KKLA', 'UKLA']], ['MUM', [0, 1], ['M', 'MUM', 'UM', 'MM']], ['EKMEK', [0, 1, 2], ['EK', 'EKMEK', 'EEK', 'KMEK']]])) for (const y of L) assert.equal(gorunen(ac(s, k), y), s, `${s} [${k}] ${y}`);
+    let m = ac('KÖY', [0, 1]); assert.deepEqual(m.harfYaz('K'), { atla: 0 }); assert.equal(gorunen(m, ''), 'KÖ_', 'baştan yazan da olabilir'); assert.equal(m.tahmin().tur, 'dizildi'); assert.equal(gorunen(m, ''), 'KÖK'); assert.equal(m.gecmis.length, 0, 'hak gitmedi'); assert.equal(m.tahmin().tur, 'tahmin');
+    m = ac('KÖY', [0, 1]); assert.equal(gorunen(m, 'KK'), 'KÖK', 'yeniden basınca girer'); assert.equal(m.harfYaz('Z'), null, 'yer yok'); assert.equal(gorunen(m, ''), 'KÖK');
+    m = ac('EKMEK', [0, 1, 2]); assert.equal(gorunen(m, 'EKMAK'), 'EKMAK', 'EK dolmuşken baştan yazan sürdürebilir'); m = ac('DEDE', [0, 1]); assert.equal(gorunen(m, 'DEVE'), 'DEVE');
+    m = ac('BALON', [0]); assert.equal(gorunen(m, 'BBBBBB'), 'B____', 'ilk harfe basıp duranın boğumları B ile dolmaz'); assert.equal(m.tahmin().tur, 'eksik'); assert.ok(m.basildi); assert.equal(m.sil(), -1);
+    m = ac('KUKLA', [0, 1]); assert.equal(gorunen(m, 'KLR'), 'KUKLR', 'yanlış harf öncekileri oynatmaz'); m.sil(); assert.equal(gorunen(m, 'A'), 'KUKLA');
 });
 console.log(`\nlingo-motor: ${gecen} tamam, ${hata} düştü`);
 process.exit(hata ? 1 : 0);
