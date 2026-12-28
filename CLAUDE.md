@@ -425,7 +425,8 @@ const ModulAdi = (() => {
 - `js/harf-klavyesi.js` (`HarfKlavyesi.kur(kap, ayar)`), `js/harf-ipucu.js` (`HarfIpucu`), `js/sozcuk-bankasi.js` (`SozcukBankasi`), stil `css/harf-klavyesi.css`. Yükleniş: ipucu, klavye, banka, oyun (hub'da games.json `files`, iframe'de `<script src>`). Yeni harf klavyesi YAZMA, bunu giydir (`--hk-*`, `--hi-*`; liste CSS'in başında).
 - Klavye kabın enine bakar (6, 8, 11 sütun); 44 px tuş için kap en az 284 px. Harf BASINCA yazılır, gerçek klavyeyi de o dinler: oyun ayrıca `keydown` dinlemez. `kapat(true)` yalnız rakibin sırasında ve oyun bitince; ekran kapanırken `yoket()`. Basılı tutulan tuşun click'ini klavye kendisi yutar (yeni ekrana düşmez). "Kelimeni yaz" sade ekranının dar yerleşimi yalnız `[class="word-setup"]` içindir; köke sınıf ekleyen oyun kendi yerleşimini yazar.
 - Banka: 450 Türkçe + 120 İngilizce, SIRASI SABİT (günün sözcüğü ona bağlı): yeni sözcük kendi boyunun sonuna, çıkarılanın yenisi onun yerine. `duz` ile karşılaştır, `s` göster. Denetim `node tests/sozcuk-bankasi-motor.mjs`.
-- `hazirla()` geniş sözlük (temiz Kelimelik listesi) birleşene dek false; o güne kadar `gecerliMi` bilmediğine null der, yabancıya yalnız `gosterilebilir` (bankadaki) sözcük gider.
+- `hazirla()` geniş listeyi (Kelimelik'in temiz sözlüğü: `games/kelimelik/dict.js` + üç metin dosyası) ilk gerektiğinde indirir; inmezse false döner, sonraki çağrı yeniden dener. Liste yokken `gecerliMi` bilmediğine null der. Rakibe her zaman yalnız `gosterilebilir` sözcük gider.
+- `games/kelimelik/*` adresleri yönlendirilir ya da kapatılırsa dört sözcük oyunu da geniş listesiz (yalnız bankayla) kalır.
 - Test: `npm run test:harf-klavyesi`, `npm run test:sozcuk`; `tests/helpers/kucuk-belge.js` betikleri oyunun index.html'inden okur.
 
 ### Günlük Kelime (`games/gunluk-kelime/`, 25 Ara 2026 baştan yazıldı: Dere Kenarı Gazetesi)

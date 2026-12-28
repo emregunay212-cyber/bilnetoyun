@@ -83,7 +83,7 @@ npm run test:harf-klavyesi              # Kelime oyunlarının ortak harf klavye
 npm run test:sozcuk                     # Ortak sözcük bankası: 450 Türkçe + 120 İngilizce sözcük, sıra, ipucu ve cümle denetimi (tarayıcısız)
 npm run test:donanim-dagi               # Donanım Dağı: terimler Türkçe Q'da yazılır, ikon / lisans kaydı, bölüm temposu, kelime seçimi (tarayıcısız); yazınca zıplama, yanlış tuş, yıldız eşikleri, hız ödülü (page.clock), başka dizilimli klavye, telefonda oyun içi klavye, küçük ekran, her bölümde yana taşma yok, çıkış temizliği (30 test)
 npm run yapboz:check                    # Yapboz resimleri: dosya, ölçü, sha256, lisans (CC0 / kamu malı), kayıtsız dosya, grup ikonları, üretilenler güncel mi (ağsız)
-npm run test:klavye                     # Klavye Kâşifi: kısım sırası + içerik kapsamı, "35 dakikalık ders" süre bütçesi (tarayıcısız); bölümler düğmesiz geçer, kutlama katmanı yalnız son kısımda, TR Q / İngilizce dizilim, ekran Shift'i, başlangıç seçici (kısım/bölüm → doğru motor seviyesi), çıkınca seçici yeniden, dizilim derin eşitliği (9 test)
+npm run test:klavye                     # Klavye Kâşifi: kısım sırası + içerik kapsamı, "35 dakikalık ders" süre bütçesi (tarayıcısız); bölümler düğmesiz geçer, kutlama katmanı yalnız son kısımda, TR Q / İngilizce dizilim, ekran Shift'i, başlangıç seçici (kısım/bölüm → doğru motor seviyesi), çıkınca seçici yeniden, dizilim derin eşitliği (motor 28 deneme, tarayıcı 29 test)
 SITE_ROOT=.build-check PORT=8766 npm run test:smoke   # aynı test hash'li çıktı üzerinde (CI böyle koşar)
 python seo/test_build_seo.py            # üretici birim testleri
 ```
