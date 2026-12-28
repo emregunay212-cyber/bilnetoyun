@@ -1,0 +1,74 @@
+/* ============================================
+   Minik Kodcu testleri — kurallar tarayıcısız: tests/minik-kodcu-motor.mjs
+   --------------------------------------------
+   Yaş seçimi, fareyle ve klavyeyle bölüm bitirme, kendiliğinden sonraki bölüm, engelde başa dönüş, kayıt, ekranda yazı olmaması, masaüstü boylarında sığma.
+   Çalıştırma: npm run test:minik-kodcu
+   ============================================ */
+/* global MinikMotor, Progress */
+'use strict';
+
+const { hubTesti, oyunuAc, expect } = require('./helpers/hub-oyunu');
+
+const test = hubTesti('minik-kodcu');
+const TUS = { U: 'ArrowUp', R: 'ArrowRight', D: 'ArrowDown', L: 'ArrowLeft' };
+const kap = (page) => page.locator('.mk-kap');
+const cozum = (page) => page.evaluate(() => { const k = document.querySelector('.mk-kap').dataset; return MinikMotor.kur(+k.yas, k.bolum - 1).cozum(); });
+
+async function yasSec(page, yas) {
+    await oyunuAc(page, 'minik-kodcu');
+    await page.locator(`.mk-kart[data-yas="${yas}"]`).click();
+    await expect(kap(page)).toHaveAttribute('data-ekran', 'oyun');
+}
+async function bitir(page, bas) {
+    for (const [i, y] of (await cozum(page)).entries()) {
+        await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+        await bas(y);
+        await expect(page.locator('.mk-kod')).toHaveCount(i + 1);
+    }
+}
+
+test('3 yaş fareyle baştan sona: bölümler kendiliğinden geçer, sonunda kupa ve üç yıldız', async ({ page }) => {
+    test.setTimeout(90000);
+    await yasSec(page, 3);
+    await expect(page.locator('.mk-tus:visible')).toHaveCount(1);
+    const n = await page.evaluate(() => MinikMotor.say(3));
+    for (let b = 1; b <= n; b++) {
+        await expect(kap(page)).toHaveAttribute('data-bolum', String(b));
+        await bitir(page, (y) => page.locator('.mk-tus.mk-' + y).click());
+    }
+    await expect(kap(page)).toHaveAttribute('data-ekran', 'giris');
+    await expect(page.locator('.mk-kart[data-yas="3"] .mk-kupa')).toBeVisible();
+    await expect(page.locator('#level-complete')).toBeHidden();
+    expect(await page.evaluate(() => Progress.getLevelStars('minik-kodcu', 1))).toBe(3);
+});
+
+test('4 yaş: engele giden Zıp başa döner ve şerit boşalır; sonra klavyeyle biter, kaldığı yer saklanır', async ({ page }) => {
+    await yasSec(page, 4);
+    await expect(page.locator('.mk-tus:visible')).toHaveCount(4);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.mk-kod')).toHaveCount(1);
+    await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+    await page.keyboard.press('ArrowUp');                          // birinci bölümde yukarıda engel var
+    await expect(page.locator('.mk-durum')).toHaveText(/başa döndü/);
+    await expect(page.locator('.mk-kod')).toHaveCount(0);
+    await bitir(page, (y) => page.keyboard.press(TUS[y]));
+    await expect(kap(page)).toHaveAttribute('data-bolum', '2');
+    await page.locator('.mk-ev').click();
+    await page.locator('.mk-kart[data-yas="4"]').click();
+    await expect(kap(page)).toHaveAttribute('data-bolum', '2');
+});
+
+for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1536, 730]]) {
+    test(`masaüstü ${w}×${h}: tuşlar ekranda ve büyük, birbirine binmez; ekranda yazı yok`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: h });
+        await yasSec(page, 5);
+        const k = await kap(page).boundingBox(), t = [];
+        for (const y of 'ULDR') t.push(await page.locator('.mk-tus.mk-' + y).boundingBox());
+        for (const b of t) {
+            expect(b.width).toBeGreaterThanOrEqual(90);
+            expect(b.x >= k.x && b.y >= k.y && b.x + b.width <= k.x + k.width && b.y + b.height <= k.y + k.height).toBe(true);
+        }
+        t.forEach((a, i) => t.slice(i + 1).forEach((b) => expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true)));
+        expect(await page.evaluate(() => [...document.querySelectorAll('.mk-kap *')].filter((e) => !e.closest('.mk-durum') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && e.offsetParent).length)).toBe(0);
+    });
+}
