@@ -209,7 +209,74 @@ dene('Her işaret ilk çıktığında bir kez söylenir; "yok" sona kalır ve s�
   assert.deepEqual(q.bas('tr', 'KALAK').ilk, [], 'fazladan yazılan K için "sözcükte yok" denmez'); assert.deepEqual(q.bas('tr', 'KALEM').ilk, [['yok', 'E']]);
 });
 
+/* ================= dizgi çubuğu ================= */
+/** Bankanın her günlük sözcüğü, olabilecek her açık harf düzeni: is(w, H, açık, bankadaki sözcük mü, başka bir sözcük) */
+function herDuzen(is) {
+  const o = ac(); let n = 0;
+  for (const d of ['tr', 'en']) {
+    const L = o.bankaDil(d).liste.map((s) => M.buyut(s.duz || s.s, d)), V = new Set(o.bankaDil(d).hepsi.map((s) => M.buyut(s.duz || s.s, d)));
+    for (const [i, w] of L.entries()) for (let m = 0; m < (1 << w.length) - 1; m++, n++) is(w, [...w], [...w].map((h, k) => (m >> k & 1 ? h : '')), (x) => V.has(x), [...L[(i * 7 + m * 13 + 1) % L.length]]);
+  }
+  return n;
+}
+dene('Harf açıkken sözcüğü nasıl yazarsa yazsın doğru yuvaya oturur: baştan, yalnız eksikler, ilk boştan sona, ilk harf + eksikler; başka sözcük de bozulmaz', () => {
+  const say = {};
+  const n = herDuzen((w, H, G, V, baska) => {
+    const eksik = H.filter((_, k) => !G[k]), B = { 'baştan sona': [H, w], 'yalnız eksikler': [eksik, w], 'ilk boştan sona': [H.slice(G.indexOf('')), w], 'başka sözcük': [baska, baska.join('')], ...(G[0] ? { 'ilk harf + eksikler': [[H[0], ...eksik], w] } : {}), ...(G[0] && G[1] ? { 'ikinci açık harften sona': [H.slice(1), w] } : {}) };
+    for (const [ad, [T, sonuc]] of Object.entries(B)) {
+      const z = M.dizgi(() => G, V); T.forEach((h) => assert.ok(z.harf(h), `${ad} ${G}: ${h} alınmadı`)); say[ad] = (say[ad] || 0) + 1;
+      assert.equal(z.oku(), sonuc, `${ad}: açık ${G.map((h) => h || '_').join('')}, yazılan ${T.join('')}`); assert.ok(z.tam());
+      for (const h of T) { assert.ok(z.dolu(), h); z.sil(); } assert.deepEqual([z.dolu(), z.oku()], [false, G.join('')], 'hepsi silinince açık harfler kalır');
+    }
+  });
+  return `${n} düzen; ${Object.entries(say).map(([a, b]) => `${a} ${b}`).join(', ')}`;
+});
+dene('Yuvalarda görünen ile BAS aynı: eksik sayısı ekrandaki boş yuva kadar; bankada olmayan sözcük de açık harfi ezmeden dizilir', () => {
+  const o = ac({ store: { [M.SAVE]: JSON.stringify({ day: BUGUN, tr: { rows: [], done: false, win: false, w: 'DÜNYA' }, en: {} }) } }), z = M.dizgi(() => o.acikHarfler('tr'), (w) => o.sozcukMu('tr', w)), yaz = (w) => [...w].forEach((h) => z.harf(h));
+  const bos = () => z.yuvalar().filter((h, k) => !h && !o.acikHarfler('tr')[k]).length;
+  yaz('KALEM'); o.bas('tr', z.oku()); z.temizle(); yaz('SABUN'); o.bas('tr', z.oku()); z.temizle();
+  assert.deepEqual(o.acikHarfler('tr'), ['D', '', '', '', '']);
+  assert.equal(z.siradaki(), 1, 'sıradaki yuva boş olandır'); yaz('ÜN'); assert.deepEqual(z.yuvalar(), ['', 'Ü', 'N', '', '']); assert.deepEqual(o.bas('tr', z.oku()), { tur: 'kisa', eksik: 2 }); assert.equal(bos(), 2);
+  yaz('YA'); assert.equal(z.oku(), 'DÜNYA'); z.temizle();
+  yaz('ALGA'); assert.equal(z.oku(), 'DALGA'); assert.ok(z.harf('X'), 'başka sözcüğü baştan yazan sürdürür'); assert.equal(z.oku(), 'ALGAX'); assert.ok(!z.harf('X')); z.sil(); assert.equal(z.oku(), 'DALGA');
+});
+dene('Yuvaya dokunmak: dizilmiş harf çıkar, sıradaki harf oraya oturur, sona gelince baştaki boşa döner; açık harfe dokunmak bir şey yapmaz', () => {
+  let G = ['', '', '', '', '']; const z = M.dizgi(() => G), yaz = (w) => [...w].forEach((h) => z.harf(h)), Y = () => z.yuvalar().map((h) => h || '_').join('');
+  yaz('KALEM'); assert.equal(z.sec(1), 'cikti'); assert.equal(Y(), 'K_LEM'); assert.equal(z.siradaki(), 1); yaz('O'); assert.equal(Y(), 'KOLEM'); assert.ok(!z.harf('X'), 'dolu yuvalara harf sığmaz'); z.sil(); assert.equal(Y(), 'K_LEM', 'Sil son yazılanı çıkarır'); z.sil(); assert.equal(Y(), 'K_LE_'); yaz('MA'); assert.equal(Y(), 'KALEM'); z.temizle();
+  assert.equal(z.sec(3), 'secildi'); yaz('ABC'); assert.equal(Y(), 'C__AB'); for (let i = 0; i < 5; i++) z.sil(); assert.equal(z.siradaki(), 0, 'hepsi silinince baştan'); assert.equal(z.sec(0), '', 'zaten sıradaki');
+  G = ['D', '', '', '', '']; z.temizle(); assert.equal(z.sec(0), ''); assert.equal(z.sec(2), 'secildi'); yaz('NYAÜ'); assert.equal(z.oku(), 'DÜNYA');
+  z.temizle(); yaz('SALGI'); assert.equal(z.sec(0), 'cikti'); assert.equal(z.oku(), 'DALGI', 'altındaki açık harf görünür'); yaz('Ç'); assert.equal(z.oku(), 'ÇALGI');
+});
+dene('Yazarken harf açılırsa açılan görünür: akış yeniden dizilir, tam sözcükte yalnız uymayan harf çekilir', () => {
+  let G = ['', '', '', '', '']; const z = M.dizgi(() => G), yaz = (w) => [...w].forEach((h) => z.harf(h)), acil = (k, h) => { const once = z.yuvalar(); G = G.map((x, i) => (i === k ? h : x)); z.ac(k, once); };
+  yaz('ÜN'); acil(0, 'D'); assert.equal(z.oku(), 'DÜN'); assert.equal(z.siradaki(), 3);
+  G = G.map(() => ''); z.temizle(); yaz('KALEM'); acil(0, 'D'); assert.equal(z.oku(), 'DALEM'); assert.deepEqual(z.yuvalar(), ['', 'A', 'L', 'E', 'M']);
+  G = G.map(() => ''); z.temizle(); z.sec(2); yaz('NYAKÜ'); assert.equal(z.oku(), 'KÜNYA'); acil(0, 'D'); assert.equal(z.oku(), 'DÜNYA');
+});
+dene('Bütün harfler açılınca iz üstünden dizilir: boş yuvayla BAS kazandırmaz, yarım yazı kâğıt yakmaz', () => {
+  const o = ac({ store: { [M.SAVE]: JSON.stringify({ day: BUGUN, tr: { rows: [{ guess: 'DÜNKÜ', marks: ['g', 'g', 'g', 'x', 'x'] }, { guess: 'KAYYA', marks: ['x', 'y', 'x', 'g', 'g'] }], done: false, win: false, w: 'DÜNYA' }, en: {} }) } }), z = M.dizgi(() => o.acikHarfler('tr'), (w) => o.sozcukMu('tr', w));
+  assert.equal(o.ipuclari('tr').harfler.join(''), 'DÜNYA'); assert.deepEqual([z.tam(), z.oku()], [false, '']);
+  assert.equal(o.bas('tr', z.oku()).tur, 'kisa'); z.harf('D'); assert.equal(o.bas('tr', z.oku()).tur, 'kisa'); assert.equal(o.tahta('tr').rows.length, 2);
+  for (const h of 'ÜNYA') z.harf(h); assert.equal(o.bas('tr', z.oku()).tur, 'dogru');
+});
+
 /* ================= robotlar ================= */
+dene('Ekranda rastgele basan robot (harf, Sil, yuva, İpucu, BAS): açık harflerle de yüz sayfadan en çok beşini bilir, üç mühür binde beşi geçmez, hiç takılmaz', () => {
+  const s = { t: D('2027-1-1') }, o = ac({ saat: s }), r = tohumlu(11); let uc = 0, muhur = 0, basis = 0;
+  for (let i = 0; i < 1000; i++) {
+    s.t = D('2027-1-1') + i * 864e5; o.gunBak();
+    for (const [d, A] of [['tr', TR], ['en', EN]]) {
+      const z = M.dizgi(() => o.acikHarfler(d), (w) => o.sozcukMu(d, w));
+      while (!o.tahta(d).bitti) {
+        assert.ok(++basis < 400000, 'takıldı'); const x = r();
+        if (x < 0.8 && !z.tam()) z.harf(A[Math.floor(r() * A.length)]); else if (x < 0.04) z.sil(); else if (x < 0.06) z.sec(Math.floor(r() * M.BOY[d])); else if (x < 0.065) { const y = z.yuvalar(), h = o.ipucuAc(d); if (typeof h.acilan === 'number') z.ac(h.acilan, y); }
+        else { const c = o.bas(d, z.oku()); if (c.tur === 'yanlis' || c.tur === 'dogru' || c.tur === 'bilemedi') z.temizle(); else if (c.tur !== 'kisa') while (z.dolu()) z.sil(); if (c.muhur) { muhur++; if (c.muhur === 3) uc++; } }
+      }
+    }
+  }
+  assert.ok(uc <= 10, `2000 sayfada ${uc} kez üç mühür`); assert.ok(muhur <= 100, `2000 sayfada ${muhur} kez bildi`);
+  return `2000 sayfa, ${basis} dokunuş, ${muhur} bilindi, ${uc} üç mühür`;
+});
 dene('Rastgele harf robotu: 1000 günde mühür yok, hiç takılmaz; kusursuz çocuk hep 300 ve 3 mühür', () => {
   const s = { t: D('2027-1-1') }, o = ac({ saat: s }), k = ac({ saat: s }), rastgele = tohumlu(7); let muhur = 0, basis = 0;
   for (let i = 0; i < 1000; i++) {

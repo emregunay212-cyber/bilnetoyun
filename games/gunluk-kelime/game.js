@@ -44,11 +44,15 @@ const o = M.kur({
   banka: SozcukBankasi, isaretle: HarfIpucu.degerlendir, gecerliMi: (w) => SozcukBankasi.gecerliMi(w),
   yaz: (k, m) => { try { window.storage.set(k, m); } catch (e) { /* kayıt kapalı */ } }, gonder: (p) => BilnetBridge.submitScore(p),
 });
-const ui = { dil: 'tr', cur: [], eski: null, gosteri: 0, sozSaat: 0, basAn: -1e9, ipucuAn: -1e9, bittiAn: -1e9, hazir: false };
-const CIFT = 600;                                                     // ms: hızlı çift dokunuşun ikincisi sayılmaz
-const yeniBasti = (an) => performance.now() - an < CIFT;
+const ui = { dil: 'tr', cur: [],                                      // cur: yuvalarda duran harfler (`dizi`den okunur)
+   eski: null, gosteri: 0, sozSaat: 0, basAn: -1e9, ipucuAn: -1e9, bittiAn: -1e9, hazir: false };
+/** Üst üste basış mı (ad: ui'deki basış ânı)? Sayılmayan her basış süreyi yeniden başlatır: üç, dört kez basan çocuğun sonuncusu da geçmez */
+const cokBasti = (ad, ms = 600) => { const an = performance.now(), cok = an - ui[ad] < ms; if (cok) ui[ad] = an; return cok; };
 const tahta = () => ui.eski || o.tahta(ui.dil);
 const boy = () => M.BOY[tahta().dil];
+/** Dizgi çubuğu: açık harfi yeniden yazan da atlayan da doğru yuvaya dizer; yuvalarda ne görünüyorsa BAS onu basar */
+const dizi = M.dizgi(() => o.acikHarfler(tahta()), (w) => o.sozcukMu(tahta(), w));
+const temizle = () => { dizi.temizle(); ui.cur = []; };
 const goster = (h) => (tahta().dil === 'en' ? h.toLowerCase() : h);   // İngilizce küçük harfle: büyük I Türk çocuğuna "ı" okutur
 const yeniTanisma = () => !o.istatistik().plays && !o.raf().length;
 
@@ -86,15 +90,23 @@ $('kunduz').addEventListener('error', () => document.body.classList.add('kunduzs
 $('kunduz').addEventListener('load', () => document.body.classList.remove('kunduzsuz'));
 setInterval(() => { const r = $('kunduz').getAttribute('src') || ''; if (!AZ.matches && r.includes('k_dur')) poz('kirp', 160); }, 4300);
 /** Balondaki söz okunacak kadar durur, sonra bekleyen soruya döner; küçük ekranda bekleyen soru görünmez (`bekler`), gazetenin başlığı görünür.
-   m: söz ya da [öğe, söz, …]; sonra: bu söz okununca söylenecek ikinci söz */
+   m: söz ya da [öğe, söz, …]; sonra: bu söz okununca söylenecek ikinci söz. Balona sığmayan söz cümle cümle söylenir */
 function soyle(m, ms, sonra) {
-  clearTimeout(ui.sozSaat);
-  const bekleyen = !m || m === bekleyenSoz(), izli = tahta().iz, ic = el('span');
-  ic.append(...[m || ''].flat()); $('balon').replaceChildren(ic);
+  clearTimeout(ui.sozSaat); ui.ders = false;
+  const bekleyen = !m || m === bekleyenSoz(), izli = tahta().iz;
+  const [, ilk, kalan] = (!bekleyen && !balonaYaz(m) && typeof m === 'string' && /^(.*?\p{L}[.!?]) (.+)$/u.exec(m)) || [];
+  balonaYaz(ilk || m);
   document.body.classList.toggle('sozlu', !!m); document.body.classList.toggle('bekler', bekleyen && !izli);
-  if (m && !bekleyen) ui.sozSaat = setTimeout(() => soyle(sonra || (document.body.classList.contains('bitti') ? '' : bekleyenSoz())), ms || 2200 + ic.textContent.length * 55);
+  const devam = () => (kalan ? soyle(kalan, 0, sonra) : soyle(sonra || (document.body.classList.contains('bitti') ? '' : bekleyenSoz())));
+  if (m && !bekleyen) ui.sozSaat = setTimeout(devam, ms || 2200 + $('balon').textContent.length * 55);
 }
-const bekleyenSoz = () => { const t = tahta(); return t.iz ? 'İzin üstünden diz, BAS!' : t.sonradan && !t.rows.length ? `${tarih(t.gun)} sayısı: puansız, keyfine bak.` : 'Manşetin eksik sözcüğü ne?'; };
+/** Sözü balona yazar; balon gazetenin konu satırından aşağı, cümlenin üstüne sarkıyorsa false (küçük telefonda tek satırlık yer var) */
+function balonaYaz(m) {
+  const b = $('balon'), ic = el('span'); ic.append(...[m || ''].flat()); b.replaceChildren(ic);
+  const g = $('gazete').getBoundingClientRect(), k = $('kose').getBoundingClientRect(), sol = k.left + b.offsetLeft;
+  return !g.height || sol >= g.right || sol + b.offsetWidth <= g.left || k.top + b.offsetTop + b.offsetHeight <= $('konuSira').getBoundingClientRect().bottom + 3;
+}
+const bekleyenSoz = () => { const t = tahta(); return t.iz ? IZSOZ : t.sonradan && !t.rows.length ? `${tarih(t.gun)} sayısı: puansız, keyfine bak.` : 'Manşetin eksik sözcüğü ne?'; };
 
 /* ================= çizim ================= */
 const yuvalar = [];
@@ -147,24 +159,28 @@ function ipucuSatirlari() {
 }
 function yuvaCiz() {
   const t = tahta(), i = o.ipuclari(t), L = boy();
-  while (yuvalar.length < L) { const y = el('button', 'yuva'), k = yuvalar.length; y.append(el('span')); yuvalar.push(y); $('yuvalar').append(y); dokun(y, () => bosalt(k)); }
+  while (yuvalar.length < L) { const y = el('button', 'yuva'), k = yuvalar.length; y.append(el('span')); yuvalar.push(y); $('yuvalar').append(y); dokun(y, () => yuvaSec(k)); }
   while (yuvalar.length > L) yuvalar.pop().remove();
   $('yuvalar').lang = t.dil; $('oyun').style.setProperty('--n', L);
+  if (!ui.gosteri) ui.cur = dizi.yuvalar();
+  const sira = ui.gosteri ? -1 : dizi.siradaki();
   yuvalar.forEach((y, k) => {
     const h = ui.cur[k] || '', iz = i.harfler[k];
     const yazi = h ? goster(h) : iz ? goster(iz) : '', yeni = h && y.dataset.h !== h;
     y.firstChild.textContent = yazi; y.dataset.h = h;
     y.classList.toggle('dolu', !!h); y.classList.toggle('iz', !h && !!iz);
-    y.classList.toggle('sirada', !h && k === siradaki());
+    y.classList.toggle('sirada', k === sira);
     if (yeni) oyna(y.firstChild, 'otur');
-    y.setAttribute('aria-label', h ? `${k + 1}. harf ${yazi}, dokun ve çıkar` : iz ? `${k + 1}. harf, ipucu ${yazi}` : `${k + 1}. harf boş`);
+    y.setAttribute('aria-label', h ? `${k + 1}. harf ${yazi}, dokun ve çıkar` : iz ? `${k + 1}. harf, ipucu ${yazi}` : `${k + 1}. harf boş, dokun ve buraya diz`);
   });
-  $('bBas').classList.toggle('hazir', siradaki() < 0);
+  $('bBas').classList.toggle('hazir', !ui.gosteri && dizi.tam());
   manset();
 }
 /** Bir kezlik sınıf canlandırması: ardarda basınca baştan başlar */
 function oyna(e, sinif) { e.classList.remove(sinif); void e.offsetWidth; e.classList.add(sinif); }
 
+/** Kâğıttaki ve balondaki işaretli küçük harf; noktası ya da kuyruğu olan kutusunda ona göre yer alır */
+function kalip(h, durum) { const y = goster(h), k = el('i', /[ÜİÖĞ]/.test(y) ? 'noktali' : /[ÇŞj]/.test(y) ? 'kuyruklu' : /[gpqy]/.test(y) ? 'kuyruklu alcak' : '', y); HarfIpucu.isle(k, durum); return k; }
 function provaCiz(yeniSon) {
   const t = tahta(), L = $('provaListe'); L.textContent = '';
   t.rows.forEach((r, n) => {
@@ -172,7 +188,7 @@ function provaCiz(yeniSon) {
     if (r.ip) { li.append(ikon('ampul'), el('span', '', 'İpucu')); li.setAttribute('aria-label', `${n + 1}. kâğıt: ipucu`); }
     else {
       li.lang = t.dil; const O = HarfIpucu.OKUNUS;
-      [...r.guess].forEach((h, k) => { const c = el('i', '', goster(h)); HarfIpucu.isle(c, M.COZ[r.marks[k]]); c.style.setProperty('--k', k); li.append(c); });
+      [...r.guess].forEach((h, k) => { const c = kalip(h, M.COZ[r.marks[k]]); c.style.setProperty('--k', k); li.append(c); });
       li.setAttribute('aria-label', `${n + 1}. kâğıt ` + [...r.guess].map((h, k) => `${goster(h)} ${O[M.COZ[r.marks[k]]]}`).join(', '));
     }
     if (yeniSon && n === t.rows.length - 1) li.classList.add('yeni');
@@ -210,23 +226,24 @@ function ciz(sec = {}) {
 }
 
 /* ================= harf dizmek ================= */
-function siradaki() { for (let k = 0; k < boy(); k++) if (!ui.cur[k]) return k; return -1; }
 const oynanir = () => { const t = tahta(); return ui.hazir && !ui.gosteri && (!t.bitti || t.iz) && $('raf').hidden; };
 function harf(h) {
   if (!oynanir()) return;
   sesAc();
-  const k = siradaki(), t = tahta();
-  if (k < 0) { oyna($('bBas'), 'hopla'); return; }
-  if (t.iz && [...t.hedef][k] !== h) { SES.dur(); oyna($('yuvalar'), 'salla'); soyle(`Sıradaki harf ${goster([...t.hedef][k])}.`); return; }   // izde yalnız doğru harf oturur: kimse takılmaz
-  ui.cur[k] = h; SES.harf(); yuvaCiz(); if (yuz.cift !== 'manset') { yuz.cift = 'manset'; sigdir(); } elGoster();
-  if (siradaki() < 0) poz('goster', 1600); else poz('diz', 700);
+  const t = tahta(), sira = t.iz ? [...t.hedef][dizi.siradaki()] : h;
+  if (sira && sira !== h) { SES.dur(); oyna($('yuvalar'), 'salla'); soyle(`Sıradaki harf ${goster(sira)}.`); return; }   // izde yalnız doğru harf oturur: kimse takılmaz
+  if (!dizi.harf(h)) { oyna($('bBas'), 'hopla'); return; }
+  SES.harf(); yuvaCiz(); if (yuz.cift !== 'manset') { yuz.cift = 'manset'; sigdir(); } elGoster();
+  if (dizi.tam()) poz('goster', 1600); else poz('diz', 700);
 }
-function sil() { if (!oynanir()) return; for (let k = boy() - 1; k >= 0; k--) if (ui.cur[k]) { bosalt(k); return; } }
-function bosalt(k) { if (!oynanir() || !ui.cur[k]) return; ui.cur[k] = ''; SES.sil(); yuvaCiz(); elGoster(); }
+function sil() { if (oynanir() && dizi.sil()) { SES.sil(); yuvaCiz(); elGoster(); } }
+/** Yuvaya dokunmak: dizilmiş harf çıkar; sıradaki harf bu yuvaya oturur */
+function yuvaSec(k) { const n = oynanir() && dizi.sec(k); if (!n) return; if (n === 'cikti') SES.sil(); yuvaCiz(); elGoster(); }
 
 /* ================= basmak ================= */
+const IZSOZ = 'İzin üstünden diz, BAS!';
 const DUR = {
-  kisa: (r) => `${r.eksik} harf daha diz.`,
+  kisa: (r) => (o.ipuclari(tahta()).harfler.every(Boolean) ? IZSOZ : `${r.eksik} harf daha diz.`),
   unlusuz: () => 'Ünlü harfi yok, okunmuyor. Kâğıt gitmedi.',
   bilinmiyor: () => 'Bu sözcük sözlükte yok. Kâğıt gitmedi.',
   ayni: () => 'Bunu bastık! Başka sözcük dene.',
@@ -235,7 +252,7 @@ const ISARET = { yerinde: ' yerinde! ', baska: ' var, yeri başka. ', yok: ' sö
 /** İlk kez çıkan işaretin sözü: harf balonda da kâğıttaki işaretiyle durur (işaret tablosu yalnız geniş ekranda var) */
 function isaretSozu(r) {
   if (r.isaret.every((d) => d === 'yok')) return 'Bu harfler sözcükte yok.';
-  return r.ilk.flatMap(([d, h]) => { const k = el('i', 'im', goster(h)); HarfIpucu.isle(k, d); return [k, ISARET[d]]; });
+  return r.ilk.flatMap(([d, h]) => { const k = kalip(h, d); k.classList.add('im'); return [k, ISARET[d]]; });
 }
 function acilanSozu(a) { return a === 'ipucu' ? 'Gazetede yeni ipucu var!' : a === 'anlam' ? 'Anlamı da basıldı, bak!' : a === null || a === undefined ? 'Bir kâğıt daha!' : `${a + 1}. harf açıldı!`; }
 /** İpucu düğmesinin sözü bedelini de söyler; küçük telefonda balona tek satır sığar */
@@ -243,15 +260,17 @@ function ipucuSozu(a) { return `Bir kâğıt gitti, ${a === 'ipucu' ? 'ipucu gel
 const kolCek = () => { const p = $('kose'); oyna(p, 'cek'); oyna($('bBas'), 'cekildi'); };
 
 function bas() {
-  if (!oynanir() || (yeniBasti(ui.basAn) && !ui.cur.some(Boolean))) return;   // çift dokunuş az önceki sözü silmesin
+  if (!oynanir()) return;
+  if (!dizi.dolu() && cokBasti('basAn')) return;                      // boş yuvayla üst üste basmak az önceki sözü silmesin
+  if (!dizi.dolu() && ui.ders) { SES.dur(); oyna($('yuvalar'), 'salla'); return; }   // bir kez anlatılan işaret okunurken de silinmesin
   sesAc();
-  const t = tahta(), yazi = Array.from({ length: boy() }, (_, k) => ui.cur[k] || '').join(''), r = o.bas(t, yazi);
-  if (DUR[r.tur]) { SES.dur(); oyna($('yuvalar'), 'salla'); soyle(DUR[r.tur](r)); poz('dusun', 1800); if (siradaki() < 0) $('el').classList.remove('var'); return; }   // el, basılmayan sözcükte BAS'ı göstermeyi bırakır
-  ui.basAn = performance.now(); ui.cur = []; kolCek(); SES.kol(); poz('bas', 700);
+  const t = tahta(), yazi = dizi.oku(), r = o.bas(t, yazi);
+  if (DUR[r.tur]) { SES.dur(); oyna($('yuvalar'), 'salla'); soyle(DUR[r.tur](r)); poz('dusun', 1800); if (dizi.tam()) $('el').classList.remove('var'); return; }   // el, basılmayan sözcükte BAS'ı göstermeyi bırakır
+  ui.basAn = performance.now(); temizle(); kolCek(); SES.kol(); poz('bas', 700);
   if (r.tur === 'yanlis') {
     ciz({ yeniProva: true, sozKalsin: true }); SES.serme();
     if (typeof r.acilan === 'string') { yuz.cift = 'ipucu'; yuz.tek = r.acilan; sigdir(); }
-    if (r.ilk.length) soyle(isaretSozu(r), 0, acilanSozu(r.acilan)); else soyle(acilanSozu(r.acilan));
+    if (r.ilk.length) { soyle(isaretSozu(r), 0, acilanSozu(r.acilan)); ui.ders = true; } else soyle(acilanSozu(r.acilan));
     if (typeof r.acilan === 'string') oyna($('ipuclari'), 'yeniSatir');
     return;
   }
@@ -270,14 +289,14 @@ function gosteriBasla(r) {
   document.body.classList.add('basiliyor');
   soyle(r.tur !== 'dogru' ? 'Sayfa çıkıyor!' : t.sonradan ? 'Basıldı! Rafa kaldırıyorum.' : `Basıldı! ${r.puan} puan.`); poz('sevin', 0);
 }
-function gosteriBitir() { clearTimeout(ui.gosteri); ui.gosteri = 0; ui.bittiAn = performance.now(); ui.cur = []; document.body.classList.remove('basiliyor'); ciz(); }
+function gosteriBitir() { clearTimeout(ui.gosteri); ui.gosteri = 0; ui.bittiAn = performance.now(); temizle(); document.body.classList.remove('basiliyor'); ciz(); }
 
 function ipucuBas() {
-  if (!oynanir() || yeniBasti(ui.ipucuAn)) return;                    // çift dokunuş iki kâğıt götürmesin
+  if (!oynanir() || cokBasti('ipucuAn', 1000)) return;                // üst üste dokunan çocuğun iki kâğıdı gitmesin; yeni ipucu önce okunsun
   const t = tahta(), r = o.ipucuAc(t);
   if (r.tur !== 'acildi') { soyle(o.kagit(t) === 1 ? 'Son kâğıt: bunu sen bulacaksın!' : 'Başka ipucu kalmadı.'); return; }
   ui.ipucuAn = performance.now(); SES.ipucu(); kolCek(); poz('goster', 1500);
-  if (typeof r.acilan === 'string') { yuz.cift = 'ipucu'; yuz.tek = r.acilan; }
+  if (typeof r.acilan === 'string') { yuz.cift = 'ipucu'; yuz.tek = r.acilan; } else if (r.acilan !== null) dizi.ac(r.acilan, ui.cur);
   ciz({ yeniProva: true, sozKalsin: true }); soyle(ipucuSozu(r.acilan)); oyna($('kagitCip'), 'hopla');
   if (typeof r.acilan === 'string') oyna($('ipuclari'), 'yeniSatir');
 }
@@ -362,26 +381,26 @@ function eskiAc(dil, gun) { const t = o.eskiTahta(dil, gun); if (!t) return; raf
 
 /* ================= dil, gün, el ================= */
 /** Yarım yazıyı ve süren gösteriyi bırakır (kayıt motorda, yitmez) */
-function birak() { yuz.cift = 'manset'; yuz.tek = 'anlam'; clearTimeout(ui.gosteri); ui.gosteri = 0; ui.cur = []; ui.hYanit = null; document.body.classList.remove('basiliyor'); }
+function birak() { yuz.cift = 'manset'; yuz.tek = 'anlam'; clearTimeout(ui.gosteri); ui.gosteri = 0; temizle(); ui.hYanit = null; document.body.classList.remove('basiliyor'); }
 function dilSec(d) { birak(); ui.eski = null; ui.dil = d; if (o.yeniGunVar(d)) o.gunBak(d); ciz(); poz(tahta().bitti && !tahta().iz ? 'sevin' : 'dur'); }
 
 /** İlk kez açan çocuğa el: önce harf kasasını, harfler dolunca BAS'ı gösterir; ilk kâğıt gidince çekilir (her çizimde yeniden bakılır) */
 function elGoster() {
   const e = $('el'), t = tahta(), goz = ui.hazir && !ui.eski && yeniTanisma() && !t.rows.length && oynanir();
-  const hedef = !goz ? null : siradaki() < 0 ? $('bBas') : !ui.cur.length ? $('kasa').querySelector('[data-harf="A"]') : null;
+  const hedef = !goz ? null : dizi.tam() ? $('bBas') : !dizi.dolu() ? $('kasa').querySelector('[data-harf="A"]') : null;
   e.classList.toggle('var', !!hedef); if (!hedef) return;
   const r = hedef.getBoundingClientRect(); e.style.transform = `translate(${Math.round(r.left + r.width / 2)}px, ${Math.round(r.top + r.height * 0.55)}px)`;
 }
 function gunBak(donus) {
   if (!ui.hazir) return;
-  const bos = !ui.cur.some(Boolean) && !ui.gosteri && !ui.eski, t = tahta();
+  const bos = !dizi.dolu() && !ui.gosteri && !ui.eski, t = tahta();
   if (!donus && (t.bitti || !bos)) { if (t.bitti && !ui.gosteri && !document.body.classList.contains('basiliyor') && o.yeniGunVar(ui.dil) && !$('bitti').hidden) bittiCiz(); return; }   // okuyan çocuğun önünden sayfa kaçmaz: düğme "Yeni gazete geldi!" der
   if (bos && o.gunBak().length) { ui.hYanit = null; ciz(); }
 }
 async function tazele() {
   if (!ui.hazir) return;
   const [a, b] = await Promise.all([M.SAVE, M.STATS].map((k) => window.storage.get(k)));
-  if (o.tazele(a && a.value, b && b.value) && !ui.gosteri) { ui.cur = []; ciz(); }
+  if (o.tazele(a && a.value, b && b.value) && !ui.gosteri) { temizle(); ciz(); }
   gunBak(true);
 }
 
@@ -397,7 +416,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Tab') sekmeyle = true;
   if (e.key !== 'Enter' || $('bitti').hidden || !$('raf').hidden || !ui.sonraki || (sekmeyle && document.activeElement.matches('button'))) return;
   e.preventDefault();
-  if (!e.repeat && !yeniBasti(ui.bittiAn)) ui.sonraki.is();
+  if (!e.repeat && !cokBasti('bittiAn')) ui.sonraki.is();
 });
 addEventListener('resize', () => { sigdir(); sayfalariSigdir(); elGoster(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (ui.hazir) { sigdir(); sayfalariSigdir(); } });
@@ -424,7 +443,7 @@ Promise.all([M.SAVE, M.STATS].map((k) => window.storage.get(k))).then(([a, b]) =
   o.yukle(a && a.value, b && b.value);
   if (o.tahta('tr').bitti && !o.tahta('tr').iz && !o.tahta('en').bitti && o.tahta('en').rows.length) ui.dil = 'en';   // yarım kalan sayfadan sürdür
   ciz(); ui.hazir = true; poz(tahta().bitti && !tahta().iz ? 'sevin' : 'dur');
-  if (yeniTanisma() && !tahta().rows.length) soyle('Manşette bir sözcük eksik. Harfleri diz, BAS!');
+  if (yeniTanisma() && !tahta().rows.length) { const uzun = 'Manşette bir sözcük eksik. Harfleri diz, BAS!'; soyle(balonaYaz(uzun) ? uzun : 'Harfleri diz, BAS!'); }
   document.body.classList.add('hazir'); setTimeout(elGoster, 700);
 });
 SozcukBankasi.hazirla().catch(() => false);   // geniş liste: inmezse motor her sözcüğü kabul eder

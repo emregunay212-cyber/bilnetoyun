@@ -6,7 +6,7 @@
    ============================================ */
 'use strict';
 
-/* global o, tahta, harf, bas, ciz, dilSec, ui, manset, GunlukMotor, SozcukBankasi */
+/* global o, tahta, harf, sil, bas, ciz, dilSec, ui, manset, soyle, DUR, IZSOZ, ipucuSozu, isaretSozu, GunlukMotor, SozcukBankasi */
 const { test: temel, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
@@ -94,11 +94,11 @@ test('cümle, yuvalar, BAS, kasa ve beş kâğıt her boyda birlikte; hiçbir ş
     expect(sorun).toEqual([]);
 });
 
-test('300 günlük sözcüğün cümlesi, ipucu ve anlamı yedi boyda gazeteye sığar', async ({ page }) => {
+test('300 günlük sözcüğün cümlesi, ipucu ve anlamı on boyda gazeteye sığar', async ({ page }) => {
     test.setTimeout(90000);
     await ac(page);
     const sorun = [];
-    for (const [width, height] of [[1334, 533], [390, 608], [844, 344], [360, 744], [375, 611], [320, 512], [568, 274]]) {
+    for (const [width, height] of [[1334, 533], [390, 608], [844, 344], [360, 744], [375, 611], [320, 512], [568, 274], [320, 434], [360, 484], [375, 497]]) {   // son üçü: tarayıcı çubukları açık küçük telefon
         await page.setViewportSize({ width, height });
         sorun.push(...await page.evaluate((boy) => {
             const k = [], g = document.getElementById('gazete'), m = document.getElementById('manset'), gun = o.bugun();
@@ -283,6 +283,121 @@ test('ilk kez oynayan: el ilk baskıdan sonra çekilir; her işaret ilk çıktı
     await cift('#bIpucu');
     await expect(page.locator('#kagitSay')).toHaveText('2');
     await expect(balon).toContainText('Bir kâğıt gitti');
+});
+
+/** Sayfa içinde: bugünün sözcüğünü sabitler (ölçü o günün sözcüğüne bağlı kalmasın) */
+function sabitle(w) { const t = o.tahta('tr'); t.satir = SozcukBankasi.liste({ dil: 'tr', harf: w.length }).find((s) => GunlukMotor.buyut(s.duz || s.s, 'tr') === w); t.hedef = w; t.rows = []; ciz(); }
+/** Sayfa içinde: yuvalarda görünen; (X) açık harf, _ boş */
+const gorunen = () => [...document.querySelectorAll('.yuva')].map((y) => (y.classList.contains('dolu') ? y.textContent : y.classList.contains('iz') ? `(${y.textContent})` : '_')).join(' ');
+
+test('harfler açıkken: baştan yazan da yalnız eksikleri yazan da ilk boştan sürdüren de doğru yuvaya dizer; söz ekrandaki boşu sayar', async ({ page }) => {
+    await ac(page);
+    await page.evaluate(sabitle, 'DÜNYA');
+    for (const w of ['ÇİÇEK', 'KİTAP', 'KÖPEK', 'BEBEK']) await yaz(page, w);   // yeşili olmayan dört yanlış: D ve Ü açıldı
+    const dokun = async (w) => { for (const h of w) await page.locator(`#kasa [data-harf="${h}"]`).click(); }, balon = page.locator('#balon');
+    const bosalt = () => page.evaluate(() => { for (let i = 0; i < 6; i++) sil(); });
+    expect(await page.evaluate(gorunen)).toBe('(D) (Ü) _ _ _');
+    for (const [w, ne] of [['DÜNYA', 'D Ü N Y A'], ['NYA', '(D) (Ü) N Y A'], ['ÜNYA', '(D) Ü N Y A'], ['KAĞIT', 'K A Ğ I T']]) {
+        await dokun(w);
+        expect(await page.evaluate(gorunen), w).toBe(ne);
+        await expect(page.locator('#bBas'), w).toHaveClass(/hazir/);
+        await bosalt();
+    }
+    // Eksik basış: söylenen sayı görünen boş yuvaların sayısı, kâğıt gitmez
+    await dokun('NY');
+    expect(await page.evaluate(gorunen)).toBe('(D) (Ü) N Y _');
+    await page.locator('#bBas').click();
+    await expect(balon).toHaveText('1 harf daha diz.');
+    await expect(page.locator('#kagitSay')).toHaveText('2');
+    await bosalt();
+    // Dokunulan yuvaya yazılır, sonra kalanlar tamamlanır
+    await page.locator('.yuva').nth(3).click();
+    await expect(page.locator('.yuva').nth(3)).toHaveClass(/sirada/);
+    await dokun('Y');
+    expect(await page.evaluate(gorunen)).toBe('(D) (Ü) _ Y _');
+    await dokun('AN');
+    expect(await page.evaluate(gorunen)).toBe('(D) (Ü) N Y A');
+    await page.locator('#bBas').click();
+    await expect(balon).toContainText('Basıldı!');
+});
+
+test('üst üste dört kez basan çocuk: BAS işaret sözünü silmez, İpucu tek kâğıt götürür (aralık 350, 450, 580 ms)', async ({ page }) => {
+    const balon = page.locator('#balon');
+    const bekle = (ms) => page.evaluate((n) => { window.saat += n; }, ms);
+    for (const ara of [350, 450, 580]) {
+        await ac(page); await page.evaluate(() => localStorage.clear()); await ac(page);
+        await page.evaluate(() => { window.saat = performance.now(); performance.now = () => window.saat; });   // aralık makinenin hızına bağlı kalmasın
+        await page.evaluate(sabitle, 'DÜNYA');
+        for (const h of 'DENİZ') await page.locator(`#kasa [data-harf="${h}"]`).click();
+        await page.locator('#bBas').click();
+        const soz = await balon.textContent();
+        for (let i = 0; i < 3; i++) { await bekle(ara); await page.locator('#bBas').click(); }
+        expect(await balon.textContent(), `BAS ${ara} ms`).toBe(soz);
+        expect(soz).not.toContain('harf daha diz');
+        await expect(page.locator('#kagitSay'), `BAS ${ara} ms`).toHaveText('5');
+        for (let i = 0; i < 4; i++) { await bekle(i ? ara : 5000); await page.locator('#bIpucu').click(); }
+        await expect(page.locator('#kagitSay'), `İpucu ${ara} ms`).toHaveText('4');
+        await bekle(1100); await page.locator('#bIpucu').click();   // bekleyen çocuk ikinci ipucunu alır
+        await expect(page.locator('#kagitSay'), `İpucu ${ara} ms, bekledi`).toHaveText('3');
+    }
+});
+
+test('küçük telefonda balonun hiçbir sözü 300 cümleden birinin üstüne binmez; uzun söz cümle cümle söylenir', async ({ page }) => {
+    test.setTimeout(90000);
+    await ac(page, { width: 390, height: 608 });
+    await expect(page.locator('#balon')).toHaveText('Manşette bir sözcük eksik. Harfleri diz, BAS!');
+    const sorun = [];
+    for (const [width, height] of [[320, 512], [320, 434], [360, 584], [375, 611]]) {
+        await ac(page, { width, height });
+        await expect(page.locator('#balon'), `${width}x${height} açılış`).toHaveText(width < 375 ? 'Harfleri diz, BAS!' : /Harfleri diz, BAS!$/);
+        sorun.push(...await page.evaluate((boy) => {
+            const k = [], m = document.getElementById('manset'), b = document.getElementById('balon'), gun = o.bugun();
+            const S = [document.getElementById('balon').textContent, DUR.unlusuz(), DUR.bilinmiyor(), DUR.ayni(), 'Sözcük DÜNYA. ' + IZSOZ, ipucuSozu(2), isaretSozu({ isaret: ['yerinde', 'baska'], ilk: [['yerinde', 'M'], ['baska', 'Ü']] })];
+            for (const [dil, n] of [['tr', 180], ['en', 120]]) for (let i = 0; i < n; i++) {
+                const satir = o.gununSozcugu(dil, gun + i);
+                ui.eski = { dil, gun, satir, hedef: GunlukMotor.buyut(satir.duz || satir.s, dil), bitti: false, kazandi: false, iz: false, sonradan: true, rows: [] }; ciz();
+                const punto = parseFloat(m.style.fontSize), L = [], w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
+                while (w.nextNode()) { const r = document.createRange(); r.selectNodeContents(w.currentNode); L.push(...r.getClientRects()); }
+                for (const s of S) {
+                    soyle(s); const c = b.getBoundingClientRect();
+                    const bin = Math.max(0, ...L.filter((q) => q.left < c.right - 1 && q.right > c.left + 1 && q.top < c.bottom && q.bottom > c.top).map((q) => c.bottom - (q.top + (q.height - punto * 0.72) / 2 - punto * 0.12)));   // harfin noktasına dek
+                    if (bin > 1) k.push(`${boy} ${satir.s}: "${b.textContent}" ${bin.toFixed(1)} px biniyor`);
+                }
+            }
+            ui.eski = null; ciz(); return k;
+        }, `${width}x${height}`));
+    }
+    expect(sorun.slice(0, 12), `${sorun.length} sorun`).toEqual([]);
+    await page.setViewportSize({ width: 320, height: 512 });
+    await yaz(page, 'KLMNP');
+    await expect(page.locator('#balon')).toHaveText('Ünlü harfi yok, okunmuyor.');
+    await expect(page.locator('#balon')).toHaveText('Kâğıt gitmedi.', { timeout: 8000 });
+});
+
+test('küçük kâğıtta noktalı ve kuyruklu harf kutusundan taşmaz, işaretine değmez', async ({ page }) => {
+    await ac(page);
+    await page.evaluate(() => document.fonts.load('700 16px Fredoka', 'ÜİÖĞÇŞg'));
+    const sorun = [];
+    for (const [width, height] of CERCEVE) {
+        await page.setViewportSize({ width, height });
+        sorun.push(...await page.evaluate((boy) => {
+            const k = [], O = document.createElement('canvas').getContext('2d');
+            for (const [dil, w, L] of [['tr', 'DÜNYA', ['ÜİÖĞÇ', 'ŞÜMİĞ']], ['en', 'PLAY', ['GYJP', 'QLTI']]]) {
+                const satir = SozcukBankasi.liste({ dil, harf: w.length }).find((s) => GunlukMotor.buyut(s.duz || s.s, dil) === w);
+                ui.eski = { dil, gun: o.bugun(), satir, hedef: w, bitti: false, kazandi: false, iz: false, sonradan: true, rows: L.map((guess, n) => ({ guess, marks: [...guess].map(() => 'gy'[n]) })) }; ciz();
+                for (const i of document.querySelectorAll('.prova i.hi-yerinde, .prova i.hi-baska')) {
+                    const c = getComputedStyle(i), im = getComputedStyle(i, '::after'), r = document.createRange(); r.selectNodeContents(i.firstChild);
+                    const s = r.getBoundingClientRect(), q = i.getBoundingClientRect(); O.font = `${c.fontWeight} ${c.fontSize} Fredoka`;
+                    const m = O.measureText(i.textContent), a = m.fontBoundingBoxAscent, taban = s.top + (s.height - a - m.fontBoundingBoxDescent) / 2 + a;
+                    const ust = taban - m.actualBoundingBoxAscent - q.top, alt = q.bottom - parseFloat(im.bottom) - parseFloat(im.height) - taban - m.actualBoundingBoxDescent;
+                    // İşaretin çizimi kutusunun ortasındadır: 2 px'e dek yaklaşan kuyruk çizime değmez
+                    if (ust < -0.5 || alt < -2.1 || parseFloat(c.fontSize) < 14) k.push(`${boy} ${i.textContent}: üstte ${ust.toFixed(1)}, işaretle arası ${alt.toFixed(1)} px, ${c.fontSize}`);
+                }
+            }
+            ui.eski = null; ciz(); return k;
+        }, `${width}x${height}`));
+    }
+    expect(sorun).toEqual([]);
 });
 
 test('klavyeyle oynayan çocuk basılan sayfadan Enter ile öteki dile geçer; sözcüğü basan Enter\'ın çifti sayfayı atlatmaz', async ({ page }) => {
