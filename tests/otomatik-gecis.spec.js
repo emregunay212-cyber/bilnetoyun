@@ -19,7 +19,7 @@ const { solo, online } = getActiveSlugs();
 // Seviyesi olan ve GameEngine.onComplete kullanan hub modülleri (Klavye Kâşifi, On Parmak ve Yapboz kendi akışıyla geçer)
 const COK_SEVIYELI = ['harf-tanima', 'donanim-dagi', 'hece-birlestirme', 'sayi-sayma', 'matematik', 'desen', 'hafiza-kartlari',
     'sekil-bulmaca', 'siralama', 'jigsaw', 'labirent-dunyasi', 'renk-eslestirme', 'sayilarla-boyama', 'kod-macerasi',
-    'lego-macerasi', 'lego-world', 'zipla-topla', 'penalti', 'balon-labirenti', 'space-waves'];
+    'lego-macerasi', 'lego-world', 'zipla-topla', 'penalti', 'balon-labirenti', 'space-waves', 'emoji-yapici'];
 
 const test = base.extend({
     context: async ({ context }, use) => {
@@ -87,7 +87,7 @@ test.describe('1) Hub oyunları (js/engine.js)', () => {
             const f = path.join(dizin, s + '.js');
             return fs.existsSync(f) && /onComplete\b/.test(fs.readFileSync(f, 'utf8'));
         });
-        const TEK_YA_DA_KENDI = ['emoji-yapici', 'satranc', 'klavye-kasifi', 'on-parmak'];
+        const TEK_YA_DA_KENDI = ['satranc', 'klavye-kasifi', 'on-parmak'];
         expect(kullanan.filter((s) => !COK_SEVIYELI.includes(s) && !TEK_YA_DA_KENDI.includes(s))).toEqual([]);
         await page.close();
     });

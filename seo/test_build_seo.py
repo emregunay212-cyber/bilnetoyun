@@ -284,9 +284,9 @@ class GamePageContentTests(unittest.TestCase):
     def test_screenshot_files_match_catalog(self):
         folder = os.path.join(b.ROOT, *b.EKRAN_DIR.split("/"))
         files = sorted(f for f in os.listdir(folder) if not f.startswith("."))
-        # Yalniz-online ama lobisiz acilan kendi sayfasi olan oyunlar (tools/oyun-goruntuleri.js ADIMLAR'da `sayfa`)
-        # altin-avi: odasiz acilmaz, goruntusu sahte veritabaniyla elle cekildi (GORSEL-KAYNAKLARI.md)
-        kendi_sayfasi = {"ates-buz", "altin-avi"}
+        # Yalniz-online ama tek basina da acilan oyunlar (tools/oyun-goruntuleri.js ADIMLAR'da `sayfa`)
+        # altin-avi, kelime-tahmin: goruntusu sahte veritabaniyla elle cekildi (GORSEL-KAYNAKLARI.md)
+        kendi_sayfasi = {"ates-buz", "altin-avi", "kelimelik", "harf-tahmin", "kelime-tahmin"}
         solo = sorted(g["slug"] + ".jpg" for g in b.GAMES if b.is_active(g) and (g.get("module") or g["slug"] in kendi_sayfasi))
         # Solo surumu olan her aktif oyunun goruntusu vardir; fazlasi (silinen / kapanan oyun) yoktur.
         # Yeni oyun eklendiyse: npm run goruntuler  (tools/oyun-goruntuleri.js), sonra python seo/build_seo.py
@@ -425,7 +425,7 @@ class DataTests(unittest.TestCase):
         self.assertTrue({"son-kart", "hava-hokeyi", "zipla-topla-coop"} <= slugs)
         self.assertEqual(
             sorted(g["slug"] for g in b.GAMES if not b.is_active(g)),
-            sorted(["kelime-madeni-3d", "kelimelik"]),
+            sorted(["kelime-madeni-3d"]),
         )
 
     def test_fresh_render_falls_back_to_today_for_untracked_file(self):

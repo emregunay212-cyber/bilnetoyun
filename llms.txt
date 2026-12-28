@@ -1,23 +1,23 @@
 # Bilnet Oyun
 
-> Bilnet Okulları'nın 4-12 yaş çocuklar için ücretsiz, üyeliksiz eğitici oyun platformu. 71 oyun doğrudan tarayıcıda çalışır; kurulum, indirme ve hesap gerekmez. Türkçe arayüz; telefon, tablet ve bilgisayarda oynanır. Dersler: matematik, Türkçe, İngilizce, fen, kodlama, strateji, hafıza ve sanat; tek kişilik ve online çok oyunculu modlar.
+> Bilnet Okulları'nın 4-12 yaş çocuklar için ücretsiz, üyeliksiz eğitici oyun platformu. 72 oyun doğrudan tarayıcıda çalışır; kurulum, indirme ve hesap gerekmez. Türkçe arayüz; telefon, tablet ve bilgisayarda oynanır. Dersler: matematik, Türkçe, İngilizce, fen, kodlama, strateji, hafıza ve sanat; tek kişilik ve online çok oyunculu modlar.
 
 - Ana sayfa: https://bilnetoyun.com/
 - Tüm oyunlar: https://bilnetoyun.com/oyunlar/
 - Site haritası: https://bilnetoyun.com/sitemap.xml
 
-## Oyunlar (67 sayfa; Kod Macerası ve Satranç ve Hava Hokeyi ve Son Kart için 2 kişilik online sürüm de var, ayrı sayfası yok)
+## Oyunlar (68 sayfa; Kod Macerası ve Satranç ve Hava Hokeyi ve Son Kart için 2 kişilik online sürüm de var, ayrı sayfası yok)
 
 - [Harf Tanıma](https://bilnetoyun.com/oyunlar/harf-tanima/): Harfi kumda bul, parmağınla çiz, kaleyi yap!
-- [Klavye Kâşifi](https://bilnetoyun.com/oyunlar/klavye-kasifi/): Harften cümleye, rakamdan noktalamaya: 39 bölümde klavyede ustalaş.
+- [Klavye Kâşifi](https://bilnetoyun.com/oyunlar/klavye-kasifi/): Tıkır'ın gezi defterini yazarak doldur: 40 bölümde harften cümleye klavyede ustalaş.
 - [On Parmak](https://bilnetoyun.com/oyunlar/on-parmak/): On parmak klavyeyi 7 kısım, 102 bölümde öğren: orta sıradan akıcı yazmaya, her tuşa doğru parmakla.
 - [Donanım Dağı](https://bilnetoyun.com/oyunlar/donanim-dagi/): Bilgisayar parçalarının adını Türkçe ve İngilizce yaz, tavşan zıplayarak dağın zirvesine çıksın.
 - [Hece Birleştirme](https://bilnetoyun.com/oyunlar/hece-birlestirme/): Heceleri sırala, köprüyü kur, Kirpi karşıya geçsin!
 - [Kelime Balonu](https://bilnetoyun.com/oyunlar/kelime-balonu/): İngilizce kelimenin harflerini sırayla patlat, ipe as! 4 çamaşır ipi, 24 bölüm.
 - [Kelime Canavarları](https://bilnetoyun.com/oyunlar/kelime-canavarlari/): Canavarına istediği İngilizce kelimeyi ver: besle, büyüt, iki canavarı birleştirip yeni arkadaş kazan!
 - [Kelime Kurtarma](https://bilnetoyun.com/oyunlar/kelime-kurtarma/): Harfleri bul, kelimeyi yaz; balonlu sepet yükselsin, uçan adadaki yavruyu kurtar!
-- [Günlük Kelime](https://bilnetoyun.com/oyunlar/gunluk-kelime/): Her gün TEK kelime — tüm okul aynı kelimeyi çözüyor! 6 deneme, yeşil-sarı ipuçları.
-- [Lingo](https://bilnetoyun.com/oyunlar/lingo/): 2 harfle başla, 10 harfe çık: ilk harfi verilen kelimeyi 5 denemede bul. 9 bölüm biter, puanın sunulur!
+- [Günlük Kelime](https://bilnetoyun.com/oyunlar/gunluk-kelime/): Dizgici Kunduz gazeteyi basacak ama manşette bir sözcük eksik. Harfleri diz, kolu çek!
+- [Lingo](https://bilnetoyun.com/oyunlar/lingo/): Anlamını oku, kelimeyi bul: her kelimede tırtıl bir boğum uzar. 2 harften 10 harfe çık, sonunda kelebek olsun!
 - [Sayı Sayma](https://bilnetoyun.com/oyunlar/sayi-sayma/): Trendeki yolcuları say, doğru bileti seç, treni yola çıkar!
 - [Matematik](https://bilnetoyun.com/oyunlar/matematik/): Topla, çıkar, çiçekler arasından doğru sayıyı bul; Arı Vız'ın kavanozu bal dolsun!
 - [Desen Tamamlama](https://bilnetoyun.com/oyunlar/desen/): Kuralı bul, eksik boncuğu tak, Panda'yı sevindir!
@@ -42,8 +42,8 @@
 - [Renk Eşleştirme](https://bilnetoyun.com/oyunlar/renk-eslestirme/): Bulutun istediği rengi bul, gökkuşağını tamamla!
 - [Boyama](https://bilnetoyun.com/oyunlar/boyama/): Kalemini seç, dokun, boya! 20 resim, bitince canlanıyor.
 - [Tuval](https://bilnetoyun.com/oyunlar/tuval/): Kendi piksel resmini çiz, damgala, canlandır.
-- [Sayılarla Boyama](https://bilnetoyun.com/oyunlar/sayilarla-boyama/): Numarayı seç, aynı numaralı kutuları boya, resmi ortaya çıkar.
-- [Emoji Yapıcı](https://bilnetoyun.com/oyunlar/emoji-yapici/): Parçaları seç, kendi emoji yüzünü yarat.
+- [Sayılarla Boyama](https://bilnetoyun.com/oyunlar/sayilarla-boyama/): Numaralı taşları aynı numaralı yuvalara döşe, resmi boya, gizli mozaik ortaya çıksın.
+- [Emoji Yapıcı](https://bilnetoyun.com/oyunlar/emoji-yapici/): Keçe yüze duygusunu dik, sonra kendi emoji yüzünü yap.
 - [Minik Kodcu](https://bilnetoyun.com/oyunlar/minik-kodcu/): Yön tuşuna bas, Zıp yürüsün; engele çarpmadan arkadaşına ulaş, fındıkları topla!
 - [Kod Macerası](https://bilnetoyun.com/oyunlar/kod-macerasi/): Blokları diz, dalgıç robot Köpük'ü komutlarla hazineye götür.
 - [LEGO Macerası](https://bilnetoyun.com/oyunlar/lego-macerasi/): Vinci komutlarla programla, 6 yapıyı parça parça kur.
@@ -67,13 +67,14 @@
 - [Ritim Koşusu](https://bilnetoyun.com/oyunlar/ritim-kosusu/): Tek tuşla zıpla, uç, yerçekimini çevir! 4 dünya, 24 bölüm, pratik modu ve arkadaşınla online yarış.
 - [Obur Delik](https://bilnetoyun.com/oyunlar/obur-delik/): Aç bir delik ol: kendinden küçük her şeyi yut, büyü! Çiçeklerden gökdelenlere 6 şehir bölümü.
 - [Kardan Adam Bahçesi](https://bilnetoyun.com/oyunlar/kardan-adam-bahcesi/): Karlı bahçede kar topunu yuvarlayıp büyüt, kardan adamını kur ve süsle!
-- [Kelime Tahmin](https://bilnetoyun.com/oyunlar/kelime-tahmin/): Birer kelime saklayın, sırayla tahmin edin: arkadaşının kelimesini ilk sen bul.
-- [Harf Tahmin](https://bilnetoyun.com/oyunlar/harf-tahmin/): Arkadaşının sakladığı kelimeyi harf harf bul.
+- [Kelime Tahmin](https://bilnetoyun.com/oyunlar/kelime-tahmin/): Arkadaşının sakladığı kelimeyi bul: harfi yerindeyse saksıda çiçek açar.
+- [Harf Tahmin](https://bilnetoyun.com/oyunlar/harf-tahmin/): Arkadaşının sakladığı kelimeyi harf harf yak.
 - [Penaltı Online](https://bilnetoyun.com/oyunlar/penalti-mp/): Arkadaşınla online penaltı düellosu: at ve kurtar.
 - [Ateş & Buz](https://bilnetoyun.com/oyunlar/ates-buz/): İki küçük ejderha, tek yol: birbirinize kapı açın.
 - [Zıpla Topla Online](https://bilnetoyun.com/oyunlar/zipla-topla-coop/): Sincap kardeşler Zıp ve Top ile 2 kişilik online co-op: arkadaşınla birlikte zıpla, 12 bölümü beraber bitir!
 - [Hava Hokeyi](https://bilnetoyun.com/oyunlar/hava-hokeyi/): Tokmağı kaydır, diski duvardan sektir, gol at! Bilgisayara karşı üç kupa, istersen arkadaşınla online maç.
 - [Altın Avı](https://bilnetoyun.com/oyunlar/altin-avi/): 30 kişiye kadar bilgi yarışı: soruyu bil, sandığı aç, altın topla.
+- [Kelimelik](https://bilnetoyun.com/oyunlar/kelimelik/): Arkadaşınla 1v1 Türkçe kelime oyunu: harfleri diz, kelime kur, puan topla.
 - [Son Kart](https://bilnetoyun.com/oyunlar/son-kart/): UNO tarzı kart oyunu: aynı mevsimi ya da sayıyı at, elini ilk bitiren kazanır. Tek başına 10 masa ya da 2-4 kişi online.
 
 ## Yaşa göre oyunlar

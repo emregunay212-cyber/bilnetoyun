@@ -6,6 +6,7 @@
 const KelimelikEngine = (() => {
   const SIZE = 15;
   const CENTER = 7;
+  const ALFABE = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';   // 29 harf, alfabe sırası (joker penceresi)
 
   // Türkçe Scrabble harf puanları ( * = joker/boş taş, 0 puan )
   const VALUES = {
@@ -49,11 +50,11 @@ const KelimelikEngine = (() => {
   }
   function draw(bag, n) { const out = []; for (let i = 0; i < n && bag.length; i++) out.push(bag.pop()); return out; }
 
-  // Boş 15x15 tahta (her hücre: null | {letter})
+  // Boş 15x15 tahta (her hücre: null | {letter, joker?})
   function newBoard() { return Array.from({ length: SIZE }, () => Array(SIZE).fill(null)); }
 
   // Bir hamleyi DEĞERLENDİR (yerleşim geçerli mi + puan + oluşan kelimeler).
-  // board: mevcut taşlar (null|{letter}). placed: [{r,c,letter}] yeni konan taşlar.
+  // board: mevcut taşlar. placed: [{r,c,letter,joker?}] yeni konan taşlar. Joker seçilen harf olarak okunur, puanı hep 0.
   // Sözlük kontrolü BURADA YOK — çağıran (game.js) words[].word'leri dict ile doğrular.
   // Dönüş: {ok:false, reason} | {ok:true, score, words:[{word,score,cells}], placed}
   function evaluateMove(board, placed) {
@@ -65,10 +66,10 @@ const KelimelikEngine = (() => {
     if (!horizontal && !vertical) return { ok: false, reason: 'Taşlar tek bir satır/sütunda olmalı.' };
 
     // Birleşik tahta (mevcut + yeni), yeni taşlar neu:true
-    const B = board.map(row => row.map(c => c ? { letter: c.letter, neu: false } : null));
+    const B = board.map(row => row.map(c => c ? { letter: c.letter, joker: !!c.joker, neu: false } : null));
     for (const p of placed) {
       if (B[p.r][p.c]) return { ok: false, reason: 'Dolu kareye taş konamaz.' };
-      B[p.r][p.c] = { letter: p.letter, neu: true };
+      B[p.r][p.c] = { letter: p.letter, joker: !!p.joker, neu: true };
     }
 
     const isFirst = board.every(row => row.every(c => !c));
@@ -90,7 +91,7 @@ const KelimelikEngine = (() => {
       const cells = [];
       let cr = sr, cc = sc;
       while (cr >= 0 && cc >= 0 && cr < SIZE && cc < SIZE && B[cr][cc]) {
-        cells.push({ r: cr, c: cc, letter: B[cr][cc].letter, neu: B[cr][cc].neu });
+        cells.push({ r: cr, c: cc, letter: B[cr][cc].letter, joker: B[cr][cc].joker, neu: B[cr][cc].neu });
         cr += dr; cc += dc;
       }
       return cells;
@@ -113,7 +114,7 @@ const KelimelikEngine = (() => {
     for (const cells of words) {
       let wordMul = 1, sc = 0;
       for (const c of cells) {
-        let lv = letterValue(c.letter);
+        let lv = c.joker ? 0 : letterValue(c.letter);
         if (c.neu) {
           const sp = SPECIALS[c.r][c.c];
           if (sp === 'DL') lv *= 2; else if (sp === 'TL') lv *= 3;
@@ -130,7 +131,7 @@ const KelimelikEngine = (() => {
     return { ok: true, score: total, words: wlist, placed };
   }
 
-  return { SIZE, CENTER, VALUES, DIST, SPECIALS, letterValue, newBag, shuffle, draw, newBoard, evaluateMove };
+  return { SIZE, CENTER, ALFABE, VALUES, DIST, SPECIALS, letterValue, newBag, shuffle, draw, newBoard, evaluateMove };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = KelimelikEngine;

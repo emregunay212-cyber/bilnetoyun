@@ -2,8 +2,11 @@
    Küçük sahte belge + sahte saat: kelime oyunlarının GERÇEK game.js dosyasını tarayıcısız koşar (Günlük Kelime, Lingo).
    --------------------------------------------
    ac(oyun, { store, now, en, yukseklik, tohum }) → { $, tus, yaz, saat, gizle, store, hatalar, ev, bekle }
+   - Betikler index.html'deki sırayla yüklenir (EduKit, ortak parçalar, sözcük listesi, oyun): yeni betik burada elle yazılmaz.
+   - tus(key, ek) gerçek klavye olayıdır; ekrandaki harf klavyesi (js/harf-klavyesi.js) de bu belgede kurulur. bas(öğe) parmakla basar.
    - index.html okunur, id'li ve data-m / data-mode / data-pool'lu öğeler kurulur; yerleşim yoktur (yukseklik: #gridWrap'in kalan boyu).
    - saat.ilerle(ms) setTimeout / setInterval işlerini sırayla koşar; Date de bu saati gösterir.
+   - ac(null) oyunsuz, boş belge açar: ortak parça tek başına sınanır (betiğini ev() ile yükle).
    - KOK=<klasör> başka bir sürümü sınar (denetimin eski kodda düştüğünü görmek için).
    ============================================ */
 'use strict';
@@ -22,26 +25,36 @@ class Sinif {
 
 class Oge {
     constructor(ad, belge) {
-        Object.assign(this, { tagName: ad.toUpperCase(), belge, cocuk: [], ust: null, className: '', yazi: '', html: '', dataset: {}, dinle: {}, id: '', hidden: false, value: '', checked: false, offsetWidth: 1, clientHeight: 0 });
+        Object.assign(this, { tagName: ad.toUpperCase(), belge, oz: {}, cocuk: [], ust: null, className: '', yazi: '', html: '', dataset: {}, dinle: {}, id: '', hidden: false, value: '', checked: false, offsetWidth: 1, clientHeight: 0 });
         this.style = { setProperty(k, v) { this[k] = v; } };
         this.classList = new Sinif(this);
     }
     get children() { return this.cocuk.filter((k) => k instanceof Oge); }
     get childNodes() { return this.cocuk; }
-    appendChild(k) { this.cocuk.push(k); if (k instanceof Oge) k.ust = this; return k; }
+    get isConnected() { let e = this; while (e.ust) e = e.ust; return e === this.belge.body; }
+    appendChild(k) { if (k instanceof Oge) { k.remove(); k.ust = this; } this.cocuk.push(k); return k; }
+    append(...L) { L.forEach((k) => this.appendChild(k instanceof Oge || (k && k.data !== undefined) ? k : { data: String(k) })); }
+    contains(k) { for (let e = k; e; e = e.ust) if (e === this) return true; return false; }
     remove() { if (this.ust) this.ust.cocuk = this.ust.cocuk.filter((x) => x !== this); this.ust = null; }
     set textContent(v) { this.cocuk.forEach((k) => { if (k instanceof Oge) k.ust = null; }); this.cocuk = []; this.yazi = String(v); }
     get textContent() { return this.cocuk.length ? this.cocuk.map((k) => (k instanceof Oge ? k.textContent : k.data)).join('') : this.yazi; }
     set innerHTML(v) { this.textContent = ''; this.html = v; }
     get innerHTML() { return this.html; }
-    setAttribute() {} getAttribute() { return null; }
+    setAttribute(k, v) { this.oz[k] = String(v); } getAttribute(k) { return k in this.oz ? this.oz[k] : null; }
+    hasAttribute(k) { return k in this.oz; } removeAttribute(k) { delete this.oz[k]; }
     addEventListener(t, f) { (this.dinle[t] = this.dinle[t] || []).push(f); }
+    removeEventListener(t, f) { this.dinle[t] = (this.dinle[t] || []).filter((x) => x !== f); }
     /** Olay kabarır: data-mode düğmesine basınca #modeSeg'deki dinleyici de çalışır */
-    olay(t) { for (let e = this; e; e = e.ust) (e.dinle[t] || []).forEach((f) => f({ target: this, preventDefault() {} })); }
+    olay(t, ek) { for (let e = this; e; e = e.ust) (e.dinle[t] || []).slice().forEach((f) => f({ type: t, target: this, detail: 0, preventDefault() {}, ...ek })); }
     click() { this.olay('click'); }
     focus() { this.belge.activeElement = this; }
     blur() { this.belge.activeElement = null; }
-    closest(s) { const id = s.split(',').map((x) => x.trim()).filter((x) => x[0] === '#').map((x) => x.slice(1)); for (let e = this; e; e = e.ust) if (id.includes(e.id)) return e; return null; }
+    matches() { return false; }
+    closest(s) {
+        const d = /^\[data-(\w+)\]$/.exec(s);
+        if (d) { for (let e = this; e; e = e.ust) if (d[1] in e.dataset) return e; return null; }
+        const id = s.split(',').map((x) => x.trim()).filter((x) => x[0] === '#').map((x) => x.slice(1)); for (let e = this; e; e = e.ust) if (id.includes(e.id)) return e; return null;
+    }
 }
 
 const BOS = new Set(['META', 'LINK', 'INPUT', 'BR', 'IMG']);
@@ -49,7 +62,7 @@ const BOS = new Set(['META', 'LINK', 'INPUT', 'BR', 'IMG']);
 function ac(oyun, { store = {}, now = new Date(2026, 11, 25, 12).getTime(), en = 1000, yukseklik = 1000, tohum = 0 } = {}) {
     const belge = { hidden: false, dinle: {}, activeElement: null }, govde = new Oge('body', belge), hatalar = [];
     // Etiketler iç içe kurulur: olay kabarması ve closest gerçeğe uysun
-    const html = fs.readFileSync(path.join(KOK, 'games', oyun, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->|<style>[\s\S]*?<\/style>/g, '').split(/<body[^>]*>/)[1];
+    const sayfa = (oyun ? fs.readFileSync(path.join(KOK, 'games', oyun, 'index.html'), 'utf8') : '<body></body>').replace(/<!--[\s\S]*?-->|<style>[\s\S]*?<\/style>/g, ''), html = sayfa.split(/<body[^>]*>/)[1];
     let su = govde;
     for (const m of html.matchAll(/<(\/?)([a-z]\w*)([^>]*)>/gi)) {
         const ad = m[2].toUpperCase();
@@ -88,21 +101,28 @@ function ac(oyun, { store = {}, now = new Date(2026, 11, 25, 12).getTime(), en =
         body: govde, getElementById: $, createElement: (t) => new Oge(t, belge), createTextNode: (d) => ({ data: d }), querySelector: () => null,
         querySelectorAll: (s) => gez(govde, (e) => e.classList.contains(s.replace('.', ''))),
         addEventListener(t, f) { (belge.dinle[t] = belge.dinle[t] || []).push(f); },
+        removeEventListener(t, f) { belge.dinle[t] = (belge.dinle[t] || []).filter((x) => x !== f); },
     });
     const pencere = {}, kur = (her) => (f, ms = 0) => { isler.push({ t: T + ms, f, i: no, her: her ? ms : 0 }); return no++; }, sil = (i) => { isler = isler.filter((x) => x.i !== i); };
     const g = {
         document: belge, console, Date: Tarih, Math: Mat, innerWidth: en, matchMedia: () => ({ matches: false }),
         localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
         setTimeout: kur(false), setInterval: kur(true), clearTimeout: sil, clearInterval: sil,
-        addEventListener: (t, f) => { (pencere[t] = pencere[t] || []).push(f); }, removeEventListener() {},
+        addEventListener: (t, f) => { (pencere[t] = pencere[t] || []).push(f); },
+        removeEventListener: (t, f) => { pencere[t] = (pencere[t] || []).filter((x) => x !== f); },
     };
     g.window = g; vm.createContext(g);
-    for (const p of ['games/_shared/edu-kit.js', ...(oyun === 'lingo' ? ['games/lingo/kelimeler.js'] : []), `games/${oyun}/game.js`]) vm.runInContext(fs.readFileSync(path.join(KOK, p), 'utf8'), g, { filename: p });
+    const betikler = [...sayfa.matchAll(/<script[^>]*\ssrc="([^"?#]+)[^"]*"/g)].map((m) => path.posix.join('games', oyun, m[1]));
+    if (oyun && !betikler.length) throw new Error(`games/${oyun}/index.html içinde betik yok`);
+    for (const p of betikler) vm.runInContext(fs.readFileSync(path.join(KOK, p), 'utf8'), g, { filename: p });
 
-    const gonder = (l, ev) => (l || []).forEach((f) => guvenli(() => f(ev)));
-    const tus = (key) => { const ev = { key, target: belge.activeElement || govde, preventDefault() {} }; gonder(belge.dinle.keydown, ev); gonder(pencere.keydown, ev); };
+    const gonder = (l, ev) => (l || []).slice().forEach((f) => guvenli(() => f(ev)));
+    const tus = (key, ek) => { const ev = { key, code: '', target: belge.activeElement || govde, preventDefault() { ev.defaultPrevented = true; }, ...ek }; gonder(belge.dinle.keydown, ev); gonder(pencere.keydown, ev); };
+    // Parmak: basar, kaldırır; tarayıcı ardından click de gönderir
+    let parmak = 1;
+    const bas = (el) => { const e = { pointerId: ++parmak, pointerType: 'touch', button: 0 }; guvenli(() => el.olay('pointerdown', e)); gonder(pencere.pointerup, { type: 'pointerup', target: el, ...e }); guvenli(() => el.olay('click', { detail: 1 })); };
     return {
-        $, tus, saat, store, hatalar, g, belge, yaz: (s) => [...s].forEach(tus),
+        $, tus, bas, saat, store, hatalar, g, belge, yaz: (s) => [...s].forEach(tus),
         olay: (t) => gonder(pencere[t], {}),
         gizle: (v) => { belge.hidden = v; gonder(belge.dinle.visibilitychange, {}); },
         ev: (c) => vm.runInContext(c, g),

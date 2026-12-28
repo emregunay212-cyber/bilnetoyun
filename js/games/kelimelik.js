@@ -16,8 +16,8 @@ const Kelimelik = (() => {
     container = gameArea;
     clear(gameArea);
     iframe = document.createElement('iframe');
-    iframe.src = 'games/kelimelik/index.html?v=3';
-    iframe.className = 'zo-iframe';   // tam-boy iframe stili (Zindan ile ortak)
+    iframe.src = 'games/kelimelik/index.html?v=7';
+    iframe.className = 'zo-iframe kl-cerceve';   // tam-boy iframe stili (Zindan ile ortak: css/zindan-okcusu.css)
     iframe.setAttribute('allow', 'fullscreen');
     iframe.setAttribute('tabindex', '0');
     gameArea.appendChild(iframe);
@@ -26,6 +26,8 @@ const Kelimelik = (() => {
   }
 
   function destroy() {
+    // Bilerek çıkış: çerçeve kapanmadan oyuna haber verilir, rakip 30 saniye beklemez
+    try { iframe.contentWindow.dispatchEvent(new Event('kelimelik-cik')); } catch (e) { /* çerçeve açılmamış */ }
     if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
     iframe = null;
     clear(container);

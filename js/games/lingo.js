@@ -1,6 +1,7 @@
-/* OYUN: Lingo — ilk harfi verilen 5 harfli kelimeyi 5 denemede bul (tek oyuncu / 2 takım)
-   Bağımsız tek-dosya HTML oyunu (games/lingo/index.html + game.js, EduKit), iframe ile gömülür.
-   Kayıt: rekor ve biten seri sayısı `lingo_stats`, gösterilmiş kelimeler `lingo_used` (localStorage). Yıldız vermez (eğitsel seri kilitsiz). */
+/* OYUN: Lingo — Büyüyen Tırtıl: anlamından ve harflerinden kelimeyi bul, tırtıl bir boğum uzasın (tek kişi / 2 takım)
+   Bağımsız HTML oyunu (games/lingo/index.html, EduKit), iframe ile gömülür.
+   Kayıt: `lingo_stats` { best, episodes }, `lingo_used` gösterilen kelimeler + yarım seri (localStorage).
+   Biten serinin yıldızı window.LingoKopru ile buraya gelir ve ana sayfadaki karta yazılır (onLevelRepeat). */
 
 const Lingo = (() => {
     const id = 'lingo';
@@ -8,8 +9,17 @@ const Lingo = (() => {
     let iframe = null, container = null;
     function clear(el){ if (el) while (el.firstChild) el.removeChild(el.firstChild); }
     function init(gameArea, level, callbacks) {
+        const cb = callbacks || {};
         container = gameArea;
         clear(gameArea);
+        window.LingoKopru = {
+            /** n: 1-3 yıldız (0: yazılacak bir şey yok, yalnız köprü var mı diye sorulur). Karta yazıldıysa true */
+            yildiz(n) {
+                if (!cb.onLevelRepeat) return false;
+                if (n > 0) cb.onLevelRepeat(n);
+                return Progress.getLevelStars(id, 1) >= n;
+            },
+        };
         iframe = document.createElement('iframe');
         iframe.src = 'games/lingo/index.html';
         iframe.className = 'lingo-iframe';
@@ -22,6 +32,7 @@ const Lingo = (() => {
     }
     function destroy() {
         if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        delete window.LingoKopru;
         iframe = null; clear(container); container = null;
     }
     return { id, levels, init, destroy };

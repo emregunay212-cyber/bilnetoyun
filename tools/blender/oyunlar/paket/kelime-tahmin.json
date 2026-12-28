@@ -1,0 +1,34 @@
+{
+  "sayfa": {
+    "kisi": [
+      "zip_*",
+      "top_*",
+      "el",
+      "kelebek"
+    ],
+    "bitki": [
+      "cicek_*",
+      "tomurcuk_*",
+      "saksi_*",
+      "saksilik"
+    ]
+  },
+  "tek": {
+    "sokak_genis": [
+      74,
+      1600
+    ],
+    "sokak_dik": [
+      74,
+      800
+    ],
+    "raf": [
+      84,
+      820
+    ],
+    "korkuluk": [
+      84,
+      680
+    ]
+  }
+}

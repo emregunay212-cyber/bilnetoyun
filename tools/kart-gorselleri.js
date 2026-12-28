@@ -37,6 +37,13 @@ const ODAK = {
     'obur-delik': { x: 0.5, y: 0.6, olcek: 0.55 },            // gözlü delik, yaya geçidi ve arabalar
     'kardan-adam-bahcesi': { x: 0.57, y: 0.52, olcek: 0.55 }, // karakter ve karlı çamlar
     'labirent-dunyasi': { x: 0.42, y: 0.48, olcek: 0.6 },     // karakter, çim duvar ve ağaçlar
+    'kelimelik': { x: 0.275, y: 0.5, olcek: 0.52 },            // tahtanın dolu yeri: MASA, SAHA, ELA
+    'gunluk-kelime': { x: 0.437, y: 0.079, olcek: 0.28 },       // Dizgici Kunduz gazetenin başında
+    'lingo': { x: 0.353, y: 0.235, olcek: 0.49 },             // tırtılın yüzü ve ön boğumlar
+    'emoji-yapici': { x: 0.03, y: 1, olcek: 0.8 },            // kasnaktaki yüz ve Koala
+    'klavye-kasifi': { x: 0.012, y: 0.37, olcek: 0.46 },      // daktilonun başındaki Tıkır
+    'kelime-tahmin': { x: 0.27, y: 0.35, olcek: 0.5 },        // çiçekli ve tomurcuklu saksılar
+    'harf-tahmin': { x: 0.1, y: 0.2, olcek: 0.53 },        // yanan üç ampul ve tente
     'patidoku': { x: 0.436, y: 0.19, olcek: 0.5 },            // üç Zıp, çarpılar ve renkli kareler
     'yercekimi-yolculugu': { x: 0.485, y: 0.88, olcek: 0.6 }, // roket
     'yapboz': { x: 0.086, y: 1, olcek: 0.8 },                 // kızıl pandanın yüzü, parça çizgileri
