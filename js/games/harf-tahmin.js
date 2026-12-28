@@ -6,7 +6,7 @@
    kalır, yanlış harf bir yedek ampul harcar ve sıra geçer. Üç parça:
      çevrim içi maç     init(alan, GAME_START)        oda ve kurallar js/multiplayer.js, olay sözleşmesi tests/tahmin-ag-motor.mjs
      "Zıp'la oyna"      init(alan, { tek:true, dukkan })   ağsız altı dükkân, kurallar js/games/harf-tahmin-motor.js
-     lobideki ekler     lobi.ana / lobi.yaz           sokak, "Zıp'la oyna", "Üç kelime öner" (js/lobby.js çağırır)
+     lobideki ekler     lobi.ekran / ana / yaz        sokak, "Zıp'la oyna", "Üç kelime öner" (js/lobby.js çağırır)
    Ekran js/games/harf-tahmin-sahne.js, klavye js/harf-klavyesi.js (P1), sözcükler js/sozcuk-bankasi.js (P2).
    ============================================ */
 const HarfTahmin = (() => {
@@ -323,7 +323,6 @@ const HarfTahmin = (() => {
         const alan = kap;
         temizle();
         Lobby.show(id, alan, { onGameStart: (g) => init(alan, g) });
-        if (alan.firstElementChild) HarfTahminSahne.taze(alan.firstElementChild);
     }
     /** Altıncı dükkândan sonra: bütün sokak, toplam yıldız */
     function sokakSonu() {
@@ -370,6 +369,11 @@ const HarfTahmin = (() => {
         return s;
     }
     const lobi = {
+        /** Lobinin her yeni ekranı. Çift dokunuşun ikincisi yeni gelen düğmeye düşmez: "Oluştur"unki "İptal"e gelip odayı kapatıyordu */
+        ekran(kok) {
+            kok.dataset.oyun = id;                          // css/harf-tahmin.css
+            HarfTahminSahne.taze(kok);
+        },
         /** Lobinin ana ekranı. api.oyna(veri): oyunu açar */
         ana(ek, api) {
             const kok = ek.closest('[data-oyun]') || ek, k = kayitOku(), d = HarfTahminMotor.siradaki(k);
@@ -388,7 +392,6 @@ const HarfTahmin = (() => {
         yaz(ekran, api) {
             const M = HarfTahminMotor, al = (q) => ekran.querySelector(q), kutular = al('.word-boxes'), durum = al('.word-setup-status'), gir = al('.word-gir');
             ekran.classList.add('it-yaz', 'duz');
-            HarfTahminSahne.taze(ekran);                    // "Katıl"a, "Hızlı Oyun"a çift basan kutuya harf yazmasın
             HarfTahminSahne.resimler(ekran);
             ekran.style.setProperty('--n', api.uzunluk);
             al('h2').textContent = 'Tabelana bir kelime sakla';
