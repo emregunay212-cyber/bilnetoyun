@@ -197,6 +197,20 @@ await test('çocuğa uygun olmayan sözcük gösterilmez, uygunsuz olan yazılı
     tara('', 4);
     assert.ok(bulunan > 40, 'tarama süzgeci bulamıyor: ' + bulunan);
     assert.equal(ortu(kotu), '');
+    // Uygunsuz yazılan sözcüğün I/İ kardeşi temizse bile öneri yapılmaz
+    const cevir = (w) => [...w].map((h) => (h === 'I' ? 'İ' : h === 'İ' ? 'I' : h)).join('');
+    const kardes = []; const gez = (w, n) => { for (const h of H) { const x = w + h; if (x.length > 2 && /[Iİ]/.test(x) && yasak(x) && b.gosterilebilir(cevir(x))) kardes.push(x); if (n > 1) gez(x, n - 1); } };
+    gez('', 4);
+    assert.equal(ortu(kardes.filter((x) => b.olmazSozu(x) !== 'Bunu listemizde bulamadık, başka dene.')), '', 'uygunsuza öneri');
+});
+
+await test("I ile İ'yi karıştıran çocuğa doğrusu sorulur; iki karşılığı olana, olmayana ve çekimliye sorulmaz", () => {
+    const b = G.B, S = { KITAP: 'KİTAP mı', KİRMIZI: 'KIRMIZI mı', DENIZ: 'DENİZ mi', LİMON: null, BILGI: 'BİLGİ mi', TILKI: 'TİLKİ mi', IPLIK: 'İPLİK mi', ZZIZZ: null, YANLIZ: null };
+    for (const [w, c] of Object.entries(S)) if (b.gecerliMi(w) === false) assert.equal(b.olmazSozu(w), c ? c + ' demek istedin?' : 'Bunu listemizde bulamadık, başka dene.', w);
+    // Bankadaki her I/İ'li sözcük, bütün noktaları ters yazılınca da bulunur ve söz ekrana sığacak kadar kısadır
+    let n = 0;
+    for (const r of TR) { const t = [...r.duz].map((h) => (h === 'I' ? 'İ' : h === 'İ' ? 'I' : h)).join(''); if (t === r.duz || b.gecerliMi(t) !== false) continue; const s = b.olmazSozu(t); if (s.startsWith(r.duz + ' m')) n++; assert.ok(s.length <= 41, s); }
+    assert.ok(n > 100, 'öneri sayısı ' + n);
 });
 
 await test('sayfadaki sözlük eskiyse (gosterilebilir\'i yok) false: hiçbir liste kullanılmaz', async () => {

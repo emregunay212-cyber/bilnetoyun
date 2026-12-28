@@ -434,7 +434,7 @@ const KelimelikDict = (() => {
   }
 
   return {
-    isValid, isExact, isYaygin, gosterilebilir, normalize, load, kur, ozet,
+    isValid, isExact, isYaygin, gosterilebilir, uygunsuz: (w) => yasakMi(normalize(w)), normalize, load, kur, ozet,
     isLoaded: () => loaded, size: () => SET.size, words: () => SET, yaygin: () => YAYGIN,
   };
 })();

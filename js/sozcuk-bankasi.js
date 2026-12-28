@@ -20,7 +20,7 @@
                                 false (listede yok) | null (liste inmedi, bilmiyoruz: tek kişilik oyun kabul eder)
      gosterilebilir(w)          bu Türkçe sözcük yabancı bir çocuğa gösterilebilir mi: bankadakiler, liste indiyse listedeki temiz ve YALIN
                                 sözcükler (çekimli biçim geçmez)
-     olmazSozu(w)               saklanamayan sözcüğün uyarı cümlesi: listede yok | ekli | liste inmedi
+     olmazSozu(w)               saklanamayan sözcüğün uyarı cümlesi: listede yok | I ile İ karışmış | ekli | liste inmedi
    Satır eklemek: yeni sözcük kendi harf sayısının EN SONUNA yazılır; çıkarılan sözcüğün yenisi ONUN YERİNE yazılır (sıra kayarsa
    geçmiş günlerin sözcüğü değişir). Özel ad, ekli sözcük, ayrı yazılan bileşik girmez. Denetim: tests/sozcuk-bankasi-motor.mjs
    ============================================ */
@@ -683,10 +683,19 @@ COIN|E|Kumbaraya şıngır diye düşer|madenî para|I found a coin on the stree
     const gecerliMi = (w) => bankada(w) || (genis ? genis.isValid(duz(w)) : null);
     const gosterilebilir = (w) => bankada(w) || (!!genis && genis.gosterilebilir(duz(w)));
 
+    /** I ile İ'yi karıştıran çocuğa (KITAP) doğrusu sorulur. Yalnız gösterilebilir tek bir karşılık varsa; yoksa boş. Uygunsuz yazılana öneri yapılmaz */
+    function demekIstedi(w) {
+        const H = [...duz(w)], yer = H.flatMap((h, i) => (h === 'I' || h === 'İ' ? [i] : [])), L = [];
+        if (H.length > 8 || !genis || !genis.uygunsuz || genis.uygunsuz(H.join(''))) return '';
+        for (let n = 1; n < 1 << yer.length; n++) { const D = H.slice(); yer.forEach((i, b) => { if (n >> b & 1) D[i] = H[i] === 'I' ? 'İ' : 'I'; }); if (gosterilebilir(D.join(''))) L.push(D.join('')); }
+        if (L.length !== 1) return '';
+        const son = L[0].match(/[AEIİOÖUÜ](?=[^AEIİOÖUÜ]*$)/)[0];
+        return `${L[0]} ${'AI'.includes(son) ? 'mı' : 'Eİ'.includes(son) ? 'mi' : 'OU'.includes(son) ? 'mu' : 'mü'} demek istedin?`;
+    }
     function olmazSozu(w) {
         const gecerli = gecerliMi(w);
         if (gecerli === null) return 'Kelime listesi inmedi, önerilerden seç.';
-        if (!gecerli) return 'Bunu listemizde bulamadık, başka dene.';
+        if (!gecerli) return demekIstedi(w) || 'Bunu listemizde bulamadık, başka dene.';
         // Çocuk EVLER'i doğru yazmıştır: "listede yok" denmez, nedeni söylenir. Yalın olup da gösterilmeyende neden söylenmez
         return genis && !genis.isExact(duz(w)) ? 'Ekli kelime olmaz. Eksiz bir kelime dene.' : 'Bu kelime olmaz, başka dene.';
     }

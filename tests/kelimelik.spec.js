@@ -474,6 +474,17 @@ test('kopan çocuk 30 saniyede dönmezse bekleyene söylenir; bekleyenin saati b
     await expect(A.f.locator('.kl-menu')).toContainText('Bağlantın uzun süre koptu, oyun sensiz bitti.', { timeout: 60000 });
 });
 
+for (const once of ['kuran', 'katılan']) test(`okulun ağı ikisinde birden kesilir, önce ${once} döner: kimse ayrılmış sayılmaz, maç kaldığı yerden sürer`, async ({ ev }) => {
+    test.setTimeout(90000);
+    const { A, B, al } = await oda(ev), [ilk, son] = once === 'kuran' ? [A, B] : [B, A];
+    A.hat.kes(); B.hat.kes(); for (const s of [A, B]) await expect(ileti(s)).toHaveText(/Bağlantın koptu/);
+    expect(Object.keys(al().koptu)).toHaveLength(2);
+    await agGeldi(ilk); await expect(ileti(ilk)).toHaveText(/bekleniyor/, { timeout: 15000 });
+    await agGeldi(son); await expect(ileti(A)).toHaveText('Sıra sende.', { timeout: 15000 }); await expect(ileti(B)).toHaveText('Rakip oynuyor...');
+    const o = al(); expect([o.state, o.koptu, o.leftBy]).toEqual(['PLAYING', undefined, undefined]);
+    await gec(A); await expect(ileti(B)).toHaveText('Rakip pas geçti. Sıra sende.'); await gec(B); await expect(ileti(A)).toHaveText('Rakip pas geçti. Sıra sende.');
+});
+
 test('sayfası yenilenen çocuk aynı koltuğa döner', async ({ ev }) => {
     test.setTimeout(60000);
     const { sunucu } = ev, { A, B, yol, al, pa } = await oda(ev);
