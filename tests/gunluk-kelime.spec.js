@@ -1,106 +1,384 @@
 /* ============================================
-   Günlük Kelime — gerçek tarayıcıda: tahta hiçbir boyda düğmelerin, iletinin, klavyenin üstüne binmez; bilen çocuk hemen
-   öteki dile geçse de sayfayı kapatsa da kendi sonucunu alır. Kayıt kuralları tarayıcısız: node tests/gunluk-kelime-motor.mjs
+   Günlük Kelime (Dere Kenarı Gazetesi) — gerçek tarayıcıda: her ekran boyunda cümle, yuva, BAS, kasa ve basılan kâğıtlar birlikte
+   ve üst üste binmeden görünür; bilen çocuk hemen öteki dile geçse de sayfayı kapatsa da kendi sonucunu alır; ikinci parmak
+   basışı yutmaz; resim ve sözlük inmese de oynanır. Kural ve kayıt tarayıcısız: node tests/gunluk-kelime-motor.mjs
    Çalıştırma: npx playwright test tests/gunluk-kelime.spec.js
    ============================================ */
 'use strict';
 
-/* global todaysWord */
-const { test, expect } = require('@playwright/test');
+/* global o, tahta, harf, bas, ciz, dilSec, ui, manset, GunlukMotor, SozcukBankasi */
+const { test: temel, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
 
 const YOL = '/games/gunluk-kelime/index.html';
-// Oyuna kalan çerçeve [en, boy] ← ekran; son üçünde yer yok: sayfa kayar ama hiçbir şey binmez
+// Oyuna kalan çerçeve [en, boy] ← ekran 1366x625, 1366x768, 1920x945, 390x664, 390x780, 320x568, 844x390, 568x320, tabletler
 const CERCEVE = [
-    [1334, 676], [1248, 634], [1334, 550], [736, 819], [358, 624], [358, 531], [328, 512], [288, 454], [828, 520],
-    [635, 300], [552, 256], [288, 363],
+    [1334, 533], [1334, 676], [1888, 853], [390, 608], [390, 724], [412, 859], [375, 611], [360, 584], [360, 744], [320, 512], [844, 344], [568, 274],
+    [768, 968], [992, 676], [736, 612],
 ];
-const KAYAN = new Set(['635x300', '552x256', '288x363']);
 
-function hataTopla(page) {
-    const h = [];
-    page.on('pageerror', (e) => h.push(String(e)));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) h.push(m.text()); });
-    return h;
-}
-/** Sayfa içinde: tahtanın bindiği öğeler, örtülen düğme ve tuşlar (her biri görünür yere kaydırılıp ortası ve kenarı yoklanır) */
-function kusurlar() {
-    const o = [], r = (e) => e.getBoundingClientRect(), T = r(document.getElementById('grid'));
-    const oteki = [...document.querySelectorAll('#top h1, #streakChip, .modeBtn, #msg, .key')];
-    for (const e of oteki) { const b = r(e); if (b.top < T.bottom - 0.5 && b.bottom > T.top + 0.5 && b.left < T.right - 0.5 && b.right > T.left + 0.5) o.push(`tahta "${e.textContent}" üstünde`); }
-    for (const c of document.querySelectorAll('.cell')) { const b = r(c); if (b.width < 23.5 || Math.abs(b.width - b.height) > 1) { o.push(`kutu ${b.width}x${b.height}`); break; } }
-    if (T.left < 0 || T.right > innerWidth) o.push('tahta yandan taşıyor');
-    for (const e of document.querySelectorAll('.modeBtn, .key')) {
-        e.scrollIntoView({ block: 'nearest' });
-        const b = r(e);
-        for (const [x, y] of [[b.left + b.width / 2, b.top + b.height / 2], [b.left + b.width / 2, b.bottom - 3], [b.left + b.width / 2, b.top + 3]]) if (!e.contains(document.elementFromPoint(x, y))) { o.push(`"${e.textContent}" basılamıyor`); break; }
-    }
-    scrollTo(0, 0);
-    return o;
-}
-
-test('tahta on iki çerçeve boyunda, iki dilde ve geniş yazıda düğmelere ve klavyeye binmez; dönünce yenilenir', async ({ page }) => {
-    const hatalar = hataTopla(page);
-    await page.goto(YOL);
-    await expect(page.locator('.cell')).toHaveCount(30);
-    const sorun = [];
-    for (const [width, height] of CERCEVE) {
-        await page.setViewportSize({ width, height });       // sayfa yenilenmez: telefon dönmüş gibi
-        for (const dil of ['en', 'tr']) {
-            await page.evaluate((d) => document.querySelector(`.modeBtn[data-m="${d}"]`).click(), dil);
-            for (const aralik of ['', '.05em']) {
-                await page.evaluate((a) => { document.body.style.letterSpacing = a; dispatchEvent(new Event('resize')); }, aralik);
-                const k = await page.evaluate(kusurlar);
-                const kayan = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-                if (kayan > 20 && !KAYAN.has(`${width}x${height}`) && !aralik) k.push(`sayfa ${kayan} px kayıyor`);
-                if (k.length) sorun.push(`${width}x${height} ${dil} ${aralik || 'olağan'}: ${k.slice(0, 4).join(' · ')}`);
-            }
-        }
-    }
-    expect(sorun).toEqual([]);
-    expect(hatalar).toEqual([]);
+const test = temel.extend({
+    context: async ({ context }, use) => {
+        await context.route(/firebaseio\.com|firebasedatabase\.app/, (r) => r.abort());
+        await context.routeWebSocket(/firebaseio\.com|firebasedatabase\.app/, (ws) => ws.close());
+        await use(context);
+    },
+    hatalar: [async ({ page }, use) => {
+        const h = [];
+        page.on('pageerror', (e) => h.push(String(e)));
+        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) h.push(m.text()); });
+        await use(h);
+        expect.soft(h, 'hata yok').toEqual([]);
+    }, { auto: true }],
 });
 
-test('kelimeyi bil, hemen English\'e bas: kendi kelimen görünür, İngilizce cevap görünmez; hemen kapatan puanını yitirmez', async ({ page }) => {
-    const hatalar = hataTopla(page);
-    await page.setViewportSize({ width: 358, height: 531 });
+async function ac(page, boy = { width: 390, height: 608 }) {
+    await page.setViewportSize(boy);
     await page.goto(YOL);
-    await expect(page.locator('.cell')).toHaveCount(30);
-    const [tr, en] = await page.evaluate(() => [todaysWord('tr')[0], todaysWord('en')[0]]);
-    // Ş, İ gibi harfler Playwright'ın klavyesinde tuş değildir: ekrandaki tuşlara basılır
-    for (const h of [...tr, 'GİR']) await page.locator('#kb').getByText(h, { exact: true }).click();
-    await page.locator('.modeBtn[data-m="en"]').click();
-    await expect(page.locator('#endVeil')).toBeVisible();
-    await expect(page.locator('#endTitle')).toHaveText('1. denemede buldun!');
-    await expect(page.locator('#meaningBox')).toContainText(tr);
-    await expect(page.locator('#meaningBox')).not.toContainText(en);
-    await page.locator('#endOk').click();
-    // İngilizceyi de bil, pencereyi beklemeden sayfadan çık
-    await page.keyboard.type(en);
+    await expect(page.locator('body')).toHaveClass(/hazir/);
+}
+const cevap = (page, dil) => page.evaluate((d) => o.tahta(d).hedef, dil);
+/** Ekrandaki kasadan dizer, BAS'a basar: gerçek dokunuş */
+async function yaz(page, w) {
+    for (const h of w) await page.locator(`#kasa [data-harf="${h}"]`).click();
+    await page.locator('#bBas').click();
+}
+const kayit = (page) => page.evaluate(() => ({
+    ist: JSON.parse(localStorage.getItem('gunlukkelime_stats')), tahta: JSON.parse(localStorage.getItem('gunlukkelime_save')),
+    kuyruk: (JSON.parse(localStorage.getItem('bilnet_score_queue')) || []).map((k) => [k.gameId, k.score, k.stats.mode]),
+}));
+/** Sayfa içinde: yanlış deneme üretir (ünlülü, birbirinden ayrı, cevap değil) */
+function yanlisBas(n) {
+    const w = tahta().hedef, B = [...'KLMNPRST'], U = [...'AEIOU'];
+    for (let i = 0, k = 0; i < n; k++) { const g = [...w].map((_, j) => (j % 2 ? U[(k + j) % 5] : B[(k * 3 + j) % 8])).join(''); if (g === w || tahta().rows.some((r) => r.guess === g)) continue; [...g].forEach(harf); bas(); i++; }
+}
+/** Sayfa içinde: üst üste binen, taşan, küçük ya da örtülü öğeler */
+function kusurlar() {
+    const r = (e) => e.getBoundingClientRect(), gor = (e) => r(e).width > 0 && getComputedStyle(e).visibility !== 'hidden', ad = (e) => e.id || e.dataset.harf || e.textContent.trim().slice(0, 14) || e.className;
+    const L = [...document.querySelectorAll('.dil, #seriCip, #kagitCip, #bIpucu, #bRaf, #gazete, .yuva, #bBas, .prova, .hk-tus')].filter(gor), k = [];
+    for (const [i, a] of L.entries()) {
+        const x = r(a);
+        if (x.left < -0.5 || x.top < -0.5 || x.right > innerWidth + 0.5 || x.bottom > innerHeight + 0.5) k.push(`${ad(a)} ekrandan taşıyor (${[x.left, x.top, x.right, x.bottom].map(Math.round)})`);
+        for (const b of L.slice(i + 1)) { const y = r(b); if (x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) k.push(`${ad(a)} ile ${ad(b)} üst üste`); }
+        if (!a.matches('button') || a.disabled) continue;
+        if (x.width < 43.5 || x.height < 43.5) k.push(`${ad(a)} ${Math.round(x.width)}x${Math.round(x.height)}`);
+        for (const [px, py] of [[0.5, 0.5], [0.5, 0.9], [0.5, 0.1]]) if (!a.contains(document.elementFromPoint(x.left + x.width * px, x.top + x.height * py))) { k.push(`${ad(a)} basılamıyor`); break; }
+    }
+    const g = document.getElementById('gazete'), m = document.getElementById('manset');
+    if (g.scrollHeight > g.clientHeight + 1 || m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1) k.push('gazetenin yazısı sığmıyor');
+    if (!m.offsetHeight) k.push('cümle görünmüyor');
+    if (document.documentElement.scrollHeight > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth) k.push(`sayfa ${document.documentElement.scrollWidth - innerWidth},${document.documentElement.scrollHeight - innerHeight} px kayıyor`);
+    return k;
+}
+
+test('cümle, yuvalar, BAS, kasa ve beş kâğıt her boyda birlikte; hiçbir şey binmez, taşmaz, kaymaz (iki dil, geniş yazı)', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.addInitScript(() => { const x = new Date(); x.setDate(x.getDate() - 1); localStorage.setItem('gunlukkelime_stats', JSON.stringify({ plays: 128, wins: 120, streak: 128, lastWinDay: `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`, best: 300, dist: [9, 9, 9, 9, 9, 9] })); });   // uzun seri çipi
+    await ac(page);
+    const sorun = [];
+    const olc = async (ne) => {
+        for (const [width, height] of CERCEVE) {
+            await page.setViewportSize({ width, height });       // sayfa yenilenmez: telefon dönmüş gibi
+            for (const dil of ['tr', 'en']) for (const aralik of ['', '.02em']) {
+                await page.evaluate(([d, a]) => { document.body.style.letterSpacing = a; dilSec(d); dispatchEvent(new Event('resize')); }, [dil, aralik]);
+                await page.waitForTimeout(30);
+                const k = await page.evaluate(kusurlar);
+                if (k.length) sorun.push(`${width}x${height} ${dil} ${ne} ${aralik}: ${k.slice(0, 4).join(' · ')}`);
+            }
+        }
+    };
+    await olc('boş');
+    for (const dil of ['tr', 'en']) { await page.evaluate((d) => dilSec(d), dil); await page.evaluate(yanlisBas, 5); }
+    expect(await page.locator('.prova:not(.bos)').count()).toBe(5);
+    await olc('beş kâğıt');
+    expect(sorun).toEqual([]);
+});
+
+test('300 günlük sözcüğün cümlesi, ipucu ve anlamı yedi boyda gazeteye sığar', async ({ page }) => {
+    test.setTimeout(90000);
+    await ac(page);
+    const sorun = [];
+    for (const [width, height] of [[1334, 533], [390, 608], [844, 344], [360, 744], [375, 611], [320, 512], [568, 274]]) {
+        await page.setViewportSize({ width, height });
+        sorun.push(...await page.evaluate((boy) => {
+            const k = [], g = document.getElementById('gazete'), m = document.getElementById('manset'), gun = o.bugun();
+            const tas = () => g.scrollHeight > g.clientHeight + 1 || m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1;
+            const yer = () => { const L = [], w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT); while (w.nextNode()) { if (w.currentNode.parentNode.closest('.bosluk')) continue; const r = document.createRange(); r.selectNodeContents(w.currentNode); for (const c of r.getClientRects()) L.push(Math.round(c.left), Math.round(c.top)); } return L.join(); };
+            for (const [dil, n] of [['tr', 180], ['en', 120]]) for (let i = 0; i < n; i++) {
+                const satir = o.gununSozcugu(dil, gun + i), hedef = GunlukMotor.buyut(satir.duz || satir.s, dil);
+                const yanlis = [...hedef].map(() => 'yok');
+                ui.eski = { dil, gun, satir, hedef, bitti: false, kazandi: false, iz: false, sonradan: true, rows: Array.from({ length: 5 }, (_, x) => ({ guess: 'KALEM'.slice(0, hedef.length - 1) + 'ABCDE'[x], marks: yanlis.map(() => 0) })) };
+                ciz();
+                const cift = g.classList.contains('cift'), dugme = document.getElementById('bYuz');
+                if (g.scrollHeight > g.clientHeight + 1 || m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1) k.push(`${boy} ${satir.s}: cümle sığmıyor`);
+                for (let x = 0; cift && x < 3; x++) { dugme.click(); if (g.dataset.yuz === 'manset') break; if (g.scrollHeight > g.clientHeight + 1 || m.offsetHeight) k.push(`${boy} ${satir.s}: ipucu yüzü ${x} sığmıyor`); }
+                if (innerWidth === 320 && document.getElementById('kunduz').getBoundingClientRect().bottom > m.getBoundingClientRect().top + 1) k.push(`${boy} ${satir.s}: Kunduz cümleye biniyor`);
+                if (g.dataset.yuz !== 'manset') k.push(`${boy} ${satir.s}: cümleye dönmüyor`);
+                // Harf dizilince satır düzeni değişmez: cevap ve en geniş harf
+                const once = yer();
+                for (const w of [hedef, 'M'.repeat(hedef.length)]) { ui.cur = [...w]; manset(); if (tas()) k.push(`${boy} ${satir.s}: ${w} dizilince taşıyor`); if (yer() !== once) k.push(`${boy} ${satir.s}: ${w} dizilince cümle oynuyor`); }
+                ui.cur = [];
+            }
+            ui.eski = null; ciz(); return k;
+        }, `${width}x${height}`));
+    }
+    expect(sorun.slice(0, 12), `${sorun.length} sorun`).toEqual([]);
+});
+
+test('bil, hemen İngilizceye geç: kendi sonucun yazılıdır, öteki cevap görünmez; hemen kapatan ve iki kez basan tek puan alır', async ({ page }) => {
+    await ac(page);
+    const [tr, en] = [await cevap(page, 'tr'), await cevap(page, 'en')];
+    await yaz(page, tr);
+    await page.locator('.dil[data-m="en"]').click();             // sayfa basılırken
+    await expect(page.locator('.dil[data-m="en"]')).toHaveAttribute('aria-pressed', 'true');
+    let k = await kayit(page);
+    expect(k.kuyruk).toEqual([['gunluk-kelime', 300, 'tr']]);
+    expect([k.ist.plays, k.ist.wins, k.ist.best, Object.keys(k.ist.arsiv.tr).length, Object.keys(k.ist.arsiv.en || {}).length]).toEqual([1, 1, 300, 1, 0]);
+    await expect(page.locator('#bitti')).toBeHidden();
+    expect((await page.locator('#oyun').innerText()).toLocaleUpperCase('en')).not.toContain(en);
+    await page.locator('.dil[data-m="tr"]').click();
+    await expect(page.locator('#bitti .sayfa')).toContainText('1. baskıda bulundu');
+    await expect(page.locator('#bitti .sayfa .muhur:not(.bos)')).toHaveCount(3);
+    await page.locator('#bSonraki').click();
+    // İngilizceyi de bil: gerçek klavye, çift Enter, sayfadan hemen çık
+    await page.keyboard.type(en.toLowerCase());
+    await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await page.goto('about:blank');
     await page.goto(YOL);
-    await expect(page.locator('#streakChip')).toContainText('1');
-    const [ist, kuyruk] = await page.evaluate(() => ['gunlukkelime_stats', 'bilnet_score_queue'].map((k) => JSON.parse(localStorage.getItem(k))));
-    expect([ist.plays, ist.wins, ist.streak, ist.best, ist.dist]).toEqual([2, 2, 1, 300, [2, 0, 0, 0, 0, 0]]);
-    expect(kuyruk.map((k) => [k.gameId, k.score, k.stats.mode])).toEqual([['gunluk-kelime', 300, 'tr'], ['gunluk-kelime', 300, 'en']]);
-    expect(hatalar).toEqual([]);
+    await expect(page.locator('#bitti .sayfa')).toBeVisible();
+    k = await kayit(page);
+    expect(k.kuyruk).toEqual([['gunluk-kelime', 300, 'tr'], ['gunluk-kelime', 300, 'en']]);
+    expect([k.ist.plays, k.ist.wins, k.ist.streak, k.ist.best, k.ist.dist]).toEqual([2, 2, 1, 300, [2, 0, 0, 0, 0, 0]]);
+    await expect(page.locator('#yarin')).toBeVisible();
+});
+
+test('altı kâğıtta bulamayan sözcüğün izi üstünden dizer ve sayfasını basar; takılmaz, 0 puan', async ({ page }) => {
+    await ac(page);
+    const w = await cevap(page, 'tr');
+    await page.evaluate(yanlisBas, 6);
+    await expect(page.locator('.yuva.iz')).toHaveCount(5);
+    await page.reload();                                          // yarıda çıkan izi yine bulur
+    await expect(page.locator('.yuva.iz')).toHaveCount(5);
+    const baska = [...'KLMNPRST'].find((h) => h !== w[0]);
+    await page.locator(`#kasa [data-harf="${baska}"]`).click();   // izde yalnız sıradaki harf oturur
+    await expect(page.locator('.yuva.dolu')).toHaveCount(0);
+    await yaz(page, w);
+    await expect(page.locator('#bitti .sayfa')).toContainText('Birlikte bastık');
+    await expect(page.locator('#bitti .sayfa .muhur')).toHaveCount(0);
+    const k = await kayit(page);
+    expect(k.kuyruk).toEqual([]);
+    expect([k.ist.plays, k.ist.wins]).toEqual([1, 0]);
+});
+
+test('sözlük olmayan ekranda da ünlüsüz yazım kâğıt yakmaz; bankada olmayan İngilizce sözcük basılır; dolu tahtada Sil hatasız', async ({ page }) => {
+    await ac(page);
+    await yaz(page, 'ZZZZZ');
+    await expect(page.locator('.prova:not(.bos)')).toHaveCount(0);
+    await expect(page.locator('.yuva.dolu')).toHaveCount(5);
+    await expect(page.locator('#kagitSay')).toHaveText('6');
+    for (let i = 0; i < 7; i++) await page.locator('#kasa [data-harf="Sil"]').first().click();
+    await expect(page.locator('.yuva.dolu')).toHaveCount(0);
+    await page.locator('.dil[data-m="en"]').click();
+    await yaz(page, 'ZZZZ');
+    await expect(page.locator('#kagitSay')).toHaveText('6');
+    await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
+    const disi = await page.evaluate(() => ['JUMP', 'QUIZ', 'WISE', 'LAZY', 'EXAM'].find((w) => w !== o.tahta('en').hedef && !SozcukBankasi.bul(w)));
+    await yaz(page, disi);
+    await expect(page.locator('#kagitSay')).toHaveText('5');
+});
+
+test('bir parmak ekranda dururken sekme, BAS ve İpucu çalışır; harfle Enter birlikte tek deneme sayılır', async ({ page }) => {
+    await ac(page);
+    const parmak = (sec, id, tur) => page.evaluate(([s, i, t]) => {
+        const e = document.querySelector(s), b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+        for (const ad of t) (document.elementFromPoint(x, y) || e).dispatchEvent(new PointerEvent(ad, { pointerId: i, pointerType: 'touch', bubbles: true, cancelable: true, clientX: x, clientY: y, isPrimary: false }));
+    }, [sec, id, tur]);
+    await parmak('#gazete', 11, ['pointerdown']);                 // duran parmak
+    await parmak('#bIpucu', 12, ['pointerdown', 'pointerup']);
+    await expect(page.locator('#kagitSay')).toHaveText('5');
+    await expect(page.locator('#ipuclari .ipucu')).toHaveCount(1);
+    const w = await cevap(page, 'tr');
+    const yanlis = [...w].map((_, i) => (i % 2 ? 'A' : 'K')).join('');
+    for (const h of yanlis) await parmak(`#kasa [data-harf="${h}"]`, 13, ['pointerdown', 'pointerup']);
+    await parmak('#bBas', 14, ['pointerdown', 'pointerup']);
+    await expect(page.locator('#kagitSay')).toHaveText('4');
+    await parmak('.dil[data-m="en"]', 15, ['pointerdown', 'pointerup']);
+    await expect(page.locator('.yuva')).toHaveCount(4);
+    await parmak('.dil[data-m="tr"]', 16, ['pointerdown', 'pointerup']);
+    await parmak('#gazete', 11, ['pointerup']);
+    // Tuşa dokunurken Enter: harf bir kez yazılır, eksik sözcük basılmaz; tam sözcükte Enter bir kez basar
+    await page.locator('#kasa [data-harf="A"]').click();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.yuva.dolu')).toHaveCount(1);
+    await expect(page.locator('#kagitSay')).toHaveText('4');
+    for (const h of 'KEKE') await page.locator(`#kasa [data-harf="${h}"]`).click();
+    await page.locator('#bBas').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#kagitSay')).toHaveText('3');
+});
+
+test('raf: basılan sayfa okunur, kaçırılan gün puansız oynanır, hatırla köşesi doğruyu gösterir', async ({ page }) => {
+    await page.addInitScript(() => {
+        if (localStorage.getItem('gunlukkelime_stats')) return;
+        const a = { tr: {}, en: {} }, g = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; };
+        for (let i = 3; i < 11; i++) a.tr[g(i)] = [['HAVUÇ', 'ORMAN', 'KALEM', 'MASAL', 'PERDE', 'ARMUT', 'BALIK', 'DENİZ'][i - 3], (i % 6) + 1, 0];
+        localStorage.setItem('gunlukkelime_stats', JSON.stringify({ plays: 8, wins: 8, streak: 8, lastWinDay: g(3), best: 300, dist: [2, 2, 2, 1, 1, 0], arsiv: a }));
+    });
+    await ac(page);
+    await page.locator('#bRaf').click();
+    await expect(page.locator('#raf .cilt.tam')).toHaveCount(1);
+    await page.locator('#raf .kart').filter({ hasText: 'PERDE' }).click();
+    await expect(page.locator('#rafSayfa .sayfa')).toContainText('Dere Kenarı Gazetesi');
+    await page.keyboard.press('Escape');
+    await page.locator('#raf .kart.acik').first().click();
+    await expect(page.locator('#raf')).toBeHidden();
+    const w = await page.evaluate(() => [ui.dil, tahta().hedef, tahta().sonradan]);
+    expect(w[2]).toBe(true);
+    await yaz(page, w[1]);
+    await expect(page.locator('#bitti .sayfa')).toContainText('Sonradan basıldı');
+    let k = await kayit(page);
+    expect([k.kuyruk.length, k.ist.plays]).toEqual([0, 8]);
+    await expect(page.locator('#hatirla')).toBeVisible();
+    const dogru = await page.evaluate(() => o.hatirla().dogru);
+    const yanlis = page.locator('.secenek').nth((dogru + 1) % 3), dogruMetin = await page.locator('.secenek').nth(dogru).innerText();
+    await yanlis.click();
+    await expect(page.locator('.secenek.dogru')).toContainText(dogruMetin);
+    await expect(page.locator('.secenek.degil')).toHaveCount(1);
+    await page.locator('#bSonraki').click();
+    await expect(page.locator('#gazete')).toBeVisible();
+    k = await kayit(page);
+    expect(k.kuyruk).toEqual([]);
+});
+
+test('ilk kez oynayan: el ilk baskıdan sonra çekilir; her işaret ilk çıktığında harfiyle anlatılır; çift dokunuş ne sözü siler ne ikinci kâğıdı götürür', async ({ page }) => {
+    await ac(page);
+    const balon = page.locator('#balon'), el = page.locator('#el'), w = await cevap(page, 'tr');
+    const [bir, iki, uc] = await page.evaluate(() => {           // yalnız "yerinde" · yalnız "başka yerde" · hiçbiri yeni değil ama "yok" var
+        const H = [...tahta().hedef], B = [...'KLMNPRSTYZBCDFGHV'].filter((h) => !H.includes(h)), U = [...'AEIİOÖUÜ'].filter((h) => !H.includes(h));
+        return [[H[0], U[0], B[0], U[1], B[1]], [B[2], U[1], B[3], U[2], H[0]], [H[0], U[2], B[4], U[0], B[5]]].map((x) => x.join(''));
+    });
+    await expect(el).toHaveClass(/var/);
+    for (const h of bir) await page.locator(`#kasa [data-harf="${h}"]`).click();
+    await expect(el).toHaveClass(/var/);                          // BAS'ı gösterir
+    await page.locator('.yuva').last().click();
+    await expect(el, 'eksik sözcükte BAS gösterilmez').not.toHaveClass(/var/);
+    await page.locator(`#kasa [data-harf="${bir[4]}"]`).click();
+    const cift = (q) => page.evaluate((s) => { const e = document.querySelector(s), b = e.getBoundingClientRect(); for (let i = 0; i < 2; i++) for (const ad of ['pointerdown', 'pointerup']) e.dispatchEvent(new PointerEvent(ad, { pointerId: 21, pointerType: 'touch', bubbles: true, cancelable: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 })); }, q);
+    await cift('#bBas');
+    await expect(balon).toHaveText(`${w[0]} yerinde!`);
+    await expect(balon.locator('.hi-yerinde')).toHaveText(w[0]);
+    await expect(el, 'el yanlıştan sonra BAS\'ı göstermez').not.toHaveClass(/var/);
+    await expect(balon, 'ardından açılan ipucu söylenir').toHaveText('Gazetede yeni ipucu var!', { timeout: 8000 });
+    await yaz(page, iki);
+    await expect(balon).toHaveText(`${w[0]} var, yeri başka.`);
+    await expect(balon.locator('.hi-baska')).toHaveText(w[0]);
+    await page.reload();                                          // anlatılan işaret yeniden anlatılmaz
+    await expect(page.locator('body')).toHaveClass(/hazir/);
+    await yaz(page, uc);
+    await expect(balon).toContainText('sözcükte yok.');
+    await expect(balon.locator('.hi-yok')).toHaveCount(1);
+    await expect(page.locator('#kagitSay')).toHaveText('3');
+    await expect(page.locator('#bIpucu small')).toBeVisible();    // telefonda da "−1"
+    await cift('#bIpucu');
+    await expect(page.locator('#kagitSay')).toHaveText('2');
+    await expect(balon).toContainText('Bir kâğıt gitti');
+});
+
+test('klavyeyle oynayan çocuk basılan sayfadan Enter ile öteki dile geçer; sözcüğü basan Enter\'ın çifti sayfayı atlatmaz', async ({ page }) => {
+    await ac(page, { width: 1334, height: 533 });
+    await page.locator('.dil[data-m="en"]').click();              // odak farenin bıraktığı düğmede
+    await page.keyboard.type((await cevap(page, 'en')).toLowerCase());
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#bitti .sayfa')).toBeVisible();
+    await page.keyboard.press('Enter');                           // çift basışın ikincisi
+    await page.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true })));
+    await expect(page.locator('#bitti')).toBeVisible();
+    await page.evaluate(() => { ui.bittiAn -= 1000; });
+    await page.evaluate(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true })));
+    await expect(page.locator('#bitti')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.yuva')).toHaveCount(5);
+    await expect(page.locator('.dil[data-m="tr"]')).toHaveAttribute('aria-pressed', 'true');
+    expect((await kayit(page)).kuyruk).toEqual([['gunluk-kelime', 300, 'en']]);
+});
+
+test('küçük telefonda Hatırla köşesi açıkken de 300 sayfanın sözcüğü ve anlamı tam okunur, ekran kaymaz', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.addInitScript(() => localStorage.setItem('gunlukkelime_stats', JSON.stringify({ plays: 1, wins: 1, streak: 1, lastWinDay: '2026-1-5', best: 300, dist: [1, 0, 0, 0, 0, 0], arsiv: { tr: { '2026-1-5': ['HAVUÇ', 1, 0] }, en: {} } })));
+    await ac(page);
+    const sorun = [];
+    for (const [width, height] of [[320, 512], [360, 584], [568, 274]]) {
+        await page.setViewportSize({ width, height });
+        sorun.push(...await page.evaluate((boy) => {
+            const k = [], gun = o.bugun(), A = o.istatistik().arsiv, ad = GunlukMotor.gunAdi(gun), a = document.getElementById('hatirla');
+            for (const [dil, n] of [['tr', 180], ['en', 120]]) for (let i = 0; i < n; i++) {
+                const satir = o.gununSozcugu(dil, gun + i), hedef = GunlukMotor.buyut(satir.duz || satir.s, dil);
+                A[dil][ad] = [hedef, 1, 0];
+                ui.eski = { dil, gun, satir, hedef, bitti: true, kazandi: true, iz: false, sonradan: false, rows: [{ guess: hedef, marks: [...hedef].map(() => 'g') }] };
+                ciz(); delete A[dil][ad];
+                const s = document.querySelector('#sayfaYeri .sayfa'), alt = s.getBoundingClientRect().bottom;
+                if (a.hidden) k.push(`${boy} ${satir.s}: Hatırla köşesi yok`);
+                if ([...s.querySelectorAll('.sManset, .sAnlam > *, .sAlt')].some((e) => e.getBoundingClientRect().bottom > alt - 3)) k.push(`${boy} ${satir.s}: sayfa kesik`);
+                if (document.documentElement.scrollHeight > innerHeight + 1) k.push(`${boy} ${satir.s}: ${document.documentElement.scrollHeight - innerHeight} px kayıyor`);
+            }
+            ui.eski = null; ciz(); return k;
+        }, `${width}x${height}`));
+    }
+    expect(sorun.slice(0, 12), `${sorun.length} sorun`).toEqual([]);
+});
+
+test('resimler inmese de oynanır', async ({ page }) => {
+    await page.route(/assets\/images\/oyun\/gunluk-kelime\//, (r) => r.abort());
+    await ac(page);
+    await expect(page.locator('body')).toHaveClass(/kunduzsuz/);
+    expect(await page.evaluate(kusurlar)).toEqual([]);
+    await yaz(page, await cevap(page, 'tr'));
+    await expect(page.locator('#bitti .sayfa')).toBeVisible();
+    expect(await page.locator('.sayfa').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(246, 240, 225)');
 });
 
 test.describe('sitenin içinde', () => {
     test.use({ hasTouch: true });
-    test('küçük telefonda ve basık okul ekranında "English"in altına dokununca dil değişir', async ({ page, context }) => {
+    test('küçük telefonda, yatık telefonda ve basık okul ekranında "İngilizce"nin altına dokununca dil değişir, oyun kaymaz', async ({ page, context }) => {
         await seedGuest(context, ['gunluk-kelime']);
-        for (const [width, height] of [[390, 664], [320, 568], [1366, 625]]) {
+        for (const [width, height] of [[390, 664], [320, 568], [844, 390], [1366, 625]]) {
             await page.setViewportSize({ width, height });
             await page.goto('/?oyun=gunluk-kelime');
-            const oyun = page.frameLocator('#game-area iframe'), dugme = oyun.locator('.modeBtn[data-m="en"]');
-            await expect(oyun.locator('.cell')).toHaveCount(30);
-            await dugme.scrollIntoViewIfNeeded();
+            const oyun = page.frameLocator('#game-area iframe'), dugme = oyun.locator('.dil[data-m="en"]');
+            await expect(oyun.locator('.yuva')).toHaveCount(5);
+            await page.waitForTimeout(400);
             const b = await dugme.boundingBox();
             await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height - 3);
-            await expect(dugme, `${width}x${height}`).toHaveClass(/\bon\b/);
-            await expect(oyun.locator('.cell')).toHaveCount(24);
+            await expect(dugme, `${width}x${height}`).toHaveAttribute('aria-pressed', 'true');
+            await expect(oyun.locator('.yuva')).toHaveCount(4);
+            const son = await oyun.locator('#kasa .hk-tus').last().boundingBox();
+            expect(son.y + son.height, `${width}x${height} kasanın altı ekranda`).toBeLessThanOrEqual(height);
+            expect(await oyun.locator('body').evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+        }
+    });
+    // Parmağın ardından gelen click, yeni açılan ekranda aynı yerdeki düğmeye ya da tuşa düşmesin
+    test('dokunuş tek iş yapar: raf açık kalır ve kapanır, "İngilizce sayfa" boş tahta açar, sayfa rafta okunur', async ({ page, context }) => {
+        await seedGuest(context, ['gunluk-kelime']);
+        for (const [width, height] of [[390, 780], [320, 568], [844, 390]]) {
+            await page.setViewportSize({ width, height });
+            await page.goto('/?oyun=gunluk-kelime');
+            const oyun = page.frameLocator('#game-area iframe'), dokun = (q) => oyun.locator(q).first().tap(), raf = oyun.locator('#raf');
+            await expect(oyun.locator('body')).toHaveClass(/hazir/);
+            await oyun.locator('body').evaluate(() => { localStorage.removeItem('gunlukkelime_save'); localStorage.removeItem('gunlukkelime_stats'); location.reload(); });
+            await expect(oyun.locator('body')).toHaveClass(/hazir/);
+            const ne = `${width}x${height}`;
+            for (let i = 0; i < 2; i++) {
+                await dokun('#bRaf'); await page.waitForTimeout(150); await expect(raf, `${ne} raf açılır`).toBeVisible();
+                await dokun('#bRafKapat'); await page.waitForTimeout(150); await expect(raf, `${ne} raf kapanır`).toBeHidden();
+            }
+            for (const h of await oyun.locator('body').evaluate(() => tahta().hedef)) await dokun(`#kasa [data-harf="${h}"]`);
+            await dokun('#bBas');
+            await dokun('#bSonraki'); await page.waitForTimeout(150);
+            await expect(oyun.locator('.yuva')).toHaveCount(4);
+            await expect(oyun.locator('.yuva.dolu'), `${ne} hayalet harf yok`).toHaveCount(0);
+            await dokun('#bRaf'); await dokun('#raf .kart:not(.acik)'); await page.waitForTimeout(150);
+            await expect(oyun.locator('#rafSayfa .sayfa'), `${ne} sayfa rafta okunur`).toBeVisible();
         }
     });
 });
