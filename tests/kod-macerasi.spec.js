@@ -924,7 +924,7 @@ test('klavyeyle seçilen Ana sayfa ve Tam ekran düğmesinde Enter o düğmeyi �
     await expect(kart, 'kart: fareyle büyütüp Enter oyunu başlatır').toHaveCount(0);
     await expect(buyuk).toHaveCount(1);
     for (const ad of ['kart', 'harita', 'oyun']) {
-        await page.reload();
+        await page.goto('/?oyun=kod-macerasi');                      // hub'a dönünce adres oyunu göstermez: yenilemek hub'ı açar
         await expect(page.locator('.kms-wrap.hazir')).toHaveCount(1, { timeout: 20000 });
         if (ad === 'harita') await page.getByRole('button', { name: 'Harita', exact: true }).click();
         if (ad === 'oyun') await page.locator('.kms-devam').click();

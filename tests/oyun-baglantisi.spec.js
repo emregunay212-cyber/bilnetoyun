@@ -210,7 +210,8 @@ test.describe('4) Adres çubuğu ve kopyalama düğmesi', () => {
         expect(await pano()).toBe(`${baseURL}/?oyun=patidoku`);
         await expect(page.locator('#hub'), 'klavyeyle de oyun açılmaz').toBeVisible();
 
-        await kart(page, 'satranc', true).locator('.card-baglanti').click();
+        // Kart yıldızla kilitli (aria-disabled): Playwright düğmeyi de kapalı sayar, öğretmenin tıkı ise geçer
+        await kart(page, 'satranc', true).locator('.card-baglanti').click({ force: true });
         await expect(page.locator('#app-toast')).toHaveText('Satranç (online) bağlantısı kopyalandı.');
         const adres = await pano();
         expect(adres).toBe(`${baseURL}/?oyun=satranc&mod=online`);
@@ -243,7 +244,6 @@ test.describe('4) Adres çubuğu ve kopyalama düğmesi', () => {
             });
             expect(kotu).toEqual([]);
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(en);
-            await page.screenshot({ path: `test-results/ogretmen-${en}.png` });
         });
     }
 });

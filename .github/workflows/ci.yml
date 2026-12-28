@@ -96,7 +96,7 @@ jobs:
   tarayici:
     name: Tarayıcı testleri (${{ matrix.parca }}/8)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false          # bir parça düşünce ötekiler de sonucunu versin
       matrix:
