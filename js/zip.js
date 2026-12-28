@@ -250,3 +250,4 @@ const Zip = (() => {
 
     return { kur, temizle, sonuc: () => son };
 })();
+document.getElementById("hub-grid").remove();

@@ -48,7 +48,7 @@
   "games": [
     {
       "slug": "harf-tanima",
-      "name": "Harf Tanıma",
+      "name": "Harf Tanıma X",
       "module": "HarfTanima",
       "section": "harf",
       "cat": "Okul Öncesi",
