@@ -401,7 +401,7 @@ const MinikKodcu = (() => {
     // ------------------------------------------------------------ zaman
     function kare(an) {
         raf = requestAnimationFrame(kare);
-        const dt = Math.min(0.1, (an - sonAn) / 1000 || 0);
+        const dt = Math.min(0.5, (an - sonAn) / 1000 || 0);                             // yavaş bilgisayarda kare düşer ama oyun ağır çekime girmez; hareketler bitiş anına sıkışır
         sonAn = an; saat += dt;
         const hazir = isler.filter((i) => (i.t -= dt) <= 0);
         isler = isler.filter((i) => i.t > 0);

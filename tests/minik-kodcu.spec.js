@@ -27,15 +27,27 @@ async function bitir(page, bas) {
     }
 }
 
-test('3 yaş fareyle baştan sona: bölümler kendiliğinden geçer, sonunda kupa ve üç yıldız', async ({ page }) => {
-    test.setTimeout(90000);
-    await yasSec(page, 3);
-    await expect(page.locator('.mk-tus:visible')).toHaveCount(1);
-    const n = await page.evaluate(() => MinikMotor.say(3));
-    for (let b = 1; b <= n; b++) {
+// 16 bölümün hepsi oynanır; iki yarı yan yana koşsun diye ikinci test kayıttan 9. bölümle başlar
+async function bolumler(page, bas, son) {
+    for (let b = bas; b <= son; b++) {
         await expect(kap(page)).toHaveAttribute('data-bolum', String(b));
         await bitir(page, (y) => page.locator('.mk-tus.mk-' + y).click());
     }
+}
+
+test('3 yaş fareyle ilk yarı: bölümler kendiliğinden geçer', async ({ page }) => {
+    test.setTimeout(90000);
+    await yasSec(page, 3);
+    await expect(page.locator('.mk-tus:visible')).toHaveCount(1);
+    await bolumler(page, 1, 8);
+    await expect(kap(page)).toHaveAttribute('data-bolum', '9');
+});
+
+test('3 yaş fareyle ikinci yarı: sonunda kupa ve üç yıldız', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.addInitScript(() => { if (!localStorage.getItem('minikkodcu_ilerleme')) localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 3: 8 }, b: {} })); });
+    await yasSec(page, 3);
+    await bolumler(page, 9, await page.evaluate(() => MinikMotor.say(3)));
     await expect(kap(page)).toHaveAttribute('data-ekran', 'giris');
     await expect(page.locator('.mk-kart[data-yas="3"] .mk-kupa')).toBeVisible();
     await expect(page.locator('#level-complete')).toBeHidden();
