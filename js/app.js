@@ -343,7 +343,7 @@ const App = (() => {
         if (cached) return Promise.resolve(cached);
         const yukleme = window.AssetLoader.load(entry.files);
         yukleme.catch(() => {});                                       // sayfa yenilenecekse hatası sahipsiz kalmasın
-        return window.AssetLoader.tazele(entry.id).then((gidiyor) => (gidiyor ? new Promise(() => {}) : yukleme)).then(() => {
+        return window.AssetLoader.tazele(oyunAramasi(entry)).then((gidiyor) => (gidiyor ? new Promise(() => {}) : yukleme)).then(() => {
             const game = resolveModule(entry);
             if (!game) throw new Error('Oyun modülü çözülemedi: ' + entry.id);
             return game;
@@ -375,6 +375,8 @@ const App = (() => {
     // Tembel yükleme yarışı: her başlatma bir sıra numarası alır; dosyalar inene kadar kullanıcı
     // başka karta/hub'a geçtiyse (numara değişti ya da görünüm oyun değil) geç gelen yükleme başlatılmaz.
     let startSeq = 0;
+    // Kendi bağlantısıyla açılan oyun: yıldız eşiği onu kapatmaz (yalnız yöneticinin "Kilit"i kapatır; oyunKapandi)
+    let baglantiylaAcilan = null;
 
     function init() {
         // Parçacık sistemi başlat
@@ -401,7 +403,8 @@ const App = (() => {
 
         // Giriş kapısı: Google/Misafir oturumu çözülünce app devam eder (proceedAfterAuth).
         // Deep-link & splash artık oturum belirlendikten SONRA işlenir.
-        Auth.init(proceedAfterAuth);
+        // Adres bir oyunun kendi bağlantısıysa giriş ekranı sorulmaz: çocuk misafir olarak doğrudan oyuna girer.
+        Auth.init(proceedAfterAuth, { oyunBaglantisi: () => !!adrestekiOyun() });
     }
 
     function isFirebaseOk() { return window.FIREBASE_OK === true; }
@@ -430,24 +433,51 @@ const App = (() => {
         if (window.Janitor) window.Janitor.schedule();
     }
 
-    function tryDeepLink() {
-        let slug;
-        try { slug = new URLSearchParams(location.search).get('oyun'); } catch (e) { return false; }
-        if (!slug) return false;
-        const sp = gameRegistry.find(e => e.id === slug && inScope(e));
+    // ── Oyunun kendi adresi: /?oyun=<slug> (yaş sayfasında /<yol>/?oyun=<slug>) ──
+    // Aynı slug'ın hem tek kişilik hem çevrim içi sürümü varsa (satranc, kod-macerasi …) çıplak adres tek kişiliği,
+    // `&mod=online` çevrim içi sürümü açar. Oyun açıkken adres çubuğunda da bu durur: oradan da kopyalanır, yenileyince aynı oyun gelir.
+    function oyunAramasi(entry) {
+        const cift = entry.online && gameRegistry.some(e => e.id === entry.id && !e.comingSoon);
+        return '?oyun=' + encodeURIComponent(entry.id) + (cift ? '&mod=online' : '');
+    }
+    function oyunBaglantisi(entry) {
+        return location.origin + (lockedShelf ? '/' + lockedShelf.yol + '/' : '/') + oyunAramasi(entry);
+    }
+    // Adresteki oyunun girdisi; bilinmeyen, kapalı ("Yakında") ya da bu yaş sayfasında olmayan oyunda null
+    function adrestekiOyun() {
+        let p;
+        try { p = new URLSearchParams(location.search); } catch (e) { return null; }
+        const slug = p.get('oyun');
+        if (!slug) return null;
+        const sp = gameRegistry.find(e => e.id === slug && !e.comingSoon && inScope(e));
         const mp = mpGamesList.find(e => e.id === slug && inScope(e));
-        if (!sp && !mp) return false;            // bilinmeyen slug (ya da yaş sayfasında o rafta olmayan oyun) → normal splash akışı
-        if (!sp && mp && !isFirebaseOk()) {      // çevrimdışı: YALNIZ-online oyun açılamaz → hub + uyarı (solo sürümü olan — satranc, kod-macerasi — açılır)
+        return (p.get('mod') === 'online' && mp) || sp || mp || null;
+    }
+    // Adres çubuğu açık oyunu gösterir (entry), hub'da oyunsuzdur (null). Geçmişe kayıt eklenmez: geri tuşu değişmez.
+    function adresiYaz(entry) {
+        try {
+            const p = new URLSearchParams(location.search);
+            p.delete('oyun'); p.delete('mod');
+            const kalan = p.toString();
+            const arama = entry ? oyunAramasi(entry) + (kalan ? '&' + kalan : '') : (kalan ? '?' + kalan : '');
+            if (arama !== location.search) history.replaceState(history.state, '', location.pathname + arama + location.hash);
+        } catch (e) { /* adres yazılamıyor: oyun yine açılır */ }
+    }
+
+    function tryDeepLink() {
+        const entry = adrestekiOyun();
+        if (!entry) return false;                // oyun yok ya da açılamaz → normal akış (hub)
+        if (entry.online && !isFirebaseOk()) {   // çevrimdışı: online oyun açılamaz → hub + uyarı (tek kişilik sürüm açılır)
             appToast('Çevrimdışısın, online oyunlar şu an açılamıyor.');
             return false;
         }
         try { AudioManager.init(); } catch (e) {}
         try { hideSplash(); } catch (e) {}
         showHub();
-        // Landing/deep-link (?oyun=) ile gelen ziyaretçi kilidi ATLAR (SEO → doğrudan oyna).
+        // Landing/deep-link (?oyun=) ile gelen ziyaretçi yıldız kilidini ATLAR (SEO → doğrudan oyna).
         // Uygulama içi kart tıklamaları kilide tabi kalır (guard yalnız bypassLock=true ile atlanır).
-        if (sp) startGame(sp, 1, true);
-        else if (mp) startMultiplayerGame(mp, true);
+        if (entry.online) startMultiplayerGame(entry, true);
+        else startGame(entry, 1, true);
         return true;
     }
 
@@ -646,6 +676,8 @@ const App = (() => {
     function showHub() {
         cleanupActiveMpGame();
         currentView = 'hub';
+        baglantiylaAcilan = null;
+        adresiYaz(null);
         const app = document.getElementById('app');
         app.classList.remove('hidden');
 
@@ -1013,6 +1045,8 @@ const App = (() => {
             teaches.textContent = entry.teaches;
             body.appendChild(teaches);
         }
+        // Öğretmen görünümü: bu oyunun kendi bağlantısı. Çocuk görünümünde düğme hiç çizilmez.
+        if (teacherMode && !wide && !comingSoon && !adminKilitli(entry)) body.appendChild(baglantiDugmesi(entry));
         card.appendChild(body);
 
         withIconFallback(card, categoryIcons[(GAME_SECTIONS.find(s => s.id === entry.section) || {}).icon] || categoryIcons.strategy);
@@ -1055,6 +1089,29 @@ const App = (() => {
         if (entry.online) bindActivate(card, () => { AudioManager.play('tap'); startMultiplayerGame(entry); });
         else bindActivate(card, () => { AudioManager.play('tap'); startGame(entry); });
         return card;
+    }
+
+    // "Bağlantıyı kopyala" (yalnız öğretmen görünümünde). Kartın içindedir: basış karta geçmez, oyun açılmaz.
+    function baglantiDugmesi(entry) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'card-baglanti';
+        btn.textContent = 'Bağlantıyı kopyala';
+        const ad = (TR.games[entry.id] || entry.name || entry.id) + (entry.online ? ' (online)' : '');
+        btn.setAttribute('aria-label', 'Bağlantıyı kopyala: ' + ad);
+        let geri = 0;
+        btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const adres = oyunBaglantisi(entry);
+            const tamam = await Ogretmen.kopyala(adres, document.body);
+            clearTimeout(geri);
+            btn.textContent = tamam ? 'Kopyalandı' : 'Kopyalanamadı';
+            btn.classList.toggle('card-baglanti--tamam', tamam);
+            appToast(tamam ? ad + ' bağlantısı kopyalandı.' : 'Kopyalanamadı. Adres: ' + adres);
+            geri = setTimeout(() => { btn.textContent = 'Bağlantıyı kopyala'; btn.classList.remove('card-baglanti--tamam'); }, 2000);
+        });
+        btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });
+        return btn;
     }
 
     // Online kart, Firebase yokken: sessizce başarısız olmak yerine görünür "kapalı" durumu
@@ -1266,6 +1323,7 @@ const App = (() => {
     function showGameView(entry) {
         cleanupActiveMpGame();
         currentView = 'game';
+        adresiYaz(entry);
         document.getElementById('hub').classList.add('hidden');
         document.getElementById('game-container').classList.remove('hidden');
         document.getElementById('top-bar').classList.add('hidden');
@@ -1320,6 +1378,7 @@ const App = (() => {
         if (!bypassLock && !isGameUnlocked(entry)) { try { AudioManager.play('tap'); } catch (e) {} return; }
         try { Progress.touchLastPlayed(lockKey(entry)); } catch (e) {}   // "Devam et" damgası (Progress v2)
         const gameArea = showGameView(entry);
+        baglantiylaAcilan = bypassLock ? entry : null;
 
         loadThenStart(entry, gameArea, (game) => {
             // Altın Avı, Kelimelik ve Son Kart kendi lobilerini/odalarını yönetir (paylaşılan Lobby kullanmaz)
@@ -1364,6 +1423,7 @@ const App = (() => {
         }
         try { Progress.touchLastPlayed(lockKey(entry)); } catch (e) {}   // "Devam et" damgası (Progress v2)
         const gameArea = showGameView(entry);
+        baglantiylaAcilan = bypassLock ? entry : null;
 
         try { MobileUtils.lockBodyScroll(); } catch (e) {}
         // CSS targeting için aktif oyun kimliği — portrait mobile auto-rotation
@@ -1493,8 +1553,14 @@ const App = (() => {
         } else if (currentView === 'game') {
             // Oyun oynanırken admin kilitlerse ("Kilit" = komple kapat): önce uyar, 5 sn sonra hub'a at
             const entry = activeGameEntry();
-            if (entry && !isGameUnlocked(entry)) scheduleLockKick(entry);
+            if (entry && oyunKapandi(entry)) scheduleLockKick(entry);
         }
+    }
+
+    // Oynanan oyun kapatılmalı mı? Bağlantıyla gelen çocuğun yıldızı olmayabilir: yöneticinin ayarları oyun açıldıktan
+    // sonra inince yıldız eşiği yüzünden "yönetici kapattı" denip oyundan atılmasın.
+    function oyunKapandi(entry) {
+        return entry === baglantiylaAcilan ? adminKilitli(entry) : !isGameUnlocked(entry);
     }
 
     // Uyarı + gecikmeli çıkış. Süre dolunca yeniden bakılır: admin bu arada açtıysa ya da oyuncu
@@ -1507,7 +1573,7 @@ const App = (() => {
             lockKickTimer = null;
             if (currentView !== 'game') return;
             const now = activeGameEntry();
-            if (!now || now !== entry || isGameUnlocked(now)) return;
+            if (!now || now !== entry || !oyunKapandi(now)) return;
             navigateToHub();
             appToast('Bu oyun yönetici tarafından kapatıldı.');
         }, LOCK_KICK_DELAY_MS);

@@ -26,6 +26,8 @@ const Auth = (() => {
     let mode = null;          // 'google' | 'guest' | null
     let currentUser = null;
     let onReady = null;       // app'in devam callback'i (hub/deep-link)
+    let oyunBaglantisi = () => false;   // adres tek bir oyunu mu gösteriyor (js/app.js adrestekiOyun)
+    let ilkHaber = true;      // Firebase'in bu açılıştaki ilk oturum bildirimi henüz gelmedi
     let pushTimer = null;
     let wired = false;
 
@@ -360,8 +362,11 @@ const Auth = (() => {
         if (onReady) onReady();
     }
 
-    function init(readyCb) {
+    // secenek.oyunBaglantisi: sayfa bir oyunun kendi bağlantısıyla mı açıldı? Öyleyse, açık Google oturumu yoksa giriş ekranı
+    // SORULMAZ: çocuk yeni misafir olarak doğrudan oyuna girer (öğretmenin öğrenciye gönderdiği bağlantı).
+    function init(readyCb, secenek) {
         onReady = readyCb;
+        if (secenek && secenek.oyunBaglantisi) oyunBaglantisi = secenek.oyunBaglantisi;
         wireButtons();
         wireGameSaveSync();
         if (!auth) {
@@ -374,6 +379,8 @@ const Auth = (() => {
             return;
         }
         auth.onAuthStateChanged((user) => {
+            const ilk = ilkHaber;
+            ilkHaber = false;
             if (user && !user.isAnonymous) hesapGirdi(user);
             else {
                 sonKullanici = null;
@@ -381,6 +388,9 @@ const Auth = (() => {
                 try { isGuest = sessionStorage.getItem(GUEST_KEY) === '1'; } catch (e) {}
                 // Misafir zaten içerideyse geç gelen "çıktı" haberi açık oyununu kapatmasın
                 if (isGuest) { if (mode !== 'guest' || baskasinin(MISAFIR)) resumeGuest(); return; }
+                // "Misafir Olarak Oyna"ya basmakla AYNI yol: önceki çocuğun kaydı silinir. Yalnız açılışta: çıkış yapan
+                // ya da oturumu düşen çocuk, adres hâlâ oyunu gösterse de giriş ekranını görür.
+                if (ilk && oyunBaglantisi()) { applyGuest(); return; }
                 disari();                   // başka sekmede çıkış yapıldı ya da oturum düştü
             }
         });

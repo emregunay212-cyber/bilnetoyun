@@ -12,7 +12,7 @@
      yeniden dener. Zaman aşımı: yalnız çağıran reddedilir; etiket ve önbellek KALIR
      (yarım inen script sonradan çalışabilir; ikinci kopya "already declared" hatası üretirdi).
    - Kullanıcı mesajı çağıranındır (js/app.js appToast); burada yalnız console.error.
-   - AssetLoader.tazele(slug): sekme eski sürümden kaldıysa (okul bilgisayarında gün boyu açık) sayfayı yenileyip aynı oyunu açar.
+   - AssetLoader.tazele(arama): sekme eski sürümden kaldıysa (okul bilgisayarında gün boyu açık) sayfayı yenileyip aynı oyunu açar.
      Sunucu `?h=`ye bakmaz: eski sekme oyunun YENİ dosyasını, ama kendi ESKİ listesini kullanır; listeye sonradan giren dosya
      (ör. çizim tablosu) hiç inmez, oyun resimsiz ya da bozuk açılır. Karşılaştırma: sayfadaki js/catalog.js?h=… ↔ /surum.json
      (tools/build.js yazar; katalog bütün oyun dosyalarının hash'ini taşır). Hash'siz (yerel) sayfada denetim yapılmaz.
@@ -83,8 +83,8 @@
         return m ? m[1] : null;
     }
 
-    /** Sekme eskiyse sayfayı `?oyun=slug` ile yeniler. Promise<boolean>: true = sayfa gidiyor, oyunu başlatma. Hiç reddetmez. */
-    function tazele(slug) {
+    /** Sekme eskiyse sayfayı oyunun adresiyle (`?oyun=slug`, çevrim içi sürümde `&mod=online`) yeniler. Promise<boolean>: true = sayfa gidiyor, oyunu başlatma. Hiç reddetmez. */
+    function tazele(arama) {
         const benim = sayfaSurumu();
         if (!benim) return Promise.resolve(false);
         const sor = fetch('surum.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.surum) || benim);
@@ -92,7 +92,7 @@
         return Promise.race([sor, bekle]).then((yeni) => {
             if (yeni === benim || sessionStorage.getItem(SURUM_KEY) === yeni) return false;
             sessionStorage.setItem(SURUM_KEY, yeni);
-            location.replace(location.pathname + '?oyun=' + encodeURIComponent(slug));
+            location.replace(location.pathname + arama);
             return true;
         }).catch(() => false);
     }
