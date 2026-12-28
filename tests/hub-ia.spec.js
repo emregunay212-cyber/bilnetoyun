@@ -170,9 +170,9 @@ test.describe('1) Yaş rafı', () => {
             await expect(raf.locator('.raf-ray .game-card')).toHaveCount(expected.length);
             await expect(raf.locator('.raf-baslik')).toContainText(s.label);
         }
-        // Çıkış kriteri: en küçük yaş rafı kısa (≤ ~15 kart; 20 = veri — 7 Ara 2026'da 4 parçadan başlayan Yapboz,
-        // 9 Ara 2026'da ilk labirenti yalnız yürüyüş olan Labirent Dünyası eklendi)
-        expect(cardsOf('anaokulu').length).toBeLessThanOrEqual(20);
+        // Çıkış kriteri: en küçük yaş rafı kısa (≤ ~15 kart; 21 = veri — 7 Ara 2026'da 4 parçadan başlayan Yapboz,
+        // 9 Ara 2026'da ilk labirenti yalnız yürüyüş olan Labirent Dünyası, 28 Ara 2026'da sahibin istediği Minik Kodcu eklendi: 21)
+        expect(cardsOf('anaokulu').length).toBeLessThanOrEqual(21);
         // Online kart: 1-2. Sınıf rafında, "2 Oyuncu" rozetiyle, kilitsiz
         const onlineCard = page.locator(`#hub-grid .raf[data-shelf="sinif-1-2"] .game-card[data-game="${ONLINE_SLUG}"][data-online]`);
         await expect(onlineCard).toHaveCount(1);
