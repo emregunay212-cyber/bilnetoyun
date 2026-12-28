@@ -409,6 +409,56 @@ const ModulAdi = (() => {
 - Mevsim harfleri g/y/r/b kodda kalır. Söz eklemek gerekirse `masalar.js`'e hazır kalıp yazılır, ek üretilmez. Marka benzerliği yasak: eğik oval, siyah kart, dört renkli +4, ters köşe sayısı yok.
 - Masanın kartı ya da rakibi değişince `tests/son-kart-motor.mjs` kazanma oranlarını yeniden ölçer. **Test:** `npm run test:son-kart`.
 
+### Kelime oyunlarının ortak parçaları (25 Ara 2026): harf klavyesi, ipucu işareti, sözcük bankası
+- `js/harf-klavyesi.js` (`HarfKlavyesi.kur(kap, ayar)`), `js/harf-ipucu.js` (`HarfIpucu`), `js/sozcuk-bankasi.js` (`SozcukBankasi`), stil `css/harf-klavyesi.css`. Yükleniş: ipucu, klavye, banka, oyun (hub'da games.json `files`, iframe'de `<script src>`). Yeni harf klavyesi YAZMA, bunu giydir (`--hk-*`, `--hi-*`; liste CSS'in başında).
+- Klavye kabın enine bakar (6, 8, 11 sütun); 44 px tuş için kap en az 284 px. Harf BASINCA yazılır, gerçek klavyeyi de o dinler: oyun ayrıca `keydown` dinlemez. `kapat(true)` yalnız rakibin sırasında ve oyun bitince; ekran kapanırken `yoket()`. Basılı tutulan tuşun click'ini klavye kendisi yutar (yeni ekrana düşmez). "Kelimeni yaz" sade ekranının dar yerleşimi yalnız `[class="word-setup"]` içindir; köke sınıf ekleyen oyun kendi yerleşimini yazar.
+- Banka: 450 Türkçe + 120 İngilizce, SIRASI SABİT (günün sözcüğü ona bağlı): yeni sözcük kendi boyunun sonuna, çıkarılanın yenisi onun yerine. `duz` ile karşılaştır, `s` göster. Denetim `node tests/sozcuk-bankasi-motor.mjs`.
+- `hazirla()` geniş sözlük (temiz Kelimelik listesi) birleşene dek false; o güne kadar `gecerliMi` bilmediğine null der, yabancıya yalnız `gosterilebilir` (bankadaki) sözcük gider.
+- Test: `npm run test:harf-klavyesi`, `npm run test:sozcuk`; `tests/helpers/kucuk-belge.js` betikleri oyunun index.html'inden okur.
+
+### Günlük Kelime (`games/gunluk-kelime/`, 25 Ara 2026 baştan yazıldı: Dere Kenarı Gazetesi)
+- **Saf motor** `js/motor.js` (DOM yok; banka, işaretleme ve sözlük dışarıdan verilir), akış ve çizim `game.js`, düzen `stil.css`. Klavye, işaretler ve sözcükler ortak: `js/harf-klavyesi.js`, `js/harf-ipucu.js`, `js/sozcuk-bankasi.js`.
+- **Kural, puan ya da banka değişince:** `node tests/gunluk-kelime-motor.mjs` (300 gün yineleme, ipucu sızması, 1000 günlük robot, puan tek kez).
+- Kayıt anahtarları `gunlukkelime_save` ve `gunlukkelime_stats` değişmez; eski sürüm yeni kaydı açabilmeli. İpucu satırı `{guess:'', marks:[], ip:1}`; `arsiv` kaydının 4. alanı basıldığı gün, `isaret` anlatılmış işaretler.
+- Gazete yazısı kutusuna göre büyür (`sigdir()`); boşluktaki harfin eni sabittir (`.bosluk i`), yoksa harf dizilince cümle taşar; sığmazsa cümle ile ipuçları sırayla görünür (`.cift`). Yeni öge ekleyince test 300 sözcüğü yedi boyda yeniden dener.
+- Düğmeler `dokun()` ile bağlanır: parmak kalkınca iş yapılır, ardından yeni açılan ekrana düşen click yutulur. Düğmeye doğrudan `click` bağlama, telefonda çift iş yapar.
+- `border-image` kullanan kutuda resmin orta rengi zemin olarak da verilir; yoksa %125 ve %150 ölçekte ek yeri çizgi olur.
+
+### Lingo (`games/lingo/`, 25 Ara 2026 baştan yazıldı: Büyüyen Tırtıl)
+- `games/lingo/js/motor.js` kural ve kayıt (DOM'suz, `node tests/lingo-motor.mjs`), `js/sahne.js` tuval, `game.js` akış. Kelimeler `js/sozcuk-bankasi.js`ten; oyuna ayrı liste eklenmez.
+- 9 kelime, 2-10 harf, 5 hak; puan (6 − deneme) x harf x 2; anlam panosu 700 ms kilitli. Yıldız `LingoKopru.yildiz` ile özet açılmadan karta yazılır.
+- Harfler HTML, boğumlar tuval: sahnenin yeri değişirse `olc()` yeniden çalışmalı (ResizeObserver yapıyor, testi var).
+- Çift dokunuş tek dokunuştur: `dugme()` iş görünce `yut()` aynı yere 500 ms içinde gelen ikinci dokunuşu durdurur. 46 px'ten küçük boğumda (`.ufak`) tik çizilmez, S altındaki tikle Ş gibi okunurdu.
+- Yerleşim body sınıflarıyla: dik, genis, yatay, mini, enli, basik, dar. Kutu ölçüsü değişince `araclar/sigma` ya da spec'in "bütün boylarda" maddesi koşulur.
+
+### Kelime Tahmin ve Harf Tahmin (çevrim içi 2 kişi + tek başına, 25 Ara 2026: Karşı Balkonlar, Işıklı Tabela)
+- **Kelime Tahmin** (Karşı Balkonlar): kural `kelime-tahmin-motor.js` (DOM'suz, `node tests/kelime-tahmin-motor.mjs`), ekran `kelime-tahmin.js`. Tek kişilik ve çevrim içi aynı `sahne()`yi kullanır.
+- Lobi giydirme: `window.LobiEk[slug] = { menu, yazma }` varsa `lobby.js` menüyü ve "Kelimeni yaz" ekranını oyuna bırakır; yoksa eski lobi aynen çizilir (testle kilitli).
+- Yerleşim sınıfları kap boyuna göre: `kt-genis / kt-dik / kt-yatik` + `kt-kisa`, çok basıkta `kt-dar` (dik) ve `kt-serit` (yatık). Saksı boyunu `boyla()` hesaplar; raf hep tam sıra gösterir.
+- İşaret yalnız `HarfIpucu`'dan, kelime yalnız `SozcukBankasi`'ndan gelir; rakibin listesiz kelimesi ekrana yazılmaz ("•••••").
+- Oyun odası alanları değişmedi: açık kalmış eski sekmeyle yeni sekme aynı maçı bitirir (testle kilitli).
+- Üç çiçek eşiği bölümün kendi satırında (`BOLUMLER[].uc`); değiştirince motor testi 4-6'nın sırayla zorlaştığını ölçer. Her ekran `ekranKur()` ile kurulur: çift dokunuşu yutar, duran parmağın yanında ikinci parmağa "click" verir.
+- **Harf Tahmin** (Işıklı Tabela): `harf-tahmin-motor.js` kural, dükkân, Zıp (DOM'suz, `node tests/harf-tahmin-motor.mjs`); `harf-tahmin-sahne.js` yalnız ekran (`HarfTahminSahne.kur`); `harf-tahmin.js` akış ve lobi parçaları (`HarfTahmin.lobi`). Çevrim içi kurallar `js/multiplayer.js`'te.
+- `#my-reveal` arkadaşın tabelası, `#op-reveal` kendi tabelan (harfler sönükken de okunur). Testte yanan ampul `.it-ampul.yanik`, sonradan açılan `.sonradan`.
+- Yerleşim `yerles()` ile ölçülür: `data-duzen` genis | dik | yatay, `data-sikisik`, `data-mini`. Boyut değişince 16 boyda `araclar/sigma` koşulur.
+- Dükkân kelimeleri `js/sozcuk-bankasi.js`ten süzülür; ayrı liste eklenmez. Dükkân sözü bankanın sayımına uymalı (testi var: en sık ünlüler A, E; ünsüzler K, R, N, T).
+- Kalıp bilinmeyen maçta ampul `belirsiz` çizilir; "hepsi ünsüz" gibi gösterilmez.
+
+### Sayılarla Boyama (`js/games/sayilarla-boyama*.js`, 25 Ara 2026: Mozaik Avlusu, 12 resim)
+- `-motor.js` DOM'suz: resimler (sayı dizisi), bölgeler, yazılar (rakam / zar / onluk kart / işlem), çizgi, yanlış ve yıldız, kayıt biçimi, yerleşim, ok yolu. `-cizim.js` tuval parçaları ve düz renk yedeği. Testi `tests/sayilarla-boyama-motor.mjs` (robotlar `ROBOT=500`).
+- Çizgi yalnız başladığı bölgeyi döşer; parmaklar `pointerId` ile ayrı izlenir, kâse değişince süren çizgiler biter. Yanlış basış yıldızı düşürür: karalayan robot 3 yıldız alamaz, bu kural gevşetilmez.
+- Yuva parlaması Kalp'te numara değişince ve Sarmal'a basınca, ötekilerde yalnız 8 sn dokunulmayınca: yazıyı okumak öğretilen şeydir.
+- Kutlamada art arda gelen vuruş (araları < 0,6 sn) sevinçtir, aşama atlatmaz; yeni resim vuruşlar dinince açılır (`vuruldu`, `perdeTam`). Sarmal'a basış yalnız sözü yineler, yuva göstermez.
+- Yıldız son taşta, kutlamadan ÖNCE yazılır (`onLevelRepeat`); `onComplete` yalnız on iki resim ilk kez bitince. Taşlar `sayilarlaboyama_mozaik` anahtarında, resim adıyla.
+- Dar ekranda resim parçalara bölünür (`bol`): yuva 44 px'in altına inmez, taş küçültülmez.
+
+### Emoji Yapıcı (hub modülü, 25 Ara 2026: Keçe Yüzler)
+- Kurallar `js/games/emoji-yapici-motor.js` (DOM'suz), yüz çizimi `emoji-yapici-cizim.js` (`YER`: her yüzün göz, kaş, ağız, baş yeri), arayüz `emoji-yapici.js`. 1-6 sipariş, 7 Serbest.
+- `emojiyapici_save` biçimi, parça sırası ve sayısı DEĞİŞMEZ (eski yüzler sıra numarasıyla saklı); baş takısı isteğe bağlı `bas`. Pano `Progress` ayarı `emojiPano`, `b1`-`b6` METİN (dizi buluttan bozuk döner).
+- Oyun yıldıza değil panoya bakarak başlar. Sürekli dönen css hareketi ekleme: duran ekran her karede baştan boyanıyordu.
+- Olay eklerken: adsız sorulan olayda akla yatan her duygu kabul listesine girer; seçenekleri `ADSIZ`'da kabul listesine göre elle seçilir (iki duygunun parçası karışınca yüz ret olmasın, motor testi dener). Duygusu olaydan çıkmıyorsa adsız sorulmaz. Neden cümlesi okuma bitmeden geçmez (`okununca`), bölümün son sözü `kisa`.
+- Yüz ya da parça çizimi değişince `YER` elle ayarlanır, spec'teki "yüzün içinde" ölçümü denetler. Değişince `npm run test:emoji-yapici`.
+
 ### Kelimelik (`games/kelimelik/`, çevrim içi 2 kişi + robot + tek başına; 25 Ara 2026 onarıldı)
 - `dict.js` sözlük · `engine.js` yerleşim ve puan · `mac.js` maç kuralları (DOM ve ağ yok) · `ai.js` robot · `net.js` oda · `game.js` ekran. Üç kip aynı `oda` nesnesini ve `mac.js` işlevlerini kullanır; yeni kural `mac.js`'e yazılır.
 - `words.txt yaygin.txt suzgec.txt` birlikte üretilir, elle düzeltilmez; değişince `dict.js` `SURUM` artar.
@@ -565,10 +615,10 @@ const ModulAdi = (() => {
   yönetir) ve `ab/swapReq { by: 'host'|'guest', st: 'ask'|'no', t }`. Onay `update({ guestEl, swapReq: null })` TEK yazımdır.
 - Takas anında iki tarafta tüm basılı tuşlar sıfırlanır (yoksa eski karakter kendi kendine yürür). Arayüz DOM'dur, oyunu durdurmaz.
 
-### Klavye Kâşifi (kesintisiz akış — `js/games/klavye-kasifi.js` + `klavye-kasifi-icerik.js`, 13 Eki 2026)
+### Klavye Kâşifi (kesintisiz akış — `js/games/klavye-kasifi.js` + `-motor.js` + `-icerik.js`, 13 Eki 2026)
 
 - Sıra sahip kararı: Harfler → Heceler → Kelimeler → Cümleler (noktalamasız) → Rakamlar → Noktalama. **Kısım = motor seviyesi**
-  (`data/games.json levels` = kısım sayısı, 6); kısım içindeki bölümler (39) şeritle kendiliğinden geçer — "Sonraki Seviye" düğmesi
+  (`data/games.json levels` = kısım sayısı, 6); kısım içindeki bölümler (40) şeritle kendiliğinden geçer — "Sonraki Seviye" düğmesi
   yok; kısım sonu `onLevelUp`, yalnız son kısım `onComplete` (katman). Açılışta (hub kartı, derin bağlantı, "Tekrar Oyna")
   **başlangıç seçici**: kısım kartı ya da bölüm numarası → modül `pendingStart` bırakıp `GameEngine.startGame(oyun, kısım)` çağırır
   (araç çubuğu + yıldız kaydı doğru seviyeye), yeni init seçilen bölümden başlar; oyun tuş dinleyicisi seçimden SONRA kurulur.
@@ -583,6 +633,10 @@ const ModulAdi = (() => {
   On Parmak'a taşıma, o `karakterOf` ile konumdan çalışır.
 - **Süre bütçesi** ("35 dk'lık derste usta olmayan bitiremez"): içerik değişince `npm run test:klavye`; hatasız alt sınırla 30 kelime/dk
   bitirmemeli, 48 kelime/dk bitirmeli. İçerik kısaltılırsa test kırılır.
+- **Tıkır'ın gezi defteri (25 Ara 2026):** `-icerik.js` 6 kısım 40 bölüm + FOTO tablosu (fotoğrafın sözü metinde geçmeli) · `-motor.js` DOM'suz kural
+  (hedef, vuruş, yanlış sözü, zor tuş, dar tuş alanı, yıldız) · `klavye-kasifi.js` ekran. Resimler `assets/images/oyun/klavye-kasifi/`, tablo `js/gorsel/klavye-kasifi.js`.
+- Yerleşim `yerlestir()` ile hesaplanır (`data-bicim` genis / yan / dik); tuş, kart ve defter boyu CSS'e elle yazılmaz. Dar yükseklikte önce manzara, sonra defter küçülür.
+- Tuş `pointerdown`da yazar, her parmak ayrı izlenir; tur arasında basılan tuş `pending` kuyruğuna girer; doğru tuşun 400 ms içindeki tekrarı yanlış sayılmaz (`ciftBasis`). Fotoğraf eklerken: sözü metinde, resmi pakette → `npm run test:klavye`.
 
 ### On Parmak (on parmak klavye, Türkçe Q — `js/games/on-parmak*.js` + `klavye-dizilim.js`, **açık**, 15 Eki 2026)
 
