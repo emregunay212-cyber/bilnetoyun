@@ -36,6 +36,7 @@ const KlavyeKasifi = (() => {
 
     const HINT_DELAY_MS = 5000;     // gecikmeli ipucu: bu kadar boşta kalınca hedef tuş nefes alır
     const NEXT_ROUND_MS = 120;      // doğru → yeni hedef (arada basılan tuş sıraya girer)
+    const CLICK_MS = 600;           // dokunuşun click'i yavaş cihazda ya da öteki parmak araya girince geç gelir (önce 80 ms'ydi: Shift geri kapanıyordu)
     const FLY_MS = 1500;            // biten fotoğrafın deftere uçuşu: arkada sürer, oyunu bekletmez
     const LAST_ROUND_MS = 1600;     // bölümün son fotoğrafı deftere konsun, sonra şerit
     const DOWN_MS = 140;            // fiziksel basışta ekran tuşunun çökük kalma süresi
@@ -85,7 +86,7 @@ const KlavyeKasifi = (() => {
     let shiftAn = 0;             // ekrandaki Shift'in açıldığı an (çift dokunuş onu geri kapatmasın)
     let shiftBasili = false;     // gerçek klavyede Shift basılı
     let sonDogru = null;         // son doğru basış { tus, an }: aynı tuş hemen yeniden gelirse çift basıştır
-    let pointerTyped = false;    // basış pointerdown'da işlendi: ardından gelen click yazmaz
+    let sonDokunus = -1e9;       // parmağın son değdiği ya da kalktığı an: hemen ardından gelen click o dokunuşundur, yazmaz
     let keyRects = null;    // karakter düğmesi → kutu (dokunuş isabeti); yerleşim değişince silinir
     let dinleyen = [];      // [hedef, olay, işlev, seçenek]: destroy söker
     let gozcu = null, boyKare = 0;   // ResizeObserver ve bıraktığı kare
@@ -123,7 +124,7 @@ const KlavyeKasifi = (() => {
         container = gameArea;
         callbacks = cbs;
         sectionIdx = Math.min(Math.max(level, 1), levels.length) - 1;
-        stageIdx = 0; target = null; shiftOn = false; shiftBasili = false; shiftPointer = null; pointerTyped = false; sonDogru = null; pending = [];
+        stageIdx = 0; target = null; shiftOn = false; shiftBasili = false; shiftPointer = null; sonDokunus = -1e9; sonDogru = null; pending = [];
         const start = pendingStart;
         pendingStart = null;
 
@@ -665,14 +666,14 @@ const KlavyeKasifi = (() => {
     function bagla(kb) {
         kb.addEventListener('pointerdown', dokun);
         kb.addEventListener('click', (e) => {          // tek başına gelen click: ekran okuyucu
-            if (pointerTyped) { pointerTyped = false; return; }
+            if (performance.now() - sonDokunus < CLICK_MS) return;
             const b = e.target && e.target.closest && e.target.closest('.kk-key');
             if (!b) return;
             if (shiftEls.includes(b)) { setShift(!shiftOn); return; }
             tusaBas(b);
         });
         const kalkti = (e) => {
-            later(() => { pointerTyped = false; }, 80);
+            sonDokunus = performance.now();
             if (shiftPointer === null || e.pointerId !== shiftPointer) return;
             shiftPointer = null;
             if (shiftOffOnUp) setShift(false);
@@ -684,7 +685,7 @@ const KlavyeKasifi = (() => {
     function dokun(e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();                            // odak düğmeye geçmesin: fiziksel Boşluk onu ikinci kez tetiklerdi
-        pointerTyped = true;
+        sonDokunus = performance.now();
         if (cifteDokundu(e)) return;
         const b = enYakin(e.clientX, e.clientY, e.target && e.target.closest && e.target.closest('.kk-key'));
         if (!b) return;

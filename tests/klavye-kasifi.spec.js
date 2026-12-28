@@ -563,6 +563,23 @@ test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
             errors.assertClean();
         });
 
+        test('hızlı iki parmak: harften hemen sonra dokunulan Shift, click\'i geç gelse de açık kalır; harf ikinci kez yazılmaz', async ({ page, errors }) => {
+            await oynaAc(page, 33);
+            const o = await page.evaluate(async () => {
+                const kok = document.querySelector('.kk-game'), sh = kok.querySelector('.kk-key--shift-left'), bk = (ms) => new Promise((f) => setTimeout(f, ms));
+                const olay = (h, tur, id) => { const r = h.getBoundingClientRect(); h.dispatchEvent(new (tur === 'click' ? MouseEvent : PointerEvent)(tur, { bubbles: true, cancelable: true, detail: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: id, pointerType: 'touch', button: 0 })); };
+                const harf = kok.querySelector('.kk-key[data-key="Q"]'), tus = kok.querySelector(`.kk-key[data-ust="${kok.dataset.beklenen}"]`), once = GameEngine.getScore().wrong;
+                olay(harf, 'pointerdown', 1); olay(harf, 'pointerup', 1); olay(harf, 'click', 1);        // harf (yanlış tuş: bir kez sayılır)
+                await bk(30);
+                olay(sh, 'pointerdown', 2); await bk(90); olay(sh, 'pointerup', 2); await bk(100); olay(sh, 'click', 2);
+                const acik = sh.getAttribute('aria-pressed');
+                olay(tus, 'pointerdown', 3); olay(tus, 'pointerup', 3); await bk(100); olay(tus, 'click', 3);
+                return { acik, yanlis: GameEngine.getScore().wrong - once, dogru: GameEngine.getScore().correct };
+            });
+            expect(o).toEqual({ acik: 'true', yanlis: 1, dogru: 1 });
+            errors.assertClean();
+        });
+
         test('dar tuşta komşunun kenarı beklenene sayılır, komşunun ortası yanlıştır; uzun basış menüsü açılmaz', async ({ page, browserName, errors }) => {
             await page.setViewportSize({ width: 320, height: 568 });
             await oynaAc(page, 1, () => { Math.random = () => 0.999; });       // ilk harf A
