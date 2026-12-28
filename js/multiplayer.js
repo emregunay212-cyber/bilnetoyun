@@ -497,6 +497,8 @@ const Multiplayer = (() => {
 
   const dizi = (v) => Object.values(v || {});      // Firebase boş diziyi saklamaz
   const oteki = (rol) => (rol === 'host' ? 'guest' : 'host');
+  /** Harf Tahmin: kelimenin neresinde ünlü var (yuvarlak ampul). Olaya kelime değil yalnız bu yazılır */
+  const unluYeri = (kelime) => Array.from(String(kelime || '')).slice(0, 8).map((h) => 'AEIİOÖUÜ'.includes(h));
   const temizle = (s) => trUpper(String(s || '').trim());
 
   // ── Süzgeç: tanımadığı çocuğun ekranına yalnız temiz listedeki sözcük çıkar (js/sozcuk-bankasi.js) ──
@@ -1018,6 +1020,7 @@ const Multiplayer = (() => {
             gameType: lobby.gameType,
             yourWord: lobby[currentRole + 'Word'],
             yeniKural: yeniHarfKurali(lobby),
+            ...(lobby.gameType === 'harf-tahmin' ? { kalip: unluYeri(lobby[opWordField]) } : {}),
             ...durumBilgisi(lobby)
           });
           emit(lobby.currentTurn === currentRole ? 'YOUR_TURN' : 'WAIT_TURN', durumBilgisi(lobby));

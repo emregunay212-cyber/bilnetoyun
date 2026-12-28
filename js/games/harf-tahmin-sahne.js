@@ -156,8 +156,8 @@ window.HarfTahminSahne = (() => {
                 const stil = getComputedStyle(kok), px = (ad) => parseFloat(stil[ad]) || 0, ust = Math.max(rozet.offsetHeight, kutu.offsetHeight, 30);
                 const R = H - px('paddingTop') - px('paddingBottom') - ust - (yatik ? 3 : 5) * px('rowGap') - (yatik ? 0 : altB + (mini || bitti ? 0 : soz.offsetHeight));      // iki tabelaya kalan boy
                 sikisik = mini || (yatik ? R < 255 || en < 370 : R < 200);
-                // Yatık küçük telefonda uzun kelime iki sıra olur: harf 14 pikselin altına inmesin
-                if (yatik && enden(en, 60) < 26) { satir = 2; if (enden(en, 60) < 20) satir2 = 2; }
+                // Yatık küçük telefonda ampul 30 pikselin altına inecekse uzun kelime iki sıra olur
+                if (yatik && enden(en, 60) < 30) { satir = 2; if (enden(en, 60) < 20) satir2 = 2; }
                 const k1 = Math.ceil(n / satir), k2 = Math.ceil(n / satir2), yan = sikisik && !yatik, tek = bitti && yan;      // tek: küçük tabela gizli, kelime kartta
                 const e2 = yan ? Math.min(en, 620) - ETIKET - ETIKET_ARA : Math.min(en, 620) - (!sikisik && n < 7 ? 150 : 0);      // iki yanda karakterlere yer
                 const boy = (s, r) => r * s + (r - 1) * ara(s) + 2 * pay(s) + 2, tepe = (yan ? 0 : 19) + (sikisik ? 0 : 20);

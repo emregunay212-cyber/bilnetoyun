@@ -4,11 +4,12 @@
 'use strict';
 /* global HarfTahminMotor, OyunGorsel, HarfTahmin */
 const { test, expect } = require('@playwright/test');
-const { ikiSayfa, odaKur, disariKapali } = require('./helpers/iki-sayfa');
+const { ikiSayfa, odaKur: odaAc, disariKapali } = require('./helpers/iki-sayfa');
 const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
 const { seedGuest } = require('./helpers/guest-seed');
 
 const ANAHTAR = 'harftahmin_stats';
+test.describe.configure({ timeout: 60000 });      // iki sayfalı ve sonuna kadar oynanan testler yavaş bilgisayarda 30 saniyeyi geçer
 const hatalar = [];
 test.beforeEach(() => { hatalar.length = 0; });
 test.afterEach(() => { expect(hatalar, 'JS ve konsol hatası yok').toEqual([]); });
@@ -35,7 +36,16 @@ async function kart(p) {
 const tus = (p, h) => p.locator(`.it-klavye [data-harf="${h}"]`);
 /** Gerçek klavye. Playwright'ın tuş takımında Türkçe harf yoktur: Türkçe klavyeden gelecek keydown olayı gönderilir */
 const yazTus = (p, h) => (/^[A-Z]$/.test(h) ? p.keyboard.press(h) : p.evaluate((key) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); document.body.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })); }, h));
+/** Oda kurulur, ikisinde de "kelime sakla" ekranı açılır: ondan önce yazılan harf boşa gider (yavaş motorda görüldü) */
+async function odaKur(A, B, ...ayar) { const oda = await odaAc(A, B, ...ayar); for (const s of [A, B]) await s.p.locator('.word-setup').waitFor(); return oda; }
 const kelime = (p) => p.evaluate(() => window.__mac.sen.kelime);
+/** Sonuç kartına dokunur: 6 saniyelik süre durur, ölçerken sıradaki dükkâna geçmez. Yeni kart ilk anda dokunma almaz (taze) */
+async function kartiTut(p) {
+    await expect(p.locator('.it-son')).toBeVisible();
+    await expect(p.locator('[data-taze]')).toHaveCount(0);
+    await p.locator('.it-son h2').click({ force: true });
+    await expect(p.locator('.it-son')).toHaveClass(/bekliyor/);
+}
 const sirada = (p) => expect(p.locator('.mp-turn-badge')).toHaveClass(/your-turn/, { timeout: 20000 });
 const kayit = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), ANAHTAR);
 const olmayan = (p) => p.evaluate(() => [...'JĞFVÖCHGPÜZDUBYS'].filter((h) => !window.__mac.sen.kelime.includes(h) && !window.__mac.sen.harfler.includes(h)));
@@ -106,7 +116,7 @@ test('ilk oyunda el A\'yı gösterir; son harften hemen sonra çıkan çocuğun 
 });
 
 test('sonuç kendiliğinden geçer; karta dokunan bekletir; sekme gizliyken saymaz', async ({ context }) => {
-    test.setTimeout(60000);
+    test.setTimeout(120000);
     const p = await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
     await p.locator('#it-tek').click();
     await yak(p, (h) => tus(p, h).click());
@@ -117,8 +127,7 @@ test('sonuç kendiliğinden geçer; karta dokunan bekletir; sekme gizliyken saym
     await p.evaluate(() => { delete document.hidden; });
     await expect(p.locator('.it')).toHaveAttribute('data-dukkan', '2', { timeout: 9000 });
     await yak(p, (h) => tus(p, h).click());
-    await p.locator('.it-son h2').click();
-    await expect(p.locator('.it-son')).toHaveClass(/bekliyor/);
+    await kartiTut(p);
     await p.waitForTimeout(7000);
     await expect(p.locator('.it-son'), 'dokunan bekletir').toBeVisible();
     await p.locator('.it-son h2').click();
@@ -150,7 +159,7 @@ test('resim inmezse oyun düz biçimlerle oynanır, kırık resim simgesi görü
     const p = await lobi(context, { once: (c) => c.route(/assets\/images\/oyun\//, (r) => r.abort()) });
     await p.locator('#it-tek').click();
     await yak(p, (h) => tus(p, h).click());
-    await expect(p.locator('.it-son h2')).toBeVisible();
+    await kartiTut(p);
     await expect(p.locator('.it')).toHaveClass(/duz/);
     expect(await p.locator('.it img').evaluateAll((L) => L.filter((i) => i.complete && !i.naturalWidth && getComputedStyle(i).visibility !== 'hidden' && i.offsetWidth).length)).toBe(0);
 });
@@ -200,7 +209,7 @@ for (const [w, h] of [[1366, 625], [390, 664], [360, 560], [320, 568], [320, 454
                         for (const o of ['.it-klavye', '.it-soz']) if (biner(al(q), al(o))) K.push(`${o} ${q} üstünde`);
                         const L = [...document.querySelectorAll(q + ' .it-ampul')].map(kutu);
                         if (innerHeight > innerWidth && new Set(L.map((r) => Math.round(r.top))).size > 1) K.push('sardı ' + q);
-                        if (Math.min(...L.map((r) => r.width)) < (q === '#my-reveal' ? 26 : 20)) K.push('küçük ampul ' + q + ' ' + Math.round(L[0].width));
+                        if (Math.min(...L.map((r) => r.width)) < (q !== '#my-reveal' ? 20 : innerWidth > innerHeight ? 30 : 26)) K.push('küçük ampul ' + q + ' ' + Math.round(L[0].width));
                     }
                     const rozet = document.querySelector('.it-sira');
                     if (rozet.scrollWidth > rozet.clientWidth + 1 || rozet.scrollHeight > rozet.clientHeight + 1 || biner(al('.it-sira'), al('.it-kutu')) || biner(al('.it-sira'), al('#my-reveal'))) K.push('rozet kesik ya da biniyor');
@@ -224,7 +233,7 @@ for (const [w, h] of [[320, 568], [667, 375]]) {
         });
         await oyunAc(p, { tek: true, dukkan: 5 });
         await yak(p, (x) => tus(p, x).click());
-        await p.locator('.it-son h2').click();                // süre dursun
+        await kartiTut(p);
         await expect.poll(bak).toEqual({ anlam: 2, dugme: 2, rozetKesik: false });
         await oyunAc(p, { tek: true, dukkan: 5 });
         for (let i = 0; i < 10; i++) { await sirada(p); await tus(p, (await olmayan(p))[0]).click(); }
@@ -236,7 +245,6 @@ for (const [w, h] of [[320, 568], [667, 375]]) {
 
 for (const [w, h] of [[390, 664], [320, 454]]) {
     test(`ipucu ${w}x${h}: çocuğun sırasında ekrandadır ve harf seçilene kadar durur`, async ({ context }) => {
-        test.setTimeout(60000);
         const p = await context.newPage(), soz = p.locator('.it-soz');
         await p.setViewportSize({ width: w, height: h });
         await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
@@ -257,7 +265,6 @@ for (const [w, h] of [[390, 664], [320, 454]]) {
 }
 
 test('hızlı çift dokunuş: "Zıp\'la oyna" ve "Sonraki"den hemen sonra gelen dokunuş harf söylemez', async ({ context }) => {
-    test.setTimeout(60000);
     const p = await context.newPage();
     await p.setViewportSize({ width: 390, height: 664 });
     await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
@@ -296,7 +303,6 @@ test('hareket açıkken: harf tuştan tabelaya uçar, öğesi birikmez; hareket 
 });
 
 test('çevrim içi: iki taraf aynı maçı görür, katılan son sırasını oynar; sonuçta iki kelimenin anlamı yazar', async ({ context }) => {
-    test.setTimeout(60000);
     const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 390, height: 664 });
     await odaKur(A, B);
     for (const [s, k] of [[A, 'KİTAP'], [B, 'KALEM']]) {
@@ -310,6 +316,8 @@ test('çevrim içi: iki taraf aynı maçı görür, katılan son sırasını oyn
     // İki oyuncu aynı tarayıcının iki sekmesi, depoları ortak: maç sayısına değil, her sayfanın kaç kez yazdığına bakılır
     for (const s of [A, B]) await s.p.evaluate((k) => { window.__yazis = 0; const f = Storage.prototype.setItem; Storage.prototype.setItem = function (ad, d) { if (ad === k) window.__yazis++; return f.call(this, ad, d); }; }, ANAHTAR);
     await expect(A.p.locator('.it-buyuk h3')).toHaveText('Bora sakladı');
+    // Ünlünün yeri çevrim içinde de belli: KALEM ve KİTAP, köşeli yuvarlak köşeli yuvarlak köşeli
+    for (const s of [A, B]) expect(await s.p.locator('#my-reveal .it-ampul').evaluateAll((L) => L.map((a) => a.dataset.tur))).toEqual(['unsuz', 'unlu', 'unsuz', 'unlu', 'unsuz']);
     await expect(B.p.locator('.mp-turn-badge')).toHaveText('Ada seçiyor…');
     await expect(A.p.locator('.it-soz')).toHaveText('Harf seç. Varsa yanar, yine sen seç.');
     await expect(B.p.locator('.it-soz'), 'bekleyene "harf seç" denmez').toHaveText('Önce Ada seçiyor. Bulduğu harf senin tabelanda yanar.');
@@ -426,7 +434,6 @@ for (const [w, h] of [[320, 568], [360, 560], [390, 664], [667, 375], [320, 454]
 }
 
 test('rakip çıkarsa rozet "seçiyor" demez: "Ada ayrıldı" yazar, tuşlar kapanır, sonra ana sayfa', async ({ context }) => {
-    test.setTimeout(60000);
     const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 390, height: 664 });
     await odaKur(A, B);
     for (const [s, k] of [[A, 'KİTAP'], [B, 'KALEM']]) { for (const h of k) await yazTus(s.p, h); await s.p.locator('.word-setup .lobby-submit-btn').click(); }
