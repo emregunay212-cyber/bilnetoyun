@@ -796,7 +796,7 @@ test('klavyeyle seçilen Ana sayfa ve Tam ekran düğmesinde Enter o düğmeyi �
     await kur(page, '1-3');
     await calisir('fareyle büyüttükten sonra');
     for (const yer of ['Kasabam', 'oyun']) {
-        await page.reload();
+        await page.goto('/?oyun=lego-macerasi');                    // hub'a dönünce adres oyunu göstermez
         await hazir(page);
         if (yer === 'oyun') { await page.locator('.vu-ana').click(); await kur(page, '1-3'); }
         await tus('#game-home', 'Enter');

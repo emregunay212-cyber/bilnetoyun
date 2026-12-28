@@ -199,6 +199,7 @@ const Ogretmen = (() => {
     }
 
     // ── Öğretmen ayarları: yaş sayfası bağlantıları ──
+    // kap: yedek yolun geçici alanı buraya eklenir (açık pencere varsa onun içi; yoksa document.body)
     async function kopyala(metin, kap) {
         try {
             if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(metin); return true; }
@@ -277,5 +278,5 @@ const Ogretmen = (() => {
         Dialog.open(d, { initialFocus: d._kapat, returnFocus: evt?.currentTarget || undefined, animate: !Dialog.fromKeyboard(evt) });
     }
 
-    return { EN_AZ, EN_COK, GATE_KEY, UNLOCK_KEY, kriptoVar, kayitUret, gecerli, kapiYaz, kapiVar, acik, kilitle, sor, ayarlar };
+    return { EN_AZ, EN_COK, GATE_KEY, UNLOCK_KEY, kriptoVar, kayitUret, gecerli, kapiYaz, kapiVar, acik, kilitle, sor, ayarlar, kopyala };
 })();
