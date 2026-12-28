@@ -504,6 +504,7 @@ const Multiplayer = (() => {
   /** Banka "evet" demiyorsa (ya da hiç inmediyse) hayır */
   const gosterilir = (kelime) => !!(kelime && banka() && banka().gosterilebilir(kelime) === true);
   const ortu = (kelime) => '•'.repeat(Math.min(String(kelime || '').length, 8));
+  const olmazSozu = (kelime) => (banka() && banka().olmazSozu ? banka().olmazSozu(kelime) : 'Bunu listemizde bulamadık, başka dene.');
 
   /** Geniş liste hâlâ iniyorsa kısa süre beklenir; inmezse yalnız bankadaki sözcükler geçer */
   function bankaBekle() {
@@ -525,7 +526,7 @@ const Multiplayer = (() => {
     const kelime = temizle(word);
     if (!gosterilir(kelime)) await bankaBekle();
     if (oda !== currentLobbyId) return;      // beklerken çocuk çıktı
-    if (!gosterilir(kelime)) return emit('ERROR', { code: 'WORD_NOT_LISTED', message: 'Bunu listemizde bulamadık, başka dene.' });
+    if (!gosterilir(kelime)) return emit('ERROR', { code: 'WORD_NOT_LISTED', message: olmazSozu(kelime) });
 
     const ref = db.ref('lobbies/' + oda);
     await ref.child(ben + 'Word').set(kelime);
@@ -566,7 +567,7 @@ const Multiplayer = (() => {
     if (!s) return;
     const { ref, lobby, ben, o, gizli, benim, onun } = s;
     const tahmin = temizle(guess);
-    if (!tahminOlur(tahmin, gizli)) return emit('ERROR', { code: 'INVALID_GUESS', message: 'Bunu listemizde bulamadık, başka dene.' });
+    if (!tahminOlur(tahmin, gizli)) return emit('ERROR', { code: 'INVALID_GUESS', message: olmazSozu(tahmin) });
 
     const bildi = tahmin === gizli, oBildi = !!lobby[o + 'GuessedWord'];
     benim.push({ guess: tahmin, results: harfDurumu(tahmin, gizli) });

@@ -208,7 +208,7 @@
         const once = M.acik, r = M.tahmin();
         if (!r) return;
         if (r.tur === 'eksik') { soz(r.eksik === 1 ? 'Bir boğum boş kaldı' : `${r.eksik} boğum boş kaldı`, 'sars'); SES.dolu(); return; }
-        if (r.tur === 'gecersiz') { soz('Harflerine bir daha bak', 'sars'); S.ifade('dusun', 1.6); SES.dolu(); return; }
+        if (r.tur === 'gecersiz') { soz(r.son ? 'Listemizde yok. Bir dahaki sayılır.' : 'Listemizde yok. Hak gitmedi.', 'sars'); S.ifade('dusun', 1.6); SES.dolu(); return; }
         acilis(r, once);
     }
     /** Harfler soldan sağa döner, işaretini gösterir; sonra yaprağa yazılır. Çocuk yazmaya başlarsa hemen biter (hizlandir) */

@@ -97,8 +97,7 @@ const Lobby = (() => {
           <span class="lobby-icon" style="display:flex;justify-content:center">${oyunSimgesi(currentGameType)}</span>
           <h2>${gameName}</h2>
           <span class="lobby-badge" style="font-size:14px">2 Oyuncu</span>
-        </div>
-        ${harfLobisi() ? '<div class="lobby-ek"></div>' : ''}
+        </div>${harfLobisi() ? '<div class="lobby-ek"></div>' : ''}
         <div class="lobby-name-row">
           <label for="lobby-ad">${TR.mp.yourName}</label>
           <input type="text" id="lobby-ad" class="lobby-name-input" maxlength="20" placeholder="Adını yaz..." value="${escapeHTML(localStorage.getItem('mp_name') || '')}">
@@ -457,6 +456,7 @@ const Lobby = (() => {
         b.classList.toggle('filled', !!currentWord[i]);
       });
       klavye.girAcik(currentWord.length === wordLength);
+      if (statusEl.classList.contains('error')) durum('');      // uyarı eski kelimeyi anlatıyordu
     }
     updateBoxes();
 
@@ -470,10 +470,10 @@ const Lobby = (() => {
       submitBtn.textContent = TR.mp.waiting;
       yolla(currentWord);
     }
-    const durum = (metin, sinif) => { statusEl.textContent = metin; if (sinif) statusEl.className = 'word-setup-status ' + sinif; };
+    function durum(metin, sinif) { statusEl.textContent = metin; statusEl.className = 'word-setup-status' + (sinif ? ' ' + sinif : ''); }
     return {
       kabul: (metin) => durum(metin, 'accepted'),
-      soz: (metin) => durum(metin),
+      soz: (metin) => durum(metin, statusEl.classList.contains('accepted') ? 'accepted' : ''),
       hata: (metin) => { durum(metin, 'error'); klavye.kapat(false); submitBtn.textContent = TR.mp.send; },
       yoket: () => klavye.yoket()
     };

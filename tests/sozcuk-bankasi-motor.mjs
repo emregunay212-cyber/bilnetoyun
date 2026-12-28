@@ -1,9 +1,13 @@
 /* SÖZCÜK BANKASI (P2) motor testi — tarayıcı yok:  node tests/sozcuk-bankasi-motor.mjs
-   Her satırın alanı, boyu, yinelenmesi; konu sayıları; ipucunda ve anlamda sözcüğün kökü; cümlede sözcüğün eksiz ve bir kez geçmesi. */
+   Her satırın alanı, boyu, yinelenmesi; konu sayıları; ipucunda ve anlamda sözcüğün kökü; cümlede sözcüğün eksiz ve bir kez geçmesi.
+   Geniş liste (hazirla, gecerliMi, gosterilebilir): gerçek games/kelimelik/dict.js ve listeleriyle, betikler sayfadaki gibi bir vm sayfasında çalışır.
+   Çocuğa uygun olmayan sözcükler düz yazı DURMAZ: games/kelimelik/suzgec.txt'deki özetlerle bulunur, hata iletisi sözcüğü değil özetini yazar. */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const B = createRequire(import.meta.url)(path.join(KOK, 'js/sozcuk-bankasi.js'));
@@ -97,12 +101,133 @@ await test('bul, duz, liste, oner', () => {
     assert.equal(B.oner(2, 3, new Set(iki.slice(1))).filter((r) => r.duz === iki[0]).length, 1, 'yeni sözcük önce'); assert.equal(B.oner(2, 3, iki).length, 3, 'yeni kalmayınca baştan');
 });
 
-await test('geniş sözlük bağlı değil: hazirla() false; bankadaki geçerli ve gösterilebilir, gerisi bilinmiyor ve gösterilemez', async () => {
-    assert.equal(await B.hazirla(), false);
-    globalThis.KelimelikDict = { load: async () => true, isValid: () => true };           // temiz listesi (gosterilebilir) olmayan eski sözlük
-    try { assert.equal(await B.hazirla(), false); assert.equal(B.gosterilebilir('ZZZZZ'), false); } finally { delete globalThis.KelimelikDict; }
-    assert.deepEqual(['araba', 'hikâye', 'zzzzz', 'fish'].map(B.gecerliMi), [true, true, null, null]);
-    assert.deepEqual(['araba', 'hikaye', 'zzzzz', 'fish', ''].map(B.gosterilebilir), [true, true, false, false, false]);
+/* ── Geniş liste ── */
+const oku = (y) => fs.readFileSync(path.join(KOK, y), 'utf8');
+const SITE = 'https://ornek.test/', SOZLUK = 'games/kelimelik/dict.js', LISTELER = ['words.txt', 'yaygin.txt', 'suzgec.txt'].map((a) => 'games/kelimelik/' + a);
+/**
+ * Bankanın yüklendiği bir sayfa: ana sayfa da oyun çerçevesi de aynı betik adresini kullanır. Ortak küresel alan tarayıcıdaki gibidir (dict.js'in `const`u dahil).
+ * dosya(yol): metin | null (404) | 'ASILI' (yanıt hiç gelmez). Saatler bin kat hızlıdır. S.istek: istenen yollar, S.adres: tam adresler
+ */
+function sayfa(dosya = oku, hal = 'complete') {
+    const S = { istek: [], adres: [], betik: 0, asili: [] };
+    const iste = (u) => { S.adres.push(u); const y = u.replace(SITE, '').replace(/[?#].*/, ''); S.istek.push(y); return dosya(y); };
+    const belge = {
+        readyState: hal,
+        currentScript: { src: SITE + 'js/sozcuk-bankasi.js?h=0123456789' },
+        createElement: () => ({ belgesi: belge, remove() { S.betik--; } }),
+        implementation: { createHTMLDocument: () => ({ adoptNode(e) { e.belgesi = null; S.betik--; } }) },
+        head: { appendChild(e) {
+            S.betik++;
+            const m = iste(e.src);
+            e.calis = (metin) => { if (e.belgesi !== belge) return; belge.currentScript = { src: e.src }; vm.runInContext(metin, S.p); belge.currentScript = null; e.onload(); };
+            if (m === 'ASILI') S.asili.push(e); else setTimeout(() => (m === null ? e.onerror() : e.calis(m)), 1);
+        } },
+    };
+    const fetch = async (u) => { const m = iste(u); if (m === 'ASILI') return new Promise(() => {}); return { ok: m !== null, status: m === null ? 404 : 200, text: async () => m }; };
+    S.p = vm.createContext({ document: belge, URL, AbortController, TextDecoder, fetch, clearTimeout, setTimeout: (f, ms) => setTimeout(f, ms / 1000) });
+    S.p.window = { addEventListener: (tur, f) => { if (tur === 'load') S.yuklendi = f; } };
+    vm.runInContext(oku('js/sozcuk-bankasi.js'), S.p);
+    belge.currentScript = null;
+    S.B = S.p.SozcukBankasi;
+    return S;
+}
+const say = (S, y) => S.istek.filter((x) => x === y).length;
+
+await test('liste istenmeden: hiçbir şey inmez; bankadaki geçerli ve gösterilebilir, gerisi bilinmiyor ve gösterilemez', async () => {
+    assert.equal(await B.hazirla(), false, 'tarayıcı yoksa liste de yok');
+    const S = sayfa();
+    for (const b of [B, S.B]) {
+        assert.deepEqual(['araba', 'hikâye', 'zzzzz', 'fish'].map((w) => b.gecerliMi(w)), [true, true, null, null]);
+        assert.deepEqual(['araba', 'hikaye', 'zzzzz', 'fish', '', null].map((w) => b.gosterilebilir(w)), [true, true, false, false, false, false]);
+        assert.equal(b.olmazSozu('pencere'), 'Kelime listesi inmedi, önerilerden seç.');
+    }
+    assert.deepEqual(S.istek, []);
+});
+
+const G = sayfa(), D = () => vm.runInContext('KelimelikDict', G.p);
+await test('hazirla(): dosyalar sitenin kökünden, aynı andaki çağrılarda da birer kez iner; betik sayfada kalmaz', async () => {
+    assert.deepEqual(await Promise.all([G.B.hazirla(), G.B.hazirla(), G.B.hazirla()]), [true, true, true]);
+    assert.equal(await G.B.hazirla(), true);
+    assert.deepEqual([...G.istek].sort(), [SOZLUK, ...LISTELER].sort());
+    assert.ok(G.adres.every((a) => a.startsWith(SITE + 'games/kelimelik/')), G.adres.join(' '));
+    assert.equal(G.betik, 0);
+});
+
+await test('sayfa daha inerken: betik load olayından sonra eklenir (o olayı bekletmez); olay gelmezse en çok 5 sn beklenir', async () => {
+    const S = sayfa(oku, 'interactive'), s = S.B.hazirla();
+    await new Promise((f) => setTimeout(f, 2));
+    assert.deepEqual(S.istek, []);
+    S.yuklendi();
+    assert.equal(await s, true);
+    assert.equal(await sayfa(oku, 'interactive').B.hazirla(), true, 'load hiç gelmedi');
+});
+
+await test('tools/build.js sözlük yolunu tanır (yayında ?h= alır)', () => {
+    const { jsRefs } = createRequire(import.meta.url)(path.join(KOK, 'tools/lib/refs.js'));
+    assert.deepEqual(jsRefs(oku('js/sozcuk-bankasi.js')).map((r) => r.value), [SOZLUK]);
+});
+
+await test('bankadaki 450 sözcüğün hepsi geniş listede de gösterilebilir', () => {
+    bos(TR.filter((r) => !D().gosterilebilir(r.duz) || !D().gosterilebilir(r.s) || !D().isValid(r.duz)).map((r) => r.s));
+});
+
+await test('liste inince: listedeki geçer, olmayan geçmez; çekimli biçim yazılır ama gösterilmez; şapka ve küçük harf serbest', () => {
+    const b = G.B;
+    for (const w of ['pencere', 'PENCERE', ' yağmurluk ', 'tezgâh', 'tezgah', 'ıhlamur']) assert.deepEqual([b.gecerliMi(w), b.gosterilebilir(w)], [true, true], w);
+    for (const w of ['evler', 'KEDİLER', 'kitabı', 'geldim']) assert.deepEqual([b.gecerliMi(w), b.gosterilebilir(w)], [true, false], w);
+    for (const w of ['yanlız', 'ORJİN', 'ZZZZZ', 'fish', 'KTRB', '', null, undefined]) assert.deepEqual([b.gecerliMi(w), b.gosterilebilir(w)], [false, false], String(w));
+    assert.deepEqual(['yanlız', 'EVLER'].map((w) => b.olmazSozu(w)), ['Bunu listemizde bulamadık, başka dene.', 'Ekli kelime olmaz. Eksiz bir kelime dene.']);
+});
+
+await test('çocuğa uygun olmayan sözcük gösterilmez, uygunsuz olan yazılınca da sayılmaz', () => {
+    const { ozet } = D(), b = G.B, z = Object.fromEntries(oku(LISTELER[2]).split(/\r?\n/).filter(Boolean).map((s) => { const [ad, d] = s.split(' '); return [ad, new Set(d.match(/.{5}/g))]; }));
+    const yasak = (w) => z.A.has(ozet(w)) || z.F.has(ozet(w)), ortu = (L) => L.slice(0, 8).map((w) => `[${ozet(w)}]`).join(' ');
+    const gizli = oku(LISTELER[0]).split(/\r?\n/).filter((w) => w && z.B.has(ozet(w)));
+    assert.ok(gizli.length > 3000, 'gizli sözcük bulunamadı: ' + gizli.length);
+    assert.equal(ortu(gizli.filter((w) => b.gosterilebilir(w) || b.gecerliMi(w) !== true)), '', 'gizli sözcük');
+    assert.equal(b.olmazSozu(gizli[0]), 'Bu kelime olmaz, başka dene.', 'nedeni söylenmez, "ekli" de denmez');
+    const H = [...HARF], kotu = []; let bulunan = 0;                    // 2-4 harfli bütün dizilişler
+    const tara = (w, n) => { for (const h of H) { const x = w + h; if (x.length > 1 && yasak(x)) { bulunan++; if (b.gosterilebilir(x) || b.gecerliMi(x) !== false) kotu.push(x); } if (n > 1) tara(x, n - 1); } };
+    tara('', 4);
+    assert.ok(bulunan > 40, 'tarama süzgeci bulamıyor: ' + bulunan);
+    assert.equal(ortu(kotu), '');
+});
+
+await test('sayfadaki sözlük eskiyse (gosterilebilir\'i yok) false: hiçbir liste kullanılmaz', async () => {
+    const S = sayfa((y) => (y === SOZLUK ? 'const KelimelikDict = { load: async () => true, isValid: () => true };' : oku(y)));
+    assert.equal(await S.B.hazirla(), false); assert.equal(await S.B.hazirla(), false);
+    assert.deepEqual(S.istek, [SOZLUK]);
+    assert.equal(S.B.gosterilebilir('ZZZZZ'), false); assert.equal(S.B.gecerliMi('ZZZZZ'), null);
+});
+
+await test('sayfada sözlük zaten varsa onu kullanır, betik eklenmez', async () => {
+    const S = sayfa();
+    vm.runInContext('const KelimelikDict = { load: async () => true, isValid: (w) => w === "KAREK", gosterilebilir: (w) => w === "KAREK", isExact: () => true };', S.p);
+    assert.equal(await S.B.hazirla(), true);
+    assert.deepEqual(S.istek, []); assert.equal(S.B.gosterilebilir('karek'), true);
+});
+
+for (const [ad, eksik] of [['sözlük betiği', SOZLUK], ['sözcük listesi', LISTELER[0]], ['süzgeç', LISTELER[2]]]) {
+    await test(`${ad} 404: false, sözcükler bilinmiyor; sonraki çağrı yeniden dener ve iner`, async () => {
+        let kapali = true;
+        const S = sayfa((y) => (kapali && y === eksik ? null : oku(y)));
+        assert.equal(await S.B.hazirla(), false);
+        assert.equal(S.B.gecerliMi('pencere'), null); assert.equal(S.B.gosterilebilir('pencere'), false); assert.equal(S.B.gosterilebilir('araba'), true);
+        kapali = false;
+        assert.equal(await S.B.hazirla(), true);
+        assert.equal(S.B.gecerliMi('pencere'), true); assert.equal(say(S, SOZLUK), eksik === SOZLUK ? 2 : 1); assert.equal(S.betik, 0);
+    });
+}
+
+await test('sözlük betiği asılı kalırsa bir süre sonra false; yeniden denenir, geç gelen eski betik ikinci kez tanımlamaz', async () => {
+    let asili = true;
+    const S = sayfa((y) => (asili && y === SOZLUK ? 'ASILI' : oku(y)));
+    assert.equal(await S.B.hazirla(), false);
+    assert.equal(S.betik, 0);
+    asili = false;
+    assert.equal(await S.B.hazirla(), true);
+    S.asili[0].calis(oku(SOZLUK));                     // tanımlansaydı: "KelimelikDict has already been declared"
+    assert.equal(S.B.gosterilebilir('pencere'), true);
 });
 
 console.log(`Sözcük bankası: ${gecen} geçti, ${dusen} düştü`);

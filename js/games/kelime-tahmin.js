@@ -497,13 +497,14 @@ const KelimeTahmin = (() => {
     function saklaEkrani(harf) {
         temizle();
         T.sakli = null;
+        window.SozcukBankasi.hazirla();      // geniş liste lobide inmediyse yeniden denenir
         const yer = el('div', 'word-setup');
         yer.dataset.oyun = id;
         kap.replaceChildren(yer);
         const E = yazma(yer, {
             harf, ad: 'Zıp', yalniz: true,
             gonder(k) {
-                if (!K().saklanir(k)) { E.hata('Bunu listemizde bulamadık, başka dene.'); return; }
+                if (!K().saklanir(k)) { E.hata(window.SozcukBankasi.olmazSozu(k)); return; }
                 T.sakli = k;
                 if (k === T.satir.duz) { T.satir = K().kelimeSec(T.b, { haric: cikan, konu: T.konu }); T.konu = T.satir.konu; cikan.push(T.satir.duz); }      // ikisi aynı kelimeyi sakladıysa Zıp değiştirir
                 cal('success');
@@ -849,7 +850,7 @@ const KelimeTahmin = (() => {
         const klavye = window.HarfKlavyesi.kur(klv, {
             gir: 'Sakla', girKabi: gir,
             onHarf: (h) => { if (yazi.length < n) { yazi += h; cal('tap'); yenile(); if (durum.classList.contains('error')) durumYaz('', ''); } },
-            onSil: () => { yazi = yazi.slice(0, -1); yenile(); },
+            onSil: () => { yazi = yazi.slice(0, -1); yenile(); if (durum.classList.contains('error')) durumYaz('', ''); },
             onGir: () => { if (yazi.length === n && !kapali) { kapali = true; A.gonder(yazi); if (kapali) kilit(true); } },
         });
         const kapat = () => klavye.yoket();

@@ -8,12 +8,14 @@
    • anlam panosu: 700 ms kilit, kendiliğinden geçiş, dokununca bekleme
    • ilk kelimede duran çocuğa el doğru harfi gösterir; çift dokunuş alttaki tuşa, panoya, geri bildirime ve "Pes et"e ikinci kez geçmez
    • "2 Takım" sorusu; süre gizli sekmede başlamaz; bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür
+   • geniş sözcük listesi: listede olmayan kelimede hak gitmez, nedeni yazar; liste inmezse ya da geç inerse seri bozulmaz
    Kuralların tamamı tarayıcısız: node tests/lingo-motor.mjs · İkisi birden: npm run test:lingo (PORT=8775 ile başka port)
    ============================================ */
 'use strict';
 
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
+const { listeAgi, listeIndi } = require('./helpers/genis-liste');
 
 const KELIME = { 2: 'AY', 3: 'KUŞ', 4: 'KEDİ', 5: 'KALEM', 6: 'YASTIK', 7: 'KELEBEK', 8: 'BİSİKLET', 9: 'SALYANGOZ', 10: 'KAPLUMBAĞA' };
 const acik = (n) => (n <= 6 ? [0] : n <= 8 ? [0, 4] : [0, 3, 6]);
@@ -136,7 +138,7 @@ test('ekran klavyesi: yanlış tahmin yaprağa yazılır, işaretler ve ileti do
     expect(await satir.evaluateAll((L) => L.map((e) => (e.className.match(/hi-(\w+)/) || [])[1]))).toEqual(['yerinde', 'baska', 'baska', 'baska', 'yok']);
     await expect(page.locator('#kb [data-harf="N"]')).toHaveClass(/hi-yok/);
     await expect(page.locator('#kb [data-harf="A"]')).toHaveClass(/hi-baska/);
-    for (const h of 'IĞJÖ') await bas(h);
+    for (const h of 'ÖPRÜ') await bas(h);
     await bas('Gir');
     await expect(page.locator('#msg')).toContainText('Bu harfler yok');
     // Harfler dönerken yazmaya başlayan çocuğun harfi yitmez
@@ -149,6 +151,78 @@ test('ekran klavyesi: yanlış tahmin yaprağa yazılır, işaretler ve ileti do
     const r = await d.boundingBox();
     await d.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', bubbles: true, clientX: (r ? r.x : 0) + 20, clientY: (r ? r.y : 0) + 20 });
     await boy(page, 6);
+});
+
+/** Boş boğumları doldurup Gir'e basar */
+const dene = async (page, w) => { await yaz(page, page, w); await page.keyboard.press('Enter'); };
+const silHepsi = async (page, n) => { for (let i = 0; i < n; i++) await page.keyboard.press('Backspace'); };
+
+test('geniş liste: listede olmayan kelimede hak gitmez, nedeni yazar; üçüncüsü sayılır; çekimli biçim tahmindir; listesiz sayfa hiçbir şey indirmez', async ({ page }) => {
+    const L = await listeAgi(page);
+    await seedGuest(page.context(), ['lingo']);
+    await page.goto('/');
+    await page.waitForSelector('#hub-grid .game-card');
+    expect(L.istek, 'ana sayfa listeyi istemez').toEqual([]);
+    await kayitla(page, seri(5));
+    await page.goto('/games/lingo/');
+    await boy(page, 5);
+    await listeIndi(page);
+    expect([...L.istek].sort()).toEqual(['dict.js', 'suzgec.txt', 'words.txt', 'yaygin.txt']);
+    const msg = page.locator('#msg'), satir = page.locator('#board .row:has(.tile)');
+    await dene(page, 'UTRE');                                 // K|UTRE
+    await expect(msg).toHaveText('Listemizde yok. Hak gitmedi.');
+    await expect(page.locator('.tirtil .tile'), 'harfler silinmez, düzeltilir').toHaveText(['K', 'U', 'T', 'R', 'E']);
+    await page.keyboard.press('Enter');
+    await expect(msg).toHaveText('Listemizde yok. Bir dahaki sayılır.');
+    await expect(satir).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(satir).toHaveCount(1);
+    await dene(page, 'EDİM');                                 // KEDİM: çekimli ama gerçek kelime
+    await expect(satir).toHaveCount(2);
+    await dene(page, 'ALEM');
+    await expect(page.locator('#kazanc')).toHaveText('+30 puan');
+    // İletinin iki cümlesi dar telefonda da tek satırda, Gir'e ve hak sayısına değmeden durur
+    for (const [width, height] of [[320, 512], [390, 608], [568, 274], [844, 344], [1334, 533]]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate((s) => { localStorage.lingo_used = JSON.stringify(s); }, seri(5));
+        await page.reload();
+        await boy(page, 5); await listeIndi(page);
+        await dene(page, 'UTRE'); await page.keyboard.press('Enter');
+        await expect(msg).toHaveText('Listemizde yok. Bir dahaki sayılır.');
+        const o = await msg.evaluate((m) => {
+            const r = (e) => e.getBoundingClientRect(), a = r(m), gor = (e) => e && r(e).width > 0 && getComputedStyle(e).visibility !== 'hidden';
+            return { satir: Math.round(r(m.firstChild).height / parseFloat(getComputedStyle(m).lineHeight || '20')), tasan: a.left < 0 || a.right > innerWidth || m.scrollWidth > m.clientWidth + 1,
+                binen: ['#hak', '#girKabi', '#kb', '#board', '.tirtil'].filter((q) => { const e = document.querySelector(q); if (!gor(e) || e.contains(m)) return false; const b = r(e); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }) };
+        });
+        expect(o, `${width}x${height}`).toEqual({ satir: 1, tasan: false, binen: [] });
+    }
+});
+
+test('geniş liste inmezse (404) her tahmin sayılır; oyun sırasında inerse yazılan harfler ve hak yerinde kalır', async ({ page }) => {
+    const L = await listeAgi(page);
+    L.kapat();
+    await kayitla(page, seri(5));
+    await page.goto('/games/lingo/');
+    await boy(page, 5);
+    await expect.poll(() => L.istek.length).toBeGreaterThan(0);
+    const satir = page.locator('#board .row:has(.tile)');
+    await dene(page, 'UTRE');
+    await expect(satir).toHaveCount(1);
+    L.tut();
+    await page.reload();                                      // asılı liste sayfanın load olayını bekletmez
+    await boy(page, 5);
+    await dene(page, 'AÇIR');                                 // liste inerken: bilinmiyor, sayılır
+    await expect(satir).toHaveCount(2);
+    await yaz(page, page, 'EB');
+    L.ac();
+    await listeIndi(page);
+    await expect(page.locator('.tirtil .tile.filled')).toHaveText(['E', 'B']);
+    await dene(page, 'UT');                                   // KEBUT
+    await expect(page.locator('#msg')).toHaveText('Listemizde yok. Hak gitmedi.');
+    await expect(satir).toHaveCount(2);
+    await silHepsi(page, 4);
+    await dene(page, 'ALEM');
+    await expect(page.locator('#kazanc')).toHaveText('+30 puan');
 });
 
 test('sayfa kapanınca kaldığı tahminden sürer; rekor ve jeton o anda yazılı, yeniden açınca ikinci kez yazılmaz', async ({ page }) => {

@@ -16,6 +16,7 @@ const { cihaz, kapatHepsi } = require('./helpers/iki-cihaz');
 const { SahteSunucu } = require('./helpers/sahte-sunucu');
 const { sahteBanka } = require('./helpers/sahte-banka');
 const { eski } = require('./helpers/eski-surum');
+const { listeAgi, listeIndi } = require('./helpers/genis-liste');
 const katalog = require('../data/games.json').games;
 
 const SLUG = 'kelime-tahmin';
@@ -191,6 +192,94 @@ test.describe('Zıp’la oyna', () => {
         for (const w of L) { await klavye(p, w); await p.keyboard.press('Enter'); }       // ara vermeden
         await expect(p.locator('.kt-sira')).toHaveCount(3);
         await expect.poll(() => p.locator('.kt-gecmis .kt-gecmis-sira').count(), 'Zıp her tahmine bir tahminle karşılık verir').toBe(3);
+        expect(hatalar).toEqual([]);
+    });
+});
+
+test.describe('geniş sözcük listesi', () => {
+    test.describe.configure({ timeout: 90000 });
+    const HAZIR = { yildiz: {}, enAz: {}, mac: 0, gosterildi: 1 };
+    const hak = (p, n) => expect(p.locator('.kt-hak')).toHaveAttribute('aria-label', n + ' hakkın var');
+    const sil = async (p, n) => { for (let i = 0; i < n; i++) await p.keyboard.press('Backspace'); };
+    const enter = async (p, w) => { await klavye(p, w); await p.keyboard.press('Enter'); };
+
+    test('yalnız lobi açılınca iner; listede olmayan tahmin hak yemez; EVLER saklanamaz ve nedeni doğrudur; bankada olmayan kelime saklanır, sonuçta boş satır yoktur', async ({ context }) => {
+        const L = await listeAgi(context);
+        let anaSayfada = null;
+        const { p, hatalar } = await lobiyeGir(context, { boy: [390, 664], kayit: HAZIR, once: (q) => { q.on('domcontentloaded', () => { anaSayfada = L.istek.length; }); } });
+        expect(anaSayfada, 'ana sayfa listeyi istemez').toBe(0);
+        await listeIndi(p);
+        expect([...L.istek].sort()).toEqual(['dict.js', 'suzgec.txt', 'words.txt', 'yaygin.txt']);
+        await p.locator('.kt-bolum').first().click();
+        await p.waitForSelector('.kt-saksilar');
+        await enter(p, 'kebi');
+        await expect(p.locator('.kt-soz')).toHaveText('Bunu listemizde bulamadık, başka dene.');
+        await hak(p, 8);
+        await sil(p, 4);
+        await enter(p, 'yuva');                                  // bankada yok, listede var
+        await hak(p, 7);
+        await p.getByRole('button', { name: 'Menü' }).click();
+        await p.locator('.kt-bolum').nth(1).click();
+        await p.waitForSelector('.kt-sakla');
+        await enter(p, 'evler');
+        await expect(p.locator('.word-setup-status')).toHaveText('Ekli kelime olmaz. Eksiz bir kelime dene.');
+        await sil(p, 1);
+        await expect(p.locator('.word-setup-status'), 'yazınca uyarı gider').toHaveText('');
+        await sil(p, 4);
+        await enter(p, 'melek');
+        await expect(p.locator('.kt-benim')).toHaveAttribute('aria-label', 'Senin kelimen: MELEK');
+        await kelimeyiBul(p);
+        await p.locator('.kt-son h2').click();
+        const kart = p.locator('.kt-kart').nth(1);
+        await expect(kart.locator('b')).toHaveText('MELEK');
+        await expect(kart.locator('.kt-anlam, .kt-cumle')).toHaveCount(0);
+        expect(await p.locator('.kt-kartlar *').evaluateAll((E) => E.filter((e) => !e.textContent.trim()).length), 'boş satır yok').toBe(0);
+        expect(L.istek.length, 'ikinci kez inmez').toBe(4);
+        expect(hatalar).toEqual([]);
+    });
+
+    test('inmezse (404) oyun sürer, saklarken nedeni yazar; sonraki saklama ekranında yeniden denenir', async ({ context }) => {
+        const L = await listeAgi(context);
+        L.kapat();
+        const { p, hatalar } = await lobiyeGir(context, { boy: [320, 568], kayit: HAZIR });
+        await p.locator('.kt-bolum').first().click();
+        await p.waitForSelector('.kt-saksilar');
+        await enter(p, 'kebi');                                  // bilinmiyor: tahmin sayılır
+        await hak(p, 7);
+        await p.getByRole('button', { name: 'Menü' }).click();
+        await p.locator('.kt-bolum').nth(1).click();
+        await p.waitForSelector('.kt-sakla');
+        await enter(p, 'melek');
+        await expect(p.locator('.word-setup-status')).toHaveText('Kelime listesi inmedi, önerilerden seç.');
+        await expect(p.locator('.kt-oneri')).toHaveCount(3);
+        L.ac();
+        await p.getByRole('button', { name: 'Menü' }).click();
+        await p.locator('.kt-bolum').nth(1).click();
+        await p.waitForSelector('.kt-sakla');
+        await listeIndi(p);
+        await enter(p, 'melek');
+        await expect(p.locator('.kt-benim')).toHaveAttribute('aria-label', 'Senin kelimen: MELEK');
+        expect(hatalar).toEqual([]);
+    });
+
+    test('oyun sırasında inerse yazılan harfler, raf ve hak yerinde kalır; denetim o andan başlar', async ({ context }) => {
+        const L = await listeAgi(context);
+        L.tut();
+        const { p, hatalar } = await lobiyeGir(context, { boy: [844, 390], kayit: HAZIR });
+        await p.locator('.kt-bolum').first().click();
+        await p.waitForSelector('.kt-saksilar');
+        await enter(p, 'kebi');
+        await hak(p, 7);
+        await klavye(p, 'ke');
+        L.ac();
+        await listeIndi(p);
+        expect(await yazili(p)).toBe('KE');
+        await expect(p.locator('.kt-sira')).toHaveCount(1);
+        await enter(p, 'bu');
+        await expect(p.locator('.kt-soz')).toHaveText('Bunu listemizde bulamadık, başka dene.');
+        await hak(p, 7);
+        await sil(p, 4);
+        await kelimeyiBul(p);
         expect(hatalar).toEqual([]);
     });
 });
@@ -458,6 +547,28 @@ test.describe('ekran', () => {
 test.describe('arkadaşınla', () => {
     test.describe.configure({ timeout: 120000 });
 
+    for (const [w, h] of [[320, 490], [320, 454], [568, 274], [390, 664]]) {
+        test(`${w}x${h}: liste asılıyken saklamak en çok 4 sn bekletir, nedenini söyler, uyarı sığar; önerilen kelime gider`, async ({ context }) => {
+            (await listeAgi(context)).tut();
+            const S = await ikiSayfa(context, SLUG, { width: w, height: h }), [A, B] = S;
+            await odaKur(A, B, 'oda');
+            const p = A.p, durum = p.locator('.word-setup-status');
+            await p.waitForSelector('.kt-sakla');
+            for (const x of 'MELEK') await p.locator(`[data-harf="${x}"]`).click();
+            const t = Date.now();
+            await p.locator('.lobby-submit-btn').click();
+            await expect(durum).toHaveText('Kelime listesi inmedi, önerilerden seç.');
+            expect(Date.now() - t).toBeLessThan(6500);
+            const o = await durum.evaluate((e) => { const r = e.getBoundingClientRect(), a = document.getElementById('game-area').getBoundingClientRect(); return { sigar: r.left >= a.left && r.right <= a.right && r.top >= a.top - 0.5 && r.bottom <= innerHeight && e.scrollWidth <= e.clientWidth + 1, binen: ['.word-boxes', '.word-gir', '.word-klavye', '.kt-oneriler'].filter((q) => { const t2 = document.querySelector('.kt-sakla ' + q).getBoundingClientRect(); return Math.min(r.right, t2.right) - Math.max(r.left, t2.left) > 1 && Math.min(r.bottom, t2.bottom) - Math.max(r.top, t2.top) > 1; }) }; });
+            expect(o).toEqual({ sigar: true, binen: [] });
+            await p.locator('.kt-oner').click();
+            await p.locator('.kt-oneri').first().click();
+            await p.locator('.lobby-submit-btn').click();
+            await expect(durum).toHaveText(/kabul edildi/);
+            expect(S.flatMap((s) => s.hatalar)).toEqual([]);
+        });
+    }
+
     for (const [w, h] of [[320, 490], [320, 454], [568, 274]]) {
         test(`${w}x${h}: kelime saklanınca haber başlığın yerine geçer, üstüne binmez`, async ({ context }) => {
             const S = await ikiSayfa(context, SLUG, { width: w, height: h }), [A, B] = S;
@@ -468,7 +579,8 @@ test.describe('arkadaşınla', () => {
             await p.locator('.lobby-submit-btn').click({ force: true });                    // eksik harf: düğme kapalı ama nedenini söyler
             await expect(durum).toHaveText('Bütün harfleri yaz.');
             await p.locator('[data-harf="Sil"]').click();
-            for (const [k, soz] of [['YANLI', /listemizde bulamadık/], ['KALEM', /kabul edildi/]]) {
+            await listeIndi(p);
+            for (const [k, soz] of [['ORJİN', 'Bunu listemizde bulamadık, başka dene.'], ['EVLER', 'Ekli kelime olmaz. Eksiz bir kelime dene.'], ['KALEM', /kabul edildi/]]) {
                 for (const x of k) await p.locator(`[data-harf="${x}"]`).click();
                 await p.locator('.lobby-submit-btn').click();
                 await expect(durum).toHaveText(soz);
