@@ -11,6 +11,8 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [gecici/oyun-baglantisi]
 
 # Aynı PR'a yeni push gelince eski koşuyu iptal et (runner dakikası + hız).
 concurrency:
@@ -130,7 +132,7 @@ jobs:
 
       # Kırmızı koşuda adli kayıt: trace (ilk retry), ekran görüntüsü, video, error-context.md
       - name: Hata artefaktları
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-test-results-${{ matrix.parca }}
