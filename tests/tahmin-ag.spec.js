@@ -3,7 +3,7 @@
    --------------------------------------------
    Kuralların ve olayların tamamı tarayıcısız denenir (tests/tahmin-ag-motor.mjs); burada çocuğun gördüğü ekran vardır:
    listesiz sözcük rakibe gitmez, kısa kopmada harf yitmez, kazanan iki ekranda aynıdır, çıkan rakibin saati yeni oyunu kapatmaz,
-   sekmesi açık kalmış eski sürümle iki yönde de maç biter (tests/helpers/eski-surum.js).
+   sekmesi açık kalmış eski sürümle iki yönde de maç biter (tests/helpers/eski-surum.js), geniş listeden saklanan sözcükle de.
    Çalıştırma: npx playwright test tests/tahmin-ag.spec.js
    ============================================ */
 'use strict';
@@ -13,22 +13,24 @@ const { cihaz, kapatHepsi } = require('./helpers/iki-cihaz');
 const { SahteSunucu } = require('./helpers/sahte-sunucu');
 const { sahteBanka } = require('./helpers/sahte-banka');
 const { eski } = require('./helpers/eski-surum');
+const { listeAgi, listeIndi } = require('./helpers/genis-liste');
 
 test.describe.configure({ timeout: 120000 });
 
 const ESKI_DOSYALAR = ['js/multiplayer.js', 'js/lobby.js', 'js/games/kelime-tahmin.js', 'js/games/harf-tahmin.js'];
 /** Bağlam açılırken sözcük bankası kurulur; eskiMi: ağ, lobi ve oyun dosyaları yayındaki eski sürümden gelir */
-const tarayici = (browser, eskiMi) => ({
+const tarayici = (browser, eskiMi, listesiz) => ({
     async newContext(o) {
         const c = await browser.newContext(o);
+        if (listesiz) (await listeAgi(c)).kapat();
         await c.addInitScript(sahteBanka, { genis: true });
         if (eskiMi) for (const y of ESKI_DOSYALAR) await c.route((u) => u.pathname === '/' + y, (r) => r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: eski(y) }));
         return c;
     },
 });
-async function iki(browser, baseURL, slug, { eskiA = false, eskiB = false } = {}) {
+async function iki(browser, baseURL, slug, { eskiA = false, eskiB = false, listesizB = false } = {}) {
     const sunucu = new SahteSunucu();
-    return { sunucu, A: await cihaz(tarayici(browser, eskiA), sunucu, slug, 'Ada', { baseURL }), B: await cihaz(tarayici(browser, eskiB), sunucu, slug, 'Bora', { baseURL }) };
+    return { sunucu, A: await cihaz(tarayici(browser, eskiA), sunucu, slug, 'Ada', { baseURL }), B: await cihaz(tarayici(browser, eskiB, listesizB), sunucu, slug, 'Bora', { baseURL }) };
 }
 
 // Harf klavyesi: bugünkü (.kb-key) ve ortak (js/harf-klavyesi.js, data-harf)
@@ -137,6 +139,50 @@ for (const slug of ['kelime-tahmin', 'harf-tahmin']) {
         await expect(A.p.locator('.lobby-main')).toBeVisible();
         await A.p.waitForTimeout(4000);      // eski saat 3 saniyelikti
         await expect(A.p.locator('.lobby-main')).toBeVisible();
+        hatasiz([A, B]);
+        await kapatHepsi([A, B]);
+    });
+}
+
+// MELEK bankada yok, yalnız geniş listede var: rakibin sürümü eski de olsa, listesi inmemiş de olsa maç doğru biter
+const bosSatir = (s) => s.p.locator('.kt-kartlar *, .it-anlamlar *').evaluateAll((E) => E.filter((e) => !e.textContent.trim()).length);
+for (const [ad, ayar] of [['rakibin listesi inmemiş', { listesizB: true }], ['rakip eski sürümde', { eskiB: true }]]) {
+    test(`kelime-tahmin, geniş listeden kelime, ${ad}: ikisi de bulur, berabere biter; anlamı olmayan kelime boş satır bırakmaz`, async ({ browser, baseURL }) => {
+        test.skip(!!ayar.eskiB && eski(ESKI_DOSYALAR[0]) === null, 'eski sürüm git geçmişinde yok');
+        const { sunucu, A, B } = await iki(browser, baseURL, 'kelime-tahmin', ayar);
+        await listeIndi(A.p);
+        await mac(sunucu, A, B, 'MELEK', 'KALEM');
+        await tahmin(A, 'YELEK');
+        await tahmin(B, 'BALIK');
+        if (ayar.listesizB) await expect(B.p.locator('.kt-gecmis'), 'rakibin yazdığı okunmaz').not.toContainText('YELEK');
+        await tahmin(A, 'KALEM');
+        await tahmin(B, 'MELEK');
+        await sonuc(A, 'KALEM'); await sonuc(A, 'MELEK');
+        await sonuc(B, 'KALEM'); await sonuc(B, ayar.listesizB ? '•••••' : 'MELEK');
+        for (const s of [A, B]) await expect(s.p.locator('.mp-game-over')).toHaveClass(/draw/);
+        expect(await bosSatir(A)).toBe(0);
+        await expect(A.p.locator('.kt-kart').filter({ hasText: 'MELEK' }).locator('.kt-anlam, .kt-cumle')).toHaveCount(0);
+        if (ayar.listesizB) expect(await bosSatir(B)).toBe(0);
+        hatasiz([A, B]);
+        await kapatHepsi([A, B]);
+    });
+
+    test(`harf-tahmin, geniş listeden kelime, ${ad}: bulan kazanır, iki ekran aynı sonucu yazar; boş satır yok`, async ({ browser, baseURL }) => {
+        test.skip(!!ayar.eskiB && eski(ESKI_DOSYALAR[0]) === null, 'eski sürüm git geçmişinde yok');
+        const { sunucu, A, B } = await iki(browser, baseURL, 'harf-tahmin', ayar);
+        await listeIndi(A.p);
+        await mac(sunucu, A, B, 'MELEK', 'KALEM');
+        await harf(A, 'Z');
+        await harf(B, 'E');
+        if (ayar.listesizB) await expect.poll(() => satir(B, '#my-reveal')).toBe('·•·•·');
+        await expect.poll(() => satir(A, '#op-reveal')).toBe('·E·E·');
+        for (const h of 'MLK') await harf(B, h);
+        await sonuc(A, 'Bora önce yaktı');
+        await sonuc(B, 'Kazandın');
+        await sonuc(A, 'MELEK');
+        await sonuc(B, ayar.listesizB ? '•••••' : 'MELEK');
+        expect(await bosSatir(A)).toBe(0);
+        if (ayar.listesizB) { expect(await bosSatir(B)).toBe(0); await expect(B.p.locator('.it-anlamlar dd'), 'yalnız KALEM’in anlamı').toHaveCount(1); }
         hatasiz([A, B]);
         await kapatHepsi([A, B]);
     });

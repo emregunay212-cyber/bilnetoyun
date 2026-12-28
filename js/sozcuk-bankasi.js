@@ -13,13 +13,18 @@
      duz(w)                     'hikâye' → 'HİKAYE'
      oner(harf, adet, haric)    rastgele Türkçe satırlar; konuları elden geldiğince ayrı. haric (duz listesi ya da küme) önce atlanır,
                                 başka sözcük kalmayınca onlardan da verir
-     hazirla()                  geniş sözlük indi mi → Promise<bool>. ŞİMDİLİK HEP false: temiz liste (Kelimelik) yayına girince bağlanacak
-     gecerliMi(w)               yalnız Türkçe: true (bankada) | null (bilmiyoruz; tek kişilik oyun kabul eder). Geniş sözlük bağlanınca false da gelir
-     gosterilebilir(w)          bu Türkçe sözcük yabancı bir çocuğa gösterilebilir mi: yalnız bankadakiler
+     hazirla()                  geniş listeyi (Kelimelik'in temiz sözlüğü, games/kelimelik/dict.js) indirir → Promise<bool>, hiç hata atmaz.
+                                Sayfa açılınca değil, sözcük oyunu açılınca çağrılır (sıkıştırılmış ~245 KB). Aynı anda kaç kez çağrılırsa
+                                çağrılsın bir kez iner; inmezse false, sonraki çağrı yeniden dener. Sayfadaki sözlük eskiyse (gosterilebilir'i yok) false
+     gecerliMi(w)               çocuk bunu yazarsa sayılır mı, yalnız Türkçe: true (bankada ya da listede; EVLER gibi çekimli biçim de) |
+                                false (listede yok) | null (liste inmedi, bilmiyoruz: tek kişilik oyun kabul eder)
+     gosterilebilir(w)          bu Türkçe sözcük yabancı bir çocuğa gösterilebilir mi: bankadakiler, liste indiyse listedeki temiz ve YALIN
+                                sözcükler (çekimli biçim geçmez)
+     olmazSozu(w)               saklanamayan sözcüğün uyarı cümlesi: listede yok | ekli | liste inmedi
    Satır eklemek: yeni sözcük kendi harf sayısının EN SONUNA yazılır; çıkarılan sözcüğün yenisi ONUN YERİNE yazılır (sıra kayarsa
    geçmiş günlerin sözcüğü değişir). Özel ad, ekli sözcük, ayrı yazılan bileşik girmez. Denetim: tests/sozcuk-bankasi-motor.mjs
    ============================================ */
-/* global module */
+/* global module, KelimelikDict */
 (function (kok, kur) {
     const M = kur();
     if (typeof module === 'object' && module.exports) module.exports = M;
@@ -637,10 +642,54 @@ COIN|E|Kumbaraya şıngır diye düşer|madenî para|I found a coin on the stree
 
     const bankada = (w) => banka().trAd.has(duz(w));
 
-    return {
-        KONULAR: Object.values(KONU), liste, bul, duz, oner,
-        hazirla: () => Promise.resolve(false),
-        gecerliMi: (w) => (bankada(w) ? true : null),
-        gosterilebilir: bankada,
-    };
+    // ── Geniş liste ──
+    // Kök, bu betiğin kendi adresinden bulunur: ana sayfa da oyun çerçevesi de (games/<oyun>/) aynı dosyayı alır
+    const betik = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '';
+    const ASILI = 15000;                // ms: bu sürede inmeyen betik asılı kalmıştır (sözlük kendi dosyalarını da böyle bekler)
+    const sayfadaki = () => (typeof KelimelikDict === 'undefined' ? null : KelimelikDict);
+    let genis = null, iniyor = null;    // genis: listesi inmiş sözlük
+
+    /** Sayfa inerken eklenen betik "load" olayını bekletir; site çerçevedeki oyunun sesini ve tam ekranını o olayda bağlar: önce sayfa insin */
+    const sayfaIndi = () => new Promise((coz) => {
+        if (document.readyState === 'complete') { coz(); return; }
+        window.addEventListener('load', () => coz(), { once: true });
+        setTimeout(coz, 5000);
+    });
+    async function sozlukBetigi() {
+        if (!sayfadaki() && betik) await sayfaIndi();
+        if (sayfadaki() || !betik) return sayfadaki();
+        return new Promise((coz) => {
+            const e = document.createElement('script');
+            const saat = setTimeout(() => {
+                // Başka belgeye taşınan betik geç inse de çalışmaz: yeniden denenince sözlük ikinci kez tanımlanıp hata vermesin
+                document.implementation.createHTMLDocument('').adoptNode(e);
+                coz(null);
+            }, ASILI);
+            e.onload = e.onerror = () => { clearTimeout(saat); e.remove(); coz(sayfadaki()); };
+            e.src = new URL('games/kelimelik/dict.js', new URL('..', betik)).href;      // düz yol dizgesi: tools/build.js ?h= ekler
+            document.head.appendChild(e);
+        });
+    }
+    function hazirla() {
+        if (genis) return Promise.resolve(true);
+        if (!iniyor) {
+            iniyor = sozlukBetigi()
+                .then((D) => (D && typeof D.gosterilebilir === 'function' ? Promise.resolve(D.load()).then((indi) => { if (indi === true) genis = D; }) : null))
+                .catch(() => null)
+                .then(() => { iniyor = null; return !!genis; });
+        }
+        return iniyor;
+    }
+    const gecerliMi = (w) => bankada(w) || (genis ? genis.isValid(duz(w)) : null);
+    const gosterilebilir = (w) => bankada(w) || (!!genis && genis.gosterilebilir(duz(w)));
+
+    function olmazSozu(w) {
+        const gecerli = gecerliMi(w);
+        if (gecerli === null) return 'Kelime listesi inmedi, önerilerden seç.';
+        if (!gecerli) return 'Bunu listemizde bulamadık, başka dene.';
+        // Çocuk EVLER'i doğru yazmıştır: "listede yok" denmez, nedeni söylenir. Yalın olup da gösterilmeyende neden söylenmez
+        return genis && !genis.isExact(duz(w)) ? 'Ekli kelime olmaz. Eksiz bir kelime dene.' : 'Bu kelime olmaz, başka dene.';
+    }
+
+    return { KONULAR: Object.values(KONU), liste, bul, duz, oner, hazirla, gecerliMi, gosterilebilir, olmazSozu };
 });

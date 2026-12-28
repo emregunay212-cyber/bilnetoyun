@@ -6,9 +6,10 @@
    ============================================ */
 'use strict';
 
-/* global o, tahta, harf, sil, bas, ciz, dilSec, ui, manset, soyle, DUR, IZSOZ, ipucuSozu, isaretSozu, GunlukMotor, SozcukBankasi */
+/* global o, tahta, harf, sil, bas, ciz, dilSec, ui, manset, soyle, DUR, IZSOZ, ipucuSozu, isaretSozu, GunlukMotor, SozcukBankasi, KelimelikDict */
 const { test: temel, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
+const { listeAgi, listeIndi } = require('./helpers/genis-liste');
 
 const YOL = '/games/gunluk-kelime/index.html';
 // Oyuna kalan çerçeve [en, boy] ← ekran 1366x625, 1366x768, 1920x945, 390x664, 390x780, 320x568, 844x390, 568x320, tabletler
@@ -26,7 +27,8 @@ const test = temel.extend({
     hatalar: [async ({ page }, use) => {
         const h = [];
         page.on('pageerror', (e) => h.push(String(e)));
-        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) h.push(m.text()); });
+        // "access control checks": WebKit, inmesi süren liste yenilemede yarım kalınca böyle yazar
+        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|\/games\/kelimelik\/\S+ due to access control checks/.test(m.text())) h.push(m.text()); });
         await use(h);
         expect.soft(h, 'hata yok').toEqual([]);
     }, { auto: true }],
@@ -47,10 +49,10 @@ const kayit = (page) => page.evaluate(() => ({
     ist: JSON.parse(localStorage.getItem('gunlukkelime_stats')), tahta: JSON.parse(localStorage.getItem('gunlukkelime_save')),
     kuyruk: (JSON.parse(localStorage.getItem('bilnet_score_queue')) || []).map((k) => [k.gameId, k.score, k.stats.mode]),
 }));
-/** Sayfa içinde: yanlış deneme üretir (ünlülü, birbirinden ayrı, cevap değil) */
+/** Sayfa içinde: n yanlış deneme basar (bankadan gerçek sözcükler: geniş liste inse de sayılır) */
 function yanlisBas(n) {
-    const w = tahta().hedef, B = [...'KLMNPRST'], U = [...'AEIOU'];
-    for (let i = 0, k = 0; i < n; k++) { const g = [...w].map((_, j) => (j % 2 ? U[(k + j) % 5] : B[(k * 3 + j) % 8])).join(''); if (g === w || tahta().rows.some((r) => r.guess === g)) continue; [...g].forEach(harf); bas(); i++; }
+    const t = tahta();
+    SozcukBankasi.liste({ dil: t.dil, harf: t.hedef.length }).map((r) => r.duz).filter((g) => g !== t.hedef && !t.rows.some((r) => r.guess === g)).slice(0, n).forEach((g) => { [...g].forEach(harf); bas(); });
 }
 /** Sayfa içinde: üst üste binen, taşan, küçük ya da örtülü öğeler */
 function kusurlar() {
@@ -187,6 +189,54 @@ test('sözlük olmayan ekranda da ünlüsüz yazım kâğıt yakmaz; bankada olm
     await expect(page.locator('#kagitSay')).toHaveText('5');
 });
 
+test('sözlük inince: sözlükte olmayan sözcük kâğıt götürmez ve nedeni yazar; bankada olmayan gerçek sözcük ve çekimli biçim basılır; İngilizceye karışmaz', async ({ page }) => {
+    const L = await listeAgi(page);
+    await ac(page);
+    await listeIndi(page);
+    expect([...L.istek].sort()).toEqual(['dict.js', 'suzgec.txt', 'words.txt', 'yaygin.txt']);
+    const kagit = page.locator('#kagitSay'), sil = async () => { for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace'); };
+    for (const w of ['ORJİN', 'KUTRE']) {
+        await yaz(page, w);
+        await expect(page.locator('#balon')).toHaveText('Bu sözcük sözlükte yok. Kâğıt gitmedi.');
+        await expect(kagit).toHaveText('6');
+        await expect(page.locator('.yuva.dolu'), 'harfler durur, düzeltilir').toHaveCount(5);
+        await sil();
+    }
+    expect((await kayit(page)).tahta?.tr.rows || []).toEqual([]);
+    const [melek, evler] = await page.evaluate(() => [SozcukBankasi.bul('MELEK'), KelimelikDict.isExact('EVLER')]);
+    expect([melek, evler], 'bankada yok / yalnız çekimli').toEqual([null, false]);
+    await yaz(page, 'MELEK'); await expect(kagit).toHaveText('5');
+    await yaz(page, 'EVLER'); await expect(kagit).toHaveText('4');
+    await page.locator('.dil[data-m="en"]').click();
+    const disi = await page.evaluate(() => ['JUMP', 'QUIZ', 'WISE', 'LAZY', 'EXAM'].find((w) => w !== o.tahta('en').hedef && !SozcukBankasi.bul(w)));
+    await yaz(page, disi);
+    await expect(kagit, 'İngilizce sözcük Türkçe listeye sorulmaz').toHaveText('5');
+});
+
+test('sözlük inmezse (404) her sözcük basılır; oyun sırasında inerse dizilen harfler ve kâğıt yerinde kalır', async ({ page }) => {
+    const L = await listeAgi(page);
+    L.kapat();
+    await ac(page);
+    await expect.poll(() => L.istek.length).toBeGreaterThan(0);
+    const kagit = page.locator('#kagitSay');
+    await yaz(page, 'ORJİN'); await expect(kagit).toHaveText('5');
+    L.tut();
+    await page.reload();                                          // asılı liste sayfanın load olayını bekletmez
+    await expect(page.locator('body')).toHaveClass(/hazir/);
+    await yaz(page, 'KUTRE'); await expect(kagit).toHaveText('4');
+    for (const h of 'OR') await page.locator(`#kasa [data-harf="${h}"]`).click();
+    L.ac();
+    await listeIndi(page);
+    await expect(page.locator('.yuva.dolu')).toHaveText(['O', 'R']);
+    await expect(page.locator('.prova:not(.bos)')).toHaveCount(2);
+    await yaz(page, 'DEK');                                       // ORDEK: listede yok
+    await expect(page.locator('#balon')).toHaveText('Bu sözcük sözlükte yok. Kâğıt gitmedi.');
+    await expect(kagit).toHaveText('4');
+    for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
+    await yaz(page, await cevap(page, 'tr'));
+    await expect(page.locator('#bitti .sayfa')).toContainText('3. baskıda bulundu');
+});
+
 test('bir parmak ekranda dururken sekme, BAS ve İpucu çalışır; harfle Enter birlikte tek deneme sayılır', async ({ page }) => {
     await ac(page);
     const parmak = (sec, id, tur) => page.evaluate(([s, i, t]) => {
@@ -198,7 +248,7 @@ test('bir parmak ekranda dururken sekme, BAS ve İpucu çalışır; harfle Enter
     await expect(page.locator('#kagitSay')).toHaveText('5');
     await expect(page.locator('#ipuclari .ipucu')).toHaveCount(1);
     const w = await cevap(page, 'tr');
-    const yanlis = [...w].map((_, i) => (i % 2 ? 'A' : 'K')).join('');
+    const [yanlis, ikinci] = ['ARABA', 'AKREP', 'AYRAN'].filter((x) => x !== w);
     for (const h of yanlis) await parmak(`#kasa [data-harf="${h}"]`, 13, ['pointerdown', 'pointerup']);
     await parmak('#bBas', 14, ['pointerdown', 'pointerup']);
     await expect(page.locator('#kagitSay')).toHaveText('4');
@@ -211,7 +261,7 @@ test('bir parmak ekranda dururken sekme, BAS ve İpucu çalışır; harfle Enter
     await page.keyboard.press('Enter');
     await expect(page.locator('.yuva.dolu')).toHaveCount(1);
     await expect(page.locator('#kagitSay')).toHaveText('4');
-    for (const h of 'KEKE') await page.locator(`#kasa [data-harf="${h}"]`).click();
+    for (const h of ikinci.slice(1)) await page.locator(`#kasa [data-harf="${h}"]`).click();
     await page.locator('#bBas').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#kagitSay')).toHaveText('3');
@@ -251,6 +301,8 @@ test('raf: basılan sayfa okunur, kaçırılan gün puansız oynanır, hatırla 
 });
 
 test('ilk kez oynayan: el ilk baskıdan sonra çekilir; her işaret ilk çıktığında harfiyle anlatılır; çift dokunuş ne sözü siler ne ikinci kâğıdı götürür', async ({ page }) => {
+    // İşaretleri tam istenen sırayla çıkaran harfler uydurma sözcükler ister: liste kapalıyken denenir (sözlüklü ekran aşağıda)
+    (await listeAgi(page)).kapat();
     await ac(page);
     const balon = page.locator('#balon'), el = page.locator('#el'), w = await cevap(page, 'tr');
     const [bir, iki, uc] = await page.evaluate(() => {           // yalnız "yerinde" · yalnız "başka yerde" · hiçbiri yeni değil ama "yok" var

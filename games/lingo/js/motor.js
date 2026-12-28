@@ -180,7 +180,7 @@
             }
             const h = G.slice(); bos.forEach((i, k) => { h[i] = H[k]; });
             const w = h.join(''), dogru = w === kelime.duz;
-            if (!dogru && banka.gecerliMi(w) === false && ++S.x < 3) { sakla(); return { tur: 'gecersiz', h }; }      // kelime değil: hak gitmez; aynı hakta üçüncüsü sayılır
+            if (!dogru && banka.gecerliMi(w) === false && ++S.x < 3) { sakla(); return { tur: 'gecersiz', h, son: S.x === 2 }; }      // kelime değil: hak gitmez; aynı hakta üçüncüsü sayılır (son: bir dahaki sayılacak)
             S.x = 0;
             const t = sonucla(h), r = { tur: 'tahmin', h, s: t.s, dogru, yazilan: bos, yerinde: bos.filter((i) => t.s[i] === 'yerinde').length, baska: bos.filter((i) => t.s[i] === 'baska').length, acilan: -1, calma: false, bitti: null };
             yazBosalt(); S.h.push(t);

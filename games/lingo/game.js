@@ -85,7 +85,7 @@
         const w = innerWidth, h = innerHeight, yatik = w > h && h < 430;
         const enli = yatik && (w < 700 || (h < 250 && w < 780)), mini = enli || (!yatik && h < 470), sinif = { dik: !yatik && w < 1230, genis: !yatik && w >= 1230, yatay: yatik && !enli, mini, enli, basik: yatik && !enli && h < 300, dar: w < 380 };
         for (const [k, v] of Object.entries(sinif)) B.classList.toggle(k, v);
-        if (sinif.dar !== darMi) { darMi = sinif.dar; klavyeKur(); }
+        if (sinif.dar !== darMi) { darMi = sinif.dar; klavyeKur(); } else klavye.olc();
         S.boyut(w, h);
         $('el').hidden = true;                                // tuşlar yer değiştirdi: el bir sonraki karede yeni yerinde çıkar
         if (!M) return;
@@ -220,7 +220,7 @@
         if (!r) return;
         if (r.tur === 'dizildi') { dizT = performance.now(); yerlestir(once); soz('Kelimen bu mu?'); SES.harf(); return; }
         if (r.tur === 'eksik') { soz(r.eksik === 1 ? 'Bir boğum boş kaldı' : `${r.eksik} boğum boş kaldı`, 'sars'); SES.dolu(); return; }
-        if (r.tur === 'gecersiz') { soz('Harflerine bir daha bak', 'sars'); S.ifade('dusun', 1.6); SES.dolu(); return; }
+        if (r.tur === 'gecersiz') { soz(r.son ? 'Listemizde yok. Bir dahaki sayılır.' : 'Listemizde yok. Hak gitmedi.', 'sars'); S.ifade('dusun', 1.6); SES.dolu(); return; }
         acilis(r);
     }
     /** Harfler soldan sağa döner, işaretini gösterir; sonra yaprağa yazılır. Çocuk yazmaya başlarsa hemen biter (hizlandir) */

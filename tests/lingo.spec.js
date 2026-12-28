@@ -9,12 +9,14 @@
    • kelimeyi nasıl yazarsa yazsın (ilk harfe basıp eksikleri, devamını, baştan sona, silip yeniden) harfler doğru boğuma girer; eksik görünen Gir'de yerine oturur
    • ilk kelimede duran çocuğa el doğru harfi gösterir, ekran dönünce yeni yerinde; art arda dokunuş alttaki tuşa, panoya, geri bildirime ve "Pes et"e ikinci kez geçmez
    • "2 Takım" sorusu; süre gizli sekmede başlamaz; bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür
+   • geniş sözcük listesi: listede olmayan kelimede hak gitmez, nedeni yazar; liste inmezse ya da geç inerse seri bozulmaz
    Kuralların tamamı tarayıcısız: node tests/lingo-motor.mjs · İkisi birden: npm run test:lingo (PORT=8775 ile başka port)
    ============================================ */
 'use strict';
 
 const { test, expect } = require('@playwright/test');
 const { seedGuest } = require('./helpers/guest-seed');
+const { listeAgi, listeIndi } = require('./helpers/genis-liste');
 
 const KELIME = { 2: 'AY', 3: 'KUŞ', 4: 'KEDİ', 5: 'KALEM', 6: 'YASTIK', 7: 'KELEBEK', 8: 'BİSİKLET', 9: 'SALYANGOZ', 10: 'KAPLUMBAĞA' };
 const acik = (n) => (n <= 6 ? [0] : n <= 8 ? [0, 4] : [0, 3, 6]);
@@ -37,7 +39,8 @@ const sonraki = async (f) => { const b = f.locator('#nextBtn'); await expect(b).
 test.beforeEach(async ({ page }) => {
     const hata = page['hatalar'] = [];
     page.on('pageerror', (e) => hata.push(String(e)));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|firebase/i.test(m.text())) hata.push(m.text()); });
+    // "access control checks": WebKit, inmesi süren liste yenilemede yarım kalınca böyle yazar
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|firebase|\/games\/kelimelik\/\S+ due to access control checks/i.test(m.text())) hata.push(m.text()); });
 });
 test.afterEach(({ page }) => { expect(page['hatalar'], 'JS hatası / console.error').toEqual([]); });
 
@@ -137,7 +140,7 @@ test('ekran klavyesi: yanlış tahmin yaprağa yazılır, işaretler ve ileti do
     expect(await satir.evaluateAll((L) => L.map((e) => (e.className.match(/hi-(\w+)/) || [])[1]))).toEqual(['yerinde', 'baska', 'baska', 'baska', 'yok']);
     await expect(page.locator('#kb [data-harf="N"]')).toHaveClass(/hi-yok/);
     await expect(page.locator('#kb [data-harf="A"]')).toHaveClass(/hi-baska/);
-    for (const h of 'IĞJÖ') await bas(h);
+    for (const h of 'ÖPRÜ') await bas(h);
     await bas('Gir');
     await expect(page.locator('#msg')).toContainText('Bu harfler yok');
     // Harfler dönerken yazmaya başlayan çocuğun harfi yitmez
@@ -150,6 +153,78 @@ test('ekran klavyesi: yanlış tahmin yaprağa yazılır, işaretler ve ileti do
     const r = await d.boundingBox();
     await d.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', bubbles: true, clientX: (r ? r.x : 0) + 20, clientY: (r ? r.y : 0) + 20 });
     await boy(page, 6);
+});
+
+/** Boş boğumları doldurup Gir'e basar */
+const dene = async (page, w) => { await yaz(page, page, w); await page.keyboard.press('Enter'); };
+const silHepsi = async (page, n) => { for (let i = 0; i < n; i++) await page.keyboard.press('Backspace'); };
+
+test('geniş liste: listede olmayan kelimede hak gitmez, nedeni yazar; üçüncüsü sayılır; çekimli biçim tahmindir; listesiz sayfa hiçbir şey indirmez', async ({ page }) => {
+    const L = await listeAgi(page);
+    await seedGuest(page.context(), ['lingo']);
+    await page.goto('/');
+    await page.waitForSelector('#hub-grid .game-card');
+    expect(L.istek, 'ana sayfa listeyi istemez').toEqual([]);
+    await kayitla(page, seri(5));
+    await page.goto('/games/lingo/');
+    await boy(page, 5);
+    await listeIndi(page);
+    expect([...L.istek].sort()).toEqual(['dict.js', 'suzgec.txt', 'words.txt', 'yaygin.txt']);
+    const msg = page.locator('#msg'), satir = page.locator('#board .row:has(.tile)');
+    await dene(page, 'UTRE');                                 // K|UTRE
+    await expect(msg).toHaveText('Listemizde yok. Hak gitmedi.');
+    await expect(page.locator('.tirtil .tile'), 'harfler silinmez, düzeltilir').toHaveText(['K', 'U', 'T', 'R', 'E']);
+    await page.keyboard.press('Enter');
+    await expect(msg).toHaveText('Listemizde yok. Bir dahaki sayılır.');
+    await expect(satir).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(satir).toHaveCount(1);
+    await dene(page, 'EDİM');                                 // KEDİM: çekimli ama gerçek kelime
+    await expect(satir).toHaveCount(2);
+    await dene(page, 'ALEM');
+    await expect(page.locator('#kazanc')).toHaveText('+30 puan');
+    // İletinin iki cümlesi dar telefonda da kutusuna sığar (en çok iki satır), Gir'e ve hak sayısına değmeden durur
+    for (const [width, height] of [[320, 512], [390, 608], [568, 274], [844, 344], [1334, 533]]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate((s) => { localStorage.lingo_used = JSON.stringify(s); }, seri(5));
+        await page.reload();
+        await boy(page, 5); await listeIndi(page);
+        await dene(page, 'UTRE'); await page.keyboard.press('Enter');
+        await expect(msg).toHaveText('Listemizde yok. Bir dahaki sayılır.');
+        const o = await msg.evaluate((m) => {
+            const r = (e) => e.getBoundingClientRect(), a = r(m), y = r(m.firstChild), gor = (e) => e && r(e).width > 0 && getComputedStyle(e).visibility !== 'hidden';
+            return { ikiSatir: r(m.firstChild).height <= 2 * parseFloat(getComputedStyle(m).lineHeight) + 1, tasan: a.left < 0 || a.right > innerWidth || m.scrollWidth > m.clientWidth + 1 || m.scrollHeight > m.clientHeight + 1,
+                binen: ['#hak', '#girKabi', '#kb', '#board', '.tirtil'].filter((q) => { const e = document.querySelector(q); if (!gor(e) || e.contains(m)) return false; const b = r(e); return Math.min(y.right, b.right) - Math.max(y.left, b.left) > 1 && Math.min(y.bottom, b.bottom) - Math.max(y.top, b.top) > 1; }) };
+        });
+        expect(o, `${width}x${height}`).toEqual({ ikiSatir: true, tasan: false, binen: [] });
+    }
+});
+
+test('geniş liste inmezse (404) her tahmin sayılır; oyun sırasında inerse yazılan harfler ve hak yerinde kalır', async ({ page }) => {
+    const L = await listeAgi(page);
+    L.kapat();
+    await kayitla(page, seri(5));
+    await page.goto('/games/lingo/');
+    await boy(page, 5);
+    await expect.poll(() => L.istek.length).toBeGreaterThan(0);
+    const satir = page.locator('#board .row:has(.tile)');
+    await dene(page, 'UTRE');
+    await expect(satir).toHaveCount(1);
+    L.tut();
+    await page.reload();                                      // asılı liste sayfanın load olayını bekletmez
+    await boy(page, 5);
+    await dene(page, 'AÇIR');                                 // liste inerken: bilinmiyor, sayılır
+    await expect(satir).toHaveCount(2);
+    await yaz(page, page, 'EB');
+    L.ac();
+    await listeIndi(page);
+    await expect(page.locator('.tirtil .tile.filled')).toHaveText(['E', 'B']);
+    await dene(page, 'U');                                    // KA|EBU: A yerinde bulundu, açık durur
+    await expect(page.locator('#msg')).toHaveText('Listemizde yok. Hak gitmedi.');
+    await expect(satir).toHaveCount(2);
+    await silHepsi(page, 3);
+    await dene(page, 'LEM');
+    await expect(page.locator('#kazanc')).toHaveText('+30 puan');
 });
 
 test('sayfa kapanınca kaldığı tahminden sürer; rekor ve jeton o anda yazılı, yeniden açınca ikinci kez yazılmaz', async ({ page }) => {
@@ -365,6 +440,19 @@ test('süre: isteğe bağlı; gizli sekmede ve mola açıkken işlemez, dolunca 
     expect((await oku(page, 'lingo_used')).sure).toBeUndefined();
 });
 
+test('ekran dönünce klavye oyunla aynı karede yerleşir: boy gözcüsü gecikse de tuş taşmaz', async ({ page }) => {
+    await page.addInitScript(() => { window.ResizeObserver = class { observe() { } unobserve() { } disconnect() { } }; });      // haberi hiç gelmeyen gözcü: en yavaş aygıt
+    await page.goto('/games/lingo/');
+    await expect(page.locator('#kb .hk-tus').first()).toBeVisible();
+    for (const [width, height, sutun] of [[1334, 533, 11], [390, 608, 8], [844, 344, 8], [768, 968, 11], [780, 268, 8], [320, 512, 6], [844, 344, 8]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => page.evaluate(() => {
+            const T = [...document.querySelectorAll('#kb .hk-tus')].map((e) => e.getBoundingClientRect());
+            return { sutun: T.filter((r) => Math.abs(r.top - T[0].top) < 1).length, tasan: T.some((r) => r.left < 0 || r.right > innerWidth), binen: T.some((r, i) => i && Math.abs(r.top - T[i - 1].top) < 1 && r.left < T[i - 1].right) };
+        }), { message: `${width}x${height}`, timeout: 3000 }).toEqual({ sutun, tasan: false, binen: false });
+    }
+});
+
 test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; harf kutuları ve tuşlar yeterince büyük', async ({ page }) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -377,8 +465,8 @@ test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; har
         await page.evaluate(() => document.fonts.load('700 20px Fredoka', 'SŞ'));
         for (const [width, height, enAz] of BOY) {
             await page.setViewportSize({ width, height });
-            await page.waitForTimeout(250);
-            const kusur = await page.evaluate((enAzBogum) => {
+            await page.waitForTimeout(250);      // harfler yeni boya çoğunlukla 30 ms'de oturur; yavaş makinede 350 ms sürebilir: oturana dek yeniden ölçülür
+            await expect.poll(() => page.evaluate((enAzBogum) => {
                 const o = [], k = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : new DOMRect(); }, icinde = (ad, r) => { if (r.width < 1 || r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) o.push(`${ad} dışarıda ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); };
                 const mini = document.body.classList.contains('mini'), T = [...document.querySelectorAll('.tirtil .tile')].map((e) => e.getBoundingClientRect()), K = [...document.querySelectorAll('.hk-tus')].map((e) => e.getBoundingClientRect()), P = [...document.querySelectorAll('#board .row')].map((e) => e.getBoundingClientRect());
                 const ip = k('#ipucu'), kb = k('#kb'), il = k('#msg');
@@ -398,8 +486,7 @@ test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; har
                 P.forEach((r) => { if (kes(r, kb) || (!mini && kes(r, il)) || T.some((t) => kes(t, r))) o.push('yaprağın üstüne biniyor'); });
                 if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) o.push('kaydırma çıktı');
                 return o;
-            }, enAz);
-            expect(kusur, `${n} harf, ${width}x${height}`).toEqual([]);
+            }, enAz), { message: `${n} harf, ${width}x${height}`, timeout: 3000 }).toEqual([]);
         }
     }
     // Pano açılınca "Sonraki" bütün boylarda ekranda, 44 px ve aynı yerde kalır

@@ -7,6 +7,7 @@ const { test, expect } = require('@playwright/test');
 const { ikiSayfa, odaKur: odaAc, disariKapali } = require('./helpers/iki-sayfa');
 const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
 const { seedGuest } = require('./helpers/guest-seed');
+const { listeAgi, listeIndi } = require('./helpers/genis-liste');
 
 const ANAHTAR = 'harftahmin_stats';
 test.describe.configure({ timeout: 60000 });      // iki sayfalı ve sonuna kadar oynanan testler yavaş bilgisayarda 30 saniyeyi geçer
@@ -401,21 +402,59 @@ test('lobide Enter sıradaki dükkânı açar; uzun basınca tarayıcı menüsü
     expect(await p.locator('.it-levha').first().evaluate((e) => e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })))).toBe(false);
 });
 
-test('listede olmayan kelime gitmez: neden yazılır, odaya yazılmaz; düzeltince kabul edilir', async ({ context }) => {
+test('listede olmayan ya da ekli kelime gitmez: nedeni yazılır, odaya yazılmaz; geniş listedeki kelime kabul edilir', async ({ context }) => {
     const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 390, height: 664 });
     await odaKur(A, B, 'oda', (p) => p.locator('[data-name="wordLength"] .pill[data-value="6"]').click());
-    for (const kotu of ['YANLIZ', 'ĞĞĞĞĞĞ']) {
+    const durum = A.p.locator('.word-setup-status');
+    await A.p.waitForSelector('.word-setup');
+    await listeIndi(A.p);
+    for (const [kotu, soz] of [['YANLIZ', 'Bunu listemizde bulamadık, başka dene.'], ['ĞĞĞĞĞĞ', 'Bunu listemizde bulamadık, başka dene.'], ['ODALAR', 'Ekli kelime olmaz. Eksiz bir kelime dene.']]) {
         for (const h of kotu) await yazTus(A.p, h);
         await expect(A.p.locator('.word-box.filled')).toHaveCount(6);
         await A.p.locator('.word-setup .lobby-submit-btn').click();
-        await expect(A.p.locator('.word-setup-status')).toContainText('listemizde bulamadık');
+        await expect(durum).toHaveText(soz);
+        await expect(durum).toHaveClass(/error/);
         expect(await A.p.evaluate((k) => JSON.stringify(window.__rtdb.writes).includes(k), kotu)).toBe(false);
-        for (let i = 0; i < 6; i++) await A.p.keyboard.press('Backspace');
+        await A.p.keyboard.press('Backspace');
+        await expect(durum, 'yazınca uyarı gider').toHaveText('');
+        for (let i = 0; i < 5; i++) await A.p.keyboard.press('Backspace');
         await expect(A.p.locator('.word-box.filled')).toHaveCount(0);
     }
-    for (const h of 'YILDIZ') await yazTus(A.p, h);
+    expect(await A.p.evaluate(() => window.SozcukBankasi.bul('MARKET'))).toBe(null);
+    for (const h of 'MARKET') await yazTus(A.p, h);
     await A.p.locator('.word-setup .lobby-submit-btn').click();
-    await expect(A.p.locator('.word-setup-status')).toContainText('kabul edildi');
+    await expect(durum).toContainText('kabul edildi');
+    await expect(durum).toHaveClass(/accepted/);
+    for (const s of [A, B]) expect(s.hatalar).toEqual([]);
+});
+
+test('liste asılı kalırsa saklamak en çok 4 sn bekletir ve nedenini söyler; önerilen kelimeyle maç oynanır', async ({ context }) => {
+    test.setTimeout(90000);
+    const L = await listeAgi(context);
+    L.tut();
+    const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 320, height: 568 });
+    await odaKur(A, B);
+    for (const h of 'MELEK') await yazTus(A.p, h);
+    const t = Date.now();
+    await A.p.locator('.word-setup .lobby-submit-btn').click();
+    await expect(A.p.locator('.word-setup-status')).toHaveText('Kelime listesi inmedi, önerilerden seç.');
+    expect(Date.now() - t).toBeLessThan(6500);
+    expect(await A.p.evaluate(() => JSON.stringify(window.__rtdb.writes).includes('MELEK'))).toBe(false);
+    await A.p.locator('.it-oneri.yeni').click();
+    await A.p.locator('.it-oneri:not(.yeni)').first().click();
+    await expect(A.p.locator('.word-setup-status')).toHaveText('');
+    await A.p.locator('.word-setup .lobby-submit-btn').click();
+    for (const h of 'KALEM') await yazTus(B.p, h);
+    await B.p.locator('.word-setup .lobby-submit-btn').click();
+    for (const s of [A, B]) await expect(s.p.locator('.mp-game.it')).toBeVisible({ timeout: 15000 });
+    await sirada(A.p);
+    await tus(A.p, 'K').click();
+    L.ac();                                                       // maç sürerken iner
+    await listeIndi(A.p);
+    await expect(A.p.locator('#my-reveal')).toContainText('K');
+    await tus(A.p, 'A').click();
+    await expect(A.p.locator('#my-reveal')).toContainText('A');
+    await expect(B.p.locator('#op-reveal .yanik')).toHaveCount(2);
     for (const s of [A, B]) expect(s.hatalar).toEqual([]);
 });
 
