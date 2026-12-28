@@ -27,7 +27,7 @@ const ILERLEME = 'patidoku_ilerleme', YARIM = 'patidoku_yarim', DEF = { cur: 0, 
 let seq = 0, S = { ...DEF }, pal = [], opened = 0, G, n, reg, sol, els = [], hint = null, over = true, focus = 0;
 const yazili = {}, yaz = (k, v) => { const t = JSON.stringify(v); if (yazili[k] === t) return; try { localStorage.setItem(k, t); yazili[k] = t; } catch { /* depolama kapalı ya da dolu */ } };
 const oku = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : null; } catch { return null; } };
-const save = () => { const { game, games, ...iler } = S; yaz(ILERLEME, iler); yaz(YARIM, { cur: S.cur, turn: S.turn, game, games }); };
+const save = () => { if (S) return; const { game, games, ...iler } = S; yaz(ILERLEME, iler); yaz(YARIM, { cur: S.cur, turn: S.turn, game, games }); };
 const next = () => { let i = 0; while (S.done[i] && i < LEVELS.length - 1) i++; return i; };
 // The first unsolved level from here on; from the start again when there is none
 const upcoming = from => { for (let j = 0; j < LEVELS.length; j++) { const i = (from + j) % LEVELS.length; if (!S.done[i]) return i; } return from % LEVELS.length; };
