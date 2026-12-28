@@ -5,12 +5,12 @@
 /* global LingoMotor, LingoSahne, HarfKlavyesi, HarfIpucu, SozcukBankasi */
 (function () {
     const $ = (id) => document.getElementById(id), B = document.body, DURGUN = LingoSahne.DURGUN;
-    const USED = 'lingo_used', STATS = 'lingo_stats', KILIT = 700, CIFT = 500, ANLAM_SN = 6;      // CIFT: çift dokunuşun ikincisi bu süre içinde gelir (ms)
+    const USED = 'lingo_used', STATS = 'lingo_stats', KILIT = 700, CIFT = 500, ANLAM_SN = 6;      // CIFT: art arda dokunan çocuğun sıradaki dokunuşu bu süre içinde gelir (ms)
     const TAKIM = [{ ad: 'Kaplanlar', tur: 'kaplan' }, { ad: 'Yunuslar', tur: 'yunus' }];
     const S = LingoSahne.kur({ zemin: $('zemin'), tuval: $('tuval') });
     let M = null, klavye = null, darMi = null;
     // yaz: harf bekler · ac: tahmin açılıyor · kutla · anlam: pano · koza · ozet
-    let faz = 'bos', kutular = [], satirlar = [], yer = null, sure = 0, sureAcik = false, sesli = true, bosta = 0, panoSn = 0, bekletildi = 0, panoT = 0, iletiSn = 0, acemi = false, sorulan = null;
+    let faz = 'bos', kutular = [], satirlar = [], yer = null, sure = 0, sureAcik = false, sesli = true, bosta = 0, panoSn = 0, bekletildi = 0, panoT = 0, dizT = -1e4, iletiSn = 0, acemi = false, sorulan = null;
 
     /* ---------- kayıt ---------- */
     const depo = window.storage;
@@ -46,7 +46,7 @@
     function el(tag, sinif, yazi) { const e = document.createElement(tag); if (sinif) e.className = sinif; if (yazi != null) e.textContent = yazi; return e; }
     function resim(src, sinif) { const r = el('img', sinif); r.alt = ''; r.draggable = false; r.src = src; return r; }
     const ikon = (ad, sinif) => resim(window.OyunGorsel.yol('ortak', ad), sinif), gorsel = (ad) => resim(window.OyunGorsel.yol('lingo', ad));
-    let isler = [], yutma = { t: -1e4, x: 0, y: 0 };
+    let isler = [], yutma = { t: -1e4, ilk: 0, x: 0, y: 0 };
     /** Oyun saatiyle gecikme: sekme gizliyken durur, hizlandir() ile hemen biter */
     const sonra = (sn, f) => { isler.push({ t: sn, f }); };
     function hizlandir() { let n = 0; while (isler.length && n++ < 200) { const j = isler.sort((a, b) => a.t - b.t).shift(); j.f(true); } }
@@ -69,9 +69,13 @@
         b.addEventListener('pointercancel', () => { no = null; });
         b.addEventListener('click', (e) => { if (e.detail === 0) { b.blur(); f(e); } });
     }
-    // Düğme parmak kalkınca iş gördü ve ekran değişti. Aynı parmağın click'i de, çift dokunan çocuğun aynı yere gelen ikinci dokunuşu da altından çıkan tuşa ya da düğmeye geçmez
-    const yut = (e) => { yutma = { t: performance.now(), x: e.clientX, y: e.clientY }; };
-    document.addEventListener('pointerdown', (e) => { if (performance.now() - yutma.t < CIFT && Math.hypot(e.clientX - yutma.x, e.clientY - yutma.y) < 40) e.stopPropagation(); }, true);
+    // Düğme parmak kalkınca iş gördü ve ekran değişti. Aynı parmağın click'i de, art arda dokunan çocuğun aynı yere gelen ikinci, üçüncü dokunuşu da altından çıkan tuşa
+    // ya da düğmeye geçmez: yutulan her dokunuş süreyi baştan başlatır (en çok 2 sn; orada gerçekten yazmak isteyen beklemez)
+    const yut = (e) => { const t = performance.now(); yutma = { t, ilk: t, x: e.clientX, y: e.clientY }; };
+    document.addEventListener('pointerdown', (e) => {
+        const t = performance.now();
+        if (t - yutma.t < CIFT && t - yutma.ilk < 4 * CIFT && Math.hypot(e.clientX - yutma.x, e.clientY - yutma.y) < 40) { yutma.t = t; e.stopPropagation(); }
+    }, true);
     document.addEventListener('click', (e) => { if (e.detail !== 0 && performance.now() - yutma.t < CIFT && !(e.target.closest && e.target.closest('label'))) { e.stopPropagation(); e.preventDefault(); } }, true);
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     const pencere = () => !$('ayar').hidden || !$('soru').hidden || !$('summary').hidden;
@@ -83,6 +87,7 @@
         for (const [k, v] of Object.entries(sinif)) B.classList.toggle(k, v);
         if (sinif.dar !== darMi) { darMi = sinif.dar; klavyeKur(); }
         S.boyut(w, h);
+        $('el').hidden = true;                                // tuşlar yer değiştirdi: el bir sonraki karede yeni yerinde çıkar
         if (!M) return;
         if (faz === 'ac' && !M.bitti) hizlandir();
         turCiz(false);
@@ -189,11 +194,16 @@
         bosta = 0; $('el').hidden = true;
         if (faz === 'ac' && !M.bitti) hizlandir();
         if (faz !== 'yaz' || pencere()) return;
-        const r = M.harfYaz(h);
-        acemi = false;
+        const once = M.yazilan, r = M.harfYaz(h);
         if (!r) { SES.dolu(); return; }
-        if (r.atla !== undefined) { S.zipla(r.atla, 150); SES.harf(); return; }
-        govdeCiz(); S.zipla(r.i, 200); SES.harf();
+        if (M.yazilan.length) acemi = false;                 // yalnız açık harfe basan daha yazmadı: el yine yardım eder
+        if (r.atla !== undefined) S.zipla(r.atla, 150);
+        yerlestir(once); SES.harf();
+    }
+    /** Boğumlara giren (ya da yeri değişen) harfler zıplar: KU___ dururken K, L yazan çocuğun iki harfi birden yerine oturur */
+    function yerlestir(once) {
+        govdeCiz();
+        const bos = M.bos; M.yazilan.forEach((h, k) => { if (h !== once[k]) S.zipla(bos[k], 200); });
     }
     function silGeldi() {
         bosta = 0;
@@ -204,15 +214,17 @@
     function gonder() {
         bosta = 0; $('el').hidden = true;
         if (faz !== 'yaz' || pencere()) return;
-        if (!M.yazilan.length && M.gecmis.length) { S.zipla(M.bos[0], 130); return; }      // Gir'e çift basan "2 harf yerinde" sözünü yitirmesin: yalnız yazılacak boğum kıpırdar
-        const once = M.acik, r = M.tahmin();
+        if (!M.basildi && !M.yazilan.length && M.gecmis.length) { S.zipla(M.bos[0], 130); return; }      // Gir'e çift basan "2 harf yerinde" sözünü yitirmesin: yalnız yazılacak boğum kıpırdar
+        if (performance.now() - dizT < CIFT) { dizT = performance.now(); return; }      // "Kelimen bu mu?" görülmeden ikinci basış hak götürmesin
+        const once = M.yazilan, r = M.tahmin();
         if (!r) return;
+        if (r.tur === 'dizildi') { dizT = performance.now(); yerlestir(once); soz('Kelimen bu mu?'); SES.harf(); return; }
         if (r.tur === 'eksik') { soz(r.eksik === 1 ? 'Bir boğum boş kaldı' : `${r.eksik} boğum boş kaldı`, 'sars'); SES.dolu(); return; }
         if (r.tur === 'gecersiz') { soz('Harflerine bir daha bak', 'sars'); S.ifade('dusun', 1.6); SES.dolu(); return; }
-        acilis(r, once);
+        acilis(r);
     }
     /** Harfler soldan sağa döner, işaretini gösterir; sonra yaprağa yazılır. Çocuk yazmaya başlarsa hemen biter (hizlandir) */
-    function acilis(r, once) {
+    function acilis(r) {
         faz = 'ac'; S.imlec(-1); B.classList.remove('hazir');
         const adim = DURGUN ? 0 : Math.min(0.13, 0.85 / r.yazilan.length);
         r.yazilan.forEach((i, k) => sonra(k * adim, (hemen) => {
@@ -220,7 +232,6 @@
             if (hemen || DURGUN) { S.bogum(i, r.s[i]); isle(); } else S.cevir(i, r.s[i], isle);
             if (!hemen) SES.ac(r.s[i], k);
         }));
-        void once;
         sonra(r.yazilan.length * adim + (r.dogru ? 0.22 : 0.85), () => acildi(r));
     }
     function acildi(r) {
@@ -302,7 +313,7 @@
     document.addEventListener('pointerdown', (e) => {
         if (faz === 'koza') { if (performance.now() - panoT > KILIT) { yut(e); S.kozaGec(); } return; }
         if (faz !== 'anlam' || pencere() || kilitli() || (e.target.closest && e.target.closest('button'))) return;
-        if (!bekletildi) { bekletildi = performance.now(); $('anlam').classList.add('bekler'); } else if (performance.now() - bekletildi > CIFT) { yut(e); ilerle(); }
+        if (!bekletildi) { bekletildi = performance.now(); $('anlam').classList.add('bekler'); } else if (performance.now() - bekletildi > CIFT) { yut(e); ilerle(); } else bekletildi = performance.now();
     });
 
     /* ---------- seri sonu: koza → kelebek → özet ---------- */
