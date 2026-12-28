@@ -50,7 +50,7 @@
         sevincten: D('Sevinçten ağlıyor', 'sevinçten ağlıyorum', [0, 1, 2, 5, 6], [9], [0, 1, 6, 8], [2, 9, 1], ['eyes', 'mouth'], { iki: true, durur: 'sevinçten ağlıyor' }),
         kizginuzgun: D('Kızgın ve üzgün', 'kızgın ve üzgünüm', [3], [9], [2, 5], [3, 9, 2], ['brow', 'eyes'], { iki: true, icinde: ['kizgin', 'uzgun'] }),
         eglenceli: D('Korkuyor ama eğleniyor', 'korkuyorum ama eğleniyorum', [5], [5, 10], [1, 6, 8], [5, 5, 1], ['brow', 'mouth'], { iki: true, durur: 'korkuyor ama eğleniyor', icinde: ['korkmus', 'heyecanli'] }),
-        uykumutlu: D('Uykulu ama mutlu', 'uykuluyum ama mutluyum', [0, 1, 2], [7], [0], [1, 7, 0], ['eyes', 'mouth'], { iki: true, icinde: ['uykulu', 'mutlu'] }),
+        uykumutlu: D('Uykulu ama mutlu', 'uykuluyum ama mutluyum', [0, 1, 2, 4, 5, 6], [7], [0], [1, 7, 0], ['eyes', 'mouth'], { iki: true, icinde: ['uykulu', 'mutlu'] }),
         saskinuzgun: D('Şaşkın ve üzgün', 'şaşkın ve üzgünüm', [2, 6], [1, 5, 10], [2], [6, 5, 2], ['brow', 'mouth'], { iki: true, icinde: ['saskin', 'uzgun'] }),
     };
     const DUYGULAR = Object.keys(DUYGU);
@@ -126,7 +126,7 @@
         ['lamba', 'Işıklar birden söndü', 'korkmus', ['saskin'], 1],
         ['orumcek', 'Yastığımda örümcek gördüm', 'korkmus', ['saskin'], 1],
         ['kopek', 'Arkamda bir köpek havladı', 'korkmus', ['saskin'], 1],
-        ['ucak', 'Uçak çok sallandı', 'korkmus', ['saskin', 'heyecanli'], 1],
+        ['ucak', 'Uçak çok sallandı', 'korkmus', ['saskin', 'heyecanli'], 0],
         ['yildiz', 'Dün gece çok geç yattım', 'uykulu', [], 1],
         ['gunes', 'Sabah çok erken kalktık', 'uykulu', [], 1],
         ['sut', 'Sütümü içerken esnedim', 'uykulu', [], 1],
@@ -142,7 +142,7 @@
         ['ucak', 'Yarın tatile uçuyoruz', 'heyecanli', ['mutlu'], 1],
         ['roket', 'Roketim kalkmak üzere', 'heyecanli', ['mutlu'], 1],
         ['hediye', 'Hediyemi açıyorum', 'heyecanli', ['mutlu', 'saskin'], 1],
-        ['tren', 'İlk kez trene biniyorum', 'heyecanli', ['mutlu', 'korkmus'], 1],
+        ['tren', 'İlk kez trene biniyorum', 'heyecanli', ['mutlu', 'korkmus'], 0],
         ['top', 'Az sonra maçım başlıyor', 'heyecanli', ['mutlu'], 1],
         ['araba', 'Dedem sürpriz geldi', 'sevincten', [], 0],
         ['yildiz', 'Birinci oldum', 'sevincten', [], 0],
@@ -166,38 +166,38 @@
 
     // Sekmedeki dört seçenek: her öbekten biri. İlk öbek örnek yüzün parçasıdır; gerisi yanlış ya da bile bile konmuş ikinci doğru.
     // Yüzü duyguya YAKIN gösteren ama tabloda olmayan parça (üzgüne kalın kaş, mutluya şaşkın göz) hiç konmaz: çocuk haksız yere yanılmasın.
+    // Çizilmiş yüzlere bakılarak ayıklandı (motor testinde YAKIN): üzgün, kızgın ve korkmuş yüze yarı kapalı ya da yumulmuş göz, üzgün ve kızgına
+    // kocaman açık ağız (ağlıyor, bağırıyor), uykuluya havada kaş, utangaca yarı kapalı göz ve düz ağız.
     const SECENEK = {
         mutlu: { brow: [[2], [1, 4], [3], [5]], eyes: [[1], [2, 3, 4], [7], [9]], mouth: [[0], [2], [3, 10], [5, 9]] },
-        uzgun: { brow: [[5], [2], [3], [6]], eyes: [[1], [9], [3, 4], [2, 6]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
-        kizgin: { brow: [[3], [5], [2, 6], [1]], eyes: [[1], [3, 4], [6, 7], [2]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
+        uzgun: { brow: [[5], [2], [3], [6]], eyes: [[1], [9], [3, 4], [6]], mouth: [[2], [0, 1], [10], [4, 6, 8]] },
+        kizgin: { brow: [[3], [5], [2, 6], [1]], eyes: [[1], [3], [4], [6]], mouth: [[2], [0, 1], [10], [4, 6, 8]] },
         saskin: { brow: [[6], [3], [5], [1, 4]], eyes: [[5], [2], [7], [9]], mouth: [[3], [0, 4], [2], [5]] },
-        korkmus: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[5], [2], [7], [3, 4, 6]], mouth: [[9], [0, 4], [1, 8], [6, 7]] },
-        uykulu: { brow: [[1], [2], [3], [6]], eyes: [[7], [5], [1], [3, 4]], mouth: [[10], [2], [1, 8], [4, 6]] },
-        utangac: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[2], [5], [7], [4]], mouth: [[0], [2], [3, 10], [5]] },
+        korkmus: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[5], [3], [4], [6]], mouth: [[9], [0, 4], [1, 8], [6, 7]] },
+        uykulu: { brow: [[1], [4], [5], [3]], eyes: [[7], [5], [1], [3, 4]], mouth: [[10], [5], [1, 8], [4, 6]] },
+        utangac: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[2], [1], [0], [4]], mouth: [[0], [9], [2], [3, 10]] },
         heyecanli: { brow: [[2], [6], [3], [5]], eyes: [[5], [4], [7], [2, 9]], mouth: [[8], [2], [5], [9]] },
-        sevincten: { brow: [[2], [1, 5], [3], [4]], eyes: [[9], [3, 4], [5], [7]], mouth: [[1], [2], [3, 10], [5, 9]] },
-        kizginuzgun: { brow: [[3], [5], [2, 6], [1]], eyes: [[9], [4], [7], [2, 5]], mouth: [[2], [0, 1], [3, 10], [4, 8]] },
+        sevincten: { brow: [[2], [1, 5], [6], [3]], eyes: [[9], [3, 4], [5], [7]], mouth: [[1], [2], [3, 10], [5, 9]] },
+        kizginuzgun: { brow: [[3], [5], [2, 6], [1]], eyes: [[9], [3], [4], [5]], mouth: [[2], [5], [0, 1], [4, 8]] },
         eglenceli: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[5], [2], [7], [9]], mouth: [[1], [2], [3, 10], [5, 9]] },
         uykumutlu: { brow: [[1], [3], [5], [6]], eyes: [[7], [5], [1], [4]], mouth: [[0], [2], [3, 10], [5]] },
-        saskinuzgun: { brow: [[6], [3], [5], [1, 4]], eyes: [[5], [7], [2], [3, 4]], mouth: [[2], [3, 10], [0], [1, 8]] },
+        saskinuzgun: { brow: [[6], [2], [3], [1, 4]], eyes: [[5], [1], [3, 4], [6]], mouth: [[2], [3, 10], [0], [1, 8]] },
     };
 
     // ADSIZ olayın seçenekleri (anahtar: olayın duygusu + kabul edilen ötekiler). Parçalar duyguya değil kabul listesine göre seçilir: çocuk bir
-    // duygunun kaşını, ötekinin gözünü alınca da yüz kabul edilsin; örnek yüz durmadığı için "yakın" yanlışlar da azdır (uykuluda yalnız çatık kaş).
+    // duygunun kaşını, ötekinin gözünü alınca da yüz kabul edilsin.
     // Kabul edilen her duygu bu parçalarla dikilebilir. Satırı olmayan olay SECENEK'i kullanır; motor testi hepsini olay olay dener.
     const ADSIZ = {
         'mutlu+heyecanli': { brow: [[2], [1, 4], [3], [5]], eyes: [[1], [4], [7], [9]], mouth: [[0], [1, 6, 8], [2], [5, 9]] },
-        'mutlu+uykumutlu': { brow: [[2], [1], [3], [5]], eyes: [[1], [2, 3, 4], [7], [9]], mouth: [[0], [2], [3, 10], [5, 9]] },
-        'utangac+mutlu': { brow: [[5], [2], [3], [1, 4]], eyes: [[2], [1], [7], [9]], mouth: [[0], [2], [3], [5]] },
+        'mutlu+uykumutlu': { brow: [[2], [1], [4, 6], [3]], eyes: [[1], [2, 3, 4], [7], [9]], mouth: [[0], [2], [3, 10], [5, 9]] },
+        'utangac+mutlu': { brow: [[5], [2], [3], [1, 4]], eyes: [[2], [1], [0], [9]], mouth: [[0], [2], [3], [10]] },
         'saskin+heyecanli+mutlu': { brow: [[6], [2], [3], [5]], eyes: [[5], [1], [7], [9]], mouth: [[3], [1, 6, 8], [2], [5]] },
         'heyecanli+mutlu+saskin': { brow: [[2], [6], [3], [5]], eyes: [[5], [1], [7], [9]], mouth: [[8], [3, 10], [2], [5]] },
-        'korkmus+saskin': { brow: [[5], [2, 6], [3], [1, 4]], eyes: [[5], [2], [7], [3, 4, 6]], mouth: [[9], [3], [0, 4], [1, 8]] },
-        'korkmus+saskin+heyecanli': { brow: [[5], [2], [6], [3]], eyes: [[5], [4], [7], [9]], mouth: [[9], [3], [1, 6, 8], [5]] },
-        uzgun: { brow: [[5], [1], [3], [2, 6]], eyes: [[1], [9], [3, 4], [2, 6]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
-        'uzgun+kizgin': { brow: [[5], [1], [3], [2, 6]], eyes: [[1], [9], [3, 4], [2, 6]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
-        uykulu: { brow: [[1], [4], [5], [3]], eyes: [[7], [5], [1], [3, 4]], mouth: [[10], [5], [1, 8], [4, 6]] },
-        utangac: { brow: [[5], [3], [2, 6], [1, 4]], eyes: [[2], [1], [7], [9]], mouth: [[0], [2], [3, 10], [5]] },
-        'uzgun+kizgin+saskin': { brow: [[5], [2], [3], [6]], eyes: [[1], [7], [3, 4], [2, 6]], mouth: [[2], [0, 1], [3, 10], [4, 6, 8]] },
+        'korkmus+saskin': { brow: [[5], [2, 6], [3], [1, 4]], eyes: [[5], [3], [4], [6]], mouth: [[9], [3], [0, 4], [1, 8]] },
+        uzgun: { brow: [[5], [1], [3], [2, 6]], eyes: [[1], [9], [3, 4], [6]], mouth: [[2], [0, 1], [10], [4, 6, 8]] },
+        'uzgun+kizgin': { brow: [[5], [1], [3], [2, 6]], eyes: [[1], [9], [3, 4], [6]], mouth: [[2], [0, 1], [10], [4, 6, 8]] },
+        'kizgin+uzgun': { brow: [[3], [5], [2, 6], [1]], eyes: [[1], [9], [3, 4], [6]], mouth: [[2], [0, 1], [10], [4, 6, 8]] },
+        'uzgun+kizgin+saskin': { brow: [[5], [2], [3], [6]], eyes: [[1], [3], [4], [6]], mouth: [[2], [0, 1], [10], [4, 6, 8]] },
     };
 
     // ---------------------------------------------------------------- bölümler
@@ -244,7 +244,7 @@
             const sabit = { accessory: 0 };
             ['brow', 'eyes', 'mouth'].forEach((k, j) => { sabit[k] = sekmeler.includes(k) ? null : sec1((s.hazir && s.hazir[k]) || [s.ornek[j]], r); });
             if (s.yanak && adli) sabit.accessory = YANAK;
-            if (!adli) sabit.accessory = 0;
+            if (!adli) sabit.accessory = null;                        // yanak da ötekiler gibi seçilir ("yok" da bir seçim): bakılmayan sekme yanlış sayılmasın
             return { bolum: no, no: i, olay, duygu: d, kabul: adli ? [d] : olay.kabul, adli, ornek: B.ornek(d, i), sekmeler, secenek, sabit, shape, color };
         });
     }

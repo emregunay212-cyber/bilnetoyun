@@ -49,7 +49,7 @@ async function parca(page, tur, i) {
 /** Ekrandaki siparişi örnek yüzün parçalarıyla diker */
 async function siparisDik(page) {
     const s = await siparis(page), o = M.ornekYuz(s);
-    for (const k of s.sekmeler) if (k !== 'accessory' || o[k]) await parca(page, k, o[k]);
+    for (const k of s.sekmeler) await parca(page, k, o[k]);
     await dik(page).click();
     return s;
 }
@@ -172,7 +172,7 @@ test('emoji-yapici: yanlışta yalnız uymayan parça sökülür, ad ve örnek �
     await expect(page.locator('.ey-sekme')).toHaveText(['Kaş', 'Göz', 'Ağız', 'Yanak']);
     // Kaş ile göz doğru, ağız hiçbir kabul edilen duyguya uymayan bir parça
     const yanlis = s.secenek.mouth.filter((i) => s.kabul.every((d) => !M.uyar({ ...o, mouth: i }, d)) && !uyan('mouth', i));
-    if (o.accessory) await parca(page, 'accessory', 5);
+    await parca(page, 'accessory', o.accessory);
     await parca(page, 'brow', o.brow); await parca(page, 'eyes', o.eyes); await parca(page, 'mouth', yanlis[0]);
     await dik(page).click();
     await expect(page.locator('.ey-soz')).toHaveAttribute('data-tur', 'yanlis');
@@ -425,8 +425,8 @@ test.describe('telefon', () => {
         });
     }
 
-    test('emoji-yapici: hızlı çift dokunuş hatayı ikiye katlamaz, kutlamayı atlatmaz; unutulan yanak sorulur', async ({ page }) => {
-        let t = 1, sira = -1;                                         // adsız utangaç: kaş, göz, ağız doğru, yanak unutulmuş
+    test('emoji-yapici: bakılmayan yanak sekmesi sorulur, yanlış sayılmaz; hızlı çift dokunuş hatayı ikiye katlamaz, kutlamayı atlatmaz', async ({ page }) => {
+        let t = 1, sira = -1;                                         // adsız utangaç: kaş, göz, ağız doğru
         while (sira < 0) sira = M.bolumKur(5, ++t).findIndex((x) => !x.adli && x.duygu === 'utangac' && x.kabul.length === 1);
         const P = M.panoOku(pano(5)), L = M.bolumKur(5, t), cift = async () => { const k = await dik(page).boundingBox(); for (let i = 0; i < 2; i++) { await page.touchscreen.tap(k.x + k.width / 2, k.y + k.height / 2); await page.waitForTimeout(120); } };
         L.slice(0, sira).forEach((s) => M.panoIsle(P, 5, t, M.ornekYuz(s), 2));
@@ -434,9 +434,18 @@ test.describe('telefon', () => {
         await oyunuAc(page, 'emoji-yapici');
         const o = M.ornekYuz(L[sira]);
         for (const k of ['brow', 'eyes', 'mouth']) await parca(page, k, o[k]);
+        const yanak = page.locator('.ey-sekme', { hasText: 'Yanak' });
+        await expect(dik(page)).toHaveText('Yanak seç');
+        await expect(yanak).toHaveClass(/eksik/);
+        await cift();
+        await expect(yanak).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('.ey-soz'), 'yanağı seçilmemiş yüz dikilmez').toHaveAttribute('data-tur', 'siparis');
+        await page.getByRole('button', { name: 'Yanak yok' }).tap();
+        await expect(yanak).toHaveClass(/dolu/);
+        await expect(dik(page)).toHaveText('Dik');
         await cift();
         await expect(page.locator('.ey-metin')).toContainText('Yanaklarına bak.');
-        await expect(page.locator('.ey-sekme', { hasText: 'Yanak' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(yanak).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('.ey-parca.parlak'), 'doğrusu yalnız ikinci yanlışta parlar').toHaveCount(0);
         await dik(page).tap();                                        // bir şey değiştirmeden yeniden basmak yanlış sayılmaz
         await expect(dik(page)).toHaveText('Yanak seç');

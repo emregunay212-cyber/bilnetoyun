@@ -412,7 +412,8 @@ const EmojiYapici = (() => {
             const b = dugme('ey-parca', undefined, L.secenekler, () => parcaSec(t, i, b));
             b.dataset.parca = `${t}-${i}`;
             b.style.setProperty('--renk', M.COLORS[s.color]);
-            b.setAttribute('aria-label', i || t !== 'accessory' ? M.ADLAR[t][i] : 'Yanak yok');
+            const yok = !i && t === 'accessory';
+            b.classList.toggle('yok', yok); b.setAttribute('aria-label', yok ? 'Yanak yok' : M.ADLAR[t][i]);
             return { b, i, c: d('canvas', '', b) };
         });
         seceneklerCiz(); secenekDurum();
@@ -431,7 +432,7 @@ const EmojiYapici = (() => {
             b.disabled = T.bitti || T.sonuk[t].has(i);
             b.classList.toggle('sonuk', T.sonuk[t].has(i)); b.classList.toggle('parlak', !T.bitti && T.parlak[t] === i && !secili);
         }
-        for (const k in L.sekme) { L.sekme[k].classList.toggle('dolu', T.yuz[k] !== null && (k !== 'accessory' || T.yuz[k] > 0)); L.sekme[k].classList.toggle('eksik', T.yuz[k] === null); }
+        for (const k in L.sekme) { L.sekme[k].classList.toggle('dolu', T.yuz[k] !== null); L.sekme[k].classList.toggle('eksik', T.yuz[k] === null); }
     }
     function anaYaz() {
         const e = M.eksik(O.T), b = O.el.dik;
