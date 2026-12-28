@@ -129,7 +129,7 @@ const TR = {
         'kesir-2048': 'Pizza dilimlerini birleştir, müşteriye istediği kesri ver!',
         'gunluk-kelime': 'Bugünün kelimesini 6 denemede bul — tüm okul aynı kelimeyi çözüyor!',
         'lingo': 'İlk harf verildi, kelimeyi 5 denemede bul! 2 harfle başla, her bölümde bir harf artsın, 10 harfte puanını gör.',
-        'minik-kodcu': 'Yön tuşuna bas, Zıp yürüsün; engele çarpmadan arkadaşına ulaş!',
+        'minik-kodcu': 'Yön tuşuna bas, Zıp yürüsün; engele çarpmadan arkadaşına ulaş, fındıkları topla!',
         'patidoku': 'Her satıra, sütuna ve renge bir sincap koy; sincaplar birbirine değmesin!',
         'sayi-ninja': 'Kurala uyan fenerlere dokun, Zıp ile bahçeyi ışıklandır!',
         'bilgi-kulesi': 'Soruları bil, saat kulesine tırman, yedi çanı uyandır!',
