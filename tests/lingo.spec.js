@@ -181,7 +181,7 @@ test('geniş liste: listede olmayan kelimede hak gitmez, nedeni yazar; üçünc�
     await expect(satir).toHaveCount(2);
     await dene(page, 'ALEM');
     await expect(page.locator('#kazanc')).toHaveText('+30 puan');
-    // İletinin iki cümlesi dar telefonda da tek satırda, Gir'e ve hak sayısına değmeden durur
+    // İletinin iki cümlesi dar telefonda da kutusuna sığar (en çok iki satır), Gir'e ve hak sayısına değmeden durur
     for (const [width, height] of [[320, 512], [390, 608], [568, 274], [844, 344], [1334, 533]]) {
         await page.setViewportSize({ width, height });
         await page.evaluate((s) => { localStorage.lingo_used = JSON.stringify(s); }, seri(5));
@@ -190,11 +190,11 @@ test('geniş liste: listede olmayan kelimede hak gitmez, nedeni yazar; üçünc�
         await dene(page, 'UTRE'); await page.keyboard.press('Enter');
         await expect(msg).toHaveText('Listemizde yok. Bir dahaki sayılır.');
         const o = await msg.evaluate((m) => {
-            const r = (e) => e.getBoundingClientRect(), a = r(m), gor = (e) => e && r(e).width > 0 && getComputedStyle(e).visibility !== 'hidden';
-            return { satir: Math.round(r(m.firstChild).height / parseFloat(getComputedStyle(m).lineHeight || '20')), tasan: a.left < 0 || a.right > innerWidth || m.scrollWidth > m.clientWidth + 1,
-                binen: ['#hak', '#girKabi', '#kb', '#board', '.tirtil'].filter((q) => { const e = document.querySelector(q); if (!gor(e) || e.contains(m)) return false; const b = r(e); return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1; }) };
+            const r = (e) => e.getBoundingClientRect(), a = r(m), y = r(m.firstChild), gor = (e) => e && r(e).width > 0 && getComputedStyle(e).visibility !== 'hidden';
+            return { ikiSatir: r(m.firstChild).height <= 2 * parseFloat(getComputedStyle(m).lineHeight) + 1, tasan: a.left < 0 || a.right > innerWidth || m.scrollWidth > m.clientWidth + 1 || m.scrollHeight > m.clientHeight + 1,
+                binen: ['#hak', '#girKabi', '#kb', '#board', '.tirtil'].filter((q) => { const e = document.querySelector(q); if (!gor(e) || e.contains(m)) return false; const b = r(e); return Math.min(y.right, b.right) - Math.max(y.left, b.left) > 1 && Math.min(y.bottom, b.bottom) - Math.max(y.top, b.top) > 1; }) };
         });
-        expect(o, `${width}x${height}`).toEqual({ satir: 1, tasan: false, binen: [] });
+        expect(o, `${width}x${height}`).toEqual({ ikiSatir: true, tasan: false, binen: [] });
     }
 });
 
@@ -217,11 +217,11 @@ test('geniş liste inmezse (404) her tahmin sayılır; oyun sırasında inerse y
     L.ac();
     await listeIndi(page);
     await expect(page.locator('.tirtil .tile.filled')).toHaveText(['E', 'B']);
-    await dene(page, 'UT');                                   // KEBUT
+    await dene(page, 'U');                                    // KA|EBU: A yerinde bulundu, açık durur
     await expect(page.locator('#msg')).toHaveText('Listemizde yok. Hak gitmedi.');
     await expect(satir).toHaveCount(2);
-    await silHepsi(page, 4);
-    await dene(page, 'ALEM');
+    await silHepsi(page, 3);
+    await dene(page, 'LEM');
     await expect(page.locator('#kazanc')).toHaveText('+30 puan');
 });
 
