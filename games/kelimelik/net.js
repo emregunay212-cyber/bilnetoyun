@@ -15,7 +15,8 @@ const KelimelikNet = (() => {
   const M = KelimelikMac, YOL = 'rooms/kelimelik/', KOD = /^[A-Z2-9]{4}$/;
   let db = null, myId = null, myName = 'Oyuncu', roomCode = null, roomRef = null, cb = null, roomListener = null, bagliCb = null;
   let bagliMi = false, geldim = 0, kayma = 0, bekleyenler = [];
-  let sonOda = null, soz = '', donuyor = false;          // soz: bu oda için sunucuda duran söz
+  let sonOda = null, soz = '';                           // soz: bu oda için sunucuda duran söz
+  let donuyor = '', uyanT = 0;                           // donuyor: "döndüm" yazısı sunucuda onaylanmamış kimlik
   let katilan = null;                                    // sürmekte olan katılma: { ref, ben }
   let nesil = 0;                                         // vazgeçilen kurma/katılma: geç gelen yanıt odayı bırakır, durumu değiştirmez
   const sozSahibi = {};                                  // oda kodu → son sözü veren kimlik: eski denemenin iptali yenisinin sözünü bozmasın
@@ -35,17 +36,21 @@ const KelimelikNet = (() => {
     db.ref('.info/connected').on('value', s => {
       bagliMi = s.val() === true;
       soz = '';                                                        // sunucu sözü kopunca tuttu; yeniden verilir
+      clearTimeout(uyanT);
       if (bagliMi) {
         geldim = simdi();
         if (sonOda) { sozuGuncelle(sonOda.state); kendimiGeriAl(); }
         bekleyenler.splice(0).forEach(f => f());
-      }
+      } else if (roomRef) uyanikTut(3000);
       if (bagliCb) bagliCb();
     });
   }
   const baglan = () => (bagliMi ? Promise.resolve() : new Promise(r => { bekleyenler.push(r); }));
   /** SDK bağlanamadıkça giderek seyrek dener; bu, beklemeden yeniden denetir */
   function uyandir() { if (db && !bagliMi) { db.goOffline(); db.goOnline(); } }
+  /** Maçta kopuk kalan 30 sn'de yenilir, üst üste kopmada ise SDK'nın bekleyişi 20 sn'yi aşar: ara ara baştan başlatılır. Uyandırmak süren
+      denemeyi de keser; aralık bu yüzden en az 10 sn'dir ve uzar, yoksa çok yavaş ağda hiç bağlanılamazdı */
+  function uyanikTut(ms) { uyanT = setTimeout(() => { if (!roomRef) return; uyandir(); uyanikTut(Math.max(10000, ms * 1.5)); }, ms); }
 
   function sozVer(ref, kim, ne) {
     const od = ref.onDisconnect();
@@ -64,11 +69,13 @@ const KelimelikNet = (() => {
     soz = ne;
     if (ne) sozVer(roomRef, myId, ne); else sozuGeriAl(roomRef, myId);
   }
+  /** Onaylanana kadar bağlı sayılmaz (bagli), oynanamaz: ekrandaki tahta eskidir, üstüne yazılan hamle de ağ yine koparsa SDK'nın oda
+      kopyasını bozar. Kimliği tutar: arada Menü'ye basan çocuğun sonraki odasına taşınmaz */
   function kendimiGeriAl() {
-    if (!bagliMi || donuyor || !sonOda || !(sonOda.koptu || {})[myId]) return;
+    if (!bagliMi || donuyor === myId || !sonOda || !(sonOda.koptu || {})[myId]) return;
     const ben = myId;
-    donuyor = true;
-    islem(oda => M.dondu(oda, ben)).then(() => { donuyor = false; });
+    donuyor = ben;
+    islem(oda => M.dondu(oda, ben)).then(() => { if (donuyor !== ben) return; donuyor = ''; if (bagliCb) bagliCb(); });
   }
 
   /** Odayı işlemle değiştirir. fn(oda) yeni odayı ya da vazgeçmek için undefined döner. → yazıldı mı.
@@ -238,6 +245,6 @@ const KelimelikNet = (() => {
 
   return {
     init, create, join, quick, don, subscribe, islem, leave, simdi, baglan, uyandir,
-    myId: () => myId, myName: () => myName, code: () => roomCode, hasDB: () => ready(), bagli: () => bagliMi, geldim: () => geldim
+    myId: () => myId, myName: () => myName, code: () => roomCode, hasDB: () => ready(), bagli: () => bagliMi && donuyor !== myId, geldim: () => geldim
   };
 })();

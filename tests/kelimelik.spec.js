@@ -115,9 +115,9 @@ const yap = (s, konan) => s.f.evaluate(async (L) => {
     d('Geç').click(); return neden;
 }, konan);
 
-/** A kurar, B kodla katılır */
+/** A kurar, B kodla katılır. a, b: bağlam ayarı ya da menüde bekleyen, önceden açılmış çocuk */
 async function oda(ev, a = {}, b = {}) {
-    const A = await ev.cocuk('Ada', a), B = await ev.cocuk('Bora', b);
+    const A = a.f ? a : await ev.cocuk('Ada', a), B = b.f ? b : await ev.cocuk('Bora', b);
     await bas(A, dug(A, 'Oda Kur'));
     const kod = await A.f.locator('.kl-bigcode').textContent();
     await misafirOl(B, kod);
@@ -137,6 +137,8 @@ function sessizKes(s, sunucu) {
     if (!Object.hasOwn(sunucu, 'istek')) sunucu.istek = function (b, d) { return b.sessiz ? undefined : asil.call(this, b, d); };
     return () => { for (const b of L) b.kapat(); };
 }
+/** Ağ gelir, tarayıcı da bunu haber verir: SDK beklemeden bağlanır */
+const agGeldi = (s) => { s.hat.ac(); return s.f.evaluate(() => { window.dispatchEvent(new Event('online')); }); };
 /** Koptuğu anı geri çeker: 30 saniyelik bekleme kısalır */
 const kopmayiEskit = (ev, yol, kim, ms) => ev.sunucu.koy(`${yol}/koptu/${kim}`, Date.now() - ms);
 /** Öğe çerçevenin görünen yerinde mi: dışarı taşan piksel (0: bütünüyle görünür) */
@@ -265,8 +267,8 @@ test('taşa ve kareye çift dokunuş: ikincisi seçimi bırakmaz, konan taşı r
 /** Parmakla sürükler: Chromium'da gerçek dokunma olayları, öteki motorlarda sayfaya verilen pointer olayları. hedef [x, y] ise parmak oraya
     gider; bir kareyse çocuk gibi TAŞA bakar: taş o karenin üstünde görünene dek parmağını düzeltir (parmak ekrandan çıkamaz).
     basla: taşın neresinden tutulur (ortadan px) · kay: karenin ortasından kaç px kaçık bırakılır · duran: bu sırada başka bir parmağın üstünde
-    durduğu taş. → parmak kalkmadan önce taşın göründüğü kare ("r,c") ya da null */
-async function parmakla(s, l, hedef, { basla = [0, 0], kay = [0, 0], duran } = {}) {
+    durduğu taş · arada: parmak kalkmadan hemen önce olan iş. → parmak kalkmadan önce taşın göründüğü kare ("r,c") ya da null */
+async function parmakla(s, l, hedef, { basla = [0, 0], kay = [0, 0], duran, arada } = {}) {
     await hazir(s);
     const [a, b] = await orta(l), D = duran && await orta(duran), ekran = s.p.viewportSize(), cdp = s.c.browser().browserType().name() === 'chromium' ? await s.c.newCDPSession(s.p) : null;
     const [dx, dy] = await s.p.locator('iframe.zo-iframe').evaluate((e) => { const k = e.getBoundingClientRect(); return [k.x + e.clientLeft, k.y + e.clientTop]; });
@@ -294,6 +296,7 @@ async function parmakla(s, l, hedef, { basla = [0, 0], kay = [0, 0], duran } = {
             P = await git(P, [icinde(P[0] + 0.7 * fx, ekran.width), icinde(P[1] + 0.7 * fy, ekran.height)]);
         }
     }
+    if (arada) await arada();
     const { kare: nerede } = await taslak();
     await yolla('End', P); if (D) { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); else await yolla('End', D, 6); }
     if (cdp) await cdp.detach();
@@ -338,6 +341,27 @@ test('ıstakada yana ya da biraz yukarı kayan parmak taşı tahtaya koymaz; bir
     }
 });
 
+for (const [ad, olay] of [
+    ['rakibin ağı koparsa', ({ A, B }) => { B.hat.kes(); return expect(ileti(A)).toHaveText(/bekleniyor/); }],
+    ['rakibin ağı kopup gelirse', async ({ A, B, al }) => { B.hat.kes(); await expect(ileti(A)).toHaveText(/bekleniyor/); await agGeldi(B); await expect(ileti(A)).toHaveText('Sıra sende.', { timeout: 15000 }); expect(al().koptu).toBeUndefined(); }],
+    ['kendi ağı koparsa', ({ A }) => { A.hat.kes(); return expect(ileti(A)).toHaveText(/Bağlantın koptu/); }],
+    ['rakip çıkarsa', async ({ A, B }) => { await bas(B, dug(B, 'Menü')); await expect(menuYazisi(A)).toContainText('Rakip ayrıldı'); await expect(A.f.locator('.kl-golge'), 'parmak kalkmadan da gider').toHaveCount(0); }],
+]) test(`taş parmaktayken ${ad}: taş ekranda asılı kalmaz`, async ({ ev }) => {
+    test.setTimeout(60000);
+    const parmakli = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }, o = await oda(ev, parmakli, parmakli), { A } = o;
+    ev.sunucu.koy(`${o.yol}/racks/${o.pa}`, [...'KED*ABA']); await expect(tas(A, 'E')).toBeVisible();
+    const nerede = await parmakla(A, tas(A, 'E'), kare(A, 7, 7), { arada: () => olay(o) }), golge = A.f.locator('.kl-golge, .drop-ok, .suruluyor');
+    await expect(golge).toHaveCount(0);
+    if (/rakibin/.test(ad)) { await expect(kare(A, 7, 7).locator('.kl-tile'), 'sürükleme kesilmez, taş göründüğü kareye konur').toHaveText('E1'); expect(nerede).toBe('7,7'); return; }
+    if (/kendi/.test(ad)) {
+        expect((await durum(A)).tahta).toEqual([]); await agGeldi(A); await expect(ileti(A)).toHaveText('Sıra sende.', { timeout: 15000 });
+        await parmakla(A, tas(A, '*'), kare(A, 7, 7), { arada: () => olay(o) }); await expect(pencere(A), 'oynayamayan çocuğa harf sorulmaz').toHaveCount(0); await expect(golge).toHaveCount(0);
+        return;
+    }
+    await bas(A, dug(A, 'Yeni Oyun')); await eller(A, ['KEDİABA']); await tekBasina(A); await expect(golge).toHaveCount(0);
+    await parmakla(A, tas(A, 'K'), kare(A, 7, 7)); await expect(kare(A, 7, 7).locator('.kl-tile')).toHaveText('K1'); await expect(golge).toHaveCount(0);
+});
+
 test('joker çevrim içi: odaya gerçek harf ve ayrı işaret yazılır, rakip harfi ve 0 puanı görür', async ({ ev }) => {
     const o = await oda(ev);
     ev.sunucu.koy(`${o.yol}/racks/${o.pa}`, [...'KED*ABA']);
@@ -364,6 +388,75 @@ test('kopan çocuk dönünce oyun kaldığı yerden sürer; bu arada rakip bekle
     const son = al(); expect([son.racks[pa], son.scores[pa], son.koptu, son.leftBy]).toEqual([elA, puanA, undefined, undefined]);
     expect((await durum(A)).tahta.map((t) => t.letter).join('')).toBe('KEDİLER'); expect((await durum(A)).el.sort()).toEqual([...elA].sort());
     await gec(A); await expect(ileti(B)).toHaveText('Rakip pas geçti. Sıra sende.');
+});
+
+/** Sayfa sunucuya bağlandıktan ms sonra, "döndüm" yazısı daha yoldayken düğmeye basar */
+const baglaninca = (s, secici, ms) => s.f.evaluate(([q, t]) => {
+    const r = window.KL_DB.ref('.info/connected'), f = (v) => { if (!v.val()) return; r.off('value', f); setTimeout(() => document.querySelector(q).click(), t); };
+    r.on('value', f);
+}, [secici, ms]);
+test('dönüşü sunucuya varmadan Menü düğmesine basan çocuk, sonraki maçta kısa bir kopmadan döner', async ({ ev }) => {
+    test.setTimeout(90000);
+    const { A, B } = await oda(ev);
+    ev.sunucu.gecikme = 300; B.hat.kes(); await expect(ileti(B)).toHaveText(/Bağlantın koptu/);
+    await baglaninca(B, '.kl-exit', 20); await agGeldi(B);
+    await expect(menuYazisi(A)).toContainText('Rakip ayrıldı', { timeout: 15000 }); await expect(B.f.locator('#kl-joincode')).toBeVisible();
+    ev.sunucu.gecikme = 0; await bas(A, dug(A, 'Yeni Oyun'));
+    const { al, pb } = await oda(ev, A, B);
+    B.hat.kes(); await expect(ileti(A)).toHaveText(/bekleniyor/); await B.p.waitForTimeout(2000); await agGeldi(B);
+    await expect(ileti(A), 'dönen çocuk beklenmez').toHaveText('Sıra sende.', { timeout: 10000 }); expect((al().koptu || {})[pb]).toBeUndefined();
+    await gec(A); await expect(ileti(B)).toHaveText('Rakip pas geçti. Sıra sende.'); await gec(B); await expect(ileti(A)).toHaveText('Rakip pas geçti. Sıra sende.');
+});
+
+/** Sırası geldiği (Geç düğmesi açıldığı) an, sayfanın içinden: ms sonra Geç'e basar */
+const acilincaGec = (s, ms) => s.f.evaluate((t) => new Promise((r) => {
+    const d = [...document.querySelectorAll('.kl-buttons button')].find((b) => b.textContent.endsWith('Geç'));
+    const v = setInterval(() => { if (d.disabled) return; clearInterval(v); setTimeout(() => { d.click(); r(); }, t); }, 4);
+}), ms);
+for (const [gecikme, dokun] of [[300, 400], [600, 700]]) test(`dönünce oynayan çocuğun ağı hemen bir daha koparsa hamlesi yitmez, ekranı sunucudan ayrılmaz (${gecikme} ms gecikme)`, async ({ ev }) => {
+    test.setTimeout(60000);
+    const { A, B, yol, al, pb } = await oda(ev);
+    ev.sunucu.koy(yol, { ...al(), turn: pb }); await expect(ileti(B)).toHaveText('Sıra sende.');
+    ev.sunucu.gecikme = gecikme; B.hat.kes(); await expect(ileti(B)).toHaveText(/Bağlantın koptu/);
+    const basti = acilincaGec(B, dokun); await agGeldi(B); await basti;
+    await B.p.waitForTimeout(100); B.hat.kes(); await B.p.waitForTimeout(1000); await agGeldi(B);
+    await expect(ileti(A)).toHaveText('Rakip pas geçti. Sıra sende.', { timeout: 15000 }); await expect(ileti(B)).toHaveText('Rakip oynuyor...'); expect(al().koptu).toBeUndefined();
+});
+
+test('hamlesinin yanıtı yolda kaybolan çocuk dönünce eski tahtaya oynayamaz: sözcüğü yeni tahtaya göre denetlenir', async ({ ev }) => {
+    test.setTimeout(60000);
+    const { A, B, yol, al, pa, pb } = await oda(ev), taslar = (s) => s.f.locator('.kl-cell .kl-tile');
+    ev.sunucu.koy(yol, { ...al(), board: tahtaya('KEDİ'), racks: { [pa]: [...'AATKELM'], [pb]: [...'LERABAT'] } }); for (const s of [A, B]) await expect(taslar(s)).toHaveCount(4);
+    ev.sunucu.gecikme = 600; await koy(A, 'A', 6, 9); await koy(A, 'A', 8, 9); await oyna(A); await expect.poll(() => al().board.length, { intervals: [20] }).toBe(6); A.hat.kes();
+    await expect(ileti(B)).toHaveText(/Sıra sende/); await gec(B); await expect.poll(() => al().turn).toBe(pa);
+    // Düğmeler açılır açılmaz oynar: yeni tahtada TA, TEK ve sözlükte olmayan bir sözcük çıkar
+    const gordugu = A.f.evaluate(() => new Promise((r) => {
+        const d = (x) => [...document.querySelectorAll('.kl-buttons button')].find((b) => b.textContent.endsWith(x)), K = document.querySelectorAll('.kl-cell');
+        const v = setInterval(() => {
+            if (d('Geç').disabled) return; clearInterval(v);
+            const n = document.querySelectorAll('.kl-cell .kl-tile').length;
+            for (const [h, y] of [['T', 6 * 15 + 8], ['K', 8 * 15 + 8]]) { [...document.querySelectorAll('#kl-rack .kl-tile')].find((t) => t.firstChild.textContent === h).click(); K[y].click(); }
+            d('Oyna').click(); r(n);
+        }, 4);
+    }));
+    await agGeldi(A); expect.soft(await gordugu, 'oynarken gördüğü taş').toBe(6);
+    await expect(ileti(A)).toHaveText('İşaretli sözcük sözlükte yok.'); await A.p.waitForTimeout(1500);
+    for (const s of [A, B]) await expect(menuYazisi(s), s.ad + ': maç sürüyor').toHaveCount(0);
+    expect(al().board).toHaveLength(6);
+});
+
+test('üst üste kopan çocuk ağ gelince gecikmeden döner; çok yavaş ağda süren bağlanma yarıda kesilmez', async ({ ev }) => {
+    test.setTimeout(90000);
+    const { A, B } = await oda(ev), yazi = () => ileti(A).textContent();
+    await B.f.evaluate(() => { Math.random = () => 0.999; });      // SDK'nın her denemede uzayan rastgele bekleyişi en uzun hâliyle
+    let sure = 0;
+    for (const sn of [10, 5.5]) {
+        B.hat.kes(); await expect(ileti(A)).toHaveText(/bekleniyor/); await B.p.waitForTimeout(sn * 1000);
+        B.hat.ac(); const t = Date.now(); await expect.poll(yazi, { intervals: [100], timeout: 25000 }).toBe('Sıra sende.'); sure = Date.now() - t;      // tarayıcı "ağ geldi" demedi
+    }
+    expect(sure, 'ikinci dönüş (ms)').toBeLessThan(4000);
+    B.hat.kes(); await expect(ileti(B)).toHaveText(/Bağlantın koptu/); ev.sunucu.gecikme = 6000; await agGeldi(B);
+    await B.f.evaluate(() => new Promise((r, hata) => { setTimeout(() => hata(new Error('bağlanamadı')), 12000); window.KL_DB.ref('.info/connected').on('value', (v) => { if (v.val()) r(); }); }));
 });
 
 test('kopan çocuk 30 saniyede dönmezse bekleyene söylenir; bekleyenin saati bir saat ileri olsa da süre aynıdır', async ({ ev }) => {

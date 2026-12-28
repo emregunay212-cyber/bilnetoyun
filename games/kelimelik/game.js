@@ -31,6 +31,7 @@ const KelimelikGame = (() => {
     document.addEventListener('pointerdown', e => {
       const ayniYer = parmak && Math.hypot(e.clientX - parmak.clientX, e.clientY - parmak.clientY) < 40;
       parmak = e;
+      if (e.isPrimary && suruyor) suruyor();                               // önceki parmağın kalktığı bildirilmemiş
       if (ayniYer) document.querySelectorAll('.yeni').forEach(beklet);      // aynı yere basmayı sürdürüyor: parmağı durana dek
     });
     document.addEventListener('click', () => { tikAn = performance.now(); }, true);
@@ -78,6 +79,7 @@ const KelimelikGame = (() => {
   /** Ekranı boşaltır. oyunda: tahta ekranı mı (style.css yerleşimi bu sınıfa bakar). Çocuğun dokunuşuyla değişen ekranda yalnız o yer
       kapanır; kendiliğinden değişende (rakip çıktı, robot bitirdi) çocuk o an başka yere basıyor olabilir, tümü kapanır */
   function ekranAc(oyunda) {
+    if (suruyor) suruyor();
     clear(root); document.body.classList.toggle('kl-oyunda', oyunda);
     if (performance.now() - tikAn < 50) parmagiKapat(); else beklet(root);
   }
@@ -219,7 +221,8 @@ const KelimelikGame = (() => {
       const slot = document.createElement('div'); slot.className = 'kl-slot';
       const t = myRack[i];
       if (t && !isPlaced(t.id)) {
-        const el = tileEl(t.letter, { sel: selId === t.id });
+        const secili = selId === t.id, el = tileEl(t.letter, { sel: secili && !suruyor });
+        if (secili && suruyor) el.classList.add('suruluyor');
         el.setAttribute('draggable', 'true');
         el.addEventListener('click', e => { e.stopPropagation(); if (!canPlay() || ikinciMi(t.id)) return; selId = (selId === t.id ? null : t.id); renderRack(); });
         el.addEventListener('dragstart', () => { if (canPlay()) selId = t.id; });
@@ -254,10 +257,9 @@ const KelimelikGame = (() => {
   /* Parmakla sürükleme (farenin sürüklemesi tarayıcınındır, dokunmatikte çalışmaz). Taş parmağın üstünde görünür, parmağın
      kalktığında görüldüğü kareye konur: hedef, parmağın değil taşın ortasıdır. Uygun karenin üstündeyken taş kareye oturmuş çizilir.
      Her parmak kendi numarasıyla izlenir: bir taşın üstünde duran parmak, ötekinin sürüklemesine karışmaz */
-  let suruyor = false;
+  let suruyor = null;                                    // süren sürüklemeyi bırakan işlev
   function surukle(bas, t, el) {
     el.draggable = bas.pointerType === 'mouse';
-    if (bas.isPrimary) suruyor = false;
     if (bas.pointerType === 'mouse' || !canPlay()) return;
     let golge = null, hedef = null;
     const ortasi = k => ({ x: k.left + k.width / 2, y: k.top + k.height / 2 }), kutu = kare => kare.getBoundingClientRect();
@@ -281,8 +283,10 @@ const KelimelikGame = (() => {
       if (e.pointerId !== bas.pointerId) return;
       if (!golge) {
         if (suruyor || Math.hypot(e.clientX - bas.clientX, e.clientY - bas.clientY) < KAYMA || !canPlay()) return;
-        suruyor = true; selId = t.id; el.classList.add('suruluyor');
+        suruyor = () => bitti(bas); selId = t.id; el.classList.add('suruluyor');
         golge = tileEl(t.letter); golge.classList.add('kl-golge'); document.body.appendChild(golge);
+        // Istaka sürüklerken yeniden çizilebilir (rakip koptu, oynadı); dokunulan öğe sayfadan çıkınca tarayıcı o parmağı artık bildirmez
+        try { root.setPointerCapture(bas.pointerId); } catch (x) { /* parmak bu arada kalktı */ }
       }
       birakildi(altinda(e));
       const p = orta(e), h = hedef && kutu(hedef.el);
@@ -291,12 +295,14 @@ const KelimelikGame = (() => {
     };
     const bitti = e => {
       if (e.pointerId !== bas.pointerId) return;
-      const h = e.type === 'pointerup' ? hedef : null;
+      const h = e.type === 'pointerup' && canPlay() ? hedef : null;
       birakildi(null);
       for (const [ad, f] of [['pointermove', kay], ['pointerup', bitti], ['pointercancel', bitti]]) document.removeEventListener(ad, f);
       if (!golge) return;                                  // kaymadı: dokunuştur, click gelir
-      suruyor = false; golge.remove();
-      if (h) { selId = t.id; placeSel(h.r, h.c); } else if (room) { selId = null; ciz(); }
+      suruyor = null; golge.remove();
+      if (h) { selId = t.id; placeSel(h.r, h.c); return; }
+      selId = null;                                        // yeniden çizilmez: o an ıstakaya değen parmağın taşı sayfadan çıkmasın
+      document.querySelectorAll('.kl-rack .kl-tile').forEach(k => k.classList.remove('sel', 'suruluyor'));
     };
     for (const [ad, f] of [['pointermove', kay], ['pointerup', bitti], ['pointercancel', bitti]]) document.addEventListener(ad, f);
   }
