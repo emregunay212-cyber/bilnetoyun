@@ -373,6 +373,35 @@ test('harfler açıkken: baştan yazan da yalnız eksikleri yazan da ilk boştan
     await expect(balon).toContainText('Basıldı!');
 });
 
+test('iki yanlış harfini yuvaya dokunarak çıkaran çocuk soldan sağa yeniden yazar, sözcük düzelir; tamamlanan sözcükte son harfe bir kez daha basmak kaydırmaz', async ({ page }) => {
+    const dokun = async (w) => { for (const h of w) await page.locator(`#kasa [data-harf="${h}"]`).click(); }, balon = page.locator('#balon'), yuva = (k) => page.locator('.yuva').nth(k - 1);
+    const bastan = async () => { await ac(page); await page.evaluate(() => localStorage.clear()); await ac(page); await page.evaluate(sabitle, 'DÜNYA'); };
+    for (const [klavye, once, C, puan] of [[false, [], [3, 4], 300], [false, ['KALEM', 'SABUN'], [3, 4], 200], [true, ['KALEM', 'SABUN'], [4, 3], 200]]) {
+        await bastan();
+        for (const w of once) await yaz(page, w);                             // iki yanlıştan sonra D açık
+        const yazi = klavye ? async (w) => { for (const h of w) await page.keyboard.press(h.toLowerCase()); } : dokun, ad = `${klavye ? 'klavye' : 'dokunuş'}, ${once.length} yanlış, önce ${C[0]}. yuva`;
+        await dokun('DÜYNA');
+        for (const k of C) await yuva(k).click();
+        expect(await page.evaluate(gorunen), ad).toBe('D Ü _ _ A');
+        await expect(yuva(3), ad).toHaveClass(/sirada/);                      // çerçeve çıkarılanların en solunda
+        await yazi('N');
+        await expect(yuva(4), ad).toHaveClass(/sirada/);
+        await yazi('Y');
+        expect(await page.evaluate(gorunen), ad).toBe('D Ü N Y A');
+        await page.locator('#bBas').click();
+        await expect(balon, ad).toContainText(`Basıldı! ${puan} puan.`);
+    }
+    await bastan();
+    for (const w of ['KALEM', 'SABUN']) await yaz(page, w);
+    await dokun('ÜNYAA');
+    expect(await page.evaluate(gorunen)).toBe('(D) Ü N Y A');
+    await page.locator('#kasa [data-harf="Sil"]').click();
+    expect(await page.evaluate(gorunen), 'Sil bir harf çıkarır').toBe('(D) Ü N Y _');
+    await dokun('AA');
+    await page.locator('#bBas').click();
+    await expect(balon).toContainText('Basıldı! 200 puan.');
+});
+
 test('üst üste dört kez basan çocuk: BAS işaret sözünü silmez, İpucu tek kâğıt götürür (aralık 350, 450, 580 ms)', async ({ page }) => {
     test.setTimeout(60000);
     const balon = page.locator('#balon');

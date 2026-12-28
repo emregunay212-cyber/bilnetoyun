@@ -51,30 +51,31 @@
 
     /* ---- dizgi çubuğu ---- */
     /** Açık harfi kimi çocuk yeniden yazar, kimi atlayıp yalnız eksikleri yazar. İkisine de uyan bütün dizilişler denenir (`bas` yuvasından başlar, sondan başa döner):
-        gerçek bir sözcüğü tamamlayan seçilir, yoksa ilki (yazılan harf açık harfle aynıysa onun üstüne oturur). Hiçbiri sığmıyorsa null. */
-    function yerlestir(T, acik, bas, sozcukMu) {
+        gerçek bir sözcüğü tamamlayan seçilir, yoksa ilki: yazılan harf açık harfle aynıysa onun üstüne oturur (`atla(k)` doğruysa önce boş yuvaya). Hiçbiri sığmıyorsa null. */
+    function yerlestir(T, acik, bas, sozcukMu, atla = () => false) {
         const L = acik.length, Y = [], yer = (p) => (bas + p) % L;
         (function git(i, p, c) {
             if (i === T.length) { Y.push(c); return; }
             if (p >= L) return;
-            const k = yer(p);
+            const k = yer(p), gec = () => { if (acik[k]) git(i, p + 1, c); }, once = atla(k);
+            if (once) gec();
             if (!acik[k] || acik[k] === T[i]) git(i + 1, p + 1, c.map((h, n) => (n === k ? T[i] : h)));
-            if (acik[k]) git(i, p + 1, c);                      // açık harf atlandı
+            if (!once) gec();
         })(0, 0, acik.map(() => ''));
         const dolu = (c) => c.map((h, k) => h || acik[k]);
         return Y.find((c) => dolu(c).every(Boolean) && sozcukMu(dolu(c).join(''))) || Y[0] || null;
     }
     /** Yuvaların durumu. acikAl() → yuva yuva açık harfler ('' boş). Harf akışla dizilir; yuvaya dokunan çocuk için dizilmişler yerinde sabitlenir,
-        akış o yuvadan sürer. Boş yerlere sığmayan yazı başka bir sözcüktür: açık harflerin üstüne baştan dizilir. */
+        akış o yuvadan sürer; harf çıkardıysa çıkardıklarının en soldakinden. Boş yerlere sığmayan yazı başka bir sözcüktür: açık harflerin üstüne baştan dizilir. */
     function dizgi(acikAl, sozcukMu = () => false) {
-        let T = [], sabit = [], bas = 0, secili = false;
+        let T = [], sabit = [], bas = 0, secili = false, cikan = [], fazla = '';      // cikan[k]: çocuk bu yuvadan harf çıkardı; fazla: sayılmayan son basış
         const elle = () => secili || sabit.some(Boolean);
-        const zemin = () => acikAl().map((h, k) => (secili && k === bas ? '' : sabit[k] || h));
-        const akis = () => yerlestir(T, zemin(), bas, sozcukMu);
+        const dene = (ustune) => yerlestir(T, acikAl().map((h, k) => sabit[k] || (ustune && cikan[k] ? '' : h)), bas, sozcukMu, (k) => elle() && !!(sabit[k] || !cikan[k]));
+        const akis = () => dene(false) || dene(true);           // önce boş yuvalara; sığmazsa çıkardığı harfin altından görünen açık harfin üstüne
         const yuvalar = () => { const c = akis(), A = acikAl(); return A.map((_, k) => (c ? c[k] || sabit[k] : T[k]) || ''); };
         const gorunen = () => { const A = acikAl(); return yuvalar().map((h, k) => h || A[k]); };
-        const temizle = () => { T = []; sabit = []; bas = 0; secili = false; };
-        const cikar = (k) => { sabit = yuvalar(); sabit[k] = ''; T = []; };
+        const temizle = () => { T = []; sabit = []; bas = 0; secili = false; cikan = []; fazla = ''; };
+        const cikar = (k) => { sabit = yuvalar(); if (sabit[k]) cikan[k] = true; sabit[k] = ''; T = []; fazla = ''; };
         const z = {
             yuvalar, temizle,
             oku: () => gorunen().join(''),
@@ -82,27 +83,38 @@
             tam: () => gorunen().every(Boolean),
             /** Sıradaki harfin oturacağı yuva; yer kalmadıysa -1 */
             siradaki() {
-                const G = gorunen(), L = G.length;
-                if (secili && !T.length) return bas;
+                const Y = yuvalar(), A = acikAl(), L = A.length, ustune = !dene(false);
                 if (!akis()) return T.length < L ? T.length : -1;
-                for (let p = 0; p < L; p++) if (!G[(bas + p) % L]) return (bas + p) % L;
-                return -1;
+                for (let p = 0; p < L; p++) { const k = (bas + p) % L; if (!Y[k] && (!A[k] || (ustune && cikan[k]))) return k; }
+                return secili && !T.length ? bas : -1;
             },
-            harf(h) { if (T.length >= acikAl().length) return false; T.push(h); if (elle() && !akis()) { T.pop(); return false; } return true; },
+            /** Harf alınmadıysa false. Sözcük tamamken son harfe bir kez daha basmak yeni harf değildir; başka sözcüğün çift harfiyse arkasından gelen harfle birlikte dizilir (SE açıkken ROOM). */
+            harf(h) {
+                const L = acikAl().length, once = T, cift = [...T, fazla, h], bankada = (X) => X.length === L && sozcukMu(X.join(''));
+                if (T.length >= L) return false;
+                if (h === T[T.length - 1] && z.tam() && akis() && (sozcukMu(z.oku()) || !bankada([...T, h]))) { fazla = h; return false; }
+                T = [...T, h];
+                if (fazla && !elle() && cift.length <= L && (!akis() || bankada(cift))) T = cift;
+                fazla = '';
+                if (elle() && !akis()) { T = once; return false; }
+                return true;
+            },
             /** Son yazılanı siler; akışta harf kalmadıysa en sağdakini */
             sil() {
+                fazla = '';
                 if (T.length) { T.pop(); if (!T.length && !sabit.some(Boolean)) temizle(); return true; }
                 const c = yuvalar(); let k = c.length - 1;
                 while (k >= 0 && !c[k]) k--;
                 if (k < 0) { temizle(); return false; }
-                z.sec(k); if (!sabit.some(Boolean)) temizle();
+                cikar(k); bas = k; secili = true; if (!sabit.some(Boolean)) temizle();
                 return true;
             },
-            /** Yuvaya dokunuldu: dizilmiş harf çıkar, sıradaki harf buraya oturur. Açık harfe dokunmak bir şey yapmaz. */
+            /** Yuvaya dokunuldu. Boşsa sıradaki harf oraya oturur. Doluysa harfi çıkar; art arda çıkarılanlar hangi sırayla çıkarılırsa çıkarılsın soldan sağa yeniden dizilir. Açık harfe dokunmak bir şey yapmaz. */
             sec(k) {
                 const c = yuvalar();
                 if (!c[k] && (acikAl()[k] || k === z.siradaki())) return '';
-                cikar(k); bas = k; secili = true;
+                cikar(k); secili = true;
+                bas = c[k] ? cikan.findIndex((x, n) => x && !sabit[n]) : k;
                 return c[k] ? 'cikti' : 'secildi';
             },
             /** Yazarken k. harf açıldı (once: açılmadan önceki yuvalar): akış yeniden dizilir; dizilemiyorsa harfler yerinde kalır, açılanın üstündeki uymayan harf çekilir. Hepsi açıldıysa çubuk boşalır */
