@@ -4,7 +4,7 @@
 
    ODA (değişmedi): hostWord guestWord currentTurn turnNumber maxTurns hostGuesses guestGuesses hostRevealed guestRevealed hostGuessedWord
    guestGuessedWord state winner. İsteğe bağlı yeni: hostKural, guestKural (yalnız harf-tahmin, 2). İkisi de 2 ise yeni harf kuralı.
-   OLAYLAR: GAME_START { …, yourWord, yeniKural } · GUESS_RESULT { guess, results, isaret, gizli, guesser } · LETTER_RESULT { letter, hit,
+   OLAYLAR: GAME_START { …, yourWord, yeniKural, kalip (harf-tahmin: ünlünün yeri) } · GUESS_RESULT { guess, results, isaret, gizli, guesser } · LETTER_RESULT { letter, hit,
    positions, revealed, guesser } · YOUR_TURN / WAIT_TURN { turnNumber } · hepsinde { siraSende, sonHak, kalan: { sen, rakip } } ·
    GAME_OVER { winner, neden: 'buldu'|'ikisi'|'hak'|'ayrildi', hostWord, guestWord, … } · ERROR { code: WORD_NOT_LISTED | INVALID_GUESS | … }
    Olaylarda listesiz yabancı sözcük HİÇ bulunmaz, yerinde '•••••' vardır. */
@@ -345,6 +345,7 @@ denet('harf-tahmin: hakkı yalnız yanlış harf yer; kurucu önce bitirirse kat
     for (const [harfler, kazanan, neden] of [['KZ', 'host', 'buldu'], ['KALEM', 'draw', 'ikisi']]) {
         const [A, B] = ikili(), m = await mac(A, B, 'harf-tahmin', 'KALEM', 'KİTAP', { tur: 5, ekran: true });
         assert.deepEqual([m.oku().hostKural, m.oku().guestKural, olay(A, 'GAME_START')[0].yeniKural], [2, 2, true]);
+        assert.deepEqual(olay(A, 'GAME_START')[0].kalip, [false, true, false, true, false], 'ünlünün yeri: KİTAP');
         for (const h of 'KİTA') { await harf(A, h); assert.deepEqual([sonuncu(A, 'LETTER_RESULT').siraSende, sonuncu(A, 'LETTER_RESULT').kalan.sen], [true, 5]); }
         await harf(A, 'P');
         assert.deepEqual([m.oku().state, m.oku().currentTurn], ['PLAYING', 'guest']);

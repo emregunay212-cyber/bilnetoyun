@@ -101,9 +101,12 @@ for (const [ad, robot] of Object.entries(ROBOT)) {
 }
 
 /* ---- sözler ---- */
-assert.equal(M.yanlisSozu('Z', 1, true, ['Z']), 'Z bu tabelada yok.');
-assert.equal(M.yanlisSozu('V', 2, true, ['Z', 'V']), 'V bu tabelada yok. Yuvarlaklar ünlü: A E I İ O Ö U Ü');
-assert.equal(M.yanlisSozu('V', 2, false, ['K', 'V']), 'V bu tabelada yok. Sık geçen ünsüzler: R N T L M');
+assert.equal(M.yokSozu('Z'), 'Z bu tabelada yok.');
+assert.equal(M.ipucu(1, true, ['Z']), '', 'ilk yanlışta yalnız ne olduğu söylenir');
+assert.equal(M.ipucu(0, true, []), '');
+const duzBosluk = (y) => y.replace(/\u00A0/g, ' ');
+assert.equal(duzBosluk(M.ipucu(2, true, ['Z', 'V'])), 'Yuvarlaklar ünlü: A E I İ O Ö U Ü');
+assert.equal(duzBosluk(M.ipucu(2, false, ['K', 'V'])), 'Sık geçen ünsüzler: R N T L M');
 assert.equal(M.dogruSozu('A', 3), '3 tane A yandı! Yine sen seç.');
 const olay = (o) => ({ yourRole: 'host', winner: 'host', neden: 'buldu', hostRevealed: 0, guestRevealed: 0, ...o });
 assert.equal(M.sonucYazisi(olay({}), 'Bora').baslik, 'Kazandın!');
