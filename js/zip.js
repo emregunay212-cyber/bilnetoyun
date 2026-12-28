@@ -64,7 +64,8 @@ const Zip = (() => {
         b.className = 'zip-cip';
         if (ikon) {
             const r = document.createElement('img');
-            r.src = ikon; r.alt = ''; r.width = 28; r.height = 28; r.draggable = false; r.decoding = 'async';
+            r.alt = ''; r.width = 28; r.height = 28; r.draggable = false; r.decoding = 'async';
+            window.AssetLoader.resim(r, ikon);
             b.appendChild(r);
         }
         const s = document.createElement('span');

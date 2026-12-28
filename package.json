@@ -27,6 +27,7 @@
     "test:zip-bul": "node tests/zip-bul.mjs",
     "test:zip": "playwright test tests/zip.spec.js",
     "test:build": "playwright test tests/build.spec.js",
+    "test:istek": "npm run build:check && SITE_ROOT=.build-check playwright test tests/istek-butcesi.spec.js",
     "test:eski-sekme": "playwright test tests/eski-sekme.spec.js",
     "test:gecis": "playwright test tests/otomatik-gecis.spec.js",
     "test:edu-kit": "playwright test tests/edu-kit.spec.js",

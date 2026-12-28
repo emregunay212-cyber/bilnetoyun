@@ -16,6 +16,9 @@
      Sunucu `?h=`ye bakmaz: eski sekme oyunun YENİ dosyasını, ama kendi ESKİ listesini kullanır; listeye sonradan giren dosya
      (ör. çizim tablosu) hiç inmez, oyun resimsiz ya da bozuk açılır. Karşılaştırma: sayfadaki js/catalog.js?h=… ↔ /surum.json
      (tools/build.js yazar; katalog bütün oyun dosyalarının hash'ini taşır). Hash'siz (yerel) sayfada denetim yapılmaz.
+   - AssetLoader.resim(img, yol): ana sayfanın küçük resimleri (kart görüntüsü, oyun ve bölüm ikonları). Yayında resimler tek tek değil
+     iki pakette gelir (tools/lib/hub-paket.js; ~130 istek yerine 2). Paket inmezse, geç kalırsa ya da resim pakette yoksa dosyanın kendisi
+     istenir. Hash'siz (yerel) sayfada paket hiç aranmaz. `img.dataset.yol` = resmin asıl yolu (testler ve hata ayıklama).
    - window.AssetLoader olarak yayımlanır (js/errors.js → window.HubToast ile aynı kalıp):
      eslint.config.js global listesi koruma altında; çağıran `window.AssetLoader.load(…)` der.
    ============================================ */
@@ -94,5 +97,35 @@
         }).catch(() => false);
     }
 
-    window.AssetLoader = { load, tazele };
+    const PAKET_MS = 8000;      // paket bu sürede inmezse resimler tek tek istenir
+    const PAKETLER = { svg: 'js/gorsel/hub-ikon-paket.js', webp: 'js/gorsel/hub-kart-paket.js' };
+    const paketSozu = {};       // uzantı → Promise<void> (hiç reddetmez)
+
+    // load() değil: oradaki betikler sırayla çalışır, büyük paket oyunun betiklerini bekletirdi (async = true)
+    function paketIndir(uzanti) {
+        if (!paketSozu[uzanti]) {
+            paketSozu[uzanti] = new Promise((tamam) => {
+                const el = document.createElement('script');
+                el.async = true;
+                el.addEventListener('load', tamam, { once: true });
+                el.addEventListener('error', tamam, { once: true });
+                setTimeout(tamam, PAKET_MS);
+                el.src = PAKETLER[uzanti];
+                document.head.appendChild(el);
+            }).then(() => undefined);
+        }
+        return paketSozu[uzanti];
+    }
+
+    /** Küçük resmi paketten, olmazsa dosyasından koyar. */
+    function resim(img, yol) {
+        const uzanti = yol.slice(yol.lastIndexOf('.') + 1);
+        img.dataset.yol = yol;
+        if (!sayfaSurumu() || !PAKETLER[uzanti]) { img.src = yol; return; }
+        const koy = () => { if (img.dataset.yol === yol) img.src = (window.HUB_PAKET && window.HUB_PAKET[yol]) || yol; };
+        if (window.HUB_PAKET && window.HUB_PAKET[yol]) koy();
+        else paketIndir(uzanti).then(koy);
+    }
+
+    window.AssetLoader = { load, tazele, resim };
 })();
