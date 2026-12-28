@@ -1,26 +1,21 @@
-# GECICI: istek sayisi olcumu (yayin yok; vercel.json git.deploymentEnabled=false)
-name: Istek olcumu
+# GECICI: canli site denetimi (salt okuma)
+name: Canli denetim
 on:
   push:
     branches: [gecici/istek-olcum]
 permissions:
   contents: read
 jobs:
-  olc:
+  canli:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        parca: [1, 2, 3, 4, 5, 6, 7, 8]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build:check
-      - run: node olcum/olc.js "$PWD/.build-check" "$PWD/sonuc.json"
-        env: { PARCA: "${{ matrix.parca }}/8" }
+      - run: node olcum/canli.js
       - uses: actions/upload-artifact@v4
-        with: { name: "olcum-${{ matrix.parca }}", path: "sonuc.json*", retention-days: 7 }
+        if: always()
+        with: { name: canli, path: cikti, retention-days: 3 }
