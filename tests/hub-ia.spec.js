@@ -1237,9 +1237,9 @@ test.describe('11) Jeton bildirimi (#meta-toast): hub\'da altta, oyun açıkken 
 // Başsız Chromium'da tarayıcının kendi Esc / F11 işleyişi yok (CDP tuşu yalnız sayfaya gider): burada sayfa kodunun
 // davranışı denenir. Gerçek pencere tuşlarıyla (tek Esc: hub, oyun, çerçeve, yüklenirken, sayfa donmuşken; F11, F5,
 // Ctrl+R/W/T/N, Alt+Sol, Alt+F4, kilitli tuşlar) 22 Ara 2026'da Chrome 159 ve Edge 159'da ayrı masaüstünde denendi.
-/** Oyunun çerçevesi, adresi yüklenince: çerçeve önce boş sayfayla açılır, onun da body'si vardır */
+/** Oyunun çerçevesi, adresi yüklenince: çerçeve önce boş sayfayla açılır, onun da body'si vardır. Üst sayfa sayılmaz: onun adresi de oyunu gösterir (?oyun=) */
 async function oyunCercevesi(page, desen) {
-    const bul = () => page.frames().find((f) => desen.test(f.url()));
+    const bul = () => page.frames().find((f) => f.parentFrame() && desen.test(f.url()));
     await expect.poll(() => !!bul(), { message: 'çerçeve oyunun adresini açar: ' + desen, timeout: 15000 }).toBe(true);
     return bul();
 }
