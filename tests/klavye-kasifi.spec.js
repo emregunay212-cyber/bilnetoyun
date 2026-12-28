@@ -504,6 +504,7 @@ const kutu = (page, tus) => page.evaluate((t) => {
 const puan = (page) => page.evaluate(() => GameEngine.getScore());
 
 test.describe('Klavye Kâşifi — dokunma, hız, sığma', () => {
+    test.describe.configure({ timeout: 90000 });      // bir test siteyi dört kez açar: yüklü bilgisayarda WebKit 30 sn'ye sığmıyor
     test('60 ms arayla yazılan üç sözcükte kayıp harf yok', async ({ page, errors }) => {
         await oynaAc(page, 12, () => { Math.random = () => 0.999; });          // karıştırma sırayı bozmaz: sözcükler baştan belli
         const uc = loadContent()[2].stages[0].items.slice(0, 3).map(textOf);
