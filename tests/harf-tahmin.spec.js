@@ -288,8 +288,39 @@ test('hızlı çift dokunuş: "Zıp\'la oyna" ve "Sonraki"den hemen sonra gelen 
     expect(await soylenen()).toBe(1);
 });
 
+/** Yavaş bilgisayarda ikinci dokunuş, yeni ekranın 0,6 saniyelik "dokunma almaz" süresine yetişmeyebilir: süre testte uzatılır */
+const tazeyiBitir = (p) => p.evaluate(() => { delete document.querySelector('[data-taze]').dataset.taze; });
+async function tazeyiUzat(p) {
+    await expect(p.locator('[data-taze]')).toHaveCount(0);
+    await p.evaluate(() => { const f = window.setTimeout; window.setTimeout = (is, ms, ...a) => f(is, ms === 600 ? 8000 : ms, ...a); });
+}
+
+test('hızlı çift dokunuş: lobide yeni ekranın düğmesine düşmez; "Oluştur" odayı kapatmaz, "İptal" oyun açmaz', async ({ context }) => {
+    await (await context.newPage()).setViewportSize({ width: 390, height: 664 });
+    const p = await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
+    await p.locator('.lobby-name-input').fill('Ada');
+    await tazeyiUzat(p);
+    /** Düğmeye basar; yeni ekran gelir gelmez oradaki `dusen` düğmesinin ortasına dokunulur (ikinci dokunuşun düşebileceği en kötü yer) */
+    const cift = async (dugme, ekran, dusen) => {
+        await p.locator(dugme).click();
+        await p.locator(ekran + '[data-taze]').waitFor();
+        await p.locator(`${ekran} ${dusen}`).scrollIntoViewIfNeeded();
+        const r = await p.locator(`${ekran} ${dusen}`).boundingBox();
+        await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+        await tazeyiBitir(p);
+        await expect(p.locator(ekran)).toBeVisible();
+    };
+    await cift('.lobby-btn-create', '.lobby-create', '[data-name="maxTurns"] .pill[data-value="15"]');
+    await expect(p.locator('[data-name="maxTurns"] .pill.active')).toHaveAttribute('data-value', '10');
+    await cift('.lobby-create .lobby-submit-btn', '.lobby-waiting', '[data-action="cancel"]');
+    await cift('.lobby-waiting [data-action="cancel"]', '.lobby-main', '#it-tek');
+    await expect(p.locator('.it')).toHaveCount(0);
+    await p.locator('#it-tek').click();                      // süre bitince düğme çalışır
+    await expect(p.locator('.it')).toBeVisible();
+});
+
 test('hızlı çift dokunuş: "Hızlı Oyun"dan sonra gelen dokunuş kelime kutusuna harf yazmaz', async ({ context }) => {
-    const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 320, height: 568 }), kutular = B.p.locator('.word-box'), taze = B.p.locator('[data-taze]');
+    const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 320, height: 568 }), kutular = B.p.locator('.word-box');
     await A.p.locator('.lobby-name-input').fill('Ada');
     await A.p.locator('.lobby-btn-quick').click();
     const oda = await A.p.locator('.lobby-code').textContent();
@@ -297,12 +328,11 @@ test('hızlı çift dokunuş: "Hızlı Oyun"dan sonra gelen dokunuş kelime kutu
     await B.p.locator('.lobby-name-input').fill('Bora');
     await B.p.locator('.lobby-btn-quick').scrollIntoViewIfNeeded();
     const r = await B.p.locator('.lobby-btn-quick').boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
-    // Yavaş bilgisayarda ikinci dokunuş 0,6 saniyelik süreye yetişmeyebilir: süre yalnız bu testte uzatılır
-    await B.p.evaluate(() => { const f = window.setTimeout; window.setTimeout = (is, ms, ...a) => f(is, ms === 600 ? 3000 : ms, ...a); });
+    await tazeyiUzat(B.p);
     await B.p.mouse.click(x, y);
     await B.p.locator('.word-setup').waitFor();
     await B.p.mouse.click(x, y);
-    await expect(taze).toHaveCount(0);
+    await tazeyiBitir(B.p);
     expect((await kutular.allTextContents()).join('')).toBe('');
     // Düğmenin yerinde gerçekten klavye var; az sonra aynı yer yazar
     await B.p.mouse.click(x, y);

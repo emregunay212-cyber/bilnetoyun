@@ -24,7 +24,7 @@ const Lobby = (() => {
     'penalti-mp': '5\'er penaltı atışı + seri penaltı'
   };
   const OZET = { 'penalti-mp': '5 atış', 'ates-buz': '20 bölüm', 'hava-hokeyi': 'İlk 7 gol', 'zipla-topla-coop': '12 bölüm, birlikte', satranc: 'Satranç' };
-  // Harf Tahmin'in lobiye eklediği parçalar (js/games/harf-tahmin.js `lobi`): ana(yer, api) menüye, yaz(ekran, api) "Kelimeni yaz" ekranına
+  // Harf Tahmin'in lobiye eklediği parçalar (js/games/harf-tahmin.js `lobi`): ekran(kök) her yeni ekrana, ana(yer, api) menüye, yaz(ekran, api) "Kelimeni yaz" ekranına
   const harfLobisi = () => (currentGameType === 'harf-tahmin' ? HarfTahmin.lobi : null);
   const BAGLANTI_YOK = 'Bağlanılamadı. İnternetini kontrol edip tekrar dene.';
   const LISTE_MS = 4000;          // oda listesi bu aralıkla kendiliğinden yenilenir
@@ -34,7 +34,7 @@ const Lobby = (() => {
   let ekranNo = 0;
   function ekran(html) {
     container.innerHTML = html;
-    if (harfLobisi() && container.firstElementChild) container.firstElementChild.dataset.oyun = 'harf-tahmin';      // css/harf-tahmin.css
+    if (harfLobisi() && container.firstElementChild) harfLobisi().ekran(container.firstElementChild);
     // Alçak ekranda aşağı kaydırıp basan çocuk yeni ekranı başından görsün
     for (let e = container; e; e = e.parentElement) e.scrollTop = 0;
     return ++ekranNo;
