@@ -67,11 +67,19 @@ async function yap(page, n) {
 }
 
 test('emoji-yapici: el ilk ağzı gösterir, çocuk "Dik"e basar; yüz panoya yazılır, sıradaki sipariş kendi gelir', async ({ page }) => {
+    // Ağız birkaç saniyede kendiliğinden yerine gelir: yavaş bilgisayarda "Ağız seç" anına yetişilemez, ekranda görülenler sayfada tutulur
+    await page.addInitScript(() => {
+        const G = window.gorulen = new Set();
+        new MutationObserver(() => {
+            const d = document.querySelector('.ey-dik'), el = document.querySelector('.ey-el');
+            if (d) G.add(d.textContent);
+            if (el && el.getClientRects().length) G.add('el');
+        }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+    });
     await oyunuAc(page, 'emoji-yapici');
     await expect(page.locator('.ey-metin')).toHaveText('Balonum uçtu, üzgünüm.');
-    await expect(dik(page)).toHaveText('Ağız seç');
-    await expect(page.locator('.ey-el')).toBeVisible();
-    await expect(dik(page), 'dokunmadan da ağız yerine gelir').toHaveText('Dik', { timeout: 8000 });
+    await expect(dik(page), 'dokunmadan da ağız yerine gelir').toHaveText('Dik');
+    expect(await page.evaluate(() => [...window.gorulen]), 'önce el ağzı gösterir').toEqual(['Ağız seç', 'el', 'Dik']);
     await expect(page.locator('[data-parca="mouth-2"]')).toHaveAttribute('aria-pressed', 'true');
     await dik(page).click();
     await expect(page.locator('.ey-metin')).toContainText('Üzgün: ');
