@@ -312,7 +312,7 @@ test('parmakla sürükleme: taş bırakıldığı kareye konur, jokerde harf sor
     await bas(s, tas(s, 'A')); await expect(s.f.locator('#kl-rack .kl-tile.sel'), 'kaymayan parmak dokunuştur').toHaveCount(1);
 });
 
-for (const [en, boy] of [[390, 664], [320, 568], [768, 1024], [844, 390]]) test(`parmakla sürüklenen taş göründüğü kareye düşer ${en}x${boy}: on beş sıranın hepsi, taş neresinden tutulursa tutulsun`, async ({ ev }) => {
+for (const [en, boy] of [[390, 664], [360, 640], [320, 568], [768, 1024], [844, 390]]) test(`parmakla sürüklenen taş göründüğü kareye düşer ${en}x${boy}: on beş sıranın hepsi, taş neresinden tutulursa tutulsun`, async ({ ev }) => {
     test.setTimeout(90000);
     const s = await ev.cocuk('Ada', { viewport: { width: en, height: boy }, hasTouch: true, isMobile: true });
     await eller(s, ['KEDİABA']); await tekBasina(s);
