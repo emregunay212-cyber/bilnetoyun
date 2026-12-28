@@ -119,7 +119,7 @@ jobs:
     name: Tarayıcı testleri (${{ matrix.parca.ad }})
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
     strategy:
       fail-fast: false          # bir parça düşünce ötekiler de sonucunu versin
       # Yayın sonrası tam denetim acele etmez: sıradaki PR'ın makinelerini tutmasın
