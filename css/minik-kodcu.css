@@ -46,6 +46,11 @@
 .mk-tus:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--r2), 0 5px 10px rgba(30, 30, 60, .30), inset 0 3px 0 rgba(255, 255, 255, .45); }
 .mk-tus.basildi { animation: mkBas .22s ease-out; }
 .mk-tus.goster::after { content: ''; position: absolute; inset: -9px; border-radius: 30%; border: 7px solid #FFF; animation: mkHalka 1s ease-in-out infinite; }
+/* Tuşların yanındaki Zıp: "bu tuşlar beni yürütür"; rengi tahtadaki yıldız ve halkayla aynı (js BEN) */
+.mk-ben { position: absolute; border-radius: 50%; background: #FFF3C9; box-shadow: 0 0 0 6px #FFC21F, 0 0 0 9px #7A3E00; overflow: hidden; pointer-events: none; }
+.mk-ben canvas { position: absolute; left: 50%; top: 50%; width: auto !important; height: 84% !important; transform: translate(-50%, -50%); }
+.mk-ben.basildi { animation: mkBen .3s ease-out; }
+@keyframes mkBen { 45% { transform: translateY(-10px) scale(1.06); } }
 @keyframes mkBas { 40% { transform: translateY(6px) scale(.94); } }
 @keyframes mkHalka { 50% { opacity: .25; transform: scale(1.05); } }
 .mk-el { position: absolute; z-index: 3; pointer-events: none; transform-origin: 10% 10%; }

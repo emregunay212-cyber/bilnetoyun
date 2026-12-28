@@ -340,6 +340,7 @@ const ModulAdi = (() => {
 - Sahibin tarifi: yön tuşuna basınca Zıp HEMEN yürür, engele ya da yol dışına giderse başa döner; önce blok dizip çalıştırma yoktur. Ekranda yazı yoktur. **Ses yalnız sevinçtedir** (övgü sözü + melodi); yönerge okunmaz, adımda ve hatada ses eklenmez.
 - `-motor.js` DOM'suz kural ve bölümler (`MinikMotor`); bölüm değişince `node tests/minik-kodcu-motor.mjs` (`--tablo` çözümleri döker). İleri bölümlerde dost yoktur, yerdeki fındıklar toplanır (haritada `f`); sonra iki farklı hayvana sevdiği yiyecek götürülür (`A`/`a`, `B`/`b`; eşleşme motorda `SEVER`). Yaş = hub seviyesi. Kayıt `minikkodcu_ilerleme`.
 - Zıp, dostlar, el ve balon sitedeki öteki oyunlardan toplanır; tahtalar (`kare_*`), su arka planları (`dis_*`), engeller, fındık ve yiyecekler `tools/blender/oyunlar/minik-kodcu.py` çizimidir. İkisini de `tools/minik-kodcu-paket.py <çizim klasörü>` dizer. Hangi ad ne: `docs/minik-kodcu-gorsel-2026-12-28.md`. Zemin ayrı tuvalde bir kez çizilir; kımıldayan şey `ciz()`'e yazılır.
+- **Hangi karakter yürüyor?** (sahibin isteği): Zıp hep en büyük olandır, tepesinde yıldız ve ayağında halka onunla gezer, bölüm başında sahne kararıp o el sallar, aynı renkli resmi tuşların yanında durur. Bu işaretler başka hiçbir şeye konmaz; tepedeki işaret ok olmaz (yön tuşu sanılır).
 - Şimdilik masaüstü için denendi; telefon ve tablet yerleşimi (`dik`, `basik`) var ama elden geçmedi.
 
 ### Kod Macerası (tek kişilik, 23 Ara 2026 baştan yazıldı: 6 dünya, 30 bölüm)

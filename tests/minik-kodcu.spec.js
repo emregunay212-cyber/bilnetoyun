@@ -106,6 +106,30 @@ test('fındık bölümü: dost yok, sayaç her fındıkta dolar, kazada boşalı
     await expect(kap(page)).toHaveAttribute('data-bolum', '10');
 });
 
+test('yürüyen belli: Zıp işaretle gezer, bölüm başında öne çıkar, ilk basış beklemez', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 4: 16 }, b: {} })));
+    await yasSec(page, 4);
+    // Yıldızın ve halkanın sarısı (js BEN) tahtanın hangi yarısında toplanıyor? Karartma, sahnenin boş köşesinden okunur
+    const oku = () => page.evaluate(() => {
+        const t = document.querySelectorAll('.mk-kap canvas')[1], x = t.getContext('2d'), p = x.getImageData(0, 0, t.width, t.height).data;
+        let n = 0, top = 0;
+        for (let i = 0; i < p.length; i += 4) if (p[i] === 0xFF && p[i + 1] === 0xC2 && p[i + 2] === 0x1F && p[i + 3] === 255) { n++; top += (i / 4) % t.width; }
+        return { n, yer: top / n / t.width, karanlik: p[(t.width * (t.height - 2) + 2) * 4 + 3] };
+    });
+    await expect.poll(async () => (await oku()).karanlik).toBeGreaterThan(40);
+    await page.keyboard.press('ArrowRight');                       // tanıtma sürerken basılır: hemen yürür
+    await expect(page.locator('.mk-kod')).toHaveCount(1);
+    await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+    await expect.poll(async () => (await oku()).karanlik).toBe(0);
+    const a = await oku();
+    expect(a.n).toBeGreaterThan(200);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.mk-kod')).toHaveCount(2);
+    await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+    await expect.poll(async () => (await oku()).yer).toBeGreaterThan(a.yer + 0.05);
+    await expect(page.locator('.mk-ben')).toBeVisible();
+});
+
 test('iki hayvan: biri yiyeceğini almadan bölüm bitmez; ikisine de sevdiği götürülünce geçer', async ({ page }) => {
     const n = 16;
     await page.addInitScript((k) => localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 4: k }, b: {} })), n);
@@ -135,6 +159,7 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1536, 730]]) {
             expect(b.width).toBeGreaterThanOrEqual(90);
             expect(b.x >= k.x && b.y >= k.y && b.x + b.width <= k.x + k.width && b.y + b.height <= k.y + k.height).toBe(true);
         }
+        t.push(await page.locator('.mk-ben').boundingBox());
         t.forEach((a, i) => t.slice(i + 1).forEach((b) => expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true)));
         expect(await page.evaluate(() => [...document.querySelectorAll('.mk-kap *')].filter((e) => !e.closest('.mk-durum') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && e.offsetParent).length)).toBe(0);
     });
