@@ -20,6 +20,7 @@ from paketle import sayfa  # noqa: E402  (ortak raf dizici)
 AD = 'minik-kodcu'
 RESIM = os.path.join(KOK, 'assets', 'images', 'oyun')
 HEDEF = os.path.join(RESIM, AD)
+YENI = os.path.join(KOK, 'tools', 'minik-kodcu-gorsel')      # buraya konan <ad>.png / .webp eskisinin yerine geçer (nesne: saydam, alt ortası yere basar; zemin: dikişsiz kare)
 DOST = ['tavsan', 'penguen', 'kedi', 'baykus', 'panda', 'kaplumbaga', 'rakun', 'koala', 'kuzu', 'kopek']
 ZIP = [f'zip_{y}_{h}' for y in ('on', 'arka', 'yan') for h in ('dur_0', 'dur_1', *(f'yuru_{i}' for i in range(6)))]
 SAYFA = {   # sayfa → [(kaynak oyun, kaynaktaki ad, buradaki ad)]
@@ -43,12 +44,26 @@ def tablo(oyun):
     return tek, {a: json.loads(v) for a, v in kare.items()}
 
 
+def yeni_resim(ad):
+    for u in ('.png', '.webp'):
+        if os.path.exists(os.path.join(YENI, ad + u)):
+            return Image.open(os.path.join(YENI, ad + u))
+    return None
+
+
 def main():
     os.makedirs(HEDEF, exist_ok=True)
     T, acik, kareler = {}, {}, {}
     for s, liste in SAYFA.items():
         parca = []
         for oyun, ad, yeni in liste:
+            im = yeni_resim(yeni)
+            if im:
+                im = im.convert('RGBA')
+                im = im.crop(im.getchannel('A').point(lambda a: 255 * (a > 8)).getbbox())
+                im.thumbnail((320, 320), Image.LANCZOS)
+                parca.append((yeni, im, im.width / 60, 30, im.height * 60 / im.width))
+                continue
             if oyun not in T:
                 T[oyun] = tablo(oyun)
             p = T[oyun][1][ad]
@@ -60,6 +75,11 @@ def main():
         kareler.update(sayfa(s, parca, HEDEF))
     tek = {}
     for z in ZEMIN:
+        im = yeni_resim(z)
+        if im:
+            im.convert('RGB').resize((640, 640), Image.LANCZOS).save(os.path.join(HEDEF, z + '.webp'), quality=86, method=6)
+            tek[z] = [640, 640, 360, 360, 180.0, 180.0]
+            continue
         shutil.copyfile(os.path.join(RESIM, 'labirent-avcisi', z + '.webp'), os.path.join(HEDEF, z + '.webp'))
         tek[z] = T['labirent-avcisi'][0][z]
     ozet = hashlib.sha256()
