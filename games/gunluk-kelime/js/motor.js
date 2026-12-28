@@ -7,6 +7,7 @@
      o.bas('tr', 'DENİZ') → { tur }      kisa · bilinmiyor · unlusuz · ayni · kilitli (kâğıt gitmez) | yanlis · dogru · bilemedi | izBasildi
                                          yanlis: `ilk` = çocuğun ilk kez gördüğü işaretler [[durum, harf], …] (bir kez döner)
      o.ipucuAc('tr') · o.ipuclari('tr') · o.gunBak() · o.raf() · o.hatirla() · o.hatirYanit(i)
+     const z = GunlukMotor.dizgi(acikHarfler, sozcukMu);   yuvalardaki harfler: z.harf(h) · z.sil() · z.sec(k) · z.yuvalar() · z.oku()
    Sonuç (puan, seri, arşiv) son basışın içinde BİR kez yazılır; ekran ne yaparsa yapsın yitmez, ikilenmez.
 
    Kayıt (eski sürüm açınca da bozulmaz)
@@ -46,6 +47,68 @@
         const h = /[\p{L}\p{M}]/u, C = [...(cumle || '')], S = [...sozcuk], es = (a, b) => buyut(a, dil) === buyut(b, dil);
         for (let i = 0; i + S.length <= C.length; i++) if (S.every((x, k) => es(C[i + k], x)) && !(i && h.test(C[i - 1])) && !(C[i + S.length] && h.test(C[i + S.length]))) return [C.slice(0, i).join(''), C.slice(i + S.length).join('')];
         return null;
+    }
+
+    /* ---- dizgi çubuğu ---- */
+    /** Açık harfi kimi çocuk yeniden yazar, kimi atlayıp yalnız eksikleri yazar. İkisine de uyan bütün dizilişler denenir (`bas` yuvasından başlar, sondan başa döner):
+        gerçek bir sözcüğü tamamlayan seçilir, yoksa ilki (yazılan harf açık harfle aynıysa onun üstüne oturur). Hiçbiri sığmıyorsa null. */
+    function yerlestir(T, acik, bas, sozcukMu) {
+        const L = acik.length, Y = [], yer = (p) => (bas + p) % L;
+        (function git(i, p, c) {
+            if (i === T.length) { Y.push(c); return; }
+            if (p >= L) return;
+            const k = yer(p);
+            if (!acik[k] || acik[k] === T[i]) git(i + 1, p + 1, c.map((h, n) => (n === k ? T[i] : h)));
+            if (acik[k]) git(i, p + 1, c);                      // açık harf atlandı
+        })(0, 0, acik.map(() => ''));
+        const dolu = (c) => c.map((h, k) => h || acik[k]);
+        return Y.find((c) => dolu(c).every(Boolean) && sozcukMu(dolu(c).join(''))) || Y[0] || null;
+    }
+    /** Yuvaların durumu. acikAl() → yuva yuva açık harfler ('' boş). Harf akışla dizilir; yuvaya dokunan çocuk için dizilmişler yerinde sabitlenir,
+        akış o yuvadan sürer. Boş yerlere sığmayan yazı başka bir sözcüktür: açık harflerin üstüne baştan dizilir. */
+    function dizgi(acikAl, sozcukMu = () => false) {
+        let T = [], sabit = [], bas = 0, secili = false;
+        const elle = () => secili || sabit.some(Boolean);
+        const zemin = () => acikAl().map((h, k) => (secili && k === bas ? '' : sabit[k] || h));
+        const akis = () => yerlestir(T, zemin(), bas, sozcukMu);
+        const yuvalar = () => { const c = akis(), A = acikAl(); return A.map((_, k) => (c ? c[k] || sabit[k] : T[k]) || ''); };
+        const gorunen = () => { const A = acikAl(); return yuvalar().map((h, k) => h || A[k]); };
+        const temizle = () => { T = []; sabit = []; bas = 0; secili = false; };
+        const cikar = (k) => { sabit = yuvalar(); sabit[k] = ''; T = []; };
+        const z = {
+            yuvalar, temizle,
+            oku: () => gorunen().join(''),
+            dolu: () => yuvalar().some(Boolean),
+            tam: () => gorunen().every(Boolean),
+            /** Sıradaki harfin oturacağı yuva; yer kalmadıysa -1 */
+            siradaki() {
+                const G = gorunen(), L = G.length;
+                if (secili && !T.length) return bas;
+                if (!akis()) return T.length < L ? T.length : -1;
+                for (let p = 0; p < L; p++) if (!G[(bas + p) % L]) return (bas + p) % L;
+                return -1;
+            },
+            harf(h) { if (T.length >= acikAl().length) return false; T.push(h); if (elle() && !akis()) { T.pop(); return false; } return true; },
+            /** Son yazılanı siler; akışta harf kalmadıysa en sağdakini */
+            sil() {
+                if (T.length) { T.pop(); if (!T.length && !sabit.some(Boolean)) temizle(); return true; }
+                const c = yuvalar(); let k = c.length - 1;
+                while (k >= 0 && !c[k]) k--;
+                if (k < 0) { temizle(); return false; }
+                z.sec(k); if (!sabit.some(Boolean)) temizle();
+                return true;
+            },
+            /** Yuvaya dokunuldu: dizilmiş harf çıkar, sıradaki harf buraya oturur. Açık harfe dokunmak bir şey yapmaz. */
+            sec(k) {
+                const c = yuvalar();
+                if (!c[k] && (acikAl()[k] || k === z.siradaki())) return '';
+                cikar(k); bas = k; secili = true;
+                return c[k] ? 'cikti' : 'secildi';
+            },
+            /** Yazarken k. harf açıldı (once: açılmadan önceki yuvalar): akış yeniden dizilir; dizilemiyorsa harfler yerinde kalır, açılanın üstündeki uymayan harf çekilir. Hepsi açıldıysa çubuk boşalır */
+            ac(k, once) { const h = acikAl()[k]; if (h && !elle() && akis()) return; temizle(); if (h) sabit = once.map((x, n) => (n === k && x !== h ? '' : x || '')); },
+        };
+        return z;
     }
 
     function kur({ banka, isaretle, gecerliMi = () => null, simdi = () => Date.now(), yaz = () => {}, gonder = () => {} }) {
@@ -110,19 +173,24 @@
         }
 
         /* ---------------- ipuçları ---------------- */
-        function ipuclari(t) {
+        /** Giden her kâğıdın açtığı ve şimdiye dek bilinen harfler */
+        function acilanlar(t) {
             const H = [...t.hedef], L = H.length, n = t.rows.length, bilinen = H.map(() => false), verilen = H.map(() => false), s = t.satir;
             const varMi = (ne) => (ne === 'ipucu' ? !!s.ipucu : !!(t.dil === 'tr' ? s.anlam : s.tr));
             const siradaki = () => bilinen.indexOf(false);
             const acilan = [];                                      // k. kâğıdın açtığı: 'ipucu' | 'anlam' | harfin yeri | null
             const ac = (ne) => { if ((ne === 'ipucu' || ne === 'anlam') && varMi(ne)) return ne; if (!ne) return null; const y = ne === 'ilk' && !bilinen[0] ? 0 : siradaki(); if (y < 0) return null; bilinen[y] = verilen[y] = true; return y; };
             for (let k = 0; k < n; k++) { t.rows[k].marks.forEach((m, i) => { if (m === 'g' && i < L) bilinen[i] = true; }); acilan.push(k < KAGIT - 1 ? ac(ADIM[t.dil][k]) : null); }
+            return { harfler: H.map((h, i) => (t.iz || bilinen[i] ? h : '')), verilen, acilan, varMi, siradaki };
+        }
+        function ipuclari(t) {
+            const { harfler, verilen, acilan, varMi, siradaki } = acilanlar(t), n = t.rows.length, s = t.satir;
             const yeni = !t.bitti && n < KAGIT - 1 ? ADIM[t.dil][n] : null;
             const acikMi = (ne) => acilan.includes(ne);
             return {
                 konu: s.konu || '', cumle: bol(s.cumle, s.s, t.dil), ipucu: acikMi('ipucu') ? s.ipucu : '',
                 anlam: acikMi('anlam') ? (t.dil === 'tr' ? s.anlam : s.tr) : '', cumleTr: acikMi('anlam') && t.dil === 'en' ? s.cumleTr || '' : '',
-                harfler: H.map((h, i) => (t.iz || bilinen[i] ? h : '')), verilen, acilan,
+                harfler, verilen, acilan,
                 kolAcik: !!yeni && ((['ipucu', 'anlam'].includes(yeni) && varMi(yeni)) || siradaki() >= 0),
             };
         }
@@ -162,6 +230,9 @@
 
         /** t: tahta ya da 'tr' | 'en' (bugünün tahtası) */
         const tahtaAl = (t) => (typeof t === 'string' ? T[t] : t);
+        /** Dizgi çubuğu için. Bütün harfler açıksa (iz) sözcüğün tümü yeniden dizilir: boş yuvayla BAS'a basan bedava kazanmasın */
+        const acikHarfler = (hangi) => { const H = acilanlar(tahtaAl(hangi)).harfler; return H.every(Boolean) ? H.map(() => '') : H; };
+        const sozcukMu = (hangi, w) => { const t = tahtaAl(hangi); return !!satirBul(t.dil, w) || (t.dil === 'tr' && gecerliMi(w) === true); };
         function bas(hangi, yazi) {
             const t = tahtaAl(hangi), L = BOY[t.dil];
             if (t.bitti && !t.iz) return { tur: 'kilitli' };
@@ -235,8 +306,8 @@
             return { dogru, soru: s };
         }
 
-        return { yukle, tazele, bas, ipucuAc, ipuclari: (h) => ipuclari(tahtaAl(h)), kagit: (h) => kagit(tahtaAl(h)), tahta: tahtaAl, gunBak, yeniGunVar, seri, sayfa, raf, eksikler, eskiTahta, hatirla, hatirYanit, gununSozcugu, bugun, istatistik: () => ist, bankaDil };
+        return { yukle, tazele, bas, ipucuAc, ipuclari: (h) => ipuclari(tahtaAl(h)), acikHarfler, sozcukMu, kagit: (h) => kagit(tahtaAl(h)), tahta: tahtaAl, gunBak, yeniGunVar, seri, sayfa, raf, eksikler, eskiTahta, hatirla, hatirYanit, gununSozcugu, bugun, istatistik: () => ist, bankaDil };
     }
 
-    return { KAGIT, GERI, BOY, SAYI, ADIM, UNLU, COZ, SAVE, STATS, gunNo, gunAdi, gunOku, gunTarih, karisik, bol, buyut, puan, muhur, kur };
+    return { KAGIT, GERI, BOY, SAYI, ADIM, UNLU, COZ, SAVE, STATS, gunNo, gunAdi, gunOku, gunTarih, karisik, bol, buyut, puan, muhur, yerlestir, dizgi, kur };
 });
