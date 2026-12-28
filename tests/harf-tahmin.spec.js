@@ -288,6 +288,27 @@ test('hızlı çift dokunuş: "Zıp\'la oyna" ve "Sonraki"den hemen sonra gelen 
     expect(await soylenen()).toBe(1);
 });
 
+test('hızlı çift dokunuş: "Hızlı Oyun"dan sonra gelen dokunuş kelime kutusuna harf yazmaz', async ({ context }) => {
+    const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 320, height: 568 }), kutular = B.p.locator('.word-box'), taze = B.p.locator('[data-taze]');
+    await A.p.locator('.lobby-name-input').fill('Ada');
+    await A.p.locator('.lobby-btn-quick').click();
+    const oda = await A.p.locator('.lobby-code').textContent();
+    await expect.poll(() => B.p.evaluate((o) => !!window.__rtdb.get(`lobbies/${o}/presence/host`), oda)).toBe(true);
+    await B.p.locator('.lobby-name-input').fill('Bora');
+    await B.p.locator('.lobby-btn-quick').scrollIntoViewIfNeeded();
+    const r = await B.p.locator('.lobby-btn-quick').boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    // Yavaş bilgisayarda ikinci dokunuş 0,6 saniyelik süreye yetişmeyebilir: süre yalnız bu testte uzatılır
+    await B.p.evaluate(() => { const f = window.setTimeout; window.setTimeout = (is, ms, ...a) => f(is, ms === 600 ? 3000 : ms, ...a); });
+    await B.p.mouse.click(x, y);
+    await B.p.locator('.word-setup').waitFor();
+    await B.p.mouse.click(x, y);
+    await expect(taze).toHaveCount(0);
+    expect((await kutular.allTextContents()).join('')).toBe('');
+    // Düğmenin yerinde gerçekten klavye var; az sonra aynı yer yazar
+    await B.p.mouse.click(x, y);
+    await expect(B.p.locator('.word-box.filled')).toHaveCount(1);
+});
+
 test('hareket açıkken: harf tuştan tabelaya uçar, öğesi birikmez; hareket azaltılınca uçmaz', async ({ context }) => {
     const p = await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
     await p.locator('.it-dukkan[data-dukkan="1"]').click();
@@ -359,7 +380,7 @@ test('ELMA gerçek klavyeyle ve tableti tutan parmak ekranda dururken yazılır'
     expect(await A.p.locator('.word-box').allTextContents()).toEqual(['E', 'L', 'M', 'A']);
     if (browserName === 'chromium') {                             // iki parmak: CDP yalnız Chromium'da
         const c = await context.newCDPSession(B.p), duran = { x: 195, y: 20, id: 1 };
-        await B.p.locator('.word-boxes').waitFor();
+        await expect(B.p.locator('.word-setup')).not.toHaveAttribute('data-taze', /.*/);
         await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [duran] });
         for (const h of 'ELMA') {
             const r = await B.p.locator(`.word-setup [data-harf="${h}"]`).boundingBox(), yazan = { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 2 };

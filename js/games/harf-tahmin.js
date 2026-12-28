@@ -388,6 +388,7 @@ const HarfTahmin = (() => {
         yaz(ekran, api) {
             const M = HarfTahminMotor, al = (q) => ekran.querySelector(q), kutular = al('.word-boxes'), durum = al('.word-setup-status'), gir = al('.word-gir');
             ekran.classList.add('it-yaz', 'duz');
+            HarfTahminSahne.taze(ekran);                    // "Katıl"a, "Hızlı Oyun"a çift basan kutuya harf yazmasın
             HarfTahminSahne.resimler(ekran);
             ekran.style.setProperty('--n', api.uzunluk);
             al('h2').textContent = 'Tabelana bir kelime sakla';
