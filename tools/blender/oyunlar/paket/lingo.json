@@ -1,0 +1,11 @@
+{
+ "_aciklama": "bkz. ../paket.json. paketle.py lingo <kendi çekim klasörün> <hazir klasörü>; hazir: balon-labirenti/el, renk-eslestirme/kelebek_n, bilgi-kulesi/bulut_* (kitaplik.py al)",
+ "sayfa": {
+  "tirtil": ["bogum_*", "kuyruk_*", "bas_*", "dut", "dut_ham"],
+  "koza": ["koza_*", "kelebek", "kanat", "kelebek_n"],
+  "gok": ["bulut_*", "el"]
+ },
+ "tek": {"yaprak_taze": [84, 840], "yaprak_yazi": [84, 840], "dal": [80, 960], "agac": [74, 330], "kume": [80, 520], "bahce": [72, 1500]},
+ "html": {"el": 132, "dut": 96, "dut_ham": 96, "bas_bekle": 120, "bas_kaplan_bekle": 120, "bas_yunus_bekle": 120, "bas_kaplan_sevin": 200, "bas_yunus_sevin": 200},
+ "kalite": 84
+}

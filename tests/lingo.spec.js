@@ -1,263 +1,379 @@
 /* ============================================
-   Lingo testi — 9 bölümlük seri (2 → 10 harf), özet, tekrar etmeyen kelimeler.
+   Lingo (Büyüyen Tırtıl) testi — gerçek klavye ve dokunuşla, tarayıcıda.
    --------------------------------------------
-   Tarayıcısız: games/lingo/kelimeler.js kovaları (her uzunlukta ≥ MIN_PER_LEN kelime, yalnız Türkçe büyük harf,
-   tekrar yok). Tarayıcıda (/games/lingo/, hub yok): bölüm şeridi 9 hap, satırdaki kutu sayısı = harf sayısı,
-   ilk harf kilitli; "Pes et" ile 9 bölüm geçilir (her açıklanan kelime doğru uzunlukta, lingo_used'a yazılır),
-   10 harf bitince özet katmanı (0 / 9, toplam puan), "Yeni seri" 2 harfe döner ve açıklanan kelimeler tekrar
-   etmez. Doğru tahmin akışı: açıklanan kelimeyi yeni seride yakalayınca değil — kilitli ilk harf + gizli
-   girdiye yazılan doğru kelimeyle (page.evaluate ile hedef okunmaz; oyun pes edilince kelimeyi söyler, aynı
-   kelime ikinci seride GELMEZ, bu yüzden kazanma akışı "Sözlük kontrolü" kapalıyken rastgele değil,
-   2 harfli kovada deneme-yanılmayla sınanır: 29 harften en çok 5 deneme → ilk bölüm kazanılamayabilir; o yüzden
-   puan > 0 koşulu yerine ÖZETİN puanı ve bulunan sayısını tutarlı raporlaması denetlenir).
-   2 takım (3 → 10 harf, 8 bölüm), "2 Takım"a dokununca çıkan soru ve rekorun kelime bilinir bilinmez yazılması da burada
-   gerçek girişle denenir; kuralların tamamı tarayıcısız: node tests/lingo-motor.mjs
-   Çalıştırma: npm run test:lingo (PORT=8775 ile başka port).
+   • ana sayfadan dokuz kelime baştan sona: 540 puan, yıldız özetten önce karta yazılır, jeton kuyruğu, koza, yeni seri
+   • pes edilen kelimeler: doğru uzunluk, tekrar yok, özette anlamıyla
+   • ekran klavyesiyle yanlış tahmin: işaretler, yaprak, ileti; dayanan parmak varken de yazılır
+   • sayfa kapanıp açılınca kaldığı tahminden sürer; biten kelimede sıradaki gelir
+   • anlam panosu: 700 ms kilit, kendiliğinden geçiş, dokununca bekleme
+   • ilk kelimede duran çocuğa el doğru harfi gösterir; çift dokunuş alttaki tuşa, panoya, geri bildirime ve "Pes et"e ikinci kez geçmez
+   • "2 Takım" sorusu; süre gizli sekmede başlamaz; bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür
+   Kuralların tamamı tarayıcısız: node tests/lingo-motor.mjs · İkisi birden: npm run test:lingo (PORT=8775 ile başka port)
    ============================================ */
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
 const { test, expect } = require('@playwright/test');
+const { seedGuest } = require('./helpers/guest-seed');
 
-const ROOT = path.resolve(__dirname, '..');
-const MIN_LEN = 2, MAX_LEN = 10, ROUNDS = MAX_LEN - MIN_LEN + 1;
-const MIN_PER_LEN = 20;
-const TR_UPPER = /^[ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ]+$/;
-
-function loadWords() {
-    const ctx = { window: {} };
-    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'games', 'lingo', 'kelimeler.js'), 'utf8'), ctx);
-    return ctx.window.LINGO_KELIMELER;
+const KELIME = { 2: 'AY', 3: 'KUŞ', 4: 'KEDİ', 5: 'KALEM', 6: 'YASTIK', 7: 'KELEBEK', 8: 'BİSİKLET', 9: 'SALYANGOZ', 10: 'KAPLUMBAĞA' };
+const acik = (n) => (n <= 6 ? [0] : n <= 8 ? [0, 4] : [0, 3, 6]);
+/** Yarım seri kaydı: n harfli kelimede, bilinen kelimeyle. Kendi kaydımızın biçimi (games/lingo/js/motor.js, D.seri) */
+const seri = (n, ek = {}) => ({ yildiz: 1, seri: { v: 1, m: 'solo', b: n - 2, w: KELIME[n], k: acik(n), h: [], p: [0, 0], s: Array.from({ length: n - 2 }, (_, i) => ({ w: KELIME[i + 2], r: 0, t: 0 })), r: 0, c: 0, a: 0, j: 0, x: 0, o: null, ...ek } });
+const kayitla = (page, used, stats) => page.addInitScript(([u, s]) => { if (localStorage.lingo_used) return; if (u) localStorage.lingo_used = JSON.stringify(u); if (s) localStorage.lingo_stats = JSON.stringify(s); }, [used, stats]);
+const oku = (page, ad) => page.evaluate((a) => JSON.parse(localStorage.getItem(a) || 'null'), ad);
+/** Boş boğumların harfleri: gizli kelime çocuğun kendi cihazındaki kayıttadır */
+const eksik = async (f) => f.evaluate(() => { const s = JSON.parse(localStorage.lingo_used).seri; return Array.from(s.w).filter((_, i) => !s.k.includes(i)).join(''); });
+/** Gerçek tuş vuruşu; Türkçe harfin tuşu test klavyesinde yok (US), o harf aynı olayla çerçeveye verilir */
+async function yaz(page, f, w) {
+    for (const h of Array.from(w)) {
+        if (/[A-Z]/.test(h)) await page.keyboard.press(h === 'I' ? 'Shift+KeyI' : h.toLowerCase());
+        else await f.evaluate((key) => { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); }, h.toLocaleLowerCase('tr'));
+    }
 }
+const boy = (f, n) => expect(f.locator('.tirtil .tile')).toHaveCount(n);
+const sonraki = async (f) => { const b = f.locator('#nextBtn'); await expect(b).toBeVisible(); await f.waitForTimeout(760); await b.click(); };
 
-test.describe('kelime havuzu (tarayıcısız)', () => {
-    test(`her uzunlukta (${MIN_LEN}–${MAX_LEN}) en az ${MIN_PER_LEN} kelime; yalnız Türkçe büyük harf; kova = gerçek uzunluk; tekrar yok`, () => {
-        const W = loadWords();
-        const all = [];
-        for (let n = MIN_LEN; n <= MAX_LEN; n++) {
-            const list = W[n] || [];
-            expect(list.length, `${n} harf`).toBeGreaterThanOrEqual(MIN_PER_LEN);
-            for (const w of list) {
-                expect(w, `${w}: yalnız Türkçe büyük harf`).toMatch(TR_UPPER);
-                expect(Array.from(w).length, `${w}: ${n} harf olmalı`).toBe(n);
-                all.push(w);
-            }
-        }
-        expect(new Set(all).size, 'tekrar eden kelime').toBe(all.length);
-        expect(Object.keys(W).map(Number).sort((a, b) => a - b)).toEqual(Array.from({ length: ROUNDS }, (_, i) => MIN_LEN + i));
-    });
+test.beforeEach(async ({ page }) => {
+    const hata = page['hatalar'] = [];
+    page.on('pageerror', (e) => hata.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket|firebase/i.test(m.text())) hata.push(m.text()); });
+});
+test.afterEach(({ page }) => { expect(page['hatalar'], 'JS hatası / console.error').toEqual([]); });
+
+test('ana sayfadan baştan sona: dokuz kelime bilinir, 540 puan; yıldız özetten önce karta yazılır; yeni seri 2 harften başlar', async ({ page }) => {
+    test.setTimeout(120_000);
+    await seedGuest(page.context(), ['lingo']);
+    await page.goto('/?oyun=lingo');
+    await expect(page.locator('iframe.lingo-iframe')).toBeVisible();
+    await expect.poll(() => page.frames().some((x) => x.url().includes('/games/lingo/'))).toBe(true);
+    const f = page.frames().find((x) => x.url().includes('/games/lingo/'));
+    const yildiz = () => page.evaluate(() => { const g = JSON.parse(localStorage.oyun_bahcesi_progress).games.lingo; return g && g.levels[1] ? g.levels[1].stars : 0; });
+    const gorulen = [];
+    await expect.poll(() => f.evaluate(() => document.hasFocus()), 'tuşlar tıklamadan oyuna gider').toBe(true);
+    for (let n = 2; n <= 10; n++) {
+        await boy(f, n);
+        await expect(f.locator('.tirtil .tile.lock')).toHaveCount(acik(n).length);
+        await expect(f.locator('#konu')).toContainText(`${n} harf`);
+        await expect(f.locator('#ipucuYazi')).not.toBeEmpty();
+        await expect(f.locator('#levels .lv')).toHaveCount(9);
+        const w = await eksik(f);
+        await yaz(page, f, w);
+        await expect(f.locator('.tirtil .tile.filled')).toHaveCount(w.length);
+        await page.keyboard.press('Enter');
+        await expect(f.locator('#levels .lv.ok')).toHaveCount(n - 1);
+        await expect(f.locator('#nextBtn')).toBeVisible();
+        gorulen.push(await f.locator('#kelimeYazi').textContent());
+        await expect(f.locator('#kazanc')).toHaveText(`+${n * 10} puan`);
+        if (n === 10) { expect(await yildiz(), 'özet açılmadan').toBe(3); expect(await oku(page, 'lingo_stats')).toEqual({ best: 540, episodes: 1 }); }
+        await sonraki(f);
+    }
+    expect(new Set(gorulen).size).toBe(9);
+    await expect(f.locator('body')).toHaveClass(/kozada/);
+    await expect(f.locator('#summary')).toBeVisible({ timeout: 15_000 });
+    await expect(f.locator('.sumScore')).toContainText('540');
+    await expect(f.locator('.yildizlar img.var')).toHaveCount(3);
+    await expect(f.locator('.sumStat').first()).toContainText('9 / 9');
+    await expect(f.locator('.bilinmeyen')).toHaveCount(0);
+    await f.waitForTimeout(760);
+    await page.keyboard.press('Enter');                      // odak "Yeni seri"de
+    await expect(f.locator('#summary')).toBeHidden();
+    await boy(f, 2);
+    expect((await oku(page, 'lingo_used')).seri.s).toEqual([]);
 });
 
-test.describe('seri akışı (/games/lingo/)', () => {
-    test.beforeEach(async ({ page }) => {
-        const errors = [];
-        page.on('pageerror', (e) => errors.push(String(e)));
-        page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-        page.errorsSeen = errors;
-    });
+test('pes edilen dokuz kelime: her biri doğru uzunlukta, özette yazar, sonraki seride tekrar gelmez', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/games/lingo/');
+    const gorulen = [];
+    const pesle = async (n) => {
+        await boy(page, n);
+        await page.locator('#pesBtn').click();
+        const w = (await page.locator('#kelimeYazi').textContent()) || '';
+        expect(Array.from(w).length, w).toBe(n);
+        await expect(page.locator('#levels .lv').nth(n - 2)).toHaveClass(/\bno\b/);
+        await expect(page.locator('#pesBtn')).toBeHidden();
+        await sonraki(page);
+        return w;
+    };
+    for (let n = 2; n <= 10; n++) gorulen.push(await pesle(n));
+    await expect(page.locator('#summary')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.sumScore')).toContainText('0');
+    await expect(page.locator('.yildizlar img.var')).toHaveCount(1);
+    await expect(page.locator('.bilinmeyen li')).toHaveCount(9);
+    for (const w of gorulen) await expect(page.locator('.bilinmeyen')).toContainText(w);
+    expect(await oku(page, 'lingo_stats')).toEqual({ best: 0, episodes: 1 });
+    expect(await oku(page, 'bilnet_score_queue')).toBeNull();
+    await page.waitForTimeout(760);
+    await page.locator('#againBtn').click();
+    for (let n = 2; n <= 4; n++) expect(gorulen).not.toContain(await pesle(n));
+});
 
-    const tilesInRow = (page, r) => page.locator('#board .row').nth(r).locator('.tile');
-    const curLevel = (page) => page.locator('#levels .lv.cur');
+test('ekran klavyesi: yanlış tahmin yaprağa yazılır, işaretler ve ileti doğru; elini dayamış parmak yazmayı durdurmaz', async ({ page }) => {
+    await kayitla(page, seri(5));
+    await page.goto('/games/lingo/');
+    await boy(page, 5);
+    await expect(page.locator('.tirtil .tile.lock')).toHaveText('K');
+    const bas = async (h) => {
+        await page.locator(`#kb [data-harf="${h}"]`).dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: false, bubbles: true });
+        await page.locator(`#kb [data-harf="${h}"]`).dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: false, bubbles: true });
+    };
+    await page.locator('#tuval').dispatchEvent('pointerdown', { pointerId: 3, pointerType: 'touch', isPrimary: true, bubbles: true });   // tableti tutan başparmak kalkmadan
+    for (const h of 'EMAN') await bas(h);
+    await expect(page.locator('.tirtil .tile')).toHaveText(['K', 'E', 'M', 'A', 'N']);
+    await bas('Sil');
+    await expect(page.locator('.tirtil .tile').nth(4)).toBeEmpty();
+    await bas('Gir');
+    await expect(page.locator('#msg')).toContainText('Bir boğum boş kaldı');
+    await expect(page.locator('#board .row .tile')).toHaveCount(0);
+    await bas('N'); await bas('Gir'); await bas('Gir');                             // Gir'e çift basış: söz de işaretler de kalır
+    await expect(page.locator('#msg')).toContainText('3 harf başka yerde');      // KALEM ↔ KEMAN
+    await bas('Gir');
+    await expect(page.locator('#msg')).toContainText('3 harf başka yerde');
+    await expect(page.locator('#board .row .tile')).toHaveCount(5);
+    const satir = page.locator('#board .row').first().locator('.tile');
+    await expect(satir).toHaveText(['K', 'E', 'M', 'A', 'N']);
+    expect(await satir.evaluateAll((L) => L.map((e) => (e.className.match(/hi-(\w+)/) || [])[1]))).toEqual(['yerinde', 'baska', 'baska', 'baska', 'yok']);
+    await expect(page.locator('#kb [data-harf="N"]')).toHaveClass(/hi-yok/);
+    await expect(page.locator('#kb [data-harf="A"]')).toHaveClass(/hi-baska/);
+    for (const h of 'IĞJÖ') await bas(h);
+    await bas('Gir');
+    await expect(page.locator('#msg')).toContainText('Bu harfler yok');
+    // Harfler dönerken yazmaya başlayan çocuğun harfi yitmez
+    for (const h of 'ALEM') await bas(h);
+    await expect(page.locator('.tirtil .tile')).toHaveText(['K', 'A', 'L', 'E', 'M']);
+    await bas('Gir');
+    await expect(page.locator('#kazanc')).toHaveText('+30 puan');
+    const d = page.locator('#nextBtn'); await expect(d).toBeVisible(); await page.waitForTimeout(760);
+    await d.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', bubbles: true });
+    const r = await d.boundingBox();
+    await d.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', bubbles: true, clientX: (r ? r.x : 0) + 20, clientY: (r ? r.y : 0) + 20 });
+    await boy(page, 6);
+});
 
-    test('9 bölüm 2→10 harf: kutu sayısı = harf, ilk harf kilitli, pes edilen kelimeler doğru uzunlukta ve tekrar etmez; özet; yeni seri 2 harfe döner', async ({ page }) => {
-        await page.goto('/games/lingo/');
-        await expect(page.locator('#levels .lv')).toHaveCount(ROUNDS);
-        await expect(page.locator('#levels .lv').first()).toHaveText(String(MIN_LEN));
-        await expect(page.locator('#levels .lv').last()).toHaveText(String(MAX_LEN));
-        await expect(curLevel(page)).toHaveText(String(MIN_LEN));
-        await expect(page.locator('#msg')).toContainText(`Bölüm 1/${ROUNDS}`);
+test('sayfa kapanınca kaldığı tahminden sürer; rekor ve jeton o anda yazılı, yeniden açınca ikinci kez yazılmaz', async ({ page }) => {
+    await kayitla(page, seri(5, { p: [80, 0] }), { best: 80, episodes: 2 });
+    await page.goto('/games/lingo/');
+    await boy(page, 5);
+    await yaz(page, page, 'EMAN'); await page.keyboard.press('Enter');
+    await page.reload();                                     // harfler dönerken
+    await boy(page, 5);
+    await expect(page.locator('#board .row').first().locator('.tile')).toHaveText(['K', 'E', 'M', 'A', 'N']);
+    await expect(page.locator('#scores .sc').first().locator('b')).toHaveText('80');
+    await yaz(page, page, 'KALEM');                       // kelimeyi baştan yazan çocuk: açık K boğum harcamaz
+    await expect(page.locator('.tirtil .tile')).toHaveText(['K', 'A', 'L', 'E', 'M']);
+    await page.keyboard.press('Enter');
+    await page.reload();
+    await boy(page, 6);
+    await expect(page.locator('#scores .sc').first().locator('b')).toHaveText('120');
+    expect(await oku(page, 'lingo_stats')).toEqual({ best: 120, episodes: 2 });
+    expect(((await oku(page, 'bilnet_score_queue')) || []).map((x) => [x.gameId, x.score])).toEqual([['lingo', 100]]);
+});
 
-        const revealed = [];
-        for (let i = 0; i < ROUNDS; i++) {
-            const n = MIN_LEN + i;
-            await expect(curLevel(page), `bölüm ${i + 1}`).toHaveText(String(n));
-            await expect(tilesInRow(page, 0)).toHaveCount(n);
-            await expect(page.locator('#board .row').nth(0).locator('.tile.lock'), 'yalnız ilk harf açık').toHaveCount(1);
-            await expect(page.locator('#board .row:visible')).toHaveCount(5);
-            await expect(page.locator('#board')).toHaveAttribute('style', new RegExp(`--n:\\s*${n}\\b`));
-            await expect(page.locator('#nextBtn')).toHaveText('Pes et');
-            await page.locator('#nextBtn').click();
-            const word = (await page.locator('#msg .ans').textContent()).trim();
-            expect(Array.from(word).length, `${word}: ${n} harf`).toBe(n);
-            revealed.push(word);
-            await expect(page.locator('#levels .lv').nth(i)).toHaveClass(/\bno\b/);
-            await expect(page.locator('#nextBtn')).toHaveText(i < ROUNDS - 1 ? 'Sonraki kelime ▶' : 'Sonucu gör 🏁');
-            await page.locator('#nextBtn').click();
-        }
-        // Özet: 0 / 9 bulundu, toplam 0 puan, seri sayısı 1
-        const sum = page.locator('#summary');
-        await expect(sum).toBeVisible();
-        await expect(sum.locator('.sumTitle')).toContainText('Seri tamamlandı');
-        await expect(sum.locator('.sumScore')).toHaveText('0');
-        await expect(sum.locator('.sumStat').nth(0)).toContainText(`0 / ${ROUNDS}`);
-        await expect(sum.locator('.sumStat').nth(2)).toContainText('1');
-        await expect(sum.locator('.sumStrip .lv')).toHaveCount(ROUNDS);
-        // Kullanılanlar cihazda
-        const used = await page.evaluate(() => JSON.parse(localStorage.getItem('lingo_used') || '{}'));
-        for (const w of revealed) expect(used[String(Array.from(w).length)], w).toContain(w);
-        const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('lingo_stats') || '{}'));
-        expect(stats.episodes).toBe(1);
+test('anlam panosu: ikinci Enter atlatmaz (700 ms), sonra Enter geçirir; çizgi dolunca kendiliğinden geçer; dokunan bekletir', async ({ page }) => {
+    test.setTimeout(60_000);
+    await kayitla(page, seri(2));
+    await page.goto('/games/lingo/');
+    await boy(page, 2);
+    await yaz(page, page, 'Y'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
+    await expect(page.locator('#nextBtn')).toBeVisible();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    await boy(page, 2);
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Enter');
+    await boy(page, 3);
+    await expect(page.locator('#msg'), 'aynı Enter yeni kelimeyi boş göndermez').not.toContainText('boş kaldı');
+    await yaz(page, page, await eksik(page)); await page.keyboard.press('Enter');
+    await expect(page.locator('#nextBtn')).toBeVisible();
+    await expect(page.locator('.tirtil .tile'), '6 sn dolan çizgi').toHaveCount(4, { timeout: 9000 });
+    await yaz(page, page, await eksik(page)); await page.keyboard.press('Enter');
+    await expect(page.locator('#nextBtn')).toBeVisible(); await page.waitForTimeout(760);
+    await page.mouse.click(20, 300);
+    await page.waitForTimeout(6500);
+    await boy(page, 4);
+    await page.mouse.click(20, 300);
+    await boy(page, 5);
+});
 
-        // Yeni seri: 2 harfe döner; yeni serinin kelimeleri öncekilerle çakışmaz (kova 29+ → tekrar yok)
-        await sum.locator('#againBtn').click();
-        await expect(sum).toBeHidden();
-        await expect(curLevel(page)).toHaveText(String(MIN_LEN));
-        await expect(tilesInRow(page, 0)).toHaveCount(MIN_LEN);
-        await expect(page.locator('#msg')).toContainText(`Bölüm 1/${ROUNDS}`);
-        for (let i = 0; i < 3; i++) {
-            await page.locator('#nextBtn').click();
-            const word = (await page.locator('#msg .ans').textContent()).trim();
-            expect(revealed, `${word} ilk seride de çıkmıştı`).not.toContain(word);
-            await page.locator('#nextBtn').click();
-        }
-        expect(page.errorsSeen, 'JS hatası / console.error').toEqual([]);
-    });
+test('ilk kelimede duran çocuğa el doğru harfin tuşunu gösterir; dediği yapılınca kelime bilinir, sonra harf göstermez', async ({ page }) => {
+    await page.goto('/games/lingo/');
+    await boy(page, 2);
+    /** Parmak ucunun değdiği tuş */
+    const uc = () => page.evaluate(() => { const e = document.querySelector('#el'); if (!e || /** @type {HTMLElement} */ (e).hidden) return ''; const r = e.getBoundingClientRect(); return document.elementsFromPoint(r.left + r.width * 0.12, r.top + 8).map((x) => x.closest('[data-harf]')).filter(Boolean).map((x) => x && x.getAttribute('data-harf'))[0] || 'boş'; });
+    const w = await eksik(page);
+    await expect.poll(uc, { timeout: 12_000 }).toBe(w);
+    await page.locator(`#kb [data-harf="${w}"]`).click();
+    await expect.poll(uc, { timeout: 12_000 }).toBe('Gir');
+    await page.locator('[data-harf="Gir"]').click();
+    await expect(page.locator('#kazanc')).toHaveText('+20 puan');
+    await sonraki(page);
+    await boy(page, 3);
+    await page.waitForTimeout(5200);
+    expect(await uc(), 'harf yazmayı bilen çocuğa cevabı söylemez').toBe('');
+});
 
-    test('doğru tahmin: ilk denemede bulunan 2 harfli kelime = 2 × 2 × 5 = 20 puan, hap yeşil, seri sayacı 1', async ({ page }) => {
-        // Hedefi dışarıdan okumadan "doğru tahmin" üretmek için: kelimeyi pes edip öğren, sayfayı yenile ve
-        // (kova sıfırlanana dek tekrar gelmez) → bunun yerine 2 harfli kovayı tek kelimeye indirgeyip deterministik yap.
-        await page.addInitScript(() => {
-            document.addEventListener('DOMContentLoaded', () => {}, { once: true });
-            Object.defineProperty(window, 'LINGO_KELIMELER', {
-                configurable: true,
-                set(v) { v[2] = ['AT']; Object.defineProperty(window, 'LINGO_KELIMELER', { value: v, writable: true, configurable: true }); },
-                get() { return undefined; },
-            });
-        });
-        await page.goto('/games/lingo/');
-        await expect(tilesInRow(page, 0)).toHaveCount(2);
-        await expect(tilesInRow(page, 0).first()).toHaveText('A');
-        await page.locator('#board').click();
-        await page.keyboard.type('T');
-        await page.keyboard.press('Enter');
-        await expect(page.locator('#msg')).toContainText('+20 puan');
-        await expect(page.locator('#levels .lv').first()).toHaveClass(/\bok\b/);
-        await expect(page.locator('#scores .sc').first().locator('b')).toHaveText('20');
-        await expect(page.locator('#scores .sc').nth(1).locator('b'), 'seri').toHaveText('1');
-        await expect(page.locator('#nextBtn')).toHaveText('Sonraki kelime ▶');
-        await page.locator('#nextBtn').click();
-        await expect(curLevel(page)).toHaveText('3');
-        await expect(tilesInRow(page, 0)).toHaveCount(3);
+test('çift dokunuş tek dokunuştur: "Sonraki", "Devam et", pano ve takımda "Pes et"', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 608 });
+    await kayitla(page, seri(5));
+    await page.goto('/games/lingo/');
+    await boy(page, 5);
+    /** Aynı noktaya arada bekleme olmadan iki dokunuş: ikincisi o anda altta ne varsa ona gider. nokta: seçici ya da [x, y] */
+    const cift = (nokta) => page.evaluate((n) => {
+        const e = typeof n === 'string' ? document.querySelector(n) : null, r = e && e.getBoundingClientRect(), x = r ? r.left + r.width / 2 : +n[0], y = r ? r.top + r.height / 2 : +n[1];
+        for (const no of [11, 12]) for (const tur of ['pointerdown', 'pointerup']) (document.elementFromPoint(x, y) || document.body).dispatchEvent(new PointerEvent(tur, { bubbles: true, cancelable: true, pointerId: no, pointerType: 'touch', clientX: x, clientY: y }));
+    }, nokta);
+    const dolu = () => page.locator('.tirtil .tile.filled').count();
+    await page.locator('#ayarBtn').click();
+    await cift('#devamBtn');
+    await expect(page.locator('#ayar')).toBeHidden();
+    expect(await dolu(), '"Devam et"in altındaki tuş').toBe(0);
+    await yaz(page, page, 'ALEM'); await page.keyboard.press('Enter');
+    await expect(page.locator('#nextBtn')).toBeVisible(); await page.waitForTimeout(760);
+    await cift([60, 500]);
+    await expect(page.locator('#anlam'), 'çift dokunan da bekletir').toHaveClass(/bekler/);
+    await page.waitForTimeout(600);
+    await cift('#nextBtn');
+    await boy(page, 6);
+    expect(await dolu(), '"Sonraki"nin altındaki tuş').toBe(0);
+    await page.waitForTimeout(600);
+    const h = Array.from(await eksik(page))[0];                // kelime rastgele: eksik harf, açık harfle karışmaz
+    await page.locator(`#kb [data-harf="${h}"]`).click();
+    await expect(page.locator('.tirtil .tile.filled'), 'sonraki dokunuş yazar').toHaveText([h]);
+    // Takımda pes edenin ikinci dokunuşu rakibin tek hakkını da bitirmez
+    await page.evaluate((u) => { localStorage.lingo_used = JSON.stringify(u); }, seri(5, { m: 'team', s: [{ w: 'KUŞ', r: 1, t: 0 }, { w: 'KEDİ', r: 0, t: 1 }] }));
+    await page.reload(); await boy(page, 5);
+    await cift('#pesBtn');
+    await expect(page.locator('#msg')).toContainText('tek hakkınız var!');
+    await page.waitForTimeout(1200);
+    await expect(page.locator('#nextBtn')).toBeHidden();
+});
 
-        // Düğmeye tıklandıktan sonra Enter/Boşluk düğmeye "tık" olmaz (odak bırakılır): tahmin pes etmeye dönüşmez
-        expect(await page.evaluate(() => document.activeElement === document.getElementById('nextBtn')), 'odak düğmede kalmamalı').toBe(false);
-        await page.keyboard.press('Enter');
-        await page.keyboard.press(' ');
-        await expect(page.locator('#nextBtn')).toHaveText('Pes et');
-        await expect(page.locator('#msg .ans')).toHaveCount(0);
-        await expect(curLevel(page)).toHaveText('3');
-        // Odak zorla düğmeye verilse bile Enter oyun akışına gider: eksik tahmin → "Boş kutuları doldur", pes YOK
-        await page.locator('#nextBtn').focus();
-        await page.keyboard.type('A');
-        await expect(page.locator('#board .tile.filled'), 'harf kutuya girer (odak düğmedeyken de)').toHaveCount(1);
-        await page.keyboard.press('Enter');
-        await expect(page.locator('#msg')).toContainText('Boş kutuları doldur');
-        await expect(page.locator('#nextBtn')).toHaveText('Pes et');
-        await expect(page.locator('#msg .ans')).toHaveCount(0);
-        expect(page.errorsSeen, 'JS hatası / console.error').toEqual([]);
-    });
-
-    /** İki ve üç harfli kovayı tek kelimeye indirir: gerçek klavyeyle doğru tahmin yazılabilsin */
-    const kolayKova = (page) => page.addInitScript(() => {
-        Object.defineProperty(window, 'LINGO_KELIMELER', {
-            configurable: true,
-            set(v) { v[2] = ['AT']; v[3] = ['ELA']; Object.defineProperty(window, 'LINGO_KELIMELER', { value: v, writable: true, configurable: true }); },
-            get() { return undefined; },
-        });
-    });
-
-    test('rekor kelime bilinir bilinmez yazılır: Enter\'dan hemen sonra sayfa kapansa da "En iyi" durur', async ({ page }) => {
-        await kolayKova(page);
-        await page.goto('/games/lingo/');
-        await expect(tilesInRow(page, 0)).toHaveCount(2);
-        await page.keyboard.type('T');
-        await page.keyboard.press('Enter');
-        await page.reload();                                 // kutular dönerken
-        await expect(tilesInRow(page, 0)).toHaveCount(2);
-        await expect(page.locator('#scores .sc').nth(2).locator('b'), 'En iyi').toHaveText('20');
-        expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lingo_stats')))).toEqual({ best: 20, episodes: 0 });
-        expect(page.errorsSeen, 'JS hatası / console.error').toEqual([]);
-    });
-
-    test('"2 Takım" oynanan seriyi sormadan silmez; takımda 3 harften başlar, 8 bölüm; soru küçük ekrana sığar', async ({ page }) => {
-        await kolayKova(page);
-        await page.goto('/games/lingo/');
-        await expect(tilesInRow(page, 0)).toHaveCount(2);
-        await page.keyboard.type('T');
-        await page.keyboard.press('Enter');
-        await expect(page.locator('#msg')).toContainText('+20 puan');
-        await page.locator('.settings summary').click();
-        const takim = page.locator('#modeSeg [data-mode="team"]'), soru = page.locator('#soru'), puan = page.locator('#scores .sc').first().locator('b');
-        // Çerçeve boyları: 1366x768, 390x664, 320x454 dik telefon ve 568x320 yatay
-        for (const [width, height] of [[1334, 676], [358, 531], [288, 363], [552, 256]]) {
-            await page.setViewportSize({ width, height });
-            for (const aralik of ['0', '.05em']) {           // Linux ve Android yazıyı biraz geniş çizer
-                await page.evaluate((a) => { document.documentElement.style.letterSpacing = a; document.querySelectorAll('#soru *').forEach((e) => { e.style.letterSpacing = a; }); }, aralik);
-                await takim.click();
-                await expect(soru).toBeVisible();
-                await expect(page.locator('#soruDevam')).toBeFocused();
-                await page.evaluate(() => Promise.all(document.querySelector('#soru .sumCard').getAnimations().map((a) => a.finished)));   // kart büyüyerek gelir
-                const kusur = await page.evaluate(() => {
-                    const o = [], k = document.querySelector('#soru .sumCard').getBoundingClientRect();
-                    if (k.top < 0 || k.left < 0 || k.right > innerWidth || k.bottom > innerHeight) o.push(`kart taşıyor ${JSON.stringify(k)}`);
-                    document.querySelectorAll('#soru .sumCard > *, #soru button').forEach((e) => {
-                        const b = e.getBoundingClientRect();
-                        if (b.left < k.left || b.right > k.right || b.top < k.top || b.bottom > k.bottom || e.scrollWidth > e.clientWidth + 1) o.push(`${e.id || e.className} taşıyor`);
-                        if (e.tagName === 'BUTTON' && (b.height < 44 || b.width < 44)) o.push(`${e.id} ${b.width}x${b.height}`);
-                    });
-                    return o;
+test('"2 Takım" oynanan seriyi sormadan silmez; takımda 3 harften başlar, 8 kelime; soru küçük ekrana sığar', async ({ page }) => {
+    await kayitla(page, seri(2));
+    await page.goto('/games/lingo/');
+    await boy(page, 2);
+    await yaz(page, page, 'Y'); await page.keyboard.press('Enter');
+    await expect(page.locator('#nextBtn')).toBeVisible(); await page.mouse.click(20, 300);
+    const soru = page.locator('#soru'), puan = page.locator('#scores .sc').first().locator('b');
+    const takim = async () => { const b = page.locator('#modeSeg [data-mode="team"]'); if (await b.isVisible()) await b.click(); else { await page.locator('#ayarBtn').click(); await page.locator('#ayarKip [data-mode="team"]').click(); } };
+    // Çerçeve boyları: 1366x768, 390x664, 320x454 dik telefon ve 568x320 yatay
+    for (const [width, height] of [[1334, 676], [390, 608], [320, 398], [568, 274]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height]);
+        await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))); }));      // yerleşim sınıfları bir sonraki karede yazılır
+        for (const aralik of ['0', '.05em']) {               // Linux ve Android yazıyı biraz geniş çizer
+            await page.evaluate((a) => { document.querySelectorAll('.perde *').forEach((e) => { /** @type {HTMLElement} */ (e).style.letterSpacing = a; }); }, aralik);
+            await takim();
+            await expect(soru).toBeVisible();
+            await expect(page.locator('#soruDevam')).toBeFocused();
+            const kusur = await page.evaluate(async () => {
+                const o = [], kart = document.querySelector('#soru .sumCard'); if (!kart) return ['kart yok'];
+                await Promise.all(kart.getAnimations().map((a) => a.finished));
+                const k = kart.getBoundingClientRect();
+                if (k.top < 0 || k.left < 0 || k.right > innerWidth || k.bottom > innerHeight) o.push(`kart taşıyor ${JSON.stringify(k)}`);
+                document.querySelectorAll('#soru .sumCard > *, #soru button').forEach((e) => {
+                    const b = e.getBoundingClientRect();
+                    if (b.left < k.left || b.right > k.right || b.top < k.top || b.bottom > k.bottom || e.scrollWidth > e.clientWidth + 1) o.push(`${e.id || e.className} taşıyor`);
+                    if (e.tagName === 'BUTTON' && (b.height < 44 || b.width < 44)) o.push(`${e.id} ${b.width}x${b.height}`);
                 });
-                expect(kusur, `${width}x${height} ${aralik}`).toEqual([]);
-                await page.keyboard.type('E');                // soru açıkken harf oyuna gitmez
-                await page.keyboard.press('Enter');           // odak "Devam et"te
-                await expect(soru).toBeHidden();
-                await expect(puan).toHaveText('20');
-            }
-        }
-        await expect(page.locator('#modeSeg .on')).toHaveText('Tek oyuncu');
-        await takim.click();
-        // Tab ve Shift+Tab kartın içinde döner: arkadaki "Pes et" ve ayarlar klavyeyle de çalışmaz
-        for (const tus of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
-            await page.keyboard.press(tus);
-            expect(await page.evaluate(() => !document.activeElement.closest('.wrap')), tus).toBe(true);
-        }
-        await page.locator('#soruBastan').click();
-        await expect(soru).toBeHidden();
-        await expect(page.locator('#modeSeg .on')).toHaveText('2 Takım');
-        await expect(page.locator('#msg')).toContainText(`Bölüm 1/${ROUNDS - 1} · 3 harf`);
-        await expect(page.locator('#msg')).toContainText('Kaplanlar');
-        await expect(page.locator('#levels .lv:visible')).toHaveCount(ROUNDS - 1);
-        await expect(tilesInRow(page, 0)).toHaveCount(3);
-        await page.keyboard.type('LA');
-        await page.keyboard.press('Enter');
-        await expect(page.locator('#msg')).toContainText('+30 puan');
-        await page.locator('#nextBtn').click();
-        await expect(page.locator('#msg')).toContainText('Yunuslar');
-        expect(page.errorsSeen, 'JS hatası / console.error').toEqual([]);
-    });
-
-    test('tur bittikten hemen sonra ikinci Enter sonucu atlamaz (700 ms kilit); sonra Enter sonraki kelimeye geçer', async ({ page }) => {
-        await page.addInitScript(() => {
-            Object.defineProperty(window, 'LINGO_KELIMELER', {
-                configurable: true,
-                set(v) { v[2] = ['AT']; Object.defineProperty(window, 'LINGO_KELIMELER', { value: v, writable: true, configurable: true }); },
-                get() { return undefined; },
+                return o;
             });
-        });
+            expect(kusur, `${width}x${height} ${aralik}`).toEqual([]);
+            await yaz(page, page, 'E');                    // soru açıkken harf oyuna gitmez
+            await page.keyboard.press('Enter');               // odak "Devam et"te
+            await expect(soru).toBeHidden();
+            await expect(puan).toHaveText('20');
+        }
+    }
+    await takim();
+    for (const tus of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {      // arkadaki "Pes et" klavyeyle de çalışmaz
+        await page.keyboard.press(tus);
+        expect(await page.evaluate(() => !!document.activeElement && !document.activeElement.closest('#oyun')), tus).toBe(true);
+    }
+    await page.locator('#soruBastan').click();
+    await expect(soru).toBeHidden();
+    await expect(page.locator('#msg')).toContainText('Sıra: Kaplanlar');
+    await expect(page.locator('#levels .lv')).toHaveCount(8);
+    await boy(page, 3);
+    await page.locator('#pesBtn').click();
+    await expect(page.locator('#msg')).toContainText('Yunuslar: tek hakkınız var!');
+    await yaz(page, page, await eksik(page)); await page.keyboard.press('Enter');
+    await expect(page.locator('#kazanc')).toHaveText('+6 puan');
+    await expect(page.locator('#scores .sc b')).toHaveText(['0', '6']);
+    await sonraki(page);
+    await expect(page.locator('#msg')).toContainText('Sıra: Yunuslar');
+});
+
+test('süre: isteğe bağlı; gizli sekmede ve mola açıkken işlemez, dolunca bir hak gider', async ({ page }) => {
+    test.setTimeout(120_000);
+    await kayitla(page, { ...seri(4), sure: 1 });
+    await page.clock.install();
+    await page.goto('/games/lingo/');
+    await boy(page, 4);
+    await expect(page.locator('#timer')).toBeVisible();
+    const gizle = (g) => page.evaluate((x) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }, g);
+    const olcek = () => page.locator('#timerBar').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 500)));      // saat yalnız elle yürür
+    // Çeyrek saniyelik adımlar (oyunun bir karede saydığı en uzun süre): WebKit'te binlerce kare çizdirmeden saati ilerletir
+    const gec = async (ms) => { for (let t = 0; t < ms; t += 250) await page.clock.fastForward(250); };
+    await gec(3000); expect(await olcek()).toBeLessThan(0.95);
+    await gizle(true); const a = await olcek(); await gec(4000); expect(await olcek()).toBe(a); await gizle(false);
+    await page.locator('#ayarBtn').click(); await gec(200); const b = await olcek(); await gec(4000); expect(await olcek()).toBe(b);
+    await page.locator('#devamBtn').click();
+    await gec(21_000);
+    await expect(page.locator('#msg')).toContainText('Süre doldu');
+    expect((await oku(page, 'lingo_used')).seri.h).toEqual(['']);
+    await page.locator('#ayarBtn').click();
+    await page.locator('label:has(#timerChk)').click();
+    await expect(page.locator('#timer')).toBeHidden();
+    expect((await oku(page, 'lingo_used')).sure).toBeUndefined();
+});
+
+test('bütün boylarda ipucu, tırtıl, ileti ve klavye birlikte görünür; harf kutuları ve tuşlar yeterince büyük', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // [en, boy, en küçük boğum]: çerçevenin boyları (site çubuğu düşülmüş)
+    const BOY = [[1334, 533, 56], [390, 608, 32], [844, 344, 32], [320, 512, 25], [768, 968, 56], [1888, 853, 100], [780, 268, 28], [360, 484, 28], [320, 398, 22], [568, 228, 22]];
+    for (const n of [2, 5, 10]) {
         await page.goto('/games/lingo/');
-        await expect(tilesInRow(page, 0)).toHaveCount(2);
-        await page.locator('#board').click();
-        await page.keyboard.type('T');
-        await page.keyboard.press('Enter');
-        await expect(page.locator('#msg')).toContainText('+20 puan');
-        await page.keyboard.press('Enter');                 // kilit içinde: bölüm değişmez
-        await expect(curLevel(page)).toHaveText('2');
-        await expect(page.locator('#msg')).toContainText('+20 puan');
-        await page.waitForTimeout(800);
-        await page.keyboard.press('Enter');                 // kilit bitti: sonraki kelime
-        await expect(curLevel(page)).toHaveText('3');
-        expect(page.errorsSeen, 'JS hatası / console.error').toEqual([]);
-    });
+        await page.evaluate((u) => { localStorage.lingo_used = JSON.stringify(u); }, seri(n, n === 10 ? { h: ['KAPLANLARA'] } : {}));
+        await page.reload();
+        await page.evaluate(() => document.fonts.load('700 20px Fredoka', 'SŞ'));
+        for (const [width, height, enAz] of BOY) {
+            await page.setViewportSize({ width, height });
+            await page.waitForTimeout(250);
+            const kusur = await page.evaluate((enAzBogum) => {
+                const o = [], k = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : new DOMRect(); }, icinde = (ad, r) => { if (r.width < 1 || r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) o.push(`${ad} dışarıda ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); };
+                const mini = document.body.classList.contains('mini'), T = [...document.querySelectorAll('.tirtil .tile')].map((e) => e.getBoundingClientRect()), K = [...document.querySelectorAll('.hk-tus')].map((e) => e.getBoundingClientRect()), P = [...document.querySelectorAll('#board .row')].map((e) => e.getBoundingClientRect());
+                const ip = k('#ipucu'), kb = k('#kb'), il = k('#msg');
+                icinde('ipucu', ip); icinde('klavye', kb); icinde('ileti', il); T.forEach((r, i) => icinde('boğum ' + i, r)); K.forEach((r, i) => icinde('tuş ' + i, r)); P.forEach((r, i) => icinde('yaprak ' + i, r));
+                const sahne = k('#sahne'), alan = `${Math.round(sahne.top)} ${Math.round(sahne.height)}`, tahta = document.getElementById('board'); if (!tahta || tahta.dataset.alan !== alan) o.push('harfler boğumlardan kaymış');
+                if (T[0].width < enAzBogum) o.push('boğum ' + T[0].width.toFixed(1));
+                if (k('#ayarBtn').left - k('#pesBtn').right < 10) o.push('"Pes et" duraklat düğmesine yapışık');
+                // Boğumdaki tik harfe değmez (S altındaki tikle Ş, C Ç gibi okunurdu): harfin gerçek alt ucu ile tikin üstü arası
+                const t = document.querySelector('.tirtil .tile.lock'), s = t && getComputedStyle(t), a = t && getComputedStyle(t, '::after'), c = document.createElement('canvas').getContext('2d');
+                if (t && s && a && c && a.content !== 'none') {
+                    const r = t.getBoundingClientRect(); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+                    for (const h of 'SCŞÇ') { const m = c.measureText(h), alt = r.top + (r.height - parseFloat(s.paddingBottom)) / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.actualBoundingBoxDescent, bosluk = r.bottom - parseFloat(a.bottom) - parseFloat(a.height) - alt; if (bosluk < 2) o.push(`${h} ile tik arası ${bosluk.toFixed(1)} px (boğum ${r.width.toFixed(0)})`); }
+                }
+                K.forEach((r) => { if (r.width < 43.9 || r.height < 43.9) o.push(`tuş ${r.width.toFixed(1)}x${r.height.toFixed(1)}`); });
+                const kes = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+                T.forEach((r) => { if (kes(r, ip) || kes(r, kb) || (!mini && kes(r, il))) o.push('boğumun üstüne biniyor'); });
+                P.forEach((r) => { if (kes(r, kb) || (!mini && kes(r, il)) || T.some((t) => kes(t, r))) o.push('yaprağın üstüne biniyor'); });
+                if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) o.push('kaydırma çıktı');
+                return o;
+            }, enAz);
+            expect(kusur, `${n} harf, ${width}x${height}`).toEqual([]);
+        }
+    }
+    // Pano açılınca "Sonraki" bütün boylarda ekranda, 44 px ve aynı yerde kalır
+    await yaz(page, page, await eksik(page)); await page.keyboard.press('Enter');
+    const d = page.locator('#nextBtn'); await expect(d).toBeVisible(); await page.waitForTimeout(760); await page.mouse.click(5, 5);
+    for (const [width, height] of BOY) {
+        await page.setViewportSize({ width, height }); await page.waitForTimeout(150);
+        const r = await d.boundingBox(); if (!r) throw new Error('düğme yok');
+        expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height && r.height >= 44, `${width}x${height} ${JSON.stringify(r)}`).toBe(true);
+        await page.waitForTimeout(150); expect(await d.boundingBox()).toEqual(r);
+    }
 });
