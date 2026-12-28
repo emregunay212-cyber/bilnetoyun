@@ -18,14 +18,15 @@ const MinikKodcu = (() => {
     const YON_ADI = { U: 'Yukarı', R: 'Sağa', D: 'Aşağı', L: 'Sola' }, ACI = { U: 0, R: 90, D: 180, L: 270 };
     const YER = { U: [1, 0], L: [0, 1], D: [1, 1], R: [2, 1] };                       // klavyedeki ok tuşları gibi: [sütun, satır]
     const DOSTA = { tavsan: 'tavşana', penguen: 'penguene', kedi: 'kediye', kaplumbaga: 'kaplumbağaya', panda: 'pandaya', koala: 'koalaya', kopek: 'köpeğe', rakun: 'rakuna', kuzu: 'kuzuya', baykus: 'baykuşa' };
+    const SEVDIGI = { havuc: 'havucu', kemik: 'kemiği', balik: 'balığı', okaliptus: 'yaprağı', sut: 'sütü', marul: 'marulu', tirtil: 'tırtılı' };
     const ENGEL_EN = { cali: 0.86, mantar: 0.72, top_cali: 0.72, kupler: 0.88, davul_sari: 0.66, davul_kirmizi: 0.66, cam: 0.82, buz: 0.62, kaya: 0.9, kristal: 0.76 };   // karenin kaçta kaçı
     const DUZ = { bahce: ['#7DBF5B', '#EBDDBB'], oyuncak: ['#83BEDD', '#F0DDB4'], kar: ['#A9C0DE', '#F3F7FC'] };     // resim inmezse: [dış, yol]
     const GOLGE = { bahce: '#A98F5E', oyuncak: '#B58B52', kar: '#7E9CC4' };           // yol taşının kalınlığı
-    const SURE = { yuru: 0.30, carp: 0.17, sersem: 0.60, don: 0.55, iste: 0.42, sevinc: 2.1 };   // saniye
+    const SURE = { yuru: 0.30, carp: 0.17, sersem: 0.60, don: 0.55, uzan: 0.42, sevinc: 2.1 };   // saniye
     const BOSTA = { 3: 5, 4: 8, 5: 12 }, YARDIM = { 3: 1, 4: 2, 5: 3 };                // el: bu kadar saniye beklenince · bu kadar kazadan sonra hemen
 
     let kap = null, el = null, G = null, cb = null, T = null, raf = 0, sonAn = 0, saat = 0, isler = [], gozcu = null, dinleyen = [];
-    let ekran = 'giris', K = null, D = null, Z = null, sirada = null, kilit = true, bosta = 0, elYon = null, zemin = false, desen = {}, salla = null, dostHal = null, bosKare = 0;
+    let ekran = 'giris', K = null, D = null, Z = null, sirada = null, kilit = true, bosta = 0, elYon = null, zemin = false, desen = {}, salla = null, dostHal = [], bosKare = 0;
 
     const h = (etiket, sinif, ust, ozellik) => {
         const e = document.createElement(etiket);
@@ -76,7 +77,7 @@ const MinikKodcu = (() => {
         el.ev = h('button', 'mk-yuvarlak mk-ev', el.ust, { 'aria-label': 'Yaş seçimine dön' });
         h('img', '', el.ev, { src: OyunGorsel.yol('ortak', 'ev'), alt: '', draggable: 'false' });
         el.yol = h('div', 'mk-yol', el.ust, { 'aria-hidden': 'true' });
-        h('div', 'mk-sag', el.ust);
+        el.sepet = h('div', 'mk-sepet', el.ust, { 'aria-hidden': 'true' });
         el.serit = h('div', 'mk-serit', kap, { 'aria-hidden': 'true' });
         el.tuslar = h('div', 'mk-tuslar', kap, { role: 'group', 'aria-label': 'Yön tuşları' });
         el.dugme = {};
@@ -108,7 +109,7 @@ const MinikKodcu = (() => {
             b.style.backgroundColor = DUZ[D3][0];
             b.style.backgroundImage = `url("${OyunGorsel.yol(id, 'dis_' + D3)}")`;
             const s = h('span', 'mk-kart-sahne', b);
-            if (G) { s.appendChild(G.oge('zip_yan_dur_0', 118, 'mk-kart-zip')); s.appendChild(G.oge(MinikMotor.kur(yas, 0).dostAdi + '_bekle', 118, 'mk-kart-dost')); }
+            if (G) { s.appendChild(G.oge('zip_yan_dur_0', 118, 'mk-kart-zip')); s.appendChild(G.oge(MinikMotor.kur(yas, 0).dostlar[0].ad + '_bekle', 118, 'mk-kart-dost')); }
             const r = h('span', 'mk-kart-yas', b);
             h('b', '', r).textContent = yas;
             const balon = h('span', 'mk-balonlar', r);
@@ -131,21 +132,23 @@ const MinikKodcu = (() => {
 
     function bolumAc(yas, no) {
         T = MinikMotor.kur(yas, no);
-        ekran = 'oyun'; isler = []; kilit = false; sirada = null; salla = null; dostHal = null; elGizle();
+        ekran = 'oyun'; isler = []; kilit = false; sirada = null; salla = null; dostHal = []; elGizle();
         kap.dataset.ekran = 'oyun'; kap.dataset.yas = yas; kap.dataset.bolum = no + 1;
         Z = { x: T.bas.x, y: T.bas.y, yon: 'D', is: 'dur', t: 0, bas: saat };
         desenAl(T.dunya);
         el.serit.textContent = '';
         el.yol.textContent = '';
         for (let i = 0; i < MinikMotor.say(yas); i++) h('i', i < no ? 'dolu' : i === no ? 'simdi' : '', el.yol);
+        el.sepet.textContent = '';                                                      // fındık bölümünde: kaç fındık var, kaçı alındı
+        if (T.findik) T.esyalar.forEach(() => el.sepet.appendChild(G ? G.oge('findik', 40, 'mk-findik') : h('i', 'mk-findik')));
         for (const y in el.dugme) el.dugme[y].hidden = !T.tuslar.includes(y);
         el.durum.textContent = `${no + 1}. bölüm. ${yonerge()}`;
         yerlestir();
         bosta = yas === 3 && no < 4 ? BOSTA[3] - 0.9 : 0;                              // ilk bölümlerde el beklemeden gösterir
     }
     function yonerge() {
-        const nereye = DOSTA[T.dostAdi], n = T.hediyeler.length;
-        return n ? `Önce ${n > 1 ? 'hediyeleri' : 'hediyeyi'} al, sonra ${nereye} götür!` : `Zıp'ı ${nereye} götür!`;
+        if (T.findik) return 'Fındıkları topla!';
+        return T.dostlar.map((d) => (d.ister < 0 ? `Zıp'ı ${DOSTA[d.ad]} götür!` : `${SEVDIGI[T.esyalar[d.ister].ad]} ${DOSTA[d.ad]} götür!`)).join(' ');
     }
 
     // ------------------------------------------------------------ hamle
@@ -169,15 +172,20 @@ const MinikKodcu = (() => {
         const x = T.x, y = T.y, r = T.dene(yon);
         if (r.sonuc === 'yok') return;
         Object.assign(Z, { yon, t: 0, x, y, bx: x, by: y, hx: r.x, hy: r.y });
-        if (r.sonuc !== 'iste') seritEkle(yon, r.sonuc === 'kaza');
-        if (r.sonuc === 'kaza') { Z.is = 'carp'; Z.engel = r.engel; kilit = true; return; }
-        if (r.sonuc === 'iste') { Z.is = 'iste'; return; }
-        Z.is = 'yuru'; Z.hediye = r.hediye; kap.dataset.hal = 'yuru';
-        if (r.sonuc === 'vardi') {                                                     // dostun üstüne çıkmaz, yanında durur
-            kilit = true; Z.vardi = true;
-            const [dx, dy] = MinikMotor.YON[yon];
-            Z.hx = r.x - dx * 0.52; Z.hy = r.y - dy * 0.46;
+        const yerinde = ['iste', 'selam', 'ver'].includes(r.sonuc);                    // dostuna uzanır, yerine döner
+        if (r.sonuc !== 'iste' && r.sonuc !== 'selam') seritEkle(yon, r.sonuc === 'kaza');
+        Z.esya = -1; Z.dost = r.dost;
+        if (r.sonuc === 'kaza') { Z.is = 'carp'; Z.engel = r.engel; kilit = true; } else if (yerinde) { Z.is = 'uzan'; Z.ne = r.sonuc; } else {
+            Z.is = 'yuru'; Z.esya = r.dost >= 0 ? -1 : r.esya;
+            if (r.sonuc === 'vardi') {
+                kilit = true; Z.vardi = true;
+                if (r.dost >= 0) {                                                     // dostun üstüne çıkmaz, yanında durur; fındıkta üstüne kadar yürür
+                    const [dx, dy] = MinikMotor.YON[yon];
+                    Z.hx = r.x - dx * 0.52; Z.hy = r.y - dy * 0.46;
+                }
+            }
         }
+        kap.dataset.hal = Z.is;
     }
     // Basılan yönler: çocuğun kodu
     function seritEkle(yon, hatali) {
@@ -193,7 +201,9 @@ const MinikKodcu = (() => {
         el.durum.textContent = 'Olmadı, Zıp başa döndü.';
     }
     function basaVardi() {
+        dostHal = [];
         Object.assign(Z, { is: 'dur', t: 0, x: T.bas.x, y: T.bas.y, yon: 'D' });
+        sepetYaz();
         el.serit.textContent = ''; el.serit.classList.remove('dagil');
         kilit = false;
         bosta = T.kaza >= YARDIM[T.yas] ? BOSTA[T.yas] - 0.5 : 0;
@@ -201,10 +211,10 @@ const MinikKodcu = (() => {
     function vardi() {
         const no = T.no, yas = T.yas, son = no + 1 >= MinikMotor.say(yas), n = son ? MinikMotor.say(yas) : no + 1;
         Object.assign(Z, { is: 'sevin', t: 0, yon: 'D' });
-        dostHal = 'mutlu';
+        if (Z.dost >= 0) dostHal[Z.dost] = 'mutlu';
         cb.onCorrect();                                                                // sayar ve sevinç sesini çalar
         [...el.serit.children].forEach((k, i) => { k.style.setProperty('--i', i); k.classList.add('parla'); });
-        const p = ekrandaki(T.dost.x, T.dost.y - 0.5);
+        const p = ekrandaki(Z.x, Z.y - 0.5);
         if (typeof Particles !== 'undefined') Particles.stars(p.x, p.y, 14);
         // Kayıt gösteriden ÖNCE yazılır: çocuk sevinirken çıkarsa bölüm yitmez
         K.y[yas] = son ? 0 : no + 1;
@@ -223,6 +233,8 @@ const MinikKodcu = (() => {
             girisAc(yas);
         }, SURE.sevinc);
     }
+
+    const sepetYaz = () => [...el.sepet.children].forEach((f, i) => f.classList.toggle('dolu', i < T.esyalar.filter((_, k) => alindi(k)).length));
 
     // ------------------------------------------------------------ gösteren el
     function elGizle() {
@@ -314,7 +326,7 @@ const MinikKodcu = (() => {
                 x.fillStyle = GOLGE[dunya]; kutu(x, a, b + c * 0.055, w, w, r); x.fill();
                 x.fillStyle = tas; kutu(x, a, b, w, w, r); x.fill();
                 x.lineWidth = Math.max(1.5, c * 0.02); x.strokeStyle = 'rgba(255, 255, 255, .7)'; kutu(x, a + c * 0.02, b + c * 0.02, w - c * 0.04, w - c * 0.04, r * 0.9); x.stroke();
-                if (k === 'S' || k === 'H') {                                          // nereden, nereye
+                if ('SHAB'.includes(k)) {                                          // nereden, nereye
                     x.lineWidth = c * 0.05; x.strokeStyle = k === 'S' ? '#2FB5A6' : '#F2A51F';
                     x.beginPath(); x.ellipse(a + w / 2, b + w * 0.60, w * 0.36, w * 0.25, 0, 0, 7); x.stroke();
                 }
@@ -327,25 +339,32 @@ const MinikKodcu = (() => {
         const q = G && G.olcu(ad);
         const k = q ? olcu * D.c / (boy ? q.h : q.w) : 0, X = D.x + (cx + 0.5) * D.c, Y = D.y + (cy + 0.80) * D.c;
         if (q && G.ciz(x, ad, X, Y, k, a)) return;
-        if (/^(zip|el)/.test(ad) || /_(bekle|mutlu)$/.test(ad)) x.fillStyle = /^zip/.test(ad) ? '#F28A2E' : '#8E7CC3'; else x.fillStyle = ad === 'hediye' ? '#9B5DE5' : '#5C7A4A';
+        if (/^(zip|el)/.test(ad) || /_(bekle|mutlu)$/.test(ad)) x.fillStyle = /^zip/.test(ad) ? '#F28A2E' : '#8E7CC3'; else x.fillStyle = '#5C7A4A';
         x.beginPath(); x.arc(X, Y - D.c * 0.32, D.c * 0.3, 0, 7); x.fill();            // resim inmediyse düz yuvarlak: oyun yine oynanır
     }
     function zipCiz(x) {
         const yan = Z.yon === 'L' || Z.yon === 'R', taraf = yan ? 'yan' : Z.yon === 'U' ? 'arka' : 'on', a = Z.yon === 'L' ? { aynala: true } : { };
         const golge = (cx, cy, o) => { x.fillStyle = `rgba(40, 35, 60, ${0.22 * o})`; x.beginPath(); x.ellipse(D.x + (cx + 0.5) * D.c, D.y + (cy + 0.80) * D.c, D.c * 0.24 * o, D.c * 0.09 * o, 0, 0, 7); x.fill(); };
         let ad = `zip_${taraf}_dur_${Math.floor(saat * 1.6) % 2}`, dy = 0;
-        if (Z.is === 'yuru' || Z.is === 'carp' || Z.is === 'iste') ad = `zip_${taraf}_yuru_${Math.floor(Z.yol * 6) % 6}`;
+        if (Z.is === 'yuru' || Z.is === 'carp' || Z.is === 'uzan') ad = `zip_${taraf}_yuru_${Math.floor(Z.yol * 6) % 6}`;
         if (Z.is === 'sersem' || Z.is === 'don') { ad = `zip_sersem_${Math.floor(saat * 6) % 2}`; delete a.aynala; }
         if (Z.is === 'don') { const t = Math.min(1, Z.t / SURE.don); dy = -Math.sin(t * Math.PI) * 0.85; }
         if (Z.is === 'sevin') { ad = `zip_sevinc_${Math.floor(Z.t * 7) % 4}`; delete a.aynala; dy = -Math.abs(Math.sin(Z.t * 7)) * 0.10; }
         golge(Z.x, Z.y, 1 + dy * 0.5);
         parca(x, ad, Z.x, Z.y + dy, 1.06, true, a);
-        // Aldığı hediyeler sırtında gelir
-        const n = Z.is === 'sersem' || Z.is === 'don' ? 0 : T.hediyeler.filter((_, i) => alindi(i)).length;
-        for (let i = 0; i < n && !dostHal; i++) parca(x, 'hediye', Z.x + (Z.yon === 'L' ? 0.30 : -0.30), Z.y - 0.02 - i * 0.28 + dy, 0.30);
+        // Aldığı yiyecekler yanında gelir; sahibine verince eksilir
+        if (T.findik || Z.is === 'sersem' || Z.is === 'don' || Z.is === 'carp') return;
+        T.dostlar.filter((d, i) => d.ister >= 0 && alindi(d.ister) && !(T.doyan & (1 << i) && dostHal[i] === 'mutlu')).forEach((d, i) => esyaCiz(x, T.esyalar[d.ister].ad, Z.x + (Z.yon === 'L' ? 0.32 : -0.32), Z.y - 0.10 - i * 0.36 + dy, 0.36));
     }
-    // Hediye, Zıp kareye varınca alınmış sayılır (kural basışta işler)
-    const alindi = (i) => !!(T.alinan & (1 << i)) && !(Z.is === 'yuru' && Z.hediye === i);
+    // Eşya, Zıp kareye varınca alınmış sayılır (kural basışta işler)
+    const alindi = (i) => !!(T.alinan & (1 << i)) && !(Z.is === 'yuru' && Z.esya === i);
+    // Yiyecek ve fındık: ortası (cx, cy), uzun kenarı karenin `boy` kadarı
+    function esyaCiz(x, ad, cx, cy, boy, X, Y) {
+        const q = G && G.olcu(ad), c = D.c;
+        const px = X === undefined ? D.x + (cx + 0.5) * c : X, py = Y === undefined ? D.y + (cy + 0.5) * c : Y;
+        if (q) { const k = boy * c / Math.max(q.w, q.h); if (G.ciz(x, ad, px - (q.x + q.w / 2) * k, py - (q.y + q.h / 2) * k, k)) return; }
+        x.fillStyle = '#9A5B2E'; x.beginPath(); x.arc(px, py, boy * c * 0.42, 0, 7); x.fill();
+    }
 
     function ciz() {
         const x = el.tuval.getContext('2d');
@@ -359,27 +378,30 @@ const MinikKodcu = (() => {
             const ad = T.engelAdi(i, j), s = salla && salla.x === i && salla.y === j ? Math.sin(salla.t * 26) * 0.16 * Math.max(0, 1 - salla.t / 0.7) : 0;
             parca(x, ad, i, j + 0.04, ENGEL_EN[ad], false, s ? { don: s } : null);
         }]);
-        T.hediyeler.forEach((g, i) => { if (!alindi(i)) L.push([g.y - 0.01, () => parca(x, 'hediye', g.x, g.y - 0.04 - Math.abs(Math.sin(saat * 2.4 + i)) * 0.07, 0.56)]); });
-        L.push([T.dost.y + 0.02, () => {
-            const eksik = T.hediyeler.filter((_, i) => !alindi(i)).length, s = dostHal === 'yok' ? Math.sin(saat * 22) * 0.07 : 0;
-            parca(x, `${T.dostAdi}_${dostHal === 'mutlu' ? 'mutlu' : 'bekle'}`, T.dost.x + s, T.dost.y - (dostHal === 'mutlu' ? Math.abs(Math.sin(saat * 7)) * 0.12 : 0), 1.02, true);
-            if (eksik && dostHal !== 'mutlu') baloncuk(x, eksik);
-        }]);
+        T.esyalar.forEach((g, i) => { if (!alindi(i)) L.push([g.y - 0.01, () => {
+            x.fillStyle = 'rgba(40, 35, 60, .16)'; x.beginPath(); x.ellipse(D.x + (g.x + 0.5) * D.c, D.y + (g.y + 0.78) * D.c, D.c * 0.22, D.c * 0.07, 0, 0, 7); x.fill();
+            esyaCiz(x, g.ad, g.x, g.y - Math.abs(Math.sin(saat * 2.4 + i)) * 0.07, T.findik ? 0.50 : 0.60);
+        }]); });
+        T.dostlar.forEach((d, i) => L.push([d.y + 0.02, () => {
+            const hal = dostHal[i], mutlu = hal === 'mutlu';
+            parca(x, `${d.ad}_${mutlu ? 'mutlu' : 'bekle'}`, d.x + (hal === 'yok' ? Math.sin(saat * 22) * 0.07 : 0), d.y - (mutlu ? Math.abs(Math.sin(saat * 6 + i)) * 0.08 : 0), 1.02, true);
+            if (d.ister >= 0 && !mutlu) baloncuk(x, d, hal === 'yok');
+        }]));
         L.push([Z.is === 'don' ? 99 : Z.y + 0.03, () => zipCiz(x)]);
         L.sort((a, b) => a[0] - b[0]).forEach((p) => p[1]());
     }
-    // Dostun düşünce balonu: hangi hediyeyi bekliyor
-    function baloncuk(x, n) {
-        const c = D.c, k = dostHal === 'yok' ? 1.16 : 1, w = c * (0.44 + 0.30 * (n - 1)) * k, y = c * 0.44 * k, X = Math.min(D.W - w - 6, D.x + (T.dost.x + 0.60) * c), Y = Math.max(6, D.y + (T.dost.y - 0.40) * c);
+    // Dostun düşünce balonu: sevdiği yiyecek
+    function baloncuk(x, d, buyuk) {
+        const c = D.c, w = c * (buyuk ? 0.62 : 0.52), X = Math.min(D.W - w - 6, D.x + (d.x + 0.62) * c), Y = Math.max(6, D.y + (d.y - 0.42) * c);
         x.fillStyle = '#FFF'; x.strokeStyle = 'rgba(60, 50, 90, .35)'; x.lineWidth = Math.max(1.5, c * 0.018);
-        kutu(x, X, Y, w, y, y * 0.42); x.fill(); x.stroke();
-        for (let i = 0; i < n; i++) { const q = G && G.olcu('hediye'), b = y * 0.72; if (q) G.ciz(x, 'hediye', X + y * 0.5 + i * c * 0.30 * k, Y + y * 0.52, b / q.h); }
+        kutu(x, X, Y, w, w, w * 0.42); x.fill(); x.stroke();
+        esyaCiz(x, T.esyalar[d.ister].ad, 0, 0, 0.72 * w / c, X + w / 2, Y + w / 2);
     }
 
     // ------------------------------------------------------------ zaman
     function kare(an) {
         raf = requestAnimationFrame(kare);
-        const dt = Math.min(0.1, (an - sonAn) / 1000 || 0);
+        const dt = Math.min(0.5, (an - sonAn) / 1000 || 0);                             // yavaş bilgisayarda kare düşer ama oyun ağır çekime girmez; hareketler bitiş anına sıkışır
         sonAn = an; saat += dt;
         const hazir = isler.filter((i) => (i.t -= dt) <= 0);
         isler = isler.filter((i) => i.t > 0);
@@ -388,7 +410,7 @@ const MinikKodcu = (() => {
         ilerle(dt);
         if (!raf || ekran !== 'oyun') return;
         if (kap.dataset.hal !== Z.is) kap.dataset.hal = Z.is;
-        if (Z.is !== 'dur' || salla || dostHal || ++bosKare % 3 === 0) ciz();             // Zıp dururken saniyede 20 kare yeter
+        if (Z.is !== 'dur' || salla || dostHal.length || ++bosKare % 3 === 0) ciz();             // Zıp dururken saniyede 20 kare yeter
     }
     function ilerle(dt) {
         Z.t += dt; Z.yol = (Z.yol || 0) + dt / SURE.yuru * 0.62;
@@ -398,9 +420,9 @@ const MinikKodcu = (() => {
             const t = Math.min(1, Z.t / SURE.yuru);
             git(t);
             if (t < 1) return;
-            const g = Z.hediye;
-            Z.is = 'dur'; Z.hediye = -1;
-            if (g >= 0) { const p = ekrandaki(Z.x, Z.y - 0.2); if (typeof Particles !== 'undefined') Particles.sparkle(p.x, p.y, 10); }
+            const g = Z.esya;
+            Z.is = 'dur'; Z.esya = -1;
+            if (g >= 0) { sepetYaz(); const p = ekrandaki(Z.x, Z.y - 0.2); if (typeof Particles !== 'undefined') Particles.sparkle(p.x, p.y, 10); }
             if (Z.vardi) { vardi(); return; }
             if (sirada) { const y = sirada; sirada = null; adim(y); }
         } else if (Z.is === 'carp') {
@@ -414,11 +436,15 @@ const MinikKodcu = (() => {
             const t = Math.min(1, Z.t / SURE.don);
             git(yumusak(t));
             if (t >= 1) basaVardi();
-        } else if (Z.is === 'iste') {
-            const t = Math.min(1, Z.t / SURE.iste);
+        } else if (Z.is === 'uzan') {
+            const t = Math.min(1, Z.t / SURE.uzan);
             git(Math.sin(t * Math.PI) * 0.34);
-            if (dostHal !== 'yok' && t > 0.3) { dostHal = 'yok'; sonra(() => { if (dostHal === 'yok') dostHal = null; }, 0.7); }
-            if (t >= 1) { Object.assign(Z, { is: 'dur', x: Z.bx, y: Z.by }); }
+            if (Z.ne && t > 0.45) {
+                const i = Z.dost, d = T.dostlar[i], p = ekrandaki(d.x, d.y - 0.3);
+                if (Z.ne === 'ver') { dostHal[i] = 'mutlu'; if (typeof Particles !== 'undefined') Particles.stars(p.x, p.y, 8); } else if (Z.ne === 'iste') { dostHal[i] = 'yok'; sonra(() => { if (dostHal[i] === 'yok') delete dostHal[i]; }, 0.7); }
+                Z.ne = '';
+            }
+            if (t >= 1) Object.assign(Z, { is: 'dur', x: Z.bx, y: Z.by });
         } else if (Z.is === 'dur' && !kilit && !document.hidden) {
             bosta += dt;
             if (bosta > BOSTA[T.yas]) elGoster();

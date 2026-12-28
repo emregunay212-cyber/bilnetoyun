@@ -108,7 +108,7 @@ const ModulAdi = (() => {
   `npm run catalog` → `js/catalog.js` (`GAME_SHELVES` + `GAME_SECTIONS` + `GAME_CATALOG` + `GAME_MODULES` thunk tablosu) + `index.html` altbilgisi, altbilgi giriş cümlesi (`catalog:lead`) ve SEO bloğu (`catalog:seo`; sayılar + oyun adları). `js/app.js`, `js/hub-ia.js`, `js/lock-catalog.js`, `js/i18n.js TR.games` buradan türer; elle girdi yazılmaz.
   **`index.html`'e etiket eklenmez** — dosyalar `files` ile tembel yüklenir (A9b); `?v=` yazılmaz (üretici reddeder; deploy hash'ler).
   **Açık kalmış eski sekme:** sunucu `?h=`ye bakmaz; eski sekme oyunun yeni dosyasını kendi eski `files` listesiyle açar, listeye yeni giren dosya inmez
-  (22 Ara 2026: Zıpla Topla renkli kutularla açıldı). Oyun açılırken `js/loader.js` → `tazele()` sayfadaki katalog hash'ini `surum.json` (tools/build.js) ile
+  (22 Ara 2026: Zıpla Topla renkli kutularla açıldı). Oyun açılırken `js/loader.js` → `tazele(arama)` sayfadaki katalog hash'ini `surum.json` (tools/build.js) ile
   karşılaştırır, farklıysa sayfayı `?oyun=<slug>` ile bir kez yeniler. Test: `npm run test:eski-sekme`.
 - **Ana sayfadaki sincap Zıp (`js/zip.js` sahne + konuşma, `js/zip-bul.js` anlama, `css/zip.css`):** çocuk ne oynamak istediğini anlatır (yazar ya da resimli çipe dokunur),
   uyan oyunlar `.raf--zip` olarak dizilir. **Yapay zekâ servisi, sunucu, kayıt YOK:** her şey tarayıcıda; yazılan hiçbir yere gönderilmez / saklanmaz (mikrofon da yok).
@@ -154,6 +154,10 @@ const ModulAdi = (() => {
   anahtar KAPATILINCA silinir (ortak cihazda öğrenci yeniden açamasın), şifre değişince tutmaz → görünüm kapanır. Kayıt cihazda da durur (`bo_teacher_gate`: açılış anı + çevrimdışı).
   **Bu bir çocuk kapısıdır, güvenlik sınırı değil:** denetim tarayıcıda, `/adminConfig` herkese okunur. Öğretmen görünümünün arkasına gizli/kişisel veri KONMAZ; gerçek yetki gerektiren iş RTDB kuralı + Auth ister.
   Öğretmen görünümünde `#hub-ogretmen` satırı → "Öğretmen ayarları" (`Ogretmen.ayarlar`): dört yaş sayfasının bağlantısı + "Kopyala" (`navigator.clipboard`, yedek `execCommand`; adres `HubIA.shelfLink`).
+- **Oyunun kendi bağlantısı (28 Ara 2026, sahip isteği: "sitenin anasayfasına girmeden öğrencilere direkt bu oyunu paylaşmak"):** `/?oyun=<slug>`, yaş sayfasında `/<yol>/?oyun=<slug>`;
+  aynı slug'ın çevrim içi sürümü `&mod=online` (`js/app.js` `oyunAramasi` / `adrestekiOyun`). Bu adresle ilk açılışta giriş ekranı SORULMAZ: açık Google hesabı yoksa `Auth` yeni misafir açar
+  (`applyGuest`, yani önceki çocuğun kaydı silinir); çıkış yapan ya da oturumu düşen yine giriş ekranını görür. Oyun açıkken adres çubuğu da bu adresi gösterir (`adresiYaz`, yalnız `replaceState`), yenileyince aynı oyun gelir.
+  Yıldız eşiği bağlantıyla geleni engellemez, sonradan inen yönetici ayarı da atmaz (`oyunKapandi`); yöneticinin "Kilit"i kapatır. Öğretmen görünümünde her kartta "Bağlantıyı kopyala" (`.card-baglanti`). Test: `npm run test:baglanti`.
 - Duman testi (`tests/smoke.spec.js`) slug'ları `data/games.json`'dan türetir (`active:false` atlanır) → yeni oyun JSON'a
   girince otomatik kapsanır (`/?oyun=<slug>` 3 sn hatasız).
 
@@ -331,11 +335,11 @@ const ModulAdi = (() => {
 - Yeni soru 0,4 sn kilitli açılır (çift dokunma yanıt sayılmasın); sığma testi hub'dan açar, oyunu doğrudan açıp ölçme.
 - Canavar yeniden çizilince omuz/ağız yeri `capa.json`'dan `cizim.js` CAPA tablosuna taşınır. Test: `npm run test:canavar`.
 
-### Minik Kodcu (`js/games/minik-kodcu*.js`, 28 Ara 2026: okuma bilmeyen 3, 4 ve 5 yaş, 29 bölüm)
+### Minik Kodcu (`js/games/minik-kodcu*.js`, 28 Ara 2026: okuma bilmeyen 3, 4 ve 5 yaş, 56 bölüm)
 
 - Sahibin tarifi: yön tuşuna basınca Zıp HEMEN yürür, engele ya da yol dışına giderse başa döner; önce blok dizip çalıştırma yoktur. Ekranda yazı yoktur. **Ses yalnız sevinçtedir** (övgü sözü + melodi); yönerge okunmaz, adımda ve hatada ses eklenmez.
-- `-motor.js` DOM'suz kural ve bölümler (`MinikMotor`); bölüm değişince `node tests/minik-kodcu-motor.mjs` (`--tablo` çözümleri döker). Yaş = hub seviyesi. Kayıt `minikkodcu_ilerleme`.
-- Zıp, dostlar, el, balon ve hediye sitedeki öteki oyunlardan toplanır; tahtalar (`kare_*`), su zeminleri, engeller, fındık ve yiyecekler `tools/blender/oyunlar/minik-kodcu.py` çizimidir. İkisini de `tools/minik-kodcu-paket.py <çizim klasörü>` dizer. Hangi ad ne, koda nasıl bağlanır: `docs/minik-kodcu-gorsel-2026-12-28.md`. Zemin ayrı tuvalde bir kez çizilir; kımıldayan şey `ciz()`'e yazılır.
+- `-motor.js` DOM'suz kural ve bölümler (`MinikMotor`); bölüm değişince `node tests/minik-kodcu-motor.mjs` (`--tablo` çözümleri döker). İleri bölümlerde dost yoktur, yerdeki fındıklar toplanır (haritada `f`); sonra iki farklı hayvana sevdiği yiyecek götürülür (`A`/`a`, `B`/`b`; eşleşme motorda `SEVER`). Yaş = hub seviyesi. Kayıt `minikkodcu_ilerleme`.
+- Zıp, dostlar, el ve balon sitedeki öteki oyunlardan toplanır; tahtalar (`kare_*`), su zeminleri, engeller, fındık ve yiyecekler `tools/blender/oyunlar/minik-kodcu.py` çizimidir. İkisini de `tools/minik-kodcu-paket.py <çizim klasörü>` dizer. Hangi ad ne, tahtalar koda nasıl bağlanır: `docs/minik-kodcu-gorsel-2026-12-28.md`. Zemin ayrı tuvalde bir kez çizilir; kımıldayan şey `ciz()`'e yazılır.
 - Şimdilik masaüstü için denendi; telefon ve tablet yerleşimi (`dik`, `basik`) var ama elden geçmedi.
 
 ### Kod Macerası (tek kişilik, 23 Ara 2026 baştan yazıldı: 6 dünya, 30 bölüm)

@@ -6,7 +6,7 @@
      PORT=8765 npm run test:smoke          → 8000 doluysa başka port
      BASE_URL=https://… npm run test:smoke → dış ortam (Vercel önizleme); yerel sunucu başlatılmaz
      SITE_ROOT=.build-check npm run test:smoke → hash'li build çıktısı üzerinde (CI böyle koşar; A10b)
-     UC_BOYUTSUZ=1 npx playwright test --shard=1/8 → 3B oyunlar dışındaki bütün testlerin sekizde biri (CI böyle böler)
+     UC_BOYUTSUZ=1 npx playwright test --shard=1/8 → 3B oyunlar dışındaki bütün testlerin sekizde biri (CI: tools/ci-plani.js)
    Sunucu neden Node (server.py değil): tests/static-server.js başlığına bak (dinleme kuyruğu).
    ============================================ */
 'use strict';

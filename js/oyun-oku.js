@@ -7,31 +7,44 @@
      alan.appendChild(OyunOku.dugme(() => yonergeMetni));   // hoparlör düğmesi; ses yoksa kendiliğinden gizli
      OyunOku.sus();                           // destroy() ve sekme gizlenince
 
+   Tarayıcı, sayfaya hiç dokunulmadan okumaz (oyun kendi bağlantısıyla açılınca böyledir): o söz ilk dokunuşta okunur.
+
    Yalnız CİHAZIN KENDİ Türkçe sesiyle okur: uzak sesler metni tarayıcı üzerinden sunucuya yollar.
    Birçok bilgisayarda Türkçe ses yoktur: oyun okumadan da resimle anlaşılmalı, bu yalnız ektir.
    ============================================ */
 'use strict';
 
 window.OyunOku = (function () {
-    var S = window.speechSynthesis || null, dugmeler = [];
+    var S = window.speechSynthesis || null, dugmeler = [], bekleyen = '';
 
     function sesBul() {
         try { return S ? S.getVoices().find(function (v) { return /^tr/i.test(v.lang) && v.localService; }) || null : null; } catch (e) { return null; }
     }
     function acik() { return typeof AudioManager === 'undefined' || !AudioManager.isEnabled || AudioManager.isEnabled(); }
 
+    // İlk dokunuş / tuş: engellenen son söz (bu arada başkası söylendiyse ya da oyun kapandıysa yoktur)
+    function ilkDokunus() {
+        ['pointerup', 'keyup'].forEach(function (t) { document.removeEventListener(t, ilkDokunus, true); });
+        if (bekleyen) soyle(bekleyen);
+    }
     function soyle(metin) {
+        bekleyen = '';
         var v = metin && acik() && !document.hidden && sesBul();
         if (!v) return false;
         try {
             S.cancel();
             var u = new SpeechSynthesisUtterance(String(metin));
             u.lang = 'tr-TR'; u.voice = v; u.rate = 0.9;
+            u.onerror = function (e) {
+                if (!e || e.error !== 'not-allowed') return;
+                bekleyen = metin;
+                ['pointerup', 'keyup'].forEach(function (t) { document.addEventListener(t, ilkDokunus, true); });
+            };
             S.speak(u);
             return true;
         } catch (e) { return false; }
     }
-    function sus() { try { if (S) S.cancel(); } catch (e) { /* ses yok */ } }
+    function sus() { bekleyen = ''; try { if (S) S.cancel(); } catch (e) { /* ses yok */ } }
 
     // Ses listesi bazı tarayıcılarda sonradan gelir: düğmeler o zaman görünür
     function tazele() {

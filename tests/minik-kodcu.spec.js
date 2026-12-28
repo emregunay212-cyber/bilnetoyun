@@ -27,15 +27,27 @@ async function bitir(page, bas) {
     }
 }
 
-test('3 yaş fareyle baştan sona: bölümler kendiliğinden geçer, sonunda kupa ve üç yıldız', async ({ page }) => {
-    test.setTimeout(90000);
-    await yasSec(page, 3);
-    await expect(page.locator('.mk-tus:visible')).toHaveCount(1);
-    const n = await page.evaluate(() => MinikMotor.say(3));
-    for (let b = 1; b <= n; b++) {
+// 16 bölümün hepsi oynanır; iki yarı yan yana koşsun diye ikinci test kayıttan 9. bölümle başlar
+async function bolumler(page, bas, son) {
+    for (let b = bas; b <= son; b++) {
         await expect(kap(page)).toHaveAttribute('data-bolum', String(b));
         await bitir(page, (y) => page.locator('.mk-tus.mk-' + y).click());
     }
+}
+
+test('3 yaş fareyle ilk yarı: bölümler kendiliğinden geçer', async ({ page }) => {
+    test.setTimeout(90000);
+    await yasSec(page, 3);
+    await expect(page.locator('.mk-tus:visible')).toHaveCount(1);
+    await bolumler(page, 1, 8);
+    await expect(kap(page)).toHaveAttribute('data-bolum', '9');
+});
+
+test('3 yaş fareyle ikinci yarı: sonunda kupa ve üç yıldız', async ({ page }) => {
+    test.setTimeout(90000);
+    await page.addInitScript(() => { if (!localStorage.getItem('minikkodcu_ilerleme')) localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 3: 8 }, b: {} })); });
+    await yasSec(page, 3);
+    await bolumler(page, 9, await page.evaluate(() => MinikMotor.say(3)));
     await expect(kap(page)).toHaveAttribute('data-ekran', 'giris');
     await expect(page.locator('.mk-kart[data-yas="3"] .mk-kupa')).toBeVisible();
     await expect(page.locator('#level-complete')).toBeHidden();
@@ -56,6 +68,42 @@ test('4 yaş: engele giden Zıp başa döner ve şerit boşalır; sonra klavyeyl
     await page.locator('.mk-ev').click();
     await page.locator('.mk-kart[data-yas="4"]').click();
     await expect(kap(page)).toHaveAttribute('data-bolum', '2');
+});
+
+test('fındık bölümü: dost yok, sayaç her fındıkta dolar, kazada boşalır, son fındıkta biter', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 4: 8 }, b: {} })));
+    await yasSec(page, 4);
+    await expect(kap(page)).toHaveAttribute('data-bolum', '9');
+    const dolu = page.locator('.mk-findik.dolu');
+    await expect(page.locator('.mk-findik')).toHaveCount(3);
+    await page.keyboard.press('ArrowRight');
+    await expect(dolu).toHaveCount(1);
+    await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+    await page.keyboard.press('ArrowRight');                       // sağda engel var
+    await expect(dolu).toHaveCount(0);
+    await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+    await bitir(page, (y) => page.keyboard.press(TUS[y]));
+    await expect(dolu).toHaveCount(3);
+    await expect(kap(page)).toHaveAttribute('data-bolum', '10');
+});
+
+test('iki hayvan: biri yiyeceğini almadan bölüm bitmez; ikisine de sevdiği götürülünce geçer', async ({ page }) => {
+    const n = 16;
+    await page.addInitScript((k) => localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 4: k }, b: {} })), n);
+    await yasSec(page, 4);
+    await expect(kap(page)).toHaveAttribute('data-bolum', String(n + 1));
+    const b = await page.evaluate((k) => { const T = MinikMotor.kur(4, k); return { ister: T.dostlar.map((d) => T.esyalar[d.ister].ad), sever: T.dostlar.map((d) => MinikMotor.SEVER[d.ad]) }; }, n);
+    expect(b.ister).toHaveLength(2);
+    expect(b.ister).toEqual(b.sever);
+    expect(b.ister[0]).not.toBe(b.ister[1]);
+    const yol = await cozum(page);
+    for (const [i, y] of yol.entries()) {
+        await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+        await expect(kap(page)).toHaveAttribute('data-bolum', String(n + 1));
+        await page.keyboard.press(TUS[y]);
+        await expect(page.locator('.mk-kod')).toHaveCount(i + 1);
+    }
+    await expect(kap(page)).toHaveAttribute('data-bolum', String(n + 2));
 });
 
 for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1536, 730]]) {

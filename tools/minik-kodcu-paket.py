@@ -1,4 +1,4 @@
-"""Minik Kodcu'nun resim paketi: Zıp, on arkadaş, el, balon ve hediye sitede ZATEN duran oyun resimlerinden,
+"""Minik Kodcu'nun resim paketi: Zıp, on arkadaş, el ve balon sitede ZATEN duran oyun resimlerinden,
 tahtalar, su arka planları, engeller, fındık ve yiyecekler tools/blender/oyunlar/minik-kodcu.py çıktısından dizilir.
 
 python -X utf8 tools/minik-kodcu-paket.py <çizim klasörü>      (Pillow; klasör: Blender'ın PNG + olcu.json yazdığı yer, alt klasörler de olur)
@@ -25,7 +25,7 @@ ZIP = [f'zip_{y}_{h}' for y in ('on', 'arka', 'yan') for h in ('dur_0', 'dur_1',
 SAYFA = {   # sayfa → [(kaynak oyun, kaynaktaki ad, buradaki ad)]
     'zip': [('labirent-avcisi', a, a) for a in ZIP + ['zip_sersem_0', 'zip_sersem_1'] + [f'zip_sevinc_{i}' for i in range(4)]],
     'dost': [('bilgi-takimi', f'{d}_{p}', f'{d}_{p}') for d in DOST for p in ('bekle', 'mutlu')],
-    'esya': [('renk-eslestirme', 'el', 'el'), ('renk-eslestirme', 'balon', 'balon'), ('hafiza-kartlari', 'hediye', 'hediye')],
+    'esya': [('renk-eslestirme', 'el', 'el'), ('renk-eslestirme', 'balon', 'balon')],
 }
 # Oyunun beklediği engel adı → (çizim, kenar çizgisi, ayak gölgesinin yarı eni: çizim pikseli)
 ENGEL = {
@@ -33,11 +33,12 @@ ENGEL = {
     'kupler': ('deniz_mercan', '#4d3a78', 42), 'davul_sari': ('deniz_fener', '#3d4660', 29), 'davul_kirmizi': ('deniz_samandira', '#7c2030', 30),
     'cam': ('buz_cam', '#1f4d55', 34), 'buz': ('buz_kup', '#3f6fa3', 34), 'kristal': ('buz_kristal', '#4557a8', 42),
 }
-FINDIK = {'findik': ('#4a2410', 19), 'findik_toplandi': ('#6b3a12', 0)}
+FINDIK = {'findik': ('#4a2410', 0), 'findik_toplandi': ('#6b3a12', 0)}      # yerdeki gölgeyi oyun çizer
 YIYECEK = {     # hayvanı → tavsan, penguen, kedi, kaplumbaga, panda, koala, kopek, rakun, kuzu, baykus
     'havuc': '#8a3b0c', 'balik': '#24497f', 'sut': '#8e2f4c', 'marul': '#2c6a2a', 'bambu': '#33691e',
     'okaliptus': '#2b5a4e', 'kemik': '#8a6f4a', 'misir': '#7a5410', 'yonca': '#1f5a2a', 'tirtil': '#3d6b1c',
 }
+YIYECEK_KARE = [212, 248, -35.33, -47.33, 70.67, 82.67]                                  # hepsi aynı karede, ortalanmış
 DUNYA = ['bahce', 'oyuncak', 'kar']                                                       # gölet · deniz · buzlu göl
 HALKA = {'bahce': (214, 250, 248), 'oyuncak': (222, 245, 255), 'kar': (205, 234, 250)}    # tahtanın sudaki açık halkası
 
@@ -84,9 +85,9 @@ def halka(im, k, renk):
     return Image.alpha_composite(B, U), p / k
 
 
-def yiyecek_sayfasi(C, olcu):
-    """Her yiyecek "hediye" ile aynı karede: aynı piksel, aynı dayanak. Oyun adı değiştirmekle yetinir."""
-    _, _, _, en, boy, *yer = olcu
+def yiyecek_sayfasi(C):
+    """Her yiyecek eş boy karede: oyunda ve düşünce balonunda aynı irilikte görünür."""
+    en, boy, *yer = YIYECEK_KARE
     T, K = Image.new('RGBA', (5 * (en + 2) - 2, 2 * (boy + 2) - 2)), {}
     for i, (ad, renk) in enumerate(YIYECEK.items()):
         im, k, ax, ay = C[ad]
@@ -94,7 +95,7 @@ def yiyecek_sayfasi(C, olcu):
         oran = min((en - 4) / im.width, (boy - 4) / im.height, 1.2)                       # küçük boyda okunsun: kareyi doldurur
         im = im.resize((round(im.width * oran), round(im.height * oran)), Image.LANCZOS)
         x, y = i % 5 * (en + 2), i // 5 * (boy + 2)
-        T.paste(im, (x + (en - im.width) // 2, y + boy - 2 - im.height))
+        T.paste(im, (x + (en - im.width) // 2, y + (boy - im.height) // 2))
         K[ad] = ['yiyecek', x, y, en, boy, *yer]
     T.save(os.path.join(HEDEF, 'yiyecek.webp'), quality=80, method=6, alpha_quality=85)
     return K
@@ -120,7 +121,7 @@ def main():
                 im, k, ax, ay = kontur(*C[ad], 1.1, renk)
                 parca.append((yeni, ayak(im, k, ax, ay, en), k, ax, ay))
         kareler.update(sayfa(s, parca, HEDEF, kal=82 if s == 'esya' else 88))
-    kareler.update(yiyecek_sayfasi(C, kareler['hediye']))
+    kareler.update(yiyecek_sayfasi(C))
     tahta = []
     for d in DUNYA:
         for i in range(3):
