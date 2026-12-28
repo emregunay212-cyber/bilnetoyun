@@ -1,0 +1,10 @@
+{
+  "_aciklama": "bkz. ../paket.json. yuz_* ve cep orta gri çekilir, js/games/emoji-yapici-cizim.js boyar. el kitaplıktan hazır alındı (harf-tanima): paketle.py emoji-yapici <kendi çekim klasörün> <hazir klasörü>",
+  "sayfa": {
+    "yuz": ["yuz_*"],
+    "parca": ["kas_*", "goz_*", "damla", "agiz_*", "gozluk", "gunes", "sapka", "tac", "yanak", "fiyonk", "maske", "cep", "el"],
+    "koala": ["koala_*"]
+  },
+  "tek": { "keten": [70, 384], "masa": [72, 1152], "kasnak": [80, 640], "pano": [76, 640], "kutu": [80, 330] },
+  "html": {}
+}
