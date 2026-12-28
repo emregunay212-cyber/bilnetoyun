@@ -1,18 +1,24 @@
-# CI — her pull request'te lint + üretilmiş dosya denetimleri + tarayıcı testleri (A10a/A10b).
-# Tarayıcı testleri hash'li build ÇIKTISI (.build-check) üzerinde koşar: Vercel'in yayınladığı şey test edilir.
+# CI — hash'li build ÇIKTISI (.build-check) üzerinde lint + üretilmiş dosya denetimleri + tarayıcı testleri (A10a/A10b):
+# Vercel'in yayınladığı şey test edilir. Hangi testlerin koşacağını tools/ci-plani.js seçer:
 #
-# İşler birbirini beklemez; süre en uzun işin süresidir (tek sırada 21 dk sürüyordu):
-#   denetim       tarayıcısız: lint, üretilmişler güncel mi, bölüm botları
-#   tarayici      tests/*.spec.js'in 3B dışındaki HEPSİ, Playwright --shard ile 8 parça (yeni test dosyası kendiliğinden girer)
-#   labirent-3b   3B, 1 işçi, 3 parça
-#   lego-3b       3B, 1 işçi
-#   sonuc         hepsi yeşilse yeşil; master branch protection'daki "required check" budur, adı değiştirilmez
+#   PR, hızlı   değişen her dosyanın sahibi belli: temel testler (ana sayfa, katalog, BÜTÜN oyunlar açılıyor mu) + dokunulan oyunların testleri
+#   PR, tam     ortak dosya ya da sahibi bilinmeyen dosya değişti: hepsi, yayından önce
+#   master      yayından sonra hepsi; bir oyun düşerse Türkçe bir GitHub kaydı (issue) açılır, düzelince kapanır
+#
+# İşler birbirini beklemez; süre en uzun parçanın süresidir. Parçalar tests/sureler.json'daki ölçümle eşit süreye bölünür.
+#   plan        test seçimi (özeti koşunun Summary sayfasında)
+#   denetim     tarayıcısız: lint, üretilmişler güncel mi, seçilen oyunların motor testleri ve botları
+#   tarayici    seçilen tests/*.spec.js
+#   sonuc       hepsi yeşilse yeşil; master branch protection'daki "required check" budur, adı değiştirilmez
+#   haber       yalnız master: yayından sonra düşen oyun için kayıt
 name: CI
 
 on:
   pull_request:
+  push:
+    branches: [master]
 
-# Aynı PR'a yeni push gelince eski koşuyu iptal et (runner dakikası + hız).
+# Aynı PR'a yeni push gelince eski koşuyu iptal et (runner dakikası + hız). master'da da: yeni yayının tam denetimi öncekini kapsar.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -21,9 +27,28 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    name: Test planı
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      parcalar: ${{ steps.plan.outputs.parcalar }}
+      motorlar: ${{ steps.plan.outputs.motorlar }}
+      botlar: ${{ steps.plan.outputs.botlar }}
+    steps:
+      # PR'da HEAD = birleşmiş hâl, HEAD^1 = master: fark yalnız bu PR'ın getirdiği
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Hangi testler koşacak
+        id: plan
+        run: node tools/ci-plani.js ${{ github.ref == 'refs/heads/master' && '--tam' || '--taban HEAD^1' }} --github
+
   denetim:
     name: Lint ve denetimler
-    # ubuntu-latest 26.04 (resolute) oldu: playwright install --with-deps yazı tipi paketlerini bulamıyor → 24.04 sabit
+    needs: plan
+    # ubuntu-latest 26.04 (resolute) oldu: Playwright paketleri orada yok → 24.04 sabit
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
@@ -76,31 +101,31 @@ jobs:
       - name: Zıp oyun bulucusu cümle testi
         run: npm run test:zip-bul
 
-      # Ateş & Buz: 20 bölümün kayıtlı çözümü motorla kare kare oynatılır (bitişe varır, kilit yok, tek başına bitmez),
-      # rastgele tuşlarla duvara girme taraması. İki oyuncu ve takas testleri tarayıcı parçalarındadır.
-      - name: Ateş & Buz motoru
-        run: node tests/ates-buz-motor.mjs
-
-      # Oyunların tarayıcısız motor ve bölüm testleri: adı *-motor.mjs biten her dosya kendiliğinden girer (Ateş & Buz yukarıda ayrı koşar)
+      # Oyunların tarayıcısız motor ve bölüm testleri: adı *-motor.mjs biten her dosya kendiliğinden girer. Dördü aynı anda.
       - name: Oyun motorlarının bölüm testleri
+        env:
+          MOTORLAR: ${{ needs.plan.outputs.motorlar }}
         run: |
-          for f in tests/*-motor.mjs; do
-            [ "$f" = tests/ates-buz-motor.mjs ] && continue
-            echo "== $f"; node "$f" || exit 1
-          done
+          printf '%s\n' $MOTORLAR | xargs -P 4 -I{} sh -c 'c=$(node "tests/$1" 2>&1); s=$?; printf "== %s (%s)\n%s\n" "$1" "$s" "$c"; exit $s' _ {}
 
-      # Ritim Koşusu: her bölüm baştan, her checkpoint'ten ve her coin'le botla geçilebilir mi (4 iş parçacığı, ~1 dk)
-      - name: Ritim Koşusu bölüm doğrulama botu
-        run: npm run test:ritim
+      # Bütün bölümleri oynayan botlar (*-bot.mjs): kendi içinde çok iş parçacıklı, sırayla
+      - name: Bölüm doğrulama botları
+        if: needs.plan.outputs.botlar != ''
+        env:
+          BOTLAR: ${{ needs.plan.outputs.botlar }}
+        run: for b in $BOTLAR; do echo "== $b"; node "tests/$b" || exit 1; done
 
   tarayici:
-    name: Tarayıcı testleri (${{ matrix.parca }}/8)
+    name: Tarayıcı testleri (${{ matrix.parca.ad }})
+    needs: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false          # bir parça düşünce ötekiler de sonucunu versin
+      # Yayın sonrası tam denetim acele etmez: sıradaki PR'ın makinelerini tutmasın
+      max-parallel: ${{ github.ref == 'refs/heads/master' && 8 || 40 }}
       matrix:
-        parca: [1, 2, 3, 4, 5, 6, 7, 8]
+        parca: ${{ fromJSON(needs.plan.outputs.parcalar) }}
 
     steps:
       - uses: actions/checkout@v4
@@ -113,112 +138,39 @@ jobs:
       - name: Bağımlılıklar
         run: npm ci
 
+      # Yalnız başsız kabuk; --with-deps yok: gerekli kitaplıklar runner'da hazır, apt her işte ~25 sn tutuyordu
       - name: Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium --only-shell
 
       # Deploy simülasyonu: kök .build-check'e kopyalanır, her yerel js/css/html başvurusu ?h=<hash> alır, çıktı doğrulanır (--check).
       - name: Hash'li build + doğrulama
         run: npm run build:check
 
       # Hangi dosyanın neyi denediği kendi başlığında ve README "Test" bölümündedir; tek dosya: npm run test:<ad>.
+      # Düşen birkaç test bir kez de tek başına, sakin makinede koşar: dört tarayıcı işlemciyi paylaşınca zamanlaması kayan testler
+      # bütün koşuyu yeniletiyordu. Gerçek hata tekrarda da düşer. Kurtulan test uyarı olarak yazılır (düzeltilmesi gereken kararsız test).
       - name: Testler — hash'li çıktı üzerinde
-        run: npx playwright test --shard=${{ matrix.parca }}/8
         env:
           CI: true
           SITE_ROOT: .build-check
-          UC_BOYUTSUZ: 1
+          DOSYALAR: ${{ matrix.parca.dosyalar }}
+          BOL: ${{ matrix.parca.bol }}
+          ISCI: ${{ matrix.parca.isci }}
+        run: |
+          # --max-failures: site baştan bozuksa her testin zaman aşımı beklenmez
+          npx playwright test $DOSYALAR --workers="$ISCI" ${BOL:+--shard=$BOL} --max-failures=9 && exit 0
+          n=$(jq '.failedTests | length' test-results/.last-run.json 2>/dev/null || echo 0)
+          if [ "$n" -lt 1 ] || [ "$n" -gt 8 ]; then exit 1; fi
+          echo "── $n test düştü, tek başına yeniden"
+          npx playwright test $DOSYALAR --last-failed --workers=1 --reporter=list,github || exit 1
+          echo "::warning title=Kararsız test::$n test ilk koşuda düştü, tek başına geçti (ayrıntı bu işin kaydında)"
 
       # Kırmızı koşuda adli kayıt: trace (ilk retry), ekran görüntüsü, video, error-context.md
       - name: Hata artefaktları
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results-${{ matrix.parca }}
-          path: test-results/
-          retention-days: 14
-          if-no-files-found: ignore
-
-  # 3B oyunlar ayrı: yazılım WebGL (SwiftShader) bütün çekirdekleri kullanır. 1 işçi: iki yazılım WebGL tarayıcısı işlemciyi
-  # paylaşınca sahne yüklemesi zaman aşımına düşüyordu; hız, parçaları ayrı makinelere bölerek gelir.
-  labirent-3b:
-    name: Labirent Dünyası (3B) testi (${{ matrix.parca }}/3)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        parca: [1, 2, 3]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Bağımlılıklar
-        run: npm ci
-
-      - name: Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Hash'li build (deploy simülasyonu)
-        run: npm run build:check
-
-      # Tarayıcısız: haritalar çözücüyle (çıkış, üç yıldız, kilitlenme yok, bayrak bitiştir), tempo, model kaydı sha256 + CC0 lisansı +
-      # kullanılmayan dosya yok, ikonlar, three.js kaydı. Tarayıcıda: açılış, klavye, 10 labirent baştan sona (buz, ışınlanma, anahtar-kapı,
-      # meyve), meyvesiz bayrak uyarısı, ipucu / kuş bakışı / baştan, çip ve karakter seçimi, dokunmatik kol, 320 px, çıkış temizliği, kendiliğinden gelen labirentin yönergesi.
-      - name: Labirent Dünyası testi — hash'li çıktı üzerinde
-        run: npm run test:labirent-dunyasi -- --shard=${{ matrix.parca }}/3
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      - name: Hata artefaktları
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-test-results-labirent-${{ matrix.parca }}
-          path: test-results/
-          retention-days: 14
-          if-no-files-found: ignore
-
-  lego-3b:
-    name: LEGO World (3B) testi
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Bağımlılıklar
-        run: npm ci
-
-      - name: Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Hash'li build (deploy simülasyonu)
-        run: npm run build:check
-
-      # Tarayıcısız: 900 rastgele kasabada her parçaya ve binaya yürünür, model dosyaları eksiksiz. Tarayıcıda: üç boyda 1. bölüm, altı binalı
-      # 9. bölüm, malzeme kademeleri, blok renkleri, dokunmatik yön, model inmezse tekrar dene, çıkış temizliği. 1 işçi.
-      - name: LEGO World testi — hash'li çıktı üzerinde
-        run: npm run test:lego-world
-        env:
-          CI: true
-          SITE_ROOT: .build-check
-
-      - name: Hata artefaktları
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-test-results-lego
+          name: playwright-test-results-${{ strategy.job-index }}
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
@@ -226,7 +178,7 @@ jobs:
   sonuc:
     # Branch protection bu ADI bekler: değişirse hiçbir PR birleşemez.
     name: eslint + Playwright duman testi
-    needs: [denetim, tarayici, labirent-3b, lego-3b]
+    needs: [plan, denetim, tarayici]
     # always(): bir iş düşünce bu iş "atlandı" sayılırdı, GitHub da atlanan required check'i geçmiş sayar
     if: always()
     runs-on: ubuntu-24.04
@@ -238,3 +190,45 @@ jobs:
         run: |
           echo "$SONUCLAR"
           for s in $SONUCLAR; do [ "$s" = "success" ] || exit 1; done
+
+  # Yayın sonrası tam denetim: düşerse tek bir açık kayıt (yenisi açılmaz, güncellenir), düzelince kapanır.
+  # Geri alma: Vercel → Deployments → önceki yayın → Instant Rollback; ya da birleşen PR'da "Revert".
+  haber:
+    name: Yayın sonrası haber
+    needs: [denetim, tarayici]
+    if: always() && !cancelled() && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      issues: write
+    steps:
+      - name: Kayıt aç, güncelle ya da kapat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          KOSU: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SONUCLAR: ${{ join(needs.*.result, ' ') }}
+        run: |
+          BASLIK='Yayından sonraki denetimde hata var'
+          NO=$(gh api "repos/$R/issues?state=open&creator=github-actions%5Bbot%5D&per_page=50" --jq "[.[] | select(.title == \"$BASLIK\")][0].number // empty")
+          if [ "$SONUCLAR" = "success success" ]; then
+            if [ -n "$NO" ]; then
+              gh api "repos/$R/issues/$NO/comments" -f body="Sonraki yayında bütün oyunlar denetimden geçti: $KOSU"
+              gh api -X PATCH "repos/$R/issues/$NO" -f state=closed
+            fi
+            exit 0
+          fi
+          # Düşen işin adı + (varsa) düşen testin adı
+          DUSEN=$(gh api "repos/$R/actions/runs/${{ github.run_id }}/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure" and (.name | startswith("eslint +") | not)) | "\(.id) \(.name)"' \
+            | while read -r i ad; do
+                echo "- $ad"
+                gh api "repos/$R/check-runs/$i/annotations" --jq '[.[] | select(.annotation_level == "failure" and (.title // "") != "") | "  - " + .title] | unique | .[]'
+              done | head -60)
+          printf '%s\n' "Site yayında, ama yayından sonraki tam denetimde şunlar hata verdi:" "" "${DUSEN:-- (ayrıntı koşunun kaydında)}" "" \
+            "Koşu: $KOSU" "Yayın: ${{ github.sha }}" "" \
+            "Eski sürüme dönmek için: Vercel, Deployments, bir önceki yayın, Instant Rollback." > /tmp/govde.md
+          if [ -n "$NO" ]; then gh api "repos/$R/issues/$NO/comments" -F body=@/tmp/govde.md
+          else gh api "repos/$R/issues" -f title="$BASLIK" -F body=@/tmp/govde.md; fi
