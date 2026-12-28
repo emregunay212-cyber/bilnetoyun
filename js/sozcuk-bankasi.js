@@ -406,7 +406,7 @@ TENCERE|E|İki kulplu, kapaklı pişirme kabı|Yemek pişirmeye yarayan derin me
 ARKADAŞ|İ|Birlikte oynadığın, sırrını bilen kişi|Birbirini seven, birlikte vakit geçiren kişilerden her biri|Yeni okulumda hemen bir arkadaş buldum.
 OKYANUS|D|Denizden de büyük su|Kıtaları birbirinden ayıran çok geniş su kütlesi|Gemi kocaman bir okyanus aştı.
 ŞEFTALİ|Y|Kabuğu tüylü, sulu yaz meyvesi|Pembe yanaklı, çekirdeği iri ve pürüzlü meyve|Bursa'dan bir kasa şeftali geldi.
-TEBEŞİR|O|Kara tahtaya yazan beyaz çubuk|Silinince toz bırakan, kireçli ve yumuşak yazı aracı|Yere mavi tebeşir ile balina çizdim.
+TEBEŞİR|O|Kara tahtaya yazan beyaz çubuk|Silinince toz bırakan, kireçli ve yumuşak yazı aracı|Öğretmen kutudan mavi bir tebeşir aldı.
 SATRANÇ|S|Şah, vezir ve at ile oynanır|Altmış dört karede, on altışar taşla oynanan zekâ oyunu|Dedemle satranç oynadım, berabere kaldık.
 PAPAĞAN|H|Renkli kuş, duyduğunu tekrarlar|Eğri gagalı, sesleri taklit edebilen tüylü hayvan|Yeşil papağan bana günaydın dedi.
 TELEFON|E|Çalınca "Alo" deriz|Uzaktaki kişilerle konuşmayı sağlayan araç|Ninem aradı, telefon uzun uzun çaldı.
