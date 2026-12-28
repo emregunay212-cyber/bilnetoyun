@@ -92,7 +92,64 @@ const ADIMLAR = {
     'bilgi-savunmasi': { tam: true,                            // iki dostla başlar; canavarcıklar bahçeye girsin
         tikla: ['#bPlay', '.shopBtn[data-k="fistikci"]', '.cellF[data-r="1"][data-c="1"]', '.cellF[data-r="3"][data-c="0"]'], ara: 350, sonra: 11000,
     },
-    'klavye-kasifi': { tikla: ['.kk-picker__bolum'] },
+    'klavye-kasifi': { bekle: '.kk-picker',                     // Kelimeler, 14. bölüm: dört fotoğraf defterde, beşincinin yarısı renkli; her çekimde aynı
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), r = Math.random; let t = 7;
+              Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              document.querySelector('.kk-picker__bolum[data-bolum-sec="14"]').click(); Math.random = r;
+              const g = document.querySelector('.kk-game'), vur = () => { const c = g.dataset.beklenen; if (c) document.dispatchEvent(new KeyboardEvent('keydown', { key: c.toLocaleLowerCase('tr'), code: c === ' ' ? 'Space' : '', bubbles: true, cancelable: true })); return !!c; };
+              for (let k = 0; k < 4; k++) { while (!g.dataset.beklenen) await B(40); while (vur()) await B(40); }
+              while (!g.dataset.beklenen) await B(40);
+              for (let i = 0; i < 3; i++) { vur(); await B(120); }
+              await B(2200);
+            })()` },
+    'gunluk-kelime': { tam: true,                             // üç kâğıt basılmış, iki harf dizilmiş (sözcük güne bağlı değil)
+        kur: `(() => { const s = SozcukBankasi.bul('BULUT'), h = s.duz;
+              ui.eski = { dil: 'tr', gun: o.bugun(), satir: s, hedef: h, rows: [['KALEM', 'xxgxx'], ['SABUN', 'xxygx'], ['KUTUP', 'xgygx']].map(([g, m]) => ({ guess: g, marks: [...m] })), bitti: false, kazandi: false, iz: false, sonradan: true };
+              ciz(); harf('B'); harf('U'); soyle('Tık! Yerine oturdu.', 9000); })()`,
+    },
+    'lingo': { tam: true, tikla: ['#ayarBtn', '#devamBtn'], ara: 300, sonra: 1800,      // 7 harfli kelimenin ortası: iki tahmin yaprakta; hep aynı kelimeler (yarım seri kaydı + yeniden açılış)
+        kur: `localStorage.setItem('lingo_used', JSON.stringify({ yildiz: 1, seri: { v: 1, m: 'solo', b: 5, w: 'KELEBEK', k: [0, 4], h: ['KEMERLİ', 'KELEPÇE'], p: [150, 0],
+              s: ['AY', 'KUŞ', 'KEDİ', 'KALEM', 'YASTIK'].map((w, i) => ({ w, r: i === 2 ? 0 : 1, t: 0 })), r: 0, c: 0, a: 0, j: 0, x: 0, o: null } })); setTimeout(() => location.reload(), 50); 0` },
+    'sayilarla-boyama': {                                       // balığın son altı taşı; her çekimde aynı
+        kur: `(async () => {
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), S = (q) => document.querySelector(q), r = Math.random; let t = 23; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              GameEngine.startGame(GameEngine.getCurrentGame(), 4); Math.random = r; await B(700);
+              for (let n = document.querySelectorAll('.sbn-cell').length - 6; n > 0;) {
+                  const a = S('.sbn-swatch.active'), k = a && !S('.kayiyor') && [...document.querySelectorAll('.sbn-cell[data-num="' + a.dataset.num + '"][data-colored="false"]')].find((e) => !e.hidden);
+                  if (!k) { await B(50); continue; }
+                  const b = k.getBoundingClientRect(), o = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 7, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 };
+                  k.dispatchEvent(new PointerEvent('pointerdown', o)); document.dispatchEvent(new PointerEvent('pointerup', o)); n--;
+              }
+              await B(1800);
+            })()`,
+    },
+    'emoji-yapici': { sonra: 700,                    // 4. bölüm: üçüncü yüz mutlu, dikilmeye hazır
+    kur: `(async () => {
+          const M = EmojiYapiciMotor, P = M.panoOku(null), B = (ms) => new Promise((f) => setTimeout(f, ms));
+          for (const no of [1, 2, 3]) M.bolumKur(no, no).forEach((s) => M.panoIsle(P, no, no, M.ornekYuz(s), 2));
+          const L = M.bolumKur(4, 2953), o = M.ornekYuz(L[2]);
+          L.slice(0, 2).forEach((s) => M.panoIsle(P, 4, 2953, M.ornekYuz(s), 2));
+          Progress.saveSetting('emojiPano', M.panoYaz(P)); GameEngine.startGame(GameEngine.getCurrentGame(), 4);
+          while (!document.querySelector('.ey-kap[data-bolum="4"]') || !EmojiYapiciCizim.resimli()) await B(50);
+          const S = [...document.querySelectorAll('.ey-sekme')];
+          for (const [i, k] of ['brow', 'eyes', 'mouth'].entries()) { S[i].click(); await B(60); document.querySelector('[data-parca="' + k + '-' + o[k] + '"]').click(); await B(60); }
+          await document.fonts.ready; await B(700);
+        })()` },
+    'harf-tahmin': { sayfa: '/?oyun=harf-tahmin', boy: [1224, 643], once: 2500,
+        kur: `(async () => {
+              let t = 9; Math.random = () => (t = (t * 48271) % 2147483647) / 2147483647;
+              const B = (ms) => new Promise((f) => setTimeout(f, ms)), k = HarfTahminMotor.kur; let m;
+              HarfTahminMotor.kur = function () { return (m = k.apply(this, arguments)); };
+              localStorage.setItem('harftahmin_stats', JSON.stringify({ dukkan: {}, mac: 0, gosterildi: true }));
+              HarfTahmin.init(document.getElementById('game-area'), { tek: true, dukkan: 2 });
+              while (document.querySelector('.it.duz') || !document.querySelector('.it')) await B(50);
+              for (const h of [...new Set(m.sen.kelime)].slice(0, 3)) {
+                  document.querySelector('.it-klavye [data-harf="' + h + '"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerId: 5 }));
+                  await B(400);
+              }
+              await document.fonts.ready; await B(700);
+            })()` },
     'labirent-dunyasi': { bekle: '.ld[data-durum="tanitim"]', tikla: ['.ld-basla'], sonra: 2500 },   // 3B sahne yazılım WebGL'de yavaş yüklenir
     'lego-world': { kartli: true, bekle: '.lw-hud',            // iki bina tamirli, Zıp okulun önünde
         kur: `(async () => {
@@ -447,6 +504,7 @@ async function main() {
                 const plan = ADIMLAR[g.slug]; const [gen, yuk] = plan.boy;
                 const page = await browser.newPage({ viewport: { width: gen, height: yuk }, deviceScaleFactor: 1200 / gen, locale: 'tr-TR' });
                 try {
+                    if (plan.sayfa.startsWith('/?')) await page.route(/gstatic\.com\/firebasejs\//, (route) => route.abort());   // hub açılır: canlı veritabanına bağlanmasın
                     await page.goto(base + plan.sayfa, { waitUntil: 'load' });
                     await page.waitForTimeout(plan.once || 1500);
                     if (plan.kur) { await page.evaluate(plan.kur); await page.waitForTimeout(700); }

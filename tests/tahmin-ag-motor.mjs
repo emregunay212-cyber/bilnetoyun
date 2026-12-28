@@ -92,7 +92,10 @@ function harfEkrani(c, g, pencere) {
             };
         },
     };
-    pencere.HarfKlavyesi = { kur(yer, { onHarf }) {
+    const oteki = pencere.HarfKlavyesi;                                    // Kelime Tahmin'in taklit klavyesi aynı adı kullanır
+    pencere.HarfKlavyesi = { kur(yer, ayar) {
+        if (!yer.kap) return oteki.kur(yer, ayar);
+        const { onHarf } = ayar;
         let kapali = false, kilit = '';
         yer.kap.bas = (h) => { const olur = !kapali && !kilit.includes(h); if (olur) onHarf(h, 'ekran'); return olur; };
         return { durumlar() {}, kilitle(k) { kilit = k; }, kapat(k) { kapali = k; }, yoket() {} };
