@@ -52,7 +52,7 @@ test('sürüm aynıysa ya da sürüm dosyası yoksa / gelmezse oyun yenilemeden 
         await kart(page, 'zipla-topla');
         await oyunda(page);
         expect(page.acilis).toBe(once);
-        expect(new URL(page.url()).search).toBe('');
+        expect(new URL(page.url()).search, 'adres çubuğu açık oyunu gösterir').toBe('?oyun=zipla-topla');
     }
 });
 

@@ -170,9 +170,9 @@ test.describe('1) Yaş rafı', () => {
             await expect(raf.locator('.raf-ray .game-card')).toHaveCount(expected.length);
             await expect(raf.locator('.raf-baslik')).toContainText(s.label);
         }
-        // Çıkış kriteri: en küçük yaş rafı kısa (≤ ~15 kart; 20 = veri — 7 Ara 2026'da 4 parçadan başlayan Yapboz,
-        // 9 Ara 2026'da ilk labirenti yalnız yürüyüş olan Labirent Dünyası eklendi)
-        expect(cardsOf('anaokulu').length).toBeLessThanOrEqual(20);
+        // Çıkış kriteri: en küçük yaş rafı kısa (≤ ~15 kart; 21 = veri — 7 Ara 2026'da 4 parçadan başlayan Yapboz,
+        // 9 Ara 2026'da ilk labirenti yalnız yürüyüş olan Labirent Dünyası, 28 Ara 2026'da sahibin istediği Minik Kodcu eklendi: 21)
+        expect(cardsOf('anaokulu').length).toBeLessThanOrEqual(21);
         // Online kart: 1-2. Sınıf rafında, "2 Oyuncu" rozetiyle, kilitsiz
         const onlineCard = page.locator(`#hub-grid .raf[data-shelf="sinif-1-2"] .game-card[data-game="${ONLINE_SLUG}"][data-online]`);
         await expect(onlineCard).toHaveCount(1);
@@ -221,10 +221,10 @@ test.describe('1b) Yeni Oyunlar (GAME_NEW: added tarihine göre en yeni 5)', () 
         const expected = newestOf();
         expect(expected.length).toBe(NEW_LIMIT);
         expect(expected[0]).toBe('patidoku');                                // 28 Ara 2026'da eklendi (en yeni)
-        expect(expected[1]).toBe('labirent-dunyasi');                        // 9 Ara 2026
-        expect(expected[2]).toBe('donanim-dagi');                            // 8 Ara 2026
-        expect(expected[3]).toBe('yapboz');                                  // 7 Ara 2026
-        expect(expected[4]).toBe('kardan-adam-bahcesi');                     // 30 Kas 2026
+        expect(expected[1]).toBe('minik-kodcu');                             // 28 Ara 2026 (aynı gün: hub sırası)
+        expect(expected[2]).toBe('labirent-dunyasi');                        // 9 Ara 2026
+        expect(expected[3]).toBe('donanim-dagi');                            // 8 Ara 2026
+        expect(expected[4]).toBe('yapboz');                                  // 7 Ara 2026
         expect(expected).not.toContain('lingo');                             // 5 Kas 2026: ondan sonra 5 oyun eklendi → yeni rafından düştü
         const yeni = page.locator('#hub-grid .raf[data-yeni]');
         await expect(yeni).toHaveCount(1);
@@ -1237,9 +1237,9 @@ test.describe('11) Jeton bildirimi (#meta-toast): hub\'da altta, oyun açıkken 
 // Başsız Chromium'da tarayıcının kendi Esc / F11 işleyişi yok (CDP tuşu yalnız sayfaya gider): burada sayfa kodunun
 // davranışı denenir. Gerçek pencere tuşlarıyla (tek Esc: hub, oyun, çerçeve, yüklenirken, sayfa donmuşken; F11, F5,
 // Ctrl+R/W/T/N, Alt+Sol, Alt+F4, kilitli tuşlar) 22 Ara 2026'da Chrome 159 ve Edge 159'da ayrı masaüstünde denendi.
-/** Oyunun çerçevesi, adresi yüklenince: çerçeve önce boş sayfayla açılır, onun da body'si vardır */
+/** Oyunun çerçevesi, adresi yüklenince: çerçeve önce boş sayfayla açılır, onun da body'si vardır. Üst sayfa sayılmaz: onun adresi de oyunu gösterir (?oyun=) */
 async function oyunCercevesi(page, desen) {
-    const bul = () => page.frames().find((f) => desen.test(f.url()));
+    const bul = () => page.frames().find((f) => f.parentFrame() && desen.test(f.url()));
     await expect.poll(() => !!bul(), { message: 'çerçeve oyunun adresini açar: ' + desen, timeout: 15000 }).toBe(true);
     return bul();
 }

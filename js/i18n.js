@@ -131,6 +131,7 @@ const TR = {
         'kesir-2048': 'Pizza dilimlerini birleştir, müşteriye istediği kesri ver!',
         'gunluk-kelime': 'Dizgici Kunduz gazeteyi basacak ama manşette bir sözcük eksik. Harfleri diz, kolu çek!',
         'lingo': 'Anlamını oku, kelimeyi bul: tırtıl her kelimede bir boğum uzasın, sonunda kelebek olsun!',
+        'minik-kodcu': 'Yön tuşuna bas, Zıp yürüsün; engele çarpmadan arkadaşına ulaş, fındıkları topla!',
         'patidoku': 'Her satıra, sütuna ve renge bir sincap koy; sincaplar birbirine değmesin!',
         'sayi-ninja': 'Kurala uyan fenerlere dokun, Zıp ile bahçeyi ışıklandır!',
         'bilgi-kulesi': 'Soruları bil, saat kulesine tırman, yedi çanı uyandır!',

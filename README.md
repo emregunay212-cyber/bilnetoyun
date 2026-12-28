@@ -57,11 +57,13 @@ npm run lint                            # eslint js/ games/ tools/ — no-undef 
 npm run catalog:check                   # data/games.json şeması + js/catalog.js ve index.html altbilgisi güncel mi (CI koşar)
 npm run sri:check                       # Firebase SDK (gstatic) integrity hash'leri hâlâ doğru mu (CI koşar); yenileme: node tools/sri-check.js --print
 npm run build:check                     # deploy simülasyonu: kök → .build-check (hash'li), çıktı doğrulanır (?v= kalıntısı/eski hash = hata)
+node tools/ci-plani.js --taban origin/master   # bu dal hangi testleri koşturacak (hızlı mı tam mı, neden)
 npm run test:build                      # tools/build.js birim testleri (idempotence, döngü, eksik dosya, --out)
 npm run test:smoke                      # her aktif oyun /?oyun=<slug> ile açılır, 3 sn hatasız çalışmalı; Jigsaw Bulmaca tahtası ekrana göre büyür, 320 px telefonda kaymadan sığar
 npm run test:dialog                     # js/dialog.js: dört katmanda odak/Tab/Escape/inert + yedek yol + erişilebilirlik ağacı (14 test, B3)
 npm run test:gecis                      # bölüm arası otomatik geçiş: ara seviyede pencere yok, yalnız oyun bitince (hub modülleri + iframe oyunları)
 npm run test:edu-kit                    # 20 eğitsel iframe oyunu: hub iframe + bağımsız açılış + CSP provası (script-src self, satır içi ihlal 0), edu-kit.css token eşitliği (63 test)
+npm run test:baglanti                   # her oyunun kendi bağlantısı (/?oyun=<slug>, çevrim içi sürüm &mod=online) ilk kez gelen öğrencide giriş sormadan açılır; giriş ekranının koruduğu durur; adres çubuğu; "Bağlantıyı kopyala"
 npm run test:hub-ia                     # hub bilgi mimarisi (B2b): yaş rafı, çipler, öğretmen anahtarı, arama, klavye, kart durumları (sahte Firebase adminConfig), /oyunlar/ süzgeci; yaş sayfaları (hub o rafa kilitli, derin bağlantı, Devam et, arama, Yapboz, altbilgi), öğretmen şifre kapısı, öğretmen ayarları (bağlantı kopyalama), yönetim panelinde şifre kartı, yaş sayfası tam ekranı (çıkış yalnız Esc)
 npm run test:balon                      # Balon Labirenti: 30 labirent × 9 tolerans varyantı deterministik fizikte çözülür (tarayıcısız) + canlı çekiş/ıska/ipucu, klavye, hub'a dönüş sızıntısız (6 test)
 npm run test:ates-buz                   # Ateş & Buz: 20 bölümün kayıtlı çözümü motorda kare kare oynatılır (bitişe varır, geri dönülmez kilit yok, tek başına bitmez), zıplama kuralları, rastgele tuşlarla duvara girme taraması (Node, tarayıcısız) + yerel akış, sahte RTDB'de iki oyuncu (~100 ms gecikme), onaylı karakter takası, dokunmatik düğmeler (tarayıcı)
@@ -86,7 +88,13 @@ SITE_ROOT=.build-check PORT=8766 npm run test:smoke   # aynı test hash'li çık
 python seo/test_build_seo.py            # üretici birim testleri
 ```
 
-`BASE_URL=https://<vercel-önizleme> npm run test:smoke` dış ortamda koşar. CI (`ci.yml`) her PR'da birbirini beklemeyen işlerle koşar: **denetim** (lint, `catalog:check`, `icons:check`, `yapboz:check`, `sri:check`, SEO üretimi tazelik kontrolü, Zıp cümle testi, Ateş & Buz motoru, Ritim botu), **tarayici** (`tests/*.spec.js`'in 3B dışındaki hepsi, hash'li çıktıda 8 parça: `UC_BOYUTSUZ=1 npx playwright test --shard=i/8` — yeni `*.spec.js` dosyası kendiliğinden girer, `ci.yml`'e adım eklenmez), **labirent-3b** (3 parça) ve **lego-3b** (1 işçi). Tarayıcısız yeni bir bot yazılırsa `denetim` işine elle eklenir. Hepsi yeşilse yeşil olan son iş `sonuc`tur; iş adı `eslint + Playwright duman testi` master'da **required check**tir (branch protection, A10b) — kırmızıyken merge edilemez, force-push ve dal silme kapalı.
+`BASE_URL=https://<vercel-önizleme> npm run test:smoke` dış ortamda koşar. CI (`ci.yml`) hangi testlerin koşacağını `tools/ci-plani.js` ile seçer (özet koşunun Summary sayfasında; elle: `node tools/ci-plani.js --taban origin/master`):
+
+- **PR, hızlı:** değişen her dosyanın sahibi belliyse temel testler (ana sayfa, katalog, raflar, giriş, derleme, `smoke` = bütün oyunlar açılıyor mu) + dokunulan oyunların kendi testleri. Oyunun dosyası = `data/games.json files` + adı oyunun kimliği olan klasör ya da dosya (`games/<slug>/`, `js/gorsel/<slug>.js`…); testi = adı oyunla başlayan ya da içinde oyunun kimliği geçen `tests/*`.
+- **PR, tam:** ortak bir dosya ya da **sahibi bilinmeyen** herhangi bir dosya değiştiyse hepsi. Yeni ortak dosya kendiliğinden buraya düşer; hızlı yola almak `tools/ci-plani.js` başındaki listelere yazmakla olur (kuralların testi: `node tests/ci-plani-motor.mjs`).
+- **master'a push (yayın):** hepsi, yayından SONRA. Düşen oyun olursa GitHub'da "Yayından sonraki denetimde hata var" kaydı açılır, sonraki yeşil koşuda kapanır. Geri alma: Vercel → Deployments → önceki yayın → Instant Rollback, ya da birleşen PR'da Revert.
+
+İşler: **denetim** (lint, `catalog:check`, `icons:check`, `yapboz:check`, `sri:check`, SEO tazeliği, Zıp cümle testi, seçilen `*-motor.mjs` ve `*-bot.mjs`), **tarayici** (seçilen `*.spec.js`, `tests/sureler.json` ölçümüyle eşit süreli parçalar; 3B testleri tek işçiyle). Yeni test dosyası kendiliğinden girer. İlk koşuda düşen test bir kez de tek başına denenir; kurtulursa "Kararsız test" uyarısı yazılır, düzeltilmelidir. Hepsi yeşilse yeşil olan son iş `sonuc`tur; iş adı `eslint + Playwright duman testi` master'da **required check**tir (branch protection, A10b) — kırmızıyken merge edilemez, force-push ve dal silme kapalı.
 
 ## Deploy
 

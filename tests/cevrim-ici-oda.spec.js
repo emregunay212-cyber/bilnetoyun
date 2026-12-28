@@ -104,7 +104,7 @@ const OYUNLAR = {
     'hava-hokeyi': {
         hazir: 'iframe.hh-iframe',
         sur: (A, B, oda) => expect.poll(async () => [!!(await veri(B, `lobbies/${oda}/hh/hostState`)), !!(await veri(A, `lobbies/${oda}/hh/guestInput`))], { timeout: 20000 }).toEqual([true, true]),
-        ayrildi: (s) => expect.poll(() => s.p.frames().find((f) => /hava-hokeyi/.test(f.url())).evaluate(() => window.__tuvalYazi.has('Rakip ayrıldı')), { timeout: 15000 }).toBe(true),
+        ayrildi: (s) => expect.poll(() => s.p.frames().find((f) => /games\/hava-hokeyi/.test(f.url())).evaluate(() => window.__tuvalYazi.has('Rakip ayrıldı')), { timeout: 15000 }).toBe(true),
     },
     'kelime-tahmin': {
         ayar: ucHarf, once: kelimeler, hazir: '.mp-game',

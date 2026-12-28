@@ -26,6 +26,8 @@ const Auth = (() => {
     let mode = null;          // 'google' | 'guest' | null
     let currentUser = null;
     let onReady = null;       // app'in devam callback'i (hub/deep-link)
+    let oyunBaglantisi = () => false;   // adres tek bir oyunu mu gösteriyor (js/app.js adrestekiOyun)
+    let ilkHaber = true;      // Firebase'in bu açılıştaki ilk oturum bildirimi henüz gelmedi
     let pushTimer = null;
     let wired = false;
 
@@ -33,7 +35,7 @@ const Auth = (() => {
     // Zindan Okçusu bölüm/altın/ekipman + yüksek skorlar + seviye editörü kayıtları.
     // Bil ve Fethet sefer kaydı + Kelime Madeni 3D dünya kaydı (eğitsel seri Faz 0).
     // Google kullanıcısında users/{uid}/gameSaves altında senkronlanır.
-    const GAME_SAVE_KEYS = ['spacewaves_ilerleme', 'zindan_okcusu_save_v1', 'tetris-best', 'tetris_ilerleme', 'havahokeyi_ilerleme', 'sonkart_stats', 'egim-best', 'bk-highscore', 'menuLevels', 'menuLevelsPath', 'atesbuz_ilerleme', 'bilfethet_save', 'bilfethet_stats', 'kelimemadeni_save', 'kelimemadeni_stats', 'bilgimadenci_stats', 'matpatlatma_stats', 'kelimebalonu_stats', 'bilgitakimi_save', 'bilgitakimi_stats', 'matkafe_stats', 'bilimdedektifi_stats', 'bilgiciftligi_save', 'bilgiciftligi_stats', 'kelimecanavar_save', 'eslestirme_stats', 'kelimekurtarma_stats', 'bilgiyilani_stats', 'ritim_stats', 'kesir2048_stats', 'gunlukkelime_save', 'gunlukkelime_stats', 'sayininja_stats', 'bilgikulesi_stats', 'labirent_stats', 'cevapkosusu_stats', 'bilgisavunmasi_stats', 'fizikfirlatma_stats', 'emojiyapici_save', 'lingo_used', 'lingo_stats', 'bilnet_score_queue', 'bilnet_meta', 'rk_ilerleme', 'obur_ilerleme', 'patidoku_ilerleme', 'balonlabirenti_ilerleme', 'legomacerasi_ilerleme', 'kodmacerasi_ilerleme', 'satranc_ilerleme', 'boyama_resimler', 'kelimetahmin_stats', 'harftahmin_stats', 'sayilarlaboyama_mozaik'];
+    const GAME_SAVE_KEYS = ['spacewaves_ilerleme', 'zindan_okcusu_save_v1', 'tetris-best', 'tetris_ilerleme', 'havahokeyi_ilerleme', 'sonkart_stats', 'egim-best', 'bk-highscore', 'menuLevels', 'menuLevelsPath', 'atesbuz_ilerleme', 'bilfethet_save', 'bilfethet_stats', 'kelimemadeni_save', 'kelimemadeni_stats', 'bilgimadenci_stats', 'matpatlatma_stats', 'kelimebalonu_stats', 'bilgitakimi_save', 'bilgitakimi_stats', 'matkafe_stats', 'bilimdedektifi_stats', 'bilgiciftligi_save', 'bilgiciftligi_stats', 'kelimecanavar_save', 'eslestirme_stats', 'kelimekurtarma_stats', 'bilgiyilani_stats', 'ritim_stats', 'kesir2048_stats', 'gunlukkelime_save', 'gunlukkelime_stats', 'sayininja_stats', 'bilgikulesi_stats', 'labirent_stats', 'cevapkosusu_stats', 'bilgisavunmasi_stats', 'fizikfirlatma_stats', 'emojiyapici_save', 'lingo_used', 'lingo_stats', 'bilnet_score_queue', 'bilnet_meta', 'rk_ilerleme', 'obur_ilerleme', 'patidoku_ilerleme', 'balonlabirenti_ilerleme', 'legomacerasi_ilerleme', 'kodmacerasi_ilerleme', 'satranc_ilerleme', 'boyama_resimler', 'kelimetahmin_stats', 'harftahmin_stats', 'sayilarlaboyama_mozaik', 'minikkodcu_ilerleme'];
     const META = 'bilnet_meta', KUYRUK = 'bilnet_score_queue';   // jeton kaydı kuyruktan ÖNCE yazılır (yukarıdaki sıra)
     const lastGameSave = {};   // key -> son buluta yazılan değer (gereksiz yazımı önler)
     let gsTimer = null;
@@ -360,8 +362,11 @@ const Auth = (() => {
         if (onReady) onReady();
     }
 
-    function init(readyCb) {
+    // secenek.oyunBaglantisi: sayfa bir oyunun kendi bağlantısıyla mı açıldı? Öyleyse, açık Google oturumu yoksa giriş ekranı
+    // SORULMAZ: çocuk yeni misafir olarak doğrudan oyuna girer (öğretmenin öğrenciye gönderdiği bağlantı).
+    function init(readyCb, secenek) {
         onReady = readyCb;
+        if (secenek && secenek.oyunBaglantisi) oyunBaglantisi = secenek.oyunBaglantisi;
         wireButtons();
         wireGameSaveSync();
         if (!auth) {
@@ -374,6 +379,8 @@ const Auth = (() => {
             return;
         }
         auth.onAuthStateChanged((user) => {
+            const ilk = ilkHaber;
+            ilkHaber = false;
             if (user && !user.isAnonymous) hesapGirdi(user);
             else {
                 sonKullanici = null;
@@ -381,6 +388,9 @@ const Auth = (() => {
                 try { isGuest = sessionStorage.getItem(GUEST_KEY) === '1'; } catch (e) {}
                 // Misafir zaten içerideyse geç gelen "çıktı" haberi açık oyununu kapatmasın
                 if (isGuest) { if (mode !== 'guest' || baskasinin(MISAFIR)) resumeGuest(); return; }
+                // "Misafir Olarak Oyna"ya basmakla AYNI yol: önceki çocuğun kaydı silinir. Yalnız açılışta: çıkış yapan
+                // ya da oturumu düşen çocuk, adres hâlâ oyunu gösterse de giriş ekranını görür.
+                if (ilk && oyunBaglantisi()) { applyGuest(); return; }
                 disari();                   // başka sekmede çıkış yapıldı ya da oturum düştü
             }
         });

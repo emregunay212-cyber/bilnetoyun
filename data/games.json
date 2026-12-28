@@ -1027,6 +1027,32 @@
       }
     },
     {
+      "slug": "minik-kodcu",
+      "name": "Minik Kodcu",
+      "module": "MinikKodcu",
+      "section": "strateji",
+      "cat": "Kodlama",
+      "subject": "kodlama",
+      "age": [3, 5],
+      "minutes": 5,
+      "levels": 3,
+      "anlat": ["kod", "hayvan"],
+      "anahtar": ["minik kod", "anaokulu kod"],
+      "gorunus": ["yon tusu", "ok tusu", "basa don", "sincap", "findik", "yiyecek gotur", "havuc", "arkadasina", "engel", "balon"],
+      "teaches": "Yön kavramları, adım adım ilerleme, sıralama, hatadan sonra yeniden deneme ve kodlamaya ilk giriş",
+      "short": "Yön tuşuna bas, Zıp yürüsün; engele çarpmadan arkadaşına ulaş, fındıkları topla!",
+      "about": "Minik Kodcu, okuma yazma bilmeyen 3, 4 ve 5 yaş çocukları için ilk kodlama oyunudur. Ekranda hiç yazı yoktur: çocuk yön tuşuna basar, sincap Zıp hemen bir kare yürür. Engele ya da yolun dışına giderse Zıp başa döner ve çocuk yeniden dener. Basılan yönler sırayla ekrana dizilir, yani çocuk kendi kodunu görür. 3 yaşta tek tuşla başlanır, 4 yaşta dört yönle köşeli yollar geçilir, 5 yaşta engellerin arasından yol bulunur. İleri bölümlerde yerdeki fındıklar toplanır, iki farklı hayvana sevdiği yiyecek götürülür: tavşana havuç, köpeğe kemik gibi. Toplam 56 bölüm vardır; süre ve kaybetme yoktur. Fareyle ya da klavyenin ok tuşlarıyla oynanır. Ücretsiz, üyeliksiz.",
+      "players": "Tek kişilik",
+      "players_range": [1, 1],
+      "active": true,
+      "stars": 0,
+      "added": "2026-12-28",
+      "files": {
+        "js": ["js/oyun-gorsel.js", "js/gorsel/minik-kodcu.js", "js/oyun-oku.js", "js/games/minik-kodcu-motor.js", "js/games/minik-kodcu.js"],
+        "css": ["css/minik-kodcu.css"]
+      }
+    },
+    {
       "slug": "kod-macerasi",
       "name": "Kod Macerası",
       "module": "KodMacerasi",

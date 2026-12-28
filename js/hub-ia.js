@@ -180,7 +180,11 @@ const HubIA = (() => {
         const grid = !!(opts && opts.grid);
         const items = () => Array.from(container.querySelectorAll(itemSel));
         function setStop(el) {
-            items().forEach((c) => { c.tabIndex = c === el ? 0 : -1; });
+            items().forEach((c) => {
+                c.tabIndex = c === el ? 0 : -1;
+                const kopya = c.querySelector('.card-baglanti');      // öğretmen görünümünde kartın düğmesi: yalnız duraktaki kartınki Tab sırasında
+                if (kopya) kopya.tabIndex = c.tabIndex;
+            });
         }
         function refresh() {
             const list = items();
