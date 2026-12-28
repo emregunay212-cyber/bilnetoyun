@@ -96,7 +96,7 @@
 
 /* ---- rozet, yedek ampuller, söz ---- */
 .mp-turn-badge.it-sira { margin: 0; padding: 5px 16px; border-radius: 999px; font: 600 17px/1.25 var(--font-display); letter-spacing: 0; background: var(--mor-koyu); color: var(--krem); box-shadow: 0 0 0 2px rgba(255, 246, 223, .35); animation: none; }
-.mp-turn-badge.it-sira.dar { padding: 3px 6px; font-size: 14px; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.it .mp-turn-badge.it-sira.dar { padding: 3px 6px; font-size: 14px; line-height: 1.1; white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .mp-turn-badge.it-sira.your-turn { background: var(--sari); color: var(--mor-koyu); box-shadow: 0 0 0 3px var(--mor-koyu); }
 .it-kutu { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: #8A5A34; box-shadow: inset 0 0 0 2px #5b3819; color: var(--krem); }
 .it-yedekler { display: grid; grid-template-columns: repeat(10, 8px); gap: 2px; }
