@@ -237,7 +237,7 @@ function harf(h) {
   if (dizi.tam()) poz('goster', 1600); else poz('diz', 700);
 }
 function sil() { if (oynanir() && dizi.sil()) { SES.sil(); yuvaCiz(); elGoster(); } }
-/** Yuvaya dokunmak: dizilmiş harf çıkar; sıradaki harf bu yuvaya oturur */
+/** Yuvaya dokunmak: boş yuva seçilir; dizilmiş harf çıkar, birkaçını çıkaran soldan sağa yeniden yazar */
 function yuvaSec(k) { const n = oynanir() && dizi.sec(k); if (!n) return; if (n === 'cikti') SES.sil(); yuvaCiz(); elGoster(); }
 
 /* ================= basmak ================= */

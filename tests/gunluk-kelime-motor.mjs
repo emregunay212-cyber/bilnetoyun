@@ -224,12 +224,44 @@ dene('Harf açıkken sözcüğü nasıl yazarsa yazsın doğru yuvaya oturur: ba
   const n = herDuzen((w, H, G, V, baska) => {
     const eksik = H.filter((_, k) => !G[k]), B = { 'baştan sona': [H, w], 'yalnız eksikler': [eksik, w], 'ilk boştan sona': [H.slice(G.indexOf('')), w], 'başka sözcük': [baska, baska.join('')], ...(G[0] ? { 'ilk harf + eksikler': [[H[0], ...eksik], w] } : {}), ...(G[0] && G[1] ? { 'ikinci açık harften sona': [H.slice(1), w] } : {}) };
     for (const [ad, [T, sonuc]] of Object.entries(B)) {
-      const z = M.dizgi(() => G, V); T.forEach((h) => assert.ok(z.harf(h), `${ad} ${G}: ${h} alınmadı`)); say[ad] = (say[ad] || 0) + 1;
+      const z = M.dizgi(() => G, V); T.forEach((h, i) => assert.ok(z.harf(h) || (h === T[i - 1] && z.tam()), `${ad} ${G}: ${h} alınmadı`)); say[ad] = (say[ad] || 0) + 1;
       assert.equal(z.oku(), sonuc, `${ad}: açık ${G.map((h) => h || '_').join('')}, yazılan ${T.join('')}`); assert.ok(z.tam());
-      for (const h of T) { assert.ok(z.dolu(), h); z.sil(); } assert.deepEqual([z.dolu(), z.oku()], [false, G.join('')], 'hepsi silinince açık harfler kalır');
+      for (let i = T.length; i && z.dolu(); i--) z.sil(); assert.deepEqual([z.dolu(), z.oku()], [false, G.join('')], 'hepsi silinince açık harfler kalır');
     }
   });
   return `${n} düzen; ${Object.entries(say).map(([a, b]) => `${a} ${b}`).join(', ')}`;
+});
+dene('Yanlış harflerini yuvaya dokunarak çıkaran çocuk hangi sırayla çıkarırsa çıkarsın soldan sağa yeniden yazar: her harf yerine gider', () => {
+  const r = tohumlu(3), ne = {};
+  /** Y dizili; C sırasıyla dokunur, X yuvalarının harfini soldan sağa yeniden yazar */
+  const onar = (ad, G, V, yazilan, Y, H, C, X) => {
+    const z = M.dizgi(() => G, V); yazilan.forEach((h) => z.harf(h)); if (z.oku() !== Y.join('')) return;      // harfi yinelenen yanlış sözcük başka dizildi
+    C.forEach((k) => assert.equal(z.sec(k), 'cikti')); X.forEach((k, i) => assert.ok(z.harf(H[k]) || (H[k] === H[X[i - 1]] && z.tam()), `${ad}: ${H[k]} alınmadı, açık ${G.map((h) => h || '_').join('')}, dizilen ${Y.join('')}, yazılan ${X.map((n) => H[n]).join('')}, yuvalarda ${z.oku()}`)); ne[ad] = (ne[ad] || 0) + 1;
+    assert.equal(z.oku(), H.join(''), `${ad}: açık ${G.map((h) => h || '_').join('')}, dizilen ${Y.join('')}, çıkan yuvalar ${C.map((k) => k + 1)}, yazılan ${X.map((k) => H[k]).join('')}`);
+  };
+  herDuzen((w, H, G, V, baska) => {
+    const kapali = H.map((_, k) => k).filter((k) => !G[k]), yok = () => false;
+    for (const i of kapali) for (const j of kapali) if (i < j && H[i] !== H[j]) {                              // iki harfi yer değiştirmiş
+      const Y = H.map((h, k) => (k === i ? H[j] : k === j ? H[i] : h));
+      for (const yazilan of [Y, kapali.map((k) => Y[k])]) for (const C of [[i, j], [j, i]]) onar('iki harf ters', G, r() < 0.5 ? V : yok, yazilan, Y, H, C, [i, j]);      // yok: tahmin bankada değilmiş gibi
+    }
+    const fark = H.map((_, k) => k).filter((k) => baska[k] !== H[k]), C = fark.map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);      // başka sözcüğü düzeltiyor: açık harfi ezmişse çıkarınca açık harf görünür
+    onar('başka sözcük, çıkardıklarını yazar', G, V, baska, baska, H, C, fark); onar('başka sözcük, yalnız boşları yazar', G, V, baska, baska, H, C, fark.filter((k) => !G[k]));
+  });
+  assert.ok(ne['iki harf ters'] > 60000 && Object.keys(ne).length === 3); return Object.entries(ne).map(([a, b]) => `${a} ${b}`).join(', ');
+});
+dene('Sözcük tamamken son harfe bir kez daha basmak harfleri kaydırmaz (açık harfle, bankada olmayan tahminle de); Sil yine bir harf çıkarır', () => {
+  const r = tohumlu(9); let n = 0;
+  herDuzen((w, H, G, V) => {
+    const A = w.length === 5 ? TR : EN, eksik = H.filter((_, k) => !G[k]), T = [H, eksik, H.slice(G.indexOf('')), ...(G[0] ? [[H[0], ...eksik]] : []), eksik.map(() => A[Math.floor(r() * A.length)])];
+    for (const X of T) {
+      const z = M.dizgi(() => G, V); X.forEach((h) => z.harf(h)); if (!z.tam()) continue;
+      const once = z.oku(), son = X[X.length - 1]; if (X === T[T.length - 1] && V([...X, son].join(''))) continue;
+      const yuva = z.yuvalar().filter(Boolean).length; for (let i = 0; i < 2; i++) { assert.ok(!z.harf(son)); assert.equal(z.oku(), once, `açık ${G.map((h) => h || '_').join('')}, yazılan ${X.join('')}${son}`); } n++;
+      z.sil(); assert.ok(z.yuvalar().filter(Boolean).length < yuva, `${once}: Sil sonrası ${z.oku()}`);
+    }
+  });
+  return `${n} yazış`;
 });
 dene('Yuvalarda görünen ile BAS aynı: eksik sayısı ekrandaki boş yuva kadar; bankada olmayan sözcük de açık harfi ezmeden dizilir', () => {
   const o = ac({ store: { [M.SAVE]: JSON.stringify({ day: BUGUN, tr: { rows: [], done: false, win: false, w: 'DÜNYA' }, en: {} }) } }), z = M.dizgi(() => o.acikHarfler('tr'), (w) => o.sozcukMu('tr', w)), yaz = (w) => [...w].forEach((h) => z.harf(h));
@@ -239,13 +271,19 @@ dene('Yuvalarda görünen ile BAS aynı: eksik sayısı ekrandaki boş yuva kada
   assert.equal(z.siradaki(), 1, 'sıradaki yuva boş olandır'); yaz('ÜN'); assert.deepEqual(z.yuvalar(), ['', 'Ü', 'N', '', '']); assert.deepEqual(o.bas('tr', z.oku()), { tur: 'kisa', eksik: 2 }); assert.equal(bos(), 2);
   yaz('YA'); assert.equal(z.oku(), 'DÜNYA'); z.temizle();
   yaz('ALGA'); assert.equal(z.oku(), 'DALGA'); assert.ok(z.harf('X'), 'başka sözcüğü baştan yazan sürdürür'); assert.equal(z.oku(), 'ALGAX'); assert.ok(!z.harf('X')); z.sil(); assert.equal(z.oku(), 'DALGA');
+  z.temizle(); yaz('ÜNYA'); assert.ok(!z.harf('A')); assert.equal(z.oku(), 'DÜNYA'); assert.equal(o.bas('tr', z.oku()).puan, 200);
 });
 dene('Yuvaya dokunmak: dizilmiş harf çıkar, sıradaki harf oraya oturur, sona gelince baştaki boşa döner; açık harfe dokunmak bir şey yapmaz', () => {
   let G = ['', '', '', '', '']; const z = M.dizgi(() => G), yaz = (w) => [...w].forEach((h) => z.harf(h)), Y = () => z.yuvalar().map((h) => h || '_').join('');
   yaz('KALEM'); assert.equal(z.sec(1), 'cikti'); assert.equal(Y(), 'K_LEM'); assert.equal(z.siradaki(), 1); yaz('O'); assert.equal(Y(), 'KOLEM'); assert.ok(!z.harf('X'), 'dolu yuvalara harf sığmaz'); z.sil(); assert.equal(Y(), 'K_LEM', 'Sil son yazılanı çıkarır'); z.sil(); assert.equal(Y(), 'K_LE_'); yaz('MA'); assert.equal(Y(), 'KALEM'); z.temizle();
   assert.equal(z.sec(3), 'secildi'); yaz('ABC'); assert.equal(Y(), 'C__AB'); for (let i = 0; i < 5; i++) z.sil(); assert.equal(z.siradaki(), 0, 'hepsi silinince baştan'); assert.equal(z.sec(0), '', 'zaten sıradaki');
+  yaz('DÜYNA'); z.sec(2); assert.equal(z.siradaki(), 2); z.sec(3); assert.equal(z.siradaki(), 2, 'çıkanların en soldaki'); yaz('N'); assert.equal(z.siradaki(), 3); yaz('Y'); assert.equal(Y(), 'DÜNYA');
+  z.temizle(); yaz('KALEM'); z.sec(1); z.sec(3); yaz('O'); z.sec(4); yaz('AY'); assert.equal(Y(), 'KOLAY', 'yarıda bir harf daha çıkaran da soldan sürdürür'); z.temizle();
+  yaz('DÜYNA'); z.sec(2); z.sec(3); assert.equal(z.sec(3), 'secildi', 'boş yuvayı seçmek yine sırayı değiştirir'); yaz('YN'); assert.equal(Y(), 'DÜNYA'); z.temizle();
+  z.sec(4); yaz('N'); assert.equal(z.sec(4), 'cikti'); assert.equal(z.siradaki(), 4, 'seçtiği yuvadaki harfi değiştiren baştaki boşa atılmaz'); yaz('MKALE'); assert.equal(Y(), 'KALEM');
   G = ['D', '', '', '', '']; z.temizle(); assert.equal(z.sec(0), ''); assert.equal(z.sec(2), 'secildi'); yaz('NYAÜ'); assert.equal(z.oku(), 'DÜNYA');
-  z.temizle(); yaz('SALGI'); assert.equal(z.sec(0), 'cikti'); assert.equal(z.oku(), 'DALGI', 'altındaki açık harf görünür'); yaz('Ç'); assert.equal(z.oku(), 'ÇALGI');
+  z.temizle(); yaz('SALGI'); assert.equal(z.sec(0), 'cikti'); assert.equal(z.oku(), 'DALGI', 'altındaki açık harf görünür'); assert.equal(z.siradaki(), 0); yaz('Ç'); assert.equal(z.oku(), 'ÇALGI');
+  for (const C of [[0, 1], [1, 0]]) { z.temizle(); yaz('SOLGI'); C.forEach(z.sec); yaz('ÇA'); assert.equal(z.oku(), 'ÇALGI'); }
 });
 dene('Yazarken harf açılırsa açılan görünür: akış yeniden dizilir, tam sözcükte yalnız uymayan harf çekilir', () => {
   let G = ['', '', '', '', '']; const z = M.dizgi(() => G), yaz = (w) => [...w].forEach((h) => z.harf(h)), acil = (k, h) => { const once = z.yuvalar(); G = G.map((x, i) => (i === k ? h : x)); z.ac(k, once); };
