@@ -58,6 +58,23 @@ test('4 yaş: engele giden Zıp başa döner ve şerit boşalır; sonra klavyeyl
     await expect(kap(page)).toHaveAttribute('data-bolum', '2');
 });
 
+test('fındık bölümü: dost yok, sayaç her fındıkta dolar, kazada boşalır, son fındıkta biter', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('minikkodcu_ilerleme', JSON.stringify({ v: 1, y: { 4: 8 }, b: {} })));
+    await yasSec(page, 4);
+    await expect(kap(page)).toHaveAttribute('data-bolum', '9');
+    const dolu = page.locator('.mk-findik.dolu');
+    await expect(page.locator('.mk-findik')).toHaveCount(3);
+    await page.keyboard.press('ArrowRight');
+    await expect(dolu).toHaveCount(1);
+    await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+    await page.keyboard.press('ArrowRight');                       // sağda engel var
+    await expect(dolu).toHaveCount(0);
+    await expect(kap(page)).toHaveAttribute('data-hal', 'dur');
+    await bitir(page, (y) => page.keyboard.press(TUS[y]));
+    await expect(dolu).toHaveCount(3);
+    await expect(kap(page)).toHaveAttribute('data-bolum', '10');
+});
+
 for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1536, 730]]) {
     test(`masaüstü ${w}×${h}: tuşlar ekranda ve büyük, birbirine binmez; ekranda yazı yok`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: h });

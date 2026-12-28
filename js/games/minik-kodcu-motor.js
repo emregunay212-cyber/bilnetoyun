@@ -8,7 +8,8 @@
      T.dene('R')   → { sonuc: 'yuru' | 'vardi' | 'kaza' | 'iste', x, y, hediye, engel }
                      kaza: Zıp başa döndü, hediyeler yerine geldi ({ x, y } çarpılan kare) · iste: dost hediyesini bekliyor, Zıp yerinde kalır
      T.ipucu()     → en kısa yolun ilk yönü ('U' | 'D' | 'L' | 'R'), T.cozum() → bütün yönler
-   Harita: S başlangıç · H dost · . yol · # yol dışı · e engel · g hediye (varsa dosta hepsiyle gidilir)
+   Harita: S başlangıç · H dost · . yol · # yol dışı · e engel · g hediye (varsa dosta hepsiyle gidilir) · f fındık
+   İleri bölümlerde dost yoktur, yerdeki fındıklar toplanır; son fındık alınınca bölüm biter (sahibin isteği, 28 Ara 2026).
    ============================================ */
 'use strict';
 
@@ -26,40 +27,46 @@
                 { h: ['H.S'], tus: 'L' },
                 { h: ['H', '.', 'S'], tus: 'U' },
                 { h: ['##S.H'], tus: 'LR' },
-                { h: ['H..S#'], tus: 'LR' },
                 { h: ['#', 'S', '.', 'H'], tus: 'UD' },
-                { h: ['S.', '#H'], tus: 'RD' },
-                { h: ['#.H', 'S.#'], tus: 'RU' },
+                { h: ['S.f'], tus: 'R' },
+                { h: ['Sff'], tus: 'R' },
+                { h: ['ffS#'], tus: 'LR' },
+                { h: ['Sf', '#f'], tus: 'RD' },
+                { h: ['#ff', 'S.#'], tus: 'RU' },
             ],
         },
-        // 4 yaş: dört yön, görünen yol, köşeler, yolun kıyısında engeller
+        // 4 yaş: dört yön, görünen yol, köşeler, yolun kıyısında engeller; yarısından sonra fındık
         4: {
             dunya: 'oyuncak', engel: ['kupler', 'davul_sari', 'davul_kirmizi'], bolum: [
                 { h: ['#e##', 'S..H', '##e#'] },
                 { h: ['S.e', '#.H'] },
                 { h: ['##H', '#e.', 'S..'] },
                 { h: ['##e##', 'S...H', '##.##', '##e##'] },
-                { h: ['H.e', '#.#', 'e.S'] },
                 { h: ['S..e#', '#e..H'] },
-                { h: ['#e.H', '#..#', 'S.e#'] },
-                { h: ['S#..H', '...e#'] },
-                { h: ['S..', 'e#.', 'H..'] },
-                { h: ['H...', 'e#e.', 'S...'] },
+                { h: ['#e#e', 'S.ff'] },
+                { h: ['S.e', '#ff'] },
+                { h: ['f.e', '#f#', 'e.S'] },
+                { h: ['#e.f', '#.f#', 'Sfe#'] },
+                { h: ['S#.ff', '.f.e#'] },
+                { h: ['S.f', 'e#.', 'f.f'] },
+                { h: ['ff..', 'e#e.', 'S.f.'] },
             ],
         },
-        // 5 yaş: yol çizili değil, engellerin arasından kendi yolunu bulur; sonra hediyeyi alıp dosta götürür
+        // 5 yaş: yol çizili değil, engellerin arasından kendi yolunu bulur; hediye, sonra dağınık fındıklar
         5: {
             dunya: 'kar', engel: ['cam', 'buz', 'kristal'], bolum: [
                 { h: ['S...', '.e..', '...H'] },
                 { h: ['S.e.', '..e.', '...H'] },
                 { h: ['..e..', 'S.e.H', '.....'] },
                 { h: ['e...e', 'S.g.H', '.e.e.'] },
-                { h: ['H..e', 'ee..', 'S...'] },
                 { h: ['g..H', '..e.', 'S..e'] },
-                { h: ['S..H', '.ee.', '..g.'] },
-                { h: ['S.g', 'e.e', 'g.H'] },
-                { h: ['S.e.H', '..e..', 'g..g.'] },
-                { h: ['..g..', 'S.e.H', '..g..'] },
+                { h: ['S..f', '.e..', '...f'] },
+                { h: ['f.e', '..f', 'S.e'] },
+                { h: ['S.f', 'e.e', 'f.f'] },
+                { h: ['..f..', 'S.e.f', '..f..'] },
+                { h: ['S.e.f', '..e..', 'f..f.'] },
+                { h: ['f.e.f', 'S.e..', '..f.f'] },
+                { h: ['f...f', '.eSe.', 'f...f'] },
             ],
         },
     };
@@ -70,9 +77,10 @@
         const Y = YASLAR[yas], B = Y.bolum[no], en = B.h[0].length, boy = B.h.length;
         const kare = (x, y) => (x < 0 || y < 0 || x >= en || y >= boy ? '#' : B.h[y][x]);
         const bul = (c) => { const L = []; B.h.forEach((s, y) => [...s].forEach((k, x) => { if (k === c) L.push({ x, y }); })); return L; };
-        const bas = bul('S')[0], dost = bul('H')[0], hediyeler = bul('g'), hepsi = (1 << hediyeler.length) - 1;
+        const bas = bul('S')[0], dost = bul('H')[0] || null, hediyeler = dost ? bul('g') : bul('f'), hepsi = (1 << hediyeler.length) - 1;
         const T = {
-            yas, no, en, boy, dunya: Y.dunya, bas, dost, hediyeler, kare,
+            yas, no, en, boy, dunya: Y.dunya, bas, dost, hediyeler, kare,             // hediyeler: toplanacaklar (dost varsa hediye, yoksa fındık)
+            findik: !dost,
             tuslar: SIRA.filter((y) => !B.tus || B.tus.includes(y)),
             dostAdi: DOSTLAR[(no + (yas - 3) * 3) % DOSTLAR.length],
             engelAdi: (x, y) => Y.engel[(x * 5 + y * 3 + no) % Y.engel.length],
@@ -84,7 +92,8 @@
             if (k === '#' || k === 'e') return { sonuc: 'kaza', x: nx, y: ny, engel: k === 'e', alinan: 0 };
             if (k === 'H') return { sonuc: alinan === hepsi ? 'vardi' : 'iste', x: nx, y: ny, alinan };
             const i = hediyeler.findIndex((g) => g.x === nx && g.y === ny);
-            return { sonuc: 'yuru', x: nx, y: ny, hediye: i >= 0 && !(alinan & (1 << i)) ? i : -1, alinan: i >= 0 ? alinan | (1 << i) : alinan };
+            const yeni = i >= 0 ? alinan | (1 << i) : alinan;
+            return { sonuc: !dost && yeni === hepsi ? 'vardi' : 'yuru', x: nx, y: ny, hediye: yeni !== alinan ? i : -1, alinan: yeni };
         }
         function basaDon() { T.x = bas.x; T.y = bas.y; T.alinan = 0; T.adim = 0; }
         T.dene = (yon) => {

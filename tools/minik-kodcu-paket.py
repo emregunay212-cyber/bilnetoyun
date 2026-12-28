@@ -25,7 +25,7 @@ ZIP = [f'zip_{y}_{h}' for y in ('on', 'arka', 'yan') for h in ('dur_0', 'dur_1',
 SAYFA = {   # sayfa → [(kaynak oyun, kaynaktaki ad, buradaki ad)]
     'zip': [('labirent-avcisi', a, a) for a in ZIP + ['zip_sersem_0', 'zip_sersem_1'] + [f'zip_sevinc_{i}' for i in range(4)]],
     'dost': [('bilgi-takimi', f'{d}_{p}', f'{d}_{p}') for d in DOST for p in ('bekle', 'mutlu')],
-    'esya': [('renk-eslestirme', 'el', 'el'), ('renk-eslestirme', 'balon', 'balon'), ('hafiza-kartlari', 'hediye', 'hediye'),
+    'esya': [('renk-eslestirme', 'el', 'el'), ('renk-eslestirme', 'balon', 'balon'), ('hafiza-kartlari', 'hediye', 'hediye'), ('renk-eslestirme', 'findik', 'findik'),
              ('cevap-kosusu', 'c_cali', 'cali'), ('cevap-kosusu', 'c_mantar', 'mantar'), ('cevap-kosusu', 'k_kaya', 'kaya'),
              ('labirent-avcisi', 'sus_bahce_0', 'agac'), ('labirent-avcisi', 'direk_bahce_1', 'top_cali'),
              ('labirent-avcisi', 'sus_oyuncak_2', 'kupler'), ('labirent-avcisi', 'direk_oyuncak_0', 'davul_sari'), ('labirent-avcisi', 'direk_oyuncak_1', 'davul_kirmizi'),

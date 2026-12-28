@@ -4,6 +4,7 @@
      • her bölüm ekrandaki tuşlarla çözülür; adım sayısı yaşın sınırını aşmaz; ilk bölümler tek tuşludur
      • 4 yaşta engel hep yolun yanındadır, 5 yaşta her bölümde yolu değiştiren engel ya da hediye vardır
      • yanlış yön (engel, yol dışı, tahta dışı) başa döndürür ve hediyeleri yerine koyar; yolda geri yürümek döndürmez
+     • ileri bölümlerde dost yok, fındık toplanır; son fındıkta biter
      • hediyesiz varan Zıp başa dönmez, dost bekler · ipucunu izleyen her çocuk bitirir · her bölümde yanlış yapılabilen her tuş denenir
    Çalıştırma: node tests/minik-kodcu-motor.mjs   (--tablo bölümleri döker)
    ============================================ */
@@ -12,15 +13,18 @@ const M = createRequire(import.meta.url)('../js/games/minik-kodcu-motor.js');
 
 let hata = 0, gecen = 0;
 const bak = (s, ne) => { if (s) gecen++; else { hata++; console.error('  ✗ ' + ne); } };
-const EN_COK = { 3: 3, 4: 8, 5: 10 }, TERS = { U: 'D', D: 'U', L: 'R', R: 'L' };
+const EN_COK = { 3: 3, 4: 9, 5: 14 }, TERS = { U: 'D', D: 'U', L: 'R', R: 'L' };
 
 for (const yas of [3, 4, 5]) {
     const n = M.say(yas);
     bak(n >= 8, `${yas} yaş: en az sekiz bölüm`);
     for (let b = 0; b < n; b++) {
         const ad = `${yas} yaş ${b + 1}. bölüm`, T = M.kur(yas, b), H = M.YASLAR[yas].bolum[b].h, C = T.cozum();
-        bak(H.every((s) => s.length === H[0].length && /^[SH.#eg]+$/.test(s)), `${ad}: harita düzgün`);
-        bak(H.join('').split('S').length === 2 && H.join('').split('H').length === 2, `${ad}: bir başlangıç, bir dost`);
+        bak(H.every((s) => s.length === H[0].length && /^[SH.#egf]+$/.test(s)), `${ad}: harita düzgün`);
+        bak(H.join('').split('S').length === 2 && (H.join('').split('H').length === 2) !== T.findik && T.findik === /f/.test(H.join('')), `${ad}: bir başlangıç; ya bir dost ya fındık`);
+        bak(T.hediyeler.length <= 4, `${ad}: en çok dört şey toplanır`);
+        if (b < 5) bak(!T.findik, `${ad}: ilk beş bölümde dosta gidilir`);
+        if (b === n - 1) bak(T.findik, `${ad}: son bölümde fındık toplanır`);
         bak(T.en <= 5 && T.boy <= 4, `${ad}: küçük ekrana sığar (en çok 5 × 4)`);
         bak(C && C.length <= EN_COK[yas], `${ad}: çözülür, en çok ${EN_COK[yas]} adım (${C && C.length})`);
         if (!C) continue;
@@ -40,7 +44,7 @@ for (const yas of [3, 4, 5]) {
                 const once = [D.x, D.y, D.alinan].join(), r = D.dene(yon);
                 if (r.sonuc === 'kaza') bak(D.x === D.bas.x && D.y === D.bas.y && D.alinan === 0 && D.kaza === 1 && !D.bitti, `${ad}: ${yon} kazası başa döndürür`);
                 if (r.sonuc === 'iste') bak([D.x, D.y, D.alinan].join() === once && D.kaza === 0, `${ad}: hediyesiz varınca yerinde kalır`);
-                if (i && yon === TERS[C[i - 1]]) bak(r.sonuc === 'yuru', `${ad}: yolda geri yürümek hata değil`);
+                if (i && yon === TERS[C[i - 1]]) bak(['yuru', 'vardi'].includes(r.sonuc), `${ad}: yolda geri yürümek hata değil`);
                 // Nereye giderse gitsin ipucu bitirtir
                 for (let k = 0; k < 30 && !D.bitti; k++) D.dene(D.ipucu());
                 bak(D.bitti, `${ad}: ${i}. adımda ${yon} dedikten sonra ipucuyla biter`);

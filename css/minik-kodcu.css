@@ -18,18 +18,22 @@
 .mk-durum { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mk-kap[data-ekran="giris"] :is(.mk-tuval, .mk-ust, .mk-serit, .mk-tuslar), .mk-kap[data-ekran="oyun"] .mk-giris { display: none; }
 
-/* ---- üst satır: ev · kaçıncı bölüm ---- */
+/* ---- üst satır: ev · kaçıncı bölüm · fındık sayacı ---- */
 .mk-ust { position: absolute; left: max(10px, var(--sol)); right: max(10px, var(--sag)); top: 8px; height: 52px; display: flex; align-items: center; gap: 10px; z-index: 2; }
 .mk-yuvarlak { width: 52px; height: 52px; flex: none; border-radius: 50%; background: #FFF; color: #2A4B8D; box-shadow: 0 4px 0 rgba(30, 50, 90, .28); display: grid; place-items: center; transition: transform .1s; }
 .mk-yuvarlak:active { transform: translateY(3px); }
 .mk-ev img { width: 34px; height: auto; }
-.mk-sag { width: 52px; height: 52px; flex: none; }
+.mk-sepet { min-width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.mk-sepet:not(:empty) { padding: 0 12px; border-radius: 26px; background: #FFF; box-shadow: 0 4px 0 rgba(30, 50, 90, .28); }
+.mk-findik { filter: grayscale(1) opacity(.32); }
+.mk-findik.dolu { filter: none; animation: mkGel .3s cubic-bezier(.3, 1.6, .5, 1); }
 .mk-yol { flex: 1; display: flex; justify-content: center; align-items: center; gap: clamp(3px, 1vw, 8px); min-width: 0; }
 .mk-yol i { width: clamp(9px, 2.4vw, 16px); aspect-ratio: 1; border-radius: 50%; background: rgba(255, 255, 255, .62); box-shadow: 0 0 0 2px rgba(35, 50, 90, .28); }
 .mk-yol .dolu { background: #FFC93C; }
 .mk-yol .simdi { background: #FFF; box-shadow: 0 0 0 4px #E4574F; transform: scale(1.18); }
 .mk-kap[data-bicim="basik"] .mk-ust { top: 4px; height: 46px; }
-.mk-kap[data-bicim="basik"] :is(.mk-yuvarlak, .mk-sag) { width: 46px; height: 46px; }
+.mk-kap[data-bicim="basik"] .mk-yuvarlak { width: 46px; height: 46px; }
+.mk-kap[data-bicim="basik"] .mk-sepet { min-width: 46px; height: 46px; }
 
 /* ---- yön tuşları ---- */
 .mk-tus { position: absolute; border-radius: 26%; background: var(--r); box-shadow: 0 8px 0 var(--r2), 0 13px 20px rgba(30, 30, 60, .30), inset 0 3px 0 rgba(255, 255, 255, .45); display: grid; place-items: center; touch-action: none !important; z-index: 1; }
