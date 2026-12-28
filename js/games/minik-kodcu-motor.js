@@ -96,8 +96,7 @@
     };
     // Dostlar bölüm bölüm değişir. Yiyecekli bölümde yalnız sevdiği yiyecek belli olan hayvanlar vardır
     const DOSTLAR = ['tavsan', 'penguen', 'kedi', 'kaplumbaga', 'panda', 'koala', 'kopek', 'rakun', 'kuzu', 'baykus'];
-    // (sırada, resmi gelince: panda bambu, rakun misir, kuzu yonca)
-    const SEVER = { tavsan: 'havuc', kopek: 'kemik', penguen: 'balik', koala: 'okaliptus', kedi: 'sut', kaplumbaga: 'marul', baykus: 'tirtil' };
+    const SEVER = { tavsan: 'havuc', kopek: 'kemik', penguen: 'balik', koala: 'okaliptus', kedi: 'sut', kaplumbaga: 'marul', baykus: 'tirtil', panda: 'bambu', rakun: 'misir', kuzu: 'yonca' };
 
     function kur(yas, no) {
         const Y = YASLAR[yas], B = Y.bolum[no], en = B.h[0].length, boy = B.h.length, ac = Object.keys(SEVER);
