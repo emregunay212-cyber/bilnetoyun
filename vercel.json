@@ -11,13 +11,6 @@
     }
   },
   "trailingSlash": true,
-  "redirects": [
-    {
-      "source": "/games/kelimelik/(.*)",
-      "destination": "/oyunlar/kelimelik/",
-      "permanent": false
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",

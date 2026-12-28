@@ -1834,10 +1834,10 @@
       "gorunus": ["diz", "dizi", "dizip", "tahta", "tas", "kare", "puan"],
       "teaches": "Kelime bilgisi, strateji ve Türkçe yazım",
       "short": "Arkadaşınla 1v1 Türkçe kelime oyunu: harfleri diz, kelime kur, puan topla.",
-      "about": "Kelimelik, Scrabble tarzında 1v1 oynanan online Türkçe kelime oyunudur. 15x15 tahtada harf taşlarını dizerek kelimeler kurar, harf ve kelime çarpanlı özel karelerle puan toplar, arkadaşına karşı yarışırsın. Kelime dağarcığı, strateji ve Türkçe yazımı geliştiren ücretsiz, üyeliksiz online çok oyunculu bir oyun.",
+      "about": "Kelimelik, iki kişinin sırayla oynadığı online Türkçe kelime oyunudur. 15x15 tahtada harf taşlarını dizerek kelimeler kurar, harf ve kelime çarpanlı özel karelerle puan toplar, arkadaşına karşı yarışırsın. Arkadaşın yoksa bilgisayara karşı ya da tek başına da oynayabilirsin. Kelime dağarcığı, strateji ve Türkçe yazımı geliştiren ücretsiz, üyeliksiz online çok oyunculu bir oyun.",
       "players": "Online 2 kişilik",
       "players_range": [2, 2],
-      "active": false,
+      "active": true,
       "stars": 0,
       "added": "2026-06-07",
       "online": {
