@@ -492,8 +492,9 @@ test.describe('4) Kart durumları korunur', () => {
         expect(await kartGorselSorunlari(page)).toEqual([]);
 
         // Görseli olmayan (yalnız-online) kart eski düzende: daire yok, ikon halkaların ortasında
-        const online = page.locator(`#hub-grid .game-card[data-game="${ONLINE_SLUG}"]`).first();
-        expect(gorselli.has(ONLINE_SLUG), 'yalnız-online oyunun ekran görüntüsü yok').toBe(false);
+        const gorselsiz = kartlar.find((k) => !k.gorsel);
+        expect(gorselsiz, 'görselsiz kart da var').toBeTruthy();
+        const online = page.locator(`#hub-grid .game-card[data-game="${gorselsiz.id}"]`).first();
         expect(await online.evaluate((el) => el.hasAttribute('data-gorsel') || !!el.querySelector('.kart-gorsel'))).toBe(false);
         await expect(online.locator('.card-icon img')).toBeVisible();
 
