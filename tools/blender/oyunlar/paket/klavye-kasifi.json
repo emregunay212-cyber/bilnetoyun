@@ -1,0 +1,166 @@
+{
+  "kalite": 76,
+  "sayfa": {
+    "tikir": [
+      "tikir_*",
+      "masa",
+      "el"
+    ],
+    "harf": [
+      "f_agac",
+      "f_araba",
+      "f_armut",
+      "f_ayakkabi",
+      "f_balik",
+      "f_balon",
+      "f_bisiklet",
+      "f_canta",
+      "f_cetvel",
+      "f_ceviz",
+      "f_cicek",
+      "f_cilek",
+      "f_dag",
+      "f_dis",
+      "f_domates",
+      "f_dondurma",
+      "f_elma",
+      "f_ev",
+      "f_fare",
+      "f_fil",
+      "f_gemi",
+      "f_gozluk",
+      "f_gunes",
+      "f_havuc",
+      "f_hediye",
+      "f_helikopter",
+      "f_incir",
+      "f_inek",
+      "f_ip",
+      "f_isik",
+      "f_ispanak",
+      "f_kedi",
+      "f_kelebek",
+      "f_kopek",
+      "f_limon",
+      "f_lolipop",
+      "f_maymun",
+      "f_muz",
+      "f_nar",
+      "f_nota",
+      "f_okul",
+      "f_ordek",
+      "f_otobus",
+      "f_penguen",
+      "f_portakal",
+      "f_robot",
+      "f_roket",
+      "f_saat",
+      "f_salyangoz",
+      "f_sapka",
+      "f_semsiye",
+      "f_simit",
+      "f_tavsan",
+      "f_top",
+      "f_tren",
+      "f_ucak",
+      "f_ucgen",
+      "f_ucurtma",
+      "f_utu",
+      "f_uzum",
+      "f_vagon",
+      "f_vazo",
+      "f_yildiz",
+      "f_yumak",
+      "f_yunus",
+      "f_zarf",
+      "f_zil",
+      "f_zurafa"
+    ],
+    "kelime": [
+      "f_at",
+      "f_ay",
+      "f_bal",
+      "f_bilgisayar",
+      "f_bocek",
+      "f_boya",
+      "f_bulut",
+      "f_cikolata",
+      "f_corap",
+      "f_gokkusagi",
+      "f_gul",
+      "f_kale",
+      "f_kalem",
+      "f_kamyon",
+      "f_kapi",
+      "f_kaplumbaga",
+      "f_karpuz",
+      "f_kasik",
+      "f_kopru",
+      "f_kus",
+      "f_kutu",
+      "f_kuzu",
+      "f_ok",
+      "f_patates",
+      "f_seker",
+      "f_sincap",
+      "f_su",
+      "f_telefon",
+      "f_traktor",
+      "f_yagmur"
+    ],
+    "cumle": [
+      "f_atlikarinca",
+      "f_cay",
+      "f_kar",
+      "f_kardanadam",
+      "f_karinca",
+      "f_kek",
+      "f_kitap",
+      "f_kurabiye",
+      "f_sepet",
+      "f_sise",
+      "f_sut",
+      "f_yaprak"
+    ]
+  },
+  "kontur": {
+    "f_bulut": [
+      0.9,
+      "#b9c4cf"
+    ],
+    "f_corap": [
+      0.9,
+      "#b9c4cf"
+    ],
+    "f_dis": [
+      0.9,
+      "#b9c4cf"
+    ],
+    "f_kuzu": [
+      0.9,
+      "#b9c4cf"
+    ],
+    "f_sut": [
+      0.9,
+      "#b9c4cf"
+    ],
+    "f_zarf": [
+      0.9,
+      "#b9c4cf"
+    ],
+    "f_kardanadam": [
+      0.9,
+      "#b9c4cf"
+    ],
+    "f_kar": [
+      0.9,
+      "#b9c4cf"
+    ]
+  },
+  "tek": {
+    "m_*": [
+      76,
+      768
+    ]
+  }
+}
