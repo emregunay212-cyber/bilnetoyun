@@ -393,9 +393,9 @@ test.describe('ana sayfada "Kelimeni yaz" ekranı', () => {
         test(`${harf} harf, uzun rakip adı: tuşlar ve ileti hiçbir boyda ekranın altında kalmaz, "Gönder" kutuların yanında`, async ({ context }) => {
             const S = await ikiSayfa(context, 'kelime-tahmin', { width: 390, height: 664 }), [A, B] = S;
             A.ad = 'Muhammed Abdurrahman'; B.ad = 'Ayşegül Karabulutlar';
+            for (const x of S) await x.p.evaluate(() => { const E = (window.LobiEk || {})['kelime-tahmin']; if (E) delete E.yazma; });      // iki sayfada da yalnız ortak sade ekran
             await odaKur(A, B, 'oda', async (p) => {
                 await p.locator(`.pill-selector[data-name="wordLength"] .pill[data-value="${harf}"]`).click();
-                await p.evaluate(() => { const E = (window.LobiEk || {})['kelime-tahmin']; if (E) delete E.yazma; });      // yalnız ortak sade ekran
             });
             const olc = (p) => p.evaluate(async () => {
                 await document.fonts.ready; for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);

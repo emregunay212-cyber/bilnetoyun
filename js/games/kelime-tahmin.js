@@ -308,14 +308,15 @@ const KelimeTahmin = (() => {
         return d ? d.getBoundingClientRect() : { left: x - 40, right: x + 40, top: y - 40, bottom: y + 40 };
     }
     /** Ekranın iki dokunma kuralı:
-        1. Yeni ekranı açan düğmeye çift dokunan çocuğun ikinci dokunuşu yeni ekrana geçmez (harf yazmaz, düğmeye basmaz).
+        1. Yeni ekranı açan düğmeye çift dokunan çocuğun ikinci dokunuşu yeni ekrana geçmez (harf yazmaz, düğmeye basmaz). Çocuk yeni ekranda başka yere
+           bastıysa kural biter: hızlı yazanın o yerdeki harfi yitmesin.
         2. Bir parmak ekranda dururken tarayıcı öteki parmağın dokunuşundan "click" üretmez: onu burada biz yaparız. Harf tuşları kendi bakar (HarfKlavyesi). */
     function dokunmaKur(kok) {
         const onceki = sonBasis, oteki = new Map(), dinle = (tur, f) => kok.addEventListener(tur, f, true), yut = (e) => { e.stopPropagation(); e.preventDefault(); };
         let basti = false;
         dinle('pointerdown', (e) => {
             const t = Date.now(), r = onceki && onceki.r;
-            if (r && t - onceki.t < CIFT_MS && e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8) { onceki.t = t; yut(e); return; }
+            if (!basti && r && t - onceki.t < CIFT_MS && e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8) { onceki.t = t; yut(e); return; }
             basti = true;
             sonBasis = { id: e.pointerId, t, r: basisYeri(e.target, e.clientX, e.clientY) };
             if (e.pointerType === 'touch' && !e.isPrimary && !e.target.closest('[data-harf], input')) oteki.set(e.pointerId, { oge: e.target, t, x: e.clientX, y: e.clientY });
