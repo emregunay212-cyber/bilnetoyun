@@ -288,11 +288,11 @@ test1.describe('işaretler', () => {
 
 test.describe('ana sayfada "Kelimeni yaz" ekranı', () => {
     test.describe.configure({ timeout: 90000 });
-    for (const [w, h] of [[1366, 625], [390, 664], [320, 568], [844, 390]]) {
-        test(`${w}x${h}: hepsi ekranda, tuş en az 44x44, gerçek klavye ve Enter çalışır`, async ({ context }) => {
-            const S = await ikiSayfa(context, 'kelime-tahmin', { width: w, height: h }), [A, B] = S;
+    for (const [oyun, w, h] of ['kelime-tahmin', 'harf-tahmin'].flatMap((o) => [[o, 1366, 625], [o, 390, 664], [o, 320, 568], [o, 844, 390]])) {
+        test(`${oyun} ${w}x${h}: hepsi ekranda, tuş en az 44x44, gerçek klavye ve Enter çalışır`, async ({ context }) => {
+            const S = await ikiSayfa(context, oyun, { width: w, height: h }), [A, B] = S;
             await odaKur(A, B, 'oda', (p) => p.locator('.pill-selector[data-name="wordLength"] .pill[data-value="8"]').click());      // en uzun kelime
-            for (const s of S) await expect(s.p.locator('.word-setup')).toHaveAttribute('data-oyun', 'kelime-tahmin');
+            for (const s of S) await expect(s.p.locator('.word-setup')).toHaveAttribute('data-oyun', oyun);
             const o = await A.p.evaluate(async () => {
                 await Promise.all(document.querySelector('.word-setup').getAnimations().map((x) => x.finished));      // ekran girerken küçük ölçülür
                 const alan = document.getElementById('game-area').getBoundingClientRect(), Q = ['h2', '.word-boxes', '.word-box:first-child', '.word-box:last-child', '.word-klavye', '.lobby-submit-btn'].map((q) => [q, document.querySelector('.word-setup ' + q).getBoundingClientRect()]);

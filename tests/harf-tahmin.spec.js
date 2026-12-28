@@ -130,6 +130,7 @@ test('basılı tutmak bir harf yazar; iki tuşa birden basan tek harf gönderir;
     await p.locator('.it-dukkan[data-dukkan="6"]').click();
     const denenen = () => p.evaluate(() => window.__mac.sen.harfler.length), [y] = await olmayan(p), k = [...new Set(await kelime(p))];
     const r = await tus(p, k[0]).boundingBox();
+    await expect(p.locator('.it')).not.toHaveAttribute('data-taze', /.*/);      // yeni ekran ilk anda dokunma almaz
     await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
     await p.mouse.down();
     await p.waitForTimeout(900);
@@ -172,23 +173,113 @@ test('yanık/sönük ve ünlü/ünsüz ampul renksiz resimde de ayrılır', asyn
     expect(Math.min(o.k0.kose, o.k1.kose), 'köşelinin köşesi dolu').toBeGreaterThan(200);
 });
 
-for (const [w, h] of [[1366, 625], [390, 664], [320, 568], [844, 390]]) {
-    test(`yerleşim ${w}x${h}: tuşlar parmağa yeter, tabela ve sandık görünür, hiçbir şey taşmaz`, async ({ context }) => {
+/** Oyunu hub'dan geçmeden açar: { tek: true, dukkan } ya da çevrim içi veri. Yeni ekran ilk anda dokunma almaz (taze), o bitene kadar bekler */
+async function oyunAc(p, veri) {
+    await p.evaluate((v) => HarfTahmin.init(document.getElementById('game-area'), v), veri);
+    await expect(p.locator('.it')).not.toHaveAttribute('data-taze', /.*/);
+}
+const cevrimici = (n, ek) => ({ yourRole: 'host', opponentName: 'Zeynep Nur', wordLength: n, maxTurns: 10, yourWord: 'DONDURMA'.slice(0, n), siraSende: true, yeniKural: true, kalan: { sen: 10, rakip: 10 }, ...ek });
+
+for (const [w, h] of [[1366, 625], [390, 664], [360, 560], [320, 568], [320, 454], [844, 390], [667, 375], [568, 320]]) {
+    test(`yerleşim ${w}x${h}: 3-8 harfin hepsinde tuşlar ekranda ve parmağa yeter, tabela sarmaz, söz tabelayı örtmez`, async ({ context }) => {
+        test.setTimeout(90000);
         const p = await context.newPage();
         await p.setViewportSize({ width: w, height: h });
         await lobi(context);
-        await p.locator('.it-dukkan[data-dukkan="6"]').click();      // en uzun kelime (7-8 harf)
-        await expect(p.locator('.it')).not.toHaveClass(/duz/);
-        await expect.poll(() => p.evaluate(() => {
-            const a = document.querySelector('.it').getBoundingClientRect(), K = [], kutu = (e) => e.getBoundingClientRect(), dis = (r) => r.left < a.left - 1 || r.top < a.top - 1 || r.right > a.right + 1 || r.bottom > a.bottom + 1;
-            for (const e of document.querySelectorAll('.it-klavye [data-harf], #my-reveal .it-ampul, #op-reveal .it-ampul, .it-kutu, .it-sira')) if (dis(kutu(e))) K.push('taşan ' + (e.dataset.harf || e.className));
-            for (const e of document.querySelectorAll('.it-klavye [data-harf]')) { const r = kutu(e); if (Math.min(r.width, r.height) < 43.5) K.push('küçük tuş ' + e.dataset.harf); }
-            for (const q of ['#my-reveal', '#op-reveal']) { const b = kutu(document.querySelector(q)), alt = kutu(document.querySelector('.it-klavye')); if (b.bottom > alt.top + 1 && b.right > alt.left + 1) K.push('klavyenin altında ' + q); }
-            if (document.documentElement.scrollWidth > innerWidth) K.push('yatay kaydırma');
-            return K;
-        })).toEqual([]);
+        for (const veri of [...[0, 1, 2, 3, 4, 5].map((dukkan) => ({ tek: true, dukkan })), ...[3, 4, 5, 6, 7, 8].map((n) => cevrimici(n)), ...['Muhammed Emin', 'Abdurrahman'].map((opponentName) => cevrimici(8, { opponentName, siraSende: false }))]) {
+            await oyunAc(p, veri);
+            await expect(p.locator('.it')).not.toHaveClass(/duz/);
+            for (const soz of ['Sıra sende!', 'Zeynep Nur Ğ dedi: sende yok. Yuvarlaklar ünlü: A E I İ O Ö U Ü']) {      // en uzun söz de sığar
+                await p.locator('.it-soz p').evaluate((e, s) => { e.textContent = s; }, soz);
+                await expect.poll(() => p.evaluate(() => {
+                    const a = document.querySelector('.it').getBoundingClientRect(), K = [], kutu = (e) => e.getBoundingClientRect(), dis = (r) => r.left < a.left - 1 || r.top < a.top - 1 || r.right > a.right + 1 || r.bottom > Math.min(a.bottom, innerHeight) + 1;
+                    const al = (q) => kutu(document.querySelector(q)), biner = (x, y) => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1;
+                    for (const e of document.querySelectorAll('.it-klavye [data-harf], #my-reveal .it-ampul, #op-reveal .it-ampul, .it-kutu, .it-sira, .it-soz')) { const r = kutu(e); if (r.width && dis(r)) K.push('taşan ' + (e.dataset.harf || e.className)); }
+                    for (const e of document.querySelectorAll('.it-klavye [data-harf]')) { const r = kutu(e); if (Math.min(r.width, r.height) < 43.5) K.push('küçük tuş ' + e.dataset.harf); }
+                    for (const q of ['#my-reveal', '#op-reveal']) {
+                        for (const o of ['.it-klavye', '.it-soz']) if (biner(al(q), al(o))) K.push(`${o} ${q} üstünde`);
+                        const L = [...document.querySelectorAll(q + ' .it-ampul')].map(kutu);
+                        if (innerHeight > innerWidth && new Set(L.map((r) => Math.round(r.top))).size > 1) K.push('sardı ' + q);
+                        if (Math.min(...L.map((r) => r.width)) < (q === '#my-reveal' ? 26 : 20)) K.push('küçük ampul ' + q + ' ' + Math.round(L[0].width));
+                    }
+                    const rozet = document.querySelector('.it-sira');
+                    if (rozet.scrollWidth > rozet.clientWidth + 1 || rozet.scrollHeight > rozet.clientHeight + 1 || biner(al('.it-sira'), al('.it-kutu')) || biner(al('.it-sira'), al('#my-reveal'))) K.push('rozet kesik ya da biniyor');
+                    if (document.documentElement.scrollWidth > innerWidth) K.push('yatay kaydırma');
+                    return K;
+                }), JSON.stringify(veri)).toEqual([]);
+            }
+        }
     });
 }
+
+for (const [w, h] of [[320, 568], [667, 375]]) {
+    test(`sonuç kartı ${w}x${h}: iki kelimenin anlamı da okunur, rozet kesilmez, kart taşmaz`, async ({ context }) => {
+        test.setTimeout(90000);
+        const p = await context.newPage();
+        await p.setViewportSize({ width: w, height: h });
+        await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
+        const bak = () => p.evaluate(() => {
+            const gor = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; }, r = document.querySelector('.it-sira');
+            return { anlam: [...document.querySelectorAll('.it-anlamlar dd')].filter((e) => gor(e) && e.textContent.trim()).length, dugme: [...document.querySelectorAll('.it-son button')].filter(gor).length, rozetKesik: r.scrollWidth > r.clientWidth + 1 };
+        });
+        await oyunAc(p, { tek: true, dukkan: 5 });
+        await yak(p, (x) => tus(p, x).click());
+        await p.locator('.it-son h2').click();                // süre dursun
+        await expect.poll(bak).toEqual({ anlam: 2, dugme: 2, rozetKesik: false });
+        await oyunAc(p, { tek: true, dukkan: 5 });
+        for (let i = 0; i < 10; i++) { await sirada(p); await tus(p, (await olmayan(p))[0]).click(); }
+        await expect(p.locator('.it-son h2')).toHaveText('Ampuller bitti', { timeout: 20000 });
+        await expect(p.locator('.it-sira')).toHaveText('Dükkân kapandı');
+        await expect.poll(bak).toEqual({ anlam: 2, dugme: 2, rozetKesik: false });
+    });
+}
+
+for (const [w, h] of [[390, 664], [320, 454]]) {
+    test(`ipucu ${w}x${h}: çocuğun sırasında ekrandadır ve harf seçilene kadar durur`, async ({ context }) => {
+        test.setTimeout(60000);
+        const p = await context.newPage(), soz = p.locator('.it-soz');
+        await p.setViewportSize({ width: w, height: h });
+        await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
+        await oyunAc(p, { tek: true, dukkan: 5 });
+        for (let i = 0; i < 2; i++) {
+            await sirada(p);
+            const [y] = await olmayan(p);
+            await tus(p, y).click();
+            await expect(soz).toContainText(`${y} bu tabelada yok.`);
+            await expect(soz).not.toContainText(/ünlü|ünsüz/);          // Zıp'ın sırasında yazılsaydı okunmadan silinirdi
+        }
+        await sirada(p);
+        await expect(soz).toContainText(/Yuvarlaklar ünlü|Sık geçen ünsüzler/);
+        await p.waitForTimeout(5000);
+        await expect(soz).toContainText(/Yuvarlaklar ünlü|Sık geçen ünsüzler/);
+        await expect(soz).toBeVisible();
+    });
+}
+
+test('hızlı çift dokunuş: "Zıp\'la oyna" ve "Sonraki"den hemen sonra gelen dokunuş harf söylemez', async ({ context }) => {
+    test.setTimeout(60000);
+    const p = await context.newPage();
+    await p.setViewportSize({ width: 390, height: 664 });
+    await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
+    const soylenen = () => p.evaluate(() => window.__mac.sen.harfler.length);
+    /** Düğmeye çift basar. İkinci basış, düğmenin yerine gelen tuşun üstüne düşer */
+    const cift = async (q) => {
+        await expect(p.locator('[data-taze]')).toHaveCount(0);
+        const r = await p.locator(q).boundingBox(), x = r.x + r.width / 2 + 24, y = r.y + r.height / 2;      // ortası iki tuşun arasına gelir
+        await p.mouse.dblclick(x, y);
+        await expect(p.locator('.it-klavye')).toBeVisible();
+        await expect(p.locator('[data-taze]')).toHaveCount(0);
+        expect(await p.evaluate(([X, Y]) => !!document.elementFromPoint(X, Y).closest('.it-klavye [data-harf]'), [x, y]), q + ' yerinde tuş var').toBe(true);
+        expect(await soylenen(), q).toBe(0);
+        await sirada(p);
+    };
+    await cift('#it-tek');
+    await yak(p, (h) => tus(p, h).click());                    // tuşlar az sonra çalışır
+    await p.locator('.it-son').waitFor();
+    await cift('#it-ileri');
+    await tus(p, 'J').click();
+    expect(await soylenen()).toBe(1);
+});
 
 test('hareket açıkken: harf tuştan tabelaya uçar, öğesi birikmez; hareket azaltılınca uçmaz', async ({ context }) => {
     const p = await lobi(context, { kayit: { dukkan: {}, mac: 0, gosterildi: true } });
@@ -220,6 +311,8 @@ test('çevrim içi: iki taraf aynı maçı görür, katılan son sırasını oyn
     for (const s of [A, B]) await s.p.evaluate((k) => { window.__yazis = 0; const f = Storage.prototype.setItem; Storage.prototype.setItem = function (ad, d) { if (ad === k) window.__yazis++; return f.call(this, ad, d); }; }, ANAHTAR);
     await expect(A.p.locator('.it-buyuk h3')).toHaveText('Bora sakladı');
     await expect(B.p.locator('.mp-turn-badge')).toHaveText('Ada seçiyor…');
+    await expect(A.p.locator('.it-soz')).toHaveText('Harf seç. Varsa yanar, yine sen seç.');
+    await expect(B.p.locator('.it-soz'), 'bekleyene "harf seç" denmez').toHaveText('Önce Ada seçiyor. Bulduğu harf senin tabelanda yanar.');
     for (const h of 'KALE') { await sirada(A.p); await tus(A.p, h).click(); await expect(A.p.locator('#my-reveal')).toContainText(h); }
     await expect(B.p.locator('#op-reveal .yanik')).toHaveCount(4);
     await sirada(A.p);
@@ -295,4 +388,52 @@ test('listede olmayan kelime gitmez: neden yazılır, odaya yazılmaz; düzeltin
     await A.p.locator('.word-setup .lobby-submit-btn').click();
     await expect(A.p.locator('.word-setup-status')).toContainText('kabul edildi');
     for (const s of [A, B]) expect(s.hatalar).toEqual([]);
+});
+
+for (const [w, h] of [[320, 568], [360, 560], [390, 664], [667, 375], [320, 454]]) {
+    test(`tabelana kelime sakla ${w}x${h}: öneri ya da uyarı gelince klavye kaymaz, "Gönder" ekranda; uyarı kelimeyle birlikte kalkar`, async ({ context }) => {
+        const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: w, height: h });
+        await odaKur(A, B, 'oda', (p) => p.locator('[data-name="wordLength"] .pill[data-value="8"]').click());
+        const p = A.p, durum = p.locator('.word-setup-status');
+        await p.evaluate(() => Promise.all(document.querySelector('.word-setup').getAnimations().map((x) => x.finished)));
+        const olc = () => p.evaluate(() => {
+            const Q = [...document.querySelectorAll('.word-setup :is([data-harf], .lobby-submit-btn, .it-oneri, .word-box, .word-klavye button)')].filter((e) => getComputedStyle(e).visibility !== 'hidden' && !e.closest('[style*="hidden"]'));
+            return { dis: Q.filter((e) => { const r = e.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight + 0.5 || r.left < -0.5 || r.right > innerWidth + 0.5; }).map((e) => e.textContent), yer: Math.round(document.querySelector('.word-klavye').getBoundingClientRect().top) };
+        });
+        const bos = await olc();
+        expect(bos.dis).toEqual([]);
+        await expect(p.locator('.word-setup-info')).toContainText('Bora harf harf yakacak');
+        await p.locator('.it-oneri.yeni').click();
+        await expect(p.locator('.it-oneri:not(.yeni)').first()).toBeVisible();
+        expect(await olc(), 'öneri açık').toEqual(bos);
+        for (let i = 0; i < 8; i++) await p.locator('.word-setup [data-harf="Ğ"]').click();
+        await p.locator('.word-setup .lobby-submit-btn').click();
+        await expect(durum).toContainText('listemizde bulamadık');
+        await expect(p.locator('.word-setup')).toHaveAttribute('data-mesaj', 'durum');
+        expect(await olc(), 'uyarı').toEqual(bos);
+        expect(await durum.evaluate((e) => e.scrollHeight > e.clientHeight + 1), 'uyarı kesilmez').toBe(false);
+        await p.keyboard.press('Backspace');
+        await expect(durum).toHaveText('');
+        await expect(p.locator('.word-setup')).toHaveAttribute('data-mesaj', 'oneri');
+        const o = p.locator('.it-oneri:not(.yeni)').first(), k = await o.textContent();
+        await o.click();
+        expect((await p.locator('.word-box').allTextContents()).join('')).toBe(k);
+        await p.locator('.word-setup .lobby-submit-btn').click();
+        await expect(durum).toHaveClass(/accepted/);
+        await expect(p.locator('.it-oneri.yeni')).toBeDisabled();
+        for (const s of [A, B]) expect(s.hatalar).toEqual([]);
+    });
+}
+
+test('rakip çıkarsa rozet "seçiyor" demez: "Ada ayrıldı" yazar, tuşlar kapanır, sonra ana sayfa', async ({ context }) => {
+    test.setTimeout(60000);
+    const [A, B] = await ikiSayfa(context, 'harf-tahmin', { width: 390, height: 664 });
+    await odaKur(A, B);
+    for (const [s, k] of [[A, 'KİTAP'], [B, 'KALEM']]) { for (const h of k) await yazTus(s.p, h); await s.p.locator('.word-setup .lobby-submit-btn').click(); }
+    for (const s of [A, B]) await expect(s.p.locator('.mp-game.it')).toBeVisible({ timeout: 15000 });
+    await expect(B.p.locator('.mp-turn-badge')).toHaveText('Ada seçiyor…');
+    await A.p.locator('#game-home').click();
+    await expect(B.p.locator('.mp-turn-badge')).toHaveText('Ada ayrıldı');
+    await expect(B.p.locator('.mp-turn-badge')).not.toHaveClass(/your-turn/);
+    await expect(B.p.locator('#hub')).toBeVisible({ timeout: 10000 });
 });

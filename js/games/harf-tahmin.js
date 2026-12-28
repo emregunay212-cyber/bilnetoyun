@@ -21,6 +21,7 @@ const HarfTahmin = (() => {
     let varlar = [], yoklar = [];
     let donusSaati = null, dusunSaati = null, gecis = null;
     let mac = null, gorulen = [];
+    let ipucu = '';                   // yanlıştan sonra verilecek ipucu: sıra çocuğa dönünce yazılır, harf seçene kadar durur
 
     // Güvenlik (XSS): ad, kelime ve harf ağdan gelir; ekrana yalnız textContent ile yazılır
     const h = (...a) => HarfTahminSahne.h(...a);
@@ -37,7 +38,7 @@ const HarfTahmin = (() => {
         if (K) K.yoket();
         if (S) S.yoket();
         S = K = gecis = mac = null;
-        bekleyen = basilan = null; bitti = false; siramda = false; varlar = []; yoklar = [];
+        bekleyen = basilan = null; bitti = false; siramda = false; varlar = []; yoklar = []; ipucu = '';
     }
     function klavyeKur(harfSoyle) {
         K = window.HarfKlavyesi.kur(S.klavye, {
@@ -81,8 +82,10 @@ const HarfTahmin = (() => {
         });
         kalanGoster(data);
         siraGoster(!!data.siraSende || (data.siraSende === undefined && data.currentTurn === data.yourRole), data);
-        const k = kayitOku();
-        S.soz(data.yeniKural === false ? 'Harf seç. Bu maçta her harf bir ampul harcar.' : siramda || !k.gosterildi ? 'Harf seç. Varsa yanar, yine sen seç.' : `Önce ${adi()} seçiyor. Senin tabelan aşağıda.`);
+        // Kural, harf seçecek olana yazılır: sıra rakipteyse çocuğa dönünce (ipucu yerine)
+        const eski = data.yeniKural === false, kural = eski ? 'Harf seç. Bu maçta her harf bir ampul harcar.' : 'Harf seç. Varsa yanar, yine sen seç.';
+        if (!siramda && (eski || !kayitOku().gosterildi)) ipucu = eski ? 'Her harf bir ampul harcar.' : kural;
+        S.soz(siramda ? kural : `Önce ${kisaAd()} seçiyor. Bulduğu harf senin tabelanda yanar.`);
         dinle();
     }
     const kalanGoster = (d) => S.kalan(d.kalan ? d.kalan.sen : veri.maxTurns, d.kalan ? d.kalan.rakip : null);
@@ -92,7 +95,7 @@ const HarfTahmin = (() => {
         S.sira(bende, bende ? (d.sonHak && veri.yourRole === 'guest' ? 'Son sıran!' : 'Sıra sende!') : `${kisaAd()} seçiyor…`);
         klavyeYenile();
         clearTimeout(dusunSaati);
-        if (!bende && !bitti) dusunSaati = setTimeout(() => { if (S && !bitti && !siramda) S.soz(`${adi()} düşünüyor… İstersen çıkabilirsin.`, { dugme: ['Çık', cik] }); }, DUSUNME);
+        if (!bende && !bitti) dusunSaati = setTimeout(() => { if (S && !bitti && !siramda) S.soz(`${kisaAd()} düşünüyor… İstersen çıkabilirsin.`, { dugme: ['Çık', cik] }); }, DUSUNME);
     }
     function cik() {
         Multiplayer.send('LEAVE_LOBBY');
@@ -114,7 +117,7 @@ const HarfTahmin = (() => {
             S.poz(benim ? 'ben' : 'o', d.hit ? 'sevinc' : 'pit');
             kalanGoster(d);
             siraGoster(d.siraSende, d);
-            S.soz(benim ? benimSozum(d, yeni) : rakipSozu(d, yeni));
+            soyle(benim ? benimSozum(d, yeni) : rakipSozu(d, yeni));
         });
         Multiplayer.on('YOUR_TURN', (d) => { if (siramda) return; siraGoster(true, d || {}); ses('tap'); });
         Multiplayer.on('WAIT_TURN', (d) => { if (siramda) siraGoster(false, d || {}); });
@@ -122,7 +125,10 @@ const HarfTahmin = (() => {
         Multiplayer.on('OPPONENT_LEFT', () => {
             bitti = true;
             clearTimeout(dusunSaati);
-            siraGoster(false);
+            siramda = false;
+            klavyeYenile();
+            S.sira(null, `${kisaAd()} ayrıldı`);
+            S.soz('Birazdan ana sayfaya dönüyoruz.');
             uyar(TR.mp.opponentLeft);
             clearTimeout(donusSaati);
             donusSaati = setTimeout(() => App.showHub(), 3000);
@@ -133,19 +139,22 @@ const HarfTahmin = (() => {
             S.soz(d.message || 'Olmadı, bir daha dene.');
         });
     }
+    /** Sıradaki çocuğa yazılan ipucu, o harf seçene kadar durur */
+    const soyle = (yazi) => S.soz(yazi, { kalici: siramda && !!ipucu && yazi.includes(ipucu) });
     function benimSozum(d, adet) {
-        const hepsi = d.revealed.every(Boolean);
-        if (hepsi && d.sonHak && veri.yourRole === 'host') return `Tabelayı yaktın! ${adi()} son sırasını oynuyor.`;
+        const hepsi = d.revealed.every(Boolean), ad = kisaAd(), yok = HarfTahminMotor.yokSozu(d.letter);
+        ipucu = d.hit ? '' : ipucuBul(yoklar.length);
+        if (hepsi && d.sonHak && veri.yourRole === 'host') return `Tabelayı yaktın! ${ad} son sırasını oynuyor.`;
         if (d.hit) return veri.yeniKural === false && d.kalan && d.kalan.sen !== null && !d.siraSende ? `${d.letter} yandı!` : HarfTahminMotor.dogruSozu(d.letter, adet || d.positions.length);
-        if (d.kalan && d.kalan.sen === 0) return `${d.letter} yok. Ampullerin bitti, ${adi()} sürdürüyor.`;
-        const soz = HarfTahminMotor.yanlisSozu(d.letter, yoklar.length, unluKaldi(), varlar.concat(yoklar));
-        return d.siraSende && d.kalan && d.kalan.rakip === 0 ? `${soz} ${adi()} için ampul kalmadı, yine sen seç.` : soz;
+        if (d.kalan && d.kalan.sen === 0) return `${d.letter} yok. Ampullerin bitti, ${ad} sürdürüyor.`;
+        return `${yok} ${ipucu || (d.siraSende && d.kalan && d.kalan.rakip === 0 ? `${ad} için ampul kalmadı, yine sen seç.` : '')}`.trim();
     }
     const unluKaldi = () => Array.from(S.kok.querySelectorAll('#my-reveal .it-ampul[data-tur="unlu"]')).some((a) => !a.classList.contains('yanik'));
+    const ipucuBul = (kacinci) => HarfTahminMotor.ipucu(kacinci, unluKaldi(), varlar.concat(yoklar));
     function rakipSozu(d) {
-        const hepsi = d.revealed.every(Boolean);
-        if (hepsi && d.sonHak && d.siraSende) return `${adi()} tabelanı yaktı! Son sıran: sen de yak.`;
-        return d.hit ? `${adi()} ${d.letter} dedi: senin tabelanda yandı.` : `${adi()} ${d.letter} dedi: sende yok.${d.siraSende ? ' Sıra sende!' : ''}`;
+        const hepsi = d.revealed.every(Boolean), ad = kisaAd();
+        if (hepsi && d.sonHak && d.siraSende) return `${ad} tabelanı yaktı! Son sıran: sen de yak.`;
+        return d.hit ? `${ad} ${d.letter} dedi: senin tabelanda yandı.` : `${ad} ${d.letter} dedi: sende yok.${d.siraSende ? ' ' + (ipucu || 'Sıra sende!') : ''}`;
     }
 
     function macBitti(d) {
@@ -170,10 +179,8 @@ const HarfTahmin = (() => {
             if (sonuc.sinif === 'win') { try { Particles.celebrate(); } catch (e) { /* süs */ } }
             const kart = kartKur(sonuc, [[`${adi()} sakladı`, onun], ['Senin kelimen', String(veri.yourWord || '')]]);
             dugme(kart.dip, 'Tekrar Oyna', 'mp-play-again', () => {
-                const alan = kap;
                 Multiplayer.offAll();
-                temizle();
-                Lobby.show(id, alan, { onGameStart: (g) => init(alan, g) });
+                menuye();
             }).focus({ preventScroll: true });
             dugme(kart.dip, 'Ana Sayfa', 'mp-go-hub', () => { Multiplayer.offAll(); Multiplayer.disconnect(); App.showHub(); }, true);
             S.sonuc(kart.kok);
@@ -251,7 +258,9 @@ const HarfTahmin = (() => {
         const adet = S.yak('buyuk', acikHarfler(m.sen), { harf, kaynak: basilan });
         ses(r.var ? 'success' : 'pop');
         S.poz('ben', r.var ? 'sevinc' : 'pit');
-        S.soz(r.var ? HarfTahminMotor.dogruSozu(harf, adet) : HarfTahminMotor.yanlisSozu(harf, m.sen.yanlis, unluKaldi(), varlar.concat(yoklar)));
+        // Sıra Zıp'a geçiyorsa ipucu şimdi yazılmaz: okunmadan silinirdi. Sıra çocuğa dönünce yazılır (zipSirasi)
+        ipucu = r.var || m.bitti ? '' : ipucuBul(m.sen.yanlis);
+        soyle(r.var ? HarfTahminMotor.dogruSozu(harf, adet) : `${HarfTahminMotor.yokSozu(harf)} ${m.sira === 'sen' ? ipucu : ''}`.trim());
         tekGoster(m);
         if (m.bitti) dukkanBitti(m); else if (m.sira === 'zip') zipSirasi(m, ZIP_ILK + (r.var ? 0 : 500));
     }
@@ -263,7 +272,7 @@ const HarfTahmin = (() => {
             ses(r.var ? 'star' : 'tap');
             S.poz('o', r.var ? 'sevinc' : 'pit');
             tekGoster(m);
-            S.soz(r.tamam ? 'Zıp senin tabelanı yaktı! Sen de sürdür, seninki yanabilir.' : r.var ? `Zıp ${r.harf} dedi: senin tabelanda yandı.` : `Zıp ${r.harf} dedi: sende yok. Sıra sende!`);
+            soyle(r.tamam ? `Zıp senin tabelanı yaktı! ${ipucu || 'Sen de sürdür, seninki yanabilir.'}` : r.var ? `Zıp ${r.harf} dedi: senin tabelanda yandı.` : `Zıp ${r.harf} dedi: sende yok. ${ipucu || 'Sıra sende!'}`);
             if (m.sira === 'zip') zipSirasi(m, ZIP_SONRA); else ses('tap');
         }, ms);
     }
@@ -276,7 +285,7 @@ const HarfTahmin = (() => {
         k.gosterildi = true;
         kayitYaz(k);
         klavyeYenile();
-        S.sira(null, m.sen.tamam ? 'Tabela yandı!' : 'Dükkân kapanıyor');
+        S.sira(null, m.sen.tamam ? 'Tabela yandı!' : 'Dükkân kapandı');
         S.later(() => {
             S.yak('buyuk', Array.from(m.sen.kelime), { sonradan: true });
             S.yak('kucuk', Array.from(m.zip.kelime), { sonradan: true });
@@ -314,6 +323,7 @@ const HarfTahmin = (() => {
         const alan = kap;
         temizle();
         Lobby.show(id, alan, { onGameStart: (g) => init(alan, g) });
+        if (alan.firstElementChild) HarfTahminSahne.taze(alan.firstElementChild);
     }
     /** Altıncı dükkândan sonra: bütün sokak, toplam yıldız */
     function sokakSonu() {
@@ -322,6 +332,7 @@ const HarfTahmin = (() => {
         kap = alan;
         kap.innerHTML = '';
         const kok = h('div', 'it it-final duz', kap);
+        HarfTahminSahne.taze(kok);
         HarfTahminSahne.resimler(kok);
         h('div', 'it-arka', kok);
         HarfTahminSahne.resim('zip_sevinc', 'it-dans sol', kok);
@@ -370,32 +381,51 @@ const HarfTahmin = (() => {
             h('p', 'it-ya', ek, 'ya da arkadaşınla:');
             b.focus({ preventScroll: true });                          // Enter sıradaki dükkânı açar
         },
-        /** "Kelimeni yaz" ekranı: tabela diliyle yönerge, ünlü kutuları yuvarlak, üç öneri. api: { uzunluk, koy(kelime) } */
+        /**
+         * "Kelimeni yaz" ekranı: tabela diliyle yönerge, ünlü kutuları yuvarlak, üç öneri. api: { uzunluk, koy(kelime) }
+         * Yönerge, öneriler ve uyarı tek yeri paylaşır (data-mesaj, css): küçük telefonda klavye ve "Gönder" hep ekranda kalır
+         */
         yaz(ekran, api) {
-            const M = HarfTahminMotor;
+            const M = HarfTahminMotor, al = (q) => ekran.querySelector(q), kutular = al('.word-boxes'), durum = al('.word-setup-status'), gir = al('.word-gir');
             ekran.classList.add('it-yaz', 'duz');
             HarfTahminSahne.resimler(ekran);
             ekran.style.setProperty('--n', api.uzunluk);
-            ekran.querySelector('h2').textContent = 'Tabelana bir kelime sakla';
-            ekran.querySelector('.word-setup-info').textContent = `${api.uzunluk} harfli olsun. Arkadaşın harf harf yakacak.`;
-            const kutular = ekran.querySelector('.word-boxes'), yer = h('div', 'it-oneriler');
+            al('h2').textContent = 'Tabelana bir kelime sakla';
+            al('.word-setup-info').textContent = `${api.uzunluk} harfli olsun. ${al('.word-setup-opponent strong').textContent} harf harf yakacak.`;
+            const yer = h('div', 'it-oneriler');
+            al('.word-setup-info').after(yer);
+
+            const oneriler = () => Array.from(yer.children);
+            /** Kısa haber ("Rakip hazır!") açık öneriyi örtmez; uyarı ve kabul örter */
+            const goster = () => {
+                ekran.dataset.mesaj = durum.textContent && (!yer.childElementCount || /error|accepted/.test(durum.className)) ? 'durum' : yer.childElementCount ? 'oneri' : 'bilgi';
+                oner.disabled = durum.classList.contains('accepted');      // kelime gitti: öneri de "Gönder" gibi söner
+            };
+            const uyariSil = () => { if (durum.classList.contains('error')) { durum.textContent = ''; durum.className = 'word-setup-status'; } };
             const bicim = () => Array.from(kutular.children).forEach((b) => b.classList.toggle('unlu', M.unlu(b.textContent)));
-            if (typeof MutationObserver === 'function') new MutationObserver(bicim).observe(kutular, { childList: true, subtree: true, characterData: true });
-            kutular.after(yer);
+            /** Yan yana sığmayan öneri gizlenir (dar yatık telefonda uzun kelime) */
+            const sigdir = () => { const L = oneriler(); L.forEach((b) => { b.style.visibility = ''; }); L.forEach((b) => { if (b.offsetTop > L[0].offsetTop + 4) b.style.visibility = 'hidden'; }); };
+            const izle = (oge, f) => { if (typeof MutationObserver === 'function') new MutationObserver(f).observe(oge, { childList: true, subtree: true, characterData: true, attributeFilter: ['class'] }); };
+            izle(kutular, () => { bicim(); uyariSil(); });                 // kelime değişti: eski uyarı kalkar
+            izle(durum, goster);
+            const gozcu = typeof ResizeObserver === 'function' ? new ResizeObserver(() => requestAnimationFrame(sigdir)) : null;      // ekran döndü ya da yazı tipi geç indi
+
             let verilen = [];
-            const oner = () => {
+            const oner = h('button', 'it-oneri yeni', null, 'Kelime öner');
+            oner.type = 'button';
+            oner.onclick = () => {
                 const L = window.SozcukBankasi.oner(api.uzunluk, 3, verilen);
                 verilen = verilen.concat(L.map((r) => r.duz)).slice(-15);
                 yer.textContent = '';
-                L.forEach((r) => { const b = h('button', 'it-oneri', yer, r.duz); b.type = 'button'; b.onclick = () => { api.koy(r.duz); bicim(); ekran.querySelector('.lobby-submit-btn').scrollIntoView({ block: 'nearest' }); }; });
-                const y = h('button', 'it-oneri yeni', yer, 'Başka');
-                y.type = 'button';
-                y.setAttribute('aria-label', 'Üç başka kelime öner');
-                y.onclick = oner;
+                L.forEach((r) => { const b = h('button', 'it-oneri', yer, r.duz); b.type = 'button'; b.onclick = () => { api.koy(r.duz); bicim(); }; });
+                oner.textContent = 'Başka öner';
+                uyariSil();
+                goster();
+                sigdir();
+                if (gozcu) { gozcu.disconnect(); [yer, ...oneriler()].forEach((e) => gozcu.observe(e)); }
             };
-            const ilk = h('button', 'it-oneri yeni', yer, 'Üç kelime öner');
-            ilk.type = 'button';
-            ilk.onclick = oner;
+            gir.prepend(oner);
+            goster();
         },
     };
 

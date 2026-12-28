@@ -90,16 +90,17 @@
         for (const r of banka().liste({})) new Set(Array.from(r.duz)).forEach((h) => { n[h] = (n[h] || 0) + 1; });
         return (S = HARFLER.slice().sort((a, b) => (n[b] || 0) - (n[a] || 0)));
     }
+    const yokSozu = (harf) => `${harf} bu tabelada yok.`;
     /**
-     * Yanlış harften sonra söylenen: her zaman ne olduğu; her ikinci yanlışta bir de yol gösterir.
+     * Yol gösteren söz: her ikinci yanlıştan sonra (öbürlerinde ''). Harf seçerken işe yarar: sıra çocuktayken ekranda durur.
      * acikUnluKaldi: yanmamış yuvarlak ampul var mı · denenen: çocuğun söylediği harfler
      */
-    function yanlisSozu(harf, kacinci, acikUnluKaldi, denenen) {
-        const ilk = `${harf} bu tabelada yok.`;
-        if (kacinci % 2) return ilk;
-        if (acikUnluKaldi) return `${ilk} Yuvarlaklar ünlü: ${Array.from(UNLULER).join(' ')}`;
+    function ipucu(kacinci, acikUnluKaldi, denenen) {
+        if (!kacinci || kacinci % 2) return '';
+        const yanYana = (H) => H.join('\u00A0');          // harfler satır sonunda bölünmez
+        if (acikUnluKaldi) return `Yuvarlaklar ünlü: ${yanYana(Array.from(UNLULER))}`;
         const L = sik().filter((h) => !unlu(h) && !denenen.includes(h)).slice(0, 5);
-        return `${ilk} Sık geçen ünsüzler: ${L.join(' ')}`;
+        return `Sık geçen ünsüzler: ${yanYana(L)}`;
     }
     const dogruSozu = (harf, adet) => (adet > 1 ? `${adet} tane ${harf} yandı! Yine sen seç.` : `${harf} yandı! Yine sen seç.`);
 
@@ -151,6 +152,6 @@
 
     return {
         UNLULER, HARFLER, HAK, IP_EN_COK, DUKKANLAR, ANAHTAR, unlu, kalip, havuz, kur: kurMac, soyle, kalan, zipHarfi, yildiz, sik,
-        yanlisSozu, dogruSozu, sonucYazisi, dukkanSonucu, kayitCoz, yildizi, yandi, yildizYaz, siradaki, ipAmpulu,
+        yokSozu, ipucu, dogruSozu, sonucYazisi, dukkanSonucu, kayitCoz, yildizi, yandi, yildizYaz, siradaki, ipAmpulu,
     };
 });
