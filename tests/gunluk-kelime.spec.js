@@ -307,7 +307,9 @@ test('ilk kez oynayan: el ilk baskıdan sonra çekilir; her işaret ilk çıktı
     const balon = page.locator('#balon'), el = page.locator('#el'), w = await cevap(page, 'tr');
     const [bir, iki, uc] = await page.evaluate(() => {           // yalnız "yerinde" · yalnız "başka yerde" · hiçbiri yeni değil ama "yok" var
         const H = [...tahta().hedef], B = [...'KLMNPRSTYZBCDFGHV'].filter((h) => !H.includes(h)), U = [...'AEIİOÖUÜ'].filter((h) => !H.includes(h));
-        return [[H[0], U[0], B[0], U[1], B[1]], [B[2], U[1], B[3], U[2], H[0]], [H[0], U[2], B[4], U[0], B[5]]].map((x) => x.join(''));
+        const iki = [B[2], U[1], B[3], U[2]];                    // ilk harf, sözcükte kendisinin olmadığı bir yere konur (ARABA gibi sözcükte son yer de A)
+        iki.splice([4, 3, 2, 1].find((i) => H[i] !== H[0]), 0, H[0]);
+        return [[H[0], U[0], B[0], U[1], B[1]], iki, [H[0], U[2], B[4], U[0], B[5]]].map((x) => x.join(''));
     });
     await expect(el).toHaveClass(/var/);
     for (const h of bir) await page.locator(`#kasa [data-harf="${h}"]`).click();
