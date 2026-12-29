@@ -657,20 +657,21 @@ const ModulAdi = (() => {
 ### On Parmak (on parmak klavye, Türkçe Q — `js/games/on-parmak*.js` + `klavye-dizilim.js`, **açık**, 15 Eki 2026; "On Kukla" dünyası 29 Ara 2026)
 
 - **Dünya "On Kukla":** parmak kuklası tiyatrosu. Her parmakta bir keçe kukla (serçe · kurbağa · zürafa · mavi tavşan · mor tavşan · fil); kuklanın rengi = o parmağın
-  tuşlarının rengi (`css/on-parmak.css` `.op-p--<parmak>`: `--p` dolgu, `--pk` kontur, `--ps` soluk). Eller klavyenin ALTINDAN çıkar, hiçbir harfi örtmez; ev tuşunun tam altında dururlar.
+  tuşlarının rengi (`css/on-parmak.css` `.op-p--<parmak>`: `--p` dolgu, `--pk` kontur, `--ps` soluk). Kuklalar seçicide, tanıtımda, sonuç şeridinde ve gösterilerde durur.
+- **Eller:** ekran klavyesinin üstünde yarı saydam iki gerçekçi çocuk eli (sahibinin seçimi, 29 Ara 2026: kukla elleri istemedi, harf okunsun diye saydam). Tuş başına bir kare `assets/images/oyun/on-parmak-el/<sol|sag>_<code|ev>.webp`, tablo `js/gorsel/on-parmak-el.js`; kaynak `tools/blender/oyunlar/on-parmak-el/` (MPFB/MakeHuman, CC0). Saydamlık `--op-el-saydam`.
   Çizimler Blender (`tools/blender/oyunlar/on-parmak*.py`, paket `paketle.py on-parmak`), tablo `js/gorsel/on-parmak.js`, `OnParmakOyunOrtak.resim(ad, ebeveyn, {…})` ile konur.
 - **7 kısım × 102 bölüm:** Orta sıra 18 (hedefHiz 8) · Üst sıra 19 (10) · Alt sıra 17 (12) · Büyük harf 12 (12) · Rakamlar 12 (10) · Noktalama 10 (10) · Akıcı yazma 14 (kısım 15; satır
   bölümleri kendi `hedefHiz`'iyle 16 → 25). 18 oyun bölümü: `balon` = Ponpon Yolu ×5, `canavar` = Dev Yumak ×5, `baloncuk` = Fener Gecesi ×4, `elma` = Peynir Nöbeti ×4 (ilk kez Kısım 2'de; dosya ve
   oyun anahtarları eski adla kaldı: kayıt ve testler onlara bağlı). Büyük harf Kısım 4'ün iki Shift kutusuyla (`yeniShift: 'sol'` → sağ el harfleri, sonra `'sag'`); tanıtımda ÖNCE tek Shift ekranı
   (örnek büyük harf `vurgula` edilir → Shift tuşu + karşı serçe yanar), sonra yeni büyük harfler. Q/W/X yalnız kendi tanıtım/tekrar bölümünde. K7'de "Sol el kelimeleri" / "Sağ el kelimeleri" tek el
   bölümleri (boşluk istisna) ve kısa bilgi paragrafları (kendi yazımımız, olgu denetimli). Spec `docs/on-parmak-tasarim-2026-10-15.md` (yalnız Türkçe Q; F klavye kapsam dışı). TypingClub metni/görseli/sesi/adı kullanılmaz.
-- **Öğretim kuralı:** her karakter BİR kez sayılır (ilk basışı doğru mu; aynı harfte ikinci yanlış ayrıca eksiltmez). Yanlışta imleç BEKLER; doğru tuş parlar (`is-yardim`), kuklası yükselir, `.op-yonerge` parmağı söyler
+- **Öğretim kuralı:** her karakter BİR kez sayılır (ilk basışı doğru mu; aynı harfte ikinci yanlış ayrıca eksiltmez). Yanlışta imleç BEKLER; doğru tuş parlar (`is-yardim`), el o tuşu gösterir, `.op-yonerge` parmağı söyler
   ("F harfi burada: sol işaret parmağın."). Satırda çocuk yanlışı görmeden sürdürürse (sıradaki karakter gelirse) harf atlanır: fazla/eksik tek basış satırın kalanını kaydırmaz. %80 altı → aynı bölüm; ikinci tekrardan
   sonra metin kısalır (`KISALT`, en çok 2 yıldız), mini oyun yavaşlar (`hizKat`). Tanıtımda I ve İ kardeş tuş olarak yan yana gösterilir ("Noktasız I" / "Noktalı İ"). Ses: yanlışta yumuşak `pop`.
 - **Tuş yüzü:** harf tuşunda gerçek klavyedeki BÜYÜK harf iri, yazılacak küçük harf yanında (I ı · İ i). Öğrenilmemiş tuş soluk (`is-solgun`), öğrendikçe renklenir. Sayı sırası yalnız gereken kısımlarda.
 - **Aygıt:** ölçü sınıfın Windows bilgisayarı + gerçek klavye. Fiziksel klavyesi olmayan aygıtta (`(hover: none) and (pointer: coarse)`, henüz gerçek tuş basılmadı) ve 600 px'ten dar kapta `.op-oyun--dar`: tuşlar ekranı
   doldurur, eller yoktur, telefonda tuş tek karakterlidir (Shift açıkken büyüğü). İlk gerçek tuşta masaüstü düzenine döner. Dokunmatikte El/Klavye düğmesi yok (ekran klavyesi tek girdidir).
-- **Dosya sırası** (`data/games.json files.js` = yükleme sırası): `klavye-dizilim.js` → `js/oyun-gorsel.js` → `js/gorsel/on-parmak.js` → `on-parmak-olcum.js` → `on-parmak-icerik.js` →
+- **Dosya sırası** (`data/games.json files.js` = yükleme sırası): `klavye-dizilim.js` → `js/oyun-gorsel.js` → `js/gorsel/on-parmak.js` → `js/gorsel/on-parmak-el.js` → `on-parmak-olcum.js` → `on-parmak-icerik.js` →
   `on-parmak-ekran.js` → `on-parmak-oyun-ortak.js` → oyunlar (`on-parmak-balon.js`, `on-parmak-canavar.js`, `on-parmak-baloncuk.js`, `on-parmak-elma.js`) → `on-parmak.js`; css `css/on-parmak.css` (kabuk, klavye, seçici, `.op-mini*`) + `css/on-parmak-oyun1.css` (Ponpon Yolu, Dev Yumak) + `css/on-parmak-oyun2.css` (Fener Gecesi, Peynir Nöbeti). Yardımcılar `window.X` yayımlar, modül `window.X` ile okur
   (modül yalnız `{ id, levels, init, destroy }`; `levels = window.ON_PARMAK_ICERIK`, uzunluk = JSON `levels`).
 - **`KlavyeDizilim`** (`klavye-dizilim.js`, saf, `window.KlavyeDizilim`): `SATIRLAR` (4 satır; tuş `{ code, alt, ust, parmak }`, okul klavyesinin `< >` =
@@ -702,9 +703,9 @@ const ModulAdi = (() => {
   verilen bölümden sonra, küçüğü öğrenilmiş ve karşı elde olan harflerin büyükleri öğrenilmiş sayılır); her karakter `yazilabilir`; kutu 21–35 karakter, satır ≥ 50 ve **≤ hedefHiz × 10**
   (hedef hızda ≤ 2 dk; kutuda hedef 8); `yeni` tuşları kendi metninde geçer; baştaki/sondaki/çift boşluk yok; boşluk öğrenildikten sonra her satırda birden çok sözcük;
   **yasak sözcük listesi** testi (metindeki her sözcük). Genel bölüm numarası dizi sırasından türer, elle yazılmaz.
-- **Ekran (`on-parmak-ekran.js`, `window.OnParmakEkran`):** tuşlar HTML (`span.op-tus[data-code]`, konum tuş birimiyle `--x --y --w`), eller ve ipler ayrı SVG. `olustur(kap, { el, klavye, basinca, shiftte })` →
-  `{ vurgula(ch, ogret), bas(ch, dogruMu), yardim(acik), ayarla({ sayi, ogrenilen, dokunmatik }), goster({el, klavye}), shiftBirak(kesin), yokEt() }`. `vurgula` tuşu + kukla(lar)ı + ipi + gerekiyorsa karşı Shift'i `is-hedef` yapar
-  (null/'' temizler); `ogret: true` → kukla tuşun altına uzanır. Dinleyiciler `.op-klavye`'de; el ve ip katmanları `pointer-events: none`; pasif `< >` ve süs tuşları tepkisiz; birincil olmayan fare düğmesi yok sayılır, her parmak sayılır.
+- **Ekran (`on-parmak-ekran.js`, `window.OnParmakEkran`):** tuşlar HTML (`span.op-tus[data-code]`, konum tuş birimiyle `--x --y --w`), eller iki `<img class="op-el" data-kare>`. `olustur(kap, { el, klavye, dokunmatik, basinca, shiftte })` →
+  `{ vurgula(ch, ogret), bas(ch, dogruMu), yardim(acik), ayarla({ sayi, ogrenilen, dokunmatik }), goster({el, klavye}), shiftBirak(kesin), yokEt() }`. `vurgula` tuşu + eli + gerekiyorsa karşı Shift'i (öteki el) `is-hedef` yapar
+  (null/'' temizler); `ogret: true` → tuş `is-ogret`. Dinleyiciler `.op-klavye`'de; el katmanı `pointer-events: none`; **fareyle basılmaz** (`pointerType: 'mouse'` yok sayılır, sahibinin kararı 29 Ara 2026), parmak ve kalemle basılır; pasif `< >` ve süs tuşları tepkisiz; her parmak sayılır.
   Shift: dokun-bırak tek tuş için, basılı tut sürekli (`is-tutulu`); gerçek klavyenin ilk tuşunda söner (`shiftBirak(true)`).
 - **Test:** `npm run test:on-parmak` (CI `ci.yml` adımı, hash'li çıktıda `SITE_ROOT=.build-check PORT=8766 npm run test:on-parmak`): tarayıcısız (`vm`) dizilim + `karakterOf` + ölçüm + içerik kuralları,
   tarayıcıda ekran ve oyun akışı. Dosyalar: `tests/on-parmak.spec.js` (çekirdek), `-oyun-1` (Ponpon Yolu, Dev Yumak), `-oyun-2` (Fener Gecesi, Peynir Nöbeti), `-yerlesim`, ortak `tests/helpers/on-parmak.js`, tarayıcısız `tests/on-parmak-motor.mjs`. Oyun açık → katalog yaması YOK; duman testi `/?oyun=on-parmak`'ı `data/games.json`'dan kapsar. **Her kısım tek akış** (kısım başına bir test, paralel; Shift tanıtımı dahil),

@@ -45,7 +45,7 @@
 .game-container.is-fullscreen .op-oyun,
 .game-container.is-fullscreen .op-picker { --op-dolgu: 0px; }
 
-/* Parmak renkleri: kuklanın rengi = tuşun rengi. --p dolgu, --pk koyu (kontur, ip), --ps soluk zemin */
+/* Parmak renkleri: tuşun rengi = basan parmak. --p dolgu, --pk koyu (kontur), --ps soluk zemin */
 .op-p--sol-serce, .op-p--sag-serce { --p: #ff9a86; --pk: #b4412c; --ps: #ffe3dc; }
 .op-p--sol-yuzuk, .op-p--sag-yuzuk { --p: #8fd474; --pk: #35752a; --ps: #e2f5da; }
 .op-p--sol-orta, .op-p--sag-orta { --p: #ffd35c; --pk: #8f6200; --ps: #fff1c9; }
@@ -193,8 +193,7 @@
 
 .op-ekran[hidden] { display: none; }
 .op-ekran--elsiz { height: calc(var(--sira) * var(--sy) + var(--ara-3)); }
-.op-ekran--elsiz .op-eller,
-.op-ekran--elsiz .op-ipler { display: none; }
+.op-ekran--elsiz .op-eller { display: none; }
 .op-ekran--klavyesiz .op-klavye { display: none; }
 
 .op-klavye {
@@ -202,6 +201,8 @@
     inset: 0 0 auto;
     height: calc(var(--sira) * var(--sy));
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .op-tus {
@@ -313,44 +314,28 @@
 .op-tus.is-yanlis .op-tus__kapak { border-style: dashed; border-color: var(--op-murekkep); background: #e4dccf; box-shadow: none; }
 .op-tus.is-tutulu .op-tus__kapak { background: var(--op-murekkep); color: #fff; }
 
-/* İpler: kukladan tuşa. Alt çizgi koyu kontur, üst çizgi parmağın rengi */
-.op-ipler {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 3;
-    width: 100%;
-    height: calc(var(--sira) * var(--sy));
-    overflow: visible;
-    pointer-events: none;
-}
-
-.op-ip {
-    fill: none;
-    stroke: var(--p);
-    stroke-width: 4;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-}
-
-.op-ip--alt { stroke: var(--op-murekkep); stroke-width: 8; opacity: 0.85; }
-
+/* Eller: her el tek resim (880×674 çizim, 8,8 tuş × 8,55 sıra), tuş ızgarasına oturur; altındaki harf okunsun diye saydam.
+   Sıra 0 = sayı sırası; sayı sırası gizliyken (--sira: 4) resim bir sıra yukarı kayar. */
 .op-eller {
     position: absolute;
-    left: 0;
-    top: calc((var(--sira) - 1) * var(--sy));
+    inset: 0;
     z-index: 4;
-    width: 100%;
-    height: calc(var(--u) * 3);
-    overflow: visible;
     pointer-events: none;
 }
 
-.op-parmak__bicim { fill: var(--p); stroke: var(--pk); stroke-width: 3; }
-.op-parmak__ic { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.op-el {
+    position: absolute;
+    top: calc((var(--sira) - 5.55) * var(--sy));
+    width: calc(var(--u) * 8.8);
+    max-width: none;
+    height: calc(var(--sy) * 8.55);
+    opacity: var(--op-el-saydam, 0.68);
+    user-select: none;
+}
 
-/* Sıradaki parmağın kuklası yükselir; tanıtımda tuşun altına kadar uzanır */
-.op-parmak.is-hedef .op-parmak__ic { transform: translateY(-46px); }
-.op-parmak.is-hedef.is-ogret:not(.op-p--basparmak) .op-parmak__ic { transform: translate(var(--ux, 0), var(--uy, -46px)); transition-duration: 420ms; }
+.op-el[hidden] { display: none; }
+.op-el--sol { left: calc(var(--u) * -0.4); }
+.op-el--sag { left: calc(var(--u) * 5.1); }
 
 /* ── 3. Sahne ── */
 .op-sahne {

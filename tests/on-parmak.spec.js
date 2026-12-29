@@ -1,4 +1,4 @@
-/* On Parmak — çekirdek testler: Türkçe Q dizilimi ve karakterOf (Node vm), ölçüm, içerik kuralları, ekran (klavye + kuklalar), oyun akışı, mini oyun kabuğu.
+/* On Parmak — çekirdek testler: Türkçe Q dizilimi ve karakterOf (Node vm), ölçüm, içerik kuralları, ekran (klavye + eller), oyun akışı, mini oyun kabuğu.
    Mini oyunlar: on-parmak-oyun-1/-2.spec.js · her boyda sığma: on-parmak-yerlesim.spec.js. Çalıştırma: npm run test:on-parmak */
 'use strict';
 /* global GameEngine, Progress */
@@ -490,7 +490,7 @@ test.describe('ON_PARMAK_ICERIK — içerik kuralları (tarayıcısız)', () => 
         expect(kayit.levels).toBe(7);
         expect(kayit.active).toBe(true);
         expect(kayit.module).toBe('OnParmak');
-        expect(kayit.files.js).toEqual(['js/games/klavye-dizilim.js', 'js/oyun-gorsel.js', 'js/gorsel/on-parmak.js', 'js/games/on-parmak-olcum.js', 'js/games/on-parmak-icerik.js',
+        expect(kayit.files.js).toEqual(['js/games/klavye-dizilim.js', 'js/oyun-gorsel.js', 'js/gorsel/on-parmak.js', 'js/gorsel/on-parmak-el.js', 'js/games/on-parmak-olcum.js', 'js/games/on-parmak-icerik.js',
             'js/games/on-parmak-ekran.js', 'js/games/on-parmak-oyun-ortak.js', 'js/games/on-parmak-balon.js', 'js/games/on-parmak-canavar.js',
             'js/games/on-parmak-baloncuk.js', 'js/games/on-parmak-elma.js', 'js/games/on-parmak.js']);
         expect(kayit.files.css).toEqual(['css/on-parmak.css', 'css/on-parmak-oyun1.css', 'css/on-parmak-oyun2.css']);
@@ -562,14 +562,14 @@ test.describe('ON_PARMAK_ICERIK — içerik kuralları (tarayıcısız)', () => 
     });
 });
 
-// ── Ekran: klavye + parmak kuklaları (js/games/on-parmak-ekran.js, TARAYICI) ──
+// ── Ekran: klavye + üstündeki iki el (js/games/on-parmak-ekran.js, TARAYICI) ──
 // Fikstür dosyası yok: düz bir sayfaya (404.html, hub'sız) dizilim + ekran modülü + CSS eklenir, olustur() bir kapta çağrılır.
 test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
+    test.use({ hasTouch: true });
     test.beforeEach(async ({ page }) => {
         await page.goto('/404.html');
         await page.addStyleTag({ url: '/css/on-parmak.css' });
-        await page.addScriptTag({ url: '/js/games/klavye-dizilim.js' });
-        await page.addScriptTag({ url: '/js/games/on-parmak-ekran.js' });
+        for (const js of ['games/klavye-dizilim', 'oyun-gorsel', 'gorsel/on-parmak-el', 'games/on-parmak-ekran']) await page.addScriptTag({ url: '/js/' + js + '.js' });
         await page.evaluate(() => {
             document.body.replaceChildren();
             const oyun = document.createElement('div');
@@ -588,27 +588,24 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
 
     const hedefler = (page) => page.evaluate(() => ({
         tuslar: [...document.querySelectorAll('#kap [data-code].is-hedef')].map((g) => g.dataset.code).sort(),
-        parmaklar: [...document.querySelectorAll('#kap [data-parmak].is-hedef')].map((p) => p.dataset.parmak).sort(),
-        ipler: [...document.querySelectorAll('#kap [data-ip]')].map((p) => p.dataset.ip).sort(),
+        eller: Object.fromEntries([...document.querySelectorAll('#kap .op-el')].map((r) => [r.dataset.el, r.dataset.kare])),
+        yanan: [...document.querySelectorAll('#kap .op-el.is-hedef')].map((r) => r.dataset.el),
     }));
-    const EV = [['sol-serce', 'KeyA'], ['sol-yuzuk', 'KeyS'], ['sol-orta', 'KeyD'], ['sol-isaret', 'KeyF'],
-        ['sag-isaret', 'KeyJ'], ['sag-orta', 'KeyK'], ['sag-yuzuk', 'KeyL'], ['sag-serce', 'Semicolon']];
 
-    test('dizilimdeki her tuş (pasif < > dahil) + Boşluk + iki Shift; 10 kukla; eller ve ipler tıklanmaz', async ({ page }) => {
+    test('dizilimdeki her tuş (pasif < > dahil) + Boşluk + iki Shift; iki el, tıklanmaz', async ({ page }) => {
         const r = await page.evaluate(() => {
             const kap = document.getElementById('kap');
             const D = window.KlavyeDizilim;
             return {
                 beklenen: D.SATIRLAR.flat().map((t) => t.code).concat(['Space', 'ShiftLeft', 'ShiftRight']).sort(),
                 kodlar: [...kap.querySelectorAll('[data-code]')].map((g) => g.dataset.code).sort(),
-                parmaklar: [...kap.querySelectorAll('[data-parmak]')].map((p) => p.dataset.parmak).sort(),
-                pointer: ['.op-eller', '.op-ipler'].map((s) => getComputedStyle(kap.querySelector(s)).pointerEvents),
+                eller: [...kap.querySelectorAll('.op-el')].map((r) => r.dataset.el),
+                pointer: getComputedStyle(kap.querySelector('.op-eller')).pointerEvents,
             };
         });
         expect(r.kodlar).toEqual(r.beklenen);
-        expect(r.parmaklar).toEqual(['basparmak', 'basparmak', 'sag-isaret', 'sag-orta', 'sag-serce', 'sag-yuzuk',
-            'sol-isaret', 'sol-orta', 'sol-serce', 'sol-yuzuk']);
-        expect(r.pointer).toEqual(['none', 'none']);
+        expect(r.eller).toEqual(['sol', 'sag']);
+        expect(r.pointer).toBe('none');
     });
 
     test('tuş yüzü: harfin büyüğü ve küçüğü (I ı · İ i ayrı tuş), rakam/noktalama iki yüzlü, F ve J çıkıntılı, < > pasif', async ({ page }) => {
@@ -635,11 +632,14 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
         expect(r.pasif).toBe(true);
     });
 
-    test('her tuş, kendisine basan parmağın kuklasıyla aynı renkte; komşu parmakların rengi farklı', async ({ page }) => {
+    test('her tuş kendisine basan parmağın renginde; komşu parmakların rengi farklı', async ({ page }) => {
         const r = await page.evaluate(() => {
-            const D = window.KlavyeDizilim, renk = (d) => getComputedStyle(d).getPropertyValue('--p').trim();
-            const parmak = Object.fromEntries([...document.querySelectorAll('#kap [data-parmak]')].map((p) => [p.dataset.parmak, renk(p)]));
-            const sorun = D.SATIRLAR.flat().concat([D.BOSLUK]).filter((t) => renk(document.querySelector(`#kap [data-code="${t.code}"]`)) !== parmak[t.parmak]).map((t) => t.code);
+            const D = window.KlavyeDizilim, parmak = {}, sorun = [];
+            for (const t of D.SATIRLAR.flat().concat([D.BOSLUK])) {
+                const renk = getComputedStyle(document.querySelector(`#kap [data-code="${t.code}"]`)).getPropertyValue('--p').trim();
+                if (!parmak[t.parmak]) parmak[t.parmak] = renk;
+                if (!renk || parmak[t.parmak] !== renk) sorun.push(t.code);
+            }
             return { parmak, sorun };
         });
         expect(r.sorun).toEqual([]);
@@ -647,37 +647,47 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
         expect(r.parmak['sol-isaret'], 'iki işaret parmağı yan yana: F G ile H J ayrılsın').not.toBe(r.parmak['sag-isaret']);
     });
 
-    test('vurgula: sıradaki tuş + kukla + ip; Shift\'li karakterde karşı Shift + karşı serçe; boşlukta iki başparmak', async ({ page }) => {
+    test('vurgula: sıradaki tuş + o tuşa uzanan el; Shift\'li karakterde öteki el Shift\'te; boşlukta iki el; boşta orta sıra', async ({ page }) => {
         const v = async (ch) => { await page.evaluate((c) => window.__ekran.vurgula(c), ch); return hedefler(page); };
-        expect(await v('f')).toEqual({ tuslar: ['KeyF'], parmaklar: ['sol-isaret'], ipler: ['sol-isaret'] });
-        expect(await v('F')).toEqual({ tuslar: ['KeyF', 'ShiftRight'], parmaklar: ['sag-serce', 'sol-isaret'], ipler: ['sag-serce', 'sol-isaret'] });
-        expect(await v('Ş')).toEqual({ tuslar: ['Semicolon', 'ShiftLeft'], parmaklar: ['sag-serce', 'sol-serce'], ipler: ['sag-serce', 'sol-serce'] });
-        expect(await v('ı')).toEqual({ tuslar: ['KeyI'], parmaklar: ['sag-orta'], ipler: ['sag-orta'] });
-        expect(await v('i')).toEqual({ tuslar: ['Quote'], parmaklar: ['sag-serce'], ipler: ['sag-serce'] });
-        expect(await v('I')).toEqual({ tuslar: ['KeyI', 'ShiftLeft'], parmaklar: ['sag-orta', 'sol-serce'], ipler: ['sag-orta', 'sol-serce'] });
-        expect(await v('İ')).toEqual({ tuslar: ['Quote', 'ShiftLeft'], parmaklar: ['sag-serce', 'sol-serce'], ipler: ['sag-serce', 'sol-serce'] });
-        expect(await v(' ')).toEqual({ tuslar: ['Space'], parmaklar: ['basparmak', 'basparmak'], ipler: [] });
-        expect(await v(null)).toEqual({ tuslar: [], parmaklar: [], ipler: [] });
+        expect(await v('f')).toEqual({ tuslar: ['KeyF'], eller: { sol: 'KeyF', sag: 'ev' }, yanan: ['sol'] });
+        expect(await v('F')).toEqual({ tuslar: ['KeyF', 'ShiftRight'], eller: { sol: 'KeyF', sag: 'ShiftRight' }, yanan: ['sol', 'sag'] });
+        expect(await v('Ş')).toEqual({ tuslar: ['Semicolon', 'ShiftLeft'], eller: { sol: 'ShiftLeft', sag: 'Semicolon' }, yanan: ['sol', 'sag'] });
+        expect(await v('ı')).toEqual({ tuslar: ['KeyI'], eller: { sol: 'ev', sag: 'KeyI' }, yanan: ['sag'] });
+        expect(await v('i')).toEqual({ tuslar: ['Quote'], eller: { sol: 'ev', sag: 'Quote' }, yanan: ['sag'] });
+        expect(await v('İ')).toEqual({ tuslar: ['Quote', 'ShiftLeft'], eller: { sol: 'ShiftLeft', sag: 'Quote' }, yanan: ['sol', 'sag'] });
+        expect(await v(' ')).toEqual({ tuslar: ['Space'], eller: { sol: 'Space', sag: 'Space' }, yanan: ['sol', 'sag'] });
+        expect(await v(null)).toEqual({ tuslar: [], eller: { sol: 'ev', sag: 'ev' }, yanan: [] });
     });
 
-    test('ip kukladan çıkıp doğru tuşta biter: her tuş için', async ({ page }) => {
-        const sorun = await page.evaluate(() => {
-            const D = window.KlavyeDizilim, sorunlar = [];
-            for (const t of D.SATIRLAR.flat().filter((x) => !x.pasif)) {
-                window.__ekran.vurgula(t.alt);
-                const yol = document.querySelector('#kap [data-ip]'), k = document.querySelector(`#kap [data-code="${t.code}"]`).getBoundingClientRect();
-                const m = yol.getScreenCTM(), p = yol.getPointAtLength(yol.getTotalLength()), u = new DOMPoint(p.x, p.y).matrixTransform(m);
-                if (!(u.x > k.left && u.x < k.right && u.y > k.top && u.y < k.bottom + 1)) sorunlar.push(`${t.alt}: ${u.x.toFixed(0)},${u.y.toFixed(0)}`);
+    test('her tuşun el resmi var ve iner; eller tuş ızgarasına oturur, harf okunacak kadar saydam', async ({ page }) => {
+        const r = await page.evaluate(async () => {
+            const D = window.KlavyeDizilim, sorun = [];
+            for (const t of D.SATIRLAR.flat().filter((x) => !x.pasif).concat([D.BOSLUK])) for (const ch of [t.alt, t.ust]) {
+                if (!ch) continue;
+                window.__ekran.vurgula(ch);
+                for (const im of document.querySelectorAll('#kap .op-el')) {
+                    if (!im.src.includes('/' + im.dataset.el + '_' + im.dataset.kare + '.webp')) sorun.push(ch + ': ' + im.src);
+                    try { await im.decode(); } catch (e) { sorun.push(ch + ': inmedi'); }
+                }
             }
-            return sorunlar;
+            const olc = (sayi) => {
+                window.__ekran.ayarla({ sayi });
+                const b = (s) => document.querySelector('#kap ' + s).getBoundingClientRect(), f = b('[data-code="KeyF"]'), u = f.width, sol = b('.op-el--sol'), sag = b('.op-el--sag');
+                return [(f.left - sol.left) / u, (f.left - sag.left) / u, (f.top - sol.top) / f.height, sol.width / u, sol.height / f.height].map((n) => Math.round(n * 100) / 100);
+            };
+            return { sorun, sayili: olc(true), sayisiz: olc(false), saydam: Number(getComputedStyle(document.querySelector('.op-el')).opacity) };
         });
-        expect(sorun).toEqual([]);
+        expect(r.sorun).toEqual([]);
+        expect(r.sayili).toEqual([5.15, -0.35, 2.55, 8.8, 8.55]);        // F: x 4,75, sıra 2; resmin köşesi x −0,4 / 5,1, sıra −0,55
+        expect(r.sayisiz, 'sayı sırası gizlenince eller tuşlarla birlikte kayar').toEqual(r.sayili);
+        expect(r.saydam).toBeGreaterThan(0.4);
+        expect(r.saydam).toBeLessThan(0.8);
     });
 
-    test('yardim: yanlıştan sonra doğru tuş ve kuklası belirginleşir; sıradaki tuşta söner', async ({ page }) => {
-        const yardimda = () => page.evaluate(() => [...document.querySelectorAll('#kap .is-yardim')].map((d) => d.dataset.code || d.dataset.parmak).sort());
+    test('yardim: yanlıştan sonra doğru tuş belirginleşir; sıradaki tuşta söner', async ({ page }) => {
+        const yardimda = () => page.evaluate(() => [...document.querySelectorAll('#kap .is-yardim')].map((d) => d.dataset.code));
         await page.evaluate(() => { window.__ekran.vurgula('ğ'); window.__ekran.yardim(true); });
-        expect(await yardimda()).toEqual(['BracketLeft', 'sag-serce']);
+        expect(await yardimda()).toEqual(['BracketLeft']);
         await page.evaluate(() => window.__ekran.vurgula('a'));
         expect(await yardimda()).toEqual([]);
     });
@@ -696,23 +706,31 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
     });
 
     test('dokunma: tuşa basış basinca(karakter) çağırır; pasif < > tepkisiz; Shift sıradaki tek tuşa', async ({ page }) => {
-        // Gerçek tıklama: Playwright noktadaki en üst öğenin tuş olduğunu doğrular → el/ip katmanı engellerse düşer
-        await page.locator('#kap [data-code="KeyA"]').click();
-        await page.locator('#kap [data-code="KeyJ"]').click();
-        await page.locator('#kap [data-code="Digit1"]').click();
-        await page.locator('#kap [data-code="Space"]').click();     // kuklaların altında kalan orta kısım
-        await page.locator('#kap [data-code="IntlBackslash"]').click();
+        // Gerçek dokunma: Playwright noktadaki en üst öğenin tuş olduğunu doğrular → el katmanı engellerse düşer
+        await page.locator('#kap [data-code="KeyA"]').tap();
+        await page.locator('#kap [data-code="KeyJ"]').tap();
+        await page.locator('#kap [data-code="Digit1"]').tap();
+        await page.locator('#kap [data-code="Space"]').tap();
+        await page.locator('#kap [data-code="IntlBackslash"]').tap();
         const tutulu = () => page.evaluate(() => [...document.querySelectorAll('#kap [data-code].is-tutulu')].map((g) => g.dataset.code));
-        await page.locator('#kap [data-code="ShiftLeft"]').click();
+        await page.locator('#kap [data-code="ShiftLeft"]').tap();
         expect(await page.evaluate(() => window.__basilan), 'Shift tek başına karakter vermez').toEqual(['a', 'j', '1', ' ']);
         expect(await tutulu()).toEqual(['ShiftLeft', 'ShiftRight']);
-        await page.locator('#kap [data-code="Minus"]').click();
+        await page.locator('#kap [data-code="Minus"]').tap();
         expect(await tutulu(), 'tek tuşluk: kendi söner').toEqual([]);
-        await page.locator('#kap [data-code="Minus"]').click();
-        await page.locator('#kap [data-code="ShiftRight"]').click();
-        await page.locator('#kap [data-code="ShiftRight"]').click();          // ikinci dokunuş vazgeçer
-        await page.locator('#kap [data-code="KeyA"]').click();
+        await page.locator('#kap [data-code="Minus"]').tap();
+        await page.locator('#kap [data-code="ShiftRight"]').tap();
+        await page.locator('#kap [data-code="ShiftRight"]').tap();          // ikinci dokunuş vazgeçer
+        await page.locator('#kap [data-code="KeyA"]').tap();
         expect(await page.evaluate(() => window.__basilan)).toEqual(['a', 'j', '1', ' ', '?', '*', 'a']);
+    });
+
+    test('fareyle basılmaz: tuş, Boşluk ve Shift tepkisiz; aynı tuş parmakla çalışır', async ({ page }) => {
+        for (const c of ['KeyA', 'Space', 'ShiftLeft']) await page.locator(`#kap [data-code="${c}"]`).click();
+        expect(await page.evaluate(() => window.__basilan)).toEqual([]);
+        await expect(page.locator('#kap .is-tutulu')).toHaveCount(0);
+        await page.locator('#kap [data-code="KeyA"]').tap();
+        expect(await page.evaluate(() => window.__basilan)).toEqual(['a']);
     });
 
     // Gerçek iki parmak: CDP dokunuşu, tarayıcı pointerdown'ı kendi üretir (ikinci parmak isPrimary: false)
@@ -753,48 +771,6 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
         expect(await page.evaluate(() => window.__basilan)).toEqual(['f', 'j', '?', 'J', 'j', '?']);
     });
 
-    test('dokunma: birincil olmayan düğme (sağ tık) tepkisiz', async ({ page }) => {
-        await page.locator('#kap [data-code="KeyA"]').click({ button: 'right' });
-        await page.locator('#kap [data-code="KeyA"]').click({ button: 'middle' });
-        expect(await page.evaluate(() => window.__basilan)).toEqual([]);
-    });
-
-    test('kuklalar orta sıra tuşlarının tam altında (A S D F · J K L Ş), klavyenin dışında: hiçbir harfi örtmez', async ({ page }) => {
-        const r = await page.evaluate((ev) => {
-            const kap = document.getElementById('kap');
-            const kutu = (sec) => kap.querySelector(sec).getBoundingClientRect();
-            const bosluk = kutu('[data-code="Space"]'), u = bosluk.width / 6.5;
-            const altSira = kutu('[data-code="KeyZ"]').bottom;
-            return ev.map(([p, code]) => {
-                const b = kutu(`[data-parmak="${p}"] .op-parmak__bicim`), k = kutu(`[data-code="${code}"]`);
-                return { p, kayma: Math.abs((b.left + b.right) / 2 - (k.left + k.right) / 2) / u, ortme: altSira - b.top };
-            });
-        }, EV);
-        for (const x of r) {
-            expect(x.kayma, x.p + ' tuşunun altında').toBeLessThan(0.6);
-            expect(x.ortme, x.p + ' harf tuşlarına çıkmaz').toBeLessThanOrEqual(1);
-        }
-    });
-
-    test('tanıtımda kukla tuşun altına uzanır: her harfte kuklanın başı tuşun içinde, ip yok', async ({ page }) => {
-        const sorun = await page.evaluate(async () => {
-            const stil = document.createElement('style');
-            stil.textContent = '.op-parmak__ic { transition: none !important; }';
-            document.head.appendChild(stil);
-            const D = window.KlavyeDizilim, sorunlar = [];
-            for (const t of D.SATIRLAR.flat().filter((x) => !x.pasif)) {
-                window.__ekran.vurgula(t.alt, true);
-                const g = document.querySelector(`#kap [data-parmak="${t.parmak}"]`), ic = g.querySelector('.op-parmak__ic');
-                const tepe = new DOMPoint(0, 0).matrixTransform(ic.getScreenCTM());
-                const k = document.querySelector(`#kap [data-code="${t.code}"]`).getBoundingClientRect(), pay = k.width * 0.35;
-                if (!(tepe.x > k.left - pay && tepe.x < k.right + pay && tepe.y > k.top && tepe.y < k.bottom + k.height * 0.4)) sorunlar.push(`${t.alt}: ${(tepe.x - k.left).toFixed(0)},${(tepe.y - k.top).toFixed(0)} / ${k.width.toFixed(0)}`);
-                if (document.querySelector('#kap [data-ip]')) sorunlar.push(t.alt + ': ip');
-            }
-            return sorunlar;
-        });
-        expect(sorun).toEqual([]);
-    });
-
     test('ayarla: sayı sırası gizlenir; öğrenilmemiş tuş soluk, öğrenilen renkli; dokunmatik düzen 12 sütun, eller yok sayılır', async ({ page }) => {
         const oku = () => page.evaluate(() => ({
             sayi: getComputedStyle(document.querySelector('#kap [data-code="Digit1"]')).display !== 'none',
@@ -816,9 +792,9 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
             window.__ekran.vurgula('ğ');
             const k = (c) => document.querySelector(`#kap [data-code="${c}"]`);
             const y = (c) => Number(k(c).style.getPropertyValue('--x')) + Number(k(c).style.getPropertyValue('--w'));
-            return { sonlar: ['BracketRight', 'Backslash', 'ShiftRight'].map(y), ip: document.querySelectorAll('#kap [data-ip]').length, pasif: k('IntlBackslash').hidden };
+            return { sonlar: ['BracketRight', 'Backslash', 'ShiftRight'].map(y), pasif: k('IntlBackslash').hidden };
         });
-        expect(dar).toEqual({ sonlar: [12, 12, 12], ip: 0, pasif: true });
+        expect(dar).toEqual({ sonlar: [12, 12, 12], pasif: true });
     });
 
     test('goster: el ve klavye ayrı ayrı gizlenir; ikisi kapalıysa ekran hiç yer kaplamaz', async ({ page }) => {
@@ -896,7 +872,7 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
         await expect(ilk).toHaveClass(/is-duzeltildi/);
         await expect(ilk.locator('.op-kutu__tik')).toHaveCount(0);
         await expect(page.locator('.op-tus.is-yardim')).toHaveCount(0);
-        await expect(page.locator('.op-yonerge')).toHaveText('Yanan tuşa, kuklası yükselen parmağınla bas.');
+        await expect(page.locator('.op-yonerge')).toHaveText('Yanan tuşa, elin gösterdiği parmakla bas.');
 
         // Kalanı hatasız: 24 karakterde 1 yanlış → 23/24 = %95 → 3 yıldız (kutuda hız şartı yok; yanlış kutu bir kez sayılır)
         await opYaz(page, 'kutu');
@@ -1147,7 +1123,7 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
     opTest('ekran klavyesine dokunma = basış (tanıtımda ve kutuda); yanlış tuş sayılmaz', async ({ page, errors }) => {
         await opAc(page);
         const oyun = opOyun(page);
-        const dokun = (code) => page.locator('.op-ekran-kap [data-code="' + code + '"]').click();
+        const dokun = (code) => page.locator('.op-ekran-kap [data-code="' + code + '"]').dispatchEvent('pointerdown', { button: 0, pointerId: 5, pointerType: 'touch' }).then(() => page.locator('.op-ekran-kap [data-code="' + code + '"]').dispatchEvent('pointerup', { button: 0, pointerId: 5, pointerType: 'touch' }));
         await dokun('Space');
         await expect(oyun).toHaveAttribute('data-beklenen', 'f');
         await dokun('KeyA');                                                  // yanlış tuş
@@ -1174,7 +1150,7 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
     opTest('Shift bölümü ekrana dokunarak: tanıtım doğru parmağı söyler, cümle 320 ve 390 px\'te sığar, kutuya büyük harf yazılır', async ({ page, errors }) => {
         const no = opNo((b) => b.yeniShift === 'sol');
         const oyun = opOyun(page);
-        const dokun = (code) => page.locator('.op-ekran-kap [data-code="' + code + '"]').click();
+        const dokun = (code) => page.locator('.op-ekran-kap [data-code="' + code + '"]').dispatchEvent('pointerdown', { button: 0, pointerId: 5, pointerType: 'touch' }).then(() => page.locator('.op-ekran-kap [data-code="' + code + '"]').dispatchEvent('pointerup', { button: 0, pointerId: 5, pointerType: 'touch' }));
         await opAc(page, no);
         await expect(oyun).toHaveAttribute('data-beklenen', 'Shift');
         await dokun('ShiftRight');                                            // yanlış yan: geçirmez

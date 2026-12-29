@@ -1,0 +1,4 @@
+{
+ "_aciklama": "bkz. ../paket.json. On Parmak'ın klavye üstündeki elleri: tuş başına bir kare (on-parmak-el/el.py). paketle.py on-parmak-el <kareler>",
+ "tek": { "*": [65, 760, 80] }
+}

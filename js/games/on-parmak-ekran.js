@@ -1,24 +1,24 @@
 /* ============================================
-   On Parmak — ekran: Türkçe Q klavye + parmak kuklaları (saf DOM; oyun modülüne ve motora dokunmaz)
+   On Parmak — ekran: Türkçe Q klavye + üstünde iki çocuk eli (saf DOM; oyun modülüne ve motora dokunmaz)
    --------------------------------------------
-   Dünya "On Kukla": her parmakta bir keçe kukla oturur, kuklanın rengi o parmağın tuşlarının rengidir. Eller klavyenin
-   ALTINDAN çıkar (harfleri örtmez); her kukla kendi orta sıra tuşunun (A S D F · J K L Ş) tam altında durur, başparmaklar
-   Boşluğun altında. Sıradaki tuş yanınca kuklası yükselir ve ondan tuşa bir ip uzanır.
+   Eller Blender'dan gelen resimlerdir (assets/images/oyun/on-parmak-el): her tuş için, o tuşa kendi parmağıyla uzanan elin
+   bir karesi, bir de orta sırada bekleyen "ev" karesi. Eller yarı saydamdır: altlarındaki harf okunur (css --op-el-saydam).
+   Tuşların rengi hangi parmağın bastığını söyler.
    Yükleme: js/games/klavye-dizilim.js'ten SONRA. Yayımlar: window.OnParmakEkran.
 
    API:
-     OnParmakEkran.olustur(kap, { el = true, klavye = true, basinca, shiftte }) → {
-       vurgula(ch, ogret)  sıradaki karakter: tuşu + kukla(lar)ı + ipi + gerekiyorsa karşı Shift `is-hedef`; null/'' → temizle.
-                           ogret: tanıtımdaki gösterim: kukla tuşun altına kadar uzanır
+     OnParmakEkran.olustur(kap, { el = true, klavye = true, dokunmatik = false, basinca, shiftte }) → {
+       vurgula(ch, ogret)  sıradaki karakter: tuşu + eli + gerekiyorsa karşı Shift ve öteki el `is-hedef`; null/'' → temizle, eller
+                           orta sıraya döner. ogret: tanıtımdaki gösterim (tuş `is-ogret`)
        bas(ch, dogruMu)    basılan karakterin tuşu kısa süre `is-down` (doğru) ya da `is-yanlis` (yanlış); Shift'liyse Shift de.
-                           Doğruysa kukla sevinir
-       yardim(acik)        yanlıştan sonra: doğru tuş ve kuklası `is-yardim` (belirginleşir)
+       yardim(acik)        yanlıştan sonra: doğru tuş `is-yardim` (belirginleşir)
        ayarla({ sayi, ogrenilen, dokunmatik })  sayı sırası görünsün mü · öğrenilmiş karakterler (Set; ötekilerin tuşu soluk,
                            klavye öğrendikçe renklenir; null = hepsi renkli) · dokunmatik düzen (sıralar ekranı doldurur, eller yok)
        shiftBirak(kesin)   dokunuşla açılmış Shift'i kapatır; parmak üstündeyse açık kalır, kesin: true onu da kapatır
        goster({ el, klavye })  ikisi de kapalıysa ekran yer kaplamaz (hidden)
        yokEt()
      }
+     Fareyle basılmaz (gerçek klavyeyle yazılsın); parmak ve kalemle basılır.
      Dokunma: tuş `[data-code]` pointerdown → basinca(karakter) — modülün press() yolu. Her parmak sayılır (birincil
      olmayan da): iki elle yazan çocuğun ikinci parmağı yutulmaz. Ekrandaki Shift (hangisi olursa) iki türlü çalışır:
      dokun-bırak → sıradaki tek tuş üst karakterini verir (ikinci dokun-bırak vazgeçer); basılı tut → bırakana kadar her
@@ -26,15 +26,12 @@
      shiftte(code) true dönerse dokunuş oyunda kullanıldı: bırakınca Shift kapanır. Pasif `< >` tepkisiz.
 
    Ölçü: tuş adımı --u (genişlik) ve --sy (sıra yüksekliği) css/on-parmak.css'te; konumlar tuş birimiyle (--x --y --w).
-   Eller ayrı SVG (100 birim = 1 tuş adımı, y = 0 Boşluk sırasının üstü); ipler öteki SVG (birim = tuş adımı × sıra).
-   Kukla resimleri OnParmakOyunOrtak.resim ile (js/gorsel/on-parmak.js); inmezse renkli parmak biçimi görünür.
+   El karelerinin tuş birimindeki yeri css .op-el'de. Resim inmezse el görünmez, klavye eksiksiz çalışır.
    Güvenlik: metin textContent ile; veriyle innerHTML yok.
    ============================================ */
 
 (function () {
     'use strict';
-
-    const NS = 'http://www.w3.org/2000/svg';
 
     // ── Yerleşim (tuş birimi) ── gerçek klavyenin kaymaları; F-J ortası x = 6,75, klavyenin ortası 7
     const GEN = 14;
@@ -48,25 +45,20 @@
     const DAR_SHIFT_EN = 1.5;      // Shift yazısı sığsın; alt sıranın 10 harfi kalan yeri bölüşür
     const DAR_SHIFT = { ShiftLeft: { sira: 3, x: 0, w: DAR_SHIFT_EN }, ShiftRight: { sira: 3, x: DAR_GEN - DAR_SHIFT_EN, w: DAR_SHIFT_EN } };
 
-    // ── Eller ── Sol el; sağ el x → AYNA - x. (x, y) = kuklanın tepesi, don = eğim (derece), boy = kuklanın görünen boyu
-    const AYNA = 1350;
-    const PARMAKLAR = [
-        { id: 'sol-serce', x: 226, y: 69 },
-        { id: 'sol-yuzuk', x: 324, y: 46 },
-        { id: 'sol-orta', x: 423, y: 12 },
-        { id: 'sol-isaret', x: 521, y: 47 },
-        { id: 'basparmak', x: 633, y: 171, don: 38, olcek: 0.72 },
-    ];
-    // Kuklanın çizim ölçüsü (paketteki dayanak alt orta) ve elde duruşu
+    // ── Eller ── resim tablosu js/gorsel/on-parmak-el.js: '<yan>_<code>' ve '<yan>_ev'
+    const EL_PAKET = 'on-parmak-el';
+    function elYolu(yan, kare) {
+        const T = (window.OYUN_GORSEL || {})[EL_PAKET];
+        return T && T.tek[yan + '_' + kare] && window.OyunGorsel ? window.OyunGorsel.yol(EL_PAKET, yan + '_' + kare) : '';
+    }
+    // Seçici, tanıtım ve sonuç şeridindeki kuklalar (js/gorsel/on-parmak.js)
     const KUKLA = {
-        'sol-serce': { ad: 'serce', boy: 210 }, 'sag-serce': { ad: 'serce', boy: 210 },
-        'sol-yuzuk': { ad: 'kurbaga', boy: 210 }, 'sag-yuzuk': { ad: 'kurbaga', boy: 210 },
-        'sol-orta': { ad: 'zurafa', boy: 240 }, 'sag-orta': { ad: 'zurafa', boy: 240 },
-        'sol-isaret': { ad: 'tavsan', boy: 210 }, 'sag-isaret': { ad: 'tavsanmor', boy: 210 },
-        basparmak: { ad: 'fil', boy: 190 },
+        'sol-serce': { ad: 'serce' }, 'sag-serce': { ad: 'serce' },
+        'sol-yuzuk': { ad: 'kurbaga' }, 'sag-yuzuk': { ad: 'kurbaga' },
+        'sol-orta': { ad: 'zurafa' }, 'sag-orta': { ad: 'zurafa' },
+        'sol-isaret': { ad: 'tavsan' }, 'sag-isaret': { ad: 'tavsanmor' },
+        basparmak: { ad: 'fil' },
     };
-    const OLCEK = 0.86;        // 100 birimlik kukla → 86 (komşu parmağa değmez)
-    const ELDIVEN = { x: 403, y: 140, olcek: 0.98 };     // üst ortası; parmak ağızları kuklaların tam altında, kuklalar ~50 birim içeride
 
     const PARMAK_ADI = {
         'sol-serce': 'sol serçe', 'sol-yuzuk': 'sol yüzük', 'sol-orta': 'sol orta', 'sol-isaret': 'sol işaret',
@@ -75,14 +67,7 @@
     };
     const SURE_DOGRU = 160;     // basılı görünüm (ms)
     const SURE_YANLIS = 420;    // yanlış basılan tuşun işareti (ms)
-    const SURE_SEVINC = 420;    // doğruda kuklanın gülümsemesi (ms)
 
-    function el(ad, oz, ebeveyn) {
-        const d = document.createElementNS(NS, ad);
-        Object.keys(oz || {}).forEach((k) => d.setAttribute(k, String(oz[k])));
-        if (ebeveyn) ebeveyn.appendChild(d);
-        return d;
-    }
     function oge(ad, sinif, ebeveyn, metin) {
         const d = document.createElement(ad);
         d.className = sinif;
@@ -129,35 +114,50 @@
         tusEkle(D.BOSLUK.code, 'basparmak', 4, -1, (k) => oge('span', 'op-tus__yazi', k, 'Boşluk'));
         dokunulan.set(D.BOSLUK.code, D.BOSLUK);
 
-        // ── İpler: birim = tuş adımı × sıra; çizgi kalınlığı ölçekten bağımsız (css vector-effect) ──
-        const ipler = el('svg', { class: 'op-ipler', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' }, kok);
-
         // ── Eller ──
-        const eller = el('svg', { class: 'op-eller', viewBox: '0 0 1400 300', 'aria-hidden': 'true', focusable: 'false' }, kok);
-        const O = window.OnParmakOyunOrtak;
-        const resimKoy = (ad, ebeveyn, a) => (O && O.resim ? O.resim(ad, ebeveyn, a) : null);
-        const parmaklar = new Map();   // id → [{ g, ic, resim, x, y, yan }]
+        const ellerKat = oge('div', 'op-eller', kok);
+        ellerKat.setAttribute('aria-hidden', 'true');
+        const eller = {};                                  // yan → <img>
         ['sol', 'sag'].forEach((yan) => {
-            const g = el('g', { class: 'op-el op-el--' + yan }, eller);
-            const ayna = yan === 'sag';
-            const cevir = (x) => (ayna ? AYNA - x : x);
-            PARMAKLAR.forEach((f) => {
-                const id = f.id === 'basparmak' ? f.id : f.id.replace(/^sol-/, yan + '-');
-                const x = cevir(f.x), don = (ayna ? -1 : 1) * (f.don || 0), k = KUKLA[id], olcek = f.olcek || OLCEK;
-                const p = el('g', { class: 'op-parmak op-p--' + id, 'data-parmak': id, 'data-el': yan, transform: `translate(${x} ${f.y}) rotate(${don})` }, g);
-                const ic = el('g', { class: 'op-parmak__ic' }, p);
-                el('rect', { class: 'op-parmak__bicim', x: -27, y: 60, width: 54, height: 900, rx: 27 }, ic);
-                const resim = resimKoy('k_' + k.ad + '_dur', ic, { x: 0, y: k.boy * olcek, olcek, aynala: ayna, sinif: 'op-parmak__kukla' });
-                if (!parmaklar.has(id)) parmaklar.set(id, []);
-                parmaklar.get(id).push({ g: p, ic, resim, x, y: f.y, don, yan });
-            });
-            resimKoy('avuc', g, { x: cevir(ELDIVEN.x), y: ELDIVEN.y, olcek: ELDIVEN.olcek, aynala: ayna, sinif: 'op-avuc' });
+            const r = oge('img', 'op-el op-el--' + yan, ellerKat);
+            r.alt = '';
+            r.draggable = false;
+            r.dataset.el = yan;
+            r.addEventListener('error', () => { r.hidden = true; });
+            r.addEventListener('load', () => { r.hidden = false; });
+            eller[yan] = r;
         });
+        let elAcik = true;
+        const inen = new Map();                            // adres → Image: sıradaki el beklemeden gelsin
+        // Öteki kareye geçiş anında olur: tarayıcı yeni resim inene kadar eskisini gösterir
+        function elKoy(yan, kare) {
+            const r = eller[yan];
+            r.dataset.kare = kare;
+            const yol = elAcik && !dar ? elYolu(yan, kare) : '';
+            if (yol && r.dataset.yol !== yol) { r.dataset.yol = yol; r.src = yol; }
+            else if (!yol && !r.dataset.yol) r.hidden = true;
+        }
+        const yanlari = (id) => (id === 'basparmak' ? ['sol', 'sag'] : [id.slice(0, 3)]);
+        function onYukle(kume) {
+            if (!elAcik || dar) return;                    // telefonda eller yok: resimleri de inmez
+            const kodlar = [[D.BOSLUK.code, 'basparmak']];
+            D.SATIRLAR.forEach((satir) => satir.forEach((t) => {
+                if (!t.pasif && (!kume || kume.has(t.alt) || kume.has(t.ust))) kodlar.push([t.code, t.parmak]);
+            }));
+            if (!kume || [...kume].some((c) => D.shiftTusuOf(c))) kodlar.push(['ShiftLeft', 'sol'], ['ShiftRight', 'sag']);
+            kodlar.forEach(([code, id]) => yanlari(id).forEach((yan) => {
+                const yol = elYolu(yan, code);
+                if (!yol || inen.has(yol)) return;
+                const im = new Image();
+                im.src = yol;
+                inen.set(yol, im);
+            }));
+        }
 
         kap.appendChild(kok);
 
         // ── Yerleşim ──
-        let sayi = true, dar = false;
+        let sayi = true, dar = !!ayar.dokunmatik;
         function yeri(code, t) {
             if (t.yer) return dar ? null : t.yer;
             if (SHIFT_YERI[code]) return (dar ? DAR_SHIFT : SHIFT_YERI)[code];
@@ -181,7 +181,6 @@
             const sira = sayi ? 5 : 4;
             kok.style.setProperty('--sira', String(sira));
             kok.style.setProperty('--gen', String(dar ? DAR_GEN : GEN));
-            ipler.setAttribute('viewBox', '0 0 ' + (dar ? DAR_GEN : GEN) + ' ' + sira);
             kok.classList.toggle('op-ekran--dar', dar);
             kok.classList.toggle('op-ekran--sayili', sayi);
         }
@@ -190,42 +189,10 @@
         let hedefler = [];             // is-hedef taşıyan düğümler
         let hedefCh = null;
         const sondur = new Map();      // `${code}|${sinif}` → zamanlayıcı
-        const gulen = new Map();       // parmak id → zamanlayıcı
 
         function sinifla(code, sinif, acik) {
             const t = tuslar.get(code);
             if (t) t.dugum.classList.toggle(sinif, acik);
-        }
-
-        // Kukladan tuşa ip: kuklanın tepesinden (Boşluk sırası) tuşun alt kenarına, hafif kavisli
-        function ipCiz(id, code) {
-            const t = tuslar.get(code);
-            if (dar || !t || !t.konum || id === 'basparmak') return;
-            (parmaklar.get(id) || []).forEach((p) => {
-                const sira = sayi ? 5 : 4;
-                const x0 = p.x / 100, y0 = sira - 1 + 0.45, x1 = t.konum.x + t.konum.w / 2, y1 = t.konum.y + (t.dugum.querySelector('.op-tus__kapak--iki') ? 0.97 : 0.86);      // iki satırlı tuşta alttaki rakamı örtmez
-                const d = `M${x0} ${y0}C${x0} ${(y0 + y1) / 2} ${x1} ${(y0 + y1) / 2 + 0.2} ${x1} ${y1}`;
-                el('path', { class: 'op-ip op-ip--alt', d }, ipler);
-                el('path', { class: 'op-ip op-p--' + id, 'data-ip': id, d }, ipler);
-            });
-        }
-
-        // Tanıtım: kukla tuşun altına kadar uzanır (--ux --uy: el SVG'sinin birimi, 100 = tuş adımı)
-        function uzan(id, code) {
-            const t = tuslar.get(code);
-            if (dar || !t || !t.konum || id === 'basparmak') return;
-            const oran = siraOrani();
-            (parmaklar.get(id) || []).forEach((p) => {
-                const x = (t.konum.x + t.konum.w / 2) * 100 - p.x;
-                const y = (t.konum.y + 0.72 - ((sayi ? 5 : 4) - 1)) * 100 * oran - p.y;
-                p.ic.style.setProperty('--ux', x.toFixed(0) + 'px');
-                p.ic.style.setProperty('--uy', Math.min(0, y).toFixed(0) + 'px');
-            });
-        }
-        function siraOrani() {
-            if (typeof kok.getBoundingClientRect !== 'function') return 0.9;
-            const r = klavye.getBoundingClientRect();
-            return r && r.width ? (r.height / (sayi ? 5 : 4)) / (r.width / GEN) : 0.9;
         }
 
         function yardim(acik) { hedefler.forEach((d) => d.classList.toggle('is-yardim', !!acik)); }
@@ -234,10 +201,11 @@
             hedefler.forEach((d) => d.classList.remove('is-hedef', 'is-yardim', 'is-ust', 'is-ogret'));
             hedefler = [];
             hedefCh = ch || null;
-            while (ipler.firstChild) ipler.removeChild(ipler.firstChild);
             const konum = ch ? D.tusOf(ch) : null;
+            const kareler = { sol: 'ev', sag: 'ev' };
             if (!konum) {
-                kok.setAttribute('aria-label', 'Türkçe Q klavye ve parmak kuklaları');
+                ['sol', 'sag'].forEach((yan) => { eller[yan].classList.remove('is-hedef'); elKoy(yan, 'ev'); });
+                kok.setAttribute('aria-label', 'Türkçe Q klavye ve üstünde iki el');
                 return;
             }
             const ids = D.parmaklarOf(ch);
@@ -247,22 +215,16 @@
                 const t = tuslar.get(code);
                 if (!t) return;
                 hedefler.push(t.dugum);
-                if (ogret) uzan(ids[i], code); else ipCiz(ids[i], code);
+                yanlari(ids[i]).forEach((yan) => { kareler[yan] = code; });
             });
             if (shift && tuslar.get(konum.code)) tuslar.get(konum.code).dugum.classList.add('is-ust');
-            ids.forEach((id) => (parmaklar.get(id) || []).forEach((p) => hedefler.push(p.g)));
+            ['sol', 'sag'].forEach((yan) => {
+                eller[yan].classList.toggle('is-hedef', kareler[yan] !== 'ev');
+                elKoy(yan, kareler[yan]);
+            });
             hedefler.forEach((d) => { d.classList.add('is-hedef'); if (ogret) d.classList.add('is-ogret'); });
             const ad = ch === ' ' ? 'boşluk' : ch;
             kok.setAttribute('aria-label', `Sıradaki tuş: ${ad}${shift ? ' (Shift ile)' : ''} — ${ids.map((id) => PARMAK_ADI[id]).join(' ve ')} parmak`);
-        }
-
-        function gulumse(id) {
-            (parmaklar.get(id) || []).forEach((p) => { if (p.resim) p.resim.degis('k_' + KUKLA[id].ad + '_sevin'); });
-            clearTimeout(gulen.get(id));
-            gulen.set(id, setTimeout(() => {
-                gulen.delete(id);
-                (parmaklar.get(id) || []).forEach((p) => { if (p.resim) p.resim.degis('k_' + KUKLA[id].ad + '_dur'); });
-            }, SURE_SEVINC));
         }
 
         function bas(ch, dogruMu) {
@@ -281,9 +243,9 @@
                     sinifla(code, sinif, false);
                 }, dogruMu ? SURE_DOGRU : SURE_YANLIS));
             });
-            if (dogruMu) D.parmaklarOf(ch).forEach(gulumse);
         }
 
+        let sonKume = new Set();       // son öğrenilenler: eller sonradan açılırsa onların kareleri iner
         function ayarla(a) {
             if (a.sayi !== undefined) sayi = !!a.sayi;
             if (a.dokunmatik !== undefined) dar = !!a.dokunmatik;
@@ -295,15 +257,20 @@
                 ['ShiftLeft', 'ShiftRight'].forEach((c) => sinifla(c, 'is-solgun', !shiftVar));
                 sinifla(D.BOSLUK.code, 'is-solgun', !!kume && !kume.has(' '));
             }
-            if (hedefCh) vurgula(hedefCh);
+            if (a.ogrenilen !== undefined) sonKume = a.ogrenilen;
+            onYukle(sonKume);
+            vurgula(hedefCh);
         }
 
         function goster(g) {
-            const elAcik = !g || g.el !== false;
+            const acilan = !g || g.el !== false;
             const klavyeAcik = !g || g.klavye !== false;
-            kok.classList.toggle('op-ekran--elsiz', !elAcik);
+            kok.classList.toggle('op-ekran--elsiz', !acilan);
             kok.classList.toggle('op-ekran--klavyesiz', !klavyeAcik);
-            kok.hidden = !elAcik && !klavyeAcik;
+            kok.hidden = !acilan && !klavyeAcik;
+            if (acilan === elAcik) return;
+            elAcik = acilan;
+            if (elAcik) { onYukle(sonKume); ['sol', 'sag'].forEach((yan) => elKoy(yan, eller[yan].dataset.kare || 'ev')); }
         }
 
         // Dokunmayla Shift: shiftParmak = üstünde duran parmağın pointerId'si (null: bırakıldı, açıksa tek tuşluk)
@@ -327,6 +294,7 @@
         }
 
         function dokun(e) {
+            if (e.pointerType === 'mouse') return;    // fareyle basılmaz: bilgisayarda gerçek klavyeyle yazılır
             if (e.button !== 0) return;               // yalnız birincil düğme; ikinci parmak da button 0 gelir
             const g = e.target && e.target.closest ? e.target.closest('[data-code]') : null;
             if (!g || !klavye.contains(g)) return;
@@ -353,7 +321,9 @@
         klavye.addEventListener('pointercancel', parmakKalkti);
 
         function yokEt() {
-            [sondur, gulen].forEach((m) => { m.forEach((z) => clearTimeout(z)); m.clear(); });
+            sondur.forEach((z) => clearTimeout(z));
+            sondur.clear();
+            inen.clear();
             klavye.removeEventListener('pointerdown', dokun);
             klavye.removeEventListener('pointerup', parmakKalkti);
             klavye.removeEventListener('pointercancel', parmakKalkti);

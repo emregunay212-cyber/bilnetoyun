@@ -421,7 +421,7 @@ const ADIMLAR = {
               document.querySelector('.chess-cell[data-kare="c3"]').click();
             })()` },
     'obur-delik': { tikla: ['.bolum-kart'], sabir: 20000, sonra: 8500 },      // 3B sahne + geri sayım; yazılım WebGL'de tıklama 3 sn'yi bulur
-    'on-parmak': { sonra: 900,                                  // Bölüm 22: noktasız I tanıtımı (kukla, parmağı, kardeş tuş İ)
+    'on-parmak': { sonra: 900,                                  // Bölüm 22: noktasız I tanıtımı (kukla, kardeş tuş İ, klavyede saydam eller)
         kur: `(async () => {
               const B = (ms) => new Promise((r) => setTimeout(r, ms)), oyun = () => document.querySelector('.op-oyun');
               document.querySelector('[data-bolum-sec="22"]').click(); await B(400);

@@ -174,7 +174,7 @@ dene('satırda yanlış basılan ya da atlanan harften sonra yazmayı sürdüren
         assert.deepEqual([sinifli(H, 'is-dogru'), sinifli(H, 'is-yanlis')], [SM.length - 1, 1], m);
     }
 });
-dene('yanlıştan sonra doğru tuş ve kuklası belirginleşir, cümle parmağı söyler; doğruda söner', () => {
+dene('yanlıştan sonra doğru tuş belirginleşir, cümle parmağı söyler; doğruda söner', () => {
     const H = ac(); sec(H, 3);
     const b = bilgi(H).beklenen, tus = () => H.alan().querySelector(`[data-code="${D.tusOf(b).code}"]`).classList.contains('is-yardim');
     klavye(H, 'z'); klavye(H, 'z');

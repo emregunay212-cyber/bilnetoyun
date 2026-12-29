@@ -10,7 +10,7 @@
 
 - [Harf Tanıma](https://bilnetoyun.com/oyunlar/harf-tanima/): Harfi kumda bul, parmağınla çiz, kaleyi yap!
 - [Klavye Kâşifi](https://bilnetoyun.com/oyunlar/klavye-kasifi/): Tıkır'ın gezi defterini yazarak doldur: 40 bölümde harften cümleye klavyede ustalaş.
-- [On Parmak](https://bilnetoyun.com/oyunlar/on-parmak/): Parmak kuklalarıyla on parmak yazmayı öğren: 7 kısım, 102 bölüm, her tuşa doğru parmakla.
+- [On Parmak](https://bilnetoyun.com/oyunlar/on-parmak/): On parmak yazmayı klavyenin üstündeki ellere bakarak öğren: 7 kısım, 102 bölüm, her tuşa doğru parmakla.
 - [Donanım Dağı](https://bilnetoyun.com/oyunlar/donanim-dagi/): Bilgisayar parçalarının adını Türkçe ve İngilizce yaz, tavşan zıplayarak dağın zirvesine çıksın.
 - [Hece Birleştirme](https://bilnetoyun.com/oyunlar/hece-birlestirme/): Heceleri sırala, köprüyü kur, Kirpi karşıya geçsin!
 - [Kelime Balonu](https://bilnetoyun.com/oyunlar/kelime-balonu/): İngilizce kelimenin harflerini sırayla patlat, ipe as! 4 çamaşır ipi, 24 bölüm.

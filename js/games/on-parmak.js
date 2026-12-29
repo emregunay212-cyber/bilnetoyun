@@ -26,7 +26,7 @@
    Oyun bölüm değişiminde, kısım sonunda ve destroy()'da durdur() edilir. Bilinmeyen oyun adı → console.error + bölüm atlanır.
    Oyun bölümünde ekran klavyesi küçülür (css .op-oyun[data-tur="oyun"]). ayar.hizKat: çocuğun son hızı / hedef hız.
    Eller her kısımda açık (El düğmesi kapatır). Fiziksel klavyesi olmayan aygıtta (dokunmatik) ve dar ekranda klavye
-   ekranı doldurur, eller yoktur; ilk gerçek tuş basışında masaüstü düzenine döner.
+   ekranı doldurur, eller yoktur; ekran tuşlarına parmakla basılır, fareyle basılmaz; ilk gerçek tuş basışında masaüstü düzenine döner.
    Yıldız: her bölüm geçildiği ANDA, kısımdaki payıyla yazılır (yildizYaz): çıkan çocuk yitirmez, yalnız son bölümü
    oynayan da bütün kısmın yıldızını almaz. Her bölümün EN İYİ yıldızı saklanır (ayar opBolumYildiz) → pay girişler
    arasında birikir, kısmı günlere bölen çocuk da 3 yıldız alır. Kısım sonunda motora aynı değer gider.
@@ -59,7 +59,7 @@ const OnParmak = (() => {
     };
     const KARAKTER_ADI = { ' ': 'Boşluk', ',': 'Virgül', '.': 'Nokta', '?': 'Soru işareti', '!': 'Ünlem', ':': 'İki nokta',
         ';': 'Noktalı virgül', "'": 'Kesme', '"': 'Tırnak', '(': 'Ayraç aç', ')': 'Ayraç kapat', '-': 'Kısa çizgi' };
-    const YONERGE = { kutu: 'Yanan tuşa, kuklası yükselen parmağınla bas.', satir: 'Metni yaz. Yanılırsan doğru tuş parlar: ona bas, devam et.' };
+    const YONERGE = { kutu: 'Yanan tuşa, elin gösterdiği parmakla bas.', satir: 'Metni yaz. Yanılırsan doğru tuş parlar: ona bas, devam et.' };
     const YONERGE_DOKUN = { kutu: 'Yanan tuşa dokun.', satir: 'Metni yaz. Yanılırsan doğru tuş parlar.' };
     const KISALT = [1, 1, 0.55, 0.34];      // kaçıncı deneme → metnin ne kadarı (0: ilk, 1: ilk tekrar tam)
     const KISA_YILDIZ = 2;                  // kısaltılmış metinle en çok
@@ -388,7 +388,7 @@ const OnParmak = (() => {
         root.appendChild(canli);
 
         container.appendChild(root);
-        ekran = window.OnParmakEkran.olustur(ekranKap, { el: true, klavye: klavyeAcik, basinca: dokunusBasis, shiftte: dokunusShift });
+        ekran = window.OnParmakEkran.olustur(ekranKap, { el: !darMi(), klavye: klavyeAcik, dokunmatik: darMi(), basinca: dokunusBasis, shiftte: dokunusShift });
         els = { root, ilerlemeNo, ilerlemeAd, elDugme, klavyeDugme, caps, sahne, yonerge, alan, olcum,
             hizDeger, dogrulukDeger, serit, canli };
     }
