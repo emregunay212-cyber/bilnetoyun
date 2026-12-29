@@ -1,0 +1,150 @@
+/* On Parmak — mini oyunlar 2: Fener Gecesi (js/games/on-parmak-baloncuk.js) ve Peynir Nöbeti (js/games/on-parmak-elma.js).
+   Ortak kök, can göstergesi ve durma şeridi css/on-parmak.css'tedir (.op-mini*). Resimler O.resim / O.resimYolu ile gelir;
+   buradaki düz biçimler resimlerin ALTINDA durur ve resim inmezse sahneyi oynanır tutar. Konum ve dönüş JS döngüsündedir. */
+
+/* ── İki oyunda ortak: kelimenin harfleri ── */
+.op-baloncuk__kelime,
+.op-elma__kelime {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-anchor: middle;
+    fill: #2b2233;
+}
+
+/* Yazılan harf koyu yeşil; sıradaki mavi, altı çizili ve hafif büyük; yanlışta daha da büyür ve sıcak renge döner (kırmızı yok) */
+:is(.op-baloncuk__kelime, .op-elma__kelime) .is-yazildi { fill: #2c7034; }
+
+:is(.op-baloncuk__kelime, .op-elma__kelime) .is-sira {
+    fill: #17508f;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+}
+
+:is(.op-baloncuk__kelime, .op-elma__kelime) .is-sira.is-yanlis { font-size: 1.22em; fill: #a34a00; }
+
+:is(.op-baloncuk, .op-elma) {
+    background-position: center bottom;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+/* Sahne çizimi 5:1'den yassı kutuda yanlara da taşar (kırpan kök) */
+:is(.op-baloncuk__svg, .op-elma__svg) { overflow: visible; }
+
+/* ── Fener Gecesi: lacivert gece, sönük fenerler, yanınca ışır ── */
+.op-baloncuk { background-color: #3a4088; }
+.op-baloncuk__cayir { fill: #2f6b57; }
+.op-baloncuk__sahne { fill: #a5673f; }
+.op-baloncuk__yildiz { fill: #cdd3ff; opacity: 0.55; }
+
+.op-baloncuk__govde--0 { fill: #b8665b; }
+.op-baloncuk__govde--1 { fill: #4f9496; }
+.op-baloncuk__govde--2 { fill: #b58b43; }
+.op-baloncuk__kart { fill: #fff6df; }
+
+/* Kilit: altın kesikli çerçeve + küçük büyüme (JS) + altı çizili harf; öbür fenerler biraz geri çekilir ama okunur */
+.op-baloncuk__halka { display: none; }
+
+.op-baloncuk__b.is-kilitli .op-baloncuk__halka {
+    display: inline;
+    fill: rgba(255, 212, 92, 0.22);
+    stroke: #ffd45c;
+    stroke-width: 3.5;
+    stroke-dasharray: 9 7;
+    stroke-linecap: round;
+}
+
+/* Kart saydamlaşmaz (arkadaki pencere, ip kelimeye karışmasın): resim, altındaki koyu düz biçimle karışıp loşlaşır */
+.op-baloncuk__b { transition: opacity var(--sure-gecis) var(--egri-out); }
+.op-baloncuk__b .op-res { transition: opacity var(--sure-gecis) var(--egri-out); }
+.op-baloncuk.is-kilitli .op-baloncuk__b:not(.is-kilitli) .op-res { opacity: 0.62; }
+.op-baloncuk.is-kilitli .op-baloncuk__b:not(.is-kilitli) .op-baloncuk__govde { fill: #3c3f78; }
+.op-baloncuk.is-kilitli .op-baloncuk__b:not(.is-kilitli) .op-baloncuk__kart { fill: #b9b4cc; }
+
+/* Yanan fener: sıcak hale, halka, yıldız kıvılcımları, değnek izi */
+.op-baloncuk__pop-halka { fill: none; stroke: #ffe39a; stroke-width: 3; }
+
+.op-baloncuk__damla,
+.op-baloncuk__iz-y { fill: #ffe39a; }
+
+.op-baloncuk__ilerleme svg { stroke: #b06a10; }
+
+/* Oyun bitince kalan fenerler donar ve söner */
+.op-baloncuk[data-bitti] .op-baloncuk__b { opacity: 0.45; }
+
+/* ── Peynir Nöbeti: açık mutfak, masada beş dilim peynir, kurmalı oyuncak fareler ── */
+.op-elma { background-color: #d3eae0; }
+.op-elma__cimen { fill: #f0dbb8; }
+.op-elma__kirinti { fill: #f2c14e; opacity: 0.55; }
+.op-elma__golge { fill: #6b4a2a; opacity: 0.2; }
+
+.op-elma__masa-ayak { fill: #b87742; }
+.op-elma__masa-ortu { fill: #a62c42; }
+.op-elma__tabak { fill: #fff; }
+.op-elma__elma-govde { fill: #f7c437; }
+
+/* Alınan dilimin tabağı boş kalır (sayı tek bakışta okunur) */
+.op-elma__yuva.is-alindi .op-elma__elma { display: none; }
+
+.op-elma__duz--0 { fill: #4fb3ab; }
+.op-elma__duz--1 { fill: #e8806c; }
+.op-elma__goz { fill: #2b2233; }
+
+/* Etiket: krem kart, mürekkep kontur; sapı fareye iner */
+.op-elma__etiket-zemin { fill: #fffaf0; stroke: #2b2233; stroke-width: 2.5; }
+.op-elma__etiket-sap { fill: none; stroke: #2b2233; stroke-width: 2.5; stroke-linecap: round; }
+.op-elma__etiket-halka { display: none; }
+
+/* Kilit: kalın kadife kontur + kesikli ikinci çerçeve + küçük büyüme (JS) */
+.op-elma__etiket.is-kilitli .op-elma__etiket-zemin { stroke: #a3263c; stroke-width: 4; }
+.op-elma__etiket.is-kilitli .op-elma__etiket-sap { stroke: #a3263c; stroke-width: 3.5; }
+
+.op-elma__etiket.is-kilitli .op-elma__etiket-halka {
+    display: inline;
+    fill: none;
+    stroke: #a3263c;
+    stroke-width: 2;
+    stroke-dasharray: 6 5;
+}
+
+.op-elma__s,
+.op-elma__etiket { transition: opacity var(--sure-gecis) var(--egri-out); }
+
+/* Saydamlığı döngü sürer (giriş, "tamam" sönüşü): CSS geçişi ikinci kez sürmesin */
+.op-elma__etiket.is-giris,
+.op-elma__etiket--pop { transition: none; }
+
+.op-elma.is-kilitli .op-elma__etiket:not(.is-kilitli) :is(.op-elma__etiket-zemin, .op-elma__etiket-sap) { stroke: #8d8296; }
+.op-elma.is-kilitli .op-elma__etiket:not(.is-kilitli) .op-elma__etiket-zemin { fill: #ece5da; }
+
+.op-elma[data-bitti] .op-elma__s:not(.is-kaciyor):not(.is-aliyor),
+.op-elma[data-bitti] .op-elma__etiket:not(.op-elma__etiket--pop) { opacity: 0.45; }
+
+/* Can yerine peynir dilimi; biten dilimin içi boş */
+.op-elma__hud-elma { fill: #ffc93c; stroke: #8a5200; stroke-linejoin: round; stroke-linecap: round; }
+.op-elma__ilerleme svg { stroke: #a3263c; }
+
+/* Beş dilim dar ekranda daha sık: yönerge levhasına değmez */
+@media (max-width: 900px) {
+    .op-elma .op-mini__canlar { gap: 2px; padding-inline: var(--ara-2); }
+    .op-elma .op-mini__can { width: 20px; height: 20px; }
+}
+
+/* Telefonda yönerge levhası zeminde durur: ilk kelime bitince çekilir, fareler ve Zürafa bütün görünür */
+@media (max-width: 599px) {
+    .op-oyun .op-yonerge { transition: opacity var(--sure-gecis) var(--egri-out); }
+    .op-oyun:has(.op-baloncuk:not([data-patlayan="0"])) .op-yonerge,
+    .op-oyun:has(.op-elma:not([data-biten="0"])) .op-yonerge { opacity: 0; }
+}
+
+/* Alçak sahne (62–130 px): yönerge levhası sahnenin yarısını kaplar; okunacak kadar durur, sonra çekilir */
+@keyframes op-oyun2-levha-cekil { to { opacity: 0; } }
+.op-oyun:has(:is(.op-baloncuk, .op-elma).op-mini--alcak) .op-yonerge { animation: op-oyun2-levha-cekil 300ms var(--egri-out) 3500ms forwards; }
+
+/* Yatık telefon: HUD hapları incelir, kelimelere yer kalır */
+@media (max-height: 500px) {
+    :is(.op-baloncuk, .op-elma) .op-mini__hud { top: 4px; }
+    :is(.op-baloncuk, .op-elma) :is(.op-mini__canlar, .op-mini__sayac) { padding-block: 1px; }
+    :is(.op-baloncuk, .op-elma) .op-mini__can { width: 18px; height: 18px; }
+}

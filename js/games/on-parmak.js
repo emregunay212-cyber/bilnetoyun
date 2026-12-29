@@ -1,12 +1,17 @@
 /* ============================================
    On Parmak — on parmak klavye oyunu (Türkçe Q, 6–12 yaş), hub-içi modül
    --------------------------------------------
+   Dünya "On Kukla" (29 Aralık 2026): parmak kuklası tiyatrosu. Her parmağın kuklası ve rengi var; ekran klavyesi o
+   renklerle boyalı, eller klavyenin altından çıkar (on-parmak-ekran.js).
    Akış (spec docs/on-parmak-tasarim-2026-10-15.md §3): başlangıç seçici → bölümler kendiliğinden geçer.
    Kısım = motor seviyesi (data/games.json levels = ON_PARMAK_ICERIK.length); kısım sonu callbacks.onLevelUp
    (katman yok), yalnız SON kısım callbacks.onComplete (kutlama katmanı; "Tekrar Oyna" yeni init → seçici).
-   Bölüm türleri: 'kutu' (tanıtım ekranları + 7'li kutu sayfaları, yanlışta bekler), 'satir' (3 görünür satır,
-   imleç her basışta ilerler, canlı hız + doğruluk) ve 'oyun' (mini oyun, aşağıda). Bölüm sonu sonuç şeridi;
-   doğruluk < %80 → aynı bölüm baştan.
+   Bölüm türleri: 'kutu' (tanıtım ekranları + 7'li kutu sayfaları), 'satir' (3 görünür satır, canlı hız + doğruluk) ve
+   'oyun' (mini oyun, aşağıda). Yanlışta ikisi de bekler, doğru tuşu ve parmağı gösterir. Her karakter BİR kez sayılır:
+   ilk basışı doğru mu. Satırda çocuk yanlışı fark etmeden yazmayı sürdürürse (sıradaki karakter gelirse) imleç kaçan
+   harfi atlar: tek fazla/eksik basış satırın kalanını kaydırmaz.
+   Bölüm sonu sonuç şeridi; doğruluk < %80 → aynı bölüm yine; ikinci tekrardan sonra metin kısalır (en çok 2 yıldız),
+   mini oyun yavaşlar: çocuk bir bölümde takılıp kalmaz.
    Oyun bölümü (tur:'oyun', spec §6.1, sapma 9): window.OnParmakOyunlari[bolum.oyun].baslat(alan, { metin, el, tohum },
    { tus(dogruMu), bitti({ canliBitti }), hedef(ch|null), duyuru(metin) }) → tutamaç { bas(ch), devamTusu(), duraklat(acik) }.
    Oyun adı Object.prototype.hasOwnProperty ile aranır ('constructor' gibi miras adlar oyun sayılmaz). tohum = genel bölüm
@@ -19,7 +24,9 @@
    ezmez). bitti → bolumYildizi({ dogruluk, hiz, hedefHiz: yok (oyunda hız şartı yok), canliBitti }) → aynı
    sonuç şeridi; öncelik: önce %80 (hiç basmadan canları bitirmek de tekrar), sonra can (en çok 1 yıldız, akış sürer).
    Oyun bölüm değişiminde, kısım sonunda ve destroy()'da durdur() edilir. Bilinmeyen oyun adı → console.error + bölüm atlanır.
-   Oyun bölümünde ekran klavyesi küçülür (css .op-oyun[data-tur="oyun"]); el çizimi kısım varsayılanını izler.
+   Oyun bölümünde ekran klavyesi küçülür (css .op-oyun[data-tur="oyun"]). ayar.hizKat: çocuğun son hızı / hedef hız.
+   Eller her kısımda açık (El düğmesi kapatır). Fiziksel klavyesi olmayan aygıtta (dokunmatik) ve dar ekranda klavye
+   ekranı doldurur, eller yoktur; ekran tuşlarına parmakla basılır, fareyle basılmaz; ilk gerçek tuş basışında masaüstü düzenine döner.
    Yıldız: her bölüm geçildiği ANDA, kısımdaki payıyla yazılır (yildizYaz): çıkan çocuk yitirmez, yalnız son bölümü
    oynayan da bütün kısmın yıldızını almaz. Her bölümün EN İYİ yıldızı saklanır (ayar opBolumYildiz) → pay girişler
    arasında birikir, kısmı günlere bölen çocuk da 3 yıldız alır. Kısım sonunda motora aynı değer gider.
@@ -50,9 +57,17 @@ const OnParmak = (() => {
         'sag-yuzuk': 'sağ yüzük parmağınla', 'sag-serce': 'sağ serçe parmağınla',
         basparmak: 'başparmağınla',
     };
-    const KARAKTER_ADI = { ' ': 'Boşluk', ',': 'virgül', '.': 'nokta' };
-    const OYUN_YONERGE = { balon: 'Oklu balonun harfine bas.', canavar: 'Kelimeyi yaz, Boşluk ile kar topunu at.',
-        baloncuk: 'Baloncuğun ilk harfine bas, kelimeyi bitir.', elma: 'Etiketin ilk harfine bas, kelimeyi bitir.' };
+    const KARAKTER_ADI = { ' ': 'Boşluk', ',': 'Virgül', '.': 'Nokta', '?': 'Soru işareti', '!': 'Ünlem', ':': 'İki nokta',
+        ';': 'Noktalı virgül', "'": 'Kesme', '"': 'Tırnak', '(': 'Ayraç aç', ')': 'Ayraç kapat', '-': 'Kısa çizgi' };
+    const YONERGE = { kutu: 'Yanan tuşa, elin gösterdiği parmakla bas.', satir: 'Metni yaz. Yanılırsan doğru tuş parlar: ona bas, devam et.' };
+    const YONERGE_DOKUN = { kutu: 'Yanan tuşa dokun.', satir: 'Metni yaz. Yanılırsan doğru tuş parlar.' };
+    const KISALT = [1, 1, 0.55, 0.34];      // kaçıncı deneme → metnin ne kadarı (0: ilk, 1: ilk tekrar tam)
+    const KISA_YILDIZ = 2;                  // kısaltılmış metinle en çok
+    const OYUN_YONERGE = { balon: 'Oklu ponponun harfine bas.', canavar: 'Kelimeyi yaz, Boşluk ile ipi çek.',
+        baloncuk: 'Fenerin ilk harfine bas, kelimeyi bitir.', elma: 'Etiketin ilk harfine bas, kelimeyi bitir.' };
+    // Afişteki kuklalar (kısım sırasıyla): o kısımda en çok çalışan parmaklar
+    const AFIS = [['sol-isaret', 'sag-isaret'], ['sol-orta', 'sag-isaret'], ['sol-yuzuk', 'sag-orta'], ['sol-serce', 'sag-serce'],
+        ['sol-orta', 'sag-yuzuk'], ['sol-serce', 'basparmak'], ['sol-isaret', 'sol-orta', 'sag-serce']];
     // Oyun tanımı: yalnız OnParmakOyunlari'nın KENDİ özelliği (miras adlar — constructor, toString … — oyun değildir)
     function oyunTanimi(ad) {
         const t = window.OnParmakOyunlari;
@@ -73,9 +88,11 @@ const OnParmak = (() => {
     const odakGirdi = (e) => { fareOdak = sonGirdi === 'isaret' ? e.target : null; };
     let pendingStart = null;  // seçiciden: { bolum } — GameEngine.startGame ile gelen sıradaki init'te tüketilir
 
-    // Oturum içi tercih (kaydedilmez): el çizimi kullanıcı değiştirmedikçe kısmın varsayılanını izler
-    let elTercih = null;      // null | true | false
+    // Oturum içi tercih (kaydedilmez)
+    let elAcik = true;
     let klavyeAcik = true;
+    let fizikselTus = false;  // bu oturumda gerçek bir tuşa basıldı → dokunmatik aygıtta da masaüstü düzeni
+    let boyutHandler = null;
 
     // Akış durumu
     let kisimIdx = 0;
@@ -90,7 +107,11 @@ const OnParmak = (() => {
     let toplamBasis = 0;
     let baslangic = 0;        // ilk sayılan basışın zamanı (ms); 0 = henüz basılmadı
     let bitis = 0;
-    let hataliPoz = false;    // kutu: bu kutuda en az bir yanlış basış oldu
+    let hataliPoz = false;    // bu karakterde yanlış basıldı: imleç bekliyor, doğru tuş parlıyor
+    let deneme = 0;           // bu bölümün kaçıncı tekrarı
+    let kacanBasis = null;    // satır: imleci bekleten basış
+    let harfDurum = [];       // satır: karakter → '' | 'is-dogru' | 'is-duzeltildi' | 'is-yanlis' (yeniden bölünce korunur)
+    let sonHizlar = [];       // son yazma bölümlerinde hız / hedef hız (mini oyunun temposu)
     let tanitimAdimlari = [];
     let tanitimIdx = 0;
     let sonucAcilis = 0;
@@ -98,6 +119,7 @@ const OnParmak = (() => {
     let satirlar = [];        // satır motoru: [{ dugum, bas, son }]
     let harfDugumleri = [];   // satır motoru: karakter → <span>
     let etkinSatir = -1;
+    let gorunenSatir = 3;     // sahneye sığan satır (1-3)
     let oyun = null;          // oyun bölümü: { ad, tutamac } (etkin mini oyun)
     let oyunHedef = null;     // oyunun beklediği karakter (hedef() geri çağrısı)
     let oyunDogru = 0;        // oyunda doğru basış (hız için yazılan karakter)
@@ -127,6 +149,52 @@ const OnParmak = (() => {
     // Tuş kapağındaki biçim: harf büyük (Türkçe kuralı: i → İ), diğerleri olduğu gibi
     const kapak = (ch) => (ch === ' ' ? 'Boşluk' : ch.toLocaleUpperCase('tr-TR'));
     const gorunur = (ch) => (ch === ' ' ? '␣' : ch);
+    const harfMi = (ch) => ch.toLocaleLowerCase('tr-TR') !== ch.toLocaleUpperCase('tr-TR');
+    const basHarf = (m) => m.charAt(0).toLocaleUpperCase('tr-TR') + m.slice(1);
+    // Karakterin okunuşu; I ile İ hiçbir yerde karışmasın diye ikisi her zaman noktasıyla anılır
+    function karakterAdi(ch) {
+        if (KARAKTER_ADI[ch]) return KARAKTER_ADI[ch];
+        if (ch === 'ı') return 'Noktasız ı';
+        if (ch === 'i') return 'Noktalı i';
+        if (ch === 'I') return 'Büyük noktasız I';
+        if (ch === 'İ') return 'Büyük noktalı İ';
+        if (!harfMi(ch)) return ch;
+        return ch === ch.toLocaleUpperCase('tr-TR') ? 'Büyük ' + ch : kapak(ch) + ' harfi';
+    }
+    // Tanıtım cümlesindeki tuş adı: "F", "Boşluk", "Noktasız I", "virgül"
+    function tusAdi(ch, basta) {
+        if (ch === 'ı') return 'Noktasız I';
+        if (ch === 'i') return 'Noktalı İ';
+        if (ch === ' ') return kapak(ch);
+        if (KARAKTER_ADI[ch]) return basta ? KARAKTER_ADI[ch] : KARAKTER_ADI[ch].toLocaleLowerCase('tr-TR');
+        return harfMi(ch) ? kapak(ch) : ch;
+    }
+    // Cümle = dizge ya da { g: kalın dizge } parçaları → düğümler / düz metin (duyuru)
+    const cumleYaz = (kap, parcalar) => { kap.innerHTML = ''; parcalar.forEach((p) => kap.append(p.g ? el('strong', '', p.g) : p)); return kap; };
+    const cumleMetni = (parcalar) => parcalar.map((p) => p.g || p).join('');
+    function yardimCumlesi(ch) {
+        const p = window.KlavyeDizilim.parmaklarOf(ch).map((x) => PARMAK_ILE[x]);
+        if (p.length > 1) return [{ g: karakterAdi(ch) }, ': ', { g: p[0] }, ' Shift’i tut, ', { g: p[1] }, ' bas.'];
+        return [{ g: karakterAdi(ch) }, ' burada: ', { g: (p[0] || '').replace(/la$/, '') }, '.'];
+    }
+
+    // ── Öğrenilen tuşlar, sayı sırası ──
+    // Bu bölüme kadarki metinlerde geçen her karakter öğrenilmiş sayılır (içerik kuralı: metin yalnız öğrenilen tuşları kullanır)
+    function ogrenilenler() {
+        const kume = new Set();
+        for (let ki = 0; ki <= kisimIdx; ki++) {
+            levels[ki].bolumler.forEach((b, bi) => {
+                if (ki === kisimIdx && bi > bolumIdx) return;
+                for (const c of b.metin) kume.add(c);
+            });
+        }
+        return kume;
+    }
+    const SAYI_KODLARI = new Set(window.KlavyeDizilim.SATIRLAR[0].map((t) => t.code));
+    const kisimSayili = (ki) => levels[ki].bolumler.some((b) => [...b.metin].some((c) => {
+        const t = window.KlavyeDizilim.tusOf(c);
+        return t && SAYI_KODLARI.has(t.code);
+    }));
 
     // ── Kurulum ──
     function init(gameArea, level, cbs) {
@@ -147,47 +215,93 @@ const OnParmak = (() => {
         // (seçicide Enter/Boşluk düğmeyi etkinleştirsin, oyun yutmasın)
         if (!start) { seciciKur(); return; }
         bolumIdx = Math.min(start.bolum, kisim().bolumler.length - 1);
+        deneme = 0;
         oyunKur();
         keydownHandler = onKeyDown;
         document.addEventListener('keydown', keydownHandler);
         sonGirdi = 'tus'; fareOdak = null;
         document.addEventListener('pointerdown', isaretGirdisi, true);
         document.addEventListener('focusin', odakGirdi, true);
+        boyutHandler = boyutDegisti;
+        window.addEventListener('resize', boyutHandler);
         kisimBaslat();
     }
 
-    // ── Başlangıç seçici: kısım kartı → kısmın ilk bölümü; numara → o bölüm. İlk odak Kısım 1 (Enter = baştan) ──
+    // Kukla resmi (süs): kendi SVG'sinde, dayanağı alt ortada
+    function kuklaCiz(parmak, yuz, sinif) {
+        const O = window.OnParmakOyunOrtak;
+        const kap = el('span', 'op-kukla' + (sinif ? ' ' + sinif : ''));
+        kap.setAttribute('aria-hidden', 'true');
+        const svg = O.svgEl('svg', { viewBox: '-62 -242 124 244', focusable: 'false' }, kap);
+        O.resim('k_' + window.OnParmakEkran.KUKLA[parmak].ad + '_' + yuz, svg, { aynala: parmak.startsWith('sag-') });
+        return kap;
+    }
+
+    // Tiyatronun resimleri CSS'e değişkenle gider (adres sürüm damgalı; resim yoksa düz renk kalır)
+    function dekorYaz(root) {
+        ['perde', 'sacak', 'zemin'].forEach((ad) => {
+            const yol = window.OnParmakOyunOrtak.resimYolu(ad);
+            if (yol) root.style.setProperty('--op-r-' + ad, 'url("' + yol + '")');
+        });
+        root.append(el('div', 'op-perde op-perde--sol'), el('div', 'op-perde op-perde--sag'));
+    }
+
+    // ── Başlangıç seçici: 7 afiş (kısım) + seçili kısmın numaralı biletleri + "Başla". İlk odak Başla (Enter = baştan) ──
+    // Bütün biletler DOM'da durur (derin bağlantı, araçlar ve testler numarayla başlatır); yalnız seçili kısmınki görünür.
     function seciciKur() {
         container.innerHTML = '';
         const root = el('div', 'op-picker');
-        root.appendChild(el('h2', 'op-picker__title', 'Nereden başlamak istersin?'));
+        dekorYaz(root);
+        const bas = el('div', 'op-picker__bas');
+        bas.appendChild(el('h2', 'op-picker__title', 'Nereden başlamak istersin?'));
         const ipucu = el('p', 'op-picker__ipucu');
         // Tuş kapağı + ek tek parça: "F’de" satır sonunda bölünmesin
         const tusEk = (harf) => { const s = el('span', 'op-picker__tus'); s.append(el('strong', '', harf), '’de'); return s; };
-        ipucu.append('Sol işaret parmağın ', tusEk('F'), ', sağ işaret parmağın ', tusEk('J'), ' — bu tuşlarda küçük tümsek var.');
-        root.appendChild(ipucu);
-        const grid = el('div', 'op-picker__grid');
-        let first = null;
+        if (dokunmatik()) ipucu.textContent = 'Burada harflerin yerini dokunarak öğrenirsin. On parmakla yazmak için klavyeli bir bilgisayar gerekir.';
+        else ipucu.append('Sol işaret parmağın ', tusEk('F'), ', sağ işaret parmağın ', tusEk('J'), ' dursun: bu iki tuşta küçük birer çizgi var.');
+        bas.appendChild(ipucu);
+        root.appendChild(bas);
+
+        const afisler = el('div', 'op-picker__afisler');
+        afisler.setAttribute('role', 'group');
+        afisler.setAttribute('aria-label', 'Kısımlar');
+        const alt = el('div', 'op-picker__alt');
+        const altBas = el('p', 'op-picker__secili');
+        alt.appendChild(altBas);
+        const kartlar = [], gruplar = [];
+        let secili = -1;
+        const basla = el('button', 'op-picker__kisim');
+        basla.type = 'button';
+        basla.append(el('span', 'op-picker__basla', 'Başla'));
+        const aralik = (si) => genelNo(si, 0) + '–' + genelNo(si, levels[si].bolumler.length - 1);
+        function sec(si) {
+            secili = si;
+            kartlar.forEach((k, i) => k.setAttribute('aria-pressed', String(i === si)));
+            gruplar.forEach((g, i) => { g.hidden = i !== si; });
+            altBas.textContent = '';
+            altBas.append(el('strong', '', levels[si].ad), el('span', 'op-picker__aralik', 'Bölüm ' + aralik(si)));
+            basla.setAttribute('aria-label', 'Başla: Kısım ' + (si + 1) + ', ' + levels[si].ad + ', bölüm ' + genelNo(si, 0));
+        }
         levels.forEach((k, si) => {
-            const ilk = genelNo(si, 0);
-            const son = ilk + k.bolumler.length - 1;
-            const kart = el('div', 'op-picker__kart');
+            const kart = el('button', 'op-picker__kart');
+            kart.type = 'button';
             kart.dataset.kisim = String(si + 1);
-            const ana = el('button', 'op-picker__kisim');
-            ana.type = 'button';
-            ana.appendChild(el('span', 'op-picker__no', 'Kısım ' + (si + 1)));
-            ana.appendChild(el('span', 'op-picker__ad', k.ad));
-            ana.appendChild(el('span', 'op-picker__ornek', k.ornek));
-            ana.appendChild(el('span', 'op-picker__aralik', 'Bölüm ' + ilk + '–' + son));
-            ana.setAttribute('aria-label', 'Kısım ' + (si + 1) + ', ' + k.ad + ', bölüm ' + ilk + '–' + son + ', baştan başla');
-            ana.addEventListener('click', () => startFrom(si, 0));
-            kart.appendChild(ana);
+            const sahne = el('span', 'op-picker__sahne');
+            (AFIS[si] || []).forEach((p) => sahne.appendChild(kuklaCiz(p, 'dur')));
+            const yazi = el('span', 'op-picker__yazi');
+            yazi.append(el('span', 'op-picker__no', 'Kısım ' + (si + 1)), el('span', 'op-picker__ad', k.ad), el('span', 'op-picker__ornek', k.ornek));
+            kart.append(sahne, yazi);
+            kart.setAttribute('aria-label', 'Kısım ' + (si + 1) + ', ' + k.ad + ', bölüm ' + aralik(si));
+            // Seçili afişe ikinci tıklama da başlatır
+            kart.addEventListener('click', () => { if (secili === si) { startFrom(si, 0); return; } AudioManager.play('tap'); sec(si); });
+            afisler.appendChild(kart);
+            kartlar.push(kart);
             const cipler = el('div', 'op-picker__bolumler');
             cipler.setAttribute('role', 'group');
             cipler.setAttribute('aria-label', k.ad + ' bölümleri');
             k.bolumler.forEach((b, ti) => {
-                const no = ilk + ti;
-                const c = el('button', 'op-picker__bolum', String(no));
+                const no = genelNo(si, ti);
+                const c = el('button', 'op-picker__bolum' + (b.tur === 'oyun' ? ' op-picker__bolum--oyun' : ''), String(no));
                 c.type = 'button';
                 c.dataset.bolumSec = String(no);
                 c.title = 'Bölüm ' + no + ': ' + b.ad;
@@ -195,15 +309,16 @@ const OnParmak = (() => {
                 c.addEventListener('click', () => startFrom(si, ti));
                 cipler.appendChild(c);
             });
-            kart.appendChild(cipler);
-            grid.appendChild(kart);
-            if (!first) first = ana;
+            gruplar.push(cipler);
+            alt.appendChild(cipler);
         });
-        root.appendChild(grid);
-        if (dokunmatik()) root.appendChild(el('p', 'op-not', 'On Parmak fiziksel klavyeyle oynanır.'));
+        basla.addEventListener('click', () => startFrom(secili, 0));
+        alt.appendChild(basla);
+        root.append(afisler, alt);
         container.appendChild(root);
         els = { root };
-        try { first.focus({ preventScroll: true }); } catch (e) { /* yok say */ }
+        sec(0);
+        try { basla.focus({ preventScroll: true }); } catch (e) { /* yok say */ }
     }
 
     function startFrom(si, ti) {
@@ -212,14 +327,17 @@ const OnParmak = (() => {
         GameEngine.startGame(GameEngine.getCurrentGame(), si + 1);   // araç çubuğu + yıldız kaydı seçilen kısma
     }
 
+    // Birincil girdisi dokunma olan aygıt (telefon, tablet). Dokunmatik ekranlı Windows dizüstü buraya girmez: faresi var.
     function dokunmatik() {
-        try { return typeof MobileUtils !== 'undefined' && MobileUtils.isTouchDevice(); } catch (e) { return false; }
+        if (fizikselTus) return false;
+        try { return window.matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; }
     }
 
     // ── Oyun DOM'u ──
     function oyunKur() {
         container.innerHTML = '';
         const root = el('div', 'op-oyun');
+        dekorYaz(root);
 
         const ust = el('div', 'op-ust');
         const ilerleme = el('div', 'op-ilerleme');
@@ -228,7 +346,7 @@ const OnParmak = (() => {
         ilerleme.append(ilerlemeNo, ilerlemeAd);
         ust.appendChild(ilerleme);
         const dugmeler = el('div', 'op-dugmeler');
-        const elDugme = dugmeKur('El', IKON_EL, () => { elTercih = !elAcikMi(); ekranGuncelle(); });
+        const elDugme = dugmeKur('El', IKON_EL, () => { elAcik = !elAcik; ekranGuncelle(); });
         const klavyeDugme = dugmeKur('Klavye', IKON_KLAVYE, () => { klavyeAcik = !klavyeAcik; ekranGuncelle(); });
         dugmeler.append(elDugme, klavyeDugme);
         ust.appendChild(dugmeler);
@@ -254,7 +372,7 @@ const OnParmak = (() => {
         dogrulukKutu.append(el('span', 'op-olcum__birim', 'doğruluk '), dogrulukDeger);
         olcum.append(hizKutu, dogrulukKutu);
         olcum.setAttribute('aria-hidden', 'true');   // her basışta değişir; ekran okuyucuya bölüm sonunda tek özet
-        sahne.appendChild(olcum);
+        ust.insertBefore(olcum, dugmeler);           // saçakta durur: sahnenin yüksekliğini yemez
         const serit = el('div', 'op-serit');
         serit.setAttribute('aria-hidden', 'true');   // aynı bilgi canlı bölgede duyurulur
         sahne.appendChild(serit);
@@ -263,7 +381,6 @@ const OnParmak = (() => {
 
         const ekranKap = el('div', 'op-ekran-kap');
         root.appendChild(ekranKap);
-        if (dokunmatik()) root.appendChild(el('p', 'op-not', 'On Parmak fiziksel klavyeyle oynanır.'));
 
         const canli = el('div', 'op-canli');
         canli.setAttribute('aria-live', 'polite');
@@ -271,7 +388,7 @@ const OnParmak = (() => {
         root.appendChild(canli);
 
         container.appendChild(root);
-        ekran = window.OnParmakEkran.olustur(ekranKap, { el: true, klavye: klavyeAcik, basinca: dokunusBasis, shiftte: dokunusShift });
+        ekran = window.OnParmakEkran.olustur(ekranKap, { el: !darMi(), klavye: klavyeAcik, dokunmatik: darMi(), basinca: dokunusBasis, shiftte: dokunusShift });
         els = { root, ilerlemeNo, ilerlemeAd, elDugme, klavyeDugme, caps, sahne, yonerge, alan, olcum,
             hizDeger, dogrulukDeger, serit, canli };
     }
@@ -309,16 +426,37 @@ const OnParmak = (() => {
         return b;
     }
 
-    function elAcikMi() { return elTercih === null ? !!kisim().el : elTercih; }
-
     // Klavye kapalıyken eller de gizlenir (el yalnız klavyenin üstünde anlamlı); "El" düğmesi o sırada devre dışı
     function ekranGuncelle() {
         if (!ekran) return;
-        const elGoster = klavyeAcik && elAcikMi();
-        ekran.goster({ el: elGoster, klavye: klavyeAcik });
-        els.klavyeDugme.setAttribute('aria-pressed', String(klavyeAcik));
+        const tekGirdi = dokunmatik();            // fiziksel klavye yok: ekran klavyesi gizlenemez, düğmesi de yok
+        const kAcik = klavyeAcik || tekGirdi;
+        const elGoster = kAcik && elAcik && !darMi();
+        ekran.goster({ el: elGoster, klavye: kAcik });
+        els.klavyeDugme.setAttribute('aria-pressed', String(kAcik));
         els.elDugme.setAttribute('aria-pressed', String(elGoster));
-        els.elDugme.disabled = !klavyeAcik;
+        els.elDugme.disabled = !kAcik;
+        els.elDugme.hidden = darMi();
+        els.klavyeDugme.hidden = tekGirdi;
+    }
+
+    // Dar düzen: dokunmatik aygıt ya da küçük pencere → tuşlar ekranı doldurur, eller yok
+    const darMi = () => dokunmatik() || (container && container.clientWidth < 600);
+
+    function ekranAyarla() {
+        if (!ekran) return;
+        const dar = darMi();
+        els.root.classList.toggle('op-oyun--dar', dar);
+        els.root.classList.toggle('op-oyun--sayili', kisimSayili(kisimIdx));
+        ekran.ayarla({ sayi: kisimSayili(kisimIdx), ogrenilen: ogrenilenler(), dokunmatik: dar });
+        ekranGuncelle();
+    }
+
+    // Pencere değişti, tablet döndü: klavye düzeni ve satır bölünmesi yeniden kurulur (yazılan harfler korunur)
+    function boyutDegisti() {
+        if (!ekran) return;
+        ekranAyarla();
+        if (mod === 'satir') satirDiz();
     }
 
     function duyur(metin) {
@@ -350,6 +488,7 @@ const OnParmak = (() => {
     // ── Fiziksel klavye ──
     function onKeyDown(e) {
         sonGirdi = 'tus';
+        if (!fizikselTus && e.code) { fizikselTus = true; boyutDegisti(); }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.target;
         const enter = e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';
@@ -426,7 +565,6 @@ const OnParmak = (() => {
 
     // ── Kısım / bölüm ──
     function kisimBaslat() {
-        ekranGuncelle();
         bolumBaslat(false);
     }
 
@@ -436,18 +574,23 @@ const OnParmak = (() => {
         ekran.shiftBirak();
         seritDuyuru = '';
         const b = bolum();
-        metin = b.metin;
+        deneme = tekrar ? deneme + 1 : 0;
+        metin = b.tur === 'oyun' ? b.metin : kisalt(b.metin, b.tur, KISALT[Math.min(deneme, KISALT.length - 1)]);
         poz = 0; dogruIlk = 0; toplamBasis = 0; baslangic = 0; bitis = 0; hataliPoz = false;
         els.root.classList.remove('is-olcum');
         els.serit.classList.remove('is-acik');
         const no = genelNo(kisimIdx, bolumIdx);
-        els.ilerlemeNo.textContent = 'Bölüm ' + no + '/' + TOPLAM_BOLUM;
+        els.ilerlemeNo.textContent = '';
+        els.ilerlemeNo.append(el('span', 'op-ilerleme__soz', 'Bölüm '), no + '/' + TOPLAM_BOLUM);      // en dar telefonda "Bölüm" sözü yer açar
         els.ilerlemeAd.textContent = b.ad;
         els.root.dataset.tur = b.tur;
+        yonergeYaz('');
+        ekranAyarla();
         // Tanıtım: yalnız kutu bölümünün yeni tuşları; yeniShift varsa ÖNCE tek Shift ekranı (örnek büyük harfle vurgu);
         // tekrarda gösterilmez
         tanitimAdimlari = [];
         if (b.tur === 'kutu' && !tekrar) {
+            if (no === 1) tanitimAdimlari.push({ ch: ' ', yerles: true });     // oyunun en başı: parmaklar yerine
             if (b.yeniShift) tanitimAdimlari.push({ shift: b.yeniShift, ornek: (b.yeni || [])[0] });
             (b.yeni || []).forEach((ch) => tanitimAdimlari.push({ ch }));
         }
@@ -455,6 +598,38 @@ const OnParmak = (() => {
         if (b.tur === 'oyun') { oyunBaslat(); return; }
         if (tanitimAdimlari.length) { tanitimGoster(); return; }
         alistirmaBaslat();
+    }
+
+    // Üst üste takılan çocuğa daha kısa metin: kutuda bütün sayfalar, satırda sözcük sınırında kesilir
+    function kisalt(m, tur, oran) {
+        if (oran >= 1) return m;
+        const hedefBoy = Math.ceil(m.length * oran);
+        if (tur === 'kutu') return m.slice(0, Math.max(KUTU_SAYFA, Math.ceil(hedefBoy / KUTU_SAYFA) * KUTU_SAYFA)).trimEnd();
+        const kes = m.indexOf(' ', hedefBoy);
+        return kes > 0 ? m.slice(0, kes) : m;
+    }
+
+    function yonergeYaz(parcalar) {
+        const y = els.yonerge;
+        const yardim = Array.isArray(parcalar);
+        y.classList.toggle('is-yardim', yardim);
+        if (yardim) cumleYaz(y, parcalar); else y.textContent = parcalar;
+    }
+
+    const yonergeTur = (tur) => yonergeYaz((darMi() ? YONERGE_DOKUN : YONERGE)[tur]);
+
+    // Yanlış basış: üzmeden doğru tuşu ve parmağı göster (kutu ve satır ortak)
+    function yardimGoster(ch) {
+        const c = yardimCumlesi(ch);
+        yonergeYaz(c);
+        ekran.yardim(true);
+        duyur(cumleMetni(c));
+    }
+
+    // Mini oyunun temposu: çocuğun son üç yazma bölümündeki hızı; her tekrarda biraz daha yavaş
+    function hizKatsayisi() {
+        const ort = sonHizlar.length ? sonHizlar.reduce((a, b) => a + b, 0) / sonHizlar.length : 1;
+        return Math.max(0.45, Math.min(1.2, Math.max(0.55, ort)) * Math.pow(0.8, deneme));
     }
 
     // ── Oyun bölümü (tur:'oyun') ──
@@ -471,17 +646,18 @@ const OnParmak = (() => {
         const alan = els.alan;
         alan.innerHTML = '';
         alan.className = 'op-alan op-alan--oyun';
-        els.yonerge.textContent = OYUN_YONERGE[b.oyun] || '';
+        yonergeYaz(OYUN_YONERGE[b.oyun] || '');
         const kayit = { ad: b.oyun, tutamac: null };
         oyun = kayit;
         const etkin = () => oyun === kayit && mod === 'oyun';
-        kayit.tutamac = tanim.baslat(alan, { metin, el: !!kisim().el, tohum: genelNo(kisimIdx, bolumIdx) }, {
+        kayit.tutamac = tanim.baslat(alan, { metin, el: elAcik, tohum: genelNo(kisimIdx, bolumIdx), hizKat: hizKatsayisi() }, {
             tus(dogru) {
                 if (!etkin()) return;
                 say(!!dogru, true);
                 if (dogru) oyunDogru++;
                 if (sonBasilan != null) ekran.bas(sonBasilan, !!dogru);
-                AudioManager.play(dogru ? 'tap' : 'error');
+                AudioManager.play(dogru ? 'tap' : 'pop');
+                ekran.yardim(!dogru);
             },
             hedef(ch) {
                 if (oyun !== kayit) return;
@@ -512,54 +688,70 @@ const OnParmak = (() => {
         if (tanim && typeof tanim.durdur === 'function') tanim.durdur();
     }
 
-    // ── Tanıtım (basışlar sayılmaz) ──
+    // ── Tanıtım (basışlar sayılmaz): kukla kendi tuşunu gösterir ──
     function tanitimGoster() {
         mod = 'tanitim';
         const a = tanitimAdimlari[tanitimIdx];
         const alan = els.alan;
         alan.innerHTML = '';
         alan.className = 'op-alan op-alan--tanitim';
-        els.yonerge.textContent = '';
+        yonergeYaz('');
         const kapakEl = el('div', 'op-tanitim__tus');
         const cumle = el('p', 'op-tanitim__cumle');
-        let duyuru;
+        const yazi = el('div', 'op-tanitim__yazi');
+        yazi.appendChild(cumle);
+        let parcalar, parmak, notlar = null;
         if (a.shift) {
-            const shiftEl = a.shift === 'sol' ? 'sol' : 'sağ';
-            const harfEl = a.shift === 'sol' ? 'Sağ' : 'Sol';
-            const parmak = a.shift === 'sol' ? 'sol serçe parmağınla' : 'sağ serçe parmağınla';
+            const serce = a.shift === 'sol' ? 'sol-serce' : 'sag-serce';
+            parmak = serce;
             kapakEl.textContent = 'Shift';
             kapakEl.classList.add('op-tanitim__tus--genis');
-            cumle.append(harfEl + ' el harfleri için ', el('strong', '', shiftEl), ' Shift’e ', el('strong', '', parmak), ' bas.');
-            duyuru = harfEl + ' el harfleri için ' + shiftEl + ' Shift tuşuna ' + parmak + ' bas.';
+            parcalar = [(a.shift === 'sol' ? 'Sağ' : 'Sol') + ' el harfleri için ', { g: a.shift === 'sol' ? 'sol' : 'sağ' }, ' Shift’e ', { g: PARMAK_ILE[serce] }, ' bas.'];
             // Örnek büyük harf: Shift tuşu + serçe parmağı (ve harf) yanar
             ekran.vurgula(a.ornek || null);
         } else {
-            const ad = kapak(a.ch);
             // Harfe basan parmak dizinin SONUNCUSU: Shift isteyen karakterde ilk sırada Shift'i tutan serçe var
             const parmaklar = window.KlavyeDizilim.parmaklarOf(a.ch);
-            const parmak = PARMAK_ILE[parmaklar[parmaklar.length - 1]] || '';
-            kapakEl.textContent = ad;
+            parmak = parmaklar[parmaklar.length - 1];
+            const ad = harfMi(a.ch) || a.ch === ' ' ? kapak(a.ch) : a.ch;
+            kapakEl.appendChild(el('span', 'op-tanitim__buyuk', ad));
+            if (harfMi(a.ch) && kapak(a.ch) !== a.ch) kapakEl.appendChild(el('span', 'op-tanitim__kucuk', a.ch));
             if (a.ch === ' ') kapakEl.classList.add('op-tanitim__tus--genis');
-            let once = '';
-            if (parmaklar.length > 1) {
-                const serce = PARMAK_ILE[parmaklar[0]];
-                const basta = serce.charAt(0).toLocaleUpperCase('tr-TR') + serce.slice(1);
-                once = basta + ' Shift’i tut, ';
-                cumle.append(el('strong', '', basta), ' Shift’i tut, ');
+            if (a.yerles) {
+                parcalar = darMi()
+                    ? ['Harflerin yerini dokunarak öğreneceksin. Hazır olunca ', { g: 'Boşluk' }, '’a dokun.']
+                    : [{ g: 'F' }, ' ve ', { g: 'J' }, ' tuşlarındaki küçük çizgiyi bul, işaret parmaklarını oraya koy. Hazır olunca ', { g: 'Boşluk' }, '’a bas.'];
+            } else {
+                parcalar = parmaklar.length > 1 ? [{ g: basHarf(PARMAK_ILE[parmaklar[0]]) }, ' Shift’i tut, '] : [];
+                parcalar.push({ g: tusAdi(a.ch, !parcalar.length) }, ' tuşuna ', { g: PARMAK_ILE[parmak] }, ' bas.');
             }
-            cumle.append(el('strong', 'op-tanitim__harf', ad), ' tuşuna ', el('strong', '', parmak), ' bas.');
-            duyuru = once + (KARAKTER_ADI[a.ch] || ad) + ' tuşuna ' + parmak + ' bas.';
-            ekran.vurgula(a.ch);
+            if (a.ch === 'ı' || a.ch === 'i') notlar = a.ch;
+            ekran.vurgula(a.ch, true);
         }
-        alan.append(kapakEl, cumle);
+        kapakEl.classList.add('op-p--' + parmak);
+        cumleYaz(cumle, parcalar);
+        let duyuru = cumleMetni(parcalar);
+        if (notlar) {
+            // İki kardeş tuş yan yana: hangisi noktalı, hangisi noktasız
+            const n = el('p', 'op-tanitim__not');
+            [['I', 'ı', 'noktasız'], ['İ', 'i', 'noktalı']].forEach(([b, k, ad]) => {
+                const s = el('span', 'op-tanitim__kardes' + (k === notlar ? ' is-bu' : ''));
+                s.append(el('kbd', '', b), k + ' yazar, ' + ad);
+                n.appendChild(s);
+            });
+            yazi.appendChild(n);
+            duyuru += notlar === 'ı' ? ' Bu tuş noktasız ı yazar.' : ' Bu tuş noktalı i yazar.';
+        }
+        const kuklalar = el('div', 'op-tanitim__kukla');
+        kuklalar.appendChild(kuklaCiz(parmak, 'sevin'));
+        alan.append(kuklalar, kapakEl, yazi);
         duyur(duyuru);
         durumYaz();
     }
 
     function tanitimBasis(ch) {
         const a = tanitimAdimlari[tanitimIdx];
-        if (!a || a.shift) { ekran.bas(ch, false); AudioManager.play('error'); salla(); return; }
-        if (ch !== a.ch) { ekran.bas(ch, false); AudioManager.play('error'); salla(); return; }
+        if (!a || a.shift || ch !== a.ch) { ekran.bas(ch, false); ekran.yardim(true); AudioManager.play('pop'); salla(); return; }
         ekran.bas(ch, true);
         AudioManager.play('tap');
         tanitimIleri();
@@ -570,7 +762,7 @@ const OnParmak = (() => {
         const a = tanitimAdimlari[tanitimIdx];
         if (!a || !a.shift) return;
         const dogru = (a.shift === 'sol' && code === 'ShiftLeft') || (a.shift === 'sag' && code === 'ShiftRight');
-        if (!dogru) { AudioManager.play('error'); salla(); return; }
+        if (!dogru) { ekran.yardim(true); AudioManager.play('pop'); salla(); return; }
         AudioManager.play('tap');
         tanitimIleri();
     }
@@ -589,7 +781,7 @@ const OnParmak = (() => {
         // "Şimdi alıştıralım: F J" — basışlar bu sırada yok sayılır
         mod = 'serit';
         ekran.vurgula(null);
-        const yeniler = (bolum().yeni || []).map(kapak).join(' ');
+        const yeniler = (bolum().yeni || []).map((c) => (harfMi(c) ? kapak(c) : c === ' ' ? 'Boşluk' : c)).join('  ');
         seritGoster('Şimdi alıştıralım', yeniler, null, 'is-bilgi');
         duyur('Şimdi alıştıralım: ' + yeniler);
         durumYaz();
@@ -611,7 +803,7 @@ const OnParmak = (() => {
     // ── Kutu motoru: 7'li sayfalar, yanlışta bekler ──
     function kutuBaslat() {
         mod = 'kutu';
-        els.yonerge.textContent = 'Yanan tuşa, yanan parmakla bas.';
+        yonergeTur('kutu');
         kutuSayfaCiz();
         ekran.vurgula(metin[poz]);
         durumYaz();
@@ -645,22 +837,19 @@ const OnParmak = (() => {
         const hedef = metin[poz];
         const kutu = kutuDugumu(poz);
         if (ch !== hedef) {
-            say(false, false);
+            if (!hataliPoz) say(false, false);       // kutu bir kez sayılır: aynı harfteki ikinci deneme ayrıca eksiltmez
             hataliPoz = true;
             ekran.bas(ch, false);
-            AudioManager.play('error');
-            if (kutu) {
-                kutu.classList.add('is-yanlis');
-                kutu.querySelector('.op-kutu__harf').textContent = gorunur(ch);   // basılan karakter görünür
-            }
+            AudioManager.play('pop');
+            if (kutu) kutu.classList.add('is-yanlis');
+            yardimGoster(hedef);
             return;
         }
-        say(true, !hataliPoz);
+        if (!hataliPoz) say(true, true);
         ekran.bas(ch, true);
         AudioManager.play('tap');
         if (kutu) {
             kutu.classList.remove('is-yanlis', 'is-etkin');
-            kutu.querySelector('.op-kutu__harf').textContent = gorunur(hedef);
             if (hataliPoz) kutu.classList.add('is-duzeltildi');
             else {
                 kutu.classList.add('is-dogru');
@@ -669,6 +858,7 @@ const OnParmak = (() => {
                 kutu.appendChild(tik);
             }
         }
+        if (hataliPoz) yonergeTur('kutu');
         hataliPoz = false;
         poz++;
         if (poz >= metin.length) { bolumBitti(); return; }
@@ -678,10 +868,19 @@ const OnParmak = (() => {
         durumYaz();
     }
 
-    // ── Satır motoru: 3 görünür satır, sözcük bölünmez, imleç her basışta ilerler ──
+    // ── Satır motoru: 3 görünür satır, sözcük bölünmez; yanlışta imleç bekler ──
     function satirBaslat() {
         mod = 'satir';
-        els.yonerge.textContent = 'Metni yaz. Yanlış harfte durma, devam et.';
+        yonergeTur('satir');
+        harfDurum = [];
+        satirDiz();
+        ekran.vurgula(metin[poz]);
+        olcumYaz();
+        durumYaz();
+    }
+
+    // Metni eldeki genişliğe dizer (başlangıçta ve pencere değişince)
+    function satirDiz() {
         const alan = els.alan;
         alan.innerHTML = '';
         alan.className = 'op-alan op-alan--satir';
@@ -698,16 +897,20 @@ const OnParmak = (() => {
         kayan.appendChild(olcu);
         const gen = new Map();
         farkli.forEach((c, i) => gen.set(c, olcu.children[i].getBoundingClientRect().width || 18));
+        const satirYuk = olcu.getBoundingClientRect().height || 1;
+        gorunenSatir = Math.max(1, Math.min(3, Math.floor((alan.clientHeight + 2) / satirYuk)));
+        pencere.style.setProperty('--gorunen', String(gorunenSatir));
         olcu.remove();
         // Pay: imleç/yanlış işareti (␣) genişliği kaydırmasın
         const genislik = (pencere.clientWidth || 600) - 24;
 
         satirlar = [];
         harfDugumleri = [];
-        satirBol(metin, genislik, (c) => gen.get(c) || 18).forEach((s) => {
+        satirBolDengeli(metin, genislik, (c) => gen.get(c) || 18).forEach((s) => {
             const dugum = el('div', 'op-satir');
             for (let i = s.bas; i < s.son; i++) {
                 const h = el('span', 'op-harf' + (metin[i] === ' ' ? ' op-harf--bosluk' : ''), metin[i]);
+                if (harfDurum[i]) h.classList.add(harfDurum[i]);
                 harfDugumleri.push(h);
                 dugum.appendChild(h);
             }
@@ -717,9 +920,6 @@ const OnParmak = (() => {
         els.kayan = kayan;
         etkinSatir = -1;
         satirImlec();
-        ekran.vurgula(metin[poz]);
-        olcumYaz();
-        durumYaz();
     }
 
     // Sözcük bölünmez: boşluk önceki satırın sonunda kalır (yazılacak karakterdir). Satıra sığan = ölçülü genişlik
@@ -745,6 +945,17 @@ const OnParmak = (() => {
         return sonuc;
     }
 
+    // Satır sayısı artmadan en dar genişlik: son satırda tek sözcük yetim kalmaz
+    function satirBolDengeli(m, genislik, harfGen) {
+        let en = satirBol(m, genislik, harfGen);
+        for (let g = genislik * 0.96; g > genislik * 0.5; g -= genislik * 0.04) {
+            const s = satirBol(m, g, harfGen);
+            if (s.length > en.length) break;
+            en = s;
+        }
+        return en;
+    }
+
     function satirImlec() {
         harfDugumleri.forEach((h) => h.classList.remove('is-imlec'));
         if (poz < harfDugumleri.length) harfDugumleri[poz].classList.add('is-imlec');
@@ -752,28 +963,50 @@ const OnParmak = (() => {
         if (sIdx === -1 || sIdx === etkinSatir) return;
         etkinSatir = sIdx;
         satirlar.forEach((s, i) => s.dugum.classList.toggle('is-etkin', i === sIdx));
-        // Etkin satır ortada (ilk satırda en üstte); satır yüksekliği CSS'te --op-satir-yuk
-        const kayma = Math.max(0, Math.min(sIdx - 1, satirlar.length - 3));
+        // Üç satır sığıyorsa etkin satır ortada, azsa en üstte; satır yüksekliği CSS'te --op-satir-yuk
+        const kayma = Math.max(0, Math.min(sIdx - (gorunenSatir > 2 ? 1 : 0), satirlar.length - gorunenSatir));
         els.kayan.style.transform = 'translateY(calc(' + (-kayma) + ' * var(--op-satir-yuk)))';
     }
 
+    // Yanlışta imleç bekler, doğru tuş parlar. Beklerken: doğru harf → düzeldi, devam; metnin DEVAMI gelirse çocuk
+    // yanlışı görmeden yazmayı sürdürüyor (harfi yanlış bastı ya da atladı) → o harf atlanır, imleç yetişir; başka tuş sayılmaz.
     function satirBasis(ch) {
         const hedef = metin[poz];
-        const dogru = ch === hedef;
-        say(dogru, true);
-        const h = harfDugumleri[poz];
-        if (dogru) {
-            ekran.bas(ch, true);
-            AudioManager.play('tap');
-            if (h) h.classList.add('is-dogru');
-        } else {
-            ekran.bas(ch, false);
-            AudioManager.play('error');
-            if (h) {
-                h.classList.add('is-yanlis');
-                if (hedef === ' ') h.textContent = '␣';
-            }
+        if (hataliPoz && ch !== hedef) {
+            const atladi = kacanBasis === metin[poz + 1] && ch === metin[poz + 2];     // "abc" yerine "ac": c'yi zaten yazdı
+            if (ch !== metin[poz + 1] && !atladi) { ekran.bas(ch, false); AudioManager.play('pop'); return; }
+            hataliPoz = false;
+            poz++;
+            if (atladi) { say(true, true); harfIsaretle(poz, 'is-dogru'); poz++; }
+            satirYaz(ch, 'is-dogru', true);
+            return;
         }
+        if (hataliPoz) { hataliPoz = false; satirYaz(ch, 'is-duzeltildi', false); return; }
+        if (ch === hedef) { satirYaz(ch, 'is-dogru', true); return; }
+        say(false, true);
+        hataliPoz = true;
+        kacanBasis = ch;
+        harfIsaretle(poz, 'is-yanlis');
+        ekran.bas(ch, false);
+        AudioManager.play('pop');
+        yardimGoster(hedef);
+        olcumYaz();
+    }
+
+    function harfIsaretle(i, sinif) {
+        harfDurum[i] = sinif;
+        const h = harfDugumleri[i];
+        if (!h) return;
+        h.classList.remove('is-yanlis', 'is-duzeltildi', 'is-dogru');
+        h.classList.add(sinif);
+    }
+
+    function satirYaz(ch, sinif, sayilir) {
+        if (sayilir) say(true, true);
+        harfIsaretle(poz, sinif);
+        ekran.bas(ch, true);
+        AudioManager.play('tap');
+        if (els.yonerge.classList.contains('is-yardim')) yonergeTur('satir');
         poz++;
         olcumYaz();
         if (poz >= metin.length) { bolumBitti(); return; }
@@ -802,7 +1035,10 @@ const OnParmak = (() => {
         const ms = baslangic ? bitis - baslangic : 0;     // oyunda hiç basmadan bitebilir
         // Oyunda yazılan karakter = doğru basış (canla atlanan harf yazılmadı); oyunda hız şartı yok (spec §4)
         const h = O.hiz(b.tur === 'oyun' ? oyunDogru : metin.length, ms);
-        const y = O.bolumYildizi({ dogruluk: d, hiz: h, hedefHiz: b.tur === 'satir' ? (b.hedefHiz || kisim().hedefHiz) : undefined, canliBitti });
+        const hedefHiz = b.hedefHiz || kisim().hedefHiz;
+        let y = O.bolumYildizi({ dogruluk: d, hiz: h, hedefHiz: b.tur === 'satir' ? hedefHiz : undefined, canliBitti });
+        if (b.tur !== 'oyun' && metin.length < b.metin.length) y = Math.min(y, KISA_YILDIZ);
+        if (b.tur !== 'oyun' && h > 0) sonHizlar = sonHizlar.concat(h / hedefHiz).slice(-3);
         const dGoster = Math.floor(d);          // %79,6 asla "%80" görünmesin (karar ham değerle)
         const no = genelNo(kisimIdx, bolumIdx);
         if (b.tur === 'satir') olcumYaz();
@@ -810,7 +1046,8 @@ const OnParmak = (() => {
         els.root.dataset.sonuc = y === 0 ? 'tekrar' : String(y);
         if (y === 0) {
             AudioManager.play('whoosh');
-            seritGoster('Bir daha deneyelim', 'doğruluk %' + dGoster + ', hedef %' + GECER_DOGRULUK, null, 'is-tekrar');
+            const kisa = b.tur !== 'oyun' && deneme + 1 >= 2;      // sıradaki deneme kısalıyor
+            seritGoster(kisa ? 'Biraz daha kısasını deneyelim' : 'Bir daha deneyelim', 'doğruluk %' + dGoster + ', hedef %' + GECER_DOGRULUK, null, 'is-tekrar');
             seritDuyuru = 'Bir daha deneyelim. Doğruluk yüzde ' + dGoster + ', hedef yüzde ' + GECER_DOGRULUK + '. Bölüm ' + no + ' baştan başlıyor.';
             duyur(seritDuyuru);
         } else {
@@ -889,7 +1126,7 @@ const OnParmak = (() => {
         bolumIdx = 0;
         mod = 'gecis';
         els.alan.innerHTML = '';
-        els.yonerge.textContent = '';
+        yonergeYaz('');
         seritGoster(biten.ad + ' tamam!', 'Sıradaki: ' + kisim().ad, y, 'is-kisim');
         seritDuyuru = biten.ad + ' tamam: 3 üzerinden ' + y + ' yıldız. Sıradaki: ' + kisim().ad + '.';
         duyur(seritDuyuru);
@@ -913,6 +1150,11 @@ const OnParmak = (() => {
             });
         } else altEl.textContent = alt;
         s.appendChild(altEl);
+        // Başaranı kuklalar selamlar
+        if (tur === 'is-basari' || tur === 'is-kisim') {
+            const kuklalar = AFIS[(kisimIdx + bolumIdx) % AFIS.length];
+            s.append(kuklaCiz(kuklalar[0], 'sevin', 'op-serit__kukla op-serit__kukla--sol'), kuklaCiz(kuklalar[1], 'sevin', 'op-serit__kukla op-serit__kukla--sag'));
+        }
         els.root.classList.add('is-serit');
         void s.offsetWidth;   // giriş geçişi her açılışta oynasın
         s.classList.add('is-acik');
@@ -946,11 +1188,12 @@ const OnParmak = (() => {
         if (keydownHandler) { document.removeEventListener('keydown', keydownHandler); keydownHandler = null; }
         document.removeEventListener('pointerdown', isaretGirdisi, true);
         document.removeEventListener('focusin', odakGirdi, true);
+        if (boyutHandler) { window.removeEventListener('resize', boyutHandler); boyutHandler = null; }
         fareOdak = null;
         if (ekran) { ekran.yokEt(); ekran = null; }
         if (container) container.innerHTML = '';
         els = {};
-        satirlar = []; harfDugumleri = []; tanitimAdimlari = [];
+        satirlar = []; harfDugumleri = []; harfDurum = []; tanitimAdimlari = [];
     }
 
     return { id, levels, init, destroy };

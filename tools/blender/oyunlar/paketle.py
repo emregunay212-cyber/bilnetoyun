@@ -84,7 +84,7 @@ def main():
                 kon = next((v for d, v in P.get('kontur', {}).items() if uyar(ad, [d])), None)
                 kareler.setdefault(s, []).append((ad, *(kontur(im, k, o['ax'], o['ay'], *kon) if kon else (im, k, o['ax'], o['ay']))))
                 kullanilan.add(ad)
-        for d, (kal, en) in P.get('tek', {}).items():
+        for d, (kal, en, *alfa) in P.get('tek', {}).items():
             if uyar(ad, [d]):
                 if uyar(ad, P.get('solma', [])):          # iki yanı erisin: geniş uzak dokunun üstüne dikişsiz oturur
                     n, al = round(im.width * 0.10), im.getchannel('A')
@@ -96,7 +96,7 @@ def main():
                     im = im.resize((en, round(im.height * en / im.width)), Image.LANCZOS)
                 if im.getchannel('A').getextrema()[0] == 255:
                     im = im.convert('RGB')
-                im.save(os.path.join(hedef, ad + '.webp'), quality=kal, method=6, alpha_quality=90)
+                im.save(os.path.join(hedef, ad + '.webp'), quality=kal, method=6, alpha_quality=alfa[0] if alfa else 90)
                 tek[ad] = [im.width, im.height, o['w'], o['h'], o['ax'], o['ay']]
                 kullanilan.add(ad)
         for d, gen in P.get('tam', {}).items():

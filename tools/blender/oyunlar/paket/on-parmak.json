@@ -1,0 +1,68 @@
+{
+ "_aciklama": "bkz. ../paket.json. paketle.py on-parmak <kukla> <tiyatro> <oyun1> <oyun2>: parmak kuklaları (on-parmak.py), tiyatro, Ponpon Yolu + Dev Yumak (on-parmak-ponpon.py), Fener Gecesi + Peynir Nöbeti (on-parmak-fener.py)",
+ "sayfa": {
+  "kukla": [
+   "k_*",
+   "avuc"
+  ],
+  "ponpon": [
+   "ponpon_*",
+   "yama",
+   "tiftik",
+   "tavsan_*",
+   "yastiklar"
+  ],
+  "yumak": [
+   "yumak_*",
+   "atki_*",
+   "sepet",
+   "tiftik_y",
+   "kurbaga_*"
+  ],
+  "fener": [
+   "fener_*",
+   "zurafa_*"
+  ],
+  "peynir": [
+   "fare_*",
+   "peynir",
+   "masa",
+   "fil_*"
+  ]
+ },
+ "tek": {
+  "perde": [
+   82,
+   390
+  ],
+  "sacak": [
+   84,
+   720
+  ],
+  "zemin": [
+   80,
+   1200
+  ],
+  "s_ponpon": [
+   80,
+   1920
+  ],
+  "s_yumak": [
+   80,
+   1920
+  ],
+  "s_fener": [
+   80,
+   1920
+  ],
+  "s_peynir": [
+   80,
+   1920
+  ],
+  "f_on": [
+   82,
+   1920
+  ]
+ },
+ "kalite": 84
+}

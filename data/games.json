@@ -114,19 +114,19 @@
       "age": [6, 12],
       "minutes": 30,
       "levels": 7,
-      "anlat": ["bilgisayar", "harf", "kelime", "balon", "canavar"],
-      "gorunus": ["iki el", "elle", "parmak", "tus", "hizli yaz", "yazi yaz", "bakmadan"],
+      "anlat": ["bilgisayar", "harf", "kelime", "hayvan"],
+      "gorunus": ["kukla", "tiyatro", "iki el", "elle", "parmak", "tus", "hizli yaz", "yazi yaz", "bakmadan"],
       "teaches": "On parmak klavye: parmakları orta sıraya yerleştirme, her tuşa doğru parmakla basma, büyük harf (Shift), rakamlar, noktalama, doğruluk ve hız",
-      "short": "On parmak klavyeyi 7 kısım, 102 bölümde öğren: orta sıradan akıcı yazmaya, her tuşa doğru parmakla.",
-      "about": "On Parmak, çocuğun Türkçe Q klavyede on parmakla yazmayı adım adım öğrendiği klavye oyunudur. Yedi kısım vardır: orta sıra, üst sıra, alt sıra, büyük harf (Shift), rakamlar, noktalama ve akıcı yazma; toplam 102 bölüm. Her yeni tuş önce tanıtılır: ekrandaki klavyede tuş, el çiziminde de basacak parmak yanar. Ardından kısa alıştırmalar, satır satır yazma ve dört mini oyun (Balon Vadisi, Canavar Saldırısı, Uçan Baloncuklar, Elma Bekçisi) gelir; her bölümün sonunda doğruluk, hız (kelime/dk) ve süre gösterilir. Doğruluk yüzde 80'in altında kalırsa bölüm baştan tekrarlanır, böylece hız değil önce doğru parmak alışkanlığı kazanılır. Son kısımda kısa bilgi metinleriyle hız hedefi dakikada 16 kelimeden 25 kelimeye çıkar. Açılışta istenen kısım ya da bölüm seçilir; oyun oradan kendiliğinden ilerler. Fiziksel klavyeyle oynanır. 6-12 yaş için ücretsiz.",
+      "short": "On parmak yazmayı klavyenin üstündeki ellere bakarak öğren: 7 kısım, 102 bölüm, her tuşa doğru parmakla.",
+      "about": "On Parmak, çocuğun Türkçe Q klavyede on parmakla yazmayı adım adım öğrendiği klavye oyunudur. Ekrandaki klavyenin üstünde iki el durur; sıradaki tuş yanınca doğru parmak o tuşa uzanır. Eller yarı saydamdır, altlarındaki harfler okunur. Her tuşun rengi de hangi parmakla basılacağını söyler. Oyun bir kukla tiyatrosunda geçer. Yedi kısım vardır: orta sıra, üst sıra, alt sıra, büyük harf (Shift), rakamlar, noktalama ve akıcı yazma; toplam 102 bölüm. Türkçe harfler (ğ, ü, ş, ı, i, ö, ç) kendi tuşlarıyla öğretilir, noktasız ı ile noktalı i yan yana gösterilir. Yanlış tuşta oyun bekler ve doğru tuşu parlatır. Alıştırmaların arasına dört kukla gösterisi girer: Ponpon Yolu, Dev Yumak, Fener Gecesi ve Peynir Nöbeti. Her bölümün sonunda doğruluk, hız (kelime/dk) ve süre görünür; doğruluk yüzde 80'in altında kalırsa bölüm bir daha oynanır, zorlanan çocuğun metni kısalır. En iyi sonuç için klavyeli bir bilgisayar gerekir; telefon ve tablette harflerin yeri ekrana dokunarak öğrenilir. 6-12 yaş için ücretsiz.",
       "players": "Tek kişilik",
       "players_range": [1, 1],
       "active": true,
       "stars": 0,
       "added": "2026-10-19",
       "files": {
-        "js": ["js/games/klavye-dizilim.js", "js/games/on-parmak-olcum.js", "js/games/on-parmak-icerik.js", "js/games/on-parmak-ekran.js", "js/games/on-parmak-oyun-ortak.js", "js/games/on-parmak-balon.js", "js/games/on-parmak-canavar.js", "js/games/on-parmak-baloncuk.js", "js/games/on-parmak-elma.js", "js/games/on-parmak.js"],
-        "css": ["css/on-parmak.css"]
+        "js": ["js/games/klavye-dizilim.js", "js/oyun-gorsel.js", "js/gorsel/on-parmak.js", "js/gorsel/on-parmak-el.js", "js/games/on-parmak-olcum.js", "js/games/on-parmak-icerik.js", "js/games/on-parmak-ekran.js", "js/games/on-parmak-oyun-ortak.js", "js/games/on-parmak-balon.js", "js/games/on-parmak-canavar.js", "js/games/on-parmak-baloncuk.js", "js/games/on-parmak-elma.js", "js/games/on-parmak.js"],
+        "css": ["css/on-parmak.css", "css/on-parmak-oyun1.css", "css/on-parmak-oyun2.css"]
       }
     },
     {
