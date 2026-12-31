@@ -44,7 +44,7 @@ async function sayfa(t, ad) {
 }
 const cerceve = async (p) => { const f = await (await p.waitForSelector('iframe.hh-iframe', { timeout: 40000 })).contentFrame(); await f.waitForFunction(() => window.HokeyDurum, null, { timeout: 30000 }); return f; };
 // İki ayrı makine: ROL=kuran | katilan. Ölçü ham kaydedilir: her ekran karesinin anı, diskin ve tokmakların çizilen yeri.
-const izle = (f, i) => f.evaluate(`(${olcer})(${i}); window.__iz = []; (() => { const f = (z) => { if (window.__dur) return; window.__oyna('mouse'); window.__olc(); const q = HokeyDurum(); window.__iz.push([+z.toFixed(2), q.evre === 'oyna' ? 1 : 0, +q.disk.x.toFixed(2), +q.disk.y.toFixed(2), ...q.tokmak.flat().map((v) => +v.toFixed(2))]); requestAnimationFrame(f); }; requestAnimationFrame(f); })()`);
+const izle = (f, i) => f.evaluate(`(${olcer})(${i}); window.__iz = []; (() => { const f = (z) => { if (window.__dur) return; window.__oyna('mouse'); window.__olc(); const q = HokeyDurum(); window.__iz.push([+z.toFixed(2), q.evre === 'oyna' ? 1 : 0, +q.disk.x.toFixed(2), +q.disk.y.toFixed(2), ...q.tokmak.flat().map((v) => +v.toFixed(2)), q.n]); requestAnimationFrame(f); }; requestAnimationFrame(f); })()`);
 (async () => {
   const ROL = process.env.ROL, kuran = ROL === 'kuran', bas = Number(process.env.BAS) * 1000, ADA = 'Ada ' + process.env.NO;
   const t = await chromium.launch(), p = await sayfa(t, kuran ? ADA : 'Bora'); let oda = '';
