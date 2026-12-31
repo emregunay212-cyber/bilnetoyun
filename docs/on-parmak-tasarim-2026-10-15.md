@@ -27,6 +27,20 @@ başparmak → fil. Kuklanın rengi o parmağın tuşlarının rengidir. Klavye 
 | Gösteriler | `balon` → Ponpon Yolu, `canavar` → Dev Yumak, `baloncuk` → Fener Gecesi, `elma` → Peynir Nöbeti (anahtarlar aynı kaldı) |
 | F klavye | Oyunda hiç yoktu, eklenmedi (15 Eki kararı) |
 
+### 0.1 Sakin görünüm ve gerçek klavye (31 Ara 2026)
+
+Sahip isteği: "10 parmak oyunu çok göz yorucu olmuş ve klavye tam doğru değil, Türkçe Q klavye olması gerekiyor". §0'daki dünya, eller ve sayı sırası satırlarıyla çelişirse **bu bölüm geçerlidir**.
+
+| Ölçülen | Eski | Yeni |
+|---|---|---|
+| Çok canlı renkli alan (1366×650, yazma bölümleri) | ekranın %41-51'i | %0,5-2 |
+| Sürekli hareket | sıradaki tuş zıplıyordu | yok |
+| Ellerin örttüğü harfler | ana sıra ve alt sıra | yok: yazı ellerin üstünde |
+| Tuş yüzü | iki harf (F f) | gerçekteki gibi büyük harf |
+| Klavye | 14 birim, Enter / Backspace / alt sıra yok, sağ Shift 1,75, tablet ve tahtada sıralar kaymasız 12 sütun | 105 tuşlu gerçek düzen, tablet ve tahtada da |
+
+Harflerin yeri eskiden de doğruydu: 48 tuşun taban ve Shift karakterleri xkb-data `symbols/tr` "basic" ile birebir aynı çıktı.
+
 ## 1. Amaç ve kaynak
 
 Sahip isteği: TypingClub'daki on parmak klavye eğitimini (incelenen bağlantı: `typingclub.com/sportal/program-3/117.play`)

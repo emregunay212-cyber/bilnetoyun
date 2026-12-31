@@ -1,9 +1,13 @@
 /* ============================================
    On Parmak — ekran: Türkçe Q klavye + üstünde iki çocuk eli (saf DOM; oyun modülüne ve motora dokunmaz)
    --------------------------------------------
+   Klavye masadaki gerçek 105 tuşlu Türkçe Q'nun ana bölümüdür (15 birim, 5 sıra): Backspace, Tab, Caps Lock, iki sıralı Enter,
+   Z'nin solunda < tuşu, geniş sağ Shift ve alt sıra (Ctrl, Win, Alt, Boşluk, Alt Gr, Win, Menü, Ctrl) yerindedir. Karakterler
+   ve sıra kaymaları xkb-data ile doğrulandı (symbols/tr "basic", geometry/pc "pc105"). Tuşun üstünde gerçekteki gibi yalnız
+   büyük harf yazar. Telefonda (dar ekran) sığmadığı için sıkışık 12 sütunlu düzen kullanılır.
    Eller Blender'dan gelen resimlerdir (assets/images/oyun/on-parmak-el): her tuş için, o tuşa kendi parmağıyla uzanan elin
-   bir karesi, bir de orta sırada bekleyen "ev" karesi. Eller yarı saydamdır: altlarındaki harf okunur (css --op-el-saydam).
-   Tuşların rengi hangi parmağın bastığını söyler.
+   bir karesi, bir de orta sırada bekleyen "ev" karesi. Eller yarı saydamdır ve tuş yazıları ellerin ÜSTÜNDE çizilir: hiçbir harf örtülmez.
+   Tuşun alt kenarındaki renk çizgisi hangi parmağın bastığını söyler; yalnız sıradaki tuş bütünüyle renklidir.
    Yükleme: js/games/klavye-dizilim.js'ten SONRA. Yayımlar: window.OnParmakEkran.
 
    API:
@@ -12,8 +16,9 @@
                            orta sıraya döner. ogret: tanıtımdaki gösterim (tuş `is-ogret`)
        bas(ch, dogruMu)    basılan karakterin tuşu kısa süre `is-down` (doğru) ya da `is-yanlis` (yanlış); Shift'liyse Shift de.
        yardim(acik)        yanlıştan sonra: doğru tuş `is-yardim` (belirginleşir)
-       ayarla({ sayi, ogrenilen, dokunmatik })  sayı sırası görünsün mü · öğrenilmiş karakterler (Set; ötekilerin tuşu soluk,
-                           klavye öğrendikçe renklenir; null = hepsi renkli) · dokunmatik düzen (sıralar ekranı doldurur, eller yok)
+       ayarla({ sayi, ogrenilen, dokunmatik, tam })  sayı sırası görünsün mü · öğrenilmiş karakterler (Set; ötekilerin tuşu soluk,
+                           klavye öğrendikçe renklenir; null = hepsi renkli) · dokunmatik düzen (eller yok, klavye ekranı doldurur) ·
+                           tam: dokunmatikte de gerçek klavye düzeni (tablet, akıllı tahta); değilse telefonun sıkışık düzeni
        shiftBirak(kesin)   dokunuşla açılmış Shift'i kapatır; parmak üstündeyse açık kalır, kesin: true onu da kapatır
        goster({ el, klavye })  ikisi de kapalıysa ekran yer kaplamaz (hidden)
        yokEt()
@@ -33,13 +38,30 @@
 (function () {
     'use strict';
 
-    // ── Yerleşim (tuş birimi) ── gerçek klavyenin kaymaları; F-J ortası x = 6,75, klavyenin ortası 7
-    const GEN = 14;
+    // ── Yerleşim (tuş birimi) ── gerçek klavyenin kaymaları (ISO, 105 tuş); F-J ortası x = 6,75
+    const GEN = 15;
     const SIRA_BASI = [0, 1.5, 1.75, 1.25];
-    const SUS = [{ sira: 1, x: 0, w: 1.5 }, { sira: 2, x: 0, w: 1.75 }];      // Tab, Caps Lock: yalnız klavyenin biçimi
-    const BOSLUK_YERI = { sira: 4, x: 3.5, w: 6.5 };
-    const SHIFT_YERI = { ShiftLeft: { sira: 3, x: 0, w: 1.25 }, ShiftRight: { sira: 3, x: 12.25, w: 1.75 } };
-    // Dokunmatik düzen: 12 birim; her sıra ekranı doldurur, tuşlar büyür
+    const BOSLUK_YERI = { sira: 4, x: 3.75, w: 6.25 };
+    const SHIFT_YERI = { ShiftLeft: { sira: 3, x: 0, w: 1.25 }, ShiftRight: { sira: 3, x: 12.25, w: 2.75 } };
+    // Karakter yazmayan tuşlar: klavyenin gerçek biçimi için; basılmaz, vurgulanmaz. Enter iki parçadır (üstü 1,5, altı 1,25 birim)
+    const ISLEV = [
+        { ad: 'backspace', yazi: 'Backspace', sira: 0, x: 13, w: 2 },
+        { ad: 'tab', yazi: 'Tab', sira: 1, x: 0, w: 1.5 },
+        { ad: 'enter-ust', yazi: 'Enter', sira: 1, x: 13.5, w: 1.5 },
+        { ad: 'enter-alt', yazi: '', sira: 2, x: 13.75, w: 1.25 },
+        { ad: 'caps', yazi: 'Caps Lock', sira: 2, x: 0, w: 1.75 },
+        { ad: 'ctrl-sol', yazi: 'Ctrl', sira: 4, x: 0, w: 1.25 },
+        { ad: 'win-sol', yazi: 'Win', sira: 4, x: 1.25, w: 1.25 },
+        { ad: 'alt', yazi: 'Alt', sira: 4, x: 2.5, w: 1.25 },
+        { ad: 'altgr', yazi: 'Alt Gr', sira: 4, x: 10, w: 1.25 },
+        { ad: 'win-sag', yazi: 'Win', sira: 4, x: 11.25, w: 1.25 },
+        { ad: 'menu', yazi: 'Menü', sira: 4, x: 12.5, w: 1.25 },
+        { ad: 'ctrl-sag', yazi: 'Ctrl', sira: 4, x: 13.75, w: 1.25 },
+    ];
+    // Alt Gr ile yazılanlar: gerçek tuşta sağ altta küçük durur. Oyun bunları sormaz.
+    const ALTGR = { Backquote: '<', Digit1: '>', Digit2: '£', Digit3: '#', Digit4: '$', Digit5: '½', Digit7: '{', Digit8: '[', Digit9: ']',
+        Digit0: '}', Minus: '\\', Equal: '|', KeyQ: '@', KeyE: '€', KeyT: '₺', BracketRight: '~', IntlBackslash: '|' };
+    // Telefon düzeni: 12 birim; her sıra ekranı doldurur, tuşlar büyür
     const DAR_GEN = 12;
     const DAR_BOSLUK = { sira: 4, x: 2, w: 8 };
     const DAR_SHIFT_EN = 1.5;      // Shift yazısı sığsın; alt sıranın 10 harfi kalan yeri bölüşür
@@ -88,7 +110,11 @@
         const tuslar = new Map();      // code → { dugum, sira, i, yer, parmak }
         const dokunulan = new Map();   // code → { alt, ust }: dokunmada üretilen karakter (Shift'siz / Shift'li)
 
-        SUS.forEach((yer) => tuslar.set('sus' + yer.sira, { dugum: oge('span', 'op-tus op-tus--sus', klavye), sira: yer.sira, yer }));
+        ISLEV.forEach((yer) => {
+            const t = oge('span', 'op-tus op-tus--islev op-tus--' + yer.ad, klavye);
+            oge('span', 'op-tus__yazi', oge('span', 'op-tus__kapak', t), yer.yazi);
+            tuslar.set('islev-' + yer.ad, { dugum: t, sira: yer.sira, yer });
+        });
 
         function tusEkle(code, parmak, sira, i, yaz) {
             const t = oge('span', 'op-tus op-p--' + parmak, klavye);
@@ -98,13 +124,15 @@
             if (code === 'KeyF' || code === 'KeyJ') oge('span', 'op-tus__cikinti', kapak);     // orta sıra çıkıntısı: gerçek klavyedeki gibi
             tuslar.set(code, { dugum: t, sira, i, parmak });
         }
-        // Harf tuşunda gerçek klavyedeki büyük harf iri, ekranda yazılacak küçük harf yanında: I ↔ ı ve İ ↔ i karışmaz
+        // Harf tuşunda gerçek klavyedeki gibi büyük harf görünür (I ↔ ı ve İ ↔ i farkını tanıtım anlatır). Küçüğü yalnız telefon
+        // düzeninde, tek harf olarak görünür (css)
         D.SATIRLAR.forEach((satir, sira) => satir.forEach((t, i) => {
             const harf = t.alt !== t.ust && t.alt.toLocaleUpperCase('tr-TR') === t.ust;
             tusEkle(t.code, t.parmak, sira, i, (k) => {
                 k.classList.add(harf ? 'op-tus__kapak--harf' : 'op-tus__kapak--iki');
                 oge('span', harf ? 'op-tus__buyuk' : 'op-tus__ust', k, t.ust);
                 oge('span', harf ? 'op-tus__kucuk' : 'op-tus__alt', k, t.alt);
+                if (ALTGR[t.code]) oge('span', 'op-tus__altgr', k, ALTGR[t.code]);
             });
             if (t.pasif) tuslar.get(t.code).dugum.classList.add('is-pasif');
             else dokunulan.set(t.code, t);
@@ -157,13 +185,14 @@
         kap.appendChild(kok);
 
         // ── Yerleşim ──
-        let sayi = true, dar = !!ayar.dokunmatik;
+        let sayi = true, dar = !!ayar.dokunmatik, tam = !!ayar.tam;
+        const sikisik = () => dar && !tam;                 // telefon: 12 sütun; öteki her yerde gerçek klavye düzeni
         function yeri(code, t) {
-            if (t.yer) return dar ? null : t.yer;
-            if (SHIFT_YERI[code]) return (dar ? DAR_SHIFT : SHIFT_YERI)[code];
-            if (code === D.BOSLUK.code) return dar ? DAR_BOSLUK : BOSLUK_YERI;
-            if (!dar) return { sira: t.sira, x: SIRA_BASI[t.sira] + t.i, w: 1 };
-            if (code === 'IntlBackslash') return null;          // alt sıranın ilk tuşu (i = 0): dokunmatikte yok
+            if (t.yer) return sikisik() ? null : t.yer;
+            if (SHIFT_YERI[code]) return (sikisik() ? DAR_SHIFT : SHIFT_YERI)[code];
+            if (code === D.BOSLUK.code) return sikisik() ? DAR_BOSLUK : BOSLUK_YERI;
+            if (!sikisik()) return { sira: t.sira, x: SIRA_BASI[t.sira] + t.i, w: 1 };
+            if (code === 'IntlBackslash') return null;          // alt sıranın ilk tuşu (i = 0): telefonda yok
             if (t.sira === 3) { const w = (DAR_GEN - 2 * DAR_SHIFT_EN) / (D.SATIRLAR[3].length - 1); return { sira: 3, x: DAR_SHIFT_EN + (t.i - 1) * w, w }; }
             const w = t.sira === 0 ? DAR_GEN / D.SATIRLAR[0].length : 1;
             return { sira: t.sira, x: t.i * w, w };
@@ -180,8 +209,9 @@
             });
             const sira = sayi ? 5 : 4;
             kok.style.setProperty('--sira', String(sira));
-            kok.style.setProperty('--gen', String(dar ? DAR_GEN : GEN));
+            kok.style.setProperty('--gen', String(sikisik() ? DAR_GEN : GEN));
             kok.classList.toggle('op-ekran--dar', dar);
+            kok.classList.toggle('op-ekran--sikisik', sikisik());
             kok.classList.toggle('op-ekran--sayili', sayi);
         }
 
@@ -249,6 +279,7 @@
         function ayarla(a) {
             if (a.sayi !== undefined) sayi = !!a.sayi;
             if (a.dokunmatik !== undefined) dar = !!a.dokunmatik;
+            if (a.tam !== undefined) tam = !!a.tam;
             yerlestir();
             if (a.ogrenilen !== undefined) {
                 const kume = a.ogrenilen;
