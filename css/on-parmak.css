@@ -1,24 +1,25 @@
 /* ============================================
-   On Parmak — "On Kukla": parmak kuklası tiyatrosu
+   On Parmak
    --------------------------------------------
-   Bölüm 1: renkler, tam ekran yerleşim, perde · 2: ekran klavyesi + eller · 3: sahne (tanıtım, kutu, satır, şerit)
+   Bölüm 1: renkler, tam ekran yerleşim · 2: ekran klavyesi + eller · 3: sahne (tanıtım, kutu, satır, şerit)
    · 4: seçici (afişler) · 5: dar ekran, dokunmatik · 6: mini oyunların ortak parçaları (sahneler: on-parmak-oyun1/2.css)
-   Resimler JS'ten değişkenle gelir (--op-r-perde, --op-r-sacak, --op-r-zemin); inmezse düz renk kalır.
+   Göz yormama kuralı (31 Ara 2026, sahip isteği): zemin desensiz ve düz, bir anda yalnız SIRADAKİ tuş dolu renkli, sürekli
+   dönen hareket ve parıltı yok, tuş yazısını hiçbir şey örtmez, yazı satırı klavyeye yakın durur. Renkler hazır palet:
+   Tailwind v3 (MIT) stone, rose, green, amber, sky, violet.
    Boy: --op-h = araç çubuğunun altındaki yükseklik; --u = tuş adımı (genişlik), --sy = tuş sırası yüksekliği.
    ============================================ */
 
 /* ── 1. Renkler ve yerleşim ── */
 .op-oyun,
 .op-picker {
-    --op-kadife: #a3263c;
-    --op-kadife-koyu: #6f1428;
-    --op-altin: #f2b84b;
-    --op-ahsap: #c48a55;
-    --op-ahsap-koyu: #8a5630;
-    --op-bez: #fff4e0;
-    --op-murekkep: #2b2233;
-    --op-murekkep-2: #655a6e;
-    --op-tus-yan: #d9c7ab;
+    --op-altin: #fcd34d;           /* amber-300 */
+    --op-sari: #fef3c7;            /* amber-100: sıradaki kutu, yardım */
+    --op-bez: #f5f5f4;             /* stone-100: sahne */
+    --op-yatak: #e7e5e4;           /* stone-200: klavyenin yatağı */
+    --op-cizgi: #d6d3d1;           /* stone-300 */
+    --op-tus: #fafaf9;             /* stone-50 */
+    --op-murekkep: #292524;        /* stone-800 */
+    --op-murekkep-2: #57534e;      /* stone-600 */
     --op-ust-cubuk: 56px;
     --op-dolgu: var(--ara-4);
     --op-h: calc(100dvh - var(--op-ust-cubuk) - env(safe-area-inset-bottom, 0px));
@@ -45,43 +46,27 @@
 .game-container.is-fullscreen .op-oyun,
 .game-container.is-fullscreen .op-picker { --op-dolgu: 0px; }
 
-/* Parmak renkleri: tuşun rengi = basan parmak. --p dolgu, --pk koyu (kontur), --ps soluk zemin */
-.op-p--sol-serce, .op-p--sag-serce { --p: #ff9a86; --pk: #b4412c; --ps: #ffe3dc; }
-.op-p--sol-yuzuk, .op-p--sag-yuzuk { --p: #8fd474; --pk: #35752a; --ps: #e2f5da; }
-.op-p--sol-orta, .op-p--sag-orta { --p: #ffd35c; --pk: #8f6200; --ps: #fff1c9; }
-.op-p--sol-isaret { --p: #85c4fa; --pk: #1b629f; --ps: #dfefff; }
-.op-p--sag-isaret { --p: #c9acf6; --pk: #6b3fb0; --ps: #efe6ff; }
-.op-p--basparmak { --p: #cbc5d6; --pk: #5a526a; --ps: #efecf4; }
+/* Parmak renkleri: --p sıradaki tuşun dolgusu ve tuşun alt çizgisi, --pk koyusu, --ps soluğu */
+.op-p--sol-serce, .op-p--sag-serce { --p: #fda4af; --pk: #be123c; --ps: #ffe4e6; }
+.op-p--sol-yuzuk, .op-p--sag-yuzuk { --p: #86efac; --pk: #15803d; --ps: #dcfce7; }
+.op-p--sol-orta, .op-p--sag-orta { --p: #fcd34d; --pk: #b45309; --ps: #fef3c7; }
+.op-p--sol-isaret { --p: #7dd3fc; --pk: #0369a1; --ps: #e0f2fe; }
+.op-p--sag-isaret { --p: #c4b5fd; --pk: #6d28d9; --ps: #ede9fe; }
+.op-p--basparmak { --p: #d6d3d1; --pk: #57534e; --ps: #f5f5f4; }
 
 .op-oyun {
     --op-ust-yuk: clamp(38px, calc(var(--op-h) * 0.085), 64px);
-    --u: min(calc(100vw / 15.4), calc(var(--op-h) * 0.105));
-    --sy: calc(var(--u) * 0.84);
-    --op-el-yuk: calc(var(--u) * 2.35);
+    --u: min(calc(100vw / 15.8), calc(var(--op-h) * 0.104));
+    --sy: calc(var(--u) * 0.8);
+    --op-el-yuk: calc(var(--u) * 1.75);
     display: grid;
     grid-template-rows: var(--op-ust-yuk) minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
 }
 
-.op-oyun--sayili { --u: min(calc(100vw / 15.4), calc(var(--op-h) * 0.098)); --sy: calc(var(--u) * 0.78); --op-el-yuk: calc(var(--u) * 2.2); }
-.op-oyun[data-tur="oyun"] { --u: min(calc(100vw / 15.4), calc(var(--op-h) * 0.086)); --sy: calc(var(--u) * 0.8); --op-el-yuk: calc(var(--u) * 2.1); }
-.op-oyun--sayili[data-tur="oyun"] { --u: min(calc(100vw / 15.4), calc(var(--op-h) * 0.08)); --sy: calc(var(--u) * 0.76); --op-el-yuk: calc(var(--u) * 2); }
+.op-oyun[data-tur="oyun"] { --u: min(calc(100vw / 15.8), calc(var(--op-h) * 0.084)); --sy: calc(var(--u) * 0.78); --op-el-yuk: calc(var(--u) * 1.5); }
 
-/* Perdeler: sahnenin iki yanı. Geniş ekranda görünür, dar ekranda çekilir (metne yer kalsın) */
-.op-perde {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    width: min(9vw, calc(var(--op-h) * 0.27));
-    background: var(--op-r-perde, linear-gradient(90deg, var(--op-kadife-koyu), var(--op-kadife) 45%, var(--op-kadife-koyu) 60%, var(--op-kadife))) left top / 100% 100% no-repeat;
-    pointer-events: none;
-}
-
-.op-perde--sag { left: auto; right: 0; transform: scaleX(-1); }
-
-/* Üst: saçak + bölüm bileti + düğmeler */
+/* Üst: bölüm adı + düğmeler */
 .op-ust {
     position: relative;
     z-index: 3;
@@ -92,25 +77,14 @@
     padding: 0 max(var(--ara-4), env(safe-area-inset-right, 0px)) 0 max(var(--ara-4), env(safe-area-inset-left, 0px));
 }
 
-.op-ust::before,
-.op-picker::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    height: calc(var(--op-ust-yuk) * 1.3);
-    background: var(--op-r-sacak, linear-gradient(var(--op-kadife), var(--op-kadife-koyu))) left top / auto 100% repeat-x;
-}
-
 .op-ilerleme {
     display: flex;
     align-items: baseline;
     gap: var(--ara-2);
     min-width: 0;
     padding: 4px 18px;
-    border: 2px solid var(--op-murekkep);
     border-radius: 10px;
-    background: var(--op-altin);
+    background: var(--op-yatak);
     white-space: nowrap;
 }
 
@@ -134,9 +108,9 @@
     min-width: 44px;
     height: min(44px, calc(var(--op-ust-yuk) - 2px));
     padding: 0 14px;
-    border: 2px solid var(--op-murekkep);
+    border: 2px solid var(--op-cizgi);
     border-radius: var(--r-hap);
-    background: var(--op-bez);
+    background: var(--op-tus);
     color: var(--op-murekkep);
     font-family: var(--font-display);
     font-size: 1rem;
@@ -146,7 +120,7 @@
 }
 
 .op-dugme[hidden] { display: none; }
-.op-dugme[aria-pressed="false"] { background: #e6d8bf; }
+.op-dugme[aria-pressed="false"] { background: var(--op-yatak); }
 .op-dugme:disabled { opacity: 0.55; cursor: default; }
 .op-dugme:active:not(:disabled) { transform: scale(0.97); }
 
@@ -176,15 +150,14 @@
     z-index: 2;
     display: flex;
     justify-content: center;
-    padding-top: calc(var(--sy) * 0.18);
-    border-top: 4px solid var(--op-ahsap-koyu);
-    background: var(--op-r-zemin, linear-gradient(var(--op-ahsap), var(--op-ahsap))) center top / auto 100% repeat-x;
-    background-color: var(--op-ahsap);
+    padding-top: calc(var(--sy) * 0.24);
+    border-top: 1px solid var(--op-cizgi);
+    background: var(--op-yatak);
 }
 
 .op-ekran {
     --sira: 4;
-    --gen: 14;
+    --gen: 15;
     position: relative;
     width: calc(var(--gen) * var(--u));
     height: calc((var(--sira) - 1) * var(--sy) + var(--op-el-yuk));
@@ -223,99 +196,82 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: calc(var(--u) * 0.09);
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    border: 2px solid var(--pk);
-    border-radius: calc(var(--u) * 0.16);
-    background: var(--p);
-    box-shadow: 0 3px 0 var(--pk);
+    border-radius: calc(var(--u) * 0.12);
+    background: linear-gradient(var(--p), var(--p)) bottom / 100% max(4px, calc(var(--sy) * 0.1)) no-repeat var(--op-tus);
+    box-shadow: 0 1px 2px rgba(41, 37, 36, 0.28);
     color: var(--op-murekkep);
     line-height: 1;
 }
 
-.op-tus--sus {
-    border: 0;
-}
+/* Tuş yazısı ellerin (z 4) üstünde çizilir: el hiçbir harfi örtmez. Bu yüzden tuşa ve kapağa z-index, transform,
+   opacity ya da filter verilmez (yazı ellerin altında kalırdı) */
+.op-tus__kapak > span { position: relative; z-index: 5; }
 
-.op-tus--sus::before {
-    content: '';
-    display: block;
-    height: 100%;
-    border: 2px solid #8d7a63;
-    border-radius: calc(var(--u) * 0.16);
-    background: #dccdb4;
-    box-shadow: 0 3px 0 #8d7a63;
-    box-sizing: border-box;
-}
+/* Karakter yazmayan tuşlar (Tab, Enter, Ctrl …): klavyenin biçimi için, geri planda */
+.op-tus--islev .op-tus__kapak { background: #f0eeec; color: var(--op-murekkep-2); }
+.op-tus--islev .op-tus__yazi { font-family: var(--font-body); font-size: clamp(11px, calc(var(--u) * 0.2), 22px); font-weight: 700; white-space: nowrap; }
 
-.op-tus__buyuk { font-size: calc(var(--u) * 0.46); font-weight: 700; }
-.op-tus__kucuk { font-size: calc(var(--u) * 0.33); font-weight: 600; opacity: 0.78; }
+/* Enter tek tuştur, iki sıra boyunca iner: üst parça 1,5, alt parça 1,25 birim (ISO). Alt parça üsttekinin üstüne biner */
+.op-tus--enter-ust .op-tus__kapak { border-bottom-right-radius: 0; }
+.op-tus--enter-alt .op-tus__kapak { height: calc(100% + 8px); margin-top: -8px; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: 0 2px 2px -1px rgba(41, 37, 36, 0.28); }
 
-/* İki karakterli tuş: üstte Shift'lisi, altta kendisi (gerçek klavyedeki gibi) */
-.op-tus__kapak--iki { flex-direction: column; justify-content: center; gap: 0; line-height: 0.88; }
-.op-tus__ust { font-size: max(14px, calc(var(--u) * 0.25)); font-weight: 600; opacity: 0.8; }
-.op-tus__alt { font-size: calc(var(--u) * 0.36); font-weight: 700; }
-.op-tus__yazi { font-size: max(14px, calc(var(--u) * 0.28)); font-weight: 600; }
+.op-tus__buyuk { font-size: calc(var(--u) * 0.44); font-weight: 600; }
+.op-tus__kucuk { display: none; }
 
-.op-tus__cikinti {
+/* İki karakterli tuş: solda üstte Shift'lisi, altta kendisi (gerçek klavyedeki gibi) */
+.op-tus__kapak--iki { flex-direction: column; justify-content: center; line-height: 0.95; }
+.op-tus__ust { font-size: max(14px, calc(var(--u) * 0.26)); font-weight: 500; color: var(--op-murekkep-2); }
+.op-tus__alt { font-size: calc(var(--u) * 0.34); font-weight: 600; }
+.op-tus__yazi { font-size: max(14px, calc(var(--u) * 0.24)); font-weight: 600; }
+
+/* Alt Gr karakteri: sağ altta, küçük ve soluk */
+.op-tus__kapak > .op-tus__altgr { position: absolute; right: 9%; bottom: 16%; font-family: var(--font-body); font-size: max(11px, calc(var(--u) * 0.2)); font-weight: 600; line-height: 1; color: #78716c; }
+
+/* F ve J çıkıntısı */
+.op-tus__kapak > .op-tus__cikinti {
     position: absolute;
-    bottom: 9%;
-    left: 34%;
-    width: 32%;
+    bottom: 20%;
+    left: 36%;
+    width: 28%;
     height: 3px;
     border-radius: 2px;
-    background: var(--op-murekkep);
+    background: currentColor;
 }
 
-/* Henüz öğrenilmemiş tuş: rengi soluk, harfi okunur. Klavye öğrendikçe renklenir */
-.op-tus.is-solgun .op-tus__kapak {
-    border-color: #a8977f;
-    background: linear-gradient(var(--ps), var(--ps)), #fff;
-    box-shadow: 0 3px 0 #b9a88f;
-    color: #6a5f55;
-}
+/* Henüz öğrenilmemiş tuş: renk çizgisi yok, harfi okunur. Klavye öğrendikçe renklenir */
+.op-tus.is-solgun .op-tus__kapak { background: var(--op-tus); color: #78716c; }
+.op-tus.is-solgun .op-tus__ust { color: inherit; }
+.op-tus.is-pasif .op-tus__kapak { background: #f0eeec; color: #78716c; }
+.op-tus.is-pasif .op-tus__ust { color: inherit; }
 
-.op-tus.is-pasif .op-tus__kapak { border-style: dashed; border-color: #a8977f; background: #efe3cf; box-shadow: none; color: #7b6f60; }
+/* Sıradaki tuş: klavyede dolu renkli tek tuş. Çerçevesi ellerin üstünde; hareket ve parıltı yok */
+.op-tus.is-hedef .op-tus__kapak { background: var(--p); color: var(--op-murekkep); }
 
-/* Sıradaki tuş: tam renk, kalın mürekkep kontur, parlak hale */
-.op-tus.is-hedef { z-index: 2; }
-
-.op-tus.is-hedef .op-tus__kapak {
+.op-tus.is-hedef .op-tus__kapak::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: 5;
     border: 3px solid var(--op-murekkep);
-    background: var(--p);
-    box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--op-murekkep);
-    color: var(--op-murekkep);
-    animation: op-hedef 1100ms ease-in-out infinite;
+    border-radius: calc(var(--u) * 0.14);
 }
 
-@keyframes op-hedef {
-    50% { transform: translateY(-3px); }
-}
-
-/* Yanlıştan sonra: doğru tuş büyür ve parlar */
-.op-tus.is-yardim .op-tus__kapak {
-    background: #fff;
-    box-shadow: 0 0 0 4px var(--p), 0 0 0 8px var(--op-murekkep), 0 0 26px 14px var(--op-altin);
-    transform: scale(1.14);
-    animation: none;
-}
-
-.op-tus[data-code="Space"].is-yardim .op-tus__kapak { transform: none; }
-.op-tus.is-hedef .op-tus__kapak--iki { border-width: 2px; }
+/* Yanlıştan sonra: doğru tuşun çerçevesi kalınlaşır */
+.op-tus.is-yardim .op-tus__kapak::after { inset: -5px; border-width: 5px; border-radius: calc(var(--u) * 0.18); }
 
 /* Shift ile yazılan karakter: tuşun üst karakteri öne çıkar */
-.op-tus.is-ust .op-tus__ust { font-size: calc(var(--u) * 0.34); opacity: 1; }
-.op-tus.is-ust .op-tus__alt { font-size: max(14px, calc(var(--u) * 0.26)); opacity: 0.6; }
-.op-tus.is-ust .op-tus__kucuk { opacity: 0.35; }
+.op-tus.is-ust .op-tus__ust { font-size: calc(var(--u) * 0.34); font-weight: 600; color: var(--op-murekkep); }
+.op-tus.is-ust .op-tus__alt { font-size: max(14px, calc(var(--u) * 0.26)); font-weight: 500; color: var(--op-murekkep-2); }
 
-.op-tus.is-down .op-tus__kapak { transform: translateY(3px); box-shadow: none; animation: none; }
-.op-tus.is-yanlis .op-tus__kapak { border-style: dashed; border-color: var(--op-murekkep); background: #e4dccf; box-shadow: none; }
-.op-tus.is-tutulu .op-tus__kapak { background: var(--op-murekkep); color: #fff; }
+.op-tus.is-down .op-tus__kapak { background: var(--op-cizgi); box-shadow: none; }
+.op-tus.is-yanlis .op-tus__kapak { background: var(--op-cizgi); outline: 2px dashed var(--op-murekkep-2); outline-offset: -4px; }
+.op-tus.is-tutulu .op-tus__kapak { background: var(--op-murekkep-2); color: #fff; }
 
-/* Eller: her el tek resim (880×674 çizim, 8,8 tuş × 8,55 sıra), tuş ızgarasına oturur; altındaki harf okunsun diye saydam.
-   Sıra 0 = sayı sırası; sayı sırası gizliyken (--sira: 4) resim bir sıra yukarı kayar. */
+/* Eller: her el tek resim (880×674 çizim, 8,8 tuş × 8,55 sıra), tuş ızgarasına oturur. Yarı saydam ve soluk; tuş yazıları
+   üstünde kalır. Sıra 0 = sayı sırası; sayı sırası gizliyken (--sira: 4) resim bir sıra yukarı kayar. */
 .op-eller {
     position: absolute;
     inset: 0;
@@ -329,7 +285,8 @@
     width: calc(var(--u) * 8.8);
     max-width: none;
     height: calc(var(--sy) * 8.55);
-    opacity: var(--op-el-saydam, 0.68);
+    opacity: var(--op-el-saydam, 0.5);
+    filter: saturate(0.55);
     user-select: none;
 }
 
@@ -344,11 +301,11 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: calc(var(--op-h) * 0.018);
+    justify-content: flex-end;               /* yazı klavyenin hemen üstünde: göz az yol alsın */
+    gap: calc(var(--op-h) * 0.024);
     min-height: 0;
-    padding: calc(var(--op-ust-yuk) * 0.3 + var(--op-h) * 0.014) min(10vw, calc(var(--op-h) * 0.3)) calc(var(--op-h) * 0.012);
-    background: radial-gradient(ellipse at 50% 35%, #fffdf6, var(--op-bez) 62%, #f2ddb8);
+    padding: calc(var(--op-h) * 0.012) min(8vw, calc(var(--op-h) * 0.2)) calc(var(--op-h) * 0.034);
+    background: var(--op-bez);
 }
 
 .op-yonerge {
@@ -356,19 +313,20 @@
     min-height: 1.5em;
     font-family: var(--font-body);
     font-size: clamp(1rem, calc(var(--op-h) * 0.034), 1.6rem);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.35;
     text-align: center;
     text-wrap: balance;
+    color: var(--op-murekkep-2);
 }
 
 .op-yonerge:empty { display: none; }
 
 .op-yonerge.is-yardim {
     padding: 2px 18px;
-    border: 2px solid var(--op-murekkep);
     border-radius: var(--r-hap);
-    background: #ffe9a8;
+    background: var(--op-sari);
+    color: var(--op-murekkep);
 }
 
 .op-yonerge.is-yardim strong { font-family: var(--font-display); font-weight: 700; }
@@ -386,13 +344,11 @@
 /* Levha ya da bilgi şeridi açıkken arkadaki metin görünmez (mini oyunun sahnesi kalır) */
 .op-oyun.is-serit:not([data-tur="oyun"]) :is(.op-alan, .op-yonerge) { visibility: hidden; }
 
-/* Tanıtım: kukla + kocaman tuş + cümle */
+/* Tanıtım: kocaman tuş + cümle */
 .op-alan--tanitim { flex-direction: row; gap: clamp(12px, 2.6vw, 44px); }
 
 .op-kukla { display: block; }
 .op-kukla > svg { display: block; width: 100%; height: 100%; overflow: visible; }
-
-.op-tanitim__kukla .op-kukla { width: calc(var(--op-h) * 0.15); height: calc(var(--op-h) * 0.29); }
 
 .op-tanitim__tus {
     display: flex;
@@ -404,10 +360,9 @@
     min-width: calc(var(--op-h) * 0.22);
     height: calc(var(--op-h) * 0.2);
     padding: 0 calc(var(--op-h) * 0.03);
-    border: 4px solid var(--op-murekkep);
-    border-radius: calc(var(--op-h) * 0.035);
+    border: 3px solid var(--op-murekkep);
+    border-radius: calc(var(--op-h) * 0.03);
     background: var(--p);
-    box-shadow: 0 7px 0 var(--op-murekkep);
     font-size: calc(var(--op-h) * 0.075);
     font-weight: 700;
     line-height: 1;
@@ -447,7 +402,7 @@
 }
 
 .op-tanitim__kardes { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 4px; border-radius: 10px; white-space: nowrap; }
-.op-tanitim__kardes.is-bu { background: #ffe9a8; box-shadow: inset 0 0 0 2px var(--op-murekkep); }
+.op-tanitim__kardes.is-bu { background: var(--op-sari); }
 
 .op-tanitim__kardes kbd {
     min-width: 1.7em;
@@ -473,17 +428,17 @@
     box-sizing: border-box;
     width: var(--k);
     height: calc(var(--k) * 1.12);
-    border: 3px solid #cdb68f;
+    border: 2px solid var(--op-cizgi);
     border-radius: calc(var(--k) * 0.16);
-    background: #fff;
+    background: var(--op-tus);
     font-size: calc(var(--k) * 0.62);
     font-weight: 600;
     line-height: 1;
 }
 
-.op-kutu.is-etkin { border-color: var(--op-murekkep); background: #ffe9a8; box-shadow: 0 5px 0 var(--op-murekkep); transform: translateY(-4px); }
-.op-kutu.is-dogru { border-color: #35752a; background: #e2f5da; }
-.op-kutu.is-duzeltildi { border-color: #8f6200; background: #fff1c9; }
+.op-kutu.is-etkin { border: 3px solid var(--op-murekkep); background: var(--op-sari); }
+.op-kutu.is-dogru { background: var(--op-yatak); color: var(--op-murekkep-2); }
+.op-kutu.is-duzeltildi { border-style: dashed; border-color: #b45309; background: var(--op-yatak); color: var(--op-murekkep-2); }
 .op-kutu.is-yanlis { animation: op-salin 320ms ease-out; }
 
 .op-kutu__tik {
@@ -492,13 +447,13 @@
     top: -10px;
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
-    background: #35752a;
+    background: #15803d;
     color: #fff;
     font-family: var(--font-body);
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 900;
 }
 
@@ -526,10 +481,11 @@
 .op-satir.is-etkin { color: var(--op-murekkep); }
 .op-harf { display: inline-block; padding: 0 3px; border-radius: 6px; line-height: 1.24; }
 .op-harf--bosluk { width: 0.42em; }
-.op-harf.is-dogru { color: #2f6b25; }
-.op-harf.is-duzeltildi { color: #7d5600; background: #fff1c9; }
-.op-harf.is-yanlis { color: #7d5600; background: #ffe0b8; }
-.op-harf.is-imlec { background: #ffe08a; color: var(--op-murekkep); box-shadow: 0 0 0 2px var(--op-murekkep); }
+/* Yazılan harf geri çekilir (soluk), göz sıradakinde kalır */
+.op-harf.is-dogru { color: #78716c; }
+.op-harf.is-duzeltildi { color: #92400e; background: var(--op-sari); }
+.op-harf.is-yanlis { color: #92400e; background: #fde68a; }
+.op-harf.is-imlec { background: #fde68a; color: var(--op-murekkep); box-shadow: 0 0 0 2px var(--op-murekkep); }
 
 .op-olcum {
     display: flex;
@@ -543,14 +499,14 @@
     font-variant-numeric: tabular-nums;
 }
 
-.op-olcum__oge { min-width: 8.4em; padding: 5px 12px; border-radius: var(--r-hap); background: var(--op-bez); text-align: center; white-space: nowrap; }
+.op-olcum__oge { min-width: 8.4em; padding: 5px 12px; border-radius: var(--r-hap); background: var(--op-yatak); text-align: center; white-space: nowrap; }
 .op-oyun[data-tur="satir"].is-olcum .op-olcum { visibility: visible; }
 .op-oyun:not([data-tur="satir"]) .op-olcum,
 .op-oyun[data-mod="tanitim"] .op-olcum { display: none; }
 /* Tekrar şeridinde yalnız doğruluk ve hedef: hız gösterilmez */
 .op-oyun[data-sonuc="tekrar"] .op-olcum__oge--hiz { display: none; }
 
-/* Sonuç levhası: yukarıdan iner, sahnenin önünde asılı durur */
+/* Sonuç şeridi: sahnenin önünde */
 .op-serit {
     position: absolute;
     inset: 0;
@@ -562,7 +518,7 @@
     gap: 6px;
     visibility: hidden;
     padding: 8px min(24vw, 230px);
-    background: rgba(255, 244, 224, 0.94);
+    background: rgba(245, 245, 244, 0.96);
     opacity: 0;
     text-align: center;
     transition: opacity 180ms ease-out, visibility 0s 180ms;
@@ -600,9 +556,9 @@
     max-width: calc(100% - 24px);
     box-sizing: border-box;
     padding: 6px 18px;
-    border: 3px solid var(--op-murekkep);
+    border: 2px solid var(--op-murekkep);
     border-radius: 14px;
-    background: #ffe9a8;
+    background: var(--op-sari);
     font-size: 1.1rem;
     text-align: center;
     transform: translateX(-50%);
@@ -613,18 +569,17 @@
 
 .op-canli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ── 4. Seçici: gişe ve yedi afiş ── */
+/* ── 4. Seçici: yedi afiş ── */
 .op-picker {
     --op-ust-yuk: clamp(26px, calc(var(--op-h) * 0.07), 60px);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: calc(var(--op-h) * 0.018);
-    padding: calc(var(--op-ust-yuk) * 1.3 + var(--op-h) * 0.02) min(9.6vw, calc(var(--op-h) * 0.29)) calc(var(--op-h) * 0.03);
-    background: radial-gradient(ellipse at 50% 30%, #fffdf6, var(--op-bez) 60%, #f0d9b0);
+    padding: calc(var(--op-h) * 0.05) min(8vw, calc(var(--op-h) * 0.2)) calc(var(--op-h) * 0.04);
+    background: var(--op-bez);
 }
 
-.op-picker::before { z-index: 2; }
 .op-picker__bas { text-align: center; }
 .op-picker__title { margin: 0; font-size: clamp(1.5rem, calc(var(--op-h) * 0.062), 3rem); font-weight: 700; line-height: 1.15; color: var(--op-murekkep); }
 .op-picker__ipucu { margin: 2px 0 0; font-family: var(--font-body); font-size: clamp(1rem, calc(var(--op-h) * 0.03), 1.4rem); font-weight: 600; text-wrap: balance; }
@@ -634,25 +589,25 @@
     display: inline-block;
     min-width: 1.5em;
     margin-right: 2px;
-    border: 2px solid var(--op-murekkep);
+    border: 2px solid var(--op-cizgi);
     border-radius: 7px;
-    background: #fff;
+    background: var(--op-tus);
     font-family: var(--font-display);
 }
 
 .op-picker__afisler { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(6px, 1vw, 18px); flex: 1 1 0; min-height: 0; max-height: calc(var(--op-h) * 0.5); }
 
 .op-picker__kart {
-    --zemin: #8fd0d8;
+    --zemin: #cffafe;
     display: flex;
     flex-direction: column;
     min-width: 0;
     min-height: 0;
     padding: 0;
     overflow: hidden;
-    border: 3px solid var(--op-murekkep);
+    border: 2px solid var(--op-cizgi);
     border-radius: 14px;
-    background: var(--op-bez);
+    background: var(--op-tus);
     color: var(--op-murekkep);
     font-family: var(--font-display);
     cursor: pointer;
@@ -660,20 +615,20 @@
     transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.op-picker__kart:nth-child(2) { --zemin: #f3b98a; }
-.op-picker__kart:nth-child(3) { --zemin: #a9c98d; }
-.op-picker__kart:nth-child(4) { --zemin: #9db7ea; }
-.op-picker__kart:nth-child(5) { --zemin: #e6a5b6; }
-.op-picker__kart:nth-child(6) { --zemin: #c3aee6; }
-.op-picker__kart:nth-child(7) { --zemin: #e8c76a; }
-.op-picker__kart[aria-pressed="true"] { transform: translateY(-6px); box-shadow: 0 0 0 4px var(--op-altin), 0 10px 0 4px var(--op-murekkep); }
-.op-picker__sahne { display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; min-height: 0; overflow: hidden; background: radial-gradient(ellipse 62% 48% at 50% 74%, rgba(255, 255, 255, 0.55), transparent) var(--zemin); border-bottom: 3px solid var(--op-murekkep); }
+.op-picker__kart:nth-child(2) { --zemin: #ffedd5; }
+.op-picker__kart:nth-child(3) { --zemin: #dcfce7; }
+.op-picker__kart:nth-child(4) { --zemin: #e0f2fe; }
+.op-picker__kart:nth-child(5) { --zemin: #ffe4e6; }
+.op-picker__kart:nth-child(6) { --zemin: #ede9fe; }
+.op-picker__kart:nth-child(7) { --zemin: #fef3c7; }
+.op-picker__kart[aria-pressed="true"] { border-color: var(--op-murekkep); box-shadow: 0 0 0 3px var(--op-altin); }
+.op-picker__sahne { display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; min-height: 0; overflow: hidden; background: var(--zemin); }
 .op-picker__sahne .op-kukla { flex: 0 0 62%; height: 96%; margin: 0 -7%; }
 .op-picker__kart:nth-child(7) .op-kukla { flex-basis: 42%; margin: 0 -4.5%; }
 .op-picker__yazi { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px 7px; line-height: 1.15; }
 .op-picker__no { font-family: var(--font-body); font-size: 0.95rem; font-weight: 800; color: var(--op-murekkep-2); }
 .op-picker__ad { font-size: clamp(1rem, 1.45vw, 1.7rem); font-weight: 700; }
-.op-picker__ornek { font-size: clamp(0.875rem, 1.15vw, 1.4rem); font-weight: 600; color: #7a3d1c; white-space: nowrap; }
+.op-picker__ornek { font-size: clamp(0.875rem, 1.15vw, 1.4rem); font-weight: 600; color: var(--op-murekkep-2); white-space: nowrap; }
 
 .op-picker__alt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px clamp(14px, 2vw, 32px); }
 .op-picker__secili { grid-column: 1; display: flex; align-items: baseline; gap: 12px; margin: 0; font-size: clamp(1.05rem, calc(var(--op-h) * 0.036), 1.7rem); }
@@ -685,9 +640,9 @@
     min-width: clamp(44px, calc(var(--op-h) * 0.066), 62px);
     height: clamp(44px, calc(var(--op-h) * 0.066), 62px);
     padding: 0 4px;
-    border: 2px solid var(--op-murekkep);
+    border: 2px solid var(--op-cizgi);
     border-radius: 10px;
-    background: #fff;
+    background: var(--op-tus);
     color: var(--op-murekkep);
     font-family: var(--font-display);
     font-size: clamp(1.1rem, calc(var(--op-h) * 0.03), 1.6rem);
@@ -696,8 +651,8 @@
     touch-action: manipulation;
 }
 
-/* Gösteri (mini oyun) bileti altın */
-.op-picker__bolum--oyun { background: var(--op-altin); }
+/* Mini oyun bölümü sarı */
+.op-picker__bolum--oyun { background: #fde68a; }
 
 .op-picker__kisim {
     grid-column: 2;
@@ -705,10 +660,9 @@
     align-self: center;
     padding: 0 clamp(26px, 3.4vw, 60px);
     height: clamp(60px, calc(var(--op-h) * 0.13), 104px);
-    border: 4px solid var(--op-murekkep);
+    border: 0;
     border-radius: 20px;
-    background: var(--op-kadife);
-    box-shadow: 0 6px 0 var(--op-murekkep);
+    background: var(--dugme-dolgu);
     color: #fff;
     font-family: var(--font-display);
     font-size: clamp(1.5rem, calc(var(--op-h) * 0.06), 2.8rem);
@@ -717,13 +671,12 @@
     touch-action: manipulation;
 }
 
-.op-picker__kisim:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--op-murekkep); }
+.op-picker__kisim:active { transform: scale(0.98); }
 
 @media (hover: hover) and (pointer: fine) {
-    .op-dugme:hover:not(:disabled) { background: #ffe9a8; }
+    .op-dugme:hover:not(:disabled) { background: var(--op-sari); }
     .op-picker__kart[aria-pressed="false"]:hover { transform: translateY(-4px); }
-    .op-picker__bolum:hover { background: #ffe9a8; }
-    .op-picker__kisim:hover { background: #b92d46; }
+    .op-picker__bolum:hover { background: var(--op-sari); }
 }
 
 /* ── 5. Dar ekran ve dokunmatik: klavye ekranı doldurur, eller yok ── */
@@ -736,31 +689,35 @@
 
 .op-oyun--dar.op-oyun--sayili,
 .op-oyun--dar.op-oyun--sayili[data-tur="oyun"] { --sy: clamp(31px, calc(var(--op-h) * 0.08), 74px); }
-.op-oyun--dar .op-ekran { height: calc(var(--sira) * var(--sy) + 8px); }
-.op-oyun--dar .op-ekran-kap { padding-top: 6px; }
-.op-oyun--dar .op-tus { padding: 1px 1px 3px; }
-.op-oyun--dar .op-tus__buyuk { font-size: min(calc(var(--u) * 0.56), calc(var(--sy) * 0.5)); }
-.op-oyun--dar .op-tus__kucuk { font-size: min(calc(var(--u) * 0.44), calc(var(--sy) * 0.4)); }
-.op-oyun--dar .op-tus__alt { font-size: min(calc(var(--u) * 0.5), calc(var(--sy) * 0.38)); }
-.op-oyun--dar .op-tus__ust { font-size: min(calc(var(--u) * 0.44), calc(var(--sy) * 0.3)); }
-.op-oyun--dar .op-tus.is-hedef .op-tus__kapak { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--op-murekkep); }
-.op-oyun--dar .op-tus.is-yardim .op-tus__kapak { box-shadow: 0 0 0 3px var(--p), 0 0 0 5px var(--op-murekkep), 0 0 18px 9px var(--op-altin); }
-.op-oyun--dar .op-alan--satir { --op-satir-yazi: clamp(22px, min(calc(var(--op-h) * 0.066), 5vw), 52px); }
-.op-oyun--dar .op-tus__yazi { font-size: clamp(14px, calc(var(--sy) * 0.32), 24px); }
-.op-oyun--dar .op-tus__kapak { gap: 1px; border-width: 1.5px; border-radius: 7px; }
-.op-oyun--dar .op-tus__kapak--shift .op-tus__yazi { font-size: clamp(14px, calc(var(--u) * 0.42), 20px); letter-spacing: -0.05em; }
 
-/* Telefon: tuş küçük, iki harf sığmaz. Tek karakter, iri: o an yazacağı. Shift açıkken (ya da sıradaki karakter
-   Shift istiyorsa o tuşta) üst karakter görünür. Telefonun kendi klavyesi de böyle davranır */
-@media (max-width: 599px), (max-height: 500px) {
-    .op-oyun--dar .op-ekran:not(.is-ustte) .op-tus:not(.is-ust) :is(.op-tus__buyuk, .op-tus__ust),
-    .op-oyun--dar .op-ekran.is-ustte :is(.op-tus__kucuk, .op-tus__alt),
-    .op-oyun--dar .op-tus.is-ust :is(.op-tus__kucuk, .op-tus__alt) { display: none; }
-    .op-oyun--dar .op-tus :is(.op-tus__buyuk, .op-tus__kucuk, .op-tus__ust, .op-tus__alt) { font-size: min(calc(var(--u) * 0.72), calc(var(--sy) * 0.62)); font-weight: 700; opacity: 1; }
+/* Tablet ve akıllı tahta: gerçek klavyenin 15 sütunu ve kaymaları. Tuş enine çok uzamasın: tahtada klavye ortada durur */
+.op-oyun--dar.op-oyun--tam,
+.op-oyun--dar.op-oyun--tam[data-tur="oyun"] {
+    --sy: clamp(34px, min(calc(var(--op-h) * 0.088), calc((100vw - 16px) / 15)), 100px);
+    --u: min(calc((100vw - 16px) / 15), calc(var(--sy) * 1.2));
 }
 
+.op-oyun--dar .op-ekran { height: calc(var(--sira) * var(--sy) + 8px); }
+.op-oyun--dar .op-ekran-kap { padding-top: 8px; }
+.op-oyun--dar:not(.op-oyun--tam) .op-ekran-kap { padding-top: 6px; }
+.op-oyun--dar .op-alan--satir { --op-satir-yazi: clamp(22px, min(calc(var(--op-h) * 0.066), 5vw), 58px); }
+
+/* Telefonun sıkışık düzeni */
+.op-ekran--sikisik .op-tus { padding: 1px 1px 3px; }
+.op-ekran--sikisik .op-tus__kapak { border-radius: 7px; }
+.op-ekran--sikisik .op-tus__altgr { display: none; }
+.op-ekran--sikisik .op-tus__yazi { font-size: clamp(14px, calc(var(--sy) * 0.32), 24px); }
+.op-ekran--sikisik .op-tus__kapak--shift .op-tus__yazi { font-size: clamp(14px, calc(var(--u) * 0.42), 20px); letter-spacing: -0.05em; }
+.op-ekran--sikisik .op-tus__alt { font-size: min(calc(var(--u) * 0.5), calc(var(--sy) * 0.38)); }
+
+/* Tuş küçük, iki karakter sığmaz. Tek karakter, iri: o an yazacağı. Shift açıkken (ya da sıradaki karakter
+   Shift istiyorsa o tuşta) üst karakter görünür. Telefonun kendi klavyesi de böyle davranır */
+.op-ekran--sikisik .op-tus :is(.op-tus__buyuk, .op-tus__kucuk, .op-tus__ust, .op-tus__alt) { display: block; font-size: min(calc(var(--u) * 0.72), calc(var(--sy) * 0.6)); font-weight: 600; color: inherit; }
+.op-ekran--sikisik:not(.is-ustte) .op-tus:not(.is-ust) :is(.op-tus__buyuk, .op-tus__ust),
+.op-ekran--sikisik.is-ustte :is(.op-tus__kucuk, .op-tus__alt),
+.op-ekran--sikisik .op-tus.is-ust :is(.op-tus__kucuk, .op-tus__alt) { display: none; }
+
 @media (max-width: 900px) {
-    .op-perde { display: none; }
     .op-sahne { padding-right: 16px; padding-left: 16px; }
     .op-serit { padding: 8px 20px; }
     .op-serit__kukla--sol { left: 8px; }
@@ -786,7 +743,6 @@
     .op-tanitim__tus { height: calc(var(--op-h) * 0.15); }
     .op-tanitim__buyuk { font-size: calc(var(--op-h) * 0.1); }
     .op-tanitim__kucuk { font-size: calc(var(--op-h) * 0.08); }
-    .op-tanitim__kukla .op-kukla { width: calc(var(--op-h) * 0.1); height: calc(var(--op-h) * 0.19); }
     .op-oyun .op-alan--satir { --op-satir-yazi: clamp(22px, 6.4vw, 30px); }
     .op-serit__kukla { width: 74px; height: 146px; }
     .op-serit { justify-content: flex-start; padding-top: 12%; }
@@ -808,7 +764,7 @@
     .op-picker__title { font-size: 1.35rem; }
     .op-picker__kart { flex-direction: row; }
     .op-picker__kart:last-child { grid-column: 1 / -1; }
-    .op-picker__sahne { flex: 0 0 62px; border-right: 3px solid var(--op-murekkep); border-bottom: 0; }
+    .op-picker__sahne { flex: 0 0 62px; }
     .op-picker__sahne .op-kukla { flex-basis: 84%; }
     .op-picker__sahne .op-kukla + .op-kukla { display: none; }
     .op-picker__yazi { flex: 1; justify-content: center; min-width: 0; padding: 2px 4px; }
@@ -827,10 +783,8 @@
     .op-picker { height: auto; min-height: var(--op-h); padding-right: 14px; padding-left: 14px; }
     .op-picker__afisler { flex: none; grid-auto-rows: 118px; max-height: none; }
     .op-picker__no { display: none; }
-    .op-ust::before, .op-picker::before { height: var(--op-ust-yuk); }
-    .op-picker { padding-top: calc(var(--op-ust-yuk) + 4px); }
+    .op-picker { padding-top: 10px; }
     .op-oyun .op-sahne { padding: 2px 12px; gap: 2px; }
-    .op-perde { display: none; }
     .op-oyun .op-alan--satir { --op-satir-yazi: 22px; --op-satir-yuk: 30px; }
     .op-kutu { --k: min(42px, 11.6vw); }
     /* Dokunmatik ve yatık: sahneye en az 62 px kalsın, kalanı tuşların (5 sıralıda da) */
@@ -844,7 +798,6 @@
 
 /* Çok kısa dik telefon (adres çubuğu açık, 320 px): tanıtım küçülür */
 @media (max-height: 500px) and (max-width: 479px) {
-    .op-tanitim__kukla .op-kukla { width: 26px; height: 50px; }
     .op-tanitim__tus { height: 46px; border-width: 3px; font-size: 24px; }
     .op-tanitim__buyuk { font-size: 30px; }
     .op-tanitim__kucuk { font-size: 24px; }
@@ -860,8 +813,7 @@
     .op-oyun[data-mod="kutu"] .op-alan { flex: none; width: auto; }
     /* Tanıtım: tek sıra; I/İ notu cümlenin yanında */
     .op-alan--tanitim { flex-wrap: nowrap; }
-    .op-tanitim__kukla .op-kukla { width: 30px; height: 58px; }
-    .op-tanitim__tus { min-width: 74px; height: 48px; border-width: 3px; box-shadow: 0 4px 0 var(--op-murekkep); font-size: 24px; }
+    .op-tanitim__tus { min-width: 74px; height: 48px; font-size: 24px; }
     .op-tanitim__buyuk { font-size: 32px; }
     .op-tanitim__kucuk { font-size: 26px; }
     .op-tanitim__yazi { display: flex; align-items: center; gap: 14px; max-width: none; }
@@ -879,29 +831,26 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .op-tus.is-hedef .op-tus__kapak,
     .op-kutu.is-yanlis,
     .op-tanitim__tus.is-yanlis,
     .op-serit.is-acik .op-serit__kukla { animation: none; }
-    .op-parmak__ic,
     .op-satirlar__ic,
     .op-picker__kart { transition: none; }
 }
 
 /* ── 6. Mini oyunlar: ortak kök, can göstergesi, durma şeridi (sahneler on-parmak-oyun1.css / oyun2.css) ── */
-.op-oyun[data-tur="oyun"] .op-sahne { gap: 0; padding: calc(var(--op-ust-yuk) * 0.3) 0 0; }
-.op-oyun[data-tur="oyun"] .op-perde { width: min(5vw, calc(var(--op-h) * 0.15)); }
+.op-oyun[data-tur="oyun"] .op-sahne { gap: 0; padding: 0; }
 
 /* Yönerge sahnenin üst kenarında, ortada bir levha: yükseklik yemez */
 .op-oyun[data-tur="oyun"] .op-yonerge {
     position: absolute;
-    top: calc(var(--op-ust-yuk) * 0.3 + 6px);
+    top: 6px;
     left: 50%;
     z-index: 1;
     min-height: 0;
     padding: 3px 18px;
     border-radius: var(--r-hap);
-    background: rgba(255, 244, 224, 0.92);
+    background: rgba(250, 250, 249, 0.94);
     font-size: clamp(0.95rem, calc(var(--op-h) * 0.028), 1.35rem);
     white-space: nowrap;
     transform: translateX(-50%);
@@ -909,7 +858,8 @@
 
 .op-alan--oyun { flex: 1 1 auto; align-self: stretch; gap: 0; }
 
-.op-mini { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--op-bez); }
+/* Sahnelerin çizimleri aynı, renkleri biraz geri çekilir: yazı öne çıksın */
+.op-mini { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--op-bez); filter: saturate(0.72); }
 
 .op-mini__svg {
     display: block;
@@ -1031,7 +981,7 @@
     .op-mini__devam strong { font-size: 1.05rem; }
     .op-mini__devam span { font-size: 0.95rem; }
     .op-oyun[data-tur="oyun"] .op-yonerge { top: auto; bottom: 2px; padding: 1px 14px; font-size: 0.9rem; }
-    .op-oyun[data-tur="oyun"]:has(.op-elma) .op-yonerge { top: calc(var(--op-ust-yuk) * 0.3 + 50px); bottom: auto; }      /* yerde fareler var */
+    .op-oyun[data-tur="oyun"]:has(.op-elma) .op-yonerge { top: 50px; bottom: auto; }      /* yerde fareler var */
 }
 
 /* Telefonda yönerge altta durur: Caps bandı ve "Oyun durdu" şeridi açıkken yerini onlara bırakır */

@@ -25,8 +25,8 @@
    sonuç şeridi; öncelik: önce %80 (hiç basmadan canları bitirmek de tekrar), sonra can (en çok 1 yıldız, akış sürer).
    Oyun bölüm değişiminde, kısım sonunda ve destroy()'da durdur() edilir. Bilinmeyen oyun adı → console.error + bölüm atlanır.
    Oyun bölümünde ekran klavyesi küçülür (css .op-oyun[data-tur="oyun"]). ayar.hizKat: çocuğun son hızı / hedef hız.
-   Eller her kısımda açık (El düğmesi kapatır). Fiziksel klavyesi olmayan aygıtta (dokunmatik) ve dar ekranda klavye
-   ekranı doldurur, eller yoktur; ekran tuşlarına parmakla basılır, fareyle basılmaz; ilk gerçek tuş basışında masaüstü düzenine döner.
+   Eller her kısımda açık (El düğmesi kapatır). Klavye bütün sıralarıyla gerçek Türkçe Q'dur; tablet ve akıllı tahtada da öyle
+   (fiziksel klavyesi olmayan aygıt: ekranı doldurur, eller yoktur). Yalnız telefonda ve dar pencerede sıkışık düzene geçer; ekran tuşlarına parmakla basılır, fareyle basılmaz; ilk gerçek tuş basışında masaüstü düzenine döner.
    Yıldız: her bölüm geçildiği ANDA, kısımdaki payıyla yazılır (yildizYaz): çıkan çocuk yitirmez, yalnız son bölümü
    oynayan da bütün kısmın yıldızını almaz. Her bölümün EN İYİ yıldızı saklanır (ayar opBolumYildiz) → pay girişler
    arasında birikir, kısmı günlere bölen çocuk da 3 yıldız alır. Kısım sonunda motora aynı değer gider.
@@ -237,21 +237,11 @@ const OnParmak = (() => {
         return kap;
     }
 
-    // Tiyatronun resimleri CSS'e değişkenle gider (adres sürüm damgalı; resim yoksa düz renk kalır)
-    function dekorYaz(root) {
-        ['perde', 'sacak', 'zemin'].forEach((ad) => {
-            const yol = window.OnParmakOyunOrtak.resimYolu(ad);
-            if (yol) root.style.setProperty('--op-r-' + ad, 'url("' + yol + '")');
-        });
-        root.append(el('div', 'op-perde op-perde--sol'), el('div', 'op-perde op-perde--sag'));
-    }
-
     // ── Başlangıç seçici: 7 afiş (kısım) + seçili kısmın numaralı biletleri + "Başla". İlk odak Başla (Enter = baştan) ──
     // Bütün biletler DOM'da durur (derin bağlantı, araçlar ve testler numarayla başlatır); yalnız seçili kısmınki görünür.
     function seciciKur() {
         container.innerHTML = '';
         const root = el('div', 'op-picker');
-        dekorYaz(root);
         const bas = el('div', 'op-picker__bas');
         bas.appendChild(el('h2', 'op-picker__title', 'Nereden başlamak istersin?'));
         const ipucu = el('p', 'op-picker__ipucu');
@@ -337,7 +327,6 @@ const OnParmak = (() => {
     function oyunKur() {
         container.innerHTML = '';
         const root = el('div', 'op-oyun');
-        dekorYaz(root);
 
         const ust = el('div', 'op-ust');
         const ilerleme = el('div', 'op-ilerleme');
@@ -388,7 +377,7 @@ const OnParmak = (() => {
         root.appendChild(canli);
 
         container.appendChild(root);
-        ekran = window.OnParmakEkran.olustur(ekranKap, { el: !darMi(), klavye: klavyeAcik, dokunmatik: darMi(), basinca: dokunusBasis, shiftte: dokunusShift });
+        ekran = window.OnParmakEkran.olustur(ekranKap, { el: !darMi(), klavye: klavyeAcik, dokunmatik: darMi(), tam: tamSigar(), basinca: dokunusBasis, shiftte: dokunusShift });
         els = { root, ilerlemeNo, ilerlemeAd, elDugme, klavyeDugme, caps, sahne, yonerge, alan, olcum,
             hizDeger, dogrulukDeger, serit, canli };
     }
@@ -442,13 +431,18 @@ const OnParmak = (() => {
 
     // Dar düzen: dokunmatik aygıt ya da küçük pencere → tuşlar ekranı doldurur, eller yok
     const darMi = () => dokunmatik() || (container && container.clientWidth < 600);
+    // Gerçek klavye düzeninin 15 sütunu ve 5 sırası parmağa yeter mi: tablet ve akıllı tahta evet, telefon hayır
+    const tamSigar = () => container.clientWidth >= 700 && window.innerHeight > 500;
 
     function ekranAyarla() {
         if (!ekran) return;
         const dar = darMi();
+        const tam = !dar || tamSigar();
+        const sayi = tam || kisimSayili(kisimIdx);       // telefonda sayı sırası yalnız sayılı kısımlarda
         els.root.classList.toggle('op-oyun--dar', dar);
-        els.root.classList.toggle('op-oyun--sayili', kisimSayili(kisimIdx));
-        ekran.ayarla({ sayi: kisimSayili(kisimIdx), ogrenilen: ogrenilenler(), dokunmatik: dar });
+        els.root.classList.toggle('op-oyun--tam', tam);
+        els.root.classList.toggle('op-oyun--sayili', sayi);
+        ekran.ayarla({ sayi, ogrenilen: ogrenilenler(), dokunmatik: dar, tam });
         ekranGuncelle();
     }
 
@@ -688,7 +682,7 @@ const OnParmak = (() => {
         if (tanim && typeof tanim.durdur === 'function') tanim.durdur();
     }
 
-    // ── Tanıtım (basışlar sayılmaz): kukla kendi tuşunu gösterir ──
+    // ── Tanıtım (basışlar sayılmaz): büyük tuş, cümle; altta el o tuşu gösterir ──
     function tanitimGoster() {
         mod = 'tanitim';
         const a = tanitimAdimlari[tanitimIdx];
@@ -742,9 +736,7 @@ const OnParmak = (() => {
             yazi.appendChild(n);
             duyuru += notlar === 'ı' ? ' Bu tuş noktasız ı yazar.' : ' Bu tuş noktalı i yazar.';
         }
-        const kuklalar = el('div', 'op-tanitim__kukla');
-        kuklalar.appendChild(kuklaCiz(parmak, 'sevin'));
-        alan.append(kuklalar, kapakEl, yazi);
+        alan.append(kapakEl, yazi);
         duyur(duyuru);
         durumYaz();
     }
