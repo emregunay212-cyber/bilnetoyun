@@ -31,7 +31,7 @@ jobs:
             rm -rf /tmp/kod && mkdir /tmp/kod && git archive FETCH_HEAD | tar -x -C /tmp/kod
             cp tests/gecici-ekran.spec.js /tmp/kod/tests/
             ln -s "$PWD/node_modules" /tmp/kod/node_modules
-            (cd /tmp/kod && CIKTI=/tmp/out/$AD npx playwright test tests/gecici-ekran.spec.js --workers=4 --retries=1 2>&1 | tail -60 | tee /tmp/out/$AD.log) || true
+            (cd /tmp/kod && CIKTI=/tmp/out/$AD npx playwright test tests/gecici-ekran.spec.js --workers=8 --retries=1 2>&1 | tail -60 | tee /tmp/out/$AD.log) || true
           done < gecici-hedef.txt
       - name: Yaz
         run: |
