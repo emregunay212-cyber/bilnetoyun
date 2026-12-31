@@ -1,0 +1,40 @@
+# GEÇİCİ: On Parmak ekran görüntüleri. Yalnız bu dalda; görüntüler gecici/on-parmak-ekran-cikti dalına yazılır.
+name: Gecici ekran
+on:
+  push:
+    branches: ['gecici/on-parmak-ekran']
+permissions:
+  contents: write
+concurrency:
+  group: gecici-ekran
+  cancel-in-progress: true
+jobs:
+  cek:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium --only-shell
+      - name: Çek
+        run: |
+          mkdir -p /tmp/out
+          while read -r AD DAL; do
+            [ -n "$AD" ] || continue
+            git fetch -q --depth=1 origin "$DAL"
+            rm -rf /tmp/kod && mkdir /tmp/kod && git archive FETCH_HEAD | tar -x -C /tmp/kod
+            cp tests/gecici-ekran.spec.js /tmp/kod/tests/
+            ln -s "$PWD/node_modules" /tmp/kod/node_modules
+            (cd /tmp/kod && CIKTI=/tmp/out/$AD npx playwright test tests/gecici-ekran.spec.js --workers=4 --retries=1 2>&1 | tail -60 | tee /tmp/out/$AD.log) || true
+          done < gecici-hedef.txt
+      - name: Yaz
+        run: |
+          cd /tmp/out && git init -q -b cikti && git config user.name gecici && git config user.email gecici@users.noreply.github.com
+          git add -A && git commit -qm "gecici goruntuler"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cikti:gecici/on-parmak-ekran-cikti
