@@ -94,13 +94,21 @@
             disk.push(kopya());
         }
         const goster = (t) => anda(disk, t, XY);
-        function farkEkle(a, b) { kay.x += a.x - b.x; kay.y += a.y - b.y; if (uz(kay.x, kay.y) > 260) kay.x = kay.y = kay.vx = kay.vy = 0; }
+        function farkEkle(a, b) { kay.x += a.x - b.x; kay.y += a.y - b.y; if (uz(kay.x, kay.y) > 420) kay.x = kay.y = kay.vx = kay.vy = 0; }
         /** Çizim anını değiştirir; disk sıçramaz, fark yumuşak kapanır. */
         const atla = (t) => { farkEkle(goster(q), goster(t)); q = t; hiz = 0; };
         /** Farkı yay gibi kapatır (hız kesintisiz): disk elime yakınken çabuk, uzaktayken belli etmeden. */
         function kapat() {
             const w = uz(cikti.x - ben.x, cikti.y - ben.y) < R + 120 ? 0.3 : 0.14;
             for (const [k, v] of [['x', 'vx'], ['y', 'vy']]) { kay[v] += -2 * w * kay[v] - w * w * kay[k]; kay[k] += kay[v]; }
+        }
+
+        /** Haberin anı, içindeki tokmağımla ince ayarlanır: elim oradan tam ne zaman geçti (±60 ms; el duruyorsa ayar yok). */
+        function inceAyar(t, v) {
+            const a = elim(t - 60), b = elim(t + 60); let en = uz(elim(t).x - v.gx, elim(t).y - v.gy) - 1, iyi = 0;
+            if (uz(a.x - b.x, a.y - b.y) < 40) return t;
+            for (let g = 5; g <= 60; g += 5) for (const k of [g, -g]) { const e = elim(t + k), u = uz(e.x - v.gx, e.y - v.gy); if (u < en - 0.5) { en = u; iyi = k; } }
+            return Math.min(T, t + iyi);
         }
 
         /** Haber öngörüyle uyuşuyor mu: ±45 ms içinde disk oradan, aynı yönde geçiyor. */
@@ -149,15 +157,15 @@
                     const g = uz(v.pvx - once.pvx, v.pvy - once.pvy);
                     if (g > 1.6 && uz(v.hx - v.px, v.hy - v.py) < 80 && uz(v.gx - v.px, v.gy - v.py) > 80) olay.push({ t: Math.max(t, q), e: ['vurus', v.px, v.py, g, 0] });
                 }
-                if (!disk.length || !dogru(t, v)) yenidenOyna(t, v); else { o.hx = v.hx; o.hy = v.hy; }
+                if (!disk.length || !dogru(t, v)) { son.t = inceAyar(t, v); yenidenOyna(son.t, v); } else { o.hx = v.hx; o.hy = v.hy; }
             },
             /** Bir adım: tokmak (x, y)'ye yürür. oyna: disk hareketli mi (geri sayımda, golde ve bağlantı susunca durur). Dönen: çizilecekler. */
             adim(x, y, oyna) {
                 T += S.ADIM;
                 ben.hx = x; ben.hy = y; cikti.olay = [];
-                let elDegdi = false;
+                const once = { x: ben.x, y: ben.y }; let elDegdi = false;
                 const surer = oyna && disk.length > 0 && T - son.gelis <= SUS;
-                if (surer) { yurut(); if (W.olay.some((e) => e[0] === 'vurus' && e[4] === 1)) { vurdum = T; elDegdi = true; } }
+                if (surer) { yurut(); if (W.olay.some((e) => e[0] === 'vurus' && e[4] === 1)) { vurdum = T; elDegdi = uz(ben.x - once.x, ben.y - once.y) > 5; } }
                 else {
                     if (!oyna && disk.length) koy(cikti.x, cikti.y);      // bağlantı koptu: disk göründüğü yerde kalır
                     const d = W.d; W.d = { x: cikti.x, y: cikti.y }; M.yalnizTokmak(W); W.d = d;
@@ -173,7 +181,7 @@
                     hiz = kis(kis((hedef - geri) * 0.15, -0.8 * S.ADIM, 0.5 * S.ADIM), hiz - 1.6, hiz + 1.6);      // zaman yumuşak hızlanır, yumuşak yavaşlar
                     q = Math.min(T, T - geri - hiz);
                     if (geri > L + PAY + 100) atla(T - hedef);      // bağlantı susmuştu
-                    else if (q < T && elDegdi) atla(T);      // elim değdi: disk şimdide
+                    else if (q < T && elDegdi) atla(T);      // savrulan elim değdi: disk şimdide (duran tokmağa çarpan disk biraz geriden de doğru görünür)
                 }
                 const d = disk.length ? goster(q) : W.d;
                 ayir(d);
