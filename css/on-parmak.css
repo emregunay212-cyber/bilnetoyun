@@ -199,6 +199,7 @@
     box-sizing: border-box;
     width: 100%;
     height: 100%;
+    padding-bottom: calc(var(--sy) * 0.1);
     border-radius: calc(var(--u) * 0.12);
     background: linear-gradient(var(--p), var(--p)) bottom / 100% max(4px, calc(var(--sy) * 0.1)) no-repeat var(--op-tus);
     box-shadow: 0 1px 2px rgba(41, 37, 36, 0.28);
@@ -231,12 +232,12 @@
 .op-tus__kapak > .op-tus__altgr { position: absolute; right: 9%; bottom: 16%; font-family: var(--font-body); font-size: max(12px, calc(var(--u) * 0.21)); font-weight: 600; line-height: 1; color: #78716c; }
 .op-oyun[data-tur="oyun"] .op-tus__altgr { display: none; }      /* mini oyunda klavye küçülür: küçük yazı kalmasın */
 
-/* F ve J çıkıntısı */
+/* F ve J çıkıntısı: harften ayrı dursun, F uzaktan E gibi okunmasın */
 .op-tus__kapak > .op-tus__cikinti {
     position: absolute;
-    bottom: 20%;
-    left: 36%;
-    width: 28%;
+    bottom: 15%;
+    left: 40%;
+    width: 20%;
     height: 3px;
     border-radius: 2px;
     background: currentColor;
