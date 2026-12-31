@@ -25,8 +25,11 @@ jobs:
           NO: ${{ github.run_number }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=$(date -d "$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }} --jq .created_at)" +%s)
+          T=$(date -d "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)" +%s)
           BAS=$((T + 130)) node .github/canli-deneme/hokey.cjs
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: cikti-${{ matrix.rol }}, path: cikti, retention-days: 1 }
+        with:
+          name: cikti-${{ matrix.rol }}
+          path: cikti
+          retention-days: 1

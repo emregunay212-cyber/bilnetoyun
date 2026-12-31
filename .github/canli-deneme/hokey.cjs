@@ -62,3 +62,4 @@ const izle = (f, i) => f.evaluate(`(${olcer})(${i}); window.__iz = []; (() => { 
     await p.evaluate('Multiplayer.send("LEAVE_LOBBY"); Lobby.hide(); App.showHub();').catch((e) => yaz('çıkış', String(e.message).slice(0, 120))); await bek(1500); await t.close();
   }
 })().catch((e) => { yaz('HATA', String(e.stack || e)); process.exit(1); });
+// iki makine
