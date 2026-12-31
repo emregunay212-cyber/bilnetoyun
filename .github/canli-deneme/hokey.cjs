@@ -3,7 +3,7 @@
 const fs = require('fs'), { chromium } = require('playwright');
 const SITE = process.env.SITE || 'https://bilnetoyun.com', CIK = 'cikti', bek = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(CIK, { recursive: true });
-const satir = []; const yaz = (...a) => { const s = a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '); satir.push(s); console.log(s); fs.writeFileSync(CIK + '/sonuc.txt', satir.join('\n') + '\n'); };
+const satir = []; const yaz = (...a) => { const s = a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '); satir.push(s); console.log(s); fs.writeFileSync(CIK + '/sonuc-' + (process.env.ROL || 'x') + '.txt', satir.join('\n') + '\n'); };
 function olcer(i) {
     const s = window.__olcu = { kare: 0, ic: 0, gecis: 0, en: 0, serbest: 0, kirik: 0 }; let once = 0, p1 = null, p2 = null;
     window.__olc = () => {
@@ -43,30 +43,22 @@ async function sayfa(t, ad) {
   const p = await c.newPage(); p.ad = ad; p.on('pageerror', (e) => yaz('  !! JS', ad, e.message)); return p;
 }
 const cerceve = async (p) => { const f = await (await p.waitForSelector('iframe.hh-iframe', { timeout: 40000 })).contentFrame(); await f.waitForFunction(() => window.HokeyDurum, null, { timeout: 30000 }); return f; };
+// İki ayrı makine: ROL=kuran | katilan. Ölçü ham kaydedilir: her ekran karesinin anı, diskin ve tokmakların çizilen yeri.
+const izle = (f, i) => f.evaluate(`(${olcer})(${i}); window.__iz = []; (() => { const f = (z) => { if (window.__dur) return; window.__oyna('mouse'); window.__olc(); const q = HokeyDurum(); window.__iz.push([+z.toFixed(2), q.evre === 'oyna' ? 1 : 0, +q.disk.x.toFixed(2), +q.disk.y.toFixed(2), ...q.tokmak.flat().map((v) => +v.toFixed(2))]); requestAnimationFrame(f); }; requestAnimationFrame(f); })()`);
 (async () => {
-  const t = await chromium.launch();
-  { // tek kişilik: ana siteden, bilgisayara karşı
-    const p = await sayfa(t, 'Deneme'), y = await p.goto(SITE + '/?oyun=hava-hokeyi', { waitUntil: 'load', timeout: 60000 }), f = await cerceve(p);
-    yaz('tek kişilik açıldı', String(y.status()), 'öngörü yüklü:', await f.evaluate(() => [typeof window.HokeyOngoru, [...document.scripts].map((s) => s.src.split('/').pop()).join(' ')]));
-    await f.waitForSelector('.macKart'); await f.locator('.macKart').first().evaluate((e) => e.click()); await bek(500); await baslat(f, 0);
-    await f.waitForFunction(() => window.__olcu.kare > 200, null, { timeout: 40000 }); await p.screenshot({ path: CIK + '/tek.png' });
-    await bek(22000); yaz('tek kişilik', { ...(await bitir(f)), ...(await durum(f)) }); await p.context().close();
-  }
-  const A = await sayfa(t, 'Ada'), B = await sayfa(t, 'Bora'), P = [A, B]; let oda = '';
+  const ROL = process.env.ROL, kuran = ROL === 'kuran', bas = Number(process.env.BAS) * 1000, ADA = 'Ada ' + process.env.NO;
+  const t = await chromium.launch(), p = await sayfa(t, kuran ? ADA : 'Bora'); let oda = '';
   try {
-    for (const p of P) { await p.goto(SITE + '/', { waitUntil: 'load', timeout: 60000 }); await p.locator('.game-card[data-online][data-game="hava-hokeyi"]').first().evaluate((e) => e.click()); await p.waitForSelector('.lobby-main', { timeout: 30000 }); }
-    await B.locator('.lobby-btn-join').first().click(); await B.waitForSelector('.lobby-list-screen', { timeout: 30000 });
-    await A.locator('.lobby-btn-create').first().click(); await A.locator('.lobby-submit-btn').click({ timeout: 30000 }); await A.waitForSelector('.lobby-code', { timeout: 30000 });
-    oda = await A.locator('.lobby-code').textContent(); await B.locator(`.lobby-join-btn[data-id="${oda}"]`).click({ timeout: 20000 });
-    for (const p of P) p.f = await cerceve(p); yaz('oda kuruldu, iki tarafta da oyun açık');
-    await baslat(A.f, 0); await baslat(B.f, 1);
-    await B.f.waitForFunction(() => window.__olcu.kare > 240, null, { timeout: 40000 }); await B.screenshot({ path: CIK + '/oda-katilan.png' }); await A.screenshot({ path: CIK + '/oda-kuran.png' });
-    await bek(25000);
-    yaz('kuran', { ...(await bitir(A.f)), ...(await durum(A.f)) }); yaz('katılan', { ...(await bitir(B.f)), ...(await durum(B.f)) });
+    await p.goto(SITE + '/', { waitUntil: 'load', timeout: 60000 }); await p.locator('.game-card[data-online][data-game="hava-hokeyi"]').first().evaluate((e) => e.click()); await p.waitForSelector('.lobby-main', { timeout: 30000 });
+    yaz(ROL, 'hazır, başlamaya', String(Math.round((bas - Date.now()) / 1000)), 'sn');
+    if (kuran) {
+      await bek(Math.max(0, bas - Date.now())); await p.locator('.lobby-btn-create').first().click(); await p.locator('.lobby-submit-btn').click({ timeout: 30000 }); await p.waitForSelector('.lobby-code', { timeout: 30000 }); oda = await p.locator('.lobby-code').textContent();
+    } else { await p.locator('.lobby-btn-join').first().click(); await p.locator('.lobby-list-card', { hasText: ADA }).locator('.lobby-join-btn').click({ timeout: 150000 }); }
+    const f = await cerceve(p); yaz(ROL, 'oyun açık'); await izle(f, kuran ? 0 : 1);
+    await f.waitForFunction(() => window.__olcu.kare > 240, null, { timeout: 60000 }); await p.screenshot({ path: `${CIK}/${ROL}.png` });
+    await bek(26000); yaz(ROL, { ...(await bitir(f)), ...(await durum(f)) }); fs.writeFileSync(`${CIK}/iz-${ROL}.json`, JSON.stringify(await f.evaluate(() => window.__iz)));
+    if (kuran) await bek(3000);
   } finally {
-    // eval: Lobby ve App sayfanın üst düzey const'larıdır
-    for (const p of [B, A]) { await p.evaluate('Multiplayer.send("LEAVE_LOBBY"); Lobby.hide(); App.showHub();').catch((e) => yaz('çıkış', p.ad, String(e.message).slice(0, 120))); await bek(1200); }
-    if (oda) { await A.locator('.game-card[data-online][data-game="hava-hokeyi"]').first().evaluate((e) => e.click()); await A.locator('.lobby-btn-join').first().click({ timeout: 20000 }); await bek(5000); yaz('oda listede kaldı mı:', String(await A.locator(`.lobby-join-btn[data-id="${oda}"]`).count())); }
-    await t.close();
+    await p.evaluate('Multiplayer.send("LEAVE_LOBBY"); Lobby.hide(); App.showHub();').catch((e) => yaz('çıkış', String(e.message).slice(0, 120))); await bek(1500); await t.close();
   }
 })().catch((e) => { yaz('HATA', String(e.stack || e)); process.exit(1); });

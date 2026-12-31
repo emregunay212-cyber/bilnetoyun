@@ -1,6 +1,0 @@
-tek kişilik açıldı 200 öngörü yüklü: ["object","edu-kit.js?h=ca2f088abd ortak.js?h=e66add309f hava-hokeyi.js?h=857c9e294b oyun-gorsel.js?h=212e186812 motor.js?h=1f6d19dea6 rakip.js?h=f83f35bd43 kural.js?h=1ea96b1b11 ag.js?h=221fe89086 ongoru.js?h=023c435b79 sahne.js?h=3f7060e7d4 game.js?h=162ca8e97a"]
-tek kişilik {"kare":1340,"ic":0,"gecis":0,"en":1.4210854715202004e-14,"serbest":419,"kirik":0,"vurus":8,"kip":"mac","evre":"oyna","skor":[2,0],"disk":{"x":221.5644596747677,"y":283.52814806393013,"vx":-1.2714875675874346,"vy":-8.174493216594161},"tokmak":[[236.53980248749087,474.87651733354437],[179.99741777659295,82.79349799631746]]}
-oda kuruldu, iki tarafta da oyun açık
-kuran {"kare":1401,"ic":0,"gecis":0,"en":0.024872511421627053,"serbest":397,"kirik":117,"vurus":16,"kip":"ag","evre":"oyna","skor":[3,0],"disk":{"x":436.0107117235394,"y":513.3182025040884,"vx":-0.37258690513486487,"vy":12.126285655504766},"tokmak":[[413.3686717148694,582.3330391120148],[353.9375,360.75]]}
-katılan {"kare":1390,"ic":0,"gecis":0,"en":9.237055564881302e-14,"serbest":360,"kirik":134,"vurus":25,"kip":"ag","evre":"oyna","skor":[3,0],"disk":{"x":433.46901612504644,"y":592.510879027998,"vx":-0.9260568226302438,"vy":11.414076955243257},"tokmak":[[343,690],[336.43594773767086,135.68532593059444]]}
-oda listede kaldı mı: 0
