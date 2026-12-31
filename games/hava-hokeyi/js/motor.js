@@ -151,8 +151,8 @@
         return true;
     }
 
-    /** Ağdan gelen seyrek yer (25 Hz): 3 adıma eşit bölünür, yoksa sıçrama vuruşu haksız sertleştirir. */
-    function paket(m, i, x, y) { const t = m.t[i]; t.pk = { x, y, dx: (x - t.hx) / 3, dy: (y - t.hy) / 3, n: 3 }; }
+    /** Ağdan gelen seyrek yer (20-25 Hz): 4 adıma eşit bölünür, yoksa sıçrama vuruşu haksız sertleştirir. 3 adımda geciken her pakette tokmak bir an dururdu. */
+    function paket(m, i, x, y) { const t = m.t[i]; t.pk = { x, y, dx: (x - t.hx) / 4, dy: (y - t.hy) / 4, n: 4 }; }
 
     /** 1/60 sn ilerletir. Dönen: golü atan 0 / 1, yoksa -1. */
     function adim(m) {
