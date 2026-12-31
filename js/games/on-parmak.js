@@ -59,8 +59,8 @@ const OnParmak = (() => {
     };
     const KARAKTER_ADI = { ' ': 'Boşluk', ',': 'Virgül', '.': 'Nokta', '?': 'Soru işareti', '!': 'Ünlem', ':': 'İki nokta',
         ';': 'Noktalı virgül', "'": 'Kesme', '"': 'Tırnak', '(': 'Ayraç aç', ')': 'Ayraç kapat', '-': 'Kısa çizgi' };
-    const YONERGE = { kutu: 'Yanan tuşa, elin gösterdiği parmakla bas.', satir: 'Metni yaz. Yanılırsan doğru tuş parlar: ona bas, devam et.' };
-    const YONERGE_DOKUN = { kutu: 'Yanan tuşa dokun.', satir: 'Metni yaz. Yanılırsan doğru tuş parlar.' };
+    const YONERGE = { kutu: 'Renkli tuşa, elin gösterdiği parmakla bas.', satir: 'Metni yaz. Yanılırsan renkli tuşa bas, devam et.' };
+    const YONERGE_DOKUN = { kutu: 'Renkli tuşa dokun.', satir: 'Metni yaz. Yanılırsan renkli tuşa dokun.' };
     const KISALT = [1, 1, 0.55, 0.34];      // kaçıncı deneme → metnin ne kadarı (0: ilk, 1: ilk tekrar tam)
     const KISA_YILDIZ = 2;                  // kısaltılmış metinle en çok
     const OYUN_YONERGE = { balon: 'Oklu ponponun harfine bas.', canavar: 'Kelimeyi yaz, Boşluk ile ipi çek.',

@@ -5,7 +5,7 @@
    · 4: seçici (afişler) · 5: dar ekran, dokunmatik · 6: mini oyunların ortak parçaları (sahneler: on-parmak-oyun1/2.css)
    Göz yormama kuralı (31 Ara 2026, sahip isteği): zemin desensiz ve düz, bir anda yalnız SIRADAKİ tuş dolu renkli, sürekli
    dönen hareket ve parıltı yok, tuş yazısını hiçbir şey örtmez, yazı satırı klavyeye yakın durur. Renkler hazır palet:
-   Tailwind v3 (MIT) stone, rose, green, amber, sky, violet.
+   Tailwind v3 (MIT) stone, rose, green, amber, sky, violet, orange.
    Boy: --op-h = araç çubuğunun altındaki yükseklik; --u = tuş adımı (genişlik), --sy = tuş sırası yüksekliği.
    ============================================ */
 
@@ -52,7 +52,7 @@
 .op-p--sol-orta, .op-p--sag-orta { --p: #fcd34d; --pk: #b45309; --ps: #fef3c7; }
 .op-p--sol-isaret { --p: #7dd3fc; --pk: #0369a1; --ps: #e0f2fe; }
 .op-p--sag-isaret { --p: #c4b5fd; --pk: #6d28d9; --ps: #ede9fe; }
-.op-p--basparmak { --p: #d6d3d1; --pk: #57534e; --ps: #f5f5f4; }
+.op-p--basparmak { --p: #fed7aa; --pk: #c2410c; --ps: #ffedd5; }
 
 .op-oyun {
     --op-ust-yuk: clamp(38px, calc(var(--op-h) * 0.085), 64px);
@@ -210,9 +210,9 @@
    opacity ya da filter verilmez (yazı ellerin altında kalırdı) */
 .op-tus__kapak > span { position: relative; z-index: 5; }
 
-/* Karakter yazmayan tuşlar (Tab, Enter, Ctrl …): klavyenin biçimi için, geri planda */
-.op-tus--islev .op-tus__kapak { background: #f0eeec; color: var(--op-murekkep-2); }
-.op-tus--islev .op-tus__yazi { font-family: var(--font-body); font-size: clamp(11px, calc(var(--u) * 0.2), 22px); font-weight: 700; white-space: nowrap; }
+/* Karakter yazmayan tuşlar (Tab, Enter, Ctrl …): klavyenin biçimi için, gri */
+.op-tus--islev .op-tus__kapak { background: var(--op-cizgi); color: #44403c; }
+.op-tus--islev .op-tus__yazi { font-family: var(--font-body); font-size: clamp(12px, calc(var(--u) * 0.2), 22px); font-weight: 700; white-space: nowrap; }
 
 /* Enter tek tuştur, iki sıra boyunca iner: üst parça 1,5, alt parça 1,25 birim (ISO). Alt parça üsttekinin üstüne biner */
 .op-tus--enter-ust .op-tus__kapak { border-bottom-right-radius: 0; }
@@ -228,7 +228,8 @@
 .op-tus__yazi { font-size: max(14px, calc(var(--u) * 0.24)); font-weight: 600; }
 
 /* Alt Gr karakteri: sağ altta, küçük ve soluk */
-.op-tus__kapak > .op-tus__altgr { position: absolute; right: 9%; bottom: 16%; font-family: var(--font-body); font-size: max(11px, calc(var(--u) * 0.2)); font-weight: 600; line-height: 1; color: #78716c; }
+.op-tus__kapak > .op-tus__altgr { position: absolute; right: 9%; bottom: 16%; font-family: var(--font-body); font-size: max(12px, calc(var(--u) * 0.21)); font-weight: 600; line-height: 1; color: #78716c; }
+.op-oyun[data-tur="oyun"] .op-tus__altgr { display: none; }      /* mini oyunda klavye küçülür: küçük yazı kalmasın */
 
 /* F ve J çıkıntısı */
 .op-tus__kapak > .op-tus__cikinti {
@@ -463,7 +464,7 @@
 .op-sayfa.is-bitti { background: var(--op-murekkep); }
 
 /* Satırlar */
-.op-alan--satir { --op-satir-yazi: clamp(24px, min(calc(var(--op-h) * 0.066), 3.6vw), 62px); --op-satir-yuk: calc(var(--op-satir-yazi) * 1.5); flex: 1 1 auto; align-items: stretch; }
+.op-alan--satir { --op-satir-yazi: clamp(24px, min(calc(var(--op-h) * 0.066), 3.6vw), 62px); --op-satir-yuk: calc(var(--op-satir-yazi) * 1.5); flex: 1 1 auto; align-items: stretch; justify-content: flex-end; }
 .op-satirlar { flex: none; overflow: hidden; height: calc(var(--op-satir-yuk) * var(--gorunen, 3)); }
 .op-satirlar__ic { transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1); }
 

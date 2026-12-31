@@ -21,9 +21,9 @@ opTest.describe('OnParmak — Fener Gecesi (oyun bölümü)', () => {
         await expect(opOyun(page)).toHaveAttribute('data-beklenen', k[0][0]);
         const kod = await page.evaluate((ch) => window.KlavyeDizilim.tusOf(ch).code, k[0][0]);
         await expect(page.locator('.op-tus[data-code="' + kod + '"]')).toHaveClass(/is-hedef/);
-        // Oyun bölümünde klavye küçülür (tuş adımı 0,086 × yükseklik; yazma bölümünde 0,105): sahneye yer kalır
+        // Oyun bölümünde klavye küçülür (tuş adımı 0,084 × yükseklik; yazma bölümünde 0,104): sahneye yer kalır
         const opH = (await opOyun(page).boundingBox()).height;
-        expect((await page.locator('.op-ekran').boundingBox()).width).toBeLessThanOrEqual(opH * 0.086 * 14 + 2);
+        expect((await page.locator('.op-ekran').boundingBox()).width).toBeLessThanOrEqual(opH * 0.084 * 15 + 2);
         await page.clock.runFor(2000);
         const b0 = await opBlc(page);
         expect(b0[0].p).toBeGreaterThan(0.32);                  // süzülüyor

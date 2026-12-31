@@ -797,6 +797,56 @@ test.describe('OnParmakEkran — klavye + eller (tarayıcı)', () => {
         expect(dar).toEqual({ sonlar: [12, 12, 12], pasif: true });
     });
 
+    test('klavye gerçek Türkçe Q (105 tuş) biçiminde: 15 birim, sıra kaymaları, iki sıralı Enter, geniş sağ Shift, alt sıra; tablette de aynı', async ({ page }) => {
+        const oku = () => page.evaluate(() => {
+            const kap = document.getElementById('kap'), f = kap.querySelector('[data-code="KeyF"]').getBoundingClientRect(), u = f.width, sol = kap.querySelector('.op-ekran').getBoundingClientRect().left;
+            const yer = (d) => { const r = d.getBoundingClientRect(); return [Math.round((r.left - sol) / u * 100) / 100, Math.round(r.width / u * 100) / 100]; };
+            const g = (d) => d.getClientRects().length > 0;
+            const tus = {};
+            for (const c of ['Backquote', 'Equal', 'KeyQ', 'BracketRight', 'KeyA', 'Backslash', 'ShiftLeft', 'IntlBackslash', 'KeyZ', 'Slash', 'ShiftRight', 'Space']) tus[c] = yer(kap.querySelector('[data-code="' + c + '"]'));
+            const islev = [...kap.querySelectorAll('.op-tus--islev')].filter(g).map((d) => [d.textContent, ...yer(d)]);
+            const ust = kap.querySelector('.op-tus--enter-ust .op-tus__kapak').getBoundingClientRect(), alt = kap.querySelector('.op-tus--enter-alt .op-tus__kapak').getBoundingClientRect();
+            const harf = [...kap.querySelectorAll('[data-code] .op-tus__kucuk')].filter(g).length;
+            return { tus, islev, enterBitisik: alt.top <= ust.bottom && Math.abs(alt.right - ust.right) < 1, harf };
+        });
+        const BEKLENEN = {
+            Backquote: [0, 1], Equal: [12, 1], KeyQ: [1.5, 1], BracketRight: [12.5, 1], KeyA: [1.75, 1], Backslash: [12.75, 1],
+            ShiftLeft: [0, 1.25], IntlBackslash: [1.25, 1], KeyZ: [2.25, 1], Slash: [11.25, 1], ShiftRight: [12.25, 2.75], Space: [3.75, 6.25],
+        };
+        const ISLEV = [['Backspace', 13, 2], ['Tab', 0, 1.5], ['Enter', 13.5, 1.5], ['', 13.75, 1.25], ['Caps Lock', 0, 1.75], ['Ctrl', 0, 1.25], ['Win', 1.25, 1.25],
+            ['Alt', 2.5, 1.25], ['Alt Gr', 10, 1.25], ['Win', 11.25, 1.25], ['Menü', 12.5, 1.25], ['Ctrl', 13.75, 1.25]];
+        for (const ayar of [{ sayi: true }, { sayi: true, dokunmatik: true, tam: true }]) {
+            await page.evaluate((a) => window.__ekran.ayarla(a), ayar);
+            const r = await oku();
+            expect(r.tus).toEqual(BEKLENEN);
+            expect(r.islev).toEqual(ISLEV);
+            expect(r.enterBitisik).toBe(true);
+            expect(r.harf, 'gerçek klavyedeki gibi yalnız büyük harf').toBe(0);
+        }
+    });
+
+    test('göz yormaz: hareket yok, yalnız sıradaki tuş dolu renkli, tuş yazıları ellerin üstünde', async ({ page }) => {
+        const r = await page.evaluate(() => {
+            window.__ekran.ayarla({ sayi: true, ogrenilen: null });
+            const olc = (ch) => {
+                window.__ekran.vurgula(ch);
+                window.__ekran.yardim(true);
+                const dolu = [...document.querySelectorAll('#kap [data-code]')].filter((d) => getComputedStyle(d.firstElementChild).backgroundColor === getComputedStyle(d).getPropertyValue('--p').trim().replace(/^#(..)(..)(..)$/, (m, a, b, c) => 'rgb(' + [a, b, c].map((x) => parseInt(x, 16)).join(', ') + ')')).map((d) => d.dataset.code);
+                // Yazı ellerin üstünde kalsın: tuşta ve kapağında yığın bağlamı açan özellik yok
+                const kapali = [...document.querySelectorAll('#kap .op-tus, #kap .op-tus__kapak')].filter((d) => { const s = getComputedStyle(d); return s.zIndex !== 'auto' || s.transform !== 'none' || s.opacity !== '1' || s.filter !== 'none'; }).length;
+                const elZ = Number(getComputedStyle(document.querySelector('#kap .op-eller')).zIndex);
+                const yaziZ = Math.min(...[...document.querySelectorAll('#kap .op-tus__kapak > span')].map((d) => Number(getComputedStyle(d).zIndex)));
+                return { dolu, kapali, ustte: yaziZ > elZ };
+            };
+            const f = olc('f'), g = olc('Ğ');
+            return { f, g, hareket: document.getAnimations().length };
+        });
+        expect(r.f).toEqual({ dolu: ['KeyF'], kapali: 0, ustte: true });
+        expect(r.g.dolu.sort()).toEqual(['BracketLeft', 'ShiftLeft']);
+        expect(r.g.kapali).toBe(0);
+        expect(r.hareket).toBe(0);
+    });
+
     test('goster: el ve klavye ayrı ayrı gizlenir; ikisi kapalıysa ekran hiç yer kaplamaz', async ({ page }) => {
         const gorunur = () => page.evaluate(() => {
             const kap = document.getElementById('kap');
@@ -872,7 +922,7 @@ opTest.describe('OnParmak — oyun modülü (tarayıcı)', () => {
         await expect(ilk).toHaveClass(/is-duzeltildi/);
         await expect(ilk.locator('.op-kutu__tik')).toHaveCount(0);
         await expect(page.locator('.op-tus.is-yardim')).toHaveCount(0);
-        await expect(page.locator('.op-yonerge')).toHaveText('Yanan tuşa, elin gösterdiği parmakla bas.');
+        await expect(page.locator('.op-yonerge')).toHaveText('Renkli tuşa, elin gösterdiği parmakla bas.');
 
         // Kalanı hatasız: 24 karakterde 1 yanlış → 23/24 = %95 → 3 yıldız (kutuda hız şartı yok; yanlış kutu bir kez sayılır)
         await opYaz(page, 'kutu');
