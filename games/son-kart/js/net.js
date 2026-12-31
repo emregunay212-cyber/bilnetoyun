@@ -73,19 +73,22 @@ const SonKartNet = (() => {
     }).then(() => { tutSay = 0; if (roomRef === ref && bekleyenOda) { kurucuKopunca(); varim(); } }).catch(() => {});
     return true;
   }
-  /** Bekleyen misafir: oda bu arada silindiyse üstüne yazmaz (yerel kopya eski olabilir, o yüzden işlem) */
+  /** Bekleyen misafir: oda bu arada silindiyse üstüne yazmaz (yerel kopya eski olabilir, o yüzden işlem).
+      Sondaki false: işlemin ara değeri ekrana yansımaz. Yerel kopya boşken ara değer null'dur; yansırsa oda silinmiş sanılır, misafir menüye döner. */
   function koltugaDon() {
     const ref = roomRef, ben = myId;
-    ref.transaction(r => { if (r && r.state && (r.pids || []).indexOf(ben) >= 0) { r.presence = r.presence || {}; r.presence[ben] = true; } return r; })
+    ref.transaction(r => { if (r && r.state && (r.pids || []).indexOf(ben) >= 0) { r.presence = r.presence || {}; r.presence[ben] = true; } return r; }, undefined, false)
       .then(res => { const r = res.snapshot.val(); if (roomRef === ref && r && r.state) varim(); }).catch(() => {});
   }
   function armPresence() {
     varim();
     if (connRef || !db) return;
     connRef = db.ref('.info/connected');
+    let geldi = true;                      // varlığım az önce kuruldu: yalnız kopup dönünce yenilenir, odaya girerken değil
     connRef.on('value', s => {
-      bagliMi = s.val() === true;
-      if (bagliMi && roomRef) { if (bekleyenOda) odayiTut(); else if (sonDurum === 'WAITING') koltugaDon(); else varim(); }
+      const dondu = !geldi;
+      bagliMi = geldi = s.val() === true;
+      if (bagliMi && dondu && roomRef) { if (bekleyenOda) odayiTut(); else if (sonDurum === 'WAITING') koltugaDon(); else varim(); }
       if (baglantiCb) baglantiCb(bagliMi);
     });
   }

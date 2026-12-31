@@ -416,6 +416,8 @@ const ModulAdi = (() => {
 ### Son Kart (`games/son-kart/`, 24 Ara 2026 baştan yazıldı: ağaç evde mevsim kartları; 10 masa, serbest masa, çevrim içi 2-4 kişi)
 - `js/deck.js` + `engine.js` kural · `bot.js` rakip huyları · `masalar.js` masalar, öğretici dizilişi, kayıt, bütün sözler, el düzeni (DOM'suz) · `kart.js` kart yüzü · `ui.js` ekran · `net.js` oda · `main.js` akış.
 - `rooms/son-kart/{kod}` alan adları DEĞİŞMEZ (eski sürümü açık çocukla aynı odada oynanır; spec eski dosyaları `66caf25`'ten alıp iki yönde maç oynatır). Başkası adına yazılan her şey `net.islem` (transaction).
+- **İşlem ve boş yerel kopya:** SDK, dinlenmeyen bir yolda işlemi önce `null` ile çalıştırır ve ara değeri ekrana yansıtır; ekran bunu "oda silindi" sayar. Oda dinlenmeden önce başlayan işleme `undefined, false` verilir.
+  Sahte veritabanı (`fake-rtdb.js`) bunu göstermez: oda akışı değişince spec'in "gerçek SDK" testleri de koşar (31 Ara 2026: kodu giren çocuk menüye dönüyordu).
 - Bekleyen kurucu yalnız `oda.onDisconnect().remove()` kurar, `presence` kurmaz: ikisi birden olursa silinen odadan hayalet kayıt kalır. Dönünce `odayiTut` odayı aynı kodla kurar.
 - Resimler `K.iste` ile ilk kareden sonra istenir; `index.html`'de `data-ikon` değil `data-resim` yazılır (yoksa WebKit yavaş ağda boş ekran gösterir).
 - Mevsim harfleri g/y/r/b kodda kalır. Söz eklemek gerekirse `masalar.js`'e hazır kalıp yazılır, ek üretilmez. Marka benzerliği yasak: eğik oval, siyah kart, dört renkli +4, ters köşe sayısı yok.

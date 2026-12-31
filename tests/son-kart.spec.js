@@ -6,6 +6,8 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const { fakeFirebaseScript } = require('./helpers/fake-rtdb');
 const { disariKapali, kopru } = require('./helpers/iki-sayfa');
 const { seedGuest } = require('./helpers/guest-seed');
+const { SahteSunucu, yalnizWebSocket } = require('./helpers/sahte-sunucu');
+const { cihaz, kapatHepsi } = require('./helpers/iki-cihaz');
 
 /* global SonKartOyun, SonKartUI, SonKartNet, SK_Engine, SK_Deck, SK_Masalar, EduKit */
 const YOL = '/games/son-kart/index.html', BOYLAR = [[320, 512], [360, 584], [390, 724], [844, 344], [1334, 533], [1334, 676], [768, 968], [2528, 1208]];   // hub'ın oyuna bıraktığı alan
@@ -802,6 +804,82 @@ test.describe('Çevrim içi', () => {
         await B.evaluate(() => window.__rtdb.holdAcks(false));
         await expect.poll(async () => (await oda(A, kod)).pids.length).toBe(1);
         await expect(B.locator('#ekran-ag')).toBeVisible();
+    });
+});
+
+/* ═════════ Çevrim içi: gerçek Firebase SDK'sı, her çocuk ayrı cihazda ═════════
+   Yukarıdaki sahte veritabanında SDK'nın yerel kopyası ve işlemin ara değeri yoktur. 31 Ara 2026: kodu giren çocuğun işlemi boş kopyayla
+   çalışıp odayı bir an silinmiş gösteriyordu; çocuk "Oda kapandı" ile menüye dönüyor, koltuğu dolu kaldığı için oyun yalnız kurucuda başlıyordu. */
+test.describe('Çevrim içi, gerçek SDK', () => {
+    let sunucu, S;
+    test.beforeEach(() => { sunucu = new SahteSunucu(); S = []; });
+    test.afterEach(() => Promise.all(S.map((p) => p.context().close())));
+    async function cocuk(browser, ad) {
+        const c = await browser.newContext({ baseURL: test.info().project.use.baseURL, locale: 'tr-TR', viewport: { width: 1024, height: 700 } });
+        await c.addInitScript((a) => { try { localStorage.setItem('mp_name', a); } catch { /* boş çerçeve */ } }, ad);
+        await yalnizWebSocket(c);
+        const p = await c.newPage(); p.hatalar = []; p.hat = await sunucu.kur(p);
+        p.on('pageerror', (e) => p.hatalar.push(ad + ': ' + e.message));
+        await p.goto(YOL); await p.waitForFunction(() => window.SonKartOyun); S.push(p);
+        return p;
+    }
+    const ekran = (p) => p.evaluate(() => document.body.dataset.ekran);
+    const kur = async (A) => { await tikla(A, '#bArkadas'); await tikla(A, '#bKur'); return kodu(A); };
+    const gir = async (p, kod) => { if (await ekran(p) === 'menu') await tikla(p, '#bArkadas'); await p.locator('#kod').fill(kod); await tikla(p, '#bKatil'); };
+    const kisiler = (p) => p.evaluate(() => [...document.querySelectorAll('.koltuk span')].map((d) => d.textContent));
+    const odada = async (L, adlar) => { for (const p of L) { await expect.poll(async () => (await kisiler(p)).slice(0, adlar.length)).toEqual(adlar); expect(await ekran(p)).toBe('lobi'); } };
+    const masaOzeti = (p) => O(p, '(X) => X.s && [X.s.turn, X.s.dir, X.s.curColor, X.s.winner, X.s.discard.map((c) => c.id), X.s.pids.map((q) => X.s.hands[q].map((c) => c.id)), X.s.pids.map((q) => X.s.active[q])]');
+    const ayniMasa = (L) => expect.poll(async () => new Set((await Promise.all(L.map(masaOzeti))).map((x) => JSON.stringify(x))).size).toBe(1);
+    async function oyna(L, n) {
+        for (let i = 0, once = ''; n > 0 && i < 600; i++) {
+            for (const p of L) await birTur(p);
+            const y = JSON.stringify(await masaOzeti(L[0])); if (y !== once) { once = y; n--; }
+            if (await O(L[0], '(X) => !!X.s.winner')) return;
+            await L[0].waitForTimeout(40);
+        }
+        expect(n, 'oyun ilerliyor').toBe(0);
+    }
+
+    test('site içinde: kodu giren arkadaş odada kalır, oyun ikisinde de başlar', async ({ browser, baseURL }) => {
+        const L = [await cihaz(browser, sunucu, 'son-kart', 'Ada', { baseURL }), await cihaz(browser, sunucu, 'son-kart', 'Bora', { baseURL })], [A, B] = L.map((s) => s.p.frameLocator('iframe.sk-iframe'));
+        await A.locator('#bArkadas').click(); await A.locator('#bKur').click();
+        await expect(A.locator('#lobiKod')).toHaveText(/^[A-Z2-9]{4}$/);
+        await B.locator('#bArkadas').click(); await B.locator('#kod').fill(await A.locator('#lobiKod').textContent()); await B.locator('#bKatil').click();
+        await expect(B.locator('#lobiIleti')).toHaveText('Kurucu başlatınca başlar');
+        await expect(A.locator('#lobiIleti')).toHaveText('Hazırsınız, başlat!');
+        await A.locator('#bBaslat').click();
+        for (const f of [A, B]) await expect(f.locator('#el .kart').first()).toBeVisible();
+        expect(L.flatMap((s) => s.hatalar)).toEqual([]);
+        await kapatHepsi(L);
+    });
+    test('dört çocuk aynı odada başlar, hamleler dördüne de ulaşır; yanlış kod, dolu oda ve başlamış oyun söylenir', async ({ browser }) => {
+        for (const ad of ['Ada', 'Bora', 'Can', 'Defne', 'Efe']) await cocuk(browser, ad);
+        const [A, B, C, D, E] = S, L = [A, B, C, D];
+        await gir(B, 'ZZZZ'); await expect(B.locator('#agIleti')).toHaveText('Bu kodda oda yok.');
+        const kod = await kur(A);
+        for (const p of [B, C, D]) { await gir(p, kod); await expect(p.locator('#lobiKod')).toHaveText(kod); }
+        await odada(L, ['Ada', 'Bora', 'Can', 'Defne']);
+        await gir(E, kod); await expect(E.locator('#agIleti')).toHaveText('Bu oda dolu.');
+        await tikla(A, '#bBaslat'); await basladi(...L); await ayniMasa(L);
+        await gir(E, kod); await expect(E.locator('#agIleti')).toHaveText('Bu odada oyun başlamış.');
+        await oyna(L, 10); await ayniMasa(L);
+        expect(S.flatMap((p) => p.hatalar)).toEqual([]);
+    });
+    test('yavaş ağda da girilir; beklerken ağı kopan ya da sayfayı yenileyen misafir odasına döner', async ({ browser }) => {
+        for (const ad of ['Ada', 'Bora', 'Can']) await cocuk(browser, ad);
+        const [A, B, C] = S;
+        sunucu.gecikme = 250;
+        const kod = await kur(A);
+        for (const p of [B, C]) { await gir(p, kod); await expect(p.locator('#lobiKod')).toHaveText(kod); }
+        await odada(S, ['Ada', 'Bora', 'Can']);
+        sunucu.gecikme = 0;
+        B.hat.kes(); await odada([A, C], ['Ada', 'Can']);
+        B.hat.ac(); await odada(S, ['Ada', 'Bora', 'Can']);
+        await C.reload(); await C.waitForFunction(() => window.SonKartOyun); await odada([A, B], ['Ada', 'Bora']);
+        await tikla(C, '#bDon'); await odada(S, ['Ada', 'Bora', 'Can']);
+        await tikla(A, '#bBaslat'); await basladi(...S); await ayniMasa(S);
+        await oyna(S, 4); await ayniMasa(S);
+        expect(S.flatMap((p) => p.hatalar)).toEqual([]);
     });
 });
 
