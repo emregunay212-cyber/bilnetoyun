@@ -25,7 +25,7 @@ jobs:
       - name: Çek
         run: |
           mkdir -p /tmp/out
-          while read -r AD DAL; do
+          while read -r AD DAL _; do
             [ -n "$AD" ] || continue
             git fetch -q --depth=1 origin "$DAL"
             rm -rf /tmp/kod && mkdir /tmp/kod && git archive FETCH_HEAD | tar -x -C /tmp/kod
