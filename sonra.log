@@ -1,0 +1,16 @@
+
+Running 3 tests using 3 workers
+
+  ✓  1 [chromium] › tests/gecici-hokey.spec.js:86:1 › şerit: tek kişilik hızlı savurma (5.1s)
+  ✓  3 [chromium] › tests/gecici-hokey.spec.js:68:1 › şerit: arkadaşla oyunda misafirin vuruşu (17.2s)
+  ✓  2 [chromium] › tests/gecici-hokey.spec.js:98:1 › ölçü: sanal saatle 3000 kare, okul ağı (25.3s)
+
+  3 passed (26.7s)
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › tests/gecici-hokey.spec.js:107:5 › ölçü: gerçek saatle, dokunarak, tahta (35.6s)
+  ✓  2 [chromium] › tests/gecici-hokey.spec.js:107:5 › ölçü: gerçek saatle, dokunarak, tablet (35.0s)
+  ✓  3 [chromium] › tests/gecici-hokey.spec.js:107:5 › ölçü: gerçek saatle, dokunarak, telefon (34.7s)
+
+  3 passed (1.8m)

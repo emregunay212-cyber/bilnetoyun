@@ -1,0 +1,25 @@
+{
+ "misafir": {
+  "kare": 1507,
+  "ic": 0,
+  "gecis": 0,
+  "en": 3.339550858072471e-13,
+  "serbest": 280,
+  "kirik": 40,
+  "vurus": 22
+ },
+ "kurucu": {
+  "kare": 1506,
+  "ic": 0,
+  "gecis": 0,
+  "en": 0.011306408839942605,
+  "serbest": 401,
+  "kirik": 0,
+  "vurus": 21
+ },
+ "skor": [
+  4,
+  0
+ ],
+ "hata": []
+}
