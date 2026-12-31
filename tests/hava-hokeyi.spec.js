@@ -559,6 +559,41 @@ test('çevrim içi: 7 gol, iki tarafta doğru sonuç, yazım durur, yeniden maç
     expect(hatalar).toEqual([]);
 });
 
+/* Öteki sayfanın yazdığı `ms` (sanal) sonra ulaşır: kopru'dan ÖNCE eklenir, __agVer() vakti geleni verir. */
+function gecikmeliAg(ms) {
+    const B = window.BroadcastChannel, K = [];
+    window.BroadcastChannel = class extends B { set onmessage(f) { super.onmessage = (e) => K.push({ t: performance.now() + ms, f: () => f(e) }); } };
+    window.__agVer = () => { while (K.length && K[0].t <= performance.now()) K.shift().f(); };
+}
+test('çevrim içi, 90 ms gecikmeli ağ: disk misafirin tokmağının içinden geçmez, vurunca tokmağın önünden gider', async ({ context, hatalar }) => {
+    test.setTimeout(150000);
+    await context.addInitScript(gecikmeliAg, 90);
+    const [A, B] = await ikili(context, 'Bora', 'Ada', 'GECIK', sanalSaat);
+    const ilerle = (p) => p.evaluate(() => { for (let i = 0; i < 2; i++) { window.__agVer(); window.__tik(1000 / 60); } });
+    await expect.poll(async () => { await ilerle(A); await ilerle(B); return (await durum(A)).evre + (await durum(B)).evre; }, { intervals: [0], timeout: 60000 }).toBe('oynaoyna');
+    await kenara(A);
+    // Misafir ekranda gördüğü diske vurur: arkasına geçer, içinden ileri savurur, kalesine döner
+    await B.evaluate(() => {
+        const s = window.__olcu = { kare: 0, ic: 0, en: 0, vurus: 0 }; let vur = 0, vy = 0;
+        window.__oyna = () => {
+            const d = HokeyDurum(), k = d.disk, t = d.tokmak[1]; let x = 240 + (k.x - 240) * 0.5, y = 110;
+            if (d.evre === 'oyna' && k.y < 395) { if (vur) { vur--; x = k.x; y = k.y + 60; } else { x = k.x + 8; y = Math.max(46, k.y - 74); if (Math.hypot(t[0] - x, t[1] - y) < 30) vur = 7; } }
+            const u = Math.hypot(x - t[0], y - t[1]) || 1, a = Math.min(vur ? 34 : 22, u) / u, e = d.ekran(t[0] + (x - t[0]) * a, t[1] + (y - t[1]) * a);
+            document.querySelector('canvas').dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: e[0], clientY: e[1], bubbles: true }));
+            window.__agVer(); window.__tik(1000 / 60);
+            const q = HokeyDurum(); if (q.evre !== 'oyna') { vy = 0; return; }
+            const g = 46 - Math.hypot(q.disk.x - q.tokmak[1][0], q.disk.y - q.tokmak[1][1]);
+            s.kare++; if (g > 4) s.ic++; s.en = Math.max(s.en, g); if (vy < 1 && q.disk.vy > 4 && g > -30) s.vurus++; vy = q.disk.vy;
+        };
+    });
+    for (let i = 0; i < 700; i++) { await ilerle(A); await B.evaluate(() => { window.__oyna(); window.__oyna(); }); }
+    const o = await B.evaluate(() => window.__olcu);
+    expect(o.vurus, JSON.stringify(o)).toBeGreaterThan(8);
+    expect(o.ic / o.kare, 'iç içe geçen kare payı ' + JSON.stringify(o)).toBeLessThanOrEqual(0.005);
+    expect(o.en, JSON.stringify(o)).toBeLessThanOrEqual(9);
+    expect(hatalar).toEqual([]);
+});
+
 test('çevrim içi: kopan arkadaş 6 sn içinde dönerse maç 3-2-1 ile sürer; P mola vermez; susan kurucu beklenir', async ({ context, hatalar }) => {
     test.setTimeout(150000);
     const [A, B] = await ikili(context, 'Bora', 'Ada', 'KOPMA');

@@ -59,24 +59,5 @@ window.HokeyAg = (function () {
     /** Masadan ağ paketi. ph, cd: evre ve geri sayım; ls: son golü atan ('host' / 'guest' / null). */
     const paketle = (m, sk, ph, cd, ls) => ({ px: tam(m.d.x), py: tam(m.d.y), pvx: on(m.d.vx), pvy: on(m.d.vy), hx: tam(m.t[0].x), hy: tam(m.t[0].y), gx: tam(m.t[1].x), gy: tam(m.t[1].y), sh: sk[0], sg: sk[1], ph, cd, ls: ls || null });
 
-    /** Misafirin ekranı 80 ms geriden, iki gerçek yerin arasında akar. 120 birimden uzak sıçrama (gol, servis) kaydırılmaz. */
-    function ara() {
-        const D = [];
-        return {
-            ekle(v, t) { D.push({ px: v.px, py: v.py, hx: v.hx, hy: v.hy, t }); if (D.length > 12) D.shift(); },
-            al(t) {
-                if (!D.length) return null;
-                t -= 80;
-                let i = D.length - 1;
-                while (i > 0 && D[i - 1].t > t) i--;
-                const b = D[i], a = D[i - 1] || b, u = b.t > a.t ? Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))) : 1, s = {};
-                const uzak = Math.hypot(b.px - a.px, b.py - a.py) > 120;
-                for (const k of ['px', 'py', 'hx', 'hy']) s[k] = uzak && k[0] === 'p' ? (u < 1 ? a[k] : b[k]) : a[k] + (b[k] - a[k]) * u;
-                return s;
-            },
-            sil() { D.length = 0; },
-        };
-    }
-
-    return { ac, paketle, ara };
+    return { ac, paketle };
 })();
