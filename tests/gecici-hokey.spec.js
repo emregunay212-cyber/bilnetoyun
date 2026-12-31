@@ -38,10 +38,15 @@ function olcer(i) {
         if (tur === 'touch' && !basti) { basti = true; at('pointerdown'); }
         at('pointermove');
     };
+    let el = [240, 110], n = 0; s.vurus = 0; let h0 = 0; const Y = (y) => (i ? y : 800 - y);
     window.__oyna = (tur) => {
-        const d = HokeyDurum(), k = d.disk, t = d.tokmak[1]; let x = 240 + (k.x - 240) * 0.5, y = 110;
-        if (d.evre === 'oyna' && k.y < 395) { if (vur) { vur--; x = k.x; y = k.y + 60; } else { x = k.x + 8; y = Math.max(46, k.y - 74); if (Math.hypot(t[0] - x, t[1] - y) < 30) vur = 7; } }
-        const u = Math.hypot(x - t[0], y - t[1]) || 1, a = Math.min(vur ? 34 : 22, u) / u; window.__el(t[0] + (x - t[0]) * a, t[1] + (y - t[1]) * a, tur);
+        const d = HokeyDurum(), k = { x: d.disk.x, y: Y(d.disk.y) }; let x = 240 + (k.x - 240) * 0.5, y = 110;
+        if (d.evre !== 'oyna') vur = 0; else if (vur) { vur--; x = k.x + 6; y = k.y + 60; } else if (k.y < 395) {
+            const on = k.y < el[1] + 10; x = k.x + (on ? (k.x < 240 ? 80 : -80) : (n++ % 200 < 100 ? 14 : -14)); y = Math.max(46, k.y - 74); if (!on && Math.hypot(el[0] - x, el[1] - y) < 30) vur = 7;
+        }
+        const u = Math.hypot(x - el[0], y - el[1]) || 1, a = Math.min(vur ? 34 : 22, u) / u; el = [el[0] + (x - el[0]) * a, el[1] + (y - el[1]) * a];
+        const h = (i ? 1 : -1) * d.disk.vy; if (d.evre === 'oyna') { if (h0 < 1 && h > 4 && Math.hypot(d.disk.x - d.tokmak[i][0], d.disk.y - d.tokmak[i][1]) < 90) s.vurus++; h0 = h; } else h0 = 0;
+        window.__el(el[0], Y(el[1]), tur);
     };
 }
 const durum = (p) => p.evaluate(() => { const d = HokeyDurum(); delete d.ekran; return d; });
@@ -90,13 +95,12 @@ test('şerit: tek kişilik hızlı savurma', async ({ page, context }) => {
     yaz('tek-serit', K);
 });
 
-test('ölçü: sanal saatle 1400 kare, okul ağı', async ({ context }) => {
+test('ölçü: sanal saatle 3000 kare, okul ağı', async ({ context }) => {
     test.setTimeout(150000);
     const [A, B] = await ikili(context, { width: 1366, height: 712 });
     for (let i = 0; i < 600 && ((await durum(A)).evre !== 'oyna' || (await durum(B)).evre !== 'oyna'); i++) await ilerle(A, B, 1);
-    await A.evaluate(() => window.__el(52, 460, 'mouse'));
-    for (let i = 0; i < 700; i++) { await A.evaluate(() => { for (let k = 0; k < 2; k++) { window.__agVer(); window.__tik(1000 / 60); } }); await B.evaluate(() => { for (let k = 0; k < 2; k++) { window.__oyna('mouse'); window.__agVer(); window.__tik(1000 / 60); window.__olc(); } }); }
-    yaz('olcu-sanal', { misafir: await B.evaluate(() => window.__olcu), skor: (await durum(B)).skor });
+    for (let i = 0; i < 1500; i++) await Promise.all([A, B].map((p) => p.evaluate(() => { for (let k = 0; k < 2; k++) { window.__oyna('mouse'); window.__agVer(); window.__tik(1000 / 60); window.__olc(); } })));
+    yaz('olcu-sanal', { misafir: await B.evaluate(() => window.__olcu), kurucu: await A.evaluate(() => window.__olcu), skor: (await durum(B)).skor });
 });
 
 for (const [ad, boy, tur] of [['tahta', { width: 1920, height: 1080 }, 'touch'], ['tablet', { width: 1024, height: 768 }, 'touch'], ['telefon', { width: 390, height: 724 }, 'touch']]) {
@@ -104,12 +108,11 @@ for (const [ad, boy, tur] of [['tahta', { width: 1920, height: 1080 }, 'touch'],
         test.setTimeout(120000);
         const context = await browser.newContext({ hasTouch: true, viewport: boy, baseURL });
         const [A, B] = await ikili(context, boy, true), hata = []; for (const p of [A, B]) p.on('pageerror', (e) => hata.push(String(e)));
-        await B.evaluate(() => { const f = () => { if (window.__dur) return; window.__oyna('touch'); window.__olc(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
-        await A.evaluate(() => setInterval(() => window.__el(52, 460, 'touch'), 500));
+        for (const p of [A, B]) await p.evaluate(() => { const f = () => { if (window.__dur) return; window.__oyna('touch'); window.__olc(); requestAnimationFrame(f); }; requestAnimationFrame(f); });
         await B.waitForFunction(() => window.__olcu.kare > 60, null, { timeout: 40000 });
         await B.waitForTimeout(3000); await B.screenshot({ path: `${CIKTI}/oyun-${ad}.png` });
-        await B.waitForTimeout(17000);
-        yaz('olcu-' + ad, { misafir: await B.evaluate(() => window.__olcu), skor: (await durum(B)).skor, hata });
+        await B.waitForTimeout(27000);
+        yaz('olcu-' + ad, { misafir: await B.evaluate(() => window.__olcu), kurucu: await A.evaluate(() => window.__olcu), skor: (await durum(B)).skor, hata });
         await context.close();
         expect(hata).toEqual([]);
     });
