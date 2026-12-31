@@ -1,0 +1,579 @@
+{
+ "tus": {
+  "0": [
+   true,
+   "Digit0",
+   "0",
+   "0"
+  ],
+  "1": [
+   true,
+   "Digit1",
+   "1",
+   "1"
+  ],
+  "2": [
+   true,
+   "Digit2",
+   "2",
+   "2"
+  ],
+  "3": [
+   true,
+   "Digit3",
+   "3",
+   "3"
+  ],
+  "4": [
+   true,
+   "Digit4",
+   "4",
+   "4"
+  ],
+  "5": [
+   true,
+   "Digit5",
+   "5",
+   "5"
+  ],
+  "6": [
+   true,
+   "Digit6",
+   "6",
+   "6"
+  ],
+  "7": [
+   true,
+   "Digit7",
+   "7",
+   "7"
+  ],
+  "8": [
+   true,
+   "Digit8",
+   "8",
+   "8"
+  ],
+  "9": [
+   true,
+   "Digit9",
+   "9",
+   "9"
+  ],
+  "\"": [
+   true,
+   "Backquote",
+   "\"",
+   "\""
+  ],
+  "é": [
+   true,
+   "Backquote",
+   "é",
+   "é"
+  ],
+  "!": [
+   true,
+   "Digit1",
+   "!",
+   "!"
+  ],
+  "'": [
+   true,
+   "Digit2",
+   "'",
+   "'"
+  ],
+  "^": [
+   true,
+   "Digit3",
+   "^",
+   "^"
+  ],
+  "+": [
+   true,
+   "Digit4",
+   "+",
+   "+"
+  ],
+  "%": [
+   true,
+   "Digit5",
+   "%",
+   "%"
+  ],
+  "&": [
+   true,
+   "Digit6",
+   "&",
+   "&"
+  ],
+  "/": [
+   true,
+   "Digit7",
+   "/",
+   "/"
+  ],
+  "(": [
+   true,
+   "Digit8",
+   "(",
+   "("
+  ],
+  ")": [
+   true,
+   "Digit9",
+   ")",
+   ")"
+  ],
+  "=": [
+   true,
+   "Digit0",
+   "=",
+   "="
+  ],
+  "*": [
+   true,
+   "Minus",
+   "*",
+   "*"
+  ],
+  "?": [
+   true,
+   "Minus",
+   "?",
+   "?"
+  ],
+  "-": [
+   true,
+   "Equal",
+   "-",
+   "-"
+  ],
+  "_": [
+   true,
+   "Equal",
+   "_",
+   "_"
+  ],
+  "q": [
+   true,
+   "KeyQ",
+   "q",
+   "q"
+  ],
+  "Q": [
+   true,
+   "KeyQ",
+   "Q",
+   "Q"
+  ],
+  "w": [
+   true,
+   "KeyW",
+   "w",
+   "w"
+  ],
+  "W": [
+   true,
+   "KeyW",
+   "W",
+   "W"
+  ],
+  "e": [
+   true,
+   "KeyE",
+   "e",
+   "e"
+  ],
+  "E": [
+   true,
+   "KeyE",
+   "E",
+   "E"
+  ],
+  "r": [
+   true,
+   "KeyR",
+   "r",
+   "r"
+  ],
+  "R": [
+   true,
+   "KeyR",
+   "R",
+   "R"
+  ],
+  "t": [
+   true,
+   "KeyT",
+   "t",
+   "t"
+  ],
+  "T": [
+   true,
+   "KeyT",
+   "T",
+   "T"
+  ],
+  "y": [
+   true,
+   "KeyY",
+   "y",
+   "y"
+  ],
+  "Y": [
+   true,
+   "KeyY",
+   "Y",
+   "Y"
+  ],
+  "u": [
+   true,
+   "KeyU",
+   "u",
+   "u"
+  ],
+  "U": [
+   true,
+   "KeyU",
+   "U",
+   "U"
+  ],
+  "ı": [
+   true,
+   "KeyI",
+   "ı",
+   "ı"
+  ],
+  "I": [
+   true,
+   "KeyI",
+   "I",
+   "I"
+  ],
+  "o": [
+   true,
+   "KeyO",
+   "o",
+   "o"
+  ],
+  "O": [
+   true,
+   "KeyO",
+   "O",
+   "O"
+  ],
+  "p": [
+   true,
+   "KeyP",
+   "p",
+   "p"
+  ],
+  "P": [
+   true,
+   "KeyP",
+   "P",
+   "P"
+  ],
+  "ğ": [
+   true,
+   "BracketLeft",
+   "ğ",
+   "ğ"
+  ],
+  "Ğ": [
+   true,
+   "BracketLeft",
+   "Ğ",
+   "Ğ"
+  ],
+  "ü": [
+   true,
+   "BracketRight",
+   "ü",
+   "ü"
+  ],
+  "Ü": [
+   true,
+   "BracketRight",
+   "Ü",
+   "Ü"
+  ],
+  "a": [
+   true,
+   "KeyA",
+   "a",
+   "a"
+  ],
+  "A": [
+   true,
+   "KeyA",
+   "A",
+   "A"
+  ],
+  "s": [
+   true,
+   "KeyS",
+   "s",
+   "s"
+  ],
+  "S": [
+   true,
+   "KeyS",
+   "S",
+   "S"
+  ],
+  "d": [
+   true,
+   "KeyD",
+   "d",
+   "d"
+  ],
+  "D": [
+   true,
+   "KeyD",
+   "D",
+   "D"
+  ],
+  "f": [
+   true,
+   "KeyF",
+   "f",
+   "f"
+  ],
+  "F": [
+   true,
+   "KeyF",
+   "F",
+   "F"
+  ],
+  "g": [
+   true,
+   "KeyG",
+   "g",
+   "g"
+  ],
+  "G": [
+   true,
+   "KeyG",
+   "G",
+   "G"
+  ],
+  "h": [
+   true,
+   "KeyH",
+   "h",
+   "h"
+  ],
+  "H": [
+   true,
+   "KeyH",
+   "H",
+   "H"
+  ],
+  "j": [
+   true,
+   "KeyJ",
+   "j",
+   "j"
+  ],
+  "J": [
+   true,
+   "KeyJ",
+   "J",
+   "J"
+  ],
+  "k": [
+   true,
+   "KeyK",
+   "k",
+   "k"
+  ],
+  "K": [
+   true,
+   "KeyK",
+   "K",
+   "K"
+  ],
+  "l": [
+   true,
+   "KeyL",
+   "l",
+   "l"
+  ],
+  "L": [
+   true,
+   "KeyL",
+   "L",
+   "L"
+  ],
+  "ş": [
+   true,
+   "Semicolon",
+   "ş",
+   "ş"
+  ],
+  "Ş": [
+   true,
+   "Semicolon",
+   "Ş",
+   "Ş"
+  ],
+  "i": [
+   true,
+   "Quote",
+   "i",
+   "i"
+  ],
+  "İ": [
+   true,
+   "Quote",
+   "İ",
+   "İ"
+  ],
+  ",": [
+   true,
+   "Backslash",
+   ",",
+   ","
+  ],
+  ";": [
+   true,
+   "Backslash",
+   ";",
+   ";"
+  ],
+  "z": [
+   true,
+   "KeyZ",
+   "z",
+   "z"
+  ],
+  "Z": [
+   true,
+   "KeyZ",
+   "Z",
+   "Z"
+  ],
+  "x": [
+   true,
+   "KeyX",
+   "x",
+   "x"
+  ],
+  "X": [
+   true,
+   "KeyX",
+   "X",
+   "X"
+  ],
+  "c": [
+   true,
+   "KeyC",
+   "c",
+   "c"
+  ],
+  "C": [
+   true,
+   "KeyC",
+   "C",
+   "C"
+  ],
+  "v": [
+   true,
+   "KeyV",
+   "v",
+   "v"
+  ],
+  "V": [
+   true,
+   "KeyV",
+   "V",
+   "V"
+  ],
+  "b": [
+   true,
+   "KeyB",
+   "b",
+   "b"
+  ],
+  "B": [
+   true,
+   "KeyB",
+   "B",
+   "B"
+  ],
+  "n": [
+   true,
+   "KeyN",
+   "n",
+   "n"
+  ],
+  "N": [
+   true,
+   "KeyN",
+   "N",
+   "N"
+  ],
+  "m": [
+   true,
+   "KeyM",
+   "m",
+   "m"
+  ],
+  "M": [
+   true,
+   "KeyM",
+   "M",
+   "M"
+  ],
+  "ö": [
+   true,
+   "Comma",
+   "ö",
+   "ö"
+  ],
+  "Ö": [
+   true,
+   "Comma",
+   "Ö",
+   "Ö"
+  ],
+  "ç": [
+   true,
+   "Period",
+   "ç",
+   "ç"
+  ],
+  "Ç": [
+   true,
+   "Period",
+   "Ç",
+   "Ç"
+  ],
+  ".": [
+   true,
+   "Slash",
+   ".",
+   "."
+  ],
+  ":": [
+   true,
+   "Slash",
+   ":",
+   ":"
+  ]
+ },
+ "bolum": {
+  "22": "Bölüm 22 tamam!doğruluk %100 · 0 kelime/dk · 1 sn",
+  "28": "Bölüm 28 tamam!doğruluk %100 · 523 kelime/dk · 2 sn",
+  "36": "Bölüm 36 tamam!doğruluk %100 · 565 kelime/dk · 1 sn",
+  "43": "Bölüm 43 tamam!doğruluk %100 · 573 kelime/dk · 2 sn",
+  "52": "Bölüm 52 tamam!doğruluk %100 · 0 kelime/dk · 1 sn",
+  "57": "Bölüm 57 tamam!doğruluk %100 · 0 kelime/dk · 1 sn",
+  "60": "Bölüm 60 tamam!doğruluk %100 · 325 kelime/dk · 2 sn",
+  "64": "Bölüm 64 tamam!doğruluk %100 · 499 kelime/dk · 2 sn",
+  "85": "Bölüm 85 tamam!doğruluk %100 · 0 kelime/dk · 1 sn"
+ }
+}
