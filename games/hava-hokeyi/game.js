@@ -5,7 +5,7 @@
    D.kip: menu | okul | mac | ag · D.evre: bekle | say | hazir | oyna | gol | don | kutla | son | soru | toren | koptu | ayrildi
    Çevrim içi: ?role=host|guest&lobbyId=…&name=… (js/games/hava-hokeyi.js açar). Üst sayfaya window.parent.HavaHokeyiKopru ile seslenir.
    ============================================ */
-/* global OyunGorsel, EduKit, HokeyMotor, HokeyRakip, HokeyKural, HokeyAg, HokeySahne */
+/* global OyunGorsel, EduKit, HokeyMotor, HokeyRakip, HokeyKural, HokeyAg, HokeyOngoru, HokeySahne */
 'use strict';
 
 (function () {
@@ -495,7 +495,7 @@
     }
 
     /* ---------- çevrim içi ---------- */
-    const A = { ag: null, ad: K.adKisalt(P.get('name')), cd: 3, ls: null, goruldu: false, ara: HokeyAg.ara(), haber: 0, hazir: false, oHazir: false, yok: false, pd: null };
+    const A = { ag: null, ad: K.adKisalt(P.get('name')), cd: 3, ls: null, goruldu: false, on: HokeyOngoru.ac(), adimAni: 0, haber: 0, hazir: false, oHazir: false, yok: false, pd: null };
     const ismi = () => A.ad;
     function agAc() {
         temizle();
@@ -565,9 +565,9 @@
 
     /** Misafir: kurucunun durumu geldi. */
     function durumGeldi(v) {
-        if (![v.px, v.py, v.hx, v.hy, v.sh, v.sg].every(sayi)) return;
+        if (![v.px, v.py, v.pvx, v.pvy, v.hx, v.hy, v.gx, v.gy, v.sh, v.sg].every(sayi)) return;
         const eski = A.v; A.v = v; A.haber = simdi();
-        A.ara.ekle(v, A.haber);
+        A.on.paket(v, A.on.simdi() + kis(A.haber - A.adimAni, 0, 100), v.ph === 1);
         if (D.evre === 'ayrildi' || (D.evre === 'koptu' && A.ben)) return;
         const sk = [v.sh, v.sg], artti = eski && sk[0] + sk[1] > D.k.sk[0] + D.k.sk[1], g = v.ls === 'guest' ? 1 : 0;
         D.k.sk = sk; A.ls = v.ls || null;
@@ -576,20 +576,14 @@
         const e = ['say', 'oyna', 'gol'][v.ph] || 'oyna';
         if (artti) { golGoster(g, false); golSozu(g); }
         if (D.evre !== e) { if (e === 'oyna' && D.evre === 'say') { ses.git(); D.yazi = null; } evre(e); }
-        if (e === 'say') { if (!eski || eski.ph !== 0 || eski.cd !== v.cd) { ses.say(); soyle(v.sh + v.sg > 0 && v.cd < 2 ? 'Hazır!' : v.cd, 'Hazır ol!', 70, { boy: 110 }); } } else if (eski && e === 'oyna') tahmin(eski, v);
-    }
-    /** Ağda olay yok: vuruş ve sekme, diskin hız değişiminden anlaşılır (yalnız ses ve halka). */
-    function tahmin(a, b) {
-        const dvx = b.pvx - a.pvx, dvy = b.pvy - a.pvy, d = Math.hypot(dvx, dvy);
-        if (d < 1.6) return;
-        const y = [b.px, b.py], yakin = (x, z) => Math.hypot(x - b.px, z - b.py) < 80;
-        const kim = yakin(b.gx, b.gy) ? 1 : yakin(b.hx, b.hy) ? 0 : -1;
-        if (kim >= 0) { ses.vurus(d); sahne.etki.vurus(y[0], y[1], d, V.yatay ? 0 : Math.PI / 2); if (kim === D.ben) D.vurN = 14; else D.ovurN = 14; } else { ses.duvar(d / 2); sahne.etki.duvar(y[0], y[1], d / 2); }
+        if (e === 'say') { if (!eski || eski.ph !== 0 || eski.cd !== v.cd) { ses.say(); soyle(v.sh + v.sg > 0 && v.cd < 2 ? 'Hazır!' : v.cd, 'Hazır ol!', 70, { boy: 110 }); } }
     }
     function misafirAdim() {
-        const m = D.m, t = simdi(), q = A.ara.al(t);
-        M.tokmakSinir(m.t[1], 1, hedef.x, hedef.y);
-        if (q) { if (Math.hypot(q.px - m.d.x, q.py - m.d.y) > 100) { m.d.x = q.px; m.d.y = q.py; ani(); } m.d.x = q.px; m.d.y = q.py; m.t[0].x = q.hx; m.t[0].y = q.hy; if (A.v) { m.d.vx = A.v.pvx; m.d.vy = A.v.pvy; } }
+        const m = D.m, t = simdi(), q = A.on.adim(hedef.x, hedef.y, D.evre === 'oyna'), uzak = Math.hypot(q.x - m.d.x, q.y - m.d.y) > 100;
+        A.adimAni = t;
+        m.d.x = q.x; m.d.y = q.y; m.d.vx = q.vx; m.d.vy = q.vy; m.t[0].x = q.hx; m.t[0].y = q.hy; m.t[1].x = q.bx; m.t[1].y = q.by;
+        if (uzak) ani();                                                    // servis: disk kondu, kaydırılmaz
+        m.olay = q.olay; olaylar(m);
         ayrilikSay();
         if (D.evre === 'son') {
             if (A.hazir) { A.hazirN++; if (A.hazirN % 60 === 1) A.ag.yaz({ px: Math.round(m.t[1].x) + (A.hazirN % 120 === 1 ? 1 : 0), py: Math.round(m.t[1].y) }, t, true); if (A.hazirN === 600) sonDugme(); }
@@ -598,7 +592,8 @@
         if (CANLI[D.evre] && t - A.haber > 1500 && !D.bagYazi) { D.bagYazi = true; soyle('Bekliyoruz…', 'Bağlantı bekleniyor', 1e9, { pano: true, renk: '#fff', boy: 46 }); } else if (D.bagYazi && t - A.haber < 500) { D.bagYazi = false; if (D.evre !== 'koptu') D.yazi = null; }
         if (D.evre === 'koptu' || D.evre === 'ayrildi') return;
         if (D.evre === 'bekle' && D.n >= 900) { rakipGitti(); return; }
-        A.ag.yaz({ px: Math.round(m.t[1].x), py: Math.round(m.t[1].y) }, t);
+        const px = Math.round(m.t[1].x), py = Math.round(m.t[1].y);
+        if (A.ag.yaz({ px, py }, t)) A.on.yollandi(px, py);
     }
     function agBitti() {
         const kaz = D.k.sk[D.ben] > D.k.sk[1 - D.ben];

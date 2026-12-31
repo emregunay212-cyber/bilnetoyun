@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
-const al = createRequire(import.meta.url), M = al('../games/hava-hokeyi/js/motor.js'), R = al('../games/hava-hokeyi/js/rakip.js'), K = al('../games/hava-hokeyi/js/kural.js');
+const al = createRequire(import.meta.url), M = al('../games/hava-hokeyi/js/motor.js'), R = al('../games/hava-hokeyi/js/rakip.js'), K = al('../games/hava-hokeyi/js/kural.js'), O = al('../games/hava-hokeyi/js/ongoru.js');
+globalThis.window = {}; al('../games/hava-hokeyi/js/ag.js'); const AG = globalThis.window.HokeyAg; delete globalThis.window;
 const S = M.S, DOK = process.argv.includes('--dok'), rapor = [];
 const tohum = (t) => () => { t = (t + 0x6D2B79F5) | 0; let x = Math.imul(t ^ (t >>> 15), 1 | t); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
 const hiz = (d) => Math.hypot(d.vx, d.vy), sabit = (t, x, y) => { t.x = t.hx = x; t.y = t.hy = y; };
@@ -43,6 +44,25 @@ dene('tokmak diskin içinden geçmez', () => {
         if (yon) t.hx = 440; else t.hy = 430;
         for (let i = 0; i < 14; i++) M.adim(m);
         assert.ok(hiz(m.d) >= 0.1, `delip geçti: ${v} birim/adım, faz ${f}, yön ${yon}`); n++;
+    }
+    return `0/${n}`;
+});
+
+dene('hızlı savrulan tokmak diski önünde götürür, arkasında bırakmaz; geri çekilen el kendi kalesine taşımaz', () => {
+    let n = 0;
+    for (const maxV of [9, 11, 13]) for (const v of [8, 13, 20, 30, 40, 60]) for (let kay = -30; kay <= 30; kay += 3) {
+        const m = M.yeni({ maxV }), t = m.t[0]; M.diskKoy(m, 240, 560); sabit(t, 240 + kay, 700);
+        for (let i = 1; i <= 40; i++) {
+            t.hy = Math.max(440, 700 - v * i); M.adim(m);
+            assert.ok(m.d.y < t.y + 10 || Math.abs(m.d.x - t.x) > 60, `disk arkada: tavan ${maxV}, el ${v}, kayma ${kay}, adım ${i}`);
+            assert.ok(Math.hypot(m.d.x - t.x, m.d.y - t.y) >= S.DR + S.TR - 1, 'iç içe'); assert.ok(hiz(m.d) <= maxV + 0.01, 'hız tavanı');
+        }
+        n++;
+    }
+    for (const v of [20, 30, 40]) for (const kay of [-24, -12, 12, 24]) {
+        const m = M.yeni(), t = m.t[0]; M.diskKoy(m, 240, 560); sabit(t, 240 + kay, 460);
+        for (let i = 1; i <= 12; i++) { t.hy = Math.min(740, 460 + v * i); M.adim(m); assert.equal(t.it, null, 'geri çekilen el taşıdı'); }
+        assert.ok(m.d.y < t.y, `geri çekilen el diski kaleye götürdü: ${v}, ${kay}`);
     }
     return `0/${n}`;
 });
@@ -227,6 +247,47 @@ dene('kurallar: yıldız, altın gol, sıra, kayıt, ad', () => {
     assert.equal(K.adKisalt('Ada %1'), 'Ada %1'); assert.equal(K.adKisalt(''), 'Rakip'); assert.equal(Array.from(K.adKisalt('🦊'.repeat(20))).length, 12); assert.equal(K.adKisalt('Abdurrahmangazi'), 'Abdurrahman…');
     assert.equal(K.oku('{"v":1,"yenilgi":{"9":5,"8":3}}').yenilgi[9], 5); assert.equal(K.oku('{"v":1,"yenilgi":{"8":3}}').yenilgi[8], 3, 'eski kayıt geçerli'); assert.equal(new Set([1, 2, 3].map(K.ogut)).size, 3);
     assert.equal(K.macPuan(true, 3), 300); assert.equal(K.macPuan(false, 3), 100);
+});
+
+/* ---------- çevrim içi: gecikmeli, titreyen ağ. Misafir ekranda GÖRDÜĞÜNE göre oynar ---------- */
+function agMaci(gidis, tohumu, sn, bozuk) {
+    const r = tohum(tohumu), m = M.yeni({ rnd: r }), on = O.ac(), A = R.bot(COCUK.orta, 0, r), B = R.bot(COCUK.orta, 1, r), G = { d: { ...m.d, y: 300 }, t: [{ x: 240, y: 660 }, { x: 240, y: 140 }] };
+    const kutu = [[], []], son = [0, 0], yolla = (i, t, v) => { son[i] = Math.max(son[i] + 0.01, t + gidis(r)); kutu[i].push({ t: son[i], v }); };
+    const s = { kare: 0, ic: 0, en: 0, oEn: 0, serbest: 0, kirik: 0, vurus: [0, 0], gol: 0 }; let bekle = 0, p1 = null, p2 = null, oyna = false, sus = 0;
+    for (let n = 0; n < sn * 60; n++) {
+        const t = n * S.ADIM;
+        for (; kutu[0].length && kutu[0][0].t <= t; kutu[0].shift()) M.paket(m, 1, kutu[0][0].v.px, kutu[0][0].v.py);
+        if (bekle) { bekle--; M.yalnizTokmak(m); if (bekle === 40) M.servis(m, n & 1); } else { A(m); if (M.adim(m) >= 0) { bekle = 90; s.gol++; } }
+        if (bozuk && n % 600 === 300) sus = t + bozuk;                      // bağlantı bir süre susar
+        if (n % 2 === 0 && t > sus) yolla(1, t, AG.paketle(m, [0, 0], bekle > 40 ? 2 : bekle ? 0 : 1, 1, null));
+        for (; kutu[1].length && kutu[1][0].t <= t; kutu[1].shift()) { const v = kutu[1][0].v; oyna = v.ph === 1; on.paket(v, on.simdi() + r() * 10, oyna); }
+        if (oyna) B(G);
+        const c = on.adim(G.t[1].hx === undefined ? 240 : G.t[1].hx, G.t[1].hy === undefined ? 140 : G.t[1].hy, oyna);
+        Object.assign(G.d, { x: c.x, y: c.y, vx: c.vx, vy: c.vy }); G.t[1].x = c.bx; G.t[1].y = c.by; G.t[0].x = c.hx; G.t[0].y = c.hy;
+        if (n % 3 === 0) { on.yollandi(Math.round(c.bx), Math.round(c.by)); yolla(0, t, { px: Math.round(c.bx), py: Math.round(c.by) }); }
+        for (const e of c.olay) if (e[0] === 'vurus') s.vurus[e[4]]++;
+        assert.ok(Number.isFinite(c.x + c.y + c.bx + c.by + c.hx + c.hy), 'sayı değil');
+        if (!oyna || t < sus + 900) { p1 = p2 = null; continue; }
+        const u = Math.hypot(c.x - c.bx, c.y - c.by), w = Math.hypot(c.x - c.hx, c.y - c.hy), R0 = S.DR + S.TR; s.kare++;
+        if (R0 - u > 3) s.ic++;
+        s.en = Math.max(s.en, R0 - u); s.oEn = Math.max(s.oEn, R0 - w);
+        if (p2 && Math.min(u, w) > 90 && c.x > 48 && c.x < 432 && c.y > 48 && c.y < 752) { const v1 = [p1[0] - p2[0], p1[1] - p2[1]], v2 = [c.x - p1[0], c.y - p1[1]], h = Math.max(Math.hypot(...v1), Math.hypot(...v2)); if (h > 3) { s.serbest++; if (Math.hypot(v2[0] - v1[0], v2[1] - v1[1]) / h > 0.35) s.kirik++; } }
+        p2 = p1; p1 = [c.x, c.y];
+    }
+    s.yas = on.gecikme(); return s;
+}
+dene('çevrim içi: geciken ağda disk misafirin tokmağının içinden geçmez, takılmadan akar', () => {
+    const cik = [];
+    for (const [ad, g, enKirik, bozuk] of [['ev', (r) => 35 + r() * 10, 8], ['okul', (r) => 60 + r() * 30 + (r() < 0.03 ? 60 * r() : 0), 10], ['zayıf', (r) => 110 + r() * 60 + (r() < 0.05 ? 150 * r() : 0), 12], ['kesilen', (r) => 60 + r() * 30, 12, 1200]]) {
+        const T = { kare: 0, ic: 0, en: 0, oEn: 0, serbest: 0, kirik: 0, vurus: [0, 0], gol: 0 };
+        for (let i = 0; i < 4; i++) { const s = agMaci(g, 90 + i * 13, 90, bozuk); for (const k of ['kare', 'ic', 'serbest', 'kirik', 'gol']) T[k] += s[k]; T.en = Math.max(T.en, s.en); T.oEn = Math.max(T.oEn, s.oEn); T.vurus = T.vurus.map((x, k) => x + s.vurus[k]); T.yas = s.yas; }
+        const ic = 100 * T.ic / T.kare, kirik = 100 * T.kirik / T.serbest;
+        cik.push(`${ad}: iç içe kare %${ic.toFixed(2)}, en derin ${T.en.toFixed(1)}/${T.oEn.toFixed(1)}, takılan kare %${kirik.toFixed(1)}, vuruş ${T.vurus.join('/')}, gol ${T.gol}, haberin yaşı ${T.yas.toFixed(0)} ms`);
+        if (DOK) continue;
+        assert.ok(ic <= 0.5 && T.en <= 8 && T.oEn <= 8, ad + ' içinden geçti: ' + cik.at(-1)); assert.ok(kirik <= enKirik, ad + ' takılıyor: ' + cik.at(-1));
+        assert.ok(Math.min(...T.vurus) > 40 && T.gol > 0, ad + ' maç oynanmadı: ' + cik.at(-1));
+    }
+    return '\n       ' + cik.join('\n       ');
 });
 
 console.log(rapor.join('\n') + '\nHava Hokeyi motor testi: tamam');

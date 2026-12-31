@@ -559,6 +559,46 @@ test('çevrim içi: 7 gol, iki tarafta doğru sonuç, yazım durur, yeniden maç
     expect(hatalar).toEqual([]);
 });
 
+/* Öteki sayfanın yazdığı `ms` (sanal) sonra ulaşır: kopru'dan ÖNCE eklenir, __agVer() vakti geleni verir. */
+function gecikmeliAg(ms) {
+    const B = window.BroadcastChannel, K = [];
+    window.BroadcastChannel = class extends B { set onmessage(f) { super.onmessage = (e) => K.push({ t: performance.now() + ms, f: () => f(e) }); } };
+    window.__agVer = () => { while (K.length && K[0].t <= performance.now()) K.shift().f(); };
+}
+/* Sayfada: EKRANDA GÖRDÜĞÜ diskin arkasına geçip içinden ileri savuran, sonra kalesine dönen çocuk (i: 0 kurucu, 1 misafir). Her karede diskle tokmağının iç içeliğini ölçer. */
+function oyuncu(i) {
+    const s = window.__olcu = { kare: 0, ic: 0, en: 0, vurus: 0 }, Y = (y) => (i ? y : 800 - y); let vur = 0, h0 = 0, el = [240, 110], n = 0;
+    window.__oyna = () => {
+        const d = HokeyDurum(), k = { x: d.disk.x, y: Y(d.disk.y) }; let x = 240 + (k.x - 240) * 0.5, y = 110;
+        if (d.evre !== 'oyna') vur = 0; else if (vur) { vur--; x = k.x + 6; y = k.y + 60; } else if (k.y < 395) {
+            const on = k.y < el[1] + 10; x = k.x + (on ? (k.x < 240 ? 80 : -80) : (n++ % 200 < 100 ? 14 : -14)); y = Math.max(46, k.y - 74); if (!on && Math.hypot(el[0] - x, el[1] - y) < 30) vur = 7;
+        }
+        const u = Math.hypot(x - el[0], y - el[1]) || 1, a = Math.min(vur ? 34 : 22, u) / u; el = [el[0] + (x - el[0]) * a, el[1] + (y - el[1]) * a];
+        const e = d.ekran(el[0], Y(el[1]));
+        document.querySelector('canvas').dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: e[0], clientY: e[1], bubbles: true }));
+        window.__agVer(); window.__tik(1000 / 60);
+        const q = HokeyDurum(), g = 46 - Math.hypot(q.disk.x - q.tokmak[i][0], q.disk.y - q.tokmak[i][1]), h = (i ? 1 : -1) * q.disk.vy;
+        if (q.evre !== 'oyna') { h0 = 0; return; }
+        s.kare++; if (g > 4) s.ic++; s.en = Math.max(s.en, g); if (h0 < 1 && h > 4 && g > -40) s.vurus++; h0 = h;
+    };
+}
+test('çevrim içi, 90 ms gecikmeli ağ: disk misafirin tokmağının içinden geçmez, vurunca tokmağın önünden gider', async ({ context, hatalar }) => {
+    test.setTimeout(150000);
+    await context.addInitScript(gecikmeliAg, 90);
+    const [A, B] = await ikili(context, 'Bora', 'Ada', 'GECIK', sanalSaat);
+    const ilerle = (p) => p.evaluate(() => { for (let i = 0; i < 2; i++) { window.__agVer(); window.__tik(1000 / 60); } });
+    await expect.poll(async () => { await ilerle(A); await ilerle(B); return (await durum(A)).evre + (await durum(B)).evre; }, { intervals: [0], timeout: 60000 }).toBe('oynaoyna');
+    await A.evaluate(oyuncu, 0); await B.evaluate(oyuncu, 1);
+    for (let i = 0; i < 900; i++) await Promise.all([A, B].map((p) => p.evaluate(() => { window.__oyna(); window.__oyna(); })));
+    const [a, b] = [await A.evaluate(() => window.__olcu), await B.evaluate(() => window.__olcu)], ek = JSON.stringify([a, b]);
+    for (const o of [a, b]) {
+        expect(o.vurus, 'ikisi de vurdu ' + ek).toBeGreaterThan(8);
+        expect(o.ic / o.kare, 'iç içe geçen kare payı ' + ek).toBeLessThanOrEqual(0.005);
+        expect(o.en, 'en derin ' + ek).toBeLessThanOrEqual(9);
+    }
+    expect(hatalar).toEqual([]);
+});
+
 test('çevrim içi: kopan arkadaş 6 sn içinde dönerse maç 3-2-1 ile sürer; P mola vermez; susan kurucu beklenir', async ({ context, hatalar }) => {
     test.setTimeout(150000);
     const [A, B] = await ikili(context, 'Bora', 'Ada', 'KOPMA');

@@ -407,7 +407,9 @@ const ModulAdi = (() => {
 - Çizim: `tools/blender/oyunlar/bilgi-kulesi.py` → `paketle.py`. **Test:** `npm run test:bilgi-kulesi`.
 
 ### Hava Hokeyi (`games/hava-hokeyi/`, 24 Ara 2026 baştan yazıldı: Sektirme Okulu 6 görev, 3 kupa 9 maç, çevrim içi 7 gol)
-- `js/motor.js` fizik (sabit adım, DOM'suz) · `js/rakip.js` 9 rakip · `js/kural.js` yıldız, soru, kayıt · `js/ag.js` çevrim içi · `js/sahne.js` çizim · `game.js` akış ve yerleşim.
+- `js/motor.js` fizik (sabit adım, DOM'suz) · `js/rakip.js` 9 rakip · `js/kural.js` yıldız, soru, kayıt · `js/ag.js` çevrim içi · `js/ongoru.js` çevrim içi misafirin öngörüsü (DOM'suz) · `js/sahne.js` çizim · `game.js` akış ve yerleşim.
+- Çevrim içi misafir diski haberden değil `ongoru.js`'ten çizer: aynı motorla kendi şimdisine oynatır, haberin yaşını kendi tokmağının yankısından (gx, gy) ölçer. Haberdeki yeri doğrudan çizersen disk tokmağın içinden geçer ve takılır.
+- Hızlı ileri vuruşta tokmak diski önünde taşır (`motor.js tasi`); geri çekilen el taşımaz (kendi kalesine gol olurdu).
 - Masa 480×800 birimdir ve her ekranda bütün görünür; yatayda çocuk solda. Yerleşim `yerles()` ile hesaplanır, CSS'e elle boy yazma.
 - Ağ alanlarının adı ve sırası DEĞİŞMEZ: önbellekteki eski sürümle aynı maçı oynar. Fizik iki tarafta aynı motordan geçer.
 - Zorluğu değiştirirsen `node tests/hava-hokeyi-motor.mjs --dok` (rakip başına 200 maç) ile kazanma oranlarına bak.

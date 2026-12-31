@@ -5,6 +5,7 @@
    (ağdaki pvx / pvy ile aynı anlam). Her adım 4 ara adımdır: tokmak süpürülerek yürür, diskin içinden geçmez.
    m.d disk · m.t[0] alttaki, m.t[1] üstteki tokmak: gerçek yeri x, y; hedefi hx, hy · m.kale [alttakinin, üsttekinin] ağız genişliği
    m.olay o adımda olanlar: ['duvar' | 'direk' | 'engel' | 'kalkan' | 'vurus' | 'ufle', x, y, güç, kim]
+   t.it: hızlı savrulan tokmağın önünde taşınan diskin yönü [nx, ny] ya da null (tasi)
    m.enAz > 0: disk bu hızın altına düşmez (uzayan altın gol; js/kural.js açar)
    m.sonVuran (0 / 1 / -1) ve m.sekme: son vuruştan beri yan duvara değme sayısı ("sektirme golü" bununla anlaşılır)
    ============================================ */
@@ -31,7 +32,7 @@
         t.x = x; t.y = y;
     }
 
-    const yeniTokmak = (i) => { const y = i ? 140 : 660; return { x: 240, y, hx: 240, hy: y, iz: [[0, 0], [0, 0], [0, 0]], vx: 0, vy: 0, pk: null, yok: false }; };
+    const yeniTokmak = (i) => { const y = i ? 140 : 660; return { x: 240, y, hx: 240, hy: y, iz: [[0, 0], [0, 0], [0, 0]], vx: 0, vy: 0, pk: null, it: null, yok: false }; };
 
     /** o: { maxV, kale, engel: [{ x, y, r }], servis: 0 / 1, rnd, yok: rakip tokmağı olmayan masa } */
     function yeni(o) {
@@ -109,7 +110,7 @@
     }
 
     /** Tokmak ile disk. Disk duvara sıkışırsa TOKMAK geri itilir, disk duvar boyunca kayar. */
-    function carp(m, i) {
+    function carp(m, i, sx, sy) {
         const d = m.d, t = m.t[i], R = S.DR + S.TR;
         let dx = d.x - t.x, dy = d.y - t.y, u = Math.hypot(dx, dy);
         if (u >= R) return;
@@ -125,7 +126,7 @@
         duvar(m);
         m.sekme = 0;
         dx = d.x - t.x; dy = d.y - t.y; u = Math.hypot(dx, dy) || 1;
-        if (u >= R - 0.5) return;
+        if (u >= R - 0.5) { if ((i ? ny : -ny) > 0.15 && (sx * nx + sy * ny) * S.ALT > m.maxV) t.it = [nx, ny]; return; }
         tokmakSinir(t, i, t.x - dx / u * (R - u), t.y - dy / u * (R - u));
         m.sikis++;
         const h = Math.hypot(d.vx, d.vy), yon = d.x < S.W / 2 ? 1 : -1;
@@ -134,8 +135,24 @@
         }
     }
 
-    /** Ağdan gelen seyrek yer (25 Hz): 3 adıma eşit bölünür, yoksa sıçrama vuruşu haksız sertleştirir. */
-    function paket(m, i, x, y) { const t = m.t[i]; t.pk = { x, y, dx: (x - t.hx) / 3, dy: (y - t.hy) / 3, n: 3 }; }
+    /** El diskin hız tavanından (m.maxV) hızlı savrulunca disk tokmağın yanından kayıp ARKASINDA kalırdı: çocuğa tokmak diskin içinden
+        geçmiş gibi görünür. Tokmak diski ilk değdiği yerde, önünde taşır; yavaşlayınca ya da yana dönünce bırakır. sx, sy: tokmağın bu ara adımda gittiği yol.
+        Sıyıran vuruşta (yön 60°den açık) taşımaz: disk yandan geçer. Geri çekilen el de taşımaz (carp): kendi kalesine gol olurdu. Dönen: taşıdı mı. */
+    function tasi(m, i, sx, sy) {
+        const d = m.d, t = m.t[i], n = t.it;
+        if (!n) return false;
+        t.it = null;
+        const s = Math.hypot(sx, sy), it = sx * n[0] + sy * n[1], x = t.x + n[0] * (S.DR + S.TR), y = t.y + n[1] * (S.DR + S.TR);
+        if (it < s * 0.5 || it * S.ALT <= d.vx * n[0] + d.vy * n[1] || Math.hypot(x - d.x, y - d.y) > s + m.maxV / S.ALT) return false;
+        d.x = x; d.y = y;
+        duvar(m);
+        if (Math.hypot(d.x - x, d.y - y) > 0.01) return false;      // duvara dayandı: bildik çarpma çözer
+        m.sonVuran = i; m.sekme = 0; t.it = n;
+        return true;
+    }
+
+    /** Ağdan gelen seyrek yer (20-25 Hz): 4 adıma eşit bölünür, yoksa sıçrama vuruşu haksız sertleştirir. 3 adımda geciken her pakette tokmak bir an dururdu. */
+    function paket(m, i, x, y) { const t = m.t[i]; t.pk = { x, y, dx: (x - t.hx) / 4, dy: (y - t.hy) / 4, n: 4 }; }
 
     /** 1/60 sn ilerletir. Dönen: golü atan 0 / 1, yoksa -1. */
     function adim(m) {
@@ -155,13 +172,12 @@
             t.vx = vx * k; t.vy = vy * k;
         });
         for (let a = 0; a < S.ALT; a++) {
-            m.t.forEach((t, i) => { if (!t.yok) tokmakSinir(t, i, t.x + yol[i][0], t.y + yol[i][1]); });
+            const git = m.t.map((t, i) => { const x = t.x, y = t.y; if (!t.yok) tokmakSinir(t, i, x + yol[i][0], y + yol[i][1]); return [t.x - x, t.y - y]; });
             d.x += d.vx / S.ALT; d.y += d.vy / S.ALT;
             const g = duvar(m);
             if (g >= 0) return g;
             dubalar(m);
-            if (!m.t[0].yok) carp(m, 0);
-            if (!m.t[1].yok) carp(m, 1);
+            for (const i of [0, 1]) if (!m.t[i].yok && !tasi(m, i, git[i][0], git[i][1])) carp(m, i, git[i][0], git[i][1]);
             sinirla(m);
         }
         m.t.forEach((t, i) => { t.iz.pop(); t.iz.unshift([t.x - bas[i][0], t.y - bas[i][1]]); });
